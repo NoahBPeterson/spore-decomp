@@ -65,22 +65,6 @@ using SP::cSPUIAssetBrowserCallback;
 #include "EA/Messaging/IHandlerRC.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
-namespace SP { class cGonzagoSystem; }
-namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
-namespace SP { class cGameTimeManager; }
-namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cGameInputManager; }
-namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-namespace SP { class cGameViewManager; }
-namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
@@ -173,10 +157,10 @@ extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Aud
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
 extern uint32_t DAT_015da784;     // 0x015da784
-uint32_t DAT_015da788 = 0;     // 0x015da788
-uint32_t DAT_015da78c = 0;     // 0x015da78c
-uint32_t DAT_015da790 = 0;     // 0x015da790
-char k_szSporepedia[] = "Sporepedia";     // 0x013fa29c "Sporepedia"
+extern uint32_t DAT_015da788;     // 0x015da788
+extern uint32_t DAT_015da78c;     // 0x015da78c
+extern uint32_t DAT_015da790;     // 0x015da790
+extern char k_szSporepedia[];     // 0x013fa29c "Sporepedia"
 union LARGE_INTEGER {
     struct { uint32_t LowPart; int32_t HighPart; } u;
     int64_t QuadPart;
@@ -512,9 +496,9 @@ struct CString20 {
 // ---- items of slice s00de3300 end
 
 // ---- items of slice s00de5040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* g_pNameA = 0;     // 0x016a0d44  alternate galaxy layout name
-extern const wchar_t* g_pNameB = 0;     // 0x016a0d34  default galaxy layout name
-extern const wchar_t* g_pUIKeyName = 0; // 0x016a0d24
+extern const wchar_t* g_pNameA;     // 0x016a0d44  alternate galaxy layout name
+extern const wchar_t* g_pNameB;     // 0x016a0d34  default galaxy layout name
+extern const wchar_t* g_pUIKeyName; // 0x016a0d24
 struct Vec3_s00de_5040 {
     float x, y, z;
     Vec3_s00de_5040() {}
@@ -1044,7 +1028,7 @@ struct HashTable34 {
 // ---- items of slice s00de5040 end
 
 // ---- items of slice s00de9a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_nSavedGameLimit = 0;      // 0x016a1088 number of games to keep
+extern uint32_t g_nSavedGameLimit;      // 0x016a1088 number of games to keep
 extern uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entries
 struct cGalaxyUIState;
 extern cGalaxyUIState* g_pPanelIDs;     // 0x016a1344 the global UI panel block
@@ -1058,9 +1042,12 @@ template <class T> const T& MinRef(const T& a, const T& b)
     return a < b ? a : b;
 }
 void*    __cdecl AppSystem();                                       // 0x0067dd00
+void*    __cdecl CheatManager();                                    // 0x0067de20
 void*    __stdcall StarManager(uint32_t nKey);                      // 0x00b3d2a0
 void*    __cdecl ObjectTemplateDB_s00de_9a00();                                // 0x0067cb40
 void*    __cdecl AuthManager();                                     // 0x00607a60
+void*    __cdecl GameTimeManager();                                 // 0x00b3d380
+void*    __cdecl GameInputManager();                                // 0x00b3d250
 void*    __cdecl FUN_00b3d360();                                    // 0x00b3d360
 void*    __stdcall FUN_00b3d410(uint32_t nA, uint32_t nB, uint32_t nC); // 0x00b3d410
 void*    __cdecl FUN_0067dd20();                                    // 0x0067dd20
@@ -1653,9 +1640,12 @@ public:
 void* __cdecl EAAllocate(uint32_t size, const char* pFile, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_0067dcc0();                          // 0x0067dcc0 -> cMessageServer*
 void* __cdecl FUN_0067cb10();                          // 0x0067cb10 -> cMovieSystem*
+void* __cdecl FUN_0067de20();                          // 0x0067de20 -> CheatManager*
 void* __cdecl FUN_0067de30();                          // 0x0067de30 -> PropertyManager*
 void* __cdecl FUN_0067de40();                          // 0x0067de40 -> Locale manager*
 void* __cdecl FUN_0067dcd0();                          // 0x0067dcd0 -> ResourceMan::GetManager
+void* __cdecl FUN_00b3d240();                          // 0x00b3d240
+void* __cdecl FUN_00b3d300();                          // 0x00b3d300
 void* __stdcall FUN_00b3d410(int a, int* pKey, int b);  // 0x00b3d410 (args ignored; returns mgr)
 void* __cdecl FUN_00ad7db0();                          // 0x00ad7db0
 char  __fastcall FUN_00ad7e20(void* self);             // 0x00ad7e20
@@ -1888,10 +1878,10 @@ struct CollectItems { void EnsureBaseUnlocks(uint32_t id); };  // 0x00598540
 extern void* vtbl_RefBaseA22[];         // 0x013eb90c
 extern void* vtbl_UIBehaviorMessage[];  // 0x013eb844
 extern const char gStateNameTable[];            // 0x01654c00
-extern const uint32_t kResetWindowIDs[5] = { 0x5a72f76, 0x6149c87, 0x5a72f77, 0x5a72f78, 0x5a72f79 };       // 0x0147e51c
-extern const uint32_t kButtonWindowIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };      // 0x0147e4d8
+extern const uint32_t kResetWindowIDs[5];       // 0x0147e51c
+extern const uint32_t kButtonWindowIDs[6];      // 0x0147e4d8
 extern const wchar_t kWindowFlagParam[];         // 0x013ec468
-extern const float kfZoomDuration = 7.0f;              // 0x015a2df4
+extern const float kfZoomDuration;              // 0x015a2df4
 extern const wchar_t* const gpSporePathBegin;   // 0x015689a8
 extern const uint32_t kAssetKey;                // 0x015a3e90
 extern const uint32_t kNotFoundText;            // 0x015a3dc8
@@ -2153,7 +2143,9 @@ struct UIBehaviorMessage {
         ((void (__thiscall*)(UIBehaviorMessage*))mpVfptr[2])(this);
     }
 };
+void*  __cdecl NounManager();                      // 0x00b3d300
 void*  __cdecl GetGameMode();                      // 0x00b3d340
+void*  __cdecl GetPlanetModel();                   // 0x00b3d350
 void*  __cdecl GetTriggerMgr();                    // 0x00b3d4d0
 void*  __cdecl GetSetting9();                      // 0x00401090
 void*  __cdecl GetSetting3();                      // 0x00401030
@@ -2233,10 +2225,10 @@ struct cSetting9 {
 // ---- items of slice s00deb840 end
 
 // ---- items of slice s00dec7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool gbFlag16a0ee8 = false;                                      // 0x016a0ee8
-bool gbFlag16a0e48 = false;                                      // 0x016a0e48
-uint32_t gThemeIconCount = 0;                                // 0x016a0db0
-extern const uint32_t kGUI_PanelButtonIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };                   // 0x0147e4d8
+extern bool gbFlag16a0ee8;                                      // 0x016a0ee8
+extern bool gbFlag16a0e48;                                      // 0x016a0e48
+extern uint32_t gThemeIconCount;                                // 0x016a0db0
+extern const uint32_t kGUI_PanelButtonIDs[6];                   // 0x0147e4d8
 extern const float kRealOne;                                    // 0x01485720
 struct Key {
     uint32_t mnA;                                               // 0x000
@@ -2443,10 +2435,10 @@ public:
 
 // ---- items of slice s00ded5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gEditorMenuSource;            // 0x016a0dd0
-uint8_t gPlanetPreviewEnabled = 0;        // 0x016a0dc0
-float gPlanetPreviewBlend = 0.0f;            // 0x016a0d90
+extern uint8_t gPlanetPreviewEnabled;        // 0x016a0dc0
+extern float gPlanetPreviewBlend;            // 0x016a0d90
 extern void* gAppPreferences;                // 0x015fd91c
-uint32_t gWindowIdTable[11] = { 0x5385d5b, 0x6775b6a, 0x5385d73, 0x5942b08, 0x6148f13, 0x5385dc7, 0x5385e09, 0x5945038, 0x66108e1, 0x7d258bb, 0x5946370 };          // 0x0147e4f0
+extern uint32_t gWindowIdTable[11];          // 0x0147e4f0
 class cAudioSystemAT {                                  // EA::Audio::GetSystemAT() (0x00a206f0)
 public:
     virtual void v00();
@@ -2643,7 +2635,7 @@ struct cNotifyAttackListener : cNotifyAttackListenerBase {
     uint32_t mField14;                   // +0x14
     cNotifyAttackListener();             // 0x00dee320
 };
-cNotifyAttackListener* gNotifyListener = 0;   // 0x016a1570
+extern cNotifyAttackListener* gNotifyListener;   // 0x016a1570
 struct cProperty_s00de_d5a0 {
     uint8_t mPad00[0x12];
     uint16_t mType;                      // +0x12
@@ -2714,6 +2706,7 @@ char __stdcall FUN_00de5cb0(unsigned a);                     // 0x00de5cb0
 uint32_t  FUN_004bafc0(void* a, void** b);                   // 0x004bafc0
 void* __stdcall FUN_004010a0(void* a, unsigned b);           // 0x004010a0 (callee pops the 2 args)
 struct NameGen;
+void*     EffectsManagerPtr();                               // 0x0067ddd0
 void*     APP_Ptr();                                         // 0x0067dd10
 void*     MessageServerPtr();                                // 0x0067dcc0
 char      Editor_Launch();                                   // 0x005a9200
@@ -2988,8 +2981,8 @@ public:
 // ---- items of slice s00df0280 end
 
 // ---- items of slice s00df1e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_fMillisecondsPerSecond = 1000.0f;                    // 0x013ec5b4
-extern const float g_fElapsedTimeScale = 0.004f;                         // 0x013f5c88
+extern const float g_fMillisecondsPerSecond;                    // 0x013ec5b4
+extern const float g_fElapsedTimeScale;                         // 0x013f5c88
 extern void* gsNewGameFlowLayout;                               // 0x016a0cf8
 #define nullptr 0
 class KeyVec {
@@ -3169,7 +3162,7 @@ virtual void u54();
 virtual void u58();
     virtual void SetModeObject(cEditorModel_s00df_1e70* pModel);           // 0x05c
 };
-cGameUIController* gpGameUI = 0;                             // 0x016a1484
+extern cGameUIController* gpGameUI;                             // 0x016a1484
 class cUIEvents {
 public:
 virtual void e00();
@@ -3279,9 +3272,9 @@ public:
 // ---- items of slice s00df1e70 end
 
 // ---- items of slice s00df2d80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char DAT_016a0f78 = 0;                           // a config byte
-extern const unsigned kUIFlagIds[5] = { 0x5aefde7, 0x5aefdcf, 0x5aefdbc, 0x5aefda5, 0x61492b9 };        // 0x0147e530
-extern const unsigned kUIPanelButtonIds[5] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9 }; // 0x0147e4d8
+extern char DAT_016a0f78;                           // a config byte
+extern const unsigned kUIFlagIds[5];        // 0x0147e530
+extern const unsigned kUIPanelButtonIds[5]; // 0x0147e4d8
 struct IWindow_s00df_2d80 {                                   // a cSPUIWindow / cSPUILayout window
     PV2 PV
     PV4 PV2 PV                                     // +0x0c..+0x24  (unused slots)
@@ -3412,18 +3405,18 @@ struct Holder { char pad[8]; Sim* m8; };            // object taking the new Sim
 // ---- items of slice s00df2d80 end
 
 // ---- items of slice s00df5670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float DAT_01486114 = 2.5f;   // 0x01486114
+extern const float DAT_01486114;   // 0x01486114
 extern const float DAT_01485720;   // 0x01485720
 extern const float DAT_01486110;   // 0x01486110
 extern const float DAT_014853e0;   // 0x014853e0
 extern const float DAT_01471064;   // 0x01471064
-float DAT_016a16a4 = 0.0f;         // 0x016a16a4
-float DAT_016a16a8 = 0.0f;         // 0x016a16a8
-extern const float DAT_016a0e98 = 0.0f;   // 0x016a0e98
-extern const float DAT_016a0ea8 = 0.0f;   // 0x016a0ea8
-extern const float DAT_016a0eb8 = 0.0f;   // 0x016a0eb8
-extern const float DAT_016a0ec8 = 0.0f;   // 0x016a0ec8
-extern const float DAT_014007f4 = 15.0f;   // 0x014007f4
+extern float DAT_016a16a4;         // 0x016a16a4
+extern float DAT_016a16a8;         // 0x016a16a8
+extern const float DAT_016a0e98;   // 0x016a0e98
+extern const float DAT_016a0ea8;   // 0x016a0ea8
+extern const float DAT_016a0eb8;   // 0x016a0eb8
+extern const float DAT_016a0ec8;   // 0x016a0ec8
+extern const float DAT_014007f4;   // 0x014007f4
 extern char* kGUI;                 // 0x016a1344
 extern char vtbl_UI_cDownloadDialog_A[];   // 0x0147e9d0
 extern char vtbl_UI_cDownloadDialog_B[];   // 0x0147e9b4
@@ -3615,21 +3608,21 @@ struct StarManagerObj { char pad_00[0xf0]; StarVec mVec; };
 // ---- items of slice s00df6700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_p16a1344;              // 0x016a1344  GUI panel-id / layout manager
 extern char  g_c16a0dd0[];            // 0x016a0dd0
-extern const float g_f16a0da0 = 0.0f;        // 0x016a0da0
+extern const float g_f16a0da0;        // 0x016a0da0
 extern void* g_p15fd91c;              // 0x015fd91c  _sAppPreferences_SP
 extern const float g_f1485720;        // 0x01485720  _HK_REAL_ONE (1.0f)
 extern const float g_posX;            // 0x016a1698
-extern const float g_posY = 0.0f;            // 0x016a169c
-extern const float g_posZ = 0.0f;            // 0x016a16a0
+extern const float g_posY;            // 0x016a169c
+extern const float g_posZ;            // 0x016a16a0
 extern const float g_mat00;           // 0x016a1674
-extern const float g_mat10 = 0.0f;           // 0x016a1678
-extern const float g_mat20 = 0.0f;           // 0x016a167c
-extern const float g_mat01 = 0.0f;           // 0x016a1680
-extern const float g_mat11 = 0.0f;           // 0x016a1684
-extern const float g_mat21 = 0.0f;           // 0x016a1688
-extern const float g_mat02 = 0.0f;           // 0x016a168c
-extern const float g_mat12 = 0.0f;           // 0x016a1690
-extern const float g_mat22 = 0.0f;           // 0x016a1694
+extern const float g_mat10;           // 0x016a1678
+extern const float g_mat20;           // 0x016a167c
+extern const float g_mat01;           // 0x016a1680
+extern const float g_mat11;           // 0x016a1684
+extern const float g_mat21;           // 0x016a1688
+extern const float g_mat02;           // 0x016a168c
+extern const float g_mat12;           // 0x016a1690
+extern const float g_mat22;           // 0x016a1694
 extern "C" void*   __fastcall FUN_00fc7e50(void* self);   // EA::XHTML::DOM::Node::Type
 extern "C" void    __fastcall FUN_0080ea50(void* self);   // cSPUILayeredObject::RemoveAllModels
 extern "C" void    __fastcall FUN_00409930(void* self);
@@ -4288,7 +4281,7 @@ struct GGEProperty : PropertyNode {                        // 0x18 bytes
     float        mValue10;                                 // +0x10
     float        mValue14;                                 // +0x14
 };
-PropertyNode* sGGEProperties = 0;                       // 0x015a2ff8
+extern PropertyNode* sGGEProperties;                       // 0x015a2ff8
 extern GGEProperty  kImpostorOffset;                       // 0x016a0dc4
 // ---- items of slice s01364b20 end
 
@@ -4307,9 +4300,9 @@ extern "C" int   __stdcall  FUN_00b3d230(int v);                                
 extern "C" void  __fastcall FUN_00b5e9a0(int v);                                                 // 0x00b5e9a0
 extern "C" void* __cdecl    FUN_006895b0();                                                      // 0x006895b0
 extern const char gSimulatorName[];   // "Simulator"          @ 0x013f09b4
-extern const char gPatchMgrName[] = "UI/GGE/PatchManager";    // "UI/GGE/PatchManager" @ 0x0147d3a4
+extern const char gPatchMgrName[];    // "UI/GGE/PatchManager" @ 0x0147d3a4
 extern char gCheatArg;                // 0x0147d2ec
-unsigned char gFlag0c80 = 0;       // 0x016a0c80
+extern unsigned char gFlag0c80;       // 0x016a0c80
 extern "C" unsigned __int64 __cdecl __rdtsc();
 #pragma intrinsic(memcpy)
 #pragma intrinsic(__rdtsc)
@@ -4455,7 +4448,7 @@ void* __cdecl GetLayoutManager();                                               
 void  __fastcall FUN_00c2e4e0(void* p);                                                          // 0x00c2e4e0
 void  __fastcall FUN_00e20800(void* p);                                                          // 0x00e20800
 void* __fastcall FUN_00e20780(void* mem);                                                        // 0x00e20780
-cModelSetup* gSimulator = 0;       // 0x016a0b08
+extern cModelSetup* gSimulator;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
     void M4450(int a, float b, float c, int d);   // 0x00de4450
@@ -4558,12 +4551,12 @@ struct SG {
 // ---- items of slice s00de1710 end
 
 // ---- items of slice s00de23a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint8_t gCalloutWindowsEnabled = 0;       // 0x016a0e68
-uint32_t gHintWindowId = 0;               // 0x016a0e88
-float gCalloutFadePeriod = 0.0f;             // 0x016a0f48
-float gCalloutSpinRate = 0.0f;               // 0x016a114c
-float gCalloutSpinBias = 0.0f;               // 0x016a0f58
-float gCalloutTimeout = 0.0f;                // 0x016a0ed8
+extern uint8_t gCalloutWindowsEnabled;       // 0x016a0e68
+extern uint32_t gHintWindowId;               // 0x016a0e88
+extern float gCalloutFadePeriod;             // 0x016a0f48
+extern float gCalloutSpinRate;               // 0x016a114c
+extern float gCalloutSpinBias;               // 0x016a0f58
+extern float gCalloutTimeout;                // 0x016a0ed8
 extern uint32_t gCalloutMessageSpec;  // 0x015a3328
 extern uint32_t gGalaxyMessageSpec;   // 0x015a331c
 extern const wchar_t gEmptyString16[];   // 0x01667bac
@@ -4978,9 +4971,10 @@ extern "C" void* __cdecl FUN_009512d0(int nSize, int nAlign, const char* szTag, 
 extern "C" void* __cdecl FUN_00b3d2a0();                                                   // 0x00b3d2a0 SP::StarManager
 extern "C" void* __cdecl FUN_00b3d4d0();                                                   // 0x00b3d4d0 trigger manager
 extern "C" void* __cdecl FUN_0067dd10();                                                   // 0x0067dd10 SP::App
+extern "C" void* __cdecl FUN_0067ddd0();                                                   // 0x0067ddd0 SP::EffectsManager
 extern "C" void* __cdecl FUN_0067cad0();                                                   // 0x0067cad0 SP::AddBoundingBox
-uint8_t g_bGalaxyActive = 0;                // 0x016a1348
-void* g_p16a0d18 = 0;                     // 0x016a0d18
+extern uint8_t         g_bGalaxyActive;                // 0x016a1348
+extern void*           g_p16a0d18;                     // 0x016a0d18
 extern uint32_t        g_dw1897c18;                    // 0x01897c18
 extern uint32_t        g_dw15a38b8;                    // 0x015a38b8
 extern uint32_t        g_dw15a41d4;                    // 0x015a41d4
@@ -5029,6 +5023,7 @@ struct PropertyManager_s00de_41b0 {
     virtual bool GetPropertyList(uint32 a, uint32 b, PropertyListRef* out);  // slot 11 (+0x2c)
 };
 PropertyManager_s00de_41b0* GetPropertyManager();   // free function, no args (SP::PropertyManager)
+extern "C" void* __cdecl FUN_00b3d230_s00de_41b0();                                                   // 0x00b3d230
 class cGalaxyGameEntryImpl_s00de_41b0;
 class cSPUILayout_s00de_41b0;
 class cSPUIGlobalUI_s00de_41b0;
@@ -5043,7 +5038,7 @@ public:
     int32_t  mn108;                                    // +0x108
 };
 extern cPanelIDs_s00de_41b0*      kGUI_PanelIDs_s00de_41b0;                  // 0x016a1344
-cDownloadDialog_s00de_41b0* g_pDownloadDialogA = 0;            // 0x016a15f8
+extern cDownloadDialog_s00de_41b0* g_pDownloadDialogA;            // 0x016a15f8
 extern cDownloadDialog_s00de_41b0* g_pDownloadDialogB;            // 0x016a15f4
 class tGUIObject {                                     // an SPUI window / widget
 public:
@@ -5495,10 +5490,10 @@ struct CHeapCookie {
 
 // ---- items of slice s00df10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWideString[];   // 0x01667bac (shared empty wide string, capacity is +1)
-uint32_t gNewGameFlowPropListID = 0x288cfa78;                     // 0x015a2df8
-bool gbFlag16a0d60 = false;                                  // 0x016a0d60
-extern const wchar_t kWStr_0x08d[] = L"0x%08d";                          // 0x0147e784 L"0x%08d"
-extern const wchar_t kWStr_starLs[] = L"* %ls";                         // 0x0147e794 L"* %ls"
+extern uint32_t gNewGameFlowPropListID;                     // 0x015a2df8
+extern bool gbFlag16a0d60;                                  // 0x016a0d60
+extern const wchar_t kWStr_0x08d[];                          // 0x0147e784 L"0x%08d"
+extern const wchar_t kWStr_starLs[];                         // 0x0147e794 L"* %ls"
 void FreeNode(void* p);              // 0x00f47380
 namespace eastl {
 class allocator_s00df_10d0 { public:
@@ -5746,7 +5741,7 @@ public:
 // ---- items of slice s00df10d0 end
 
 // ---- items of slice s00df3be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kLevelWindowIDs[3] = { 0xb7c9952c, 0xa32e702d, 0x7d042d12 };        // 0x0147e7f4
+extern const uint32_t kLevelWindowIDs[];        // 0x0147e7f4
 extern uint32_t g_uiEventMask[];                   // 0x016a1848
 struct WStr;
 struct WStr {
@@ -6184,7 +6179,7 @@ virtual void v22();
 extern cSpaceGame* g_16a1344;                          // 0x016a1344
 cGalaxyGameEntryImpl_s00df_6db0* gpGameEntryInstance;
 extern cFont* g_16a1570;                               // 0x016a1570
-cGalaxyGameEntryImpl_s00df_6db0* g_16a15fc = 0;                // 0x016a15fc
+extern cGalaxyGameEntryImpl_s00df_6db0* g_16a15fc;                // 0x016a15fc
 cUISingleton48* gpUISingleton;
 class cHintOwner {
 public:
@@ -6226,7 +6221,7 @@ extern wchar_t gEmptyA_1667bac;   // 0x1667bac
 extern wchar_t gEmptyB_1667bae;   // 0x1667bae
 extern "C" char*   g_16c7aa4;      // 0x16c7aa4
 extern "C" float g_scale_1485720;     // 0x1485720
-extern "C" float g_depth_147eeac = -800.0f;     // 0x147eeac
+extern "C" float g_depth_147eeac;     // 0x147eeac
 static __declspec(noinline) void* AllocSizeD(uint32_t elements) {
   return EA_Allocate(elements * 0x44, "Simulator", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
@@ -6717,9 +6712,9 @@ struct Huge_s00df_c5b0 {
 // ---- items of slice s00dfc5b0 end
 
 // ---- items of slice s00dfd5b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned g_16a1058 = 0;                       // 0x016a1058 mission-field id
-unsigned g_147ebe0[3] = { 0x7d0cd43, 0x7d0cd44, 0x7d0cd45 };                    // 0x0147ebe0 slot window ids
-unsigned g_147ebec[3] = { 0x7c683f0, 0x7c683f1, 0x7c683f2 };                    // 0x0147ebec slot label ids
+extern unsigned g_16a1058;                       // 0x016a1058 mission-field id
+extern unsigned g_147ebe0[3];                    // 0x0147ebe0 slot window ids
+extern unsigned g_147ebec[3];                    // 0x0147ebec slot label ids
 void  operator_delete_(void* p);            // 0x00f47380
 struct Lay   { void* FindWindowByID(int id, int a); };  // 0x008105b0 thiscall ret8
 void  FUN_d3a0(void* self, void* p);        // 0x00dfd3a0 (__thiscall ret4, see TFun2)
@@ -7843,9 +7838,9 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 // ---- items of slice s00de8ad0 end
 
 // ---- items of slice s00df47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* sNewGameFlowLayout = 0; // 0x016a0cf8
-extern const uint32_t kLevelIDs[4] = { 0x26b05664, 0x24947c07, 0x2ab05c28, 0x2887b6de };       // 0x0147e800
-extern const uint32_t kLevelButtonIDs[4] = { 0x53f06ee, 0x53f06f5, 0x53f06fc, 0x53f0707 }; // 0x0147e810
+extern const wchar_t* sNewGameFlowLayout; // 0x016a0cf8
+extern const uint32_t kLevelIDs[4];       // 0x0147e800
+extern const uint32_t kLevelButtonIDs[4]; // 0x0147e810
 namespace eastl {
 class allocator_s00df_47b0 { public:
     allocator_s00df_47b0() {}
@@ -8207,11 +8202,11 @@ cMessageServer_s00df_47b0* MessageServer_s00df_47b0();                // 0x0067d
 
 // ---- items of slice s00df8730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-float g_fLinkChance = 100.0f;                                // 0x015a41e0
-float g_fNoticeTime = 0.0f;                                // 0x016a0ef8
+extern float g_fLinkChance;                                // 0x015a41e0
+extern float g_fNoticeTime;                                // 0x016a0ef8
 extern char g_vtblGGEUIData[];                             // 0x0147eb60
-void* g_pGameRolloverLayout = 0;                        // 0x016a0d08
-bool g_bGGEUIDataReady = false;                             // 0x016a0f88
+extern void* g_pGameRolloverLayout;                        // 0x016a0d08
+extern bool g_bGGEUIDataReady;                             // 0x016a0f88
 #pragma intrinsic(sqrt)
 struct Vector3_s00df_8730 {
     float x, y, z;
@@ -8843,6 +8838,7 @@ extern "C" char g_147d34c[];
 extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
+extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
 extern "C" char  __cdecl FUN_006bb5e0();
 extern "C" void  __cdecl FUN_0083c800();
 extern "C" void  __cdecl FUN_00f2dde0_();
@@ -9059,7 +9055,7 @@ char __fastcall FUN_00dddca0(cGUIHandler* self)
         self->mp0c = 0;
         ((void (__thiscall*)(void*))VFn(o, 8))(o);
     }
-    void* cm = SP::CheatManager();
+    void* cm = FUN_0067de20();
     if (cm) {
         ((void (__thiscall*)(void*, void*))VFn(cm, 0x1c))(cm, &gCheatArg);
         gFlag0c80 = 0;
@@ -9226,7 +9222,7 @@ char cGalaxyGameEntryAppMode::Init(void* mode)
     ((SimRef*)mpField0c)->update();
 
     // Register the level-cheat console command once per process.
-    void* cheat = SP::CheatManager();
+    void* cheat = SP_CheatManager();
     if (cheat != 0 && g_16a0c80 == 0) {
         LevelCheats* cheats = (LevelCheats*)EA_Allocate(0xdc, kSimulatorAllocName, 0, 0, 0, 0);
         if (cheats != 0)
@@ -9334,8 +9330,8 @@ void cInterfaceState::ResetSequence()
     PostInterfaceMessage(0x7be7df5, 0);
 }
 
-uint32_t gInterfaceState_015a3158 = 0;           // 0x015a3158
-uint32_t gInterfaceState_015a3138 = 0;           // 0x015a3138
+extern uint32_t gInterfaceState_015a3158;           // 0x015a3158
+extern uint32_t gInterfaceState_015a3138;           // 0x015a3138
 
 struct cInterfaceNotifyMessage {
     void** mpVfptr;             // +0x00
@@ -11036,19 +11032,19 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::OnActivate()
         g_bGalaxyActive = 1;
     } else {
         g_bGalaxyActive = 1;
-        void* pEM = SP::EffectsManager();
+        void* pEM = FUN_0067ddd0();
         void* pWorld = ((void*(__thiscall*)(void*, uint32_t, const char*))VFN(pEM, 0x4c))(pEM, 0x2dda976, "GGE effects world");
         AssignRef_s00de_41b0(&m15c, pWorld, 0, 4);
     }
     {
-        void* pEM = SP::EffectsManager();
+        void* pEM = FUN_0067ddd0();
         ((void(__thiscall*)(void*, int, int))VFN(pEM, 0x98))(pEM, 10, 1);
     }
     mcc = ((tBBoxOwner*)FUN_0067cad0())->FUN_0080dc90();
     ((tBBoxOwner*)FUN_0067cad0())->FUN_0080dc50(g_p16a0d18);
     if (m168 != 0)
         ((void(__thiscall*)(void*, int))VFN(m168, 0x0c))(m168, 1);
-    ((tBoundObj*)SP::GonzagoSystem())->FUN_00b5cde0(0x780786fd);
+    ((tBoundObj*)FUN_00b3d230_s00de_41b0())->FUN_00b5cde0(0x780786fd);
     if (m198 == 0) {
         void* pApp = FUN_0067dd10();
         void* pQ = ((void*(__thiscall*)(void*))VFN(pApp, 0x50))(pApp);
@@ -12129,8 +12125,8 @@ bool cGalaxyGameEntryImpl_s00de_9a00::FUN_00dea200()
         ((cEffectHandle*)FUN_00b3d410(1, 0x2ccd1d2, 0))->FUN_00e3e350();
     }
 
-    ((cGameTime*)SP::GameTimeManager())->FUN_00b32110();
-    ((cGameInput*)SP::GameInputManager())->mn110 = 0;
+    ((cGameTime*)GameTimeManager())->FUN_00b32110();
+    ((cGameInput*)GameInputManager())->mn110 = 0;
     this->mRecords3c.FUN_00de9fc0();
 
     if (this->mn108 == 1)
@@ -12183,7 +12179,7 @@ bool cGalaxyGameEntryImpl_s00de_9a00::FUN_00dea200()
 // @ 0x00dea420
 void cGalaxyGameEntryImpl_s00de_9a00::FUN_00dea420()
 {
-    cUIObject* pCheats = (cUIObject*)SP::CheatManager();
+    cUIObject* pCheats = (cUIObject*)CheatManager();
     if (pCheats != 0)
         pCheats->v4c(1);
 
@@ -12700,7 +12696,7 @@ void __fastcall FUN_00deb0b0(cGalaxyGameEntryImpl_s00de_a870* self)
 // @ 0x00deb4a0
 void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
 {
-    void* pCheat = SP::CheatManager();
+    void* pCheat = FUN_0067de20();
     if (pCheat != 0)
         ((Screen*)pCheat)->StopCheats(0);
     void* pMovie = FUN_0067cb10();
@@ -12740,7 +12736,7 @@ void __fastcall FUN_00deb5d0(void* self)
         return;
     switch (state) {
     case 0:
-        FUN_00b33d20(SP::GameViewManager());
+        FUN_00b33d20(FUN_00b3d240());
         return;
     case 1:
         ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c01, 1))->PostTriggerSimple();
@@ -12809,7 +12805,7 @@ void __fastcall FUN_00deb770(void* self, void* unused)
     }
     void* pLocal = 0;
     if (mgr->FindKey((ResourceKey3*)((char*)self + 0x4c), &pLocal, 0, 0, 0, 0)) {
-        TerrainObj* terr = (TerrainObj*)SP::NounManager();
+        TerrainObj* terr = (TerrainObj*)FUN_00b3d300();
         PlayerObj* pl = (PlayerObj*)FUN_00f67d90(terr);
         void* arg = 0;
         if (pLocal != 0) {
@@ -12870,8 +12866,8 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
 {
     cGameInfo* gi = mpGameInfo;
 
-    ((NounMgr*)SP::NounManager())->ResetEdits();
-    cTerrainSphere* sphere = ((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ((NounMgr*)NounManager())->ResetEdits();
+    cTerrainSphere* sphere = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     gpGGE->mb1f0 = false;
 
     ResourceKey query = gi->mKey4C;
@@ -12933,7 +12929,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
             gi->GetStarRecord()->Measure(1);
     }
 
-    cTerrainSphere* sphere2 = ((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    cTerrainSphere* sphere2 = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     sphere2->mu1150 = gi->mKey70.mnInstanceID;
     sphere2->mu1154 = gi->mKey70.mnTypeID;
     sphere2->mu1158 = gi->mKey70.mnGroupID;
@@ -12971,7 +12967,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
             cStarName* pName = gi->GetStarRecord()->GetName(0);
             Vector3 pos = *pName->GetPosition();
             pName->mName = gi->mPath;
-            ((cPlanetModel*)SP::PlanetModel())->SetPosition(&pos, 0, 1);
+            ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
             ((cTriggerMgr*)GetTriggerMgr())->PostTrigger("GGE2CLG", 1, 0, 0, 0, 0);
         }
@@ -14090,7 +14086,7 @@ char SP::GalaxyUI::FUN_00dee450(int msg, void* ctx)
             FUN_00de53d0(1);
             float m[9];
             memcpy_(m, &gDAT_16a1580, sizeof(m));
-            void*     em  = SP::EffectsManager();
+            void*     em  = EffectsManagerPtr();
             PanelIDs_s00de_e450* ids = gkGUI_PanelIDs_s00de_e450;
             if (ids->mpHandler != 0) {
                 void* h = ids->mpHandler;

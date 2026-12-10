@@ -91,7 +91,7 @@ extern void* sVtblSubdivOwnerSecondary[];              // 0x014188c0
 // Retail constants & globals
 extern EA::Random::RandomLinearCongruential sRandom_Swarm;   // 0x016778dc
 extern Vec4f gDefaultSampleColor;                            // 0x01678318
-float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
+extern float gSinCosTable[32];                               // 0x01677840 {sin, cos} per step
 extern float gSinCosInvStep;                                 // 0x01678278
 extern float gSinCosStep;                                    // 0x01678300
 extern const Vec2f kVector2Zero;                             // 0x0167824c
@@ -102,7 +102,7 @@ extern const Mat33f kMatrix3Identity;                        // 0x01678328
 extern const float kDegToRad;                                // 0x01678314
 static const float kQuarter = 0.25f;                                 // 0x013eb8a0
 extern const float kRingAngleOffset4;                        // 0x014853e0
-extern const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f0
+extern const float kRingAngleOffset6;                        // 0x0147b9f0
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
@@ -377,7 +377,7 @@ cMessagingServer* GetServer();                                                  
 namespace EA {
 namespace Swarm {
 
-extern const float kPi = 3.1415927f;                                      // 0x0156502c
+extern const float kPi;                                      // 0x0156502c
 Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
 void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490

@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "cSPUILayoutManager.h"
 #include "sse_helpers.h"
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/UTFWinTools/RWTextureFactory.h"
@@ -1749,7 +1748,7 @@ static inline void DeleteViewer(SP::cViewer_s0057_6140*& viewer)
 // ---- items of slice s00576140 end
 
 // ---- items of slice s00577130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_preloadGroup = 0x40600100;                   // 0x0150cdd4
+extern uint32_t g_preloadGroup;                   // 0x0150cdd4
 #undef META
 namespace SP {
 namespace EditorUtils {
@@ -1769,6 +1768,9 @@ struct IObject_s0057_7130 {
     virtual void slot0();
     virtual void AddRef();                        // +0x4
     virtual void Release();                       // +0x8
+};
+struct ISkinManager_s0057_7130 {
+    void* GetSkin(int);                           // 0x4c49e0
 };
 struct ObjF8 {
     void SomeMethod(int);                         // 0x697a10
@@ -2227,7 +2229,11 @@ struct MsgServer {
     virtual void Post(unsigned id, BMsg* m, int a, int b);     // vtbl+0x18
 };
 MsgServer* MessageServer_s0057_9e20();                        // 0x0067dcc0 (cdecl)
-cSPUILayoutManager* GetLayoutManager();                     // 0x00805070 (cdecl)
+struct LayoutMgr {
+    bool IsWorldVisible(unsigned id);              // 0x00810760
+    void Method10660(unsigned id, int v);          // 0x00810660
+};
+LayoutMgr* GetLayoutManager();                     // 0x00805070 (cdecl)
 struct ModelMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
                   virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
                   virtual unsigned GetIndex(unsigned id, int v); };  // vtbl+0x28
@@ -2257,12 +2263,12 @@ public:
 };
 }
 using SP::cAppModeEditorBase_s0057_9e20;
-unsigned g_mf0 = 0;                           // 0x015da7f0
-unsigned g_mf4 = 0;                           // 0x015da7f4
-unsigned g_mf8 = 0;                           // 0x015da7f8
-unsigned g_d44 = 0;                           // 0x015daa44
-unsigned g_d48 = 0;                           // 0x015daa48
-unsigned g_d4c = 0;                           // 0x015daa4c
+extern unsigned g_mf0;                           // 0x015da7f0
+extern unsigned g_mf4;                           // 0x015da7f4
+extern unsigned g_mf8;                           // 0x015da7f8
+extern unsigned g_d44;                           // 0x015daa44
+extern unsigned g_d48;                           // 0x015daa48
+extern unsigned g_d4c;                           // 0x015daa4c
 #define F(T, off) (*(T**)((char*)this + (off)))
 #define REL(off, slot) { V* p_ = F(V, off); if (p_) p_->s##slot(); }
 #define ARRDEL(off) { void* a_ = F(void, off); if (a_ && ((int*)a_)[-1]) operator_delete__(a_); }
@@ -3698,8 +3704,8 @@ struct CharVec { char* mpBegin; char* mpEnd; };
 
 // ---- items of slice s0057f6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];   // 0x01667bac
-extern const float kPainterRangeMin = 0.05f;   // 0x013ec478
-extern const float kPainterRangeMax = 0.028f;   // 0x013f0318
+extern const float kPainterRangeMin;   // 0x013ec478
+extern const float kPainterRangeMax;   // 0x013f0318
 template <class T> inline void intrusive_ptr_add_ref(T* p) { p->AddRef(); }
 template <class T> inline void intrusive_ptr_release(T* p) { p->Release(); }
 template <class T> class intrusive_ptr {
@@ -4337,7 +4343,7 @@ public:
 
 // ---- items of slice s00582fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kAngleScale;                                  // 0x015e50a0
-extern const float kCreatureSpeed = 0.0f;                               // 0x015e4f9c
+extern const float kCreatureSpeed;                               // 0x015e4f9c
 struct Matrix3_s0058_2fe0 {
     Vector3 row[3];
     Matrix3_s0058_2fe0(const Matrix3_s0058_2fe0& m);                                   // 0x0041cb40
@@ -4749,8 +4755,8 @@ public:
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy/memmove thunk
 extern wchar_t gEmptyString16[2];     // 0x01667BAC
 extern float gFloatThreshold;    // 0x01485378
-float gDefaultA = 0.05f;          // 0x013EC478
-float gDefaultB = 0.028f;          // 0x013F0318
+extern float gDefaultA;          // 0x013EC478
+extern float gDefaultB;          // 0x013F0318
 typedef unsigned int uint;
 struct WStrE {   // eastl::basic_string<wchar_t> (default constructed)
     wchar_t* mb;
@@ -4812,7 +4818,7 @@ struct TokenTranslator {
     void SetOldModelName(const wchar_t* n);   // 0x005D6090
     void FUN_005d60c0(const wchar_t* n);      // 0x005D60C0
 };
-TokenTranslator* gEditorTokenTranslator = 0;     // 0x015EEBEC
+extern TokenTranslator* gEditorTokenTranslator;     // 0x015EEBEC
 struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
     void RemoveCreature(uint id);                                    // 0x0059C6E0
     void SetCreaturePreserveHeight(uint id, int v);                  // 0x0059CF60
@@ -5386,7 +5392,7 @@ namespace SP {
 extern cDirectPropertyList_s0058_7a20* g_pAppProperties;   // 0x015fd918
 }
 namespace SP {
-uint32_t* g_pRenderFlags = 0;                // 0x016f6ee0
+extern uint32_t* g_pRenderFlags;                // 0x016f6ee0
 }
 namespace SP {
 extern uint32_t g_RenderTargetValue;            // 0x015eebec
@@ -5672,6 +5678,7 @@ uint64_t __cdecl MapModeToId(uint v);                                           
 IDGen* __cdecl GetIDGenerator();                                                           // 0x0067DE60
 void* __cdecl RBTreeIncrement(void* node);                                                 // 0x00921580
 bool __cdecl FUN_004edf40(int a, int b);
+struct SkinManager { SkinManager* GetSkin(int a); };       // 0x004C49E0
 struct AnimCreatureMgr { bool HandleAnimatedEvent(AnimEventInfo_s0058_9ce0* e); };   // 0x0059D300
 struct UIHints_s0058_9ce0 { void SetEnabled(); };               // 0x0067C420
 struct AuthMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -6473,12 +6480,12 @@ public:
 
 // ---- items of slice s0058d430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t kGroupCreature;                                  // 0x0150ce74
-uint32_t kGroupBuilding = 0x40626200;                                  // 0x0150ce78
-uint32_t kGroupVehicle = 0x40636200;                                   // 0x0150ce7c
+extern uint32_t kGroupBuilding;                                  // 0x0150ce78
+extern uint32_t kGroupVehicle;                                   // 0x0150ce7c
 extern uint32_t kGroupUFO;                                       // 0x0150ce80
-uint32_t kGroupFlora = 0x40656200;                                     // 0x0150ce84
+extern uint32_t kGroupFlora;                                     // 0x0150ce84
 extern uint32_t kGroupCell;                                      // 0x0150ce88
-bool sTimingEnabled = false;                                      // 0x015deff8
+extern bool sTimingEnabled;                                      // 0x015deff8
 extern bool sValidityInitialized;                                // 0x015da6e4
 extern char gEmptyString_s0058_d430[];                                      // 0x01667bac
 struct string8 {
@@ -9777,7 +9784,7 @@ void SP::cAppModeEditorBase_s0057_7130::SetTorsoBlock(void* block, char param)
 bool SP::cAppModeEditorBase_s0057_7130::HasSkin()
 {
     if (Ref<int>(this, 0x360) != 0 && Ref<int>(this, 0x150) != 0) {
-        if (Field<SP::cSPEditorSkinManager>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) != 0)
+        if (Field<ISkinManager_s0057_7130>(this, 0x150)->GetSkin(1) != 0)
             return true;
     }
     return false;
@@ -9940,8 +9947,8 @@ bool SP::cAppModeEditorBase_s0057_7130::LoadSomething(void* param)
 // @ 0x00577dd0
 void SP::cAppModeEditorBase_s0057_7130::SomeLoader()
 {
-    if (Ref<int>(this, 0x360) != 0 && Field<SP::cSPEditorSkinManager>(this, 0x150) != 0 &&
-        Field<SP::cSPEditorSkinManager>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) != 0)
+    if (Ref<int>(this, 0x360) != 0 && Field<ISkinManager_s0057_7130>(this, 0x150) != 0 &&
+        Field<ISkinManager_s0057_7130>(this, 0x150)->GetSkin(1) != 0)
         return;
     Field<ModelObj_s0057_7130>(this, 0x98)->Reset();
     Ref<char>(this, 0x385) = 0;
@@ -10150,9 +10157,9 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
             MessageServer_s0057_9e20()->Post(0x4a34c11, m, 0, 0);
             m->Release();
         } else {
-            cSPUILayoutManager* lm = GetLayoutManager();
-            if (!lm->GetWorldVisibility(0x614de4c))
-                lm->SetWorldVisibility(0x614de4c, 1);
+            LayoutMgr* lm = GetLayoutManager();
+            if (!lm->IsWorldVisible(0x614de4c))
+                lm->Method10660(0x614de4c, 1);
         }
         BMsg* m2 = new ("App", 0, 0, 0, 0) BMsg();
         if (m2) m2->AddRef();
@@ -11504,6 +11511,7 @@ bool FUN_006ab760(void* str, const wchar_t* rhs);   // 0x006AB760
 class cPaintThemeSource { public: void FUN_005f9230(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
 cPaintThemeSource* GetPaintThemeSource();   // 0x005F7930
 class cSPEditorModel { public: const wchar_t* FUN_004ae000(); };   // 0x004AE000
+class cSPEditorSkinManager { public: bool FUN_004c58b0(); };            // 0x004C58B0
 class cEditor { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -11511,7 +11519,7 @@ class cEditor { public:
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual cSPEditorModel* GetSaveModel();   // +0x40
     char pad04[0x150 - 0x04];
-    SP::cSPEditorSkinManager* mpSkinManager; // +0x150
+    cSPEditorSkinManager* mpSkinManager;      // +0x150
     char pad154[0x2a8 - 0x154];
     uint32_t m2a8;
     char pad2ac[0x2b0 - 0x2ac];
@@ -11867,7 +11875,7 @@ char __cdecl FileExists_580(const wchar_t* path);                               
 cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
-extern const wchar_t kFmtDb[] = L"%s.db";                                                // 0x013f5c68
+extern const wchar_t kFmtDb[];                                                // 0x013f5c68
 extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
 extern const char kSimulatorName[];                                           // 0x013f09b4
 extern char g_150d100[];                                                      // 0x0150d100
@@ -12382,8 +12390,8 @@ namespace n583900 {
 struct Box24 { Vector3 mMin; Vector3 mMax; };
 extern const Matrix3_s0058_2fe0 kIdentityBasis;                  // 0x015e505c
 extern const float kOne;                                         // 0x01485720
-extern const float kHalf = 0.5f;                                        // 0x01471064
-extern const float kThreeTenths = 0.3f;                                 // 0x013eb8c8
+extern const float kHalf;                                        // 0x01471064
+extern const float kThreeTenths;                                 // 0x013eb8c8
 extern float g_defaultFloat;                                     // 0x015d1168
 struct cXform {
     uint16_t mFlags;                                             // +0x00
@@ -13779,7 +13787,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::LoadModel(int mode, int a, int b)
     M(uint, 0x198) = 0;
 
     if (M(uint, 0x194) && M(void*, 0x360)) {
-        SP::cSPEditorSkinPart* skin = M(void*, 0x150) ? ((SP::cSPEditorSkinManager*)M(void*, 0x150))->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) : 0;
+        SkinManager* skin = M(void*, 0x150) ? ((SkinManager*)M(void*, 0x150))->GetSkin(1) : 0;
         if (skin && mode != 2) {
             if (M(uint, 0x364) == 0) {
                 FUN_00582fe0(0, 0);

@@ -320,7 +320,7 @@ int SP::cStringTableResourceFactory::GetSupportedTypes(uint32_t* pTypes, int cou
 void FUN_006b65d0()
 {}
 
-extern const unsigned gByteStreamReadChunkSize = 512; // 0x01400f2c (512 bytes)
+extern const unsigned gByteStreamReadChunkSize; // 0x01400f2c (512 bytes)
 namespace App {
 struct ByteStream {
     char pad00[8];

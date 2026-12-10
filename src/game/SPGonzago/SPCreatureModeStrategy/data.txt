@@ -25,4 +25,3 @@
 0169e294 gStrategy
 0169e3e4 g_minimap
 01583344 gMinimapIconState
-01601760 SP::sMathRandom

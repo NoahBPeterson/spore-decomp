@@ -6,7 +6,6 @@
 extern "C" char g_147adf8[];
 
 #include "game/types.h"
-#include "EA/UTFWin/IWindow.h"
 #include "SP/cCity.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -51,13 +50,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cGameInputManager; }
-namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 using EA::Random::RandomLinearCongruential;
-namespace SP { extern RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
 #pragma warning(disable: 4035)
@@ -374,8 +367,8 @@ extern float kViewScale2;      // 0x01582fc8
 extern float kViewScale3;      // 0x01582fcc
 extern float kViewScale4;      // 0x01582fd0
 extern float kViewScale5;      // 0x01582fd4
-unsigned int g_0145f8d4 = 37;    // 0x0145f8d4  serialized blob version
-unsigned int g_0145f8d8 = 3;    // 0x0145f8d8  serialized blob sub-version
+extern unsigned int g_0145f8d4;    // 0x0145f8d4  serialized blob version
+extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
 extern unsigned char g_015829b8;   // 0x015829b8  var-list descriptor table
 extern char g_01654c10;            // 0x01654c10  "space" game-mode record
 extern char g_01654c01;            // 0x01654c01  "creature" game-mode record
@@ -648,6 +641,7 @@ void   RecomputeZoom();                                  // 0x00d2e720  (this fi
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl X_NounManager();                      // 0x00b3d300
+extern "C" void* __cdecl X_GameInputManager();                 // 0x00b3d250
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_CreatureModeStrategy_Instance();    // 0x00d38840
 extern "C" void* __cdecl X_FUN_00d99500(void*);                // 0x00d99500
@@ -1005,11 +999,11 @@ float gCollisionRadiusSq = 25.0f;                                 // 0x01582f38
 extern void* vtbl_cContentValidationSummarizer_0147abec;   // 0x0147abec
 extern void* vtbl_cContentValidationSummarizer_013ec458;   // 0x013ec458
 extern float gPlanetFocusX;      // 0x0167ea30
-float gPlanetFocusY = 0.0f;      // 0x0167ea34
-float gPlanetFocusZ = 0.0f;      // 0x0167ea38
+extern float gPlanetFocusY;      // 0x0167ea34
+extern float gPlanetFocusZ;      // 0x0167ea38
 extern float gLastSurfaceX;      // 0x0169e298
 extern float gLastSurfaceY;      // 0x0169e29c
-float gLastSurfaceZ = 0.0f;      // 0x0169e2a0
+extern float gLastSurfaceZ;      // 0x0169e2a0
 struct Vec3 { float x, y, z; };
 class CachedObject                    // vtable: +4 release, +8 set, +0xc stop, +0x10 active
 {
@@ -1445,116 +1439,116 @@ struct cDeactivateNotifyC { void Notify(); };      // 0x00b33cf0
 // ---- items of slice s00d3b920 end
 
 // ---- items of slice s00d3d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const bool kDefaultBoolValue = false; // 0x015d115d
-extern const int kDefaultInt32Value = 0; // 0x015d1160
+extern const bool     kDefaultBoolValue; // 0x015d115d
+extern const int      kDefaultInt32Value; // 0x015d1160
 extern const uint32_t kDefaultUInt32Value; // 0x015d1164
 extern const float    kDefaultFloatValue;   // 0x015d1168
 extern const char kTerrainTuningKeys[];                                // 0x01654c00
 extern int64_t g_01582df8;
-int g_01582e5c = 10;
+extern int g_01582e5c;
 extern int g_01582ec4, g_01582ec8;
 extern float g_01582ecc, g_01582ed0;
 extern float g_01550aa8;
 extern float g_01550aac;
-float g_01582df0 = 1.0f;
-bool g_01582df4 = true;
+extern float g_01582df0;
+extern bool g_01582df4;
 extern bool g_01582df5;
 extern bool g_01582df6;
-float g_01582e00 = 30.0f;
+extern float g_01582e00;
 extern float g_01582e04;
 extern float g_01582e08;
 extern float g_01582e0c;
-float g_01582e10 = 1.0f;
-float g_01582e14 = 0.3f;
+extern float g_01582e10;
+extern float g_01582e14;
 extern float g_01582e18;
-float g_01582e1c = 0.5f;
-uint32_t g_01582e20 = 1500;
+extern float g_01582e1c;
+extern uint32_t g_01582e20;
 extern uint32_t g_01582e24;
-float g_01582e28 = 0.25f;
-float g_01582e2c = 1.25f;
+extern float g_01582e28;
+extern float g_01582e2c;
 extern float g_01582e30;
-float g_01582e34 = 20.0f;
+extern float g_01582e34;
 extern float g_01582e38;
 extern float g_01582e3c;
 extern float g_01582e40;
 extern float g_01582e44;
-float g_01582e48 = 5.0f;
-float g_01582e4c = 10.0f;
-float g_01582e50 = 30.0f;
+extern float g_01582e48;
+extern float g_01582e4c;
+extern float g_01582e50;
 extern float g_01582e54;
-int g_01582e58 = 30;
-float g_01582e60 = 1.0f;
-float g_01582e64 = 0.5f;
+extern int g_01582e58;
+extern float g_01582e60;
+extern float g_01582e64;
 extern float g_01582e68;
 extern float g_01582e6c;
 extern float g_01582e70;
-float g_01582e74 = 8.5f;
-float g_01582e78 = 1.5f;
+extern float g_01582e74;
+extern float g_01582e78;
 extern float g_01582e7c;
-float g_01582e80 = 1.0f;
-float g_01582e84 = 20.0f;
-float g_01582e88 = 75.0f;
+extern float g_01582e80;
+extern float g_01582e84;
+extern float g_01582e88;
 extern float g_01582e8c;
-float g_01582eb0 = 20.0f;
-uint32_t g_01582eb4 = 3;
-uint32_t g_01582eb8 = 10;
-float g_01582ebc = 10.0f;
+extern float g_01582eb0;
+extern uint32_t g_01582eb4;
+extern uint32_t g_01582eb8;
+extern float g_01582ebc;
 extern float g_01582ec0;
-float g_01582ed4 = 0.75f;
-float g_01582ed8 = 0.8f;
-float g_01582edc = 1.0f;
-float g_01582ee0 = 1.5f;
-float g_01582ee4 = 1.0f;
+extern float g_01582ed4;
+extern float g_01582ed8;
+extern float g_01582edc;
+extern float g_01582ee0;
+extern float g_01582ee4;
 extern uint32_t g_01582ee8;
-float g_01582eec = 1.0f;
+extern float g_01582eec;
 extern float g_01582ef0;
 extern float g_01582ef4;
-float g_01582ef8 = 3.0f;
-float g_01582efc = 0.2f;
-uint32_t g_01582f00 = 10;
-uint32_t g_01582f04 = 2;
-float g_01582f08 = 60.0f;
-float g_01582f0c = 100.0f;
+extern float g_01582ef8;
+extern float g_01582efc;
+extern uint32_t g_01582f00;
+extern uint32_t g_01582f04;
+extern float g_01582f08;
+extern float g_01582f0c;
 extern uint32_t g_01582f10;
 extern uint32_t g_01582f14;
 extern float g_01582f18;
 extern float g_01582f1c;
-float g_01582f20 = 10.0f;
+extern float g_01582f20;
 extern float g_01582f24;
-float g_01582f28 = 10.0f;
-float g_01582f2c = 0.25f;
-float g_01582f30 = 12.0f;
-int g_01582f34 = 2;
-float g_01582f3c = 100.0f;
-float g_01582f40 = 10.0f;
-float g_01582f44 = 25.0f;
-float g_01582f48 = 1.0f;
-uint32_t g_01582f4c = 2;
-float g_01582f50 = 1.0f;
-float g_01582f54 = 0.1f;
-float g_01582f58 = 0.3f;
-float g_01582f5c = 50.0f;
+extern float g_01582f28;
+extern float g_01582f2c;
+extern float g_01582f30;
+extern int g_01582f34;
+extern float g_01582f3c;
+extern float g_01582f40;
+extern float g_01582f44;
+extern float g_01582f48;
+extern uint32_t g_01582f4c;
+extern float g_01582f50;
+extern float g_01582f54;
+extern float g_01582f58;
+extern float g_01582f5c;
 extern float g_01582f60;
-float g_01582f64 = 3.0f;
-float g_01582f80 = 100.0f;
-float g_01582f88 = 5.0f;
+extern float g_01582f64;
+extern float g_01582f80;
+extern float g_01582f88;
 extern float g_01582f8c;
-float g_01582f90 = 50.0f;
-uint32_t g_01582f94 = 5000;
-uint32_t g_01582f98 = 4000;
-float g_01582f9c = 20.0f;
-float g_01582fa0 = 650.0f;
-float g_01582fa4 = 50.0f;
-float g_01582fa8 = 10.0f;
-int g_01582fac = 2;
-int g_01582fb0 = 3;
-int g_01582fb4 = 5;
-float g_01582fb8 = 10.0f;
+extern float g_01582f90;
+extern uint32_t g_01582f94;
+extern uint32_t g_01582f98;
+extern float g_01582f9c;
+extern float g_01582fa0;
+extern float g_01582fa4;
+extern float g_01582fa8;
+extern int g_01582fac;
+extern int g_01582fb0;
+extern int g_01582fb4;
+extern float g_01582fb8;
 extern float g_01582fbc;
 extern float g_01582fc0;
 extern int g_01582fc4;
 extern int g_01582fc8;
-int g_01582fcc = 3;
+extern int g_01582fcc;
 extern int g_01582fd0;
 extern int g_01582fd4;
 extern float g_01582fd8;
@@ -1565,15 +1559,15 @@ extern float g_01582fe8;
 extern float g_01582fec;
 extern float g_01582ff0;
 extern float g_01582ff4;
-float g_01582ff8 = 15.0f;
+extern float g_01582ff8;
 extern float g_0169e278;
-float g_0169e27c = 0.0f;
+extern float g_0169e27c;
 extern float g_0169e280;
 extern float g_0169e284;
 extern float g_0169e288;
-float g_0169e28c = 0.0f;
-bool g_0169e290 = false;
-bool g_0169e291 = false;
+extern float g_0169e28c;
+extern bool g_0169e290;
+extern bool g_0169e291;
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -1773,6 +1767,7 @@ extern FloatVector g_0169e35c;
 
 // ---- items of slice s00d3f9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*       __cdecl SP_EffectsManager();     // 0x0067ddd0
+extern "C" void*       __cdecl SP_MessageServer();      // 0x0067dcc0
 extern "C" void*       __cdecl SP_PlanetModel();        // 0x00b3d350
 extern "C" void*       __cdecl SP_PosseSimulatorInstance(); // 0x00d539d0
 extern "C" void*       __cdecl FUN_00b3d480(int);       // 0x00b3d480
@@ -2008,11 +2003,11 @@ extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
 extern void* __cdecl FUN_00b1e500();
 extern uint32_t __cdecl PackARGB(int a, int r, int g, int b);         // 0x0067ac80
-uint8_t g_flag = 0;                                                // 0x01583344
-uint8_t g_flag2 = 0;                                               // 0x01583345
-float g_t1 = 75.0f;                                                    // 0x01583348
-float g_t2 = 50.0f;                                                    // 0x0158334c
-float g_t3 = 75.0f;                                                    // 0x01583350
+extern uint8_t g_flag;                                                // 0x01583344
+extern uint8_t g_flag2;                                               // 0x01583345
+extern float g_t1;                                                    // 0x01583348
+extern float g_t2;                                                    // 0x0158334c
+extern float g_t3;                                                    // 0x01583350
 static inline int RoundToInt(float v)
 {
     int r;
@@ -2128,7 +2123,7 @@ public:
     void RemoveIcon(void* id, int removeWindow, int flags);           // 0x00e0f9c0
     void AddIcon(void* id, const cIconInfo* info, int a, int b);      // 0x00e10580
 };
-cMinimapWin* g_minimap = 0;                                        // 0x0169e3e4
+extern cMinimapWin* g_minimap;                                        // 0x0169e3e4
 struct cPropList;
 struct cStrategy { char pad[0xb4]; cPropList* mpProps; };
 extern cStrategy* g_strategy;                                         // 0x0169e294
@@ -2520,15 +2515,15 @@ extern Attribute g_creatureEditorAttributes[3];            // 0x015833f0
 void** X_FUN_00d38080(void** first, void** last, void** value);  // 0x00d38080 (stays in the slice: not this object's)
 
 // ---- items of slice s00d3c970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float* DAT_0169e35c = 0;                                     // vector begin
-float* DAT_0169e360 = 0;                                     // vector end
+extern float* DAT_0169e35c;                                     // vector begin
+extern float* DAT_0169e360;                                     // vector end
 extern "C" void Fn_00d3c3b0();                                  // 0x00d3c3b0
 extern "C" void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, unsigned int e); // 0x00571db0
 extern int* Fn_00d3b3c0(int* pSrcBegin, int* pSrcEnd, int* pDst);          // 0x00d3b3c0
 extern void Fn_00f47380(void* p);                                          // 0x00f47380
 extern unsigned char g_bUnlockFlag;                     // 0x0169e290
-float g_fUnlockX = 0.0f;                                // 0x0169e298
-float g_fUnlockY = 0.0f;                                // 0x0169e29c
+extern float g_fUnlockX;                                // 0x0169e298
+extern float g_fUnlockY;                                // 0x0169e29c
 extern float g_fUnlockZ;                                // 0x0169e2a0
 struct TutorialState {                                          // global at 0x169e230
     virtual void v00();                                         // +0x00
@@ -2861,8 +2856,8 @@ unsigned int GetGameModeId();                           // 0x00b5b800
 // ---- items of slice s00d41560 end
 
 // ---- items of slice s00d41a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-double g_MatecallTime = 0.0;        // 0x0169e2c0
-int g_MatecallState = 0;       // 0x0169e2c8
+extern double     g_MatecallTime;        // 0x0169e2c0
+extern int        g_MatecallState;       // 0x0169e2c8
 struct Vector3_s00d4_1a70 { float x, y, z; };
 inline Vector3_s00d4_1a70 operator-(const Vector3_s00d4_1a70& a, const Vector3_s00d4_1a70& b)
 {
@@ -3228,7 +3223,7 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern const float kMsToSec = 0.001f;                        // 0x013f9428 (0.001f)
+extern const float kMsToSec;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
@@ -3299,6 +3294,11 @@ public:
     int Query(void* subject, int a, int b);          // 0x00ba3f90 (ret 0xc)
 };
 cGlobalMood* GetGlobalMood();                        // 0x00b3d4c0
+struct RandomLinearCongruential_s00d4_8010
+{
+    double RandomDoubleUniform();   // 0x009360d0
+};
+extern RandomLinearCongruential_s00d4_8010 sMathRandom;         // 0x01601760
 struct ScenarioEvent
 {
     cSporeCreature* actor;              // +0
@@ -3352,6 +3352,11 @@ struct cSPCreatureBase {
 // ---- items of slice s00d38a30 end
 
 // ---- items of slice s00d38f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct RandomLinearCongruential_s00d3_8f40 {
+    double RandomDoubleUniform();                        // 0x009360d0
+    u32 RandomUint32Uniform(u32 n);                      // 0x00a68fb0 (pops 4)
+};
+extern RandomLinearCongruential_s00d3_8f40 g_random;                // 0x01601760
 struct KeyedEntry {
     int mValue;                                          // +0x00
     int mKey;                                            // +0x04
@@ -4256,20 +4261,20 @@ bool cCreatureLevelUpScenario::HasBrainUpgrade()
 // @ 0x00d38890
 void cCreatureModeStrategy_s00d3_77f0::OnFocusChange(bool hasFocus)
 {
-    ((cGameInputManager*)SP::GameInputManager())->OnFocusChange(hasFocus);
+    ((cGameInputManager*)X_GameInputManager())->OnFocusChange(hasFocus);
 }
 
 // @ 0x00d388a0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseMove(int a, float b, float c, int d)
 {
-    void* m = SP::GameInputManager();
+    void* m = X_GameInputManager();
     ((FnVIFFI)VTBL(m)[0x58 / 4])(m, a, b, c, d);
 }
 
 // @ 0x00d388d0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseButton(int a, float b, float c, int d)
 {
-    void* m = SP::GameInputManager();
+    void* m = X_GameInputManager();
     ((FnVIFFI)VTBL(m)[0x54 / 4])(m, a, b, c, d);
 }
 
@@ -4537,8 +4542,8 @@ void ShuffleEqualKeyRuns()
         j--;
         if (i < j) {
             while (i < j) {
-                float r = (float)sMathRandom.RandomDoubleUniform();
-                if (sMathRandom.RandomDoubleUniform() >= r) {
+                float r = (float)g_random.RandomDoubleUniform();
+                if (g_random.RandomDoubleUniform() >= r) {
                     KeyedEntry t = g_keyedEntries.mBegin[i];
                     g_keyedEntries.mBegin[i] = g_keyedEntries.mBegin[j];
                     g_keyedEntries.mBegin[j] = t;
@@ -5496,7 +5501,7 @@ u64 FUN_00d3bfa0(int self, char a2, int a3, int a4)
     FUN_00594ee0();
     u32 v = 0;
     if (a2 != 0)
-        v = sMathRandom.RandomUint32Uniform(1);
+        v = g_random.RandomUint32Uniform(1);
     return (u64)v;
 }
 
@@ -5542,12 +5547,14 @@ void FUN_00d3c3b0()
     }
 }
 
-struct cLayoutHolderStub { cSPUILayout* FUN_0093b6c0(); };                    // 0x0093b6c0
+struct cUIWindowStub {};
+struct cLayoutStub { cUIWindowStub* FUN_008105b0(int id, char flag); };       // 0x008105b0 (pops 8)
+struct cLayoutHolderStub { cLayoutStub* FUN_0093b6c0(); };                    // 0x0093b6c0
 struct cUIRootStub { char pad00[0x58]; cLayoutHolderStub* mpHolder58; };
 struct cUIOwnerStub { char pad00[0x68]; cUIRootStub* mpUi68; };
 struct cMinimapAllocStub { cMinimapWin* FUN_00e0fc90(int w, int h, const Vec3* b, const Vec3* a, float f, int n); };   // 0x00e0fc90 (pops 24)
 void* __cdecl FUN_009512d0(int size, int align, const char* name, void* alloc);   // 0x009512d0 (pops 16)
-char g_147acf0[] = "UI/CRG_Minimap";                              // 0x0147acf0 "UI/CRG_Minimap"
+extern char g_147acf0[];                              // 0x0147acf0 "UI/CRG_Minimap"
 
 // @ 0x00d3c430
 void FUN_00d3c430()
@@ -5555,8 +5562,8 @@ void FUN_00d3c430()
     // NOTE: the original builds the minimap window and the name banner.  The minimap
     // creation and the layout lookups follow retail; the banner text part is the
     // vtable-call tail.
-    cSPUILayout* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    EA::UTFWin::IWindow* win = layout->FindWindowByID(0x190722e, true);
+    cLayoutStub* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    cUIWindowStub* win = layout->FUN_008105b0(0x190722e, 1);
     const float* r = ((const float*(__thiscall*)(void*))(*(void***)win)[0x38 / 4])(win);
     int w = SseFloorToInt(r[2] - r[0]);
     int h = SseFloorToInt(r[3] - r[1]);
@@ -5579,8 +5586,8 @@ void FUN_00d3c430()
     ((void(__thiscall*)(void*, void*))(*(void***)win)[0xd8 / 4])(win, g_minimap != 0 ? (char*)g_minimap + 4 : 0);
     g_minimap->FUN_00e0be50();
 
-    cSPUILayout* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    EA::UTFWin::IWindow* win2 = layout2->FindWindowByID(0x562a0f7, true);
+    cLayoutStub* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    cUIWindowStub* win2 = layout2->FUN_008105b0(0x562a0f7, 1);
     if (win2 != 0) {
         char* ui = (char*)((cUIOwnerStub*)gStrategy)->mpUi68;
         ((void(__thiscall*)(void*, void*))(*(void***)win2)[0x104 / 4])(win2, ui != 0 ? ui + 0x38 : 0);
@@ -6253,7 +6260,7 @@ void __cdecl FUN_00d3fcf0()
     int mode = GetTierForTerrain();
     ((TFnVI)VT(av, 0xdc))(av, mode);
 
-    void* ms = SP::MessageServer();
+    void* ms = SP_MessageServer();
     ((TFnVIII)VT(ms, 0x14))(ms, 0x6579712, 0x24947c07, 0);
 
     void* ps = SP_PosseSimulatorInstance();

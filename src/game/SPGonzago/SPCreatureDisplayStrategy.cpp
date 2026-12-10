@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "SP/cSPUIEventLog.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyManager.h"
@@ -234,6 +233,11 @@ public:
     void SetVisibility(int32_t nVisible);       // 0x00e01350
     void* FindWindowByID(uint32_t nId);         // 0x00e012b0
 };
+class cSPUIEventLog {
+public:
+    void SetVisibility(int32_t nVisible);       // 0x00dd8da0
+    void SetPosition(float x, float y);          // 0x00dd5a10
+};
 class cAvatar {
 public:
     bool IsDisplayMode();                       // 0x00c0c120
@@ -364,10 +368,7 @@ public:
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
-namespace SP {
-SP::cSPUIEventLog* EventLog();                   // 0x00b3d3e0
-}
-using SP::EventLog;
+cSPUIEventLog* EventLog();                      // 0x00b3d3e0
 void* NounManager();                            // 0x00b3d300
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
@@ -610,29 +611,29 @@ namespace SP {
 void  __cdecl MemDeleteArray(void* p);                       // 0x00f47380
 }
 namespace SP {
-extern const float gDefaultMax = 10000.0f;                              // 0x013f0620
+extern const float gDefaultMax;                              // 0x013f0620
 }
 namespace SP {
-extern const float gDefaultMin = 2.0f;                              // 0x01470f1c
+extern const float gDefaultMin;                              // 0x01470f1c
 }
 namespace SP {
-uint32_t gUnusedA = 0;                                    // 0x0169dfe4
+extern uint32_t gUnusedA;                                    // 0x0169dfe4
 }
 namespace SP {
-uint32_t gUnusedB = 0;                                    // 0x0169dfe8
+extern uint32_t gUnusedB;                                    // 0x0169dfe8
 }
 namespace SP {
-uint32_t gUnusedC = 0;                                    // 0x0169dfec
+extern uint32_t gUnusedC;                                    // 0x0169dfec
 }
 // ---- items of slice s00d2cea0 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
-float kInv10000 = 0.0001f;        // 0x013ebca0  0.0001f
-float kHundred = 100.0f;         // 0x013ec4d0  100.0f
+extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
+extern float kInv10000;        // 0x013ebca0  0.0001f
+extern float kHundred;         // 0x013ec4d0  100.0f
 extern float kInv100;          // 0x013eb960  0.01f
-float kHintThresholdLo = 1.0f; // 0x01582ff0
-float kHintThresholdHi = 2.0f; // 0x01582ff4
+extern float kHintThresholdLo; // 0x01582ff0
+extern float kHintThresholdHi; // 0x01582ff4
 extern float kMadMax;          // 0x01687a0c
 extern unsigned short g_018ac46e;  // 0x018ac46e  hint-bar label id
 extern unsigned short g_018ac464;  // 0x018ac464  hint-bar label id
@@ -1144,7 +1145,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
             mpEventList->SetActive(0);
     }
 
-    SP::cSPUIEventLog* pEventLog = EventLog();
+    cSPUIEventLog* pEventLog = EventLog();
     if (pEventLog != nullptr)
         pEventLog->SetVisibility(nVisible);
 
@@ -1216,7 +1217,7 @@ struct cPosseList_00d2c2e0 {
 };
 void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
 void* __cdecl FUN_009512d0_00d2c2e0(uint32_t nSize, uint32_t nAlign, const char* pName, void* pAlloc); // 0x009512d0
-extern const char gPosseItemTag_00d2c2e0[] = "UI/PosseItem";                                               // 0x01476a7c
+extern const char gPosseItemTag_00d2c2e0[];                                               // 0x01476a7c
 extern uint8_t gPosseItemParam_00d2c2e0[];                                                // 0x015a552c
 
 // @ 0x00d2c2e0

@@ -379,9 +379,9 @@ struct Vec14Fixed : Vec14FixedBase {
 // ---- items of slice s00773f60 end
 
 // ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_poseQuatX = 0.0f;                               // 0x01630b8c
-extern const float g_poseQuatY = 0.0f;                               // 0x01630b90
-extern const float g_poseQuatZ = 0.0f;                               // 0x01630b94
+extern const float g_poseQuatX;                               // 0x01630b8c
+extern const float g_poseQuatY;                               // 0x01630b90
+extern const float g_poseQuatZ;                               // 0x01630b94
 extern const float g_realOne;                                 // 0x01485720
 extern const float g_bindMatrix[];                            // 0x01630ccc
 struct cRuntimeModelBuilder {
@@ -555,8 +555,8 @@ void* operator new(size_t sz, const char* name, int, int, int, int);       // 0x
 void operator delete(void* p, const char* name, int, int, int, int);       // 0xf47380
 extern "C" void              __cdecl operator_delete__(void* p);   // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
-float g_xfInit[3];                // 0x1630df8
-float g_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                   // 0x1539bc8
+extern float g_xfInit[3];                // 0x1630df8
+extern float g_vec4[4];                   // 0x1539bc8
 extern float g_one;                       // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 extern float g_vec3[3];                   // 0x1630eb8
@@ -821,9 +821,9 @@ extern int* g_maxVertexCount;                   // 0x016f65b4
 extern void* g_shaderData[];                    // 0x016f65a8
 extern unsigned int g_shaderDirty[];            // 0x016f89f8
 extern int g_softStateUpdated;                  // 0x016f9110
-int* g_pData6dec = 0;                        // 0x016f6dec
-void* g_pData6df0 = 0;                       // 0x016f6df0
-void* g_pData6e28 = 0;                       // 0x016f6e28
+extern int* g_pData6dec;                        // 0x016f6dec
+extern void* g_pData6df0;                       // 0x016f6df0
+extern void* g_pData6e28;                       // 0x016f6e28
 float* gpShaderTime;                            // 0x016f6ec8  seconds counter the shaders animate with
 extern char g_emptyString16[];                  // 0x01667bac
 extern void* g_graphicsAllocator;               // 0x013ebb38
@@ -899,7 +899,7 @@ struct ArenaObject {
 };
 extern D3DDevice* g_d3dDevice;                  // 0x016f89d0
 extern VertexDescriptor* g_vertexDescriptor;    // 0x016f65a0
-DrawState* g_drawState = 0;                  // 0x016f65b8
+extern DrawState* g_drawState;                  // 0x016f65b8
 struct EAIOStream;
 namespace EA {
 namespace IO {
@@ -936,18 +936,18 @@ struct cShaderBase_s0077_76f0 {
 extern void* g_pDevice;  // 0x16f89d0
 float gPi = 3.14159274f;   // 0x1539ef8: pi, 360 / pi converts the projector angle
 extern float g_1470f1c;   // 0x1470f1c = 2.0f
-int* g_178fd0 = 0;   // 0x16f6e68
-float* g_179030 = 0;   // 0x16f6e6c
-char* g_1790a0 = 0;   // 0x16f6de8
-float* g_179130 = 0;   // 0x16f6e94
-float* g_179560 = 0;   // 0x16f6e0c
-float* g_179670 = 0;   // 0x16f6dbc
+extern int*   g_178fd0;   // 0x16f6e68
+extern float* g_179030;   // 0x16f6e6c
+extern char*  g_1790a0;   // 0x16f6de8
+extern float* g_179130;   // 0x16f6e94
+extern float* g_179560;   // 0x16f6e0c
+extern float* g_179670;   // 0x16f6dbc
 extern float* g_179b60;   // 0x16f6e34
-int g_flag_1632f44 = 0;          // 0x1632f44
+extern int    g_flag_1632f44;          // 0x1632f44
 extern unsigned char g_buf_1632ea0[];  // 0x1632ea0
-int g_lightsCount = 0;   // 0x16f8910
+extern int     g_lightsCount;   // 0x16f8910
 void*          gpActiveCamera;   // 0x16fa5b8  the camera whose transform the shader constants read
-float* g_16f6e40 = 0;       // 0x16f6e40
+extern float*  g_16f6e40;       // 0x16f6e40
 float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera light
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
@@ -996,8 +996,8 @@ void __cdecl SP_MatrixFromDirection(const float* dir, float* out);
 // ---- items of slice s0077a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float*              g_transform;           // 0x16f85ac  ActiveState::m_transform (Matrix44Affine*)
 extern int          g_transformType;       // 0x16f8b50  ActiveState::m_transformType (MatrixType)
-extern const float* g_inverseTransform = 0;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
-float g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
+extern const float* g_inverseTransform;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
+extern float        g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
 extern float        g_M[16];               // 0x16f8be0  the 4x4 matrix that is inverted
 float* __cdecl Matrix4_invert(float* out, const float* m, int type);   // @ 0x778060
 static __forceinline float Minor3(const float* m, int r, int c) {
@@ -1145,16 +1145,16 @@ static __forceinline bool Invert(Mat4_s0077_bc10& out, const Mat4_s0077_bc10& m)
 // ---- items of slice s0077bc10 end
 
 // ---- items of slice s0077c8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int* g_16f6f00 = 0;   // 0x16f6f00
-float* g_16f6e60 = 0;   // 0x16f6e60
-void* g_16f6ebc = 0;   // 0x16f6ebc
-void* g_16f6e64 = 0;   // 0x16f6e64
-void* g_16f6dd0 = 0;   // 0x16f6dd0
-float* g_lights0 = 0;   // 0x16f8914
+extern int*   g_16f6f00;   // 0x16f6f00
+extern float* g_16f6e60;   // 0x16f6e60
+extern void*  g_16f6ebc;   // 0x16f6ebc
+extern void*  g_16f6e64;   // 0x16f6e64
+extern void*  g_16f6dd0;   // 0x16f6dd0
+extern float* g_lights0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
 extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
-extern const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
+extern const char kAllocName[]; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
 extern "C" void* __cdecl FUN_00706ab0(const void* first, const void* last, void* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0

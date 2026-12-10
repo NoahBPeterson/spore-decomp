@@ -345,10 +345,10 @@ namespace TE {
 extern void* g_gate;                                              // 0x015B0E48: self-referencing pointer
 }
 namespace TE {
-extern const float kMinTileFraction = 0.25f;                              // 0x013EB8A0 constant 0.25f
+extern const float kMinTileFraction;                              // 0x013EB8A0 constant 0.25f
 }
 namespace TE {
-extern const float kHeightUnit = 3.051851e-05f;                                   // 0x0140D4F8 (1/32768)
+extern const float kHeightUnit;                                   // 0x0140D4F8 (1/32768)
 }
 namespace TE {
 struct cTerrainEditor {
@@ -872,7 +872,7 @@ __forceinline bool IsClose(const Vector3_s00f4_c300& a, const Vector3_s00f4_c300
 // ---- items of slice s00f4c300 end
 
 // ---- items of slice s00f66050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_meshRefCount = 0;                          // 0x016C96A0
+extern int   g_meshRefCount;                          // 0x016C96A0
 void __cdecl FreeArrayMemory(void* p);                    // 0x00F47410
 namespace SP {
 struct cFormatInfo {
@@ -921,8 +921,8 @@ public:
 }
 struct cRenderDevice { uint32_t mPad00; };
 extern cRenderDevice g_renderDevice;                  // 0x015D07B0
-SP::cIndexBuffer* g_indexBufferLarge_s00f6_6050 = 0;              // 0x016C9698
-SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050 = 0;              // 0x016C969C
+extern SP::cIndexBuffer* g_indexBufferLarge_s00f6_6050;              // 0x016C9698
+extern SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C969C
 void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, int format,
                                  int usage, int flags);          // 0x00762C60
 void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
@@ -934,13 +934,13 @@ void* __cdecl SP_CreateMesh(int a);                              // 0x00761840
 
 // ---- items of slice s00f66f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_one_1485720;              // 0x01485720 = 1.0f
-float g_half_1471064 = 0.5f;             // 0x01471064 = 0.5f
+extern float g_half_1471064;             // 0x01471064 = 0.5f
 extern float g_c_13eb1bc;                // 0x013eb1bc = -1.0f
-float g_c_1470f1c = 2.0f;                // 0x01470f1c = 2.0f
-float g_c_148f69c = 1.0039216f;                // 0x0148f69c = 1.0039062f (0x3f808081)
-float g_c_148f6a0 = 1.5259022e-05f;                // 0x0148f6a0 = 1.5259022e-05f
-float g_c_148f6a4 = 0.32156864f;                // 0x0148f6a4
-float g_c_148f6a8 = 0.5137255f;                // 0x0148f6a8
+extern float g_c_1470f1c;                // 0x01470f1c = 2.0f
+extern float g_c_148f69c;                // 0x0148f69c = 1.0039062f (0x3f808081)
+extern float g_c_148f6a0;                // 0x0148f6a0 = 1.5259022e-05f
+extern float g_c_148f6a4;                // 0x0148f6a4
+extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
 void  __cdecl RWFillSpriteTexture(void* dst, unsigned a, int b);                                  // 0x011f0440
@@ -1018,8 +1018,8 @@ extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);        // 0
 extern "C" void  __cdecl VecInsert(void* self, const void* data, int n);    // 0x011e0744
 extern const float C_1485720;   // 0x01485720   (= 1.0f)
 extern const float C_13eb1bc;   // 0x013eb1bc   (= -1.0f)
-extern const float C_148f6cc = 0.001953125f;   // 0x0148f6cc   (= 0.001953125f)
-extern const float C_1470f1c = 2.0f;   // 0x01470f1c   (= 2.0f)
+extern const float C_148f6cc;   // 0x0148f6cc   (= 0.001953125f)
+extern const float C_1470f1c;   // 0x01470f1c   (= 2.0f)
 extern const float C_1471064;   // 0x01471064   (= 0.5f)
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -1087,11 +1087,11 @@ class cTerrainEditor_s00f6_7e70 { public:
 // ---- items of slice s00f67e70 end
 
 // ---- items of slice s00f69a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float C_148f63c = 0.017453292f;    // 0x0148f63c  = 0.017453292f
-float g_16c9824[11];
-float g_16c990c = 0.0f;
-float g_16c9910 = 0.0f;
-float g_16c9914 = 0.0f;
+extern const float C_148f63c;    // 0x0148f63c  = 0.017453292f
+extern float       g_16c9824[11];
+extern float       g_16c990c;
+extern float       g_16c9910;
+extern float       g_16c9914;
 extern void*       g_015b0e40;   // 0x015b0e40
 #pragma intrinsic(_InterlockedExchangeAdd)
 #undef V
@@ -1100,7 +1100,7 @@ extern const u8    T_148f624[];  // 0x0148f624  ping id table (6 dwords)
 extern const u32   D_148f614;    // 0x0148f614  AutoHandler id array
 extern u8          g_16c998c[];  // 0x016c998c
 extern u8          g_16c9858[];  // 0x016c9858
-u32 g_16c9898 = 0;
+extern u32         g_16c9898;
 void* __cdecl FUN_00f672f0(const char* fmt, int a, int b);                      // 0x00f672f0
 void* __cdecl FUN_0067dda0();                                                   // 0x0067dda0
 void  __cdecl FUN_00f959f0(void* table, int a);                                 // 0x00f959f0

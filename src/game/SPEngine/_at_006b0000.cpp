@@ -381,7 +381,7 @@ struct cTransform {
     void PreRotateY(float angle);                                   // 0x004099b0
 };
 extern const float        DAT_016062b8_s006b_a2f0;                             // 0x16062b8
-extern const float DAT_016062bc_s006b_a2f0 = 0.0f;                             // 0x16062bc
+extern const float        DAT_016062bc_s006b_a2f0;                             // 0x16062bc
 extern const unsigned int DAT_016062c0_s006b_a2f0;                             // 0x16062c0
 extern const Matrix3      DAT_016063f8_s006b_a2f0;                             // 0x16063f8
 void* __cdecl FUN_00453b20(Matrix3*, int, float);                   // builds a Matrix3

@@ -252,7 +252,7 @@ extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
 static const float gMaterialParam = 8.0f;                       // 0x013eeda0
-bool gUseAltModelKey = false;                       // 0x015d3c30
+extern bool gUseAltModelKey;                       // 0x015d3c30
 extern unsigned char gGlobalExportFlag;            // 0x015d3c30
 extern wchar_t gEmptyWideStr;                      // 0x01667bac
 extern char gEmptyNarrowStr[];                     // 0x01667bac
@@ -260,7 +260,7 @@ static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1
 static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
 static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
 static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0.5f)
-float kDefaultLodThreshold = 2.5f;                 // 0x01486114
+extern float kDefaultLodThreshold;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
 static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
 extern const float kFloatZero;                     // 0x01485378
@@ -269,8 +269,8 @@ static const float kFloatThird = 0.3f;                    // 0x013eb8c8
 static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
 static const float kDefaultBoundRadius = 0.1f;            // 0x01488874
 extern const float kDefaultBoundX;                 // 0x015d4104
-extern const float kDefaultBoundY = 0.0f;                 // 0x015d4108
-extern const uint32_t kModePropGroup = 0;              // 0x015d3eb4
+extern const float kDefaultBoundY;                 // 0x015d4108
+extern const uint32_t kModePropGroup;              // 0x015d3eb4
 
 // ---- Core small value types ----
 struct Vec2Copy : public Vec2F {
@@ -1012,7 +1012,7 @@ struct CapabilityEntry {
     unsigned flags;
 };
 extern CapabilityEntry gCapabilityNameTable[];     // 0x0150c050
-int gCapabilityNameCount = 91;                   // 0x013ec430
+extern int gCapabilityNameCount;                   // 0x013ec430
 static const char kUnknownCapabilityName[] = "unknown";        // 0x013eecec
 extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag); // 0x00422430
 extern "C" void FeedbackLookupName(void* p);       // 0x009fc0f0
@@ -3722,11 +3722,11 @@ void ForceEmitSerializedModelCopy(const cSerializedModelRetail& s)
 
 // UseName (0x004615b0) is LogCapabilityName: it returns the id FeedbackLookupName hands back.
 int __cdecl CapabilityNameId(int key);             // 0x004615b0
-extern const float kBabyNeckScale = 2.0f;                 // 0x01470f1c
-extern const float kBabyHeadScale = 1.2f;                 // 0x013eb1c0
-extern const float kBabyBodyScale = 1.4f;                 // 0x013eedbc
-extern const float kBabyLimbScale = 1.6f;                 // 0x013eedb8
-extern const float kBabyFootScale = 1.5f;                 // 0x01485548
+extern const float kBabyNeckScale;                 // 0x01470f1c
+extern const float kBabyHeadScale;                 // 0x013eb1c0
+extern const float kBabyBodyScale;                 // 0x013eedbc
+extern const float kBabyLimbScale;                 // 0x013eedb8
+extern const float kBabyFootScale;                 // 0x01485548
 extern const float kBabyScaleEnd;                  // 0x01485378
 
 // A capability that makes a baby's bone subtree shrink, and by how much.
@@ -4664,7 +4664,7 @@ struct cBlockUvParams {
     cUvQuad mQuad;                                 // +0x0c
     cBlockUvParams();                              // 0x00472a00
 };
-extern const float kDefaultMaterialGloss = 60.0f;          // 0x013ebc4c
+extern const float kDefaultMaterialGloss;          // 0x013ebc4c
 inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
 {
     if (job != slot) {

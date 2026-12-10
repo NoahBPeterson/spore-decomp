@@ -65,8 +65,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
 using EA::Random::RandomLinearCongruential;
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 
 struct Vec3Pod { float x, y, z; };
 
@@ -202,7 +200,7 @@ public:
 // ---- items of slice s00d7a5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720;         // 1.0f
 extern float g_1687a00;         // 1.0f
-float g_1687a0c = 0.0f;         // threshold
+extern float g_1687a0c;         // threshold
 extern float g_1473c70;         // 10.0f
 extern float g_1486110;         // 5.0f
 extern "C" void* __cdecl FUN_00d999d0(void*);
@@ -299,21 +297,26 @@ struct St {
 
 // ---- items of slice s00d7b550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kOne;            // 0x01485720 1.0f
-float g_kOneHalf = 1.5f;        // 0x01485548 1.5f
-float g_kTwo = 2.0f;            // 0x01470f1c 2.0f
-float g_kThree = 3.0f;          // 0x013eb95c 3.0f
+extern float g_kOneHalf;        // 0x01485548 1.5f
+extern float g_kTwo;            // 0x01470f1c 2.0f
+extern float g_kThree;          // 0x013eb95c 3.0f
 extern float g_kFive;           // 0x01486110 5.0f
-float g_kSixty = 60.0f;          // 0x013ebc4c 60.0f
-float g_kTiny = 1.5258789e-05f;           // 0x0147c034 1.52587890625e-05f
-float g_fRepairRate = 0.0f;  // 0x01687a24 resting repair multiplier
-float g_fIdleHold = 1.0f;    // 0x01582e9c idle hold time handed to the behaviour context
-uint32_t g_nGameTime = 1000;    // 0x01582e24 game clock, milliseconds
+extern float g_kSixty;          // 0x013ebc4c 60.0f
+extern float g_kTiny;           // 0x0147c034 1.52587890625e-05f
+extern float    g_fRepairRate;  // 0x01687a24 resting repair multiplier
+extern float    g_fIdleHold;    // 0x01582e9c idle hold time handed to the behaviour context
+extern uint32_t g_nGameTime;    // 0x01582e24 game clock, milliseconds
 void* __cdecl GetAnimalFromStimulus(void* pStimulus);           // 0x00d99980
 void* __cdecl WatchMemoryBlock(void* pStimulus);                // 0x00d999d0
 class cPosseSimulator;
 cPosseSimulator* __cdecl FUN_00d539d0();                       // 0x00d539d0 (cPosseSimulator::Instance)
 class cSPCreatureBase;
 class cNearNoun;
+class cRandomLinearCongruential {
+public:
+    uint32_t RandomUint32Uniform(uint32_t nRange);              // 0x00a68fb0
+};
+extern cRandomLinearCongruential g_mathRandom;                  // 0x01601760
 class cSpatialObject {
 public:
     virtual void*     v00();            // +0x00
@@ -1030,6 +1033,7 @@ struct cStimulusTable {
 };
 cGameModeObject g_gameMode;
 cGameStateObject* g_pGameState = nullptr;
+cRandomLinearCongruential g_random;
 cStimulusTable g_stimulusTable;
 cSPVector3_s00d7_c3e0 g_vStimulusPosition;
 cSPVector3_s00d7_c3e0 g_vCharmedFocus;
@@ -1361,13 +1365,13 @@ struct cCombatantList {
 // ---- items of slice s00d7e290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*  FUN_00d99420(void* a, uint32_t key);
 extern float DAT_013ec4b8;
-float DAT_013f08c0 = 40.0f;
+extern float DAT_013f08c0;
 extern float DAT_01470f1c;
 extern float DAT_01473c70;
 extern float DAT_01486110;
 extern float DAT_01485720;
 extern float DAT_01572070;
-float DAT_01582ec0 = 20.0f;
+extern float DAT_01582ec0;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct B00 { virtual void a00() {} };
@@ -1723,7 +1727,7 @@ namespace SP {
 extern Vec3     g_defaultThrowPos;                          // 0x169f03c
 }
 namespace SP {
-uint32_t g_throwEvent = 0x81d12704;                               // 0x1590c2c
+extern uint32_t g_throwEvent;                               // 0x1590c2c
 }
 namespace SP {
 cPlanetModel_s00d7_f790*   PlanetModel();                              // 0xb3d350
@@ -1928,10 +1932,10 @@ namespace SP {
 cSPCreatureBase_s00d7_ff20* WatchMemoryBlock(BehaviorNode* n);               // 0xd999d0
 }
 namespace SP {
-uint32_t g_AttackDropEvent = 0x81d12704;                                // 0x1590c30
+extern uint32_t g_AttackDropEvent;                                // 0x1590c30
 }
 namespace SP {
-float g_AttackRoarDelay = 0.0f;                                   // 0x1687a34
+extern float g_AttackRoarDelay;                                   // 0x1687a34
 }
 namespace SP {
 inline bool TestBit(uint32_t v, uint32_t n) { return (v >> n) & 1; }
@@ -1942,7 +1946,7 @@ inline const float& Max(const float& a, const float& b) { return a < b ? b : a; 
 // ---- items of slice s00d7ff20 end
 
 // ---- items of slice s00d81940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_HiDefault = 10.0f;                             // 0x01473c70
+extern float g_HiDefault;                             // 0x01473c70
 extern float g_LoDefault;                             // 0x01486110
 typedef unsigned int   u32;
 typedef int            s32;
@@ -2263,16 +2267,16 @@ namespace SP {
 extern char g_GameModeCreature;                                  // 0x1654c10
 }
 namespace SP {
-float g_PosseFollowDist = 10.0f;                                  // 0x1582e04
+extern float g_PosseFollowDist;                                  // 0x1582e04
 }
 namespace SP {
-float g_PosseMaxFollowDist = 50.0f;                               // 0x1582e0c
+extern float g_PosseMaxFollowDist;                               // 0x1582e0c
 }
 namespace SP {
-float g_PosseHoverDist = 10.0f;                                   // 0x1582fc0
+extern float g_PosseHoverDist;                                   // 0x1582fc0
 }
 namespace SP {
-float g_PosseIdleChance = 0.0f;                                  // 0x1687a14
+extern float g_PosseIdleChance;                                  // 0x1687a14
 }
 namespace SP {
 extern Vec3Pod g_JumpDefault;                                       // 0x169f03c
@@ -2344,14 +2348,14 @@ struct S1 { int state; int target; };
 // ---- items of slice s00d84c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kZero;       // 0x01485378 _HK_REAL_ZERO 0.0f
 extern float g_kMax;        // 0x0147c030 FLT_MAX
-float g_kQuarter = 0.25f;    // 0x013eb8a0 0.25f
+extern float g_kQuarter;    // 0x013eb8a0 0.25f
 extern float g_kEps;        // 0x013ec4b8 1e-08f
-float g_kTwenty = 20.0f;     // 0x013eecd8 20.0f
-float g_kThirty = 30.0f;     // 0x014853bc 30.0f
+extern float g_kTwenty;     // 0x013eecd8 20.0f
+extern float g_kThirty;     // 0x014853bc 30.0f
 extern float g_kZeroV;      // 0x0169f03c
 extern float g_kZeroV2;     // 0x0169f040
 extern float g_kZeroV3;     // 0x0169f044
-uint32_t g_1590c3c = 0xa221b6e5;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
+extern uint32_t g_1590c3c;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
 void* __cdecl FUN_00d51660();                                   // 0x00d51660
 int32_t __fastcall FUN_008e7f80(void* pCombatant);               // 0x008e7f80 damage state
 class cBehaviorTree_s00d8_4c50 {
@@ -2645,20 +2649,20 @@ extern const float kTwo;          // 0x01470f1c  2.0
 extern const float kThree;        // 0x013eb95c  3.0
 extern const float kFive;         // 0x01486110  5.0
 extern const float kTen;          // 0x01473c70  10.0
-extern const float kFifteen = 15.0f;      // 0x014007f4  15.0
-extern const float kSixty = 60.0f;        // 0x013ebc4c  60.0
+extern const float kFifteen;      // 0x014007f4  15.0
+extern const float kSixty;        // 0x013ebc4c  60.0
 extern const float kFifty;        // 0x013f1cac  50.0
-extern const float kPointNine = 0.9f;    // 0x013ec4b4  0.9
+extern const float kPointNine;    // 0x013ec4b4  0.9
 extern const float kHalf;         // 0x01471064  0.5
 extern const float kFloatMax;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
-extern const float kPropDefault = 30.0f;  // 0x014853bc  default death time
+extern const float kPropDefault;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
 extern const float kEffect18;     // 0x0169f040
 extern const float kEffect1c;     // 0x0169f044
-extern const float kSpec04 = 0.0f;       // 0x0169f0d4
-extern const float kSpec08 = 0.0f;       // 0x0169f0d8
-extern const float kSpec0c = 0.0f;       // 0x0169f0dc
+extern const float kSpec04;       // 0x0169f0d4
+extern const float kSpec08;       // 0x0169f0d8
+extern const float kSpec0c;       // 0x0169f0dc
 extern const float kRadiusScale;  // 0x01582e7c
 extern const float kEvolveSpeed;  // 0x015d9c6c
 extern "C" char g_15d9c6c[];      // 0x015d9c6c  (default property float)
@@ -3327,7 +3331,7 @@ struct PlanetModel_s00d8_7620 {
 u32   __cdecl FUN_00d998d0_s00d8_7620(u32, u32);                     // 0x00d998d0
 void* __cdecl FUN_00c3e790();                             // 0x00c3e790
 SgEntryList_s00d8_7620* __cdecl FUN_00b3d3b0();               // 0x00b3d3b0
-extern const float g_kApproachRadius = 0.2f;                             // 0x0147c020
+extern const float g_kApproachRadius;                             // 0x0147c020
 void  __cdecl FUN_00d85540(Creature_s00d8_7620*);                    // 0x00d85540
 PlanetModel_s00d8_7620* __cdecl PlanetModel_Get();                   // 0x00b3d350
 Vec3Pod* __cdecl normalized_safe(Vec3Pod* out, Vec3Pod* in);       // 0x00449c20
@@ -3358,6 +3362,7 @@ struct COps_s00d8_85a0 {
     void* FUN_00bc97f0(u32, u32, f32, void*);    // 0x00bc97f0 Set
     u32   FUN_00bc96a0(u32, u32);                // 0x00bc96a0 Play
     void  FUN_00c13a30(u32);                     // 0x00c13a30 Hover
+    f32   FUN_009360d0();                        // 0x009360d0 RandomDoubleUniform
     bool  FUN_00c42e20();                        // 0x00c42e20 IsNearGoal
     bool  FUN_00c12400(u32);                     // 0x00c12400 AnimationFinished
     bool  FUN_00c0e0c0(s32);                     // 0x00c0e0c0
@@ -3453,11 +3458,11 @@ extern f32 gF_1476b54;       // 0x01476b54 (350.0)
 // ---- items of slice s00d885a0 end
 
 // ---- items of slice s00d8a2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const double kTwoDouble = 2.0;     // 0x013f1298  2.0 (double)
-extern const float kPointThree = 0.3f;    // 0x013eb8c8  0.3
+extern const double kTwoDouble;     // 0x013f1298  2.0 (double)
+extern const float  kPointThree;    // 0x013eb8c8  0.3
 extern const float  kPointZeroOne;  // 0x013eb960  0.01
-extern const float kFourHundred = 400.0f;   // 0x013f0e84  400.0
-extern const float kEatFoodRate = 0.0f;   // 0x01687a44
+extern const float  kFourHundred;   // 0x013f0e84  400.0
+extern const float  kEatFoodRate;   // 0x01687a44
 class cRefObject {
 public:
     virtual void AddRef();                        // +0x00
@@ -3654,6 +3659,11 @@ Vec3Pod* __cdecl normalized_safe_s00d8_a2a0(Vec3Pod* out, const Vec3Pod* in);   
 cGameMgr* __cdecl FUN_00b3d2b0();                                   // 0x00b3d2b0
 void  __cdecl EatFood(Citizen_s00d8_a2a0* c, float amount, unsigned id, unsigned flags);  // 0x00d85ad0
 float __cdecl GetPropertyTf(void* props, unsigned id, float def);   // 0x004e1c70
+class cRandomLC {
+public:
+    float __thiscall RandomDoubleUniform();       // 0x009360d0
+};
+extern cRandomLC g_Random;                        // 0x01601760
 class cArchetypeOwner {
 public:
     uint32_t pad00[0x130 / 4];                    // +0x000
@@ -3709,12 +3719,12 @@ struct TickOut {
 // ---- items of slice s00d8a2a0 end
 
 // ---- items of slice s00d8cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gStimulusValue = 60.0f;      // 0x01582fdc
-extern const float gStimulusRange = 5.0f;      // 0x01582fe0
-extern const float gRunSpeed = 2.0f;           // 0x01470f1c
-extern const float gEggSightRangeSq = 100.0f;    // 0x013ec4d0
+extern const float gStimulusValue;      // 0x01582fdc
+extern const float gStimulusRange;      // 0x01582fe0
+extern const float gRunSpeed;           // 0x01470f1c
+extern const float gEggSightRangeSq;    // 0x013ec4d0
 extern const float gFleeDistanceSq;     // 0x01486110
-extern const float gStartleTrigger = 30.0f;     // 0x014853bc
+extern const float gStartleTrigger;     // 0x014853bc
 extern const float gDirectionEpsilon;   // 0x013ec4b8
 extern const float gStartleStep;        // 0x014853e0
 extern const float gInitialBestSq;      // 0x0147c030
@@ -3961,11 +3971,11 @@ public:
 // ---- items of slice s00d8cbb0 end
 
 // ---- items of slice s00d8d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gOneF_13f08e4 = 1.25f;         // 0x013f08e4 (1.25f)
-extern const double gOneD_13f1688 = 1.0;         // 0x013f1688 (1.0)
-extern const double gSixtyD_140eb98 = 60.0;       // 0x0140eb98 (60.0)
-extern const double gOneTwentyD_147c088 = 120.0;   // 0x0147c088 (120.0)
-extern const float gHalfF_1471064 = 0.5f;        // 0x01471064 (0.5f)
+extern const float  gOneF_13f08e4;         // 0x013f08e4 (1.25f)
+extern const double gOneD_13f1688;         // 0x013f1688 (1.0)
+extern const double gSixtyD_140eb98;       // 0x0140eb98 (60.0)
+extern const double gOneTwentyD_147c088;   // 0x0147c088 (120.0)
+extern const float  gHalfF_1471064;        // 0x01471064 (0.5f)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PAD_VFUNC virtual void PVCAT(pv_, __COUNTER__)();
@@ -4051,10 +4061,14 @@ struct PlanetObj {
     void    MakeRandomWorldPosition(const float3* out, void* a, float b, float c);  // 0x00b81780
     float3* FUN_00b81630(const float3* a, const float3* b);                          // 0x00b81630
 };
+struct RandomLCG_s00d8_d820 {
+    double RandomDoubleUniform();                // 0x009360d0
+};
 void*  __cdecl FUN_00401090_s00d8_d820();                          // 0x00401090  (setting point lookup)
 void*  __cdecl FUN_00d82040(void* creature, int onlyGuard); // 0x00d82040  FindGuardOrLoungeGroup
 PlanetObj* __cdecl FUN_00b3d350(const float3* a, ...);  // 0x00b3d350  (variadic PlanetModel)
 unsigned char __cdecl FUN_00d88c10(void* p1);          // callback stored at group+0x224
+extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 // ---- items of slice s00d8d820 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -4072,6 +4086,10 @@ extern "C" int   __cdecl FUN_00d99980_s00d8_e8d0(void* a);
 extern "C" int   __cdecl FUN_00d39f70(u32 tag, void* out);
 extern "C" int   __cdecl FUN_00d39dc0(u32 tag, void* out);
 extern "C" void* __cdecl FUN_00d38840_s00d8_e8d0();
+struct RandomLCG {
+    u32    UniformU32(u32 n);            // 0x00a68fb0
+    double UniformDouble();              // 0x009360d0
+};
 struct BehaviorStimuli {
     u32   mnStimulusID;      // +0x00
     u32   mn04;              // +0x04
@@ -4402,7 +4420,7 @@ namespace SP {
 extern float kEditorOne;                            // 0x01485720
 }
 namespace SP {
-float kEditorDistanceLimit = 1.5258789e-05f;                  // 0x0147c034
+extern float kEditorDistanceLimit;                  // 0x0147c034
 }
 namespace SP {
 class cSub58 {
@@ -4844,6 +4862,10 @@ struct ByteVec {
     uint8_t*    mpEnd;
     uint8_t*    mpCap;
 };
+struct RandomGlobal {
+    uint RandomUint32Uniform(uint count);        // 0x00a68fb0
+};
+RandomGlobal g_Random_s00ae_d700;                            // 0x01601760
 struct RelationBuilder {
 virtual bool v0();
 virtual bool v1();
@@ -5058,6 +5080,7 @@ static void* StimulusObject(void* stimuli)
 // ---- items of slice s00d83230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char gAvatarIdleSuppressed;                  // 0x0169e381
 const int kAvatarIdleGuid = 0x27844ad;
+extern RandomLinearCongruential gRandom;                     // 0x01601760
 struct AnimProvider {
 virtual void v00();
 virtual void v01();
@@ -5231,10 +5254,10 @@ struct LocoRef_s00d8_3230 {
     virtual void w08(); virtual void w09(); virtual void w10();
     virtual Vector3* GetPosition();                          // vtable +0x2c
 };
-extern const float gkFoodSearchMinRadius = 1.5258789e-05f;                    // 0x0147c034
-extern const float gkFoodSearchDefaultRadius = 100.0f;                // 0x01582e8c
+extern const float gkFoodSearchMinRadius;                    // 0x0147c034
+extern const float gkFoodSearchDefaultRadius;                // 0x01582e8c
 extern const float gkOne;                                    // 0x01485720
-extern const float gkSearchTimeout = 30.0f;                          // 0x014853bc
+extern const float gkSearchTimeout;                          // 0x014853bc
 
 struct PlanetModelResult {
     const void* GetPoint(Vector3* pOut, const Vector3* pDest);  // 0x00b81630
@@ -5303,7 +5326,7 @@ namespace SP {
 template <class B> struct VPad_s00d8_9430<0, B> : B {};
 }
 namespace SP {
-extern const float g_1473c70_s00d8_9430 = 10.0f;          // 0x01473c70  10.0
+extern const float  g_1473c70_s00d8_9430;          // 0x01473c70  10.0
 }
 namespace SP {
 extern const float  g_1486110_s00d8_9430;          // 0x01486110  20.0
@@ -5315,22 +5338,31 @@ namespace SP {
 extern const float  g_14853e0;          // 0x014853e0  4.0
 }
 namespace SP {
-extern const float g_13eb8c8 = 0.3f;          // 0x013eb8c8  0.3
+extern const float  g_13eb8c8;          // 0x013eb8c8  0.3
 }
 namespace SP {
-extern const float g_13eecd8 = 20.0f;          // 0x013eecd8  20.0
+extern const float  g_13eecd8;          // 0x013eecd8  20.0
 }
 namespace SP {
-extern const double g_13f5650 = 4.0;          // 0x013f5650  4.0 (double)
+extern const double g_13f5650;          // 0x013f5650  4.0 (double)
 }
 namespace SP {
-extern const double g_13f5628 = 3.0;          // 0x013f5628  3.0 (double)
+extern const double g_13f5628;          // 0x013f5628  3.0 (double)
 }
 namespace SP {
-extern const double g_147c060 = 7.0;          // 0x0147c060  7.0 (double)
+extern const double g_147c060;          // 0x0147c060  7.0 (double)
 }
 namespace SP {
 const uint32_t      g_orderNodeType = 0x018eb45e;
+}
+namespace SP {
+class cRandomLC_s00d8_9430 {
+public:
+    double RandomDoubleUniform();       // 0x009360d0
+};
+}
+namespace SP {
+extern cRandomLC_s00d8_9430 g_random_s00d8_9430;              // 0x01601760
 }
 namespace SP {
 struct RefA {
@@ -5641,19 +5673,19 @@ extern "C" float DAT_0169f040;      // creature colour, green
 extern "C" float DAT_0169f044;      // creature colour, blue
 extern "C" float DAT_01485720;      // 1.0f
 extern "C" float DAT_01470f1c;      // 2.0f
-extern "C" float DAT_013ec4b4 = 0.9f;      // 0.9f
+extern "C" float DAT_013ec4b4;      // 0.9f
 extern "C" float DAT_0147c030;      // FLT_MAX
 extern "C" float DAT_015d9c6c;      // float of an empty property variant
 extern "C" float DAT_01486110;      // reload default A
-extern "C" float DAT_013f0e84 = 400.0f;      // reload default B
-extern "C" float DAT_0169f0f0 = 0.0f;      // reloaded tummy values
-extern "C" float DAT_0169f0f4 = 0.0f;
-extern "C" float DAT_0169f0f8 = 0.0f;
-extern "C" float DAT_0169f0fc = 0.0f;
+extern "C" float DAT_013f0e84;      // reload default B
+extern "C" float DAT_0169f0f0;      // reloaded tummy values
+extern "C" float DAT_0169f0f4;
+extern "C" float DAT_0169f0f8;
+extern "C" float DAT_0169f0fc;
 typedef unsigned short u16;
 typedef signed   int   i32;
 #define VFUNC(obj, off) ((*(void***)(obj))[(off) / 4])
-extern "C" u32 DAT_0158446c = 12000;      // time stamp copied into creature +0x1670
+extern "C" u32   DAT_0158446c;      // time stamp copied into creature +0x1670
 struct cBehaviorStimuli_s00d8_b220 {                     // nSPBehaviorTree + 0x08
     void Notify(i32 kind, i32 value, float priority, void* source);   // 0x00bc97f0
     i32  Play(i32 anim, i32 flags);                                   // 0x00bc96a0
@@ -5698,7 +5730,7 @@ struct cCreatureModeStrategy_s00d8_b220 {                // singleton @ 0x0169e2
     u8             mPad00[0xb4];
     cModifiers*    mpModifiers;               // +0xb4
 };
-extern "C" cCreatureModeStrategy_s00d8_b220* DAT_0169e294 = 0;
+extern "C" cCreatureModeStrategy_s00d8_b220* DAT_0169e294;
 struct cGameNounManager_s00d8_b220 {                     // SP::NounManager() 0x00b3d300
     void* GetAvatar();                        // 0x00b1fdb0
 };
@@ -6269,6 +6301,11 @@ cSPCreatureBase_s00d8_dcc0* __stdcall FUN_00d7bcb0(cSPCreatureBase_s00d8_dcc0* p
                                                     LOUNGE_Group* pGroup);              // 0x00d7bcb0
 LOUNGE_Group* FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_dcc0* pCreature, u8 bOnlyGuard); // 0x00d82040
 Vec3Pod normalized_safe(const Vec3Pod& v);                                         // 0x00449c20
+struct cRandomLinearCongruential_s00d8_dcc0 {
+    // EA::Random::RandomLinearCongruential::RandomUint32Uniform 0x00a68fb0
+    u32 RandomUint32Uniform(u32 nMax);
+};
+extern cRandomLinearCongruential_s00d8_dcc0 gRandom_1601760;                            // 0x01601760
 // ---- items of slice s00d8dcc0 end
 
 // ---- items of slice s00d8f7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6904,7 +6941,7 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
     if (count == 0)
         return false;
 
-    uint index = sMathRandom.RandomUint32Uniform(count);
+    uint index = g_Random_s00ae_d700.RandomUint32Uniform(count);
     SubEntry* chosen = found[index];
     *outName = chosen->mName;
 
@@ -7326,13 +7363,13 @@ void DEBUG_BEHAVIOR_Tick(void* pBehavior, uint32_t nAction, uint32_t* pOutA, uin
         uint32_t nMaskCount = (pTable->mnId28 - pTable->mnId24) >> 2;
         if (0 < (int)nMaskCount) {
             uint32_t nIndex = 0;
-            nIndex = sMathRandom.RandomUint32Uniform(nMaskCount);
+            nIndex = g_mathRandom.RandomUint32Uniform(nMaskCount);
             *pOutA = *(uint32_t*)(pTable->mnId24 + nIndex * 4);
         }
         uint32_t nFilterCount = (pTable->mnId1c - pTable->mnId18) >> 2;
         if (0 < (int)nFilterCount) {
             uint32_t nIndex = 0;
-            nIndex = sMathRandom.RandomUint32Uniform(nFilterCount);
+            nIndex = g_mathRandom.RandomUint32Uniform(nFilterCount);
             *pOutB = *(uint32_t*)(pTable->mnId18 + nIndex * 4);
         }
         ((cPropertyList*)pTable)->Release();
@@ -8347,7 +8384,7 @@ void __cdecl FUN_00d7bda0(cSPCreatureBase* pCreature)
 bool __cdecl FUN_00d7bdc0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tConfusedCtx* pCtx)
 {
     pCtx->mf00 = 0.0f;
-    int32_t nTime = sMathRandom.RandomUint32Uniform(10);
+    int32_t nTime = g_mathRandom.RandomUint32Uniform(10);
     pCtx->mPos.x = (nTime + 5);
     pCreature->FUN_00c0ba10();
     return true;
@@ -8711,7 +8748,7 @@ bool FUN_00d7c8f0(cCreatureBase* pCreature)
     if (pCreature->mLocomotive.IsNearGoal()) {
         if (pCreature->AnimationFinishedById(0)) {
             uint32_t nAnimId = pCreature->mpData->mnAnimId;
-            pCreature->PlayAnimation(sMathRandom.RandomUint32Uniform(nAnimId) + 0x42a1ca0, 1, -1);
+            pCreature->PlayAnimation(g_random.RandomUint32Uniform(nAnimId) + 0x42a1ca0, 1, -1);
         }
     }
     return true;
@@ -10519,8 +10556,8 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u3
   return true;
 }
 
-extern "C" char g_147c040[] = "Lounge";   // 0x0147c040
-extern "C" char g_147c048[] = "Guard";   // 0x0147c048
+extern "C" char g_147c040[];   // 0x0147c040
+extern "C" char g_147c048[];   // 0x0147c048
 
 // @ 0x00d82040
 LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 onlyGuard)
@@ -10920,7 +10957,7 @@ bool AvatarIdleTick(Creature_s00d8_3230* self, int arg2, int arg3, int arg4, int
             return true;
 
         pTimer->mElapsed = 0.0f;
-        unsigned int roll = sMathRandom.RandomUint32Uniform(10);
+        unsigned int roll = gRandom.RandomUint32Uniform(10);
         pTimer->mDuration = (int)(roll + 5);
         self->PlayAnimation(kAvatarIdleGuid, 1, -1);
         return true;
@@ -11154,7 +11191,7 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
                     uint32_t nAnim;
                     do
                     {
-                        nAnim = sMathRandom.RandomUint32Uniform(4) + 0x4001125;
+                        nAnim = g_mathRandom.RandomUint32Uniform(4) + 0x4001125;
                     }
                     while (nAnim == pCtx->mn04);
 
@@ -12943,7 +12980,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
     void* ref = FUN_00d999d0((void*)anim);
     if (ref == 0)
         return 0;
-    node->mRandom = (f32)sMathRandom.RandomDoubleUniform();
+    node->mRandom = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
     void* old = node->mpTarget;
     if (ref != old) {
         ((void (__thiscall*)(void*))VT(ref)[0])(ref);
@@ -13025,7 +13062,7 @@ u8 __cdecl FUN_00d89030(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
         dx *= inv;
         dy *= inv;
         dz *= inv;
-        f32 r = (f32)sMathRandom.RandomDoubleUniform();
+        f32 r = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
         f32 d = (r + 1.0f) * 10.0f;
         if (d < 10.0f)
             d = 10.0f;
@@ -13084,7 +13121,7 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
     st->mTimer = g_1473c70_s00d8_9430;
     st->mState = c->mpBehavior->IsSourceAtEnd() ? 0 : 2;
 
-    double spread = sMathRandom.RandomDoubleUniform() * g_13f5650 + g_13f5628;
+    double spread = g_random_s00d8_9430.RandomDoubleUniform() * g_13f5650 + g_13f5628;
     st->mStopDistance = min(max(spread, g_13f5628), g_147c060);
 
     LocoRequest req;
@@ -13528,8 +13565,7 @@ bool __cdecl FUN_00d8a8c0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Tic
     if (st->mp4 != 0 && st->mp4->vf5c(0x1186577) != 0)
         c->InterruptAnimation(0x2481de5, -1, 0);
 
-    float rnd = sMathRandom.RandomDoubleUniform();
-    float v = rnd + 1.0f;
+    float v = g_Random.RandomDoubleUniform() + 1.0f;
     if (v < (float)kTwoDouble) {
         if (v <= kOne)
             v = kOne;
@@ -14767,7 +14803,7 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
     Archetype_s00d8_d820* alt2 = creature->FUN_00c0c1a0();
     float f;
     if (alt2 == 0) {
-        double rnd = sMathRandom.RandomDoubleUniform();
+        double rnd = gRandomLCG_1601760.RandomDoubleUniform();
         double v = (rnd + gOneD_13f1688) * gSixtyD_140eb98;
         if (v >= gOneTwentyD_147c088)
             f = gOneTwentyD_147c088;
@@ -14890,7 +14926,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = sMathRandom.RandomUint32Uniform(8);
+            const u32 nRoll = gRandom_1601760.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
@@ -14904,19 +14940,19 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             pBlock->mState_000 = kLook2;
             switch (pCreature->mpSenses_0b20->mSocialKind_620) {
             case 0x22:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
                 break;
             case 0x23:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
                 break;
             case 0x24:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
                 break;
             case 0x25:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
                 break;
             default:
@@ -14944,7 +14980,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = sMathRandom.RandomUint32Uniform(8);
+            const u32 nRoll = gRandom_1601760.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
@@ -14958,19 +14994,19 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             pBlock->mState_000 = kLook2;
             switch (pCreature->mpSenses_0b20->mSocialKind_620) {
             case 0x22:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
                 break;
             case 0x23:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
                 break;
             case 0x24:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
                 break;
             case 0x25:
-                nAnimId = sMathRandom.RandomUint32Uniform(
+                nAnimId = gRandom_1601760.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
                 break;
             default:
@@ -15018,7 +15054,7 @@ bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         int count = ((char*)prof->mpItemEnd - (char*)prof->mpItemBegin) >> 2;
         u32 pick;
         if (count > 0)
-            pick = sMathRandom.RandomUint32Uniform(count);
+            pick = ((RandomLCG*)0x01601760)->UniformU32(count);
         else
             pick = 0;
         u32 guid = prof->GetAt(pick);
@@ -15349,7 +15385,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
 
                 if (cand.mpBegin != cand.mpEnd) {
                     int cnt = (int)(cand.mpEnd - cand.mpBegin);
-                    u32 r = sMathRandom.RandomUint32Uniform((u32)(cnt + 1));
+                    u32 r = ((RandomLCG*)0x01601760)->UniformU32((u32)(cnt + 1));
                     if ((int)r != cnt) {
                         watched = (void*)cand.mpBegin[r];
                         picked = true;
@@ -15412,7 +15448,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
         return 1.0f;
     }
 
-    double r = sMathRandom.RandomDoubleUniform();
+    double r = ((RandomLCG*)0x01601760)->UniformDouble();
     if (r <= 0.25) {
         CreatureContext* ctx = c->Get();
         void* set = (void*)(((ctx->mn15C != 7) ? 0u : 0x26u) + 0x564c4afu);
@@ -15444,7 +15480,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
 
             if (cand.mpBegin != cand.mpEnd) {
                 u32 cnt = (cand.mpEnd - cand.mpBegin);
-                u32 pick = sMathRandom.RandomUint32Uniform(cnt);
+                u32 pick = ((RandomLCG*)0x01601760)->UniformU32(cnt);
                 void* chosen = (void*)cand.mpBegin[pick];
                 if (bs != 0)
                     bs->GetAny();

@@ -465,7 +465,7 @@ class cSPEditorManipulationTranslateCreature_s005b_eaf0 : public cSPEditorManipu
 // ---- items of slice s005bdca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float F_013f7944;        // 0x013f7944  FLT_MAX
 extern "C" const float F_013f51ac;        // 0x013f51ac  -FLT_MAX
-extern "C" const float G_015eabf4[9] = { 0 };     // 0x015eabf4  orientation basis table
+extern "C" const float G_015eabf4[9];     // 0x015eabf4  orientation basis table
 extern "C" void* memcpy(void*, const void*, unsigned int);  // 0x011e0744
 typedef unsigned int uint;
 typedef unsigned char uchar;

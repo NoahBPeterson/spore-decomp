@@ -899,9 +899,9 @@ static const int s_boxQuads[6][4] = {
 
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float g_angleStep = 0.0f;    // 0x0162a8e0  sphere row angle step scale
-extern const float g_subdivK = 0.5f;      // 0x01471064  segment falloff scale
-extern const float g_discStep = 3.1415927f;     // 0x015366f0  disc row angle step scale
+extern const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
+extern const float g_subdivK;      // 0x01471064  segment falloff scale
+extern const float g_discStep;     // 0x015366f0  disc row angle step scale
 #pragma intrinsic(sin, cos, fabs)
 struct Rend {
     virtual void v0() = 0;                          // +0x00
@@ -2845,8 +2845,8 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 
 // @ 0x0071d2f0
 extern const float g_1485720;   // 0x01485720 (1.0f)
-extern const float g_1488874 = 0.1f;   // 0x01488874 (0.1f)
-extern const float g_13eb964 = -0.1f;   // 0x013eb964 (-0.1f)
+extern const float g_1488874;   // 0x01488874 (0.1f)
+extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
     ((Fn0)self->mpVtbl[3])(self);

@@ -14,8 +14,6 @@ extern "C" char g_1601760[];
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cActionCircle.h"
@@ -43,6 +41,15 @@ using SP::cCity;
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVN(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00d9_0640 {
+public:
+    uint32_t RandomUint32Uniform(uint32_t limit);       // 0x00a68fb0
+};
+}
+}
+extern EA::Random::RandomLinearCongruential_s00d9_0640 sMathRandom;  // 0x01601760
 namespace nSPBehaviorTree {
 struct behavior_stimuli_s00d9_0640 {
     int   Play(int a, int b);                           // 0x00bc96a0
@@ -242,6 +249,8 @@ struct Interrupt { void Do(u32, u32, u32); };              // 0x00c12310
 struct MoveTo { void Do(u32, void*, f32, f32); };          // 0x00c1c1d0
 struct GetCity { void* Do(); };                            // 0x00c23e40
 struct GetLane { void** Do(); };                           // 0x0095fa00
+struct RandDbl { float Do(); };                            // 0x009360d0
+struct RandU32 { u32  Do(u32); };                          // 0x00a68fb0
 struct Sub5A8 { u8 mPad[0x38]; void Set(f32); };           // 0x00f924e0
 struct PlanetModel {
     Vec3f* MakeRandomWorldPosition(void*, void*, f32, f32); // 0x00b81780
@@ -311,6 +320,16 @@ struct EffectMgr {                                         // 0x00b3d240 returns
     virtual void PlayEffect(uint32_t id, const Vec3* pos, const Vec3* dir);   // +0x68
 };
 EffectMgr* FUN_00b3d240();                                 // 0x00b3d240
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00d9_22f0 {
+public:
+    uint32_t RandomUint32Uniform(uint32_t limit);          // 0x00a68fb0
+    double   RandomDoubleUniform();                        // 0x009360d0
+};
+}
+}
+extern EA::Random::RandomLinearCongruential_s00d9_22f0 sMathRandom_s00d9_22f0;   // 0x01601760
 struct AnimState_s00d9_22f0 {                                         // cAnimState, returned by cAnimationPlayer::Play
     uint8_t mPad00[0x0c];
     Vec3    mPoint;                                        // +0x0c
@@ -451,8 +470,9 @@ struct COps {
 
     // misc
     void  FUN_00bec2d0(const void*, u32); // 0x00bec2d0 RequestPosition
-    u32   FUN_00a68fb0(u32);              // 0x00a68fb0 RandomUint32Uniform
     void  FUN_00b815a0(const void*);      // 0x00b815a0 DirectionToSurfacePosition
+    u32   FUN_00a68fb0(u32);              // 0x00a68fb0 RandomUint32Uniform
+    f32   FUN_009360d0();                 // 0x009360d0 RandomDoubleUniform
 };
 #define MOPS(p) ((COps*)(p))
 struct cSub {
@@ -582,35 +602,44 @@ struct CityWalls {
     float    mRadius_25c;                                  // +0x25c
     bool     PointInsideInnerWall(const Vec3* p);          // 0x00bec140
 };
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00d9_3fd0 { public:
+    uint32_t RandomUint32Uniform(uint32_t limit);   // 0x00a68fb0
+    double   RandomDoubleUniform();                 // 0x009360d0
+};
+}
+}
+extern EA::Random::RandomLinearCongruential_s00d9_3fd0 sMathRandom_s00d9_3fd0;   // 0x01601760
 namespace SP {
 class Citizen;
 }
 namespace SP {
-extern const float kFlTwo = 2.0f;          // 0x01470f1c = 2.0f
+extern const float kFlTwo;          // 0x01470f1c = 2.0f
 }
 namespace SP {
-extern const float kFlHalf = 0.5f;         // 0x01471064 = 0.5f
+extern const float kFlHalf;         // 0x01471064 = 0.5f
 }
 namespace SP {
-extern const float kFlFifteen = 15.0f;      // 0x014007f4 = 15.0f
+extern const float kFlFifteen;      // 0x014007f4 = 15.0f
 }
 namespace SP {
 extern const float kFlOne;          // 0x01485720 = 1.0f
 }
 namespace SP {
-extern const float kFlSix = 6.0f;          // 0x0147b9f0 = 6.0f
+extern const float kFlSix;          // 0x0147b9f0 = 6.0f
 }
 namespace SP {
-float gForcedDeathDistSq = 0.0f;  // 0x0169f204
+extern float       gForcedDeathDistSq;  // 0x0169f204
 }
 namespace SP {
-uint32_t gForcedDeathInit = 0;    // 0x0169f208
+extern uint32_t    gForcedDeathInit;    // 0x0169f208
 }
 namespace SP {
-extern const float kFlForcedDeathDistSq = 22500.0f;// 0x0147c11c = 22500.0f
+extern const float kFlForcedDeathDistSq;// 0x0147c11c = 22500.0f
 }
 namespace SP {
-extern const float kFlThree = 3.0f;        // 0x013eb95c = 3.0f
+extern const float kFlThree;        // 0x013eb95c = 3.0f
 }
 namespace SP {
 extern const float kFlFour;         // 0x014853e0 = 4.0f
@@ -752,7 +781,7 @@ extern float g169f20c;   // 0x0169f20c
 extern float g169f210;   // 0x0169f210
 extern float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
-float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
+extern float g13ec4b4;   // 0x013ec4b4  0.9f
 extern float g147c0f4;   // 0x0147c0f4  FLT_MAX
 extern float g1485720;   // 0x01485720  1.0f
 #define nullptr 0
@@ -1087,6 +1116,15 @@ struct City_s00d9_64a0;
 struct CitizenCreature : Creature_s00d9_64a0 {
     City_s00d9_64a0* GetCity();                  // 0x00c23e40 (returns [this + 0x1010])
 };
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00d9_64a0 { public:
+    uint32_t RandomUint32Uniform(uint32_t limit);   // 0x00a68fb0
+    double   RandomDoubleUniform();                 // 0x009360d0
+};
+}
+}
+extern EA::Random::RandomLinearCongruential_s00d9_64a0 sMathRandom_s00d9_64a0;   // 0x01601760
 struct RouteSegment {                     // 0x50 bytes, element of the city's route list
     uint32_t pad00[2];
     float    probsA[3];               // +0x08: activity probabilities when walked U -> V
@@ -1680,7 +1718,7 @@ bool FUN_00d916b0(void* p0, u32 a1, u32 a2, u32 flags, u32 a4, u8* flag)
         return false;
     if (((NearGoal*)&c->mC0)->Do() && *flag == 0) {
         *flag = 1;
-        double r = sMathRandom.RandomDoubleUniform();
+        double r = ((RandDbl*)g_1601760)->Do();
         if ((flags | 0x2000000) != 0) {
             if (r < SP::kFlHalf) {
                 _ReadWriteBarrier();
@@ -1712,7 +1750,7 @@ bool FUN_00d91770(void* p0, u32 a1, u32 a2, u32 a3, u32 a4, UfoState* st, u32 a6
     Creature* c = (Creature*)p0;
     if (((NearGoal*)&c->mC0)->Do()) {
         if (st->mb00 == 0) {
-            u32 idx = sMathRandom.RandomUint32Uniform(5);
+            u32 idx = ((RandU32*)g_1601760)->Do(5);
             ((Interrupt*)c)->Do(((u32*)g_147c108)[idx], 0xffffffff, 0);
             st->mb00 = 1;
         }
@@ -1931,12 +1969,12 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
     src->GetTargetInfo((int*)&iAnim, 0, &iCount, 0);
     if (iCount >= 1 || iAnim == 0x2481de5) {
         if (c->mAnim->mPlayer.Play(0x20, 0) != 0) {
-            c->InterruptAnimation(0x2481dd7 + sMathRandom.RandomUint32Uniform(3), -1, 0);
+            c->InterruptAnimation(0x2481dd7 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
             return 1;
         }
         if (c->mAnim->mPlayer.Play(0x40, 0) != 0) {
-            if (sMathRandom.RandomDoubleUniform() < 0.1f) {
-                c->InterruptAnimation(0x2481dd4 + sMathRandom.RandomUint32Uniform(3), -1, 0);
+            if (sMathRandom_s00d9_22f0.RandomDoubleUniform() < 0.1f) {
+                c->InterruptAnimation(0x2481dd4 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
             } else {
                 c->InterruptAnimation(0x2d5f9bf, -1, 0);
                 FUN_00b3d240()->PlayEffect(0x22941e7, c->mLoco.GetPosition(), &c->mpOwner->mV138);
@@ -2069,7 +2107,7 @@ void RunFromDanger_ChooseDestination(Creature_s00d9_22f0* c, Vec3* cached, Vec3*
     } else {
         LaneArray* lanes = c->GetCity()->GetLaneInfo();
         if (lanes->mpBegin != lanes->mpEnd) {
-            uint32_t i = sMathRandom.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
+            uint32_t i = sMathRandom_s00d9_22f0.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
             LanePoint* lp = &lanes->mpBegin[i];
             Vec3 lane;
             lane.x = lp->mPoint.x;
@@ -2093,7 +2131,7 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
     st->mf4 = s->mf18;
     st->mEmpire = s->mi1c;
 
-    c->InterruptAnimation(0x2481dc8 + sMathRandom.RandomUint32Uniform(3), -1, 0);
+    c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
     c->MoveToPointAtSpeed(2, &dest, 1.0f, 2.0f);
     c->SetSprinting(1);
 
@@ -2112,7 +2150,7 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
 bool FUN_00d92f60(Creature_s00d9_22f0* c)
 {
     c->mLoco.StopMoving();
-    c->InterruptAnimation(0x2481dc8 + sMathRandom.RandomUint32Uniform(3), -1, 0);
+    c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
     return 1;
 }
 
@@ -2130,7 +2168,7 @@ bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
     }
     LaneArray* lanes = c->GetCity()->GetLaneInfo();
     if (lanes->mpBegin != lanes->mpEnd) {
-        uint32_t i = sMathRandom.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
+        uint32_t i = sMathRandom_s00d9_22f0.RandomUint32Uniform((uint32_t)(lanes->mpEnd - lanes->mpBegin));
         LanePoint* lp = &lanes->mpBegin[i];
         Vec3 center;
         center.x = lp->mPoint.x;
@@ -2138,7 +2176,7 @@ bool WildPanic_Tick(Creature_s00d9_22f0* c, int, int, uint32_t flags)
         center.z = lp->mPoint.z;
         Vec3 out;
         GetPlanetModel()->MakeRandomWorldPosition(&out, &center, 2.0f, 4.0f);
-        c->InterruptAnimation(0x2481dc8 + sMathRandom.RandomUint32Uniform(3), -1, 0);
+        c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
         c->MoveToPointAtSpeed(3, &center, 1.0f, 2.0f);
     }
     return 1;
@@ -2178,7 +2216,7 @@ bool FUN_00d93160(Creature_s00d9_22f0* c, int, int, int, int, TimedPoint* q, int
         q->mTime += amount;
         if (q->mTime > 5.0f && c->GetState() != 5) {
             c->SetState(5);
-            c->InterruptAnimation(0x2481dda + sMathRandom.RandomUint32Uniform(3), -1, 0);
+            c->InterruptAnimation(0x2481dda + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);
             city->F8170(city->F8190() + 1);
         }
     } else {
@@ -2266,7 +2304,7 @@ u8 __cdecl FUN_00d933d0(cObj* a1)
     f32 c4 = g14853e0;
     f32 c2 = g1470f1c;
     MOPS(a1)->FUN_00c1c1d0(2, &g169ec74, c2, c4);
-    f32 r = (f32)sMathRandom.RandomDoubleUniform();
+    f32 r = MOPS((void*)g_1601760)->FUN_009360d0();
     MOPS(a1)->FUN_00c1ad10(r < 0.5f ? true : false);
     return 1;
 }
@@ -2434,7 +2472,7 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
         if (st->mbFlag_0)
         {
             st->mbFlag_0 = 0;
-            if (sMathRandom.RandomUint32Uniform(10) < 5)
+            if (sMathRandom_s00d9_3fd0.RandomUint32Uniform(10) < 5)
                 c->PlayAnimation(0x50f3406, 1, -1);
             else
                 c->PlayAnimation(0x50f3407, 1, -1);
@@ -2452,7 +2490,7 @@ bool RepairBuilding_Tick(Citizen* c, int a2, int a3, int a4, int a5, RepairState
             int count = (int)(circle->mpEnd_54 - circle->mpBegin_50);
             int cur = st->mSlotB_8;
             int next;
-            if (sMathRandom.RandomUint32Uniform(10) < 5)
+            if (sMathRandom_s00d9_3fd0.RandomUint32Uniform(10) < 5)
                 next = (cur == count - 1) ? 0 : cur + 1;
             else
                 next = (cur == 0) ? count - 1 : cur - 1;
@@ -3040,11 +3078,11 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     if (routes->mpBegin == routes->mpEnd)
         return false;
     uint32_t n = (uint32_t)(((char*)routes->mpEnd - (char*)routes->mpBegin) / 0x50);
-    RouteSegment* seg = routes->mpBegin + sMathRandom.RandomUint32Uniform(n);
+    RouteSegment* seg = routes->mpBegin + sMathRandom_s00d9_64a0.RandomUint32Uniform(n);
 
     Vec3 S, E, dS, dE;
     float p1, p2, p3;
-    if (0.5f <= sMathRandom.RandomDoubleUniform())
+    if (0.5f <= sMathRandom_s00d9_64a0.RandomDoubleUniform())
     {
         S = seg->pointV;
         dS = seg->dirV;
@@ -3065,7 +3103,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
         p3 = seg->probsA[2];
     }
 
-    float r = (float)sMathRandom.RandomDoubleUniform();
+    float r = (float)sMathRandom_s00d9_64a0.RandomDoubleUniform();
     if (r < p1)
     {
         out->mode = 0;
@@ -3097,7 +3135,7 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
     Locomotion_s00d9_64a0* loco = &c->mLoco;
     if (flags & 1)
     {
-        float t = (float)sMathRandom.RandomDoubleUniform();
+        float t = (float)sMathRandom_s00d9_64a0.RandomDoubleUniform();
         Vec3 P;
         P.x = (E.x - S.x) * t + S.x;
         P.y = (E.y - S.y) * t + S.y;

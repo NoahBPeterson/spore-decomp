@@ -679,7 +679,7 @@ struct cBattle {
 };
 }
 namespace SP {
-uint32_t kPlaceUberTurretID = 0;                       // 0x16922ac
+extern uint32_t kPlaceUberTurretID;                       // 0x16922ac
 }
 namespace SP {
 bool    FUN_00fe3b10(cBattle* b);                         // cdecl
@@ -740,13 +740,13 @@ namespace SP {
 extern Vec3_s00c5_d640  gDefaultVec3;        // 0x01691fc8
 }
 namespace SP {
-float gFloat_01473c70 = 10.0f;     // 0x01473c70  (10.0f)
+extern float gFloat_01473c70;     // 0x01473c70  (10.0f)
 }
 namespace SP {
-float gFloat_013ec5b4 = 1000.0f;     // 0x013ec5b4  (1000.0f)
+extern float gFloat_013ec5b4;     // 0x013ec5b4  (1000.0f)
 }
 namespace SP {
-float gFloat_013f9428 = 0.001f;     // 0x013f9428  (0.001f)
+extern float gFloat_013f9428;     // 0x013f9428  (0.001f)
 }
 namespace SP {
 extern int   gGameDataTag;        // 0x018ebadc
@@ -1064,31 +1064,31 @@ namespace SP {
 void  __cdecl operator_delete(void* p);                            // 0x00f47380
 }
 namespace SP {
-extern const float gAngleScale = 0.0f;        // 0x01692594
+extern const float gAngleScale;        // 0x01692594
 }
 namespace SP {
-extern const float gAxisX = 0.0f;             // 0x01692598
+extern const float gAxisX;             // 0x01692598
 }
 namespace SP {
-extern const float gAxisY = 0.0f;             // 0x0169259c
+extern const float gAxisY;             // 0x0169259c
 }
 namespace SP {
-extern const float gAxisZ = 0.0f;             // 0x016925a0
+extern const float gAxisZ;             // 0x016925a0
 }
 namespace SP {
 extern const Quat  gAttackRotation;    // 0x016925a4
 }
 namespace SP {
-extern const float gFifteen = 15.0f;           // 0x014007f4 (15.0f)
+extern const float gFifteen;           // 0x014007f4 (15.0f)
 }
 namespace SP {
 extern const float gNegOne;            // 0x013eb1bc (-1.0f)
 }
 namespace SP {
-extern const float gTwoTenths = 0.2f;         // 0x013ec480 (0.2f)
+extern const float gTwoTenths;         // 0x013ec480 (0.2f)
 }
 namespace SP {
-extern const float gHalf = 0.5f;              // 0x01471064 (0.5f)
+extern const float gHalf;              // 0x01471064 (0.5f)
 }
 namespace SP {
 extern const float gFloatMax;          // 0x0146f65c (FLT_MAX)

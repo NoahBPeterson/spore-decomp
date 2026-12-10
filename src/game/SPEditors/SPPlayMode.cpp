@@ -55,6 +55,28 @@ using SP::cSPPlayModeAnimLoadInfo;
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl EAAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 namespace SP {
+struct ISubMode {
+    PV4 PV2 PV
+    virtual bool OnMouseUp(int a, float b, float c, int d);   // +0x1c
+    virtual bool OnMouseMove(float a, float b, int c);        // +0x20
+    virtual bool OnKeyDown(int a, int b);                     // +0x24
+    virtual bool OnKeyUp(int a, int b);                       // +0x28
+};
+}
+namespace SP {
+struct IAnimator {   // cSPPlayModeAnimation (vtable at +0)
+    PV2 PV
+    virtual float PlayAnim(unsigned creatureId, unsigned animId, int a, int b, int c);   // +0x0c
+    void ResetCurAnimWindow();    // 0x62e7a0
+    void UpdatePageCount();       // 0x62e600
+};
+}
+namespace SP {
+struct cSPPlayModeAnimation_s0062_7d50 : IAnimator {
+    char data[0x8c - 4];
+};
+}
+namespace SP {
 struct IEventInfo {
     void Fire(int arg);           // 0x59aea0 (cSPEditorAnimatedEventInfo ctor)
 };
@@ -92,6 +114,11 @@ struct tEditorState {
 };
 }
 namespace SP {
+struct cSPPlayModeUI_s0062_7d50 {
+    void* FindEditorUIWindow(unsigned id);   // 0x634e40
+};
+}
+namespace SP {
 namespace EA {
 namespace Random {
 class RandomLinearCongruential {
@@ -108,6 +135,36 @@ extern EA::Random::RandomLinearCongruential sMathRandomA;   // 0x1601760
 namespace SP {
 class cSPPlayMode_s0062_7d50 {
 public:
+    char pad0[0x0c];
+    cSPPlayModeUI_s0062_7d50* mpUI;                   // +0x0c
+    char pad1[0x4e - 0x10];
+    unsigned char mBabyPhotoMode[3];       // +0x4e
+    char pad2[0xc8 - 0x51];
+    ISubMode* mSubModes[4];                // +0xc8
+    char pad3[0x3588 - 0xd8];
+    cSPPlayModeAnimation_s0062_7d50 mAnimation;       // +0x3588
+    tEditorState* mpState;                 // +0x3614
+    char pad4[0x36d0 - 0x3618];
+    unsigned char mLevel;                  // +0x36d0
+    char pad5[3];
+    unsigned mLastEnvAnim;                 // +0x36d4
+    int mBabyAnimIds[3];                   // +0x36d8
+
+    unsigned char OnMouseUp(int a, float b, float c, int d);   // 0x628520
+    unsigned char OnMouseMove(float a, float b, int c);        // 0x628570
+    unsigned char OnKeyUp(int a, int b);                       // 0x6285c0
+    static bool __stdcall IsWalkTypeAnim(unsigned id);         // 0x628610
+    unsigned GetRandomEnvironmentReactionAnim();               // 0x6286a0
+    int FindFreeBabyAnimSlot();                                // 0x628500
+    int FindBabyAnimSlot(int id);                              // 0x628720
+    unsigned char GetBabyPhotoMode(int id);                    // 0x628750
+    float SetMomCelebrationAnim(bool* pOut);                   // 0x628780
+    float SetMomCrouchAnimation();                             // 0x628830
+    float SetBabyCrouchAnimation(unsigned creatureId);         // 0x628860
+    void SetAllBabyPhotoModes(bool b);                         // 0x6288a0
+    float GetHeightOffset();                                   // 0x628a40
+    int GetMouthPartIdx();                                     // 0x628a80
+    unsigned char OnKeyDown(int key, int flag);                // 0x628af0
     bool W628940();                                            // 0x628940
 };
 }
@@ -154,14 +211,14 @@ struct cAppModeEditorBaseT {
 
 // ---- items of slice s00628d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gAngleRef; // 0x15f6e6c (opaque constant block)
-extern const float gTwo = 2.0f;       // 0x1470f1c
-extern const float gMs = 0.001f;        // 0x13f9428 (0.001f)
+extern const float gTwo;       // 0x1470f1c
+extern const float gMs;        // 0x13f9428 (0.001f)
 extern const float gOne;       // 0x15f6de4
-extern const float gAngleScale = 0.0f;// 0x15f6ee4
-extern const float gA = 1.35f; // 0x013fe0e4
-extern const float gB = 3.1415927f; // 0x01522250
-extern const float gC = 2.5f; // 0x015224b0
-extern const float gSpeed = 2.5f; // 0x013fe0a8
+extern const float gAngleScale;// 0x15f6ee4
+extern const float gA; // 0x013fe0e4
+extern const float gB; // 0x01522250
+extern const float gC; // 0x015224b0
+extern const float gSpeed; // 0x013fe0a8
 struct V3 {
   float x, y, z;
   V3() {}
@@ -713,7 +770,7 @@ void __fastcall FUN_0062cb90(void* self);                                       
 
 // @ 0x00628610
 namespace SP {
-bool __stdcall cSPPlayMode::IsWalkTypeAnim(unsigned id)
+bool __stdcall cSPPlayMode_s0062_7d50::IsWalkTypeAnim(unsigned id)
 {
     switch (id) {
     case 0x44828e9:
@@ -734,7 +791,7 @@ bool __stdcall cSPPlayMode::IsWalkTypeAnim(unsigned id)
 
 // @ 0x006286a0
 namespace SP {
-unsigned cSPPlayMode::GetRandomEnvironmentReactionAnim()
+unsigned cSPPlayMode_s0062_7d50::GetRandomEnvironmentReactionAnim()
 {
     unsigned anim;
     do {
@@ -758,18 +815,18 @@ unsigned cSPPlayMode::GetRandomEnvironmentReactionAnim()
             anim = 0x44d7999;
             break;
         }
-    } while (mLastEnvReactAnimID == anim);
-    mLastEnvReactAnimID = anim;
+    } while (mLastEnvAnim == anim);
+    mLastEnvAnim = anim;
     return anim;
 }
 }  // namespace SP
 
 // @ 0x00628720
 namespace SP {
-int cSPPlayMode::FindBabyAnimSlot(int id)
+int cSPPlayMode_s0062_7d50::FindBabyAnimSlot(int id)
 {
     unsigned i = 0;
-    unsigned* p = mBabyIDs;
+    int* p = mBabyAnimIds;
     do {
         if (*p == id)
             return i;
@@ -782,13 +839,13 @@ int cSPPlayMode::FindBabyAnimSlot(int id)
 
 // @ 0x00628750
 namespace SP {
-unsigned char cSPPlayMode::GetBabyPhotoMode(int id)
+unsigned char cSPPlayMode_s0062_7d50::GetBabyPhotoMode(int id)
 {
     unsigned i = 0;
-    unsigned* p = mBabyIDs;
+    int* p = mBabyAnimIds;
     do {
         if (*p == id)
-            return mBabyPhotoModes[i];
+            return mBabyPhotoMode[i];
         ++i;
         ++p;
     } while (i < 3);
@@ -809,9 +866,9 @@ void cSPPlayMode::ClearMomStates()
 
 // @ 0x00628860
 namespace SP {
-float cSPPlayMode::SetBabyCrouchAnimation(unsigned creatureId)
+float cSPPlayMode_s0062_7d50::SetBabyCrouchAnimation(unsigned creatureId)
 {
-    return mAnimation.StartNewAnimation(creatureId, 0x43736cd, false, 1, 0);
+    return mAnimation.PlayAnim(creatureId, 0x43736cd, 0, 1, 0);
 }
 }  // namespace SP
 
@@ -1654,8 +1711,8 @@ void __fastcall cSPPlayMode_dtor(void* self)
 
 // ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
 extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
-extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
-extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
+extern const wchar_t kFmt_013fe12c[];     // 0x013fe12c
+extern const wchar_t kStr_013fe144[];     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format

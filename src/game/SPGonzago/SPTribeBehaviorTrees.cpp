@@ -17,8 +17,6 @@ extern "C" char g_147c2c4[];
 #include "nSPBehaviorTree/decider_state.h"
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 #include "SP/cSPCreatureBase.h"
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
@@ -194,10 +192,10 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 
 // ---- items of slice s00da6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_f147c218;          // 0x0147c218
-extern const float g_f147c21c = 1.5258789e-05f;          // 0x0147c21c
-extern const float g_f1473c70 = 10.0f;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
-extern const float g_f13ec4d0 = 100.0f;          // 0x013ec4d0 (100.0f)
-extern const float g_f13eecd8 = 20.0f;          // 0x013eecd8 (20.0f)
+extern const float g_f147c21c;          // 0x0147c21c
+extern const float g_f1473c70;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
+extern const float g_f13ec4d0;          // 0x013ec4d0 (100.0f)
+extern const float g_f13eecd8;          // 0x013eecd8 (20.0f)
 extern const float g_f1486110;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
 extern const float g_f1687a10;          // 0x01687a10
@@ -548,7 +546,7 @@ struct cSPCreatureCitizen : Crt {
     void    MoveToPointAtSpeed(int a, void* p, float b, float c);// 0x00c1c1d0
     char    AnimationFinished(u32 id);                           // 0x00c12400
 };
-extern const u32 g_a147c220[10] = { 1, 2, 3, 9, 8, 7, 4, 5, 6, 10 };      // 0x0147c220 tool-type table
+extern const u32   g_a147c220[10];      // 0x0147c220 tool-type table
 void  __cdecl FUN_00b81780(void* model);                        // 0x00b81780 MakeRandomWorldPosition
 struct MoveGoal {                                                // FUN_00c41ec0() result (flags word at +0x70)
     char mPad0[0x70];
@@ -760,9 +758,9 @@ struct TribeMemberStateInterface {
 };
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_f400 = 400.0f;         // 0x013f0e84  400.0
-extern "C" int g_flag169f3b4 = 0;                              // 0x0169f3b4
-extern "C" float g_dist169f3b0 = 0.0f;                              // 0x0169f3b0
+extern float  g_f400;         // 0x013f0e84  400.0
+extern "C" int   g_flag169f3b4;                              // 0x0169f3b4
+extern "C" float g_dist169f3b0;                              // 0x0169f3b0
 typedef unsigned int   uint;
 typedef long double    float10;
 struct Vec3 { float x, y, z; };
@@ -1057,6 +1055,9 @@ struct SimB {
     int32_t  FUN_00bc3db0(uint32_t id);                 // 0x00bc3db0
     int32_t* FUN_00bc7610(uint32_t a, uint32_t b);      // 0x00bc7610
 };
+struct RandomLCG {
+    double RandomDoubleUniform();                       // 0x009360d0
+};
 extern SimB*  __cdecl FUN_00b3d4e0(void);                      // 0x00b3d4e0
 // ---- items of slice s00daa530 end
 
@@ -1143,11 +1144,11 @@ Vec3* normalized_safe(Vec3* out, const Vec3* in);          // 0x00449c20
 // ---- items of slice s00dab1f0 end
 
 // ---- items of slice s00dabdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float DAT_01572070 = 0.4f;
-float DAT_0157206c = 0.6f;
-float DAT_01581298 = 0.0f;
-float DAT_015812a0 = 0.0f;
-float DAT_0158129c = 0.0f;
+extern float DAT_01572070;
+extern float DAT_0157206c;
+extern float DAT_01581298;
+extern float DAT_015812a0;
+extern float DAT_0158129c;
 extern float DAT_01687a00;
 extern float DAT_01485720;
 typedef unsigned char  byte;
@@ -1671,6 +1672,9 @@ namespace SP {
 void            FUN_00d9a4a0(Vec3_s00da_cd40* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
 }
 namespace SP {
+unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
+}
+namespace SP {
 }
 namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
@@ -1827,6 +1831,9 @@ struct NounMgrX {
     int   GetPlayerEmpireOrMinus1();
     void* SetGameDataOwner2();
 };
+struct RandObj {
+    uint32_t Next(uint32_t);                 // 0x00a68fb0
+};
 struct Container {
     void* getContainer();
     void  FUN_00ac7de0(void*, void*);
@@ -1850,11 +1857,12 @@ Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
 Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
 Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
+#define RAND_1601760 ((RandObj*)0x1601760)
 // ---- items of slice s00dae980 end
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kDot01;        // 0x013eb960  0.01f
-extern const float kDot001 = 0.001f;       // 0x013f9428  0.001f
+extern const float kDot001;       // 0x013f9428  0.001f
 extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
@@ -2154,10 +2162,10 @@ struct EffectBlock {
 // ---- items of slice s00db2060 end
 
 // ---- items of slice s00db2fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPropDefaultA = 1000.0f;                                // 0x013ec5b4
-extern const float kPropDefaultB = 10.0f;                                // 0x01473c70
+extern const float kPropDefaultA;                                // 0x013ec5b4
+extern const float kPropDefaultB;                                // 0x01473c70
 extern const float kSpeedScale;                                  // 0x0140e968
-extern const float kProbeStep = 2.0f;                                  // 0x01470f1c
+extern const float kProbeStep;                                  // 0x01470f1c
 extern const float kInvalidPos;                                  // 0x0169f3b8
 extern const char  kAllocFile[];                                 // 0x013ebb38
 extern const char  kAllocTag[];                                  // 0x013f09b4
@@ -2774,6 +2782,14 @@ struct cHealOtherEntry {
 };
 }
 namespace SP {
+struct cMathRandom {                                          // 0x01601760
+    unsigned RandomUint32Uniform(unsigned nRange);            // 0xa68fb0
+};
+}
+namespace SP {
+extern cMathRandom gMathRandom;
+}
+namespace SP {
 extern void*  gpTribeProperties;                              // 0x01581288
 }
 namespace SP {
@@ -2955,7 +2971,7 @@ namespace SP {
 extern const float gHealTimeLimit;                            // 0x147c218 (FLT_MAX)
 }
 namespace SP {
-extern const float kHalfDegree = 0.008726646f;                               // 0x145cff0 (0.008726646)
+extern const float kHalfDegree;                               // 0x145cff0 (0.008726646)
 }
 // ---- items of slice s00db9380 end
 
@@ -3630,6 +3646,16 @@ struct AgentNode {
 // ---- items of slice s00da5900 end
 
 // ---- items of slice s00dadce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00da_dce0 {
+public:
+    uint32_t mnSeed;
+    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
+};
+}
+}
+extern EA::Random::RandomLinearCongruential_s00da_dce0 sMathRandomA;   // 0x1601760
 #define VFILL(n) virtual void vs##n() {}
 struct RegionOwner {
     VFILL(0) VFILL(1) VFILL(2) VFILL(3) VFILL(4) VFILL(5) VFILL(6) VFILL(7)
@@ -3690,16 +3716,16 @@ namespace SP {
 template <class B> struct VPad<0, B> : B {};
 }
 namespace SP {
-extern const float g_1473c70 = 10.0f;           // 0x01473c70  10.0  vignette timeout
+extern const float g_1473c70;           // 0x01473c70  10.0  vignette timeout
 }
 namespace SP {
 extern const float g_1486110_s00da_dce0;           // 0x01486110  20.0  attack stimulus value
 }
 namespace SP {
-extern const float g_1470f1c_s00da_dce0 = 2.0f;           // 0x01470f1c  2.0   upper bound / speed
+extern const float g_1470f1c_s00da_dce0;           // 0x01470f1c  2.0   upper bound / speed
 }
 namespace SP {
-extern const float g_1486114 = 2.5f;           // 0x01486114  height jitter bound
+extern const float g_1486114;           // 0x01486114  height jitter bound
 }
 namespace SP {
 extern const float g_1485720_s00da_dce0;           // 0x01485720  1.0
@@ -3708,7 +3734,7 @@ namespace SP {
 extern const float g_147c218_s00da_dce0;           // 0x0147c218  "no target" stimulus value
 }
 namespace SP {
-extern const float g_13ebc4c = 60.0f;           // 0x013ebc4c  60.0  worship stimulus value
+extern const float g_13ebc4c;           // 0x013ebc4c  60.0  worship stimulus value
 }
 namespace SP {
 }
@@ -4108,7 +4134,7 @@ struct OrderValueBlock {
 
 // ---- items of slice s00db0130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_pProps1581288;                          // 0x1581288
-extern const float kF13ebc5c = 25.0f;                          // 0x013ebc5c
+extern const float kF13ebc5c;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
 #define PV_s00db_0130(n) virtual void pv##n();
@@ -4279,7 +4305,7 @@ extern const float k1485378;
 extern const float k1473c70;
 extern float       k157206c, k1572070;
 extern void*       g_p1e1c;                            // 0x0158128c
-extern const char kDomesticate[] = "Domesticate";                     // 0x0147c260
+extern const char  kDomesticate[];                     // 0x0147c260
 extern float       k1485720;                           // 0x01485720
 #define PV_s00db_10d0(n) virtual void pv##n();
 struct Vec3_s00db_10d0 { float x, y, z; Vec3_s00db_10d0() {} Vec3_s00db_10d0(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -4520,6 +4546,7 @@ static void InitLoc74(Loc74* loc)
 #define G147C21C       (*(const float*)0x0147c21c)
 #define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
 #define VTABLE_147C2C4 ((void*)g_147c2c4)
+#define RNG1601760     ((void*)0x01601760)           // EA::Random::RandomLinearCongruential
 #define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
 typedef void   (__thiscall* FnV0)(void*);
 typedef void   (__thiscall* FnV1)(void*, void*);
@@ -4555,6 +4582,8 @@ struct ObjV
     int   FUN_00bc2b80(void*);                   // 0x00bc2b80
     int   FUN_00bc3db0(int);                     // 0x00bc3db0
     void* FUN_00bc7610(int, int);                // 0x00bc7610
+    u32   FUN_00a68fb0(int);                     // 0x00a68fb0  RandomUint32Uniform
+    double FUN_009360d0();                       // 0x009360d0  cRandomGlobal::RandomDouble
     int   FUN_00bca620(u32, void*, void*);       // 0x00bca620  cAgentOrderManager::FindNode
     void* FUN_00d997e0();                        // 0x00d997e0  behavior_stimuli::GetAny
     int   FUN_00d00a70(u32, u32, int);           // 0x00d00a70
@@ -5343,11 +5372,11 @@ static inline uint8_t TagIsNegative(int32_t tag)
 
 // ---- items of slice s00dbe140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kF1572070;   // 0x01572070
-extern const float kF147c21c = 1.5258789e-05f;   // 0x0147c21c
+extern const float kF147c21c;   // 0x0147c21c
 extern const float kF1485720;   // 0x01485720
-extern const float kF1471064 = 0.5f;   // 0x01471064
-extern const float kF13eedb8 = 1.6f;   // 0x013eedb8
-char kMoveName[] = "Move";        // "Move" 0x0147c2d8
+extern const float kF1471064;   // 0x01471064
+extern const float kF13eedb8;   // 0x013eedb8
+extern char kMoveName[];        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
 extern char kStrB[];            // 0x0158123c
 struct Vec3_s00db_e140 {
@@ -5558,9 +5587,9 @@ struct GroupRecord {
     u32     mFlags;                              // +0x00
     Follower mFollower;                          // +0x04
 };
-GroupRecord* gGroupBegin = 0;                 // 0x0159d548
-GroupRecord* gGroupEnd = 0;                   // 0x0159d54c
-u32 gGroupFirst = 0x3fffffff;                 // 0x0159d55c
+extern GroupRecord* gGroupBegin;                 // 0x0159d548
+extern GroupRecord* gGroupEnd;                   // 0x0159d54c
+extern u32          gGroupFirst;                 // 0x0159d55c
 struct Tribe_s00db_86a0__b;
 struct Locomotive_s00db_86a0__b {
     virtual void v00();                          // +0x00
@@ -7873,7 +7902,7 @@ bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
 uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, State60* out)
 {
     out->m04 = 0.0f;
-    double fRandom = sMathRandom.RandomDoubleUniform();
+    double fRandom = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
     double fClamped = 1.0;
     if (fRandom < 1.0 && (fClamped = fRandom, fRandom < 0.0)) {
         out->m00 = 0;
@@ -8663,7 +8692,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
     }
     case 1:
         if (c->mLoco.IsNearGoal()) {
-            unsigned anim = 0x4c70750 + sMathRandom.RandomUint32Uniform(3);
+            unsigned anim = 0x4c70750 + RandomUint32Uniform(3);
             Vec3_s00da_cd40 out;
             FUN_00d9a4a0(&out, c, &tool->mTool);
             mem->mAnimId = c->PlayAnimationWithTarget(anim, &out, -1);
@@ -9016,7 +9045,7 @@ bool SpawnPlacementTest(SpawnHost* host, int32_t, int32_t, int32_t, int32_t, Spa
         if (region != 0) {
             host->Attach(region, true, false);
             out->zero0 = 0;
-            out->radius = (float)ClampRadius(sMathRandom.RandomDoubleUniform() + 1.0);
+            out->radius = (float)ClampRadius(sMathRandomA.RandomDoubleUniform() + 1.0);
             *(uint32_t*)&out->x = *(uint32_t*)&in->x;     // integer copies, as in the original
             *(uint32_t*)&out->y = *(uint32_t*)&in->y;
             *(uint32_t*)&out->z = *(uint32_t*)&in->z;
@@ -9558,7 +9587,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
         if (pStimulus != 0 && *(int*)(pStimulus + 0xc) == 0x5f0abb4) {
             id = 0x5f0abb4;
         } else if (a4 == 1) {
-            id = (int)sMathRandom.RandomUint32Uniform(3) + 0x2481dc8;
+            id = (int)RAND_1601760->Next(3) + 0x2481dc8;
         } else {
             id = 0x2c38d92;
         }
@@ -12188,7 +12217,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
 
                                     if (vec.mBegin != vec.mCur)
                                     {
-                                        u32 u      = sMathRandom.RandomUint32Uniform((int)(vec.mCur - vec.mBegin));
+                                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
                                         u32 chosen = vec.mBegin[u];
                                         if (stimuli_ != 0)
                                             ((ObjV*)stimuli_)->FUN_00d997e0();
@@ -12258,7 +12287,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
     {
         float prob = FUN_004e1c70(*(const u32*)0x01581288, 0x633e78a1, 0.5f);
 
-        if (sMathRandom.RandomDoubleUniform() > (double)prob)
+        if (((ObjV*)RNG1601760)->FUN_009360d0() > (double)prob)
             return 0.0f;
     }
 
@@ -12420,7 +12449,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 
                     if (vec.mBegin != vec.mCur)
                     {
-                        u32 u      = sMathRandom.RandomUint32Uniform((int)(vec.mCur - vec.mBegin));
+                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
                         u32 chosen = vec.mBegin[u];
 
                         if (stimuli_ != 0)
@@ -13363,7 +13392,7 @@ bool FUN_00dba000(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
         cIdVector* pAnimIds = &st->mpTuning->mAnimIds;
         unsigned nAnimCount = pAnimIds->mpEnd - pAnimIds->mpBegin;
-        unsigned nIndex = nAnimCount > 0 ? sMathRandom.RandomUint32Uniform(nAnimCount) : 0;
+        unsigned nIndex = nAnimCount > 0 ? gMathRandom.RandomUint32Uniform(nAnimCount) : 0;
         st->mAnimId = c->InterruptAnimation(st->mpTuning->GetAt(nIndex), -1, 0);
 
         if (st->mpTuning->mId == 0x35) {

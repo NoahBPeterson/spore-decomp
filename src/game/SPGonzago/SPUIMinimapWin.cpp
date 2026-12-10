@@ -19,8 +19,6 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cSPLivingUniverse; }
-namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIApp; class cPlanetModel; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -278,7 +276,6 @@ struct ObjC {                     // 0x24 bytes, ref-counted pointer at 0x14
 
     ObjC* FUN_00e0bdc0(const ObjC& o);                 // 0x00e0bdc0
 };
-struct cIconNode;
 struct cSPUIMinimapWin {
     void* mp000;                                       // 0x000
     void* mpObj4;                                      // 0x004  object (vtable at +4)
@@ -298,11 +295,7 @@ struct cSPUIMinimapWin {
     char  pad25C[0x280 - 0x25c];
     u8    mBytes280[0x84];                             // 0x280
     float mVec304[3];                                  // 0x304
-    char  pad310[0x324 - 0x310];
-    cIconNode* mpFirstIcon;                            // 0x324  first node of the icon tree
-    char  pad328[8];
-    u32   mIconCount;                                  // 0x330
-    char  pad334[0x338 - 0x334];
+    char  pad310[0x338 - 0x310];
     float mVec338[3];                                  // 0x338  icon position
     float mVec344[3];                                  // 0x344
     float mF350;                                       // 0x350
@@ -317,15 +310,6 @@ struct cSPUIMinimapWin {
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
-    void FUN_00e0f050();
-    void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
-    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
-    ~cSPUIMinimapWin();
-    bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
-    bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
-    void FUN_00e0fb90(uint32_t mask);
-    void CRG_Minimap();
-    void FUN_00e0ff80();
 };
 // ---- items of slice s00e0b350 end
 
@@ -381,14 +365,14 @@ struct cTerrainRenderer {
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, g_13f2100;
-unsigned char g_16a40b8 = 0;
-int g_16a40bc = 0;
-unsigned g_16a40c0 = 0;
+extern unsigned char g_16a40b8;
+extern int g_16a40bc;
+extern unsigned g_16a40c0;
 extern unsigned char g_16a40c8[];
 extern unsigned g_16a38b8[];
-extern const char g_147d84e[] = "itorButtonBounceDuration";                       // "...itorButtonBounceDuration"
-extern const wchar_t g_147fb74[] = L"MinimapIcons";                    // L"MinimapIcons"
-extern const wchar_t g_147fb4c[] = L"ui_material_minimap";                    // L"ui_material_minimap"
+extern const char g_147d84e[];                       // "...itorButtonBounceDuration"
+extern const wchar_t g_147fb74[];                    // L"MinimapIcons"
+extern const wchar_t g_147fb4c[];                    // L"ui_material_minimap"
 extern const unsigned g_147f678[];                   // message id table
 extern const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_13f6b3c[];
 static inline void Release(void* p) {
@@ -706,6 +690,7 @@ extern const Matrix3 g_16a2070;                      // 0x16a2070
 ResMgr*     __cdecl EA_GetManager();                 // 0x67dcd0
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
 MsgServer*  __cdecl SP_MessageServer();              // 0x67dcc0
+void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
@@ -830,13 +815,31 @@ public:
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);
 };
+class cSPUIMinimapWin_s00e0_f050 {
+public:
+    void FUN_00e0f050();
+    void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
+    void FUN_00e0f1a0();
+    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
+    ~cSPUIMinimapWin_s00e0_f050();
+    bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
+    bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
+    void FUN_00e0fb90(uint32_t mask);
+    void CRG_Minimap();
+    void FUN_00e0ff80();
+
+    uint8_t         pad000[0x324];                       // +0x000 .. +0x323
+    cIconNode*      mpFirstIcon;                         // +0x324
+    uint8_t         pad328[8];                           // +0x328 .. +0x32f
+    uint32_t        mIconCount;                          // +0x330
+};
 // ---- items of slice s00e0f050 end
 
 // ---- items of slice s00e0d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float GetElapsedSeconds();                                    // 0x00805080
 extern "C" void PlayEvent(void* pHandle, float a, float b, int tag);     // 0x00b69aa0
-float g_fxThreshold = 250.0f;                                           // 0x015a4cb8
-float g_fxScale = 0.0f;                                               // 0x016a203c
+extern float    g_fxThreshold;                                           // 0x015a4cb8
+extern float    g_fxScale;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
 struct Vec3 { float x, y, z; };
 struct Vec2 { float x, y; };
@@ -1119,7 +1122,7 @@ extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
 extern uint32_t g_swLo, g_swHi;                                          // 0x016a2028 / 0x016a202c
-uint8_t g_fxEnabled = 0;                                             // 0x016a1fa0
+extern uint8_t  g_fxEnabled;                                             // 0x016a1fa0
 extern uint32_t g_fxA, g_fxB;                                            // 0x016a1f9c / 0x016a1f98
 extern uint8_t  g_fxData[];                                              // 0x016a2040
 // ---- items of slice s00e0d100 end
@@ -1134,7 +1137,7 @@ extern void* g_vtDrawable2[];           // 0x0141785c
 extern const char g_cityIconName[];     // "UI/CivMinimap/CityIcon"
 extern const char g_cityIconDrawableName[];
 extern const float g_epsilon;           // 0x013ec4b8
-extern const float g_half = 0.5f;              // 0x01471064 = 0.5
+extern const float g_half;              // 0x01471064 = 0.5
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace Math {
 struct Rectangle {
@@ -1735,9 +1738,9 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 
 // ---- items of slice s00e100e0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_allocator;              // 0x013ebb38
-void* g_feedbackBegin = 0;           // 0x016a204c
-void* g_feedbackEnd = 0;             // 0x016a2050
-extern const float g_halfConst = 0.5f;         // 0x01471064 (=0.5f)
+extern void* g_feedbackBegin;           // 0x016a204c
+extern void* g_feedbackEnd;             // 0x016a2050
+extern const float g_halfConst;         // 0x01471064 (=0.5f)
 struct cRecSub {
     void* mp00;                         // +0x00
     u8    mb04;                         // +0x04
@@ -2815,7 +2818,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
 // @ 0x00e0e1a0
 void MinimapWin::Update()
 {
-    SP::LivingUniverse();
+    FUN_00b3d460();
     if (GetUniverseContext() != 0)
         return;
     if (mGrid == 0)
@@ -3224,12 +3227,12 @@ bool MinimapWin::Init()
 }
 
 // @ 0x00e0f050
-void __thiscall cSPUIMinimapWin::FUN_00e0f050()
+void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f050()
 {
 }
 
 // @ 0x00e0f100
-void __thiscall cSPUIMinimapWin::FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4)
+void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4)
 {
     cMinimapOverlay* self = (cMinimapOverlay*)this;
     Vec2 uv;
@@ -3254,17 +3257,17 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
 }
 
 // @ 0x00e0f2c0
-void __thiscall cSPUIMinimapWin::draw_civilization_borders()
+void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
 {
 }
 
 // @ 0x00e0f810
-cSPUIMinimapWin::~cSPUIMinimapWin()
+cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
 }
 
 // @ 0x00e0fb50
-bool __thiscall cSPUIMinimapWin::RemoveAllIcons()
+bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
 {
     bool ok = true;
     while (mIconCount > 0) {
@@ -3281,18 +3284,18 @@ bool __thiscall cSPUIMinimapWin::RemoveAllIcons()
 }
 
 // @ 0x00e0fb90
-void __thiscall cSPUIMinimapWin::FUN_00e0fb90(uint32_t mask)
+void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
 {
     (void)mask;
 }
 
 // @ 0x00e0fc90
-void __thiscall cSPUIMinimapWin::CRG_Minimap()
+void __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap()
 {
 }
 
 // @ 0x00e0ff80
-void __thiscall cSPUIMinimapWin::FUN_00e0ff80()
+void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0ff80()
 {
 }
 

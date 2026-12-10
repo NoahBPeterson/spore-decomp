@@ -167,16 +167,16 @@ namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
 }
 namespace SP {
-extern const float kA_13ec4b4 = 0.9f;     // 0x13ec4b4
+extern const float kA_13ec4b4;     // 0x13ec4b4
 }
 namespace SP {
-extern const float kA_169edd0 = 0.0f;     // 0x169edd0
+extern const float kA_169edd0;     // 0x169edd0
 }
 namespace SP {
-extern const float kA_169edd4 = 0.0f;     // 0x169edd4
+extern const float kA_169edd4;     // 0x169edd4
 }
 namespace SP {
-extern const float kA_169edd8 = 0.0f;     // 0x169edd8
+extern const float kA_169edd8;     // 0x169edd8
 }
 namespace SP {
 extern const float kA_147bcd8;     // 0x147bcd8
@@ -416,8 +416,8 @@ struct Arg1 {
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  __stdcall FUN_00436CE0(void* pOut, const void* pIn);  // callee pops
-float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
-float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
+extern float gFloat_147B9F0;      // 0x147b9f0
+extern float gFloat_1470F1C;      // 0x1470f1c  (2.0f)
 extern float gFloat_1572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;

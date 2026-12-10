@@ -42,8 +42,6 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
@@ -176,9 +174,9 @@ extern cItemID gCloakItemID;                                  // 0x016e15e4
 extern cItemID gRallyCallItemID;                              // 0x016e17a0
 extern cItemID gSoothingSongItemID;                           // 0x016e174c
 extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
-u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
-u32 gToolGlobalDC = 0;                                     // 0x016e12dc
-u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
+extern u32 gToolGlobalD8;                                     // 0x016e12d8
+extern u32 gToolGlobalDC;                                     // 0x016e12dc
+extern u32 gToolGlobalE0;                                     // 0x016e12e0
 extern u32     gVerbEventIDs[0xe];                            // 0x0149acd4
 extern u8 vtbl_cSpaceToolData;                                // 0x0149ad40
 extern u8 vtbl_cSpaceToolData8;                               // 0x0149ad38
@@ -701,6 +699,7 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
+void* App();
 void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
@@ -725,7 +724,7 @@ bool AddSelectedToolToInventory(void* pItem);
 // ---- items of slice s0104e060 end
 
 // ---- items of slice s0104f2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kToolTimerScale = 1000.0f;                 // 0x013ec5b4
+extern const float kToolTimerScale;                 // 0x013ec5b4
 float gDefaultToolVector[3];   // 0x016e12cc
 extern const float g_f1485720;   // 0x01485720 == 1.0f
 extern const float g_f1470f1c;   // 0x01470f1c == 2.0f
@@ -2102,7 +2101,7 @@ void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float f
     if (fRange == -1.0f)
         fRange = 5000.0f;
 
-    void* pApp = SP::App();
+    void* pApp = App();
     (void)pApp;
 
     Vec3 origin;

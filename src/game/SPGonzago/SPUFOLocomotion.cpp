@@ -191,12 +191,12 @@ extern Obstacle* __cdecl GetActivePlanet();
 
 // ---- items of slice s0105f2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fSolarZeroX;               // 0x016e2114 (zero-initialised)
-float g_fSolarZeroY = 0.0f;               // 0x016e2118
-float g_fSolarZeroZ = 0.0f;               // 0x016e211c
-uint8_t g_bSolarAvoidEnabled = 1;      // 0x015b8e24
-float g_fSolarArrivePlanet = 0.5f;        // 0x015b8e20 = 0.5f
-float g_fSolarArriveStar = 0.001f;          // 0x015b8e1c = 0.001f
-float g_fSolarBodyRadius = 20.0f;          // 0x015b8e28 = 20.0f
+extern float g_fSolarZeroY;               // 0x016e2118
+extern float g_fSolarZeroZ;               // 0x016e211c
+extern uint8_t g_bSolarAvoidEnabled;      // 0x015b8e24
+extern float g_fSolarArrivePlanet;        // 0x015b8e20 = 0.5f
+extern float g_fSolarArriveStar;          // 0x015b8e1c = 0.001f
+extern float g_fSolarBodyRadius;          // 0x015b8e28 = 20.0f
 extern void* g_ufoBodyFilter;        // 0x018ebadc
 class cSPVector3_s0105_f2d0 {
 public:
@@ -349,14 +349,14 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut,
 #ifndef NULL
 #define NULL 0
 #endif
-extern const float kPI = 3.1415927f;                    // 0x015B8D98
-extern const float kDamageOffsetMaxLength = 0.5f;   // 0x015B8E2C 0.5
-extern const float kDamageOffsetDecayRate = 0.7f;   // 0x015B8E30 0.7
-extern const float kArriveDistanceSq = 1.0f;        // 0x015B8E34 1.0
-extern const float kRecentCollisionMs = 300.0f;       // 0x015B8E38 300.0
-extern const float kZoomAltitudeTolerance = 2.0f;   // 0x015B8E3C 2.0
-extern const float kNearbyRadiusScale = 2.0f;       // 0x015B8E40 2.0
-extern const float kNearbyMinAltitude = 30.0f;       // 0x015B8E44 30.0
+extern const float   kPI;                    // 0x015B8D98
+extern const float kDamageOffsetMaxLength;   // 0x015B8E2C 0.5
+extern const float kDamageOffsetDecayRate;   // 0x015B8E30 0.7
+extern const float kArriveDistanceSq;        // 0x015B8E34 1.0
+extern const float kRecentCollisionMs;       // 0x015B8E38 300.0
+extern const float kZoomAltitudeTolerance;   // 0x015B8E3C 2.0
+extern const float kNearbyRadiusScale;       // 0x015B8E40 2.0
+extern const float kNearbyMinAltitude;       // 0x015B8E44 30.0
 #pragma intrinsic(sqrt, sin, cos, fabs)
 struct Vector3_s0106_0df0 {
     float x, y, z;

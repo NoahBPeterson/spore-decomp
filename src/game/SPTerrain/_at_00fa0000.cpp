@@ -52,22 +52,22 @@ BoxElem* CopyBoxElemsBackward(const BoxElem* pFirst, const BoxElem* pLast, BoxEl
 
 // ---- items of slice s00fad550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedDecrement(volatile long* p);
-extern const float kF_16ca628 = 0.0f;                    // 0x16ca628
-extern const float kF_16ca62c = 0.0f;                    // 0x16ca62c
-extern const float kF_16ca630 = 0.0f;                    // 0x16ca630
-extern const float kF_16ca5c4 = 0.0f;                    // 0x16ca5c4
-extern const float kF_16ca5c8 = 0.0f;                    // 0x16ca5c8
-extern const float kF_16ca5cc = 0.0f;                    // 0x16ca5cc
-extern const float kF_16ca5d0 = 0.0f;                    // 0x16ca5d0
-extern const float kF_16ca5d4 = 0.0f;                    // 0x16ca5d4
-extern const float kF_16ca5d8 = 0.0f;                    // 0x16ca5d8
-extern const float kF_16ca5dc = 0.0f;                    // 0x16ca5dc
-extern const float kF_15b14f8 = 1.0f;                    // 0x15b14f8
-extern const float kF_15b14fc = 0.0f;                    // 0x15b14fc
-extern const float kF_15b1500 = 0.0f;                    // 0x15b1500
-extern const float kF_15b1504 = 0.0f;                    // 0x15b1504
-extern const float kF_15b1508 = 1.0f;                    // 0x15b1508
-extern const float kF_15b150c = 0.0f;                    // 0x15b150c
+extern const float    kF_16ca628;                    // 0x16ca628
+extern const float    kF_16ca62c;                    // 0x16ca62c
+extern const float    kF_16ca630;                    // 0x16ca630
+extern const float    kF_16ca5c4;                    // 0x16ca5c4
+extern const float    kF_16ca5c8;                    // 0x16ca5c8
+extern const float    kF_16ca5cc;                    // 0x16ca5cc
+extern const float    kF_16ca5d0;                    // 0x16ca5d0
+extern const float    kF_16ca5d4;                    // 0x16ca5d4
+extern const float    kF_16ca5d8;                    // 0x16ca5d8
+extern const float    kF_16ca5dc;                    // 0x16ca5dc
+extern const float    kF_15b14f8;                    // 0x15b14f8
+extern const float    kF_15b14fc;                    // 0x15b14fc
+extern const float    kF_15b1500;                    // 0x15b1500
+extern const float    kF_15b1504;                    // 0x15b1504
+extern const float    kF_15b1508;                    // 0x15b1508
+extern const float    kF_15b150c;                    // 0x15b150c
 extern char           kVtbl_1491090;                 // 0x1491090
 extern "C" void* FUN_00fad040(void* first, void* last, void* dst);
 extern "C" void  FUN_00fad0f0(void* dst, void* first, void* last);
@@ -491,19 +491,19 @@ namespace SP {
 extern void* gTerrainDeviceB;                     // 0x016c9e6c
 }
 namespace SP {
-void* gTerrainDeviceC = 0;                     // 0x016c9e3c
+extern void* gTerrainDeviceC;                     // 0x016c9e3c
 }
 namespace SP {
 extern TerrainMeshSlot gTerrainMeshSlots[0xC00];  // 0x016ca640
 }
 namespace SP {
-IndexBuffer_s00fa_e800* gTerrainAtmosphereIB = 0;        // 0x016d6640
+extern IndexBuffer_s00fa_e800*  gTerrainAtmosphereIB;        // 0x016d6640
 }
 namespace SP {
-VertexBuffer_s00fa_e800* gTerrainAtmosphereVB = 0;        // 0x016d6644
+extern VertexBuffer_s00fa_e800* gTerrainAtmosphereVB;        // 0x016d6644
 }
 namespace SP {
-Mesh_s00fa_e800* gTerrainAtmosphereMesh = 0;      // 0x016d6648
+extern Mesh_s00fa_e800*         gTerrainAtmosphereMesh;      // 0x016d6648
 }
 namespace SP {
 Mesh_s00fa_e800* CreateMesh(int flags);                              // 0x00761840
@@ -537,8 +537,8 @@ void* ShiftTerrainRecords(void* srcBegin, void* srcEnd, void* dstEnd);
 // ---- items of slice s00fae800 end
 
 // ---- items of slice s00faf4e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_lastFace = -1;                          // 0x015b1538
-int g_lastKey = -1;                           // 0x015b153c
+extern int g_lastFace;                          // 0x015b1538
+extern int g_lastKey;                           // 0x015b153c
 namespace rw {
 namespace graphics {
 class CompiledState_s00fa_f4e0

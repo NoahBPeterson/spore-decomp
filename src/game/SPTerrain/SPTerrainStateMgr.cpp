@@ -62,13 +62,13 @@ struct Matrix4 {
 
 extern const Vec3 kVector3Zero;         // 0x016d6710
 extern const Matrix3 kMatrix3Identity;  // 0x016d6db0
-uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
-float gTerraformColor[4];        // 0x016d671c
+extern uint32_t gTerrainVector3ArrayIDs[4];  // 0x014911c0
+extern float gTerraformColor[4];        // 0x016d671c
 extern const float kBaseSamplePointX;   // 0x016d6710
-extern const float kBaseSamplePointY = 0.0f;   // 0x016d6714
-extern const float kBaseSamplePointZ = 0.0f;   // 0x016d6718
-extern const float kInvThirtyOne = 0.032258064f;       // 0x01432214 (1/31)
-extern const float kFloatHalf = 0.5f;          // 0x01471064 (0.5f)
+extern const float kBaseSamplePointY;   // 0x016d6714
+extern const float kBaseSamplePointZ;   // 0x016d6718
+extern const float kInvThirtyOne;       // 0x01432214 (1/31)
+extern const float kFloatHalf;          // 0x01471064 (0.5f)
 extern const float kFloatOne;           // 0x01485720 (1.0f)
 extern const float kFloatZero;          // 0x013eb1bc (0.0f)
 extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
@@ -759,7 +759,7 @@ extern AutoRef g16d6d30[16], g16d6d70[16];
 
 extern IRefCountedObj* gTerrainLayers[];                // 0x016d6d30
 extern IRefCountedObj* gTerrainLayers2[];               // 0x016d6d70
-IRefCountedObj* gTerrainRefA = 0;                    // 0x016d6990
+extern IRefCountedObj* gTerrainRefA;                    // 0x016d6990
 extern IRefCountedObj* gTerrainRefB;                    // 0x016d6994
 extern IRefCountedObj* gTerrainRefC;                    // 0x016d6998
 extern IRefCountedObj* gTerrainRefD;                    // 0x016d6974

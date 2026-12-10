@@ -208,8 +208,8 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_1em5 = 1.5258789e-05f;                          // 0x01475160
-float g_1em3 = 0.001f;                          // 0x013f9428
+extern float g_1em5;                          // 0x01475160
+extern float g_1em3;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -379,8 +379,8 @@ __declspec(noinline) u8 __cdecl FUN_00cb6400(void*, u8);   // 0x00cb6400
 extern f32 gF_0157d350;   // 0x0157d350  ( 1.0)
 extern f32 gF_01471064;   // 0x01471064  ( 0.5)
 extern f32 gF_013ec4b8;   // 0x013ec4b8  ( 1e-8)
-u32 gU_0169a40c = 0;   // 0x0169a40c
-u8 gB_0169a408 = 0;   // 0x0169a408
+extern u32 gU_0169a40c;   // 0x0169a40c
+extern u8  gB_0169a408;   // 0x0169a408
 struct cAimOwner {
     u8    mPad000[0x118];
     void* mpAim;          // 0x118
@@ -708,10 +708,10 @@ extern "C" unsigned int __fastcall RandomUint32Uniform(void* self, unsigned int 
 extern "C" void __fastcall FUN_00ad92d0(void* vec);                               // 0x00ad92d0 eastl::vector dtor
 extern void* gMathRandom;                                                        // 0x01601760
 extern float DAT_01485720;      // _HK_REAL_ONE
-float DAT_013ec4d0 = 100.0f;
-float DAT_0169aa18 = 0.0f;
-float DAT_0169aa1c = 0.0f;
-float DAT_0169aa20 = 0.0f;
+extern float DAT_013ec4d0;
+extern float DAT_0169aa18;
+extern float DAT_0169aa1c;
+extern float DAT_0169aa20;
 extern float DAT_0169a9f4;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern "C" void* __cdecl FUN_00b3d300(uint32_t);                                // SP::NounManager
@@ -764,6 +764,7 @@ typedef void  (__thiscall *Fn_v_p)(void*);
 extern "C" void* DAT_01654c10 = 0;                       // 0x01654c10  game-mode tag B
 struct Obj;
 struct RefList;
+struct cSPTimer;
 struct cPathFollowingLocomotion;
 struct cSPSpaceTool;
 namespace Simulator {
@@ -790,6 +791,12 @@ struct Obj {
     void   m_cb4ae0(Vec3* pEnd);             // 0x00cb4ae0  cPathFollowingLocomotion::UpdateEndPoint
     Vec3*  m_position();                     // vftable slot 0x2c
     void   m_setPosition(Vec3* p);           // vftable slot 0x38
+};
+struct cSPTimer {
+    u8 mPad00[0x10];
+    u64 GetElapsedTime();                    // 0x00bc3190  -> edx:eax
+    void Start();                            // 0x00bc30f0
+    void Reset();                            // 0x00bc3170
 };
 struct cPathFollowingLocomotion {
     u8   mPad00[0x24];
@@ -846,8 +853,8 @@ struct cGameData_s00cb_b020 {
     u8    mPad52c[0x14];
     float mField540;                         // +0x540
     int   mField544;                         // +0x544
-    SP::cSPTimer mTimer;                     // +0x548
-    u8    mPad568[8];
+    cSPTimer mTimer;                         // +0x548
+    u8    mPad558[0x18];
     RefList mList570;                        // +0x570
     u8    mPad588[0x04];
     Vec3  mHomePosition;                     // +0x58c
@@ -1387,7 +1394,7 @@ extern const float g013eeda0;   // 8.0f
 extern const float g0169a414;   // AoE source offset x
 extern const float g0169a418;   // AoE source offset y
 extern const float g0169a41c;   // AoE source offset z
-extern const float g0169a410 = 0.0f;   // effect argument
+extern const float g0169a410;   // effect argument
 extern const float g0147515c;   // effect argument
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name,
                                       int a, int b, int c, int d);                        // 0x00f473a0
@@ -1397,7 +1404,7 @@ Vector3*    QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
 Quaternion* QuaternionFromDirections_s00cb_7e50(Quaternion* out, const Vector3* from, const Vector3* to); // 0x00698180
 extern const Vector3 kForward;     // 0x0169a9e8
-extern const float kTwoPi_s00cb_7e50 = 0.0f;       // 0x0169aa28
+extern const float   kTwoPi_s00cb_7e50;       // 0x0169aa28
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
 struct cSpatial {
@@ -1429,6 +1436,10 @@ virtual void v58();
     virtual void GetForward(Vector3* out);                                  // +0x5c
     const Vector3& GetVelocity();                                           // 0x00d20610
 };
+struct cSPTimer_s00cb_7e50 {  // 0x00bc3190
+    uint32_t data[8];
+    uint64_t GetElapsedTime();  // 0x00bc3190 (cSPTimer::GetElapsedTime)
+};
 struct StepArgs {
     Vector3      mVelocity;    // +0x00 out
     uint32_t     pad0c;
@@ -1441,7 +1452,7 @@ struct Steering {
     float    mWobbleRate;      // +0x14
     cSpatial* mpTarget;        // +0x18
     uint32_t pad1c;
-    SP::cSPTimer mTimer;           // +0x20
+    cSPTimer_s00cb_7e50 mTimer;           // +0x20
     float    mWobbleAngle;     // +0x40
 
     void Update(StepArgs* args);   // 0x00cb7e50
@@ -1739,8 +1750,8 @@ public:
 extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
 extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
 extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
-float DAT_01471064 = 0.5f;                     // 0x01471064  0.5f   radius half
-float DAT_013eeda0 = 8.0f;                     // 0x013eeda0  8.0f   radius scale
+extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
+extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1965,9 +1976,9 @@ unsigned int __fastcall RandomUint32Uniform(void* self, int dummy, int range); /
 // ---- items of slice s00cbbdc0 end
 
 // ---- items of slice s00cbcde0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPiOver4 = 0.7853982f;                                            // 0x0157d35c
-float g_flightArcPiOver8 = 0.0f;                                        // 0x0169aa6c
-unsigned int g_flightArcPiOver8Guard = 0;                            // 0x0169aa70
+extern const float kPiOver4;                                            // 0x0157d35c
+extern float g_flightArcPiOver8;                                        // 0x0169aa6c
+extern unsigned int g_flightArcPiOver8Guard;                            // 0x0169aa70
 struct Vector3_s00cb_cde0 {
     float x, y, z;
     Vector3_s00cb_cde0() {}
@@ -2284,6 +2295,7 @@ Tribe* CastTribe(const Ref* ref);                     // 0x00bd8440
 void* CastCommodityNode(const Ref* ref);              // 0x00c9f020
 void* CastSpatial(const Ref* ref);                    // 0x00ad2690
 Caster* CastCaster(const Ref* ref);                   // 0x00cb45f0
+class cSPTimer_s00cb_e640 { public: int64_t GetElapsedTime(); }; // 0x00bc3190 (thiscall, edx:eax)
 class cAttackTick {
 public:
     uint32_t pad00[0x14 / 4];
@@ -2291,7 +2303,8 @@ public:
     uint32_t pad18[(0x28 - 0x18) / 4];
     bool mbGuard;               // 0x28
     uint8_t pad29[7];
-    SP::cSPTimer mTimer;            // 0x30
+    cSPTimer_s00cb_e640 mTimer;            // 0x30
+    uint32_t pad34[(0x50 - 0x34) / 4];
     int64_t mTotal;             // 0x50
     uint64_t mSinceLaunch;      // 0x58
     int64_t mLast;              // 0x60
@@ -2730,6 +2743,12 @@ struct cSpaceToolData_s00cc_15b0 {
     void* mp114;                                              // +0x114
     uint32_t GetEffectID();                                   // 0x0104bf10
 };
+struct cSPTimer_s00cc_15b0 {
+    uint32_t mData[8];
+    bool IsRunning();                                         // 0x00feba90
+    void Restart();                                           // 0x00bc3130
+    uint64_t GetElapsedTime();                                // 0x00bc3190
+};
 struct cCity;
 struct sp_vector_cities {
     cCity** mpBegin; cCity** mpEnd; cCity** mpCapacity; const char* mAllocName;
@@ -2767,7 +2786,7 @@ struct cDefaultToolProjectile_s00cc_15b0 {
     int mDamageType;                                          // 0x538
     uint32_t pad53c[(0x544 - 0x53c) / 4];
     int mBombPhase;                                           // 0x544
-    SP::cSPTimer mPhaseTimer;                                     // 0x548
+    cSPTimer_s00cc_15b0 mPhaseTimer;                                     // 0x548
     uint32_t pad568[(0x5cc - 0x568) / 4];
     IVisualEffect* mpEffect;                                  // 0x5cc
     uint32_t pad5d0[(0x5dc - 0x5d0) / 4];
@@ -7361,7 +7380,7 @@ void cDefaultToolProjectile_s00cc_15b0::FireGravityWave(cSPVector3_s00cc_15b0 po
 // @ 0x00cc1c30
 bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
 {
-    SP::cSPTimer* timer = &mPhaseTimer;
+    cSPTimer_s00cc_15b0* timer = &mPhaseTimer;
     if (!timer->IsRunning()) {
         timer->Restart();
         cGameNounManager_s00cc_15b0* nm = NounManager_s00cc_15b0();

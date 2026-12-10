@@ -87,10 +87,10 @@ class hkTransform_s0109_4510
 // ---- items of slice s01094510 end
 
 // ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float DAT_0147bc20 = 0.98f;                   // comparison constant
-float DAT_015b9b30 = 0.0f;                          // binormal basis x
-float DAT_015b9b34 = 1.0f;                          // binormal basis y
-float DAT_015b9b38 = 0.0f;                          // binormal basis z
+extern const float DAT_0147bc20;                   // comparison constant
+extern float DAT_015b9b30;                          // binormal basis x
+extern float DAT_015b9b34;                          // binormal basis y
+extern float DAT_015b9b38;                          // binormal basis z
 int   hkFloatToInt(float f);                       // 0x0120ad30 ?hkFloatToInt@hkMath@@YAHM@Z
 // 0x01088500 is hkRigidMotion::hkRigidMotion(position, rotation): a base constructor, so it takes `this` in ecx,
 // takes the two references on the stack and pops them itself (ret 8).  The same member also names the two fields the

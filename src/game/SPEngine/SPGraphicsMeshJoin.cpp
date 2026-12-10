@@ -1111,7 +1111,7 @@ static inline float VDot(const cSPVector3& u, const cSPVector3& v)
     return u.z * v.z + u.y * v.y + u.x * v.x;
 }
 // @ 0x00720700
-extern const float gLim = 0.1f;  // 0x01536f00 (0.1f)
+extern const float gLim;  // 0x01536f00 (0.1f)
 void cMeshClusterer::UpdateDualEdge(const cFaceCluster& a, const cFaceCluster& b, cDualEdge* de)
 {
     float* out = (float*)de;

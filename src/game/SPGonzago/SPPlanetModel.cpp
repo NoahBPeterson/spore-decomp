@@ -26,12 +26,6 @@ extern "C" char g_13ef094[];
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void FUN_00761cf0(int);  // 0x00761cf0
 int FUN_00921340(unsigned int);  // 0x00921340
 using eastl::sp_vector_allocator;
@@ -134,8 +128,8 @@ extern "C" float sqrtf(float);
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
 extern const float kOne;      // 0x1485720 = 1.0f
 extern const float kEps;      // 0x146543c = 1.5258789e-05f
-extern const float k64 = 64.0f;       // 0x140f334 = 64.0f
-extern const float k128 = 128.0f;      // 0x1400a58 = 128.0f
+extern const float k64;       // 0x140f334 = 64.0f
+extern const float k128;      // 0x1400a58 = 128.0f
 extern "C" void *FUN_0067dd50();                    // 0x0067dd50
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
@@ -568,6 +562,7 @@ struct CityOps {
 struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
+void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
 void FUN_00cd7d10(void);   // 0x00cd7d10
 void FUN_00d3d420(void);   // 0x00d3d420
 void FUN_00acdff0(void);   // 0x00acdff0
@@ -1437,10 +1432,10 @@ struct cPlanetModel_s00b8_15a0 {
 // ---- items of slice s00b815a0 end
 
 // ---- items of slice s00b832d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSpiralMaxAngle = 0.0f;             // 0x01688274
-extern const float kBasis9[9] = { 0 };                  // 0x01688284
+extern const float kSpiralMaxAngle;             // 0x01688274
+extern const float kBasis9[9];                  // 0x01688284
 extern const float kNoTerrain;                  // 0x0156b624
-extern const float kHeightUnit = 3.051851e-05f;                 // 0x0140d4f8
+extern const float kHeightUnit;                 // 0x0140d4f8
 #pragma warning(disable: 4100)
 struct Vec3POD { float x, y, z; };
 struct cTerrainMapSet_s00b8_32d0 {
@@ -1476,6 +1471,8 @@ struct cPlanetModel_s00b8_32d0 {
 cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0();                    // 0x00b3d350, cdecl
 void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x698180, cdecl
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
+void* PropertyManager();                        // 0x67de30, cdecl
+void* MessageServer();                          // 0x67dcc0, cdecl
 extern const Vec3POD kQuatRef;                  // 0x01688278
 struct HashTableA {
     char pad0[4];
@@ -1977,6 +1974,10 @@ public:
     bool            mbLandRoutesDirty;         // +0xe9
     bool            mbPathRoutesDirty;         // +0xea
 
+    bool RayCast(const SVector3* pOrigin, float fDirection, SVector3* pOut,
+                 float fRadius, bool bLayer, uint32_t nMask);          // 0x00b88770
+    bool FindClosestWater(const SVector3* pOrigin, float fDirection,
+                          SVector3* pOut);                             // 0x00b8bb70
     void Reset();                                                      // 0x00b87bb0
     int  AddNode(const SVector3* pValue, bool bResourceNode);          // 0x00b86500
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
@@ -2016,7 +2017,36 @@ void RandomDirection3(Vector3_s00b8_4270__g8* out);                       // 0x0
 Vector3_s00b8_4270__g8 gNoSurfacePosition;                                 // position returned when there is no surface hit
 // ---- items of slice s00b84270_g8 end
 
+// ---- items of slice s00b815a0_match begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kVectorEpsilon;
+namespace SP {
+struct Quat_s00b8_15a0__match {
+  float x, y, z, w;
+};
+}
+namespace SP {
+struct cTerrainSphere_s00b8_15a0__match {
+  // retail returns cSPQuaternion by value; the hidden return pointer is spelled
+  // out here so the call site keeps that shape.
+  void BuildSurfaceOrientation(Quat_s00b8_15a0__match * out, cSPVector3 const & dir,
+                               Quat_s00b8_15a0__match const & ref) const;  // 0x00f9c960
+};
+}
+namespace SP {
+class cPlanetModel_s00b8_15a0__match {
+ public:
+  char pad0[0x20];
+  cTerrainSphere_s00b8_15a0__match * mpSphere;  // +0x20
+  int mpISphere;              // +0x24
+
+  float GetRadiusAt(cSPVector3 const &) const;  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
+  float GetRadiusAt(cSPVector3 const * dir) const;  // 0x00b7ef70 (SP::cPlanetModel::GetRadiusAt)
+  cSPVector3 * DirectionToSurfacePosition(cSPVector3 *, cSPVector3 const *) const;  // 0x00b815a0 (SP::cPlanetModel::DirectionToSurfacePosition)
+  int IsPositionBelowSurface(cSPVector3 const * dir) const;  // 0x00b81f90 (SP::cPlanetModel::IsPositionBelowSurface)
+  void FUN_00b81a40(cSPVector3 * out, cSPVector3 const * dir, float a, float b);
+};
+}
+// ---- items of slice s00b815a0_match end
 
 // 0x00473500: not byte-exact; the byte-exact version is the lifted one in match/slices/s00473500/s00473500.cpp
 template vector_s0047_2b80<Pod12, 4>& vector_s0047_2b80<Pod12, 4>::operator=(const vector_s0047_2b80<Pod12, 4>&)
@@ -2100,15 +2130,22 @@ void cPlanetModel_s00b7_ea80::FUN_ee70(Vec3* out, Vec3* in)
     out->z = ny * a - c * nx;
 }
 
+struct TerrainSphereMap_s00b7ef70 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual SP::cTerrainMapSet* GetMap();
+};
+
 // @ 0x00b7ef70
-float SP::cPlanetModel::GetRadiusAt(cSPVector3 const & dir) const
+float cPlanetModel_s00b7_ea80::GetRadiusAt(unsigned coords)
 {
     if (mpSphere)
-        return mpISphere->GetMapSet()->GetHeightAt(dir);
+        return static_cast<TerrainSphereMap_s00b7ef70*>(mpISphere)->GetMap()->GetHeightAt(*reinterpret_cast<const cSPVector3*>(coords));
 
     float radius;
-    if (mpISphere && mpISphere->GetMapSet())
-        radius = mpISphere->GetMapSet()->mRadius;
+    if (mpISphere && static_cast<TerrainSphereMap_s00b7ef70*>(mpISphere)->GetMap())
+        radius = static_cast<TerrainSphereMap_s00b7ef70*>(mpISphere)->GetMap()->mRadius;
     else
         radius = 500.0f;
     return radius;
@@ -2826,21 +2863,22 @@ float SP::cPlanetModel::DistanceBetweenPoints(cSPVector3 const & a, cSPVector3 c
 }
 
 // @ 0x00b815a0
-cSPVector3 SP::cPlanetModel::DirectionToSurfacePosition(cSPVector3 const & dir) const
+namespace SP {
+cSPVector3 * cPlanetModel_s00b8_15a0__match::DirectionToSurfacePosition(cSPVector3 * out, cSPVector3 const * dir) const
 {
-  float radius = GetRadiusAt(dir);
-  float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
+  float radius = GetRadiusAt(*dir);
+  float inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z +
                             kVectorEpsilon);
   float v[3];
-  v[0] = dir.x * inv;
-  v[1] = dir.y * inv;
-  v[2] = dir.z * inv;
-  cSPVector3 out;
-  out.x = v[0] * radius;
-  out.y = v[1] * radius;
-  out.z = v[2] * radius;
+  v[0] = dir->x * inv;
+  v[1] = dir->y * inv;
+  v[2] = dir->z * inv;
+  out->x = v[0] * radius;
+  out->y = v[1] * radius;
+  out->z = v[2] * radius;
   return out;
 }
+}  // namespace SP
 
 // @ 0x00b81c80
 void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float s)
@@ -3054,7 +3092,7 @@ float FUN_00b836b0(uint param_1, uint param_2)
 // @ 0x00b83870
 uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 {
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager();
     int listA = 0, listB = 0;
     // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
     uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
@@ -3133,7 +3171,7 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
             local_40.vftable = 0;
             local_40.mFieldC = 0;
             local_40.mField10 = value;
-            void** piVar1 = (void**)SP::MessageServer();
+            void** piVar1 = (void**)MessageServer();
             ((void (__thiscall*)(void*, int, void*, int))(*(void***)piVar1)[0x14 / 4])(piVar1, 0x66603cd, &local_40, 0);
         }
         int iVar2 = mBegin + index * 0x18;
@@ -4059,7 +4097,7 @@ int32_t cCellGrid::CellFromDirection(float* dir)
 
     int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
     if (result == 0) {
-        void* nounMgr = SP::NounManager();
+        void* nounMgr = FUN_00b3d300();
         GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
@@ -4537,9 +4575,9 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
 }  // namespace SP
 
 // @ 0x00b8bb70
-bool SP::cPlanetModel::FindClosestWater(cSPVector3 const & origin, float direction, cSPVector3 & out) const
+bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fDirection, SVector3* pOut)
 {
-    return RayCast(origin, direction, &out, 1.0f, true, 0);
+    return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
 }
 
 // @ 0x00b8d2a0

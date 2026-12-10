@@ -8,26 +8,22 @@
 // unnamed retail callees and globals (address in the comment)
 extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
 extern const float  gConst1486110;    // 0x01486110
-uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
-uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
+extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
+extern uint32_t     gListBase1440aec; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 #include "EA/Audio/IConfiguration.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gConst13ec478 = 0.05f;    // 0x013ec478
-extern const double gConst140ebb0 = 10.0;    // 0x0140ebb0
+extern const float  gConst13ec478;    // 0x013ec478
+extern const double gConst140ebb0;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
 #define PVCAT2(a, b) a##b
@@ -168,8 +164,10 @@ void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  operator_delete_array(void* p);
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
+extern "C" void* MessageServer();                                             // 0x0067dcc0
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 0x00806230
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
+extern "C" void* NounManager();                                               // 0x00b3d300
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
 extern char vtbl_CityMusicEditor_08[];   // 0x014871e0
@@ -436,7 +434,7 @@ extern "C" void* memcpy(void* d, const void* s, u32 n);
 extern "C" void* memmove(void* d, const void* s, u32 n);
 extern "C" void  PlayEditorSound(u32 id, u32 a, float vol, int b);             // 0x00?? (EditorUtils)
 extern "C" IWinButton* InterfaceCastButton(void* p);                          // 0x005ca960
-extern const u32 DAT_01487198[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };        // editor sound ids
+extern const u32 DAT_01487198[6];        // editor sound ids
 // ---- items of slice s00ea0910 end
 
 // @ 0x00e9fe40
@@ -1204,7 +1202,7 @@ char cCityMusicHandler::HandleMessage(int id, Message* msg)
 // @ 0x00ea17b0
 char cCityMusicEditor_s00ea_0910::Init()
 {
-    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
+    cGameNounManager* nouns = (cGameNounManager*)NounManager();
     cPlayerCivilization* civ = (cPlayerCivilization*)nouns->GetPlayerCivilization();
     if (!civ->mpMusic)
         return 0;
@@ -1219,7 +1217,7 @@ char cCityMusicEditor_s00ea_0910::Init()
         return 0;
     FUN_00e9ffb0(music);
     mpLayout->SetVisibility(0);
-    mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
+    mHandler.Init(MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
     mpLayout->SetReloadCallback(FUN_00ea1200, this);
     FUN_00ea1570(this);
     return 1;

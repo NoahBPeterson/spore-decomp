@@ -632,7 +632,7 @@ void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
     }
 }
 
-extern const float g_splitZeroVec[3] = { 0 };       // 0x01637118
+extern const float g_splitZeroVec[3];       // 0x01637118
 extern const Matrix33 g_splitIdentityMat;   // 0x0163725c
 
 // @ 0x007d4a40

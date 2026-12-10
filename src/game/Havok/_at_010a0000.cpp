@@ -1343,11 +1343,11 @@ void FUN_0107f530(PtrArray* a, int elemSize);
 
 // ---- items of slice s010a8b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kP1;       // 0x01485378   0.0f
-float kP2 = 1.1920929e-07f;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
+extern float kP2;       // 0x014a2394   1.1920929e-07f  (FLT_EPSILON)
 extern float kP3;       // 0x01485720   1.0f
-float kP4 = 0.001f;       // 0x013f9428   0.001f
-float kP5 = 0.5f;       // 0x01471064   0.5f
-float kNegTiny = -0.001f;  // 0x013ef56c  -0.001f
+extern float kP4;       // 0x013f9428   0.001f
+extern float kP5;       // 0x01471064   0.5f
+extern float kNegTiny;  // 0x013ef56c  -0.001f
 struct Vec4
 {
     float x, y, z, w;
@@ -1411,7 +1411,7 @@ extern "C" void f010a8cb0(void*);                            // 0x010a8cb0
 extern "C" void f010a90b0(void*, void*, void*, void*);       // 0x010a90b0
 extern "C" void f010a9580(void*, void*, int, void*, void*);  // 0x010a9580
 extern "C" void f010a8b90(void*);                            // 0x010a8b90
-float g_14a23a4 = 1.1920929e-07f;                                      // 1.1920929e-07f
+extern float g_14a23a4;                                      // 1.1920929e-07f
 static inline float M(int p, int off) { return *(float*)(p + off); }
 struct hk1Lin2AngJacobian {
     char pad[0x30];
@@ -1478,7 +1478,7 @@ static inline hkReal hkLen3(const hkVector4_s010a_b2d0& v)
 // ---- items of slice s010ab2d0 end
 
 // ---- items of slice s010abb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float _HK_REAL_EPSILON = 1.1920929e-07f;   // 0x014a23a4
+extern const float _HK_REAL_EPSILON;   // 0x014a23a4
 extern const float _HK_REAL_ONE;       // 0x01485720
 class __declspec(align(16)) hkVector4_s010a_bb90
 {

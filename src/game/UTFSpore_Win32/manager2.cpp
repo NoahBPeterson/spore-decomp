@@ -40,10 +40,10 @@ inline void* operator new(unsigned int, void* p) throw() { return p; }
 typedef eastl::intrusive_list_node ListNode;
 
 // External constants and free helpers (retail address in comment).
-extern "C" const unsigned int g_mutexTimeout = 0xffffffff;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
+extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
 static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0f)
-extern const float g_twoFloat = 2.0f;                        // 0x01470f1c (2.0f)
-uint32_t g_messageMaskTable[29] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 64, 64, 2, 4, 8, 8, 264, 1024, 1024, 16, 32, 512, 32, 1, 1, 1, 1, 64, 64 };               // 0x01440748
+extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
+extern uint32_t g_messageMaskTable[29];               // 0x01440748
 
 extern EA::Allocator::ICoreAllocator* __cdecl GetUTFWinAllocator();                                             // 0x009512c0
 extern void __cdecl FreeRenderableListChunks(EA::UTFWin::RenderableListChunk* first,

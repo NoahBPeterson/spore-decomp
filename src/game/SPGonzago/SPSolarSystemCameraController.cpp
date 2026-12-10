@@ -408,54 +408,54 @@ static __forceinline void RotateEyeAroundLookAt(float angle, const Vector3* look
 // ---- items of slice s01019090 end
 
 // ---- items of slice s0101fb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_016dd34c = 0.0f;
+extern float g_016dd34c;
 extern float g_016dd350;
-float g_016dd354 = 0.0f;
+extern float g_016dd354;
 extern float g_016dd358;
-float g_016dd35c = 0.0f;
-float g_016dd360 = 0.0f;
-float g_016dd364 = 0.0f;
-float g_016dd368 = 0.0f;
-float g_016dd378 = 0.0f;
-float g_016dd37c = 0.0f;
-bool g_016dd388 = false;
-bool g_016dd389 = false;
-bool g_016dd38a = false;
-bool g_016dd38b = false;
-float g_016dd38c = 0.0f;
-float g_016dd390 = 0.0f;
-float g_016dd394 = 0.0f;
-float g_016dd398 = 0.0f;
-float g_016dd39c = 0.0f;
-float g_016dd3a0 = 0.0f;
-float g_016dd3a4 = 0.0f;
-float g_016dd3a8 = 0.0f;
+extern float g_016dd35c;
+extern float g_016dd360;
+extern float g_016dd364;
+extern float g_016dd368;
+extern float g_016dd378;
+extern float g_016dd37c;
+extern bool g_016dd388;
+extern bool g_016dd389;
+extern bool g_016dd38a;
+extern bool g_016dd38b;
+extern float g_016dd38c;
+extern float g_016dd390;
+extern float g_016dd394;
+extern float g_016dd398;
+extern float g_016dd39c;
+extern float g_016dd3a0;
+extern float g_016dd3a4;
+extern float g_016dd3a8;
 extern float g_016dd3bc;
-float g_016dd3c0 = 0.0f;
-float g_016dd3d4 = 0.0f;
-float g_016dd3d8 = 0.0f;
-float g_016dd3dc = 0.0f;
-float g_016dd3f0 = 0.0f;
-float g_016dd3f4 = 0.0f;
+extern float g_016dd3c0;
+extern float g_016dd3d4;
+extern float g_016dd3d8;
+extern float g_016dd3dc;
+extern float g_016dd3f0;
+extern float g_016dd3f4;
 extern float g_016dd3f8;
 extern bool g_016dd3fc;
-bool g_016dd3fe = false;
+extern bool g_016dd3fe;
 extern bool g_016dd3ff;
-float g_016dd400 = 0.0f;
-float g_016dd404 = 0.0f;
-float g_016dd408 = 0.0f;
-float g_016dd40c = 0.0f;
-float g_016dd414 = 0.0f;
-float g_016dd418 = 0.0f;
+extern float g_016dd400;
+extern float g_016dd404;
+extern float g_016dd408;
+extern float g_016dd40c;
+extern float g_016dd414;
+extern float g_016dd418;
 extern float g_016dd41c;
-float g_016dd420 = 0.0f;
+extern float g_016dd420;
 extern float g_016dd424;
-float g_016dd428 = 0.0f;
+extern float g_016dd428;
 extern float g_016dd42c;
 extern float g_016dd430;
 extern float g_016dd434;
-float g_016dd438 = 0.0f;
-float g_016dd43c = 0.0f;
+extern float g_016dd438;
+extern float g_016dd43c;
 extern bool g_016dd440;
 extern bool g_016dd441;
 
@@ -684,15 +684,15 @@ class cSPSpacePlanetCameraController_s0101_80e0 {
 // ---- items of slice s01019f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 extern const float kFloatOne;           // 0x01485720 (_HK_REAL_ONE)
-extern const float kFacingDefaultX = 0.0f;     // 0x016dd444
+extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-extern const float kCamDistance = 500.0f;        // 0x01465544 (1000.0f)
+extern const float kCamDistance;        // 0x01465544 (1000.0f)
 extern const float kCamFOV;             // 0x013f1cac (50.0f)
-extern const float kCamMaxZoom = 0.1f;         // 0x01488874 (0.1f)
+extern const float kCamMaxZoom;         // 0x01488874 (0.1f)
 extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
-extern const float kEffectMaxDistance = 1500.0f;  // 0x013fec70 (1500.0f)
+extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)
 struct Vec4 { float x, y, z, w; };
 struct Matrix34 {
     Vec4 xAxis;    // +0x00
@@ -946,7 +946,7 @@ EffectGameTimeManager* EffectGameTimeManagerFn();   // 0x00b3d380
 // ---- items of slice s01019f50 end
 
 // ---- items of slice s0101aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float DAT_015b6da0 = 0.1f;
+extern float DAT_015b6da0;
 extern float DAT_015b6da8, DAT_01495390, DAT_01495394, DAT_01485720;
 extern float DAT_013f4fd0, DAT_013fdf1c, DAT_013f89b8, DAT_013f9428, DAT_01470f1c;
 extern float DAT_013eb1bc, DAT_013f0e84;
@@ -1156,16 +1156,16 @@ namespace SP {
 void BuildCameraMatrix(const Vector3* target, const Vector3* eye, const Vector3* up, float* out16);      // 0x01043580
 }
 namespace SP {
-float gCamK3d0 = 0.0f;   // 0x016dd3d0
+extern float gCamK3d0;   // 0x016dd3d0
 }
 namespace SP {
-float gCamK3b4 = 0.0f;   // 0x016dd3b4
+extern float gCamK3b4;   // 0x016dd3b4
 }
 namespace SP {
-float gCamK384 = 0.0f;   // 0x016dd384
+extern float gCamK384;   // 0x016dd384
 }
 namespace SP {
-float gCamK374 = 0.0f;   // 0x016dd374
+extern float gCamK374;   // 0x016dd374
 }
 namespace SP {
 extern float gCamK43c;   // 0x016dd43c
@@ -1174,25 +1174,25 @@ namespace SP {
 extern float gCamK438;   // 0x016dd438
 }
 namespace SP {
-float gCamK434 = 0.0f;   // 0x016dd434
+extern float gCamK434;   // 0x016dd434
 }
 namespace SP {
 extern float gCamK354;   // 0x016dd354
 }
 namespace SP {
-float gCamK358 = 0.0f;   // 0x016dd358
+extern float gCamK358;   // 0x016dd358
 }
 namespace SP {
-float gCamK350 = 0.0f;   // 0x016dd350
+extern float gCamK350;   // 0x016dd350
 }
 namespace SP {
 extern float gCamK34c;   // 0x016dd34c
 }
 namespace SP {
-float gCamK3b8 = 0.0f;   // 0x016dd3b8
+extern float gCamK3b8;   // 0x016dd3b8
 }
 namespace SP {
-float gCamK3bc = 0.0f;   // 0x016dd3bc
+extern float gCamK3bc;   // 0x016dd3bc
 }
 namespace SP {
 extern float gCamK3c0;   // 0x016dd3c0
@@ -1204,13 +1204,13 @@ namespace SP {
 extern float gCamK37c;   // 0x016dd37c
 }
 namespace SP {
-float gCamK3cc = 0.0f;   // 0x016dd3cc
+extern float gCamK3cc;   // 0x016dd3cc
 }
 namespace SP {
-float gCamQuarterPi = 0.7853982f; // 0x015b6dd0 (pi/4, default vertical camera angle)
+extern float gCamQuarterPi; // 0x015b6dd0 (pi/4, default vertical camera angle)
 }
 namespace SP {
-float gCamK380 = 0.0f;   // 0x016dd380
+extern float gCamK380;   // 0x016dd380
 }
 namespace SP {
 extern float gCamK444;   // 0x016dd444
@@ -1219,16 +1219,16 @@ namespace SP {
 extern float gCamK448;   // 0x016dd448
 }
 namespace SP {
-float gCamK44c = 0.0f;   // 0x016dd44c
+extern float gCamK44c;   // 0x016dd44c
 }
 namespace SP {
-float gCamK430 = 0.0f;   // 0x016dd430
+extern float gCamK430;   // 0x016dd430
 }
 namespace SP {
-float gCamK424 = 0.0f;   // 0x016dd424
+extern float gCamK424;   // 0x016dd424
 }
 namespace SP {
-float gCamK42c = 0.0f;   // 0x016dd42c
+extern float gCamK42c;   // 0x016dd42c
 }
 namespace SP {
 extern float gCamK420;   // 0x016dd420
@@ -1237,22 +1237,22 @@ namespace SP {
 extern float gCamK428;   // 0x016dd428
 }
 namespace SP {
-float gCamK41c = 0.0f;   // 0x016dd41c
+extern float gCamK41c;   // 0x016dd41c
 }
 namespace SP {
-float gCamPhase = 0.0f;  // 0x016dda7c
+extern float gCamPhase;  // 0x016dda7c
 }
 namespace SP {
-float gCamC1 = 1.0f;     // 0x015b6db8
+extern float gCamC1;     // 0x015b6db8
 }
 namespace SP {
-float gCamC2 = 0.01f;     // 0x015b6db4
+extern float gCamC2;     // 0x015b6db4
 }
 namespace SP {
-float gCamMinZoom = 400.0f; // 0x015b6db0
+extern float gCamMinZoom; // 0x015b6db0
 }
 namespace SP {
-bool gCamShake = true;   // 0x015b6dac
+extern bool gCamShake;   // 0x015b6dac
 }
 namespace SP {
 extern const Vector3 kCamUp;  // 0x015b6df4
@@ -1349,13 +1349,13 @@ static inline Vec3_s0101_c780 Cross3(const Vec3_s0101_c780& a, const Vec3_s0101_
 }
 }
 namespace SP {
-float g_1477fbc = 200.0f;  // 0x1477fbc (200.0f)
+extern float g_1477fbc;  // 0x1477fbc (200.0f)
 }
 namespace SP {
 extern float g_13eb1bc;  // 0x13eb1bc (-1.0f, the card's "g_zero" label is wrong)
 }
 namespace SP {
-float g_15b6dbc = 0.3f;  // 0x15b6dbc (solar min-zoom rate)
+extern float g_15b6dbc;  // 0x15b6dbc (solar min-zoom rate)
 }
 namespace SP {
 struct cPlanetModel_s0101_c780 {
@@ -1440,7 +1440,7 @@ extern "C" void  FUN_0101ad50();                     // 0x101ad50 (thiscall, 0 a
 extern "C" void* FUN_00b3d280();                     // 0xb3d280  GetCameraCtl
 extern "C" void  FUN_00b10540();                     // 0xb10540  cTerrainCameraController::FUN_00b10540 (thiscall, 3 args, ret 0xc)
 extern "C" float DAT_016dd444_s0101_ec40;   // 0x16dd444  invalid-position sentinel x
-extern "C" float DAT_016dd448_s0101_ec40 = 0.0f;   // 0x16dd448  invalid-position sentinel y
+extern "C" float DAT_016dd448_s0101_ec40;   // 0x16dd448  invalid-position sentinel y
 extern "C" float DAT_016dd44c_s0101_ec40;   // 0x16dd44c  invalid-position sentinel z
 struct S {
   void FUN_0101ec40(void* param_2, void* param_3);   // 0x101ec40

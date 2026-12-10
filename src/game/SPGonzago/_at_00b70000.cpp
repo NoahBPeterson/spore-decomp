@@ -42,16 +42,6 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cStarManager; }
-namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cGameViewManager; }
-namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
-namespace SP { class cGameInputManager; }
-namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
@@ -98,7 +88,7 @@ cPropertyManager* PropertyManager();                     // 0x0067de30
 struct cTerrainSphere { int GetIndex(); };               // 0x00c75420
 struct cNounManager { cTerrainSphere* GetCurrentTerrainSphere(); };  // 0x00f67d90
 cNounManager* NounManager();                             // 0x00b3d300
-PropertyList* g_TuningList = 0;                       // 0x016879f8 (intrusive_ptr<PropertyList>)
+extern PropertyList* g_TuningList;                       // 0x016879f8 (intrusive_ptr<PropertyList>)
 static inline void ResetList(PropertyList*& sp)
 {
     // eastl::intrusive_ptr::operator=(NULL)
@@ -239,8 +229,8 @@ struct RBTreeFind
 
 // ---- items of slice s00b71a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* gTuningSerializerList;         // cDataSerializerGeneric* list
-int gPoolCounter = 119;             // 0x0156b380
-extern const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
+extern int gPoolCounter;             // 0x0156b380
+extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
 struct Vec3f_s00b7_1a60 { float x, y, z; };
@@ -477,14 +467,14 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_one;    // 0x01485720 = 1.0f
 extern const float g_eps;    // 0x013ec4b8 = 1e-8
-extern const float g_fb4 = 0.33f;    // 0x0156b3b4
-extern const float g_fb8 = 0.8f;    // 0x0156b3b8
-extern const float g_fbc = 0.4f;    // 0x0156b3bc
-extern const float g_fc0 = 0.4f;    // 0x0156b3c0
-int g_cnt = 1;    // 0x0156b3b0
-extern const float g_px = 0.0f;     // 0x01687ad4
-extern const float g_py = 0.0f;     // 0x01687ad8
-extern const float g_pz = 0.0f;     // 0x01687adc
+extern const float g_fb4;    // 0x0156b3b4
+extern const float g_fb8;    // 0x0156b3b8
+extern const float g_fbc;    // 0x0156b3bc
+extern const float g_fc0;    // 0x0156b3c0
+extern int         g_cnt;    // 0x0156b3b0
+extern const float g_px;     // 0x01687ad4
+extern const float g_py;     // 0x01687ad8
+extern const float g_pz;     // 0x01687adc
 extern const int   g_i0;     // 0x01687af0
 extern const int   g_i1;     // 0x01687af4
 extern const int   g_i2;     // 0x01687af8
@@ -570,9 +560,9 @@ static inline void ReleaseRc(void* p) {
 
 // ---- items of slice s00b73e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned long long __allshl(unsigned lo, unsigned hi, int sh); // 0x011e06e0
-int g_156b470 = 1080484608;
-int g_156b424 = 1080451584;
-unsigned int g_168814c = 0;   // init flag (bit 0)
+extern int g_156b470;
+extern int g_156b424;
+extern unsigned int g_168814c;   // init flag (bit 0)
 extern char g_1687ad0;
 extern float g_1485720;
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
@@ -740,6 +730,7 @@ void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_00407190(void* comp, unsigned key, void* out); // 0x407190
+void* __cdecl FUN_00b3d2a0();                                   // 0xb3d2a0
 void* __cdecl SP_GonzagoModelWorld();  // 0xb3d520
 void* __cdecl FUN_00b3d350();                                   // 0xb3d350
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
@@ -939,8 +930,8 @@ struct ResSink {
 // ---- items of slice s00b75f70 end
 
 // ---- items of slice s00b76f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_TableMaxLoadFactor = 10000.0f;    // 0x013f0620
-extern const float g_TableGrowthFactor = 2.0f;     // 0x01470f1c
+extern const float g_TableMaxLoadFactor;    // 0x013f0620
+extern const float g_TableGrowthFactor;     // 0x01470f1c
 #pragma intrinsic(sqrt)
 typedef uint32_t u32;
 typedef uint64_t u64;
@@ -1111,7 +1102,7 @@ struct RefModelVec {                 // vector<AutoRefCount<cMWModel>> at Spawne
     RefModel** mpBegin;              // +0x00
     RefModel** mpEnd;                // +0x04
 };
-u32 g_MaxModelRefs = 512;           // 0x0156b3ac: cap of the live-noun list
+extern u32 g_MaxModelRefs;           // 0x0156b3ac: cap of the live-noun list
 struct Spawner {
     u32 pad0[0x38 / 4];
     HashTable mAlt;           // +0x38
@@ -1434,7 +1425,7 @@ void __fastcall FUN_00b74130(cObstacleManager* self);                           
 // ---- items of slice s00b794e0 end
 
 // ---- items of slice s00b7a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_lightModel = 0;    // 0x01687b30
+extern uint32_t g_lightModel;    // 0x01687b30
 struct Vec3_s00b7_a4a0 {
     float x, y, z;
     Vec3_s00b7_a4a0() {}
@@ -1584,6 +1575,7 @@ typedef unsigned int  uint32;
 typedef unsigned char uint8;
 extern uint8  DAT_01687ad0;                                   // force-ambience flag
 void* __cdecl FUN_00b3d4d0(void);                                     // 0x00b3d4d0  current game context
+void* __cdecl FUN_0067dd10(void);                                     // 0x0067dd10  SP::App
 void* __cdecl FUN_00720250_s00b7_b070(void* first, void* last, void* result);    // 0x00720250  eastl do_copy
 void  __cdecl FUN_00571db0(int h, int a, int b, int c, int d);        // 0x00571db0  EA::Messaging::RemoveHandler
 struct Ext {
@@ -1810,6 +1802,8 @@ struct UpdatePooledLocals {
 
 // ---- items of slice s00b7bd50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
+extern "C" void* __cdecl SP_GameInputManager();
+extern "C" void* __cdecl SP_App();
 extern "C" void __cdecl sub_805ea0(float* out);                        // 0x00805ea0
 extern "C" bool __cdecl sub_41dd30(const void* a, const void* b);   // 0x0041dd30
 extern "C" bool __cdecl sub_41dd90(const void* a, const void* b);   // 0x0041dd90
@@ -1817,9 +1811,9 @@ extern "C" bool __cdecl sub_b78880(void* a, void* b, void* c, int d); // 0x00b78
 extern "C" void __cdecl sub_5f4e10(void* src, void* end, void* dst); // 0x005f4e10
 extern "C" void __cdecl FUN_f47380(void* p);                        // 0x00f47380 operator delete
 extern "C" void __cdecl sub_b75240(void* a, void* b, int c);        // 0x00b75240
-extern "C" int g_01687af0 = 0;      // 0x01687af0
-extern "C" int g_01687af4 = 0;      // 0x01687af4
-extern "C" int g_01687af8 = 0;      // 0x01687af8
+extern "C" int g_01687af0;      // 0x01687af0
+extern "C" int g_01687af4;      // 0x01687af4
+extern "C" int g_01687af8;      // 0x01687af8
 extern "C" void* __cdecl sub_67dd80();      // 0x0067dd80 SP::ModelManager
 extern "C" void* __cdecl SP_PlanetModel();
 typedef unsigned char  u8_s00b7_bd50;
@@ -1860,7 +1854,7 @@ struct cSpatialObject {
     char   pad_28[0x90 - 0x28];
     void*  mpPropertyList;      // +0x90
 };
-cSPUIPieMenuItemWinProc* g_pPieWinProc = 0;  // 0x0168817c
+extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
 extern u8_s00b7_bd50  g_bPieMenuVisible;                   // 0x01688154
 struct Property_s00b7_bd50 {
     char  pad_00[0x10];
@@ -2142,9 +2136,11 @@ struct cPlanet {
 void* gPieMenu;
 void* gPieMenuScreen;
 unsigned char gPieMenuShown;
+void* __cdecl SP_MessageServer();                               // 0x0067dcc0
 void* __cdecl SP_PropertyManager();                             // 0x0067de30
 int   __cdecl SP_TerrainEditor(int on);
 void* __fastcall FUN_00c713e0(void* self);   // 0x00c713e0 (ecx receiver, no stack args)
+void* __cdecl FUN_00b3d240();
 void* __cdecl FUN_00b8da60();
 void  __cdecl FUN_00b8d8a0(void* a, void* b, void* c);
 void  __cdecl FUN_00b8c0f0();
@@ -4847,7 +4843,7 @@ void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
             if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)kRandomChoiceProbability) {
                 FUN_0102c7f0(&s28, 0);
             } else {
-                void* sm = SP::StarManager();
+                void* sm = FUN_00b3d2a0();
                 void* emp = ((CStarManager*)sm)->GetUFO();
                 int* key = ((CEmpire*)emp)->GetUFOKey();
                 s28 = key[0]; s24 = key[1]; s20 = key[2];
@@ -6717,7 +6713,7 @@ void Mgr::Sample(float* camPos, float* entry)
 void Mgr::Update(int a, float b)
 {
     if (mpPendingBegin != mpPendingEnd) {
-        void* app  = SP::App();
+        void* app  = FUN_0067dd10();
         void* host = ((VtApp*)app)->GetHost();
         void* view = ((VtHost*)host)->GetViewer();
         if (view != 0) {
@@ -7178,7 +7174,7 @@ void* cSPPieMenu::sub_b7c480(void* model_)
 void __cdecl PieMenuAcceptCallback(int param, int unused, char condition)
 {
     if (condition) {
-        void* p = SP::GameInputManager();
+        void* p = SP_GameInputManager();
         Vv1(p, 0x68, param);
     }
 }
@@ -7188,7 +7184,7 @@ void __cdecl cSPPieMenu_ReleaseAndInput(int param)
 {
     cSPUIPieMenuItemWinProc* p = g_pPieWinProc;
     if (g_pPieWinProc) Vv0(g_pPieWinProc, 0x00);
-    void* gm = SP::GameInputManager();
+    void* gm = SP_GameInputManager();
     Vv2(gm, 0x64, param, 1);
     if (g_pPieWinProc && p == g_pPieWinProc) {
         FUN_00818330();
@@ -7240,7 +7236,7 @@ bool __cdecl PieMenu_ScreenPosition_GetPosition(cSpatialObject* obj, float* outX
         center[0] = (r[0] + r[3]) * 0.5f;
         center[1] = (r[4] + r[1]) * 0.5f;
         center[2] = (r[5] + r[2]) * 0.5f;
-        void* app = SP::App();
+        void* app = SP_App();
         float proj[3];
         void* camera = VRet(app, 0x58);
         ((S7c4180*)camera)->sub_7c4180(proj, center);
@@ -7268,7 +7264,7 @@ cPieMenuScreenPosition::cPieMenuScreenPosition(cSpatialObject* pObject)
     if (mpObject) {
         float* pos = (float*)VRet(mpObject, 0x2c);
         float px = pos[0], py = pos[1], pz = pos[2];
-        void* app = SP::App();
+        void* app = SP_App();
         Viewer* viewer = (Viewer*)VRet(app, 0x58);
         float cam[3];
         viewer->GetCameraLocationInfo(cam, 0, 0, 0);
@@ -7296,7 +7292,7 @@ bool cPieMenuScreenPosition::ShouldBeVisible()
     VRetF(mpObject, 0x70);
     float f8 = planet->GetRadius();
     ((OtherObj*)mpObject)->SomeFloat();
-    void* app = SP::App();
+    void* app = SP_App();
     Viewer* viewer = (Viewer*)VRet(app, 0x58);
     float cam[3];
     viewer->GetCameraLocationInfo(cam, 0, 0, 0);
@@ -7319,7 +7315,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
             gPieMenu = 0;
             ((void(__thiscall*)(void*))VT(old, 4))(old);
         }
-        void* gim = SP::GameInputManager();
+        void* gim = SP_GameInputManager();
         ((void(__thiscall*)(void*, int, int))VT(gim, 0x64))(gim, 0x4518450, 1);
     }
     gPieMenuScreen = screen;
@@ -7359,7 +7355,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         pt.x = (r->f0 + r->f3) * 0.5f;
         pt.y = (r->f4 + r->f1) * 0.5f;
         pt.z = (r->f5 + r->f2) * 0.5f;
-        void* app = SP::App();
+        void* app = SP_App();
         void* app2 = ((void*(__thiscall*)(void*, void*, void*))VT(app, 0x58))(app, &out, &pt);
         ((void(__fastcall*)(void*, int, void*, void*))FUN_007c4180)(app2, 0, &out, &pt);
         FUN_00805ea0(&wa);
@@ -7369,7 +7365,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         FUN_00804ed0(&f1, &f2);
     }
 
-    void* srv = SP::GameViewManager();
+    void* srv = FUN_00b3d240();
     ((void(__thiscall*)(void*, int))VT(srv, 0x64))(srv, 0x303d8d78);
     void* sp = operator new[](0x14, "Simulator/cPieMenuScreenPosition", 0, 0, 0, 0);
     void* scr = sp ? ((void*(__fastcall*)(void*, int, int*))SPUIPieMenuScreenPos_ctor)(sp, 0, screen) : 0;
@@ -7650,7 +7646,7 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
             ((void(__thiscall*)(void*))VT(o30, 0xc0))(o30);
         }
         self->mFlag2d = 0;
-        IV_s00b7_cc60* srv = (IV_s00b7_cc60*)SP::MessageServer();
+        IV_s00b7_cc60* srv = (IV_s00b7_cc60*)SP_MessageServer();
         ((void(__thiscall*)(IV_s00b7_cc60*, unsigned, int, int))VT(srv, 0x14))(srv, 0x99eda4cd, v, 0);
         break;
     }

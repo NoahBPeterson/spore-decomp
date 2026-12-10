@@ -321,12 +321,12 @@ extern const float kOne;              // 0x01485720
 extern const float kNegOne;           // 0x013eb1bc
 extern const float kFltMax;           // 0x0140d56c
 extern const float kNegFltMax;        // 0x013f51ac
-extern const float kDefPosX = 0.0f;          // 0x0162e88c
-extern const float kDefPosY = 0.0f;          // 0x0162e890
-extern const float kDefPosZ = 0.0f;          // 0x0162e894
-extern const float kRay0 = 1.0f;             // 0x0153782c
-extern const float kRay1 = 1.0f;             // 0x01537830
-extern const float kRay2 = 1.0f;             // 0x01537834
+extern const float kDefPosX;          // 0x0162e88c
+extern const float kDefPosY;          // 0x0162e890
+extern const float kDefPosZ;          // 0x0162e894
+extern const float kRay0;             // 0x0153782c
+extern const float kRay1;             // 0x01537830
+extern const float kRay2;             // 0x01537834
 extern const cMatrix3POD kIdentMat3;  // 0x0162e9cc
 extern char vtbl_GmeRefCount[];       // 0x013ef094
 extern char vtbl_cModelInstance[];    // 0x0140d638
@@ -336,8 +336,8 @@ extern float kWeightFallbackX, kWeightFallbackY, kWeightFallbackZ; // 0x0162e898
 
 extern struct { char mPad0[0x3c]; struct { char mPad0[0x58]; int mFlag58; }* mSub3c; }* g_AppProps; // 0x015fd918
 extern char  g_ShaderBuf62b870[];     // 0x0162b870
-char* g_ShaderBuf62e880 = 0;       // 0x0162e880
-int g_ShaderBoneCount = 0;       // 0x0162e874
+extern char* g_ShaderBuf62e880;       // 0x0162e880
+extern int   g_ShaderBoneCount;       // 0x0162e874
 extern char  g_ShaderBuf62e870[];     // 0x0162e870
 extern char  g_ShaderBuf5377cc[];     // 0x015377cc
 extern char  g_ShaderBuf5379d8;       // 0x015379d8
@@ -1170,7 +1170,7 @@ struct __declspec(align(16)) cPickQuery_540 {      // 0xf4 bytes, global singlet
 struct cPickAllocVT { char mPad[0x18]; int (__thiscall* Query)(void* self, cPickQuery_540* q, const void* basis); };
 struct cPickAlloc { char mPad[0x20]; cPickAllocVT* mVt; };
 
-cPickContext* g_pPickCtx = 0; // 0x0162eaec
+extern cPickContext* g_pPickCtx; // 0x0162eaec
 extern cPickQuery* gPickQuery;   // 0x0162eaec
 static cPickQuery_540* gPickQuery_540; // 0x0162eaf4
 rw::BaseResourceDescriptors<4> __cdecl PickQueryStage1_540(int a, int b); // 0x01204110
@@ -2836,7 +2836,7 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
     return false;
 }
 
-cPickContext* g_pRayCastCtx = 0; // 0x0162eaf0
+extern cPickContext* g_pRayCastCtx; // 0x0162eaf0
 cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
 
 // @ 0x0073e410

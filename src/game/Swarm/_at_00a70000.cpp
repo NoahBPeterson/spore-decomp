@@ -283,11 +283,11 @@ void  Swarm_Min(float* out, const float* a, const float* b);             // 0x00
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kEastlAllocFile[];  // ".../EASTL/allocator.h"
-extern const float kRadScale = 3.1415927f;   // 0x015549dc
+extern const float kRadScale;   // 0x015549dc
 extern void* g_MapInfoFns[8];   // 0x01675a00
 extern void* g_MaterialFns[8];   // 0x01675a24
-extern const float kSineScale = 0.0f;       // 0x016770d8
-extern const float kSineStep = 0.0f;        // 0x01677160
+extern const float kSineScale;       // 0x016770d8
+extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
 void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
@@ -430,7 +430,7 @@ extern float g_SinFreq;                                          // 0x016770d8 1
 extern float g_SinPeriod;                                        // 0x01677160 2pi / 16
 extern float g_TwoPi;                                            // 0x01677174 2pi
 extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
-float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
+extern float g_HalfPi;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;

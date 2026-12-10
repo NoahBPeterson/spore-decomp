@@ -39,14 +39,6 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <string.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace SP { class cGameBehaviorManager; }
-namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 float FUN_00bcde70(unsigned int);  // 0x00bcde70
 float FUN_00bcde40(unsigned int);  // 0x00bcde40
@@ -316,10 +308,10 @@ static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(
 // ---- items of slice s00bf0be0 end
 
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int g_civStarCountScale = 0; // 0x0169cb64
+extern "C" int  g_civStarCountScale; // 0x0169cb64
 extern "C" int  g_cityHousingDiv;    // 0x0169c088
 extern "C" int  DAT_0167a60c;        // 0x0167a60c  Simulator::SimSingleton*
-extern "C" char DAT_0145f924[] = "Simulator/SimSingleton";      // 0x0145f924  "Simulator/SimSingleton"
+extern "C" char DAT_0145f924[];      // 0x0145f924  "Simulator/SimSingleton"
 extern "C" int  g_specialtyTable[];  // 0x01469298  int[?][3]
 typedef unsigned char byte;
 typedef unsigned int  uint;
@@ -354,6 +346,9 @@ int   __fastcall cGameData_Read(void* self, int edx, void* stream);      // 0x00
 int   __fastcall FUN_00b6e340(void* self, int edx, void* stream);        // 0x00b6e340 (this = civ+0x3c)
 void* __fastcall cVarListSerializer_ctor(void* self, int edx, void* host, void* attrs, int id); // 0x00692f90
 int   __fastcall cVarListSerializer_Serialize(void* self, int edx, void* stream); // 0x00693e10
+void* __cdecl EA_ResourceMan_GetManager();                               // 0x0067dcd0
+void* __cdecl SP_MessageServer();                                        // 0x0067dcc0
+void* __cdecl SP_PropertyManager();                                      // 0x0067de30
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
 int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
@@ -563,7 +558,7 @@ extern "C" float DAT_0168c514;      // 0x0168c514
 extern "C" float DAT_0168c518;      // 0x0168c518
 extern "C" float DAT_0168c51c;      // 0x0168c51c
 extern "C" int   DAT_018ea2cc;      // 0x018ea2cc
-extern "C" short DAT_0145ba48[232] = { 69, 65, 58, 58, 82, 101, 115, 111, 117, 114, 99, 101, 77, 97, 110, 58, 58, 75, 101, 121, 0, 0, 17216, 174, 17200, 174, 22576, 174, 12112, 174, 12896, 174, 12960, 174, -1040, 177, 22528, 174, 22560, 174, 23792, 174, 18704, 128, 16896, 131, 13744, 69, 25152, 174, 25856, 174, 10736, 264, 13024, 174, 24352, 174, 99, 67, 105, 116, 121, 83, 105, 109, 117, 108, 97, 116, 111, 114, 0, 0, 22083, 24391, 21072, 24389, 25934, 17271, 29801, 16761, 28784, 24933, 29554, 0, 99, 105, 116, 105, 101, 115, 58, 32, 37, 100, 44, 32, 115, 105, 109, 32, 116, 105, 109, 101, 114, 58, 32, 37, 100, 0, 67, 105, 116, 121, 32, 83, 105, 109, 117, 108, 97, 116, 111, 114, 0, 0, 22381, 27745, 20588, 28530, 19312, 31077, 0, 0, 26989, 26947, 17270, 27759, 29295, 17481, 0, 0, 20589, 27759, 29801, 25449, 27745, 17481, 0, 0, 26989, 24919, 27756, 26191, 29542, 29797, 0, 0, 25197, 29513, 28483, 29537, 24948, 17260, 29801, 121, 25197, 24904, 16755, 28784, 24933, 25970, 100, 0, 26989, 28737, 25968, 29281, 28257, 25955, 29263, 25956, 114, 0, 26989, 25936, 29554, 28271, 27745, 29801, 121, 0, 25197, 29513, 27728, 31073, 29285, 28483, 29806, 28265, 28261, 116, 25197, 29513, 25934, 29813, 24946, 108, 25197, 29513, 27728, 31073, 29285, 26947, 31092, 0, 26989, 28483, 29806, 28265, 28261, 116, 20333, 26994, 28261, 24948, 26996, 28271, 0, 0 };    // 0x0145ba48  L"EA::ResourceMan::Key"
+extern "C" short DAT_0145ba48[];    // 0x0145ba48  L"EA::ResourceMan::Key"
 extern "C" char  DAT_013f6254;      // 0x013f6254  empty wchar buffer
 extern "C" void* vtbl_014693b8[];   // 0x014693b8
 extern "C" void* vtbl_014693a4[];   // 0x014693a4
@@ -573,6 +568,7 @@ extern "C" void* vtbl_01469360[];   // 0x01469360
 extern "C" void* vtbl_013eb394[];   // 0x013eb394
 void* __cdecl    do_copy(void* first, void* last, void* dst);                  // 0x006782c0
 void* __cdecl    EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
+void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
 void* __cdecl    CommManager_s00bf_2ce0();                                                // 0x00b3d4a0
 void* __cdecl    FUN_01021260_s00bf_2ce0();                                               // 0x01021260
 int   __cdecl    FUN_00b26930();                                               // 0x00b26930
@@ -809,6 +805,7 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
+extern "C" void* __cdecl FUN_00b3d260(void);                                   // 0x00b3d260 BehaviorManager
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
 extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
@@ -921,7 +918,7 @@ struct VehicleSnapshot
 // ---- items of slice s00bf51d0 end
 
 // ---- items of slice s00bf5cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kRadiusScale = 1.0f;              // 0x156f89c
+extern const float kRadiusScale;              // 0x156f89c
 struct Entity;
 struct Pos {
 virtual void s0();
@@ -1349,7 +1346,7 @@ struct Civ_s00bf_b020
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  Lookup_c9e6d0(int specialty, int zero);   // cdecl
-int gStrategyTable[5] = { -752113232, 1197296100, -717118344, -792220257, -1698150596 };                   // 0x01469284
+extern int gStrategyTable[];                   // 0x01469284
 struct Color4 { float r, g, b, a; };
 struct Triple {
     uint32_t a, b, c;
@@ -1571,8 +1568,8 @@ typedef float (*GetFloat)(void*);
 // ---- items of slice s00bfd9f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_1601760[16];                                   // 0x1601760 sMathRandom RNG object
 extern float g_168cb6c;                                          // 0x168cb6c
-float g_168cb70 = 0.0f;                                          // 0x168cb70
-float g_168cb74 = 0.0f;                                          // 0x168cb74
+extern float g_168cb70;                                          // 0x168cb70
+extern float g_168cb74;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 extern unsigned char g_168d181;                                  // 0x168d181
 extern float g_13ec4d0;                                          // 0x13ec4d0
@@ -2287,7 +2284,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
         return 0.0f;
 
     float value = 0.0f;
-    void* propMgr = SP::PropertyManager();
+    void* propMgr = SP_PropertyManager();
     void* prop = 0;
     int ok = ((int(__fastcall*)(void*, int, void**))(*(int*)(*(int*)propMgr + 0x30)))(propMgr, 0xb6a5c63d, &prop);
     if (ok)
@@ -2340,7 +2337,7 @@ byte ISimulatorSerializable::ReadSerialized(SP::cIObjectDatabaseIStream* stream)
     void* host = (void*)0;
     if (this != 0)
         host = (char*)this + 0x38;
-    void* server = SP::MessageServer();
+    void* server = SP_MessageServer();
     (*(void(__fastcall**)(void*, void*, int))((char*)*(int*)server + 0x20))(server, host, 0x20c089c);
     UpdateCityMusicPosition((void*)this);
     return ok ? 1 : 0;
@@ -2354,7 +2351,7 @@ static bool __fastcall ReleaseDeadResources(void* map, int edx)
     {
         if (n->mField14 == 0)
             continue;
-        int* mgr = (int*)SP::ResourceManager();
+        int* mgr = (int*)EA_ResourceMan_GetManager();
         char ok = (*(char(__fastcall**)(void*, int, void**, int, int, int, int, int))((char*)*mgr + 0xc))
                       (mgr, 0, (void**)&n->mField14, 0, 0, 0, 0, 0);
         if (!ok)
@@ -3119,7 +3116,7 @@ void __fastcall FUN_00bf3c50(int self, int dummy, int noun)
 		arg = 0;
 	}
 
-	int* bm = (int*)SP::BehaviorManager();
+	int* bm = (int*)SP_BehaviorManager();
 	(*(T1*)(*(int*)bm + 0x3c))((void*)bm, (int)arg);
 	((Eng*)self)->Sub3b50(noun);
 	((Eng*)SP_NounManager())->RemoveNoun((void*)noun);
@@ -3972,7 +3969,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
 
     ((void (__thiscall*)(void*, int, float))_vt(spatial, 0xc4))(spatial, 0, 0.0f);
 
-    void* behavior = SP::BehaviorManager();
+    void* behavior = FUN_00b3d260();
     ((void (__thiscall*)(void*, void*))_vt(behavior, 0x38))
         (behavior, (char*)vehicle + 0x5d0);
 

@@ -4,8 +4,6 @@
 
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 
 extern const float kFlagellaTurnSpeed = 10.0f;
 extern const float kSpawnOffsetMin = -25.0f;
@@ -13,28 +11,28 @@ extern const float kSpawnOffsetMin = -25.0f;
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl sqrtf(float);
 static const float g_one = 1.0f;      // 0x01485720  (1.0f)
-float g_9d5f8 = 10.0f;    // 0x0159d5f8
-float g_9d604 = 10.0f;    // 0x0159d604
-float g_9d608 = 2.0f;    // 0x0159d608
-float g_9d60c = 4.0f;    // 0x0159d60c
-float g_9d610 = 5.0f;    // 0x0159d610
-float g_9d614 = 600.0f;    // 0x0159d614
-float g_9d628 = 600.0f;    // 0x0159d628
-float g_9d630 = 4.0f;    // 0x0159d630
-float g_9d634 = 5.0f;    // 0x0159d634
-float g_9d638 = 1.5f;    // 0x0159d638
-float g_9d63c = 1.5f;    // 0x0159d63c
+extern float g_9d5f8;    // 0x0159d5f8
+extern float g_9d604;    // 0x0159d604
+extern float g_9d608;    // 0x0159d608
+extern float g_9d60c;    // 0x0159d60c
+extern float g_9d610;    // 0x0159d610
+extern float g_9d614;    // 0x0159d614
+extern float g_9d628;    // 0x0159d628
+extern float g_9d630;    // 0x0159d630
+extern float g_9d634;    // 0x0159d634
+extern float g_9d638;    // 0x0159d638
+extern float g_9d63c;    // 0x0159d63c
 extern const float kFlagellaTurnSpeed;   // 0x01473c70
 extern const float kSpawnOffsetMin;   // 0x0147c308
 extern float g_3eb1bc;   // 0x013eb1bc
 extern float g_3ec4d0;   // 0x013ec4d0
 extern float g_3eecd8;   // 0x013eecd8
 extern float g_fA18;     // 0x0169fa18
-float g_fA1c = 0.0f;     // 0x0169fa1c
-float g_fA20 = 0.0f;     // 0x0169fa20
-float g_fA24 = 0.0f;     // 0x0169fa24
-float g_fA28 = 0.0f;     // 0x0169fa28
-float g_fA2c = 0.0f;     // 0x0169fa2c
+extern float g_fA1c;     // 0x0169fa1c
+extern float g_fA20;     // 0x0169fa20
+extern float g_fA24;     // 0x0169fa24
+extern float g_fA28;     // 0x0169fa28
+extern float g_fA2c;     // 0x0169fa2c
 extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
@@ -52,13 +50,14 @@ float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_x444;     // 0x0169f444
-float g_xF448 = 0.0f;    // 0x0169f448
-float g_xF44c = 0.0f;    // 0x0169f44c
-float g_9d578 = 140.0f;    // 0x0159d578
-float g_9d5e8 = -10.0f;    // 0x0159d5e8
+extern float g_xF448;    // 0x0169f448
+extern float g_xF44c;    // 0x0169f44c
+extern float g_9d578;    // 0x0159d578
+extern float g_9d5e8;    // 0x0159d5e8
 extern "C" bool  CommCanTarget(void*, void*, unsigned);      // 0x0102aa50
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
+extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
 struct Sub {                             // view on the outer object (this in ecx)
     void  Be70(void* p);                 // 0x00c3be70
     void  Daa0(float f);                 // 0x00c3daa0
@@ -72,6 +71,10 @@ struct Sub {                             // view on the outer object (this in ec
 };
 struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
+struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
+    unsigned RandomUint32Uniform(unsigned n);  // 0x00a68fb0
+    double   RandomDoubleUniform();            // 0x009360d0
+};
 struct Sim { void* GetPlayerInventory(); };    // 0x00a1ad60 (this = UFO simulator)
 // ---- items of slice s00dc0040 end
 
@@ -193,16 +196,16 @@ class cSpace {
 extern "C" double sin(double);
 extern "C" double cos(double);
 extern const float g_ringBasis[7];                            // 0x0169fa08 .. 0x0169fa20
-extern const float kRingRadiusNear = 20.0f;                           // 0x0159d59c 20.0
-extern const float kRingRadiusB = 25.0f;                              // 0x0159d594 25.0
-extern const float kRingRadiusC = 25.0f;                              // 0x0159d598 25.0
-extern const float kRingRadiusD = 25.0f;                              // 0x0159d590 25.0
-extern const float kRingRadiusE = 25.0f;                              // 0x0159d5e0 25.0
+extern const float kRingRadiusNear;                           // 0x0159d59c 20.0
+extern const float kRingRadiusB;                              // 0x0159d594 25.0
+extern const float kRingRadiusC;                              // 0x0159d598 25.0
+extern const float kRingRadiusD;                              // 0x0159d590 25.0
+extern const float kRingRadiusE;                              // 0x0159d5e0 25.0
 extern const float kRingWeightA;                              // 0x013eb1bc -1.0
-extern const float kRingWeightB = -1.0f;                              // 0x0159d5ec -1.0
-extern const float kRingWeightC = -1.0f;                              // 0x0159d5e4 -1.0
-extern const float kRingField6b4 = 3.5f;                             // 0x0159d618 3.5
-extern const float kRingField6b8 = 2.5f;                             // 0x0159d61c 2.5
+extern const float kRingWeightB;                              // 0x0159d5ec -1.0
+extern const float kRingWeightC;                              // 0x0159d5e4 -1.0
+extern const float kRingField6b4;                             // 0x0159d618 3.5
+extern const float kRingField6b8;                             // 0x0159d61c 2.5
 #pragma warning(disable: 4100)
 namespace SP {
 struct Vec3_s00dc_2720 { float x, y, z; };
@@ -521,28 +524,29 @@ struct GameDataVector {
 
 // ---- items of slice s00dc3940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float k4890_3 = 3.0f;                       // 0x013eb95c
-extern const float k3940_6b4 = 3.0f;                     // 0x0159d5b4
-extern const float k3940_6b8 = 1.0f;                     // 0x0159d5b8
+extern const float k3940_6b4;                     // 0x0159d5b4
+extern const float k3940_6b8;                     // 0x0159d5b8
 extern const float k3940_out0;                    // 0x0169f444
 extern const float k3940_out1;                    // 0x0169f448
 extern const float k3940_out2;                    // 0x0169f44c
 extern const float k3940_basis[9];                // 0x0169fa0c
 extern const float k3c20_basis[9];                // 0x0169fa18
-extern const float k3c20_scale = 0.0f;                   // 0x0169fa08
+extern const float k3c20_scale;                   // 0x0169fa08
 extern const float k3940_angles[5];               // 0x016dc0d4
 extern const float k3940_vecs[15];                // 0x016dba24
-extern const float k3940_randmul = 2.0f;                 // 0x0147c320
-extern const float k3940_randlo = 2.0f;                  // 0x0147c318
-extern const float k3940_randhi = 2.0f;                  // 0x01423748
-extern const int k3eb0_lim_a = 2;                   // 0x0159d580
+extern const float k3940_randmul;                 // 0x0147c320
+extern const float k3940_randlo;                  // 0x0147c318
+extern const float k3940_randhi;                  // 0x01423748
+extern const int   k3eb0_lim_a;                   // 0x0159d580
 extern const float k3e10_lim_b;                   // 0x01485378
-extern const int k3eb0_lim_c = 1;                   // 0x0159d584
-extern const int k43a0_lim_d = 1;                   // 0x0159d588
-extern const float k3f10_near = 999999.0f;                    // 0x01469358
-extern const float k4460_r = 400.0f;                       // 0x0159d5dc
-extern const float k3c20_n = 80.0f;                       // 0x0159d58c
+extern const int   k3eb0_lim_c;                   // 0x0159d584
+extern const int   k43a0_lim_d;                   // 0x0159d588
+extern const float k3f10_near;                    // 0x01469358
+extern const float k4460_r;                       // 0x0159d5dc
+extern const float k3c20_n;                       // 0x0159d58c
 extern const float k40a0_max;                     // 0x0147c300
 extern const int   k43a0_tool;                    // 0x0169f754
+extern char  g_1601760;                           // 0x01601760 sMathRandom
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define VC0V(p, off)    ((void(__thiscall*)(void*))VFN(p, off))(p)
@@ -615,6 +619,10 @@ struct PlanetModel_s00dc_3940 {
     Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* p, float a, float b); // 0x00b81780
 };
 PlanetModel_s00dc_3940* SP_PlanetModel();                                     // 0x00b3d350
+struct RandLCG {
+    double RandomDoubleUniform();                 // 0x009360d0
+    uint32_t RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
+};
 struct SpaceGame { void* GetAvatar(); };                           // 0x00b1fdb0
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
 struct Empire { char IsHostileToPlayer(); };                       // 0x00c309e0
@@ -839,8 +847,8 @@ bool FUN_00dc0410(char* self)
         *(void**)(self + 0x68c) = inv;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)sMathRandom.RandomUint32Uniform(2);
-    double f = sMathRandom.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
+    double f = g_rng.RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -865,8 +873,8 @@ bool FUN_00dc0550(char* self)
         *(void**)(self + 0x68c) = info;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)sMathRandom.RandomUint32Uniform(2);
-    double f = sMathRandom.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
+    double f = g_rng.RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -1497,7 +1505,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[0] = k3940_out0;
     out[1] = k3940_out1;
     out[2] = k3940_out2;
-    double r = sMathRandom.RandomDoubleUniform() * k3940_randmul;
+    double r = ((RandLCG*)&g_1601760)->RandomDoubleUniform() * k3940_randmul;
     r -= k3940_randhi;
     if (k3940_randhi <= r)
         r = k3940_randhi;
@@ -1799,7 +1807,7 @@ char __cdecl FUN_00dc4460(void* self)
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
-                uint32_t idx = sMathRandom.RandomUint32Uniform((uint32_t)v.size());
+                uint32_t idx = ((RandLCG*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());
                 void* o = v[idx];
                 Vec3f tmp;
                 Vec3f* r = pm->MakeRandomWorldPosition(&tmp, (const Vec3f*)VC0((char*)o + 0x120, 0x2c), 0.0f, k4460_r);
