@@ -4,12 +4,7 @@
 #include "types.h"
 
 // ---------------------------------------------------------------- externals
-void  WString_FreeBuffer(void* self);                              // 0x4237d0
-void  WString_Assign(void* self, const void* b, const void* e);    // 0x423650
-void  WString_AllocateSelf(void* self, const void* b, const void* e);// 0x423820
-void  AString_Assign(void* self, const void* b, const void* e);    // 0x454cb0
 void* EAAlloc(void* alloc, int size, int align, int flags);        // 0x42dee0
-void* Sub_42e5b0(int n, void* first, void* last);                  // 0x42e5b0
 void  Sub_511f70(void* first, void* last, void* result);           // 0x511f70
 void* FUN_0054b510(void** out, char* first, char* last, char* result); // forward
 void  operator_delete(void* p);
@@ -56,6 +51,8 @@ struct WStr {
     uint16_t* mpEnd;
     uint16_t* mpCapacity;
     int       mAlloc;
+    void AllocateSelf(const void* b, const void* e);                 // 0x00423820
+    void AAssign(const void* b, const void* e);                      // 0x00454cb0 (narrow string assign)
 };
 
 struct VU32 {
@@ -64,6 +61,7 @@ struct VU32 {
     uint32_t* cap;
     int       alloc;
     void* operator=(VU32* other);
+    void* AllocCopy(int n, void* first, void* last);                 // 0x0042e5b0
 };
 
 struct VStr {
@@ -80,7 +78,7 @@ void* VU32::operator=(VU32* other)
     if (other != this) {
         unsigned n = (unsigned)(other->end - other->begin) >> 2;
         if ((unsigned)((cap - begin) >> 2) < n) {
-            void* buf = Sub_42e5b0((int)n, other->begin, other->end);
+            void* buf = AllocCopy((int)n, other->begin, other->end);
             uint32_t* p = begin;
             while (p < end) { p = p + 1; }
             if (begin != 0) operator_delete(begin);
@@ -109,7 +107,7 @@ void* FUN_0054b400(char* first, char* last, char* result)
             *(uint32_t*)(dst + 0) = 0;
             *(uint32_t*)(dst + 4) = 0;
             *(uint32_t*)(dst + 8) = 0;
-            WString_AllocateSelf(dst, *(void**)(first + 0), *(void**)(first + 4));
+            ((WStr*)dst)->AllocateSelf(*(void**)(first + 0), *(void**)(first + 4));
         }
         first += 0x10;
         dst += 0x10;
@@ -135,7 +133,7 @@ void* FUN_0054b510(void** out, char* first, char* last, char* result)
             *(uint32_t*)(dst + 0) = 0;
             *(uint32_t*)(dst + 4) = 0;
             *(uint32_t*)(dst + 8) = 0;
-            WString_AllocateSelf(dst, *(void**)(first + 0), *(void**)(first + 4));
+            ((WStr*)dst)->AllocateSelf(*(void**)(first + 0), *(void**)(first + 4));
         }
         first += 0x10;
         dst += 0x10;
@@ -151,7 +149,7 @@ char* FUN_0054b5b0(char* first, char* last, char* result)
     for (char* src = first; src != last; src = src + 0x14) {
         *(uint32_t*)dst = *(uint32_t*)src;
         if (src + 4 != dst + 4) {
-            AString_Assign(dst + 4, *(void**)(src + 4), *(void**)(src + 8));
+            ((WStr*)(dst + 4))->AAssign(*(void**)(src + 4), *(void**)(src + 8));
         }
         dst = dst + 0x14;
     }
@@ -168,7 +166,7 @@ char* FUN_0054b630(char* first, char* last, char* result)
         dst = dst - 0x14;
         *(uint32_t*)dst = *(uint32_t*)src;
         if (src + 4 != dst + 4) {
-            AString_Assign(dst + 4, *(void**)(src + 4), *(void**)(src + 8));
+            ((WStr*)(dst + 4))->AAssign(*(void**)(src + 4), *(void**)(src + 8));
         }
     }
     return dst;

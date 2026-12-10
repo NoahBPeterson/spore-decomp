@@ -13,6 +13,7 @@
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinButton.h"
@@ -67,12 +68,9 @@ struct TextStyleManager {
     unsigned int AddStyle(int key, void* style);                                       // 0x00894970
 };
 
-void Window_HandleMessage(const EA::UTFWin::Message* msg);                             // 0x00950bb0
 void __fastcall Document_RemoveAllChildren(EA::XHTML::DOM::Document* doc);             // 0x008e2930
 EA::XHTML::Style::Stylesheet* XHTML_Style_CreateDefaultStylesheet();                   // 0x008fa050
 TextStyleManager* Text_GetStyleManager(int flag);                                      // 0x00885bd0
-EA::Drawing::IDrawContext* RenderCtx_Begin2D(EA::UTFWin::RenderContext* ctx, void* mode); // 0x0095bc10
-void RenderCtx_End2D(EA::UTFWin::RenderContext* ctx);                                  // 0x0095bb20
 float Stopwatch_GetElapsedTimeSec(EA::Stopwatch* sw);                                  // 0x005ff1a0
 
 namespace Hash {
@@ -707,7 +705,7 @@ void WinXHTMLRetail::ClearDocument()
 bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
 {
     WinXHTMLRetail* state = RetailView(this);
-    EA::Drawing::IDrawContext* batch = RenderCtx_Begin2D(&ctx, 0);
+    EA::Drawing::IDrawContext* batch = &ctx.Begin2D(0);
 
     float w = state->mArea.mRight - state->mArea.mLeft;
     float h = state->mArea.mBottom - state->mArea.mTop;
@@ -728,7 +726,7 @@ bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
     dst.mBottom = h + sy;
 
     state->mPage.Render(batch, dst, src);
-    RenderCtx_End2D(&ctx);
+    ctx.End2D();
     return true;
 }
 

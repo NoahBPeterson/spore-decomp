@@ -104,7 +104,7 @@ struct cSkinFactoryStub {
     void Apply(cEditorModelStub* m);        // 0x004c5200
 };
 struct cGlobalMgr522 { void Handle(void* p); };                  // 0x00522a40
-struct cMessageManager { void Post(uint32_t id, int arg); };     // 0x0045ae10
+struct cMessageManager { void PostById(uint32_t id, int arg); }; // 0x0045ae10 (not SP::cMessageManager::Post at 0x00ae09b0)
 
 struct cPaletteSub { VP16(a, 0) VP4(b, 0) virtual void vfn50(int a) = 0; };
 struct cPaletteUI { char pad0[0x38]; cPaletteSub* mpSub; };
@@ -698,7 +698,7 @@ void cAppModeEditorBase::ContinueSaveInProgress()
         FUN_006b2350();
         if (mLaunchData && mEditorSaveModel->mNameHash == 0xdfad9f51)
             shader(0x236, &mLaunchData->mShaderParam, 1);
-        MessageManager()->Post(0x3f1bf53, 0);
+        MessageManager()->PostById(0x3f1bf53, 0);
         return;
     }
     FUN_0067dd50()->vfn84(0x7fffffff);

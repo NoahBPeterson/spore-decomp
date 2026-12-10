@@ -191,7 +191,6 @@ extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL
 void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len); // 0x93cf10
 unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
 void* FUN_00932060(const void* name);                // 0x932060
-void  FUN_00943570(void* p);                         // 0x943570
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
 struct FixedVectorPtr {
     ReportWriter** mpBegin;      // +0
@@ -209,6 +208,20 @@ struct ExceptionHandler {
     wchar_t mDir[255];         // +0x4c
     void NotifyClients(int action);          // @ 0091e3b0
     void SetReportDirectory(wchar_t* dir);   // @ 0091e040
+};
+struct FixedStr256 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocPad;
+    char* mpSelf;
+    char mBuffer[256];
+    FixedStr256* assign(const char* s);                   // 0x00943570
+    void assignRange(const char* first, const char* last); // 0x00942e50
+};
+struct AddressInfoStrings {
+    FixedStr256 file;      // +0x000
+    FixedStr256 symbol;    // +0x114
 };
 struct ExceptionHandlerWin32 {
     ExceptionHandler* mpOwner;          // +0x00
@@ -231,7 +244,7 @@ struct ExceptionHandlerWin32 {
     void WriteExceptionReportInternal(ReportWriter* w);       // @ 0091e4b0
     int  GetReportFilePath(char* buf, unsigned n, int type);  // @ 0091e080
     void WriteExceptionReport();                              // @ 0091e5c0
-    unsigned GetAddressInfo(unsigned char flags, unsigned long long addr, unsigned* out); // 0x0091d830
+    unsigned GetAddressInfo(unsigned char flags, unsigned addr, AddressInfoStrings* strs, unsigned* out); // 0x0091d830
     int GetExceptionString(char* buf, unsigned n);            // 0x0091d950
 };
 struct SymbolEngine {
@@ -548,24 +561,31 @@ void* SymbolEngine::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x0091d830
-unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned long long addr, unsigned* out)
+unsigned ExceptionHandlerWin32::GetAddressInfo(unsigned char flags, unsigned addr, AddressInfoStrings* strs, unsigned* out)
 {
     unsigned result = 0;
+    HANDLE process = (HANDLE)mpReportWriter;   // +4 holds the process handle
     if (flags & 1) {
-        char line[0x18 + 0x40];
-        *(unsigned*)line = 0x18;
-        if (SymGetLineFromAddr64(0, addr, 0, line)) {
-            FUN_00943570(*(void**)(line + 0x10));
-            *out = *(unsigned*)(line + 0x14);
+        struct { unsigned size; void* key; unsigned lineNumber; const char* fileName; unsigned long long address; } line = {};
+        line.size = 0x18;
+        DWORD disp;
+        if (SymGetLineFromAddr64(process, addr, &disp, &line)) {
+            strs->file.assign(line.fileName);
+            *out = line.lineNumber;
             result = 1;
         }
     }
     if (flags & 2) {
-        char sym[0x800 + 0x20];
-        *(unsigned*)sym = 0x20;
-        *(unsigned*)(sym + 0x18) = 0x800;
-        if (SymGetSymFromAddr64(0, addr, 0, sym)) {
-            out[1] = *(unsigned*)(sym + 0x38);
+        struct { unsigned size; unsigned long long address; unsigned symSize; unsigned symFlags; unsigned maxName; char name[0x800]; } sym;
+        DWORD64 disp;
+        sym.size = 0x20;
+        sym.maxName = 0x800;
+        if (SymGetSymFromAddr64(process, addr, &disp, &sym)) {
+            const char* name = sym.name;
+            const char* end = name;
+            while (*end) ++end;
+            strs->symbol.assignRange(name, end);
+            out[1] = (unsigned)sym.address;
             result |= 2;
         }
     }

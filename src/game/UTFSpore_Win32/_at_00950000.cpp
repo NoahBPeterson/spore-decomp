@@ -355,8 +355,10 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 extern void* kSerTypeTable[];                                                          // 0x154eea0
 extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
 extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
-extern "C" void  WString_Clear(void* self);                                            // 0x5726c0
-extern "C" void  WString_Append(void* self, const void* s);                            // 0x5c3d90
+struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
+    void clear();                                  // 0x005726c0
+    void append(const wchar_t* s);                 // 0x005c3d90
+};
 struct SerItem;
 struct StAlloc {
     virtual void* Alloc(uint32_t size, uint32_t align);              // vtable[0]
@@ -1124,8 +1126,8 @@ bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
                 return true;
             do {
                 uint32_t s = *dst;
-                if (s == 0) WString_Clear(src);
-                else if (s != *src) WString_Append(src, (const void*)s);
+                if (s == 0) ((WString16*)src)->clear();
+                else if (s != *src) ((WString16*)src)->append((const wchar_t*)s);
                 i++;
                 dst++;
                 src += 4;

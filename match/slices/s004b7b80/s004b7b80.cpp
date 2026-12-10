@@ -234,6 +234,7 @@ struct ShaderStateV {                                            // 0x70 bytes; 
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void* GetRes(int a, int b);                          // +0x20 (slot 8)
+    ShaderStateV* Construct();                                   // 0x0040d010
     void InsertResource(unsigned a, unsigned b);                 // 0x0077cb10
     void setSlotU0(int idx, char v);                             // 0x00777a60
     void setSlotU1(int idx, char v);                             // 0x00777a80
@@ -258,7 +259,6 @@ struct SwatchAbility {                                           // 0x3c bytes =
 };
 
 ShaderStateV* ResourceManager();                                 // 0x0067dd60
-void* FUN_0040d010();                                            // 0x0040d010
 
 static inline void ReadFloatProp(PropList* list, uint32_t key, float& out)
 {
@@ -344,7 +344,7 @@ void FUN_004b8180(uint32_t instId, Col3 colA, Col3 colB, ModelTypeObject* owner,
         void* shaderMem = new ("Editor", 0, 0, 0, 0) char[0x70];
         ShaderStateV* shader = 0;
         if (shaderMem)
-            shader = (ShaderStateV*)FUN_0040d010();
+            shader = ((ShaderStateV*)shaderMem)->Construct();
         ShaderStateV* mgr1 = ResourceManager();
         mgr1->InsertResource(0, (unsigned)mgr1->GetRes(c1Id, 0));
         ShaderStateV* mgr2 = ResourceManager();
