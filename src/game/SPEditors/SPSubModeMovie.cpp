@@ -220,13 +220,13 @@ struct cConnectingDialog {
 
 // ---- items of slice s0063ba50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gDialogText[];   // 0x013EC468
-extern const float gRotationSpeed;   // 0x013FA9C8 (-4.18879f)
+static const float gRotationSpeed = -4.1887903f;   // 0x013FA9C8 (-4.18879f)
 extern const char* const gFmtMsg;      // 0x01524438
 extern const char* const gFmtMsgNoArg; // 0x0152443C
 const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
 extern const wchar_t gFmtW[];    // 0x013F5C04
-extern const char gFmtS[];       // 0x013F5B98
+static const char gFmtS[] = "%s";       // 0x013F5B98
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
 void* operator new(size_t size, int align, const char* name, void* alloc);   // 0x009512D0

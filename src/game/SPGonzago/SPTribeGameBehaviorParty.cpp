@@ -24,7 +24,7 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
-extern const char  gSimulatorName[];   // 0x13f09b4  ("Simulator")
+static const char gSimulatorName[] = "Simulator";   // 0x13f09b4  ("Simulator")
 extern const char  gAllocFileName;     // 0x13ebb38
 extern void* gVTable147BF60;      // 0x147bf60
 extern void* gVTable147BF4C;      // 0x147bf4c
@@ -126,7 +126,6 @@ extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 sid
 extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
-extern const char  gSimulatorName[];   // 0x13f09b4  ("Simulator")
 extern const char  gAllocFileName;     // 0x13ebb38
 extern void* gVTable147BF60;      // 0x147bf60
 extern void* gVTable147BF4C;      // 0x147bf4c

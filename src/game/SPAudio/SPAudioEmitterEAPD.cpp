@@ -16,7 +16,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
-extern "C" float g_se_one;     // 0x01485720
+static const float g_se_one = 1.0f;     // 0x01485720
 extern "C" char  g_eapdTick_vtbl;   // 0x01453344
 extern "C" char  g_eapdEmit_vtbl;   // 0x014532f8
 extern "C" char  g_eapdRC_vtbl;     // 0x014532f0
@@ -31,7 +31,6 @@ AudioSystem* GetSystemAT();                 // 0x00a206f0
 EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
 SASystem*    SPGetSystem();                 // 0x00a421f0
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
-extern "C" float g_se_one;     // 0x01485720
 struct SoundEffect {
     void* vtbl0;      // +0x00
     void* vtbl1;      // +0x04

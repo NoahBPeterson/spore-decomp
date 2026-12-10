@@ -273,7 +273,7 @@ struct cSimOwner {
 extern "C" float        DAT_01485720;   // 0x1485720   1.0f
 extern "C" float        DAT_015b44f8;   // 0x15b44f8   1.5707964f (pi/2)
 extern "C" float        DAT_013eb8a0;   // 0x13eb8a0   0.25f
-extern "C" float        DAT_01471064;   // 0x1471064   0.5f
+static const float DAT_01471064 = 0.5f;   // 0x1471064   0.5f
 extern "C" float        DAT_013f9428;   // 0x13f9428   0.001f
 extern "C" float        DAT_013ef56c;   // 0x13ef56c  -0.001f
 extern "C" float        DAT_013f89bc;   // 0x13f89bc   1e-05f

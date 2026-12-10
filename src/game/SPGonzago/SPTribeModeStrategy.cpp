@@ -127,8 +127,8 @@ extern uint32_t g_arr14774d8[];                               // 0x014774d8
 extern uint8_t  g_157f524;                                    // 0x0157f524
 extern uint8_t  g_157f525;                                    // 0x0157f525
 extern const float g_1485548;                                 // 0x01485548  1.5f
-extern const float g_14774d0;                                 // 0x014774d0  2500.0f
-extern const float g_1485720;                                 // 0x01485720
+static const float g_14774d0 = 2500.0f;                                 // 0x014774d0  2500.0f
+static const float g_1485720 = 1.0f;                                 // 0x01485720
 extern void*  g_vt14774c4;                                    // 0x014774c4
 #pragma intrinsic(sqrt)
 #define NOINLINE __declspec(noinline)
@@ -244,7 +244,7 @@ struct cRefBase {
 // ---- items of slice s00cd45c0 end
 
 // ---- items of slice s00cd5550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float   g_fltmax;         // 0x01477430
+static const float g_fltmax = 3.4028234663852886e+38f;         // 0x01477430
 extern const float   g_flt_158133c;    // 0x0158133c
 extern const float   g_flt_1473c70;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
@@ -254,7 +254,7 @@ void*                gpSimSingleton;   // 0x0169b054 SimSingleton
 extern void*         g_157f290;        // 0x0157f290
 extern unsigned char g_rand_1601760[];  // 0x01601760 random LCG
 extern const char    g_StrSimulator[];     // 0x013f09b4 "Simulator"
-extern const char    g_StrSimSingleton[];  // 0x0145f924 "Simulator/SimSingleton"
+static const char g_StrSimSingleton[] = "Simulator/SimSingleton";  // 0x0145f924 "Simulator/SimSingleton"
 struct Stream;                      // EA::IO::IStream-like, slots 0x18/0x1c/0x20
 struct Stream {
 virtual void k0();
@@ -1607,7 +1607,7 @@ extern u32 gSpaceInventoryFlags;                                 // 0x0157f18c
 extern void*  DAT_015fd928;                                 // 0x015fd928
 extern float  DAT_014771f8;                                 // 0x014771f8
 extern float  DAT_014763b8;                                 // 0x014763b8
-extern const char DAT_013ebc58[];                           // 0x013ebc58
+static const char DAT_013ebc58[] = "App";                           // 0x013ebc58
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void* FUN_00b969a0(void* first, void* last, void* dest);   // 0x00b969a0  _Uninitialized_copy
 void* FUN_00b3d230();                                       // 0x00b3d230
@@ -2939,11 +2939,11 @@ extern void* g_vt1477318[];    // 0x01477318
 extern void* g_vt14774b0[];    // 0x014774b0
 extern void* g_1581288;        // 0x01581288
 extern uint32_t g_169b27c;     // 0x0169b27c
-extern const char g_StrTRGMac[];    // 0x01477468
-extern const char g_StrTRG[];       // 0x01477458
+static const char g_StrTRGMac[] = "TRG-CamRotate-MAC";    // 0x01477468
+static const char g_StrTRG[] = "TRG-CamRotate";       // 0x01477458
 extern const char g_StrTRGBegin[];  // 0x014774a4
-extern const float g_fltOne;        // 0x01485720
-extern const float g_fltTwo;        // 0x01470f1c
+static const float g_fltOne = 1.0f;        // 0x01485720
+static const float g_fltTwo = 2.0f;        // 0x01470f1c
 struct HashNode {
     uint32_t  mKey;     // +0x00
     void*     mValue;   // +0x04

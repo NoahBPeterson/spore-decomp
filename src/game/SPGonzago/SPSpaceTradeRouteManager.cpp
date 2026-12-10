@@ -29,8 +29,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern float gCityRadius;               // 0x015b7d08
-extern float gMinusOne;                 // 0x013eb1bc
-extern float gFullProgress;             // 0x013ec4d0
+static const float gMinusOne = -1.0f;                 // 0x013eb1bc
+static const float gFullProgress = 100.0f;             // 0x013ec4d0
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 {
@@ -103,8 +103,6 @@ void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor,
                       uint8_t bSide);                           // 0x009216a0
 void RBTreeEraseNode(void* pNode, void* pAnchor);               // 0x00921880
 extern float gCityRadius;               // 0x015b7d08
-extern float gMinusOne;                 // 0x013eb1bc
-extern float gFullProgress;             // 0x013ec4d0
 extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
 extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 class cTradeRouteData {

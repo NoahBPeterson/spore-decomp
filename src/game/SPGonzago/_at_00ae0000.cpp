@@ -56,7 +56,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern unsigned long g_hkThreadMemoryTls;       // 0x016E4174
 extern void* g_locoListenerVtbl;              // 0x0145C160
 extern void* g_locoListenerVtblDestroyed;     // 0x013F8990
-extern const float g_kLocoSoftFactor;         // 0x014853BC
+static const float g_kLocoSoftFactor = 30.0f;         // 0x014853BC
 extern const float g_kLocoPointOne;           // 0x01488874 = 0.1f
 extern const float g_kLocoOne;                // 0x01485720 = 1.0f
 extern const float g_kLocoNegOne;             // 0x013EB1BC = -1.0f

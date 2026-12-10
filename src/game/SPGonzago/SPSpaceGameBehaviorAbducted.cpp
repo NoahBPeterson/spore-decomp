@@ -7,10 +7,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern char DAT_016ded38[];
-extern const float _HK_REAL_ONE;                            // 0x01485720 (1.0f)
-extern const float _HK_REAL_ONE_HALF;                       // 0x01485548 (1.5f)
-extern const float _HK_REAL_TWO;                            // 0x01470f1c (2.0f)
-extern const float _HK_REAL_NEG_ONE;                        // 0x013eb1bc (-1.0f)
+static const float _HK_REAL_ONE = 1.0f;                            // 0x01485720 (1.0f)
+static const float _HK_REAL_ONE_HALF = 1.5f;                       // 0x01485548 (1.5f)
+static const float _HK_REAL_TWO = 2.0f;                            // 0x01470f1c (2.0f)
+static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1bc (-1.0f)
 #include <math.h>
 #include "SP/cInteraction.h"
 #include "SP/cPlanetModel.h"
@@ -302,10 +302,6 @@ struct SlowDeath {
     void SetDeathType();   // 0x01034260 (equiv t2)
 };
 }
-extern const float _HK_REAL_ONE;                            // 0x01485720 (1.0f)
-extern const float _HK_REAL_ONE_HALF;                       // 0x01485548 (1.5f)
-extern const float _HK_REAL_TWO;                            // 0x01470f1c (2.0f)
-extern const float _HK_REAL_NEG_ONE;                        // 0x013eb1bc (-1.0f)
 struct PropertyObject;
 struct InvSub {
 virtual void s00();
@@ -437,7 +433,7 @@ extern float g_016ded3c;              // 0x016ded3c  default event origin, y
 extern float g_016ded40;              // 0x016ded40  default event origin, z
 extern const float g_01470f1c;        // 0x01470f1c  2.0f
 extern const float g_013ec4b4;        // 0x013ec4b4  0.9f
-extern const float g_01485720;        // 0x01485720  1.0f
+static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
 typedef void* Vp;

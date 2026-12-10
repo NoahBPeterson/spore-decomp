@@ -256,8 +256,8 @@ extern VtblObj kBrushCreateVtbl2;                    // 0x0148e710
 extern "C" void __stdcall VectorCopyCtorIterator(void* dst, const void* src, int elemSize,
                                                  int count, void* ctor);   // 0x00406540
 extern "C" void BrushVertexCopyCtor(void* dst, const void* src);           // 0x00705c00
-extern const char gSimulatorName[];   // 0x013f09b4
-extern const char gAllocatorPath[];   // 0x013ebb38
+static const char gSimulatorName[] = "Simulator";   // 0x013f09b4
+static const char gAllocatorPath[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 struct cSPVector3_s00f4_baa0 {                   // 0x0c
     float x, y, z;

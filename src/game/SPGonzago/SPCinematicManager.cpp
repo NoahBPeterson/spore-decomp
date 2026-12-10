@@ -80,8 +80,8 @@ struct WString {
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
 };
 
-extern const char g_EditorName[];     // "Editor"
-extern const char g_AllocatorHdr[];   // ".../EASTL/include/EASTL/allocator.h"
+static const char g_EditorName[] = "Editor";     // "Editor"
+static const char g_AllocatorHdr[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // ".../EASTL/include/EASTL/allocator.h"
 typedef uint16_t wchar16;
 extern wchar16    g_EmptyWStr[];      // shared 1-char empty string storage
 template <class T> static inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }

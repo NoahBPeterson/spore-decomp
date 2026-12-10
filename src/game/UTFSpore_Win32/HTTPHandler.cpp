@@ -9,7 +9,7 @@
 extern "C" unsigned __cdecl strlen(const char* s);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern char gEmptyStr[2];                  // 0x01667bac
-extern const char kUserAgent[31];   // 0x01439e20
+static const char kUserAgent[] = "EA UTF XHTML browser with HTTP";   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 extern "C" int __cdecl strcmp(const char*, const char*);
 #include <intrin.h>
@@ -187,7 +187,6 @@ inline void StrFree(EStr16& s)
         operator_delete__(s.b);
 }
 void __fastcall CacheRelease(void* p);
-extern const char kUserAgent[31];   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 // ---- items of slice s008fc670 end
 

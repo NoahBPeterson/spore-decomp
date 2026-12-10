@@ -26,7 +26,7 @@ extern "C" char g_1473354[];
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_13f08c0;   // 0x013f08c0
+static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* NounManager();                                                       // 0x00b3d300
@@ -35,7 +35,6 @@ void* FUN_00d01260(void* b, void* e, void* k, unsigned char c);            // 0x
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
-extern float g_13f08c0;   // 0x013f08c0
 struct Notifier { void Notify(); };
 struct EaMap {
     void*         begin;          // +0x00
@@ -273,7 +272,7 @@ public:
 // ---- items of slice s00c7c0c0 end
 
 // ---- items of slice s00c7d120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13ec4b8;     // 0x013ec4b8  1e-08f
+static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
 extern float g_13ef61c;     // 0x013ef61c  -2.0f
 extern float g_13f7344;     // 0x013f7344  ~0.7f
 extern void* g_1694b70;     // 0x01694b70  current selection / query filter

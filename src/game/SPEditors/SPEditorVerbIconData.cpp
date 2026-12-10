@@ -53,7 +53,7 @@ class wstring {
 };
 }
 void WStr_Format(eastl::wstring* out, const wchar_t* format, ...);
-extern "C" const float g_1485720;   // 0x01485720 1.0f
+static const float g_1485720 = 1.0f;   // 0x01485720 1.0f
 namespace SP {
 class cPropertyList_s005e_5470;
 struct Property_s005e_5470 {

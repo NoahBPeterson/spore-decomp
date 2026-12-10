@@ -541,8 +541,8 @@ extern const char* kKeywordParticleMapAdvect;       // 0x0156555c
 extern const char* kKeywordParticleMapForce;        // 0x01565560
 extern const char* kKeywordParticlePhysics;         // 0x01565564
 
-extern const char kResetFlagLiteral[];              // 0x014119cc ("reset")
-extern const float HK_REAL_ONE;                     // 0x01485720
+static const char kResetFlagLiteral[] = "reset";              // 0x014119cc ("reset")
+static const float HK_REAL_ONE = 1.0f;                     // 0x01485720
 extern const float gShapeDefault[3];                // 0x016792c4
 
 extern "C" float __cdecl ParseRangedFloat(void* parser, const char* text, float lo, float hi); // 0x00840d50

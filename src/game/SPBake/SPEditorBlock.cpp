@@ -3145,7 +3145,7 @@ bool FUN_004a7e60(Blk_s0044_ae00* b);
 // ---- items of slice s0044ae00 end
 
 // ---- items of slice s0044bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_eps;   // 0.001f
+static const float g_eps = 0.001f;   // 0.001f
 struct Vec1 { float x, y, z; float& operator[](int i) { return (&x)[i]; } };
 struct M3_s0044_bcf0 {
     float m[9];
@@ -3429,7 +3429,7 @@ struct cSPEditorBlock {
 // ---- items of slice s0044e460 end
 
 // ---- items of slice s0044f420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_negOne;   // 0x013eb1bc = -1.0f
+static const float g_negOne = -1.0f;   // 0x013eb1bc = -1.0f
 struct Vec3f_s0044_f420 { float v[3]; };
 struct AutoRefBlockVec {
     unsigned int w[15];            // 0x3c-byte local

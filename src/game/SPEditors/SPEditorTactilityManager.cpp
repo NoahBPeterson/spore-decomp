@@ -474,7 +474,7 @@ struct CtorAf : CtorAfBase {
 // ---- items of slice s00669f50 end
 
 // ---- items of slice s005dae60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEditorAllocName[];             // 0x013EB430
+static const char kEditorAllocName[] = "Editor";             // 0x013EB430
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
 struct cSPVector3_s005d_ae60 {
     float x, y, z;

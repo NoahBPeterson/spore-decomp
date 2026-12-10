@@ -9,7 +9,7 @@
 #include "EA/IO/MemoryStream.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kMemStreamOpt2;        // 0x01470F1C
+static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <wchar.h>
 #include <string.h>
 #include <stdlib.h>
@@ -196,7 +196,6 @@ struct MemoryStream {
     void SetOption(int opt, float v);     // 0x93bb40
     void* GetData();                      // 0x93ba70
 };
-extern const float kMemStreamOpt2;        // 0x01470F1C
 namespace EA {
 namespace Internet {
 struct Info_s0094_7d50 {

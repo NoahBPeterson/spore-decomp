@@ -128,7 +128,7 @@ struct cCtxTag {
 // ---- items of slice s00b6b1a0 end
 
 // ---- items of slice s00d2bd00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gsAllocatorFile[];
+static const char gsAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 #define nullptr 0
 class cUIWindow {
 public:

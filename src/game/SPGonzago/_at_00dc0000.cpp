@@ -10,7 +10,7 @@ extern const float kSpawnOffsetMin = -25.0f;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl sqrtf(float);
-extern float g_one;      // 0x01485720  (1.0f)
+static const float g_one = 1.0f;      // 0x01485720  (1.0f)
 extern float g_9d5f8;    // 0x0159d5f8
 extern float g_9d604;    // 0x0159d604
 extern float g_9d608;    // 0x0159d608
@@ -523,7 +523,7 @@ struct GameDataVector {
 // ---- items of slice s00dc2720 end
 
 // ---- items of slice s00dc3940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float k4890_3;                       // 0x013eb95c
+static const float k4890_3 = 3.0f;                       // 0x013eb95c
 extern const float k3940_6b4;                     // 0x0159d5b4
 extern const float k3940_6b8;                     // 0x0159d5b8
 extern const float k3940_out0;                    // 0x0169f444
@@ -636,7 +636,7 @@ extern uint8_t DAT_015a25e8;   // 0x015a25e8
 extern uint8_t DAT_01654c10;   // 0x01654c10
 uint8_t gSpecialModeInitDone;
 uint8_t gDefaultModeInitDone;
-extern float   DAT_01470f1c;   // 0x01470f1c
+static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
 extern void* SP_GetCivModeStrategy();            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
 extern void* SP_GetCurrentGameMode();            // 0xb5b800

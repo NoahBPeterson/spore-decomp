@@ -10,7 +10,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_1486518[];      // vtable of Simulator::cBundleView
 extern float kEffectNearDist;      // 0x01581338
-extern float kOneF;                // 0x01485720  1.0f
+static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
 using EA::UTFWin::Transform;
@@ -48,7 +48,6 @@ bool  __fastcall FUN_00c0b780(int p);         // 0x00c0b780
 bool  __fastcall FUN_00c8e870(int p);         // 0x00c8e870
 void  FUN_00e92af0();              // 0x00e92af0
 void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
-extern float kOneF;                // 0x01485720  1.0f
 extern u32   kEffectViewVtbl;      // 0x01486518
 static u32 kFadeConstLit = 0xb4b1178d;
 union Int3 { int i; int v; };

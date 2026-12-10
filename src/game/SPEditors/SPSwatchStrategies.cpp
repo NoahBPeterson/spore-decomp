@@ -3528,7 +3528,7 @@ int   __cdecl SP_PropertyManager();
 // ---- items of slice s00ed0b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*         g_16c7aa4;      // 0x016c7aa4
 extern float         g_15abf5c;      // 0x015abf5c
-extern float         g_13ec4d0;      // 0x013ec4d0 (100.0f)
+static const float g_13ec4d0 = 100.0f;      // 0x013ec4d0 (100.0f)
 void* __cdecl FUN_00401090(void*);                      // 0x00401090
 int   __cdecl FUN_00c028b0(void*, int);                 // 0x00c028b0
 float GetSkinLevelValue(int level);  // 0x004d12a0

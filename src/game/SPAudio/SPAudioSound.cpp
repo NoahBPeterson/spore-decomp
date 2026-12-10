@@ -82,7 +82,7 @@ struct cPropertySet {
 // ---- items of slice s00a40cd0 end
 
 // ---- items of slice s00a41c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;        // 0x01485720
+static const float kOne = 1.0f;        // 0x01485720
 extern const float kZero;       // 0x01485378
 extern char gEmptyString16[];   // 0x01667bac
 void* operator new(unsigned int, const char*, int, int, const char*, int);

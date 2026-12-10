@@ -60,7 +60,7 @@ extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
 extern float g_146AA44;   // 0x0146aa44
-extern float g_146AA40;   // 0x0146aa40 (FLT_MAX)
+static const float g_146AA40 = 3.4028234663852886e+38f;   // 0x0146aa40 (FLT_MAX)
 extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 
@@ -78,7 +78,6 @@ extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
 extern float g_146AA44;   // 0x0146aa44
-extern float g_146AA40;   // 0x0146aa40 (FLT_MAX)
 extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 namespace EA {
@@ -981,7 +980,7 @@ void* __fastcall FUN_005727e0(void* p);                                    // 0x
 // ---- items of slice s00c25a50 end
 
 // ---- items of slice s00c267e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gsAllocatorFile[];
+static const char gsAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct cVTable_s00c2_67e0 {
     void* mpSlots[0x100];                       // 0x000
 };

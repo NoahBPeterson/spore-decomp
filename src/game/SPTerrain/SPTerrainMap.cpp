@@ -383,7 +383,7 @@ static __forceinline void NormalMapRight(uint32_t* dst, const uint16_t* src, int
 extern int  SP_cPropertyList_GetDescription(void* list, unsigned int id);
 extern int  gDisableFastNormalMap;                // 0x016c9bc4
 extern const unsigned char kFaceAxisOrder[];      // 0x0148ff28
-extern float kEffectThreshold;                    // 0x013ec478 (0.05f)
+static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0.05f)
 extern Vec3f gDefaultNormal;                      // 0x016c99e0
 extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 

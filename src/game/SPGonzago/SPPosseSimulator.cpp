@@ -20,13 +20,12 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
 extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
 extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
-extern float     g_145c4ac;
+static const float g_145c4ac = 4e-45f;
 
 // ---- items of slice s00d522c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d300();          // 0xb3d300
 extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
 extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
-extern float     g_145c4ac;
 typedef char (__cdecl* Cmp)(int, int);
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
 // ---- items of slice s00d522c0 end
@@ -505,7 +504,7 @@ struct PosseNoun {
 };
 extern int   gPosseTickKey;
 extern int   gPosseGroupKey;
-extern float gPosseEffectParam;
+static const float gPosseEffectParam = 5.0f;
 void          PosseSim_TouchMember(PosseNoun* noun);                        // cdecl
 void          PosseSim_UpdateMember(PosseNoun* noun);                       // thiscall body
 int           PosseSim_MemberReady(PosseNoun* noun);                        // thiscall body

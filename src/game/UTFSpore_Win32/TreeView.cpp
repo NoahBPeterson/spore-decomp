@@ -91,10 +91,10 @@ extern void* kWinTreeViewIfaceVtbl;          // 0x01445cb8
 static const float kDefaultExpanderSize = 9.0f;
 
 
-extern const float kHalfFloat;                 // 0x01471064 (0.5f)
+static const float kHalfFloat = 0.5f;                 // 0x01471064 (0.5f)
 extern const float kZeroFloat;                 // 0x014853e0 (0.0f)
 extern const float kUint32ToFloatBias;         // 0x013f4fd0 (4294967296.0f)
-extern const float kMillisToSeconds;           // 0x013f9428 (0.001f)
+static const float kMillisToSeconds = 0.001f;           // 0x013f9428 (0.001f)
 
 // ---- EA::Text (no headers for Layout / StyleManager in src/game/include) ----
 namespace EA {
