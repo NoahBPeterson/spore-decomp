@@ -767,14 +767,26 @@ __forceinline CPropertyList* GetToolProperty(uint32_t nID)
 }
 eastl::rbtree_node_base* __cdecl FUN_00921580(eastl::rbtree_node_base* pNode);   // 0x00921580 eastl::RBTreeIncrement (not declared in eastl/map.h yet)
 void  __cdecl FUN_00921880(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pHeader); // 0x00921880 eastl::RBTreeErase (not declared yet)
-void  __cdecl FUN_0104ef30();                               // 0x0104ef30 EraseEffectTree (thiscall + node)
-void  __cdecl FUN_00961d60();                               // 0x00961d60 eastl::hashtable::DoFreeNodes
-void  __cdecl FUN_00b5b9a0();                               // 0x00b5b9a0 cGonzagoSubsystem::~cGonzagoSubsystem
-void  __cdecl FUN_00b5b960();                               // 0x00b5b960 cGonzagoSubsystem::cGonzagoSubsystem
-void  __cdecl FUN_00645ed0();                               // 0x00645ed0 eastl::hashtable::find
-void  __cdecl FUN_00920090();                               // 0x00920090 create default strategy
-void  __cdecl FUN_0104c510();                               // 0x0104c510 strategy post-create
-void  __cdecl FUN_00b6ff20();                               // 0x00b6ff20 hashtable insert/slot
+struct StrategyTable {                                        // eastl::hashtable<uint32_t, CPropertyList*>
+    uint32_t mAllocator;
+    void* mpBuckets;
+    uint32_t mBucketCount;
+    uint32_t mElementCount;
+    void DoFreeNodes(void* pBuckets, uint32_t nCount);        // 0x00961d60
+    void* Find(void** pOutIter, const uint32_t* pKey);        // 0x00645ed0
+    void** Lookup(const uint32_t* pKey);                      // 0x00b6ff20 (insert / slot)
+    void Clear()
+    {
+        DoFreeNodes(mpBuckets, mBucketCount);
+        mElementCount = 0;
+    }
+};
+struct StrategyFactory {                                      // the object 0x00920090 returns
+    void* Create(uint32_t nID, void** ppOut, uint32_t a, uint32_t b);   // 0x0104c510
+};
+StrategyFactory* __cdecl GetStrategyFactory();                // 0x00920090
+void  __fastcall FUN_00b5b9a0(void* pThis);                   // 0x00b5b9a0 cGonzagoSubsystem::~cGonzagoSubsystem
+void  __fastcall FUN_00b5b960(void* pThis);                   // 0x00b5b960 cGonzagoSubsystem::cGonzagoSubsystem
 void  __cdecl FUN_0104cc40();                               // 0x0104cc40 IsDeselectedAfterUse (thiscall)
 void  __cdecl FUN_01002bd0();                               // 0x01002bd0 SpaceGameGet
 void  __cdecl FUN_00a1ad60();                               // 0x00a1ad60 GetPlayerInventory (thiscall)
@@ -784,7 +796,14 @@ void  __cdecl FUN_01065ed0();                               // 0x01065ed0 cSPUIS
 void  __cdecl FUN_00c879a0();                               // 0x00c879a0 object pre-read hook
 void  __cdecl FUN_00692f90();                               // 0x00692f90 cVarListSerializer::cVarListSerializer
 void  __cdecl FUN_00693e10();                               // 0x00693e10 cVarListSerializer::Read
-void  __cdecl FUN_0104f650();                               // 0x0104f650 rbtree insert helper
+struct EffectMapTree {                                        // eastl::map<uint32_t, RefPtr> (header at +4)
+    char mData[0x24];
+    void* Ins(void** pOut, void* pHint, void* pPair, uint32_t bForce);  // 0x0104f650 rbtree insert helper
+    void* Index(void** ppKey);                                // 0x0104fcd0 operator[]: the slot for *ppKey
+};
+struct PtrFieldSlot {                                         // RefPtr slot inside the map node
+    void** assign(void** ppNew);                              // 0x00ad7ec0
+};
 struct CToolManager
 {
     /* 000h */ void*    mvfn00;
@@ -864,8 +883,6 @@ void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 bool  __cdecl SP_GetPropertyAsKeyInstance(int obj, uint key, int* out); // 0x006a12a0
 void* __cdecl SP_EffectsManager();                               // 0x0067ddd0
-void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
-void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
 int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
 void* __cdecl MessageServer();                                   // 0x0067dcc0
@@ -895,7 +912,8 @@ struct cSPToolManager_s0105_0070 {
   char     pad00[0x0c];          // +0x00..0x0b
   char     m0c_sub[0x24];        // +0x0c..0x2f embedded effect-target owner object
   void*    m30;                  // +0x30
-  char     pad34[0x48];          // +0x34..0x7b
+  char     pad34[0x24];          // +0x34..0x57
+  EffectMapTree mEffectMap;      // +0x58..0x7b
   int      m7c;                  // +0x7c
   char     m80;                  // +0x80
   char     pad81[0x07];          // +0x81..0x87
@@ -953,9 +971,21 @@ extern "C" void* __cdecl FUN_00b3d300(void);                 // 0x00b3d300  Noun
 extern "C" void* __cdecl FUN_0067de30(void);                 // 0x0067de30  PropertyManager
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
-extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
-extern "C" void  __cdecl FUN_006a12a0(uint32_t a, uint32_t b, void* out);            // 0x006a12a0  GetPropertyAsKeyInstance
-extern "C" void  __cdecl FUN_004e19a0(void* vec, void* v);                           // 0x004e19a0  SpVector::push_back
+extern "C" bool  __cdecl FUN_006a12a0(void* pProp, uint32_t b, void* out);           // 0x006a12a0  GetPropertyAsKeyInstance
+struct Key3;
+struct DiscoverCat {                                         // one candidate list (0x14 bytes)
+    Key3* mpBegin;
+    Key3* mpEnd;
+    Key3* mpCap;
+    uint32_t mPad0c[2];
+    void push_back(const Key3* pKey);                        // 0x004e19a0  SpVector::push_back
+};
+struct DiscoverCats {                                        // the four candidate lists
+    DiscoverCat* mpBegin;
+    DiscoverCat* mpEnd;
+    DiscoverCat* mpCap;
+    void resize(uint32_t n);                                 // 0x01051320
+};
 extern EA::Random::RandomLinearCongruential g_RandomLCG;                                  // 0x01601760
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
@@ -2470,19 +2500,6 @@ void cEffectTree::Erase(cEffectNode* pNode)
 // @ 0x0104f1f0
 void cSPToolManager::ShutdownGonzagoSubsystem()
 {
-    struct StrategyTable {
-        uint32_t mAllocator;
-        void* mpBuckets;
-        uint32_t mBucketCount;
-        uint32_t mElementCount;
-        void Clear()
-        {
-            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))FUN_00961d60)(
-                this, mpBuckets, mBucketCount);
-            mElementCount = 0;
-        }
-    };
-
     CToolManager* pThis = (CToolManager*)this;
     ((StrategyTable*)&pThis->mu38)->Clear();
 
@@ -2612,17 +2629,15 @@ void __fastcall FUN_0104f740(CToolManager* pThis)
         pStr->~cString();
     }
 
-    ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
-        (char*)pThis + 0x58, pThis->mEffectAnchor.mpNodeParent);
+    ((cEffectTree*)((char*)pThis + 0x58))->Erase((cEffectNode*)pThis->mEffectAnchor.mpNodeParent);
 
-    ((void(__thiscall*)(void*, void*, uint32_t))FUN_00961d60)(
-        &pThis->mu38, pThis->mpBuckets, pThis->mBucketCount);
+    ((StrategyTable*)&pThis->mu38)->DoFreeNodes(pThis->mpBuckets, pThis->mBucketCount);
     pThis->mu44 = 0;
     if (pThis->mBucketCount > 1)
         operator delete[](pThis->mpBuckets);
 
     pThis->mvfn1c = (void*)0x13eb394;
-    ((void(__thiscall*)(void*))FUN_00b5b9a0)(pThis);
+    FUN_00b5b9a0(pThis);
 }
 
 // @ 0x0104f850
@@ -2632,24 +2647,19 @@ CPropertyList* CStrategyMap::Find(uint32_t nID)
     pIter[0] = 0;
     pIter[1] = 0;
     uint32_t key = nID;
-    ((void(__thiscall*)(void*, void**, uint32_t*))FUN_00645ed0)(
-        &this->mHash_038, pIter, &key);
+    ((StrategyTable*)&this->mHash_038)->Find(pIter, &key);
 
     if (pIter[0] != ((void**)this->mpBuckets_03c)[this->mBucketCount_040])
         return (CPropertyList*)*(void**)((char*)pIter[0] + 4);
 
     void* pValue = 0;
-    void* pCreated = ((void*(__stdcall*)(uint32_t, void**, uint32_t, uint32_t))
-        FUN_00920090)(nID, &pValue, 0, 0);
-    ((void(__thiscall*)(void*))FUN_0104c510)(pCreated);
+    GetStrategyFactory()->Create(nID, &pValue, 0, 0);
 
     if (pValue == 0)
         return 0;
 
     uint32_t pairKey = nID;
-    void** pSlot = (void**)
-        ((void*(__thiscall*)(void*, uint32_t*))FUN_00b6ff20)(
-            &this->mHash_038, &pairKey);
+    void** pSlot = ((StrategyTable*)&this->mHash_038)->Lookup(&pairKey);
 
     void* pOld = *pSlot;
     if (pValue != pOld)
@@ -2672,7 +2682,7 @@ CPropertyList* __fastcall FUN_0104f930(CToolObject* pThis)
 // @ 0x0104f960
 CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
 {
-    ((void(__thiscall*)(void*))FUN_00b5b960)(pThis);
+    FUN_00b5b960(pThis);
 
     pThis->mvfn1c = (void*)0x13eb394;
     pThis->mvfn00 = (void*)0x149ade0;
@@ -2849,9 +2859,7 @@ void* __fastcall FUN_0104fcd0(void* pThis, int, void** ppArg)
         void* pair[2];
         pair[0] = pValue;
         pair[1] = 0;
-        ((void*(__thiscall*)(void*, void**, void*, void*, void*))FUN_0104f650)(
-            pThis, &pOut, pPos, pair,
-            (void*)((uint32_t)ppArg & 0xffffff00u));
+        ((EffectMapTree*)pThis)->Ins(&pOut, pPos, pair, (uint32_t)ppArg & 0xffffff00u);
         pPos = pOut;
 
         if (pValue != 0)
@@ -3213,8 +3221,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   ((void(__thiscall*)(void*, int))VT(src, 8))(src, 0);
 
   int local1c = 0;
-  FUN_0104fcd0(&local1c);
-  PtrField_assign(&self->m114);
+  ((PtrFieldSlot*)mEffectMap.Index(&self->m114))->assign((void**)&local1c);
   if (local1c)
     ((void(__thiscall*)(void*))VT((void*)local1c, 4))((void*)local1c);
   return (int*)local1c;
@@ -3531,34 +3538,45 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
         pAcc = (cAccessor*)pAcc->mpFirst;
 
     {
-        void* vecCand = 0;
-        uint32_t vecN = 0;
-        FUN_01051320(4);
+        DiscoverCats cats;
+        cats.mpBegin = 0;
+        cats.mpEnd = 0;
+        cats.mpCap = 0;
+        cats.resize(4);
+        DiscoverCat* pCats = cats.mpBegin;
 
         Key3* pIt = (Key3*)pAcc;
         int n = count;
         if (n > 0) {
             do {
+                void* pProp = 0;
                 void* pm2 = FUN_0067de30();
-                uint8_t q2[0x20];
-                ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
+                ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, &pProp);
 
                 void* sg = FUN_01002bd0_s0105_0bb0();
                 void* inv = ((tHost*)sg)->FUN_00a1ad60();
-                uint32_t l2[2];
-                l2[0] = 0; l2[1] = 0;
-                uint8_t okB = ((uint8_t(__thiscall*)(void*, void*))VFN(inv, 0x74))(inv, l2);
+                Key3 owned;
+                owned.a = pIt->a; owned.b = 0; owned.c = 0;
+                uint8_t okB = ((uint8_t(__thiscall*)(void*, void*))VFN(inv, 0x74))(inv, &owned);
                 if (okB == 0) {
-                    FUN_006a12a0(0, 0x370040au, l2);
+                    uint32_t category = 0x8ecb2282u;
+                    FUN_006a12a0(pProp, 0x370040au, &category);
                     Key3 d;
                     d.a = pIt->a; d.b = 0; d.c = 0;
-                    FUN_004e19a0(&vecCand, &vecN);
-                    (void)d;
+                    if (category == 0x1461b0d3u)
+                        pCats[1].push_back(&d);
+                    else if (category == 0x8ecb2282u)
+                        pCats[0].push_back(&d);
+                    else if (category == 0x54f29d46u)
+                        pCats[3].push_back(&d);
+                    else if (category == 0x7ecbe6f5u)
+                        pCats[2].push_back(&d);
                 }
+                if (pProp != 0)
+                    ((void(__thiscall*)(void*))VFN(pProp, 4))(pProp);
                 pIt++;
                 n--;
             } while (n != 0);
-            (void)vecCand;
         }
     }
 
