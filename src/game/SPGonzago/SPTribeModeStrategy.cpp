@@ -15,6 +15,7 @@ extern "C" char g_1667bae[];
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -2973,7 +2974,6 @@ void*         GetGameInputManager();                         // 0x00b3d250
 void*         GetTriggerMgr();                               // 0x00b3d4d0
 int           FNV1_String8(const char* s, uint32_t h, int a); // 0x00932e80
 unsigned char GetPropertyAsUint32Array(void* a, int b, void* c, void* d); // 0x006a0840
-void*         GetCursorTable();                              // 0x0067cab0
 void*         AchievementsController();                      // 0x00675250
 struct CActTarget_s00cd_3480 {
     int mA, mB, mC, mD, mE, mF, mG, mH, mI, mJ, mK, mL;  // 0x30 bytes
@@ -3045,7 +3045,6 @@ struct CMission {
 };
 struct Msg3 { int a, b, c; };
 struct Msg8 { int a; short b, c; };
-struct CursorTable { bool FindLocal(unsigned int id); };          // 0x801bb0
 struct TM {
     // Retail layout of the object these functions run on: a cSPTribeMissionManager (mission-manager base at 0x00..0x6f, tribe members from 0x70)
     // whose last members (input state, state, city-hall flag) are cTribeModeStrategy's (see cTribeModeStrategy_s00cd_8e70 below).
@@ -4756,7 +4755,7 @@ void TM::RegisterCityHallAndStartCinematic(int* pos)
     msg.a = 0x2ea8fb98; msg.b = 0; msg.c = 0;
     void* o = FUN_00401010();
     ((void(__thiscall*)(void*, int*, void*))(*(void***)o)[0x4c / 4])(o, pos, &msg);
-    ((CursorTable*)GetCursorTable())->FindLocal(0x1003);
+    GetCursorTable()->SetLocalCursor(0x1003);
     mbCityHallRegistered = 1;
 }
 

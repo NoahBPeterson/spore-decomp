@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -1375,12 +1376,6 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
 // ---- items of slice s00d35190 end
 
 // ---- items of slice s00d366c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class CursorTable {
-public:
-    void* AddCursor(int nCursorId, const wchar_t* pCursorName, char cAlpha,
-                    int nArg3, int nArg4);                          // 0x00802050
-};
-CursorTable* GetCursorTable();                                      // 0x0067cab0
 class cMessageServer_s00d3_66c0 {
 public:
     void* mpVtable;                                                 // 0x00
@@ -3788,7 +3783,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
 // @ 0x00d366c0
 void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
 {
-    CursorTable* pCursors = GetCursorTable();
+    cSPUICursorManager* pCursors = GetCursorTable();
     pCursors->AddCursor(0x514ab7b0, L"cursor-target", 1, 0, 0);
     pCursors->AddCursor(0x314ab7b1, L"cursor-mate", 1, 0, 0);
     pCursors->AddCursor(0xf14ab7b3, L"cursor-heal", 1, 0, 0);
