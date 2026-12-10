@@ -739,12 +739,12 @@ cRenderer_s005d_cd80* Renderer();  // FUN_0067cac0
 namespace SP {
 class cAudioState {
  public:
-  void Push(int a, int b, uint32_t id);  // FUN_0045ae40
-  void Pop();                            // FUN_0045b150
+  void Push(uint32_t id, int a, int b, uint32_t id2);  // FUN_0045ae40
+  void Pop(uint32_t id);                                // FUN_0045b150
 };
 }
 namespace SP {
-cAudioState* __stdcall AudioState(uint32_t id);  // FUN_00401050
+cAudioState* AudioState();  // FUN_00401050
 }
 namespace SP {
 void PlayUISound(uint32_t id);  // KillSeti
@@ -995,10 +995,10 @@ Widget* CreateWindowFor(Widget* parent);               // 0x00806370 (cdecl)
 void SetWindowAlpha(Widget* w, float a);               // 0x00804fc0 (cdecl)
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
 WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
-struct LayoutMgr { Widget* GetWorldMainWindow(); };    // 0x00810620
-LayoutMgr* __stdcall GetLayoutManager(unsigned id);    // 0x00805070
-struct CursorMgr { void SetLocalCursor(); };           // 0x00801bb0
-CursorMgr* __stdcall GetCursorManager(int id);         // 0x0067cab0
+struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
+LayoutMgr* GetLayoutManager();    // 0x00805070
+struct CursorMgr { void SetLocalCursor(unsigned id); };           // 0x00801bb0
+CursorMgr* GetCursorManager();         // 0x0067cab0
 Widget* InterfaceCast(Widget* w);                      // 0x005dc6a0 (cdecl)
 void* MakeGridCell(void* item, int a, int b, int c);   // 0x004bb510 (cdecl)
 unsigned ColorRGBAToU32(const float* c);               // 0x004580c0 (cdecl)
@@ -1264,10 +1264,10 @@ ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 AudioSys* __cdecl GetSystemAT();   // 0xa206f0
 uint32_t __cdecl RemapTypeId(uint32_t t);   // 0x432f10
 EditorRes* __cdecl interface_cast_EditorRes(Res** r);   // 0x421eb0
-struct Obj67 { void FUN_0067c830(); };
-Obj67* __stdcall FUN_0067cac0(uint32_t id);
-struct Obj45 { void FUN_0045ae10(); };
-Obj45* __stdcall FUN_00401050(uint32_t id, int x);
+struct Obj67 { void FUN_0067c830(uint32_t id); };
+Obj67* FUN_0067cac0();
+struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
+Obj45* FUN_00401050();
 void __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x809db0
 bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
 void __cdecl FUN_004a88d0_(uint32_t id);
@@ -1998,7 +1998,7 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
     SPUIHelpers::GetLayoutManager();
     if (paint) {
       CameraManager()->PushInputMode(0x16, 2);
-      AudioState(0x4c4ba0a9)->Push(1, 0, 0x4c4ba0a9);
+      AudioState()->Push(0x4c4ba0a9, 1, 0, 0x4c4ba0a9);
       SetWindowVisibility(0x47bc920, true);
       SetWindowVisibility(0x65e561d, true);
       SetWindowVisibility(0x65e4ef4, false);
@@ -2008,7 +2008,7 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
       SetWindowVisibility(0x65e4ef4, true);
       SetWindowVisibility(0x47bc920, false);
       SetWindowVisibility(0x65e561d, false);
-      AudioState(0x4c4ba0a9)->Pop();
+      AudioState()->Pop(0x4c4ba0a9);
       CameraManager()->PopInputMode(0x16, 2);
     }
   }
@@ -2186,7 +2186,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         f84 = FindWindow(this, 0xf383c97d);
 
         WindowManager_s005d_dd60();
-        Widget* world = GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+        Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
         mClick.Set(CreateWindowFor(world));
         mClick.p->SetFlag(0x40, 1);
         mClick.p->SetFlag(2, 1);
@@ -2252,7 +2252,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
     Widget* bw = FindWindow(this, 0x1140129d);
     if (bw)
         bw->SetFlag(1, mApp->IsAvailable());
-    GetCursorManager(0x1002)->SetLocalCursor();
+    GetCursorManager()->SetLocalCursor(0x1002);
     if (*(int*)(*(char**)(g_ptr15fd918 + 0x3c) + 0x118) != 0) {
         Widget* w1 = FindWindow(this, 0x4766ff0);
         w1->SetFlag(1, 1);
@@ -2360,7 +2360,7 @@ bool EditorUI::Shutdown()
         }
     }
     WindowManager_s005d_dd60();
-    Widget* world = GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+    Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
     FUN_005dd090(1);
     world->RemoveWinProc((char*)this + 4);
     StopListeningToMessages();
@@ -2431,7 +2431,7 @@ void EUI::FUN_005dec10(uint32_t a)
                     if (app->FUN_00573050()) {
                         app->SetCurrentConfig(cfg, mkey);
                     } else {
-                        FUN_0067cac0(0xffc453c6)->FUN_0067c830();
+                        FUN_0067cac0()->FUN_0067c830(0xffc453c6);
                     }
                     if (res) res->Release();
                     return;
@@ -2442,7 +2442,7 @@ void EUI::FUN_005dec10(uint32_t a)
         Key16 tmp;
         Key16* k = app->FUN_00572160(&tmp);
         app->LoadModelKey(&mkey, *k, 1);
-        FUN_00401050(0x3f1bf54, 0)->FUN_0045ae10();
+        FUN_00401050()->FUN_0045ae10(0x3f1bf54, 0);
         if (res) res->Release();
         return;
     }
@@ -2786,7 +2786,7 @@ bool EUI::FUN_005df8f0(Key12 key)
             if (!app->FUN_00573070(er)) {
                 md0 = 0;
             } else if (!app->FUN_00573050()) {
-                FUN_0067cac0(0xffc453c6)->FUN_0067c830();
+                FUN_0067cac0()->FUN_0067c830(0xffc453c6);
                 if (res) res->Release();
                 return false;
             }

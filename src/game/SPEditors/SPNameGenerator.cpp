@@ -786,11 +786,12 @@ PropMgr* PropertyManager();  // @ 0x0067de30
 bool GetPropertyAsString16(PropList* l, uint32_t id, WStr_s005e_c030* out);                         // @ 0x006a1400 (cdecl)
 bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s005e_c030** arr);       // @ 0x006a0bc0 (cdecl)
 struct TreeIter { NodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
+struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
 struct U16Set_s005e_c030 {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
   TreeIter find(const uint32_t& k);          // @ 0x005e90a0
-  void insert(uint32_t c);                   // @ 0x005e9890 (DoInsertValue)
-  void DoNukeSubtree(void* n, void* x);      // @ 0x009a9600
+  PairIterBool DoInsertValue(const uint16_t& value, bool tag);   // @ 0x005e9890
+  void DoNukeSubtree(void* n);               // @ 0x009a9600
 };
 struct WStrSetT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
@@ -1794,7 +1795,7 @@ void cSPNameGenerator_s005e_c030::Init()
   if (list && list->GetProperty(0x0553c24b, &prop) && prop->type == 9) hi = *prop->GetInt();
   // mExactlyOneOf set: clear, then refill from the property string
   U16Set_s005e_c030* exact = (U16Set_s005e_c030*)((char*)this + 0x3dc);
-  exact->DoNukeSubtree((void*)FLD(uint32_t, 0x3e8), 0);
+  exact->DoNukeSubtree((void*)FLD(uint32_t, 0x3e8));
   exact->anchor.right = &exact->anchor;
   exact->anchor.left = &exact->anchor;
   exact->anchor.parent = 0;
@@ -1804,7 +1805,10 @@ void cSPNameGenerator_s005e_c030::Init()
   exStr.b = g_EmptyWStr; exStr.e = g_EmptyWStr; exStr.c = g_EmptyWStr + 1;
   if (GetPropertyAsString16(list, 0x059346d9, &exStr)) {
     int n = exStr.e - exStr.b;
-    for (int i = 0; i < n; i++) exact->insert(exStr.b[i]);
+    for (int i = 0; i < n; i++) {
+      uint16_t c = exStr.b[i];
+      exact->DoInsertValue(c, false);
+    }
   }
   // mDuplicateSuffixes: clear, then refill from the property array
   StrVec* dup = (StrVec*)((char*)this + 0x3f8);

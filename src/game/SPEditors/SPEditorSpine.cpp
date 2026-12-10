@@ -547,6 +547,7 @@ namespace SP {
 struct hkConstraintInstance {
   void* mpVtbl;  // +0
   char pad04[8];
+  hkConstraintInstance* Construct(void* world, void* body, void* data, int priority);  // 0x0108bf10
 };
 }
 namespace SP {
@@ -562,6 +563,7 @@ struct hkLimitedHingeConstraintData : hkRefObj {
   char pad70[0x26];
   unsigned short mFlags96;  // +0x96
 
+  hkLimitedHingeConstraintData* Construct();  // 0x0108ae30
   void setInBodySpace(const hkTransform_s005d_1f30& a, const hkTransform_s005d_1f30& b, const hkTransform_s005d_1f30& c,
                       const hkTransform_s005d_1f30& d, const hkTransform_s005d_1f30& e, const hkTransform_s005d_1f30& f);
   // 0x0108aec0
@@ -584,6 +586,12 @@ struct hkConstraintChainState : hkRefObj {
   char pad08[0x10];
   int mSpineMinCollisionDeadZoneDistance;  // +0x18
   int mSpineUseFewerAxialConstraints;      // +0x1c
+  hkConstraintChainState* Construct();                                // 0x0108bb00
+  void addConstraint(const float* a, const float* b);                 // 0x0108ba70
+};
+struct hkConstraintChainInstance : hkRefObj {
+  hkConstraintChainInstance* Construct(hkConstraintChainState* data);  // 0x0108acb0
+  void addEntity(void* entity);                                       // 0x0108ac30
 };
 }
 namespace SP {
@@ -597,24 +605,6 @@ void* FUN_004a5970(void* key);              // 0x004a5970 (next vertebra block k
 }
 namespace SP {
 void* CreateAxialConstraintData(int unused);                            // 0x005ce0c0
-}
-namespace SP {
-void* FUN_0108bb00(void* self);                                         // 0x0108bb00
-}
-namespace SP {
-void* FUN_0108bf10(void* self, void* a, void* b, void* c, int d);       // 0x0108bf10
-}
-namespace SP {
-void* FUN_0108ba70(void* a, void* b);                                   // 0x0108ba70
-}
-namespace SP {
-void* FUN_0108acb0(void* self);                                         // 0x0108acb0
-}
-namespace SP {
-void* FUN_0108ac30(void* self, void* entity);                           // 0x0108ac30
-}
-namespace SP {
-void FUN_0108ae30(void* self);                                          // 0x0108ae30
 }
 namespace SP {
 void HavokAlignedRoutine(void* src, void* dst);  // 0x004a92c0
@@ -2138,7 +2128,7 @@ void cSpine76::FUN_005d1f30()
   FUN_005d1e70();
 
   hkConstraintChainState* chainState = (hkConstraintChainState*)hkAlloc(0x28);
-  void* chain = FUN_0108bb00(chainState);
+  chainState->Construct();
   bool bAbort = false;
 
   FUN_005d1d40();
@@ -2155,9 +2145,8 @@ void cSpine76::FUN_005d1f30()
         key == (unsigned int)(size_t)mLastVertebra) {
       // axial (planar) constraint between this vertebra and the world
       hkRefObj* axialData = (hkRefObj*)CreateAxialConstraintData(0);
-      hkRefObj* ci = hkAlloc(0x28);
       hkConstraintInstance* inst =
-          (hkConstraintInstance*)FUN_0108bf10(ci, mpHavokWorld, info->mpRigidBody, axialData, 1);
+          ((hkConstraintInstance*)hkAlloc(0x28))->Construct(mpHavokWorld, info->mpRigidBody, axialData, 1);
       axialData->Release();
       mpHavokWorld_14->addConstraint(inst);
       ((hkRefObj*)inst)->Release();
@@ -2183,7 +2172,7 @@ void cSpine76::FUN_005d1f30()
 
     float vA[4] = {0.0f, 0.0f, 0.0f, fDown};
     float vB[4] = {fBack, 0.0f, 0.0f, 0.0f};
-    FUN_0108ba70(vA, vB);
+    chainState->addConstraint(vA, vB);
     void* planar = nextInfo->mpPlanarConstraint;
     if (planar) {
       char dummy;
@@ -2191,9 +2180,8 @@ void cSpine76::FUN_005d1f30()
       nextInfo->mpPlanarConstraint = 0;
     }
 
-    hkRefObj* hinge = hkAlloc(0x90);
-    FUN_0108ae30(hinge);
-    hkLimitedHingeConstraintData* hd = (hkLimitedHingeConstraintData*)hinge;
+    hkLimitedHingeConstraintData* hd = ((hkLimitedHingeConstraintData*)hkAlloc(0x90))->Construct();
+    hkRefObj* hinge = hd;
 
     float a[16] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
@@ -2215,9 +2203,8 @@ void cSpine76::FUN_005d1f30()
     hd->mSpineMassTimesFactor = ((hkRigidBody_s005d_1f30*)info->mpRigidBody)->mBody->getMass() * 0.7f;
     hd->mSpineChainTau = mSpineChainTau;
 
-    hkRefObj* hingeInst = hkAlloc(0x28);
     hkConstraintInstance* inst2 =
-        (hkConstraintInstance*)FUN_0108bf10(hingeInst, mpHavokWorld, info->mpRigidBody, hinge, 1);
+        ((hkConstraintInstance*)hkAlloc(0x28))->Construct(mpHavokWorld, info->mpRigidBody, hinge, 1);
     hd->Release();
     mpHavokWorld_14->addConstraint(inst2);
     info->mpHingeConstraint = inst2;
@@ -2233,7 +2220,7 @@ void cSpine76::FUN_005d1f30()
 
   chainState->mSpineMinCollisionDeadZoneDistance = mSpineMinCollisionDeadZoneDistance;
   chainState->mSpineUseFewerAxialConstraints = mSpineUseFewerAxialConstraints ? 1 : 0;
-  void* chainBody = FUN_0108acb0(chainState);
+  hkConstraintChainInstance* chainBody = ((hkConstraintChainInstance*)hkAlloc(0x38))->Construct(chainState);
   chainState->Release();
 
   for (unsigned int k = (unsigned int)(size_t)mFirstVertebra; k != 0;
@@ -2241,7 +2228,7 @@ void cSpine76::FUN_005d1f30()
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* vi =
         (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[k];
-    FUN_0108ac30(chainBody, vi ? vi->mpRigidBody : 0);
+    chainBody->addEntity(vi ? vi->mpRigidBody : 0);
   }
 
   mpHavokWorld_14->addConstraint(chainBody);
