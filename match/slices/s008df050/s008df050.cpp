@@ -21,6 +21,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1436ab8[];
+extern "C" char g_13ebb38[];   // allocator tag EASTL passes as the "file"
+extern "C" char g_13f2150[];   // "EASTL"
 
 #include <string.h>
 #include "types.h"
@@ -96,13 +98,51 @@ class Factory { public:
     virtual void Slot10();
     virtual void Slot14();
     virtual void Slot18();
-    virtual void Slot1C(void* a, void* b, void* c, void* d);                      // +0x1c
+    virtual char Slot1C(void* pRes, void* pDest, int a4, uint32 nType);           // +0x1c
     virtual void Slot20();
     virtual void Slot24();                                                        // +0x24
     virtual void Slot28();
     virtual void Slot2C();
     virtual void Slot30();
     virtual char Init(Key* pKey, void* pTypeParam, int a, int b, int c, int d);   // +0x34
+};
+
+// A resource the factory produces: COM-style, +0x24 finishes it, Release is slot +0x08.
+class ResourceObj { public:
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Release();                         // +0x08
+    virtual void Slot0C();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Finish();                          // +0x24
+};
+
+// AutoRefCount whose Reset (0x00c463d0) releases through slot +0x08 and returns the address of the pointer.
+struct ResourceRef {
+    ResourceObj* mp;
+    ResourceRef() : mp(0) {}
+    ~ResourceRef() { if (mp) mp->Release(); }
+    void** Reset();                                 // 0x00c463d0
+};
+
+// The cached object that GetResourceInternal fills in: Release is slot +0x04, its Key sits at +0x08.
+class CachedObj { public:
+    virtual void Slot00();
+    virtual void Release();                         // +0x04
+    uint32 mPad04;
+    Key    mKey;                                    // +0x08
+};
+
+// AutoRefCount that releases through slot +0x04; AsPPTypeParam (0x00a16f40) releases and returns &mp.
+struct CachedRef {
+    CachedObj* mp;
+    CachedRef() : mp(0) {}
+    ~CachedRef() { if (mp) mp->Release(); }
+    void** AsPPTypeParam();                         // 0x00a16f40
 };
 
 // An AutoRefCount<Factory>: pointer + user field, with *virtual* AddRef/Release
@@ -249,7 +289,7 @@ extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int 
                                     const char* pFile, int nLine);                                     // 0x00F473A0
 extern "C" void* __cdecl MakeTypeParam(int a, int b, int c, int d);                                // 0x00C463D0
 extern "C" void* __cdecl AutoRefAsPPTypeParam(void* pThis, int a, int b);                          // 0x00A16F40
-extern "C" int   __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);                             // msvcr90
+extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);          // msvcr90 import (0x013cc50c)
 
 void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest,
                        void* pAlloc);   // 0x008DE840 (5-arg call site; allocator unused)
@@ -287,84 +327,104 @@ AutoRefFactory* AutoRefMoveBackward(AutoRefFactory* first, AutoRefFactory* last,
 // ===========================================================================
 __declspec(noinline)
 char Manager::GetResourceInternal(char bFlag, Key* pKey, void* p3, int a4,
-                                  void* pFactory, void** ppRes, Key* pKeyOut)
+                                  void* pFactory, void** ppFound, Key* pKeyOut)
 {
-    typedef void*  (__thiscall* FnVf30)(void*, Key*, Key*, void*);
-    typedef void*  (__thiscall* FnVf58)(void*, Key*);
-    typedef void*  (__thiscall* FnVf48)(void*, uint32, uint32);
-    typedef void   (__thiscall* FnVf6C)(void*, void*, int);
-    typedef void*  (__thiscall* FnVf1C)(void*, void*, void*, void*, uint32);
+    typedef Factory* (__thiscall* FnVf30)(void*, Key*, Key*, Factory*);
+    typedef Factory* (__thiscall* FnVf58)(void*, Key*);
+    typedef Factory* (__thiscall* FnVf48)(void*, uint32, uint32);
+    typedef void     (__thiscall* FnVf6C)(void*, void*, int);
+#define pfnFindFactory   ((FnVf30)(*(void***)this)[0x30 / 4])
+#define pfnCreateFactory ((FnVf58)(*(void***)this)[0x58 / 4])
+#define pfnPickFactory   ((FnVf48)(*(void***)this)[0x48 / 4])
 
     char result = 0;
     if (bFlag) {
-        void* pCacheKey = pKeyOut ? (void*)pKeyOut : (void*)pKey;
-        result = CheckCacheInternal((CacheRes*)pCacheKey, p3, 0, 0);
+        result = CheckCacheInternal((CacheRes*)(pKeyOut ? pKeyOut : pKey), p3, 0, 0);
         if (result) return result;
     }
     Key key = *pKey;
     Factory* pFac = (Factory*)pFactory;
-    Key* pOutKey = pKeyOut;
     if (!pFac) {
-        if (!pKeyOut) {
-            pFac = (Factory*)((FnVf30)(*(void***)this)[0x30 / 4])(this, pKey, &key, 0);
-            pOutKey = pKey;
+        if (pKeyOut) {
+            pFac = pfnCreateFactory(this, &key);
         } else {
-            pFac = (Factory*)((FnVf58)(*(void***)this)[0x58 / 4])(this, &key);
+            pKeyOut = pKey;
+            pFac = pfnFindFactory(this, pKey, &key, 0);
         }
         if (!pFac) return result;
     }
     if (!p3) {
-        if (!pOutKey) {
-            if (!((FnVf30)(*(void***)this)[0x30 / 4])(this, pKey, &key, pFac)) return 0;
-            if (!((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, -1)) return 0;
-            return 1;
+        if (pKeyOut) {
+            if (!ppFound && !pfnPickFactory(this, key.mType, pKeyOut->mType)) return result;
+            return pFac->Init(&key, 0, 1, 6, 1, 0);
         }
-        if (a4 != 0 && !((FnVf48)(*(void***)this)[0x48 / 4])(this, pOutKey->mType, -1)) return result;
-        return pFac->Init(&key, 0, 1, 6, 1, 0);
+        if (!pfnFindFactory(this, pKey, &key, pFac)) return 0;
+        if (!pfnPickFactory(this, key.mType, pKey->mType)) return 0;
+        return 1;
     }
     // p3 != 0: the resource is being fetched for real.
-    Factory* pFound = 0;
+    ResourceRef ref;
     char bOk = 0;
-    void* pRef = 0;
-    if (pOutKey) {
-        pFound = pFactory ? (Factory*)pFactory
-                          : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, pOutKey->mType);
-        if (!pFound) goto cleanup;
-        bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
+    Factory* pFound = (Factory*)ppFound;
+    Key* pUse;
+    if (pKeyOut) {
+        pUse = pKeyOut;
+        if (!pFound) {
+            pFound = pfnPickFactory(this, key.mType, pKeyOut->mType);
+            if (!pFound) return result;
+        }
+        bOk = pFac->Init(&key, ref.Reset(), 1, 3, 1, 0);
     } else {
-        void* pNode;
-        mTypeToFactoriesMap.find(&pNode, &pKey->mType);
+        pUse = pKey;
+        void* it[2];
+        mTypeToFactoriesMap.find(it, &pKey->mType);
+        void* pNode = it[0];
         if (pNode == mTypeToFactoriesMap.mpBucketArray[mTypeToFactoriesMap.mnBucketCount]) {
-            pFound = pFactory ? (Factory*)pFactory
-                              : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, key.mType);
-            if (!pFound) goto cleanup;
-            bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
+            if (!pFound) pFound = pfnPickFactory(this, key.mType, key.mType);
+            if (pFound)
+                bOk = pFac->Init(&key, ref.Reset(), 1, 3, 1, 0);
         } else {
-            AutoRefObj* pBegin = *(AutoRefObj**)((uint32*)pNode + 1);
-            AutoRefObj* pEnd = *(AutoRefObj**)((uint32*)pNode + 2);
-            for (; pBegin != pEnd; ++pBegin) {
-                uint32 nType = (uint32)pBegin->mpObject;
-                pFound = pFactory ? (Factory*)pFactory
-                                  : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, nType, pKey->mType);
-                if (!pFound) continue;
-                if (pRef) { void* t = pRef; pRef = 0; ((IRefCounted*)t)->Release(); }
-                bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
-                if (bOk) break;
+            uint32* pCur = *(uint32**)((char*)pNode + 4);
+            uint32* pEnd = *(uint32**)((char*)pNode + 8);
+            for (; pCur != pEnd; ++pCur) {
+                key.mType = *pCur;
+                Factory* pCand = pFound;
+                if (!pCand) {
+                    pCand = pfnPickFactory(this, key.mType, pKey->mType);
+                    if (!pCand) continue;
+                }
+                if (ref.mp) { ResourceObj* t = ref.mp; ref.mp = 0; t->Release(); }
+                bOk = pFac->Init(&key, &ref.mp, 1, 3, 1, 0);
+                if (bOk) { pFound = pCand; break; }
             }
         }
     }
     if (bOk) {
-        void* pRes = pFound;
-        ((IRefCounted*)pRes)->Slot0();
+        result = pFound->Slot1C(ref.mp, p3, a4, pUse->mType);
+        ref.mp->Finish();
         if (result) {
-            void* pOut2 = *ppRes;
-            ((Factory*)pFound)->Slot1C(pOut2, p3, (void*)a4, (void*)pOutKey);
+            CachedObj** ppObj = (CachedObj**)p3;
+            (*ppObj)->mKey = *pUse;
+            if (bFlag) {
+                CachedRef cached;
+                mAsyncMutex.Lock((const char*)g_1436ab8);
+                if (CheckCacheInternal((CacheRes*)pUse, cached.AsPPTypeParam(), 0, 1)) {
+                    (*ppObj)->Release();
+                    *ppObj = cached.mp;
+                    cached.mp = 0;
+                } else {
+                    ((FnVf6C)(*(void***)this)[0x6c / 4])(this, *ppObj, 1);
+                }
+                mAsyncMutex.Unlock();
+            }
         }
     }
-cleanup:
-    if (pRef) ((IRefCounted*)pRef)->Release();
     return result;
 }
+
+#undef pfnFindFactory
+#undef pfnCreateFactory
+#undef pfnPickFactory
 
 // ===========================================================================
 // @ 0x008DF430
@@ -546,8 +606,9 @@ int32 Manager::FindTextStyleType(int32 nType)
 // ===========================================================================
 void* Manager::FindResourceFactory(Key* pKey, Key* pOut, Factory* pFac)
 {
-    typedef char  (__thiscall* FnVf34)(void*, Key*, int, int, int, int, int);
     typedef void* (__thiscall* FnVf58)(void*, Key*);
+    struct FactoryEntry { FactoryEntry* mpNext; Factory* mpFactory; };
+    struct TypeVec { uint32* mpBegin; uint32* mpEnd; };
 
     HashTable* pMap = &mTypeToFactoriesMap;
     void* it[2];
@@ -556,38 +617,38 @@ void* Manager::FindResourceFactory(Key* pKey, Key* pOut, Factory* pFac)
     if (pNode == pMap->mpBucketArray[pMap->mnBucketCount]) {
         if (!pFac) {
             pFac = (Factory*)((FnVf58)(*(void***)this)[0x58 / 4])(this, pKey);
-        } else if (!((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, pKey, 0, 1, 6, 1, 0)) {
-            return 0;
+        } else if (!pFac->Init(pKey, 0, 1, 6, 1, 0)) {
+            pFac = 0;
         }
         if (pFac && pOut) *pOut = *pKey;
         return pFac;
     }
     Key key = *pKey;
-    if (!pFac) {
-        int* pEntry = *(int**)((char*)this + 0x2c);
-        if (!pEntry) return 0;
-        do {
-            uint32* pEnd = *(uint32**)((char*)pNode + 8);
-            pFac = (Factory*)pEntry[1];
-            for (uint32* pCur = *(uint32**)((char*)pNode + 4); pCur != pEnd; ++pCur) {
-                key.mType = *pCur;
-                if (((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, 0, 1, 6, 1, 0)) goto found;
+    TypeVec* pTypes = (TypeVec*)((char*)pNode + 4);
+    if (pFac) {
+        uint32* pEnd = pTypes->mpEnd;
+        for (uint32* pCur = pTypes->mpBegin; pCur != pEnd; ++pCur) {
+            key.mType = *pCur;
+            if (pFac->Init(&key, 0, 1, 6, 1, 0)) {
+                if (pOut) *pOut = key;
+                return pFac;
             }
-            pEntry = (int*)*pEntry;
-        } while (pEntry);
+        }
         return 0;
     }
-    {
-        uint32* pEnd = *(uint32**)((char*)pNode + 8);
-        for (uint32* pCur = *(uint32**)((char*)pNode + 4); pCur != pEnd; ++pCur) {
+    for (FactoryEntry* pEntry = *(FactoryEntry**)mDatabaseList; pEntry; pEntry = pEntry->mpNext) {
+        uint32* pCur = pTypes->mpBegin;
+        uint32* pEnd = pTypes->mpEnd;
+        Factory* pCand = pEntry->mpFactory;
+        for (; pCur != pEnd; ++pCur) {
             key.mType = *pCur;
-            if (((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, 0, 1, 6, 1, 0)) goto found;
+            if (pCand->Init(&key, 0, 1, 6, 1, 0)) {
+                if (pOut) *pOut = key;
+                return pCand;
+            }
         }
     }
     return 0;
-found:
-    if (pOut) *pOut = key;
-    return pFac;
 }
 
 // ===========================================================================
@@ -620,7 +681,7 @@ Factory* Manager::FindFactory(uint32 nType, int nFilter)
 uint32 Manager::GetTypeFromTypename(const wchar_t* pName)
 {
     Thread::Mutex* pMutex = &mNameMutex;
-    pMutex->Lock((const char*)0x1436AB8);
+    pMutex->Lock((const char*)g_1436ab8);
     NameNode** ppBucket = (NameNode**)mTypenameMap.mpBucketArray;
     NameNode* pNode = *ppBucket;
     if (!pNode) {
@@ -684,9 +745,7 @@ void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
     }
     RehashResult pol;
     ((RehashPolicy*)((char*)this + 0x10))->evaluate(&pol, mnBucketCount, mnElementCount, 1);
-    HashNode12* pNew = (HashNode12*)EAAllocate(0x10, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
+    HashNode12* pNew = (HashNode12*)EAAllocate(0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1);
     if (pNew) {
         pNew->mKey0 = pK->mKey0;
         pNew->mKey1 = pK->mKey1;

@@ -1672,11 +1672,27 @@ struct SysMap {
     void insert(u32 key, float val);
 };
 struct FixedPoolBase {
-    void* mpHead;
-    void* pad[7];
-    void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);
+    void* mpHead;          // +0x00 free list head (set by init)
+    void* mpTail;          // +0x04 never written by the constructors
+    void* mpBlock;         // +0x08 start of the inline node block
+    void* mpBlockEnd;      // +0x0c end of the inline node block
+    u32   mNodeSize;       // +0x10
+    void* mpOwner;         // +0x14 the owning hash map's inline storage (this + 0x34)
+    void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);   // 0x00921260
+};
+struct PrimeRehashPolicy {
+    float mfMaxLoadFactor;   // +0x00
+    float mfGrowthFactor;    // +0x04
+    u32   mnNextResize;      // +0x08
+    u32 GetBucketCount(u32 n);   // 0x009213c0
 };
 struct HashBaseCD {
+    u32 mUnk0, mUnk4;
+    u32 mnBucketCount;     // +0x08
+    u32 mnElementCount;    // +0x0c
+    float mfMaxLoadFactor; // +0x10
+    float mfGrowthFactor;  // +0x14
+    u32 mnNextResize;      // +0x18
     void ctor(u32, void*, void*, void*, u32, void*, void*);   // 0x00a236d0
     void rehash(u32);                                          // 0x00a21eb0
 };
@@ -1814,10 +1830,10 @@ struct fixed_pool_base {
 void* __cdecl FUN_00921340_s00a3_1f20(uint n);                                                   // 0x00921340
 struct FHMapBase {
     uint32_t pad[4];
-    void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
-    void Rehash(uint n);                                                              // FUN_00a22110
+    void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // 0x00a23b60
+    void Rehash(uint n);                                                              // 0x00a22110
 };
-struct PrimePolicy { uint GetBucketCount(uint n); };                                  // FUN_009213c0
+struct PrimePolicy { uint GetBucketCount(uint n); };                                  // 0x009213c0
 struct FixedHashMap {
     uint32_t pad0[2];
     uint32_t mnBucketCount;     // +8
@@ -2322,34 +2338,39 @@ void DeferredListInit();            // 0x013c1810 (atexit target)
 namespace eastl {
 struct fixed_pool_base_s00a3_2f20
 {
-    void* mpHead;   // +0x00  first free node
+    void*    mpHead;       // +0x00  first free node
+    void*    mpTail;       // +0x04  never written by the constructors
+    void*    mpBlock;      // +0x08  start of the inline node block
+    void*    mpBlockEnd;   // +0x0c  end of the inline node block
+    uint32_t mnNodeSize;   // +0x10
+    void*    mpOwner;      // +0x14  the owning map's inline storage (this + 0x34)
     void init(void* pMemory, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlignment, uint32_t nOffset); // 0x00921260
 };
 }
 namespace eastl {
-struct node_pool_desc
+struct prime_rehash_policy_s00a3_2f20
 {
-    void*    mpMap;       // +0x00  map being constructed
-    uint8_t* mpNodes;     // +0x04  first node slot
-    uint8_t* mpNodesEnd;  // +0x08  one past the last node slot
-    uint32_t mnNodeSize;  // +0x0c  bytes per node
+    float    mfMaxLoadFactor;   // +0x00
+    float    mfGrowthFactor;    // +0x04
+    uint32_t mnNextResize;      // +0x08
+    uint32_t GetBucketCount(uint32_t n);   // 0x009213c0
 };
 }
 namespace eastl {
 struct fixed_hash_map_u32_nested
 {
-    void*    mpBegin;                   // +0x000
-    void*    mpEnd;                     // +0x004
+    void*    mpUnk0;                    // +0x000
+    void*    mpBucketArray;             // +0x004
     uint32_t mnBucketCount;             // +0x008  buckets currently allocated
-    void*    mpBucketArray;             // +0x00c
-    float    mLoadFactor;               // +0x010
-    float    mGrowthFactor;             // +0x014
-    uint32_t mnElementCount;            // +0x018
-    uint8_t  mPad1c[0x1cc - 0x1c];      // +0x01c  rest of the hashtable state
+    uint32_t mnElementCount;            // +0x00c
+    float    mfMaxLoadFactor;           // +0x010
+    float    mfGrowthFactor;            // +0x014
+    uint32_t mnNextResize;              // +0x018
+    uint8_t  mPad1c[0x1cc - 0x1c];      // +0x01c  rest of the hashtable state (inline storage at +0x34)
     uint8_t  mNodeStorage[0xbea0];      // +0x1cc  100 slots * 0x1e8 bytes
 
     fixed_hash_map_u32_nested(const struct hash_tag&, const struct equal_to_tag&); // 0x00a33500
-    void BaseInit(void* pAllocator, const node_pool_desc& desc);  // 0x00a23a40
+    void BaseCtor(uint32_t nBuckets, const void* pHash, void* pEqualSlot, void* pExtractSlot, uint32_t nEqual, void* pAllocSlot, fixed_pool_base_s00a3_2f20* pPool);  // 0x00a23a40
     void Rehash(uint32_t nBucketCount);                           // 0x00a22060
 };
 }
@@ -2360,10 +2381,7 @@ namespace eastl {
 struct equal_to_tag {};
 }
 namespace eastl {
-void* RequestPoolBookkeeping(uint32_t tag);
-}
-namespace eastl {
-uint32_t BucketCount(void* pBucketArray);
+uint32_t __cdecl GetPrevBucketCountOnly(uint32_t n);   // 0x00921340
 }
 // ---- items of slice s00a32f20 end
 
@@ -10597,18 +10615,27 @@ void EA::Audio::System::PreloadConfigurations()
 // @ 0x00a30e10
 int FixedMap30e10::ctor(void* a2, void* a3)
 {
+    HashBaseCD& h = *(HashBaseCD*)this;
     FixedPoolBase fb;
     fb.mpHead = 0;
-    fb.init((char*)this + 0x2f1c, 600000, 0x14, 4, 0);
+    char* pBlock = (char*)this + 0x2f1c;
+    fb.init(pBlock, 600000, 0x14, 4, 0);
+    fb.mpBlock = pBlock;
+    fb.mpBlockEnd = pBlock + 600000;
+    fb.mNodeSize = 0x14;
+    fb.mpOwner = (char*)this + 0x34;
     u32 v = FUN_00921340(0xbb9);
-    ((HashBaseCD*)this)->ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
-                              (void*)&a3, &fb);
-    *(u32*)((char*)this + 0x10) = 0x461c4000;
-    *(u32*)((char*)this + 0x14) = 0x40000000;
-    *(u32*)((char*)this + 0x18) = 0;
-    u32 u = FUN_009213c0(*(u32*)((char*)this + 0xc));
-    if (*(u32*)((char*)this + 8) < u)
-        ((HashBaseCD*)this)->rehash(u);
+    h.ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3, (void*)&a3, &fb);
+    PrimeRehashPolicy pol;
+    pol.mfMaxLoadFactor = 10000.0f;
+    pol.mfGrowthFactor = 2.0f;
+    pol.mnNextResize = 0;
+    h.mfMaxLoadFactor = pol.mfMaxLoadFactor;
+    h.mfGrowthFactor = pol.mfGrowthFactor;
+    h.mnNextResize = 0;
+    u32 u = pol.GetBucketCount(h.mnElementCount);
+    if (h.mnBucketCount < u)
+        h.rehash(u);
     return (int)this;
 }
 
@@ -11100,7 +11127,6 @@ bool System_s00a3_1f20::DoCommandMainThread(EA::Audio::Command_s00a3_1f20* cmd)
 FixedHashMap::FixedHashMap(uint a, uint b)
 {
     fixed_pool_base pool;
-    pool.mpOwner = (uint32_t)this;
     pool.mpHead = 0;
     pool.init((char*)this + 0x1cc, 4000, 0x28, 4, 0);
     pool.mpPoolBegin = (uint32_t)((char*)this + 0x1cc);
@@ -11435,24 +11461,28 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
 
 // @ 0x00a33500
 namespace eastl {
-fixed_hash_map_u32_nested::fixed_hash_map_u32_nested(const hash_tag&, const equal_to_tag&)
+fixed_hash_map_u32_nested::fixed_hash_map_u32_nested(const hash_tag& rHash, const equal_to_tag& rEqual)
 {
+    const equal_to_tag* pEqual = &rEqual;
     fixed_pool_base_s00a3_2f20 pool;
     pool.mpHead = 0;
     pool.init(mNodeStorage, sizeof(mNodeStorage), 0x1e8, 4, 0);
+    pool.mpBlock    = mNodeStorage;
+    pool.mpBlockEnd = mNodeStorage + sizeof(mNodeStorage);
+    pool.mnNodeSize = 0x1e8;
+    pool.mpOwner    = (char*)this + 0x34;
+    uint32_t nBuckets = GetPrevBucketCountOnly(0x65);
+    BaseCtor(nBuckets, &rHash, &pEqual, &pEqual, (uint32_t)pEqual, &pEqual, &pool);
 
-    node_pool_desc desc;
-    desc.mpMap      = this;
-    desc.mpNodes    = mNodeStorage;
-    desc.mpNodesEnd = mNodeStorage + sizeof(mNodeStorage);
-    desc.mnNodeSize = 0x1e8;
-    BaseInit(RequestPoolBookkeeping(0x65), desc);
+    prime_rehash_policy_s00a3_2f20 policy;
+    policy.mfMaxLoadFactor = 10000.0f;
+    policy.mfGrowthFactor  = 2.0f;
+    policy.mnNextResize    = 0;
+    mfMaxLoadFactor = policy.mfMaxLoadFactor;
+    mfGrowthFactor  = policy.mfGrowthFactor;
+    mnNextResize    = 0;
 
-    mLoadFactor    = 10000.0f;
-    mGrowthFactor  = 2.0f;
-    mnElementCount = 0;
-
-    uint32_t nBucketCount = BucketCount(mpBucketArray);
+    uint32_t nBucketCount = policy.GetBucketCount(mnElementCount);
     if (mnBucketCount < nBucketCount)
         Rehash(nBucketCount);
 }
