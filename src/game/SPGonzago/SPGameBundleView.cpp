@@ -42,12 +42,19 @@ u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* FUN_00b3d2b0();              // 0x00b3d2b0
 void* FUN_00b3d300();              // 0x00b3d300
-void* FUN_00ac79d0(void* p);       // 0x00ac79d0
-void* FUN_00bfc5f0(void* p);       // 0x00bfc5f0
-bool  FUN_00c0b780(int p);         // 0x00c0b780
-bool  FUN_00c8e870(int p);         // 0x00c8e870
+struct cGroundEditorRes_s00e8_cd30 {
+    void* getContainer();             // 0x00ac79d0
+};
+struct cNounManager_s00e8_cd30 {
+    void* FUN_00bfc5f0();             // 0x00bfc5f0
+};
+struct cCreatureBase_s00e8_cd30 {
+    bool FUN_00c0b780();              // 0x00c0b780
+};
+struct cTribe_s00e8_cd30 {
+    bool FUN_00c8e870();              // 0x00c8e870
+};
 void  FUN_00e92af0();              // 0x00e92af0
-void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
 extern float kOneF;                // 0x01485720  1.0f
 extern u32   kEffectViewVtbl;      // 0x01486518
 static u32 kFadeConstLit = 0xb4b1178d;
@@ -66,7 +73,7 @@ struct cIVisualEffect {
     void SetShown(int b);             // 0x00a047d0
     int  GetLevel();                  // 0x00a02bd0
     bool  IsInView();                 // 0x00c35d10
-    void  FUN_00c35b60();             // 0x00c35b60
+    int   FUN_00c35b60();             // 0x00c35b60
     void  FUN_00c88530(float d);      // 0x00c88530
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
@@ -197,7 +204,7 @@ public:
     void KillEffect(u32 id, int flag);            // 0x00c17350
     void CreateEffect(u32 hash, u32 id);          // 0x00c1d400
     bool IsInView();                              // 0x00c35d10
-    void FUN_00c35b60();                          // 0x00c35b60
+    int  FUN_00c35b60();                          // 0x00c35b60
     float FUN_00c41ec0();                         // 0x00c41ec0
     cTransform34* mp34;                           // +0x34
 };
@@ -233,8 +240,8 @@ virtual void v3();
 
     void SetTrackedEffect(cAnimatingCreature_s00e8_c120* c); // 0x00e8c9a0
     cEffectView* Initialize();                    // 0x00e8cc90
-    Vec3* ComputeFade(Vec3* out, void* c);          // native 0x00e8cd30, ret 8
-    Vec3* ComputeFade(Vec3* out, int& ok, void* c);   // 0x00e8cd30
+    Vec3* ComputeFade(Vec3* out, void* c);          // 0x00e8cd30, ret 8
+    void HandleSimulationUpdate(int a, int b);    // 0x00e92ca0 (cSpatialObjectView, ret 8)
     cEffectView* CreateFor(cAnimatingCreature_s00e8_c120* c);                  // 0x00e8cec0
     void HandleMessage(int a, int b);             // 0x00e8cf50
 };
@@ -265,7 +272,7 @@ SP::cEffectView* SP::cEffectView::Initialize()
 }
 
 // @ 0x00e8cd30
-Vec3* SP::cEffectView::ComputeFade(Vec3* out, int& ok, void* c)
+Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
 {
     out->x = 0.0f;
     out->y = 0.0f;
@@ -279,33 +286,34 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, int& ok, void* c)
     }
     if (fx) {
         int a = fx->m12c;
-        fx->FUN_00c35b60();
-        int b = fx->m130;
+        int b = fx->FUN_00c35b60();
+        int mode = fx->m130;
 
-        if (m34 == (u32)a && m38 == (u32)b && m3c == 0) {
+        if (m34 == (u32)a && m38 == (u32)b && m3c == (u32)mode) {
             out->x = *(float*)&m24;
             out->y = *(float*)&m28;
             out->z = *(float*)&m2c;
         } else {
             m34 = (u32)a;
             m38 = (u32)b;
-            m3c = 0;
+            m3c = (u32)mode;
 
             cEffectParam* p1 = fx->mp128;
             int v1 = p1 ? (int)((void* (__stdcall*)(cEffectParam*, u32))((*((void***)p1))[5]))(p1, 0x4f176642) : 0;
             cEffectParam* p2 = fx->mp128;
             int v2 = p2 ? (int)((void* (__stdcall*)(cEffectParam*, u32))((*((void***)p2))[5]))(p2, 0x4f396a66) : 0;
 
-            if (fx->mp128 == FUN_00ac79d0(FUN_00b3d2b0()))
-                v2 = (int)FUN_00bfc5f0(FUN_00b3d300());
+            if (fx->mp128 == ((cGroundEditorRes_s00e8_cd30*)FUN_00b3d2b0())->getContainer())
+                v2 = (int)((cNounManager_s00e8_cd30*)FUN_00b3d300())->FUN_00bfc5f0();
 
-            if ((v1 && FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870(v2)))
+            if ((v1 && ((cCreatureBase_s00e8_cd30*)v1)->FUN_00c0b780()) ||
+                (v2 && !((cTribe_s00e8_cd30*)v2)->FUN_00c8e870()))
                 ;   // fall through
             else if (a == 3)
                 a = 0;
 
             int sel;
-            if (ok == 1) {
+            if (mode == 1) {
                 if (a <= 4 && b <= 6)
                     sel = ((int*)&kFadeTableA)[(a * 7) + b];
                 else
@@ -349,7 +357,7 @@ SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
 // @ 0x00e8cf50
 void SP::cEffectView::HandleMessage(int a, int b)
 {
-    FUN_00e92ca0(this, a, b);
+    HandleSimulationUpdate(a, b);
 
     cAnimatingCreature_s00e8_c120* c = mpCreature;
     cIVisualEffect* fx = 0;
@@ -369,7 +377,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
     }
 
     Vec3 tmp;
-    ComputeFade(&tmp, (int&)b, fx);
+    ComputeFade(&tmp, fx);
 
     if (!(tmp.x == (float)m24 && tmp.y == (float)m28 && tmp.z == (float)m2c)) {
         cEffectParam* p = fx->mp128;
