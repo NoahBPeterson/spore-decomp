@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <string.h>
+#include "sse_helpers.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // half-texel offsets added to screen-space quad corners (Direct3D 9 pixel centers)
@@ -309,14 +310,16 @@ void Vid::f97c0(void* param_2)
 
     float x0 = *(float*)(s + 0x18);
     float y0 = *(float*)(s + 0x1c);
-    float fw = (float)*(int*)(s + 0x2c) * *(float*)(s + 0x24);
-    float fh = (float)*(int*)(s + 0x30) * *(float*)(s + 0x28);
+    float wi = (float)*(int*)(s + 0x2c);
+    float hi = (float)*(int*)(s + 0x30);
+    float fw = wi * *(float*)(s + 0x24);
+    float fh = hi * *(float*)(s + 0x28);
     float x1 = fw + x0;
     float y1 = fh + y0;
-    float fVar4 = (float)(unsigned short)(int)x0;
-    float fVar5 = (float)(unsigned short)(int)y0;
-    float fStack_c = (float)(unsigned short)(int)x1;
-    float fStack_10 = (float)(unsigned short)(int)y1;
+    float fVar4 = (float)(unsigned short)SseTruncToInt(x0);
+    float fVar5 = (float)(unsigned short)SseTruncToInt(y0);
+    float fStack_c = (float)(unsigned short)SseTruncToInt(x1);
+    float fStack_10 = (float)(unsigned short)SseTruncToInt(y1);
     float fStack_24 = (float)frame->width / (float)*(int*)(s + 0x34);
     float fStack_28 = (float)frame->height / (float)*(int*)(s + 0x38);
 

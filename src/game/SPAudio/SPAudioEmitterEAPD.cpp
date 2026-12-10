@@ -366,11 +366,12 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 void* rec = local;
                 u32 t = (u32)*(u16*)((char*)rec + 0x12);
                 float val;
-                if (t == 1) {
+                u32 d = t - 1;
+                if (d == 0) {
                     char* p = FUN_00a37ae0();
                     val = (*p == 0) ? 0.0f : f_01485720;
                 } else {
-                    if (t != 0xd) {
+                    if (d - 0xc != 0) {
                         it = RBTreeIncrement(it);
                         if (it == &g_01553330) break;
                         continue;
