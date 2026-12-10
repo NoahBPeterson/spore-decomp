@@ -83,6 +83,8 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <intrin.h>
 #include "SP/cSpeciesProfile.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
@@ -772,11 +774,6 @@ struct cNounManager {
     int GetPlayerEmpireOrMinus1();                         // 0x00b1f9d0
 };
 cNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300
-struct RandomLC {
-    u32    RandomUint32Uniform(u32 n);                     // 0x00a68fb0 (ret 4)
-    double RandomDoubleUniform();                          // 0x009360d0
-};
-extern RandomLC g_Random;                                  // 0x01601760
 struct SimB {
     int  FUN_00bc3db0(void* id);                           // 0x00bc3db0 (ret 4)
     void FUN_00bc52a0(void* id, void* arg);                // 0x00bc52a0 (ret 8)
@@ -1195,16 +1192,10 @@ template <class R, class A, class B> static inline R VC2(void* o, int slot, A a,
     typedef R(__thiscall * Fn)(void*, A, B);
     return ((Fn)(*(void***)o)[slot])(o, a, b);
 }
-struct Timer {
-    bool IsRunning();              // 0xfeba90
-    u64 GetElapsedTime();          // 0xbc3190
-    void Restart();                // 0xbc3130
-};
 struct StimSet_s00d5_fb60 {                   // the Stimuli at creature+0xb4c -> +8 (0xbc9980 has no name yet)
     int FUN_00bc9980(float dt);                               // 0xbc9980
 };
 struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
-struct Rand { double RandomDoubleUniform(); };                // 0x9360d0
 struct Avatar { void* FUN_00ff5b80(); };                      // 0xff5b80 (returns list head)
 struct SpaceGame { Avatar* GetAvatar(); };                    // 0xb1fdb0
 struct Profile { void* GetAvatarProfile(); };                 // 0x4df420
@@ -1249,7 +1240,6 @@ extern GameTimeMgr* SP_GameTimeManager();   // 0xb3d380
 extern void* FUN_00b3d480_s00d5_fb60();
 extern Profile* FUN_00401090_s00d5_fb60();
 extern void FUN_00d57800(void* effect, Viz* viz, void* profile, int civ, int idx, Vec3* pos, float a, float b, float c);
-extern Rand sMathRandom;                    // 0x1601760
 // ---- items of slice s00d5fb60 end
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3894,13 +3884,6 @@ struct cCityWalls {
 // ---- items of slice s00beb6d0 end
 
 // ---- items of slice s00d56c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-struct RandomLinearCongruential {
-    uint   RandomUint32Uniform(uint nRange);     // 0x00a68fb0
-    double RandomDouble();                       // 0x009360d0
-};
-}
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
 struct CGridQueue;                               // 0x01593270 (s_TribeQueue)
 struct CModel {
     char mPad00[4];
@@ -4253,10 +4236,6 @@ template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A 
     typedef R(__thiscall * Fn)(void*, A);
     return ((Fn)(*(void***)o)[slot])(o, a);
 }
-struct Timer_s00d5_b0c0 {
-    u64  GetElapsedTime();          // 0x00bc3190
-    void Restart();                 // 0x00bc3130
-};
 extern const float g_14853e0;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
@@ -4419,10 +4398,6 @@ struct FixedIntVec16 {                           // eastl::fixed_vector<int,16>
     int* mpEnd;                                  // +0x40
     void push_back(const int* value) { *mpEnd++ = *value; }   // 0x00422380
 };
-struct RandomLCG {                               // EA::RandomLinearCongruential
-    u32 RandomUint32Uniform(u32 range);          // 0x00a68fb0
-};
-extern RandomLCG g_randomGlobal;                 // 0x01601760
 struct CityVehicles {
     float         mMinBand;         // +0x78c
     float         mMaxBand;         // +0x790
@@ -5274,7 +5249,7 @@ void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int 
     pCitizen->mFlags |= 0x80;
     GetAnimShortcut()->SetTarget(pCitizen, 1);
     pCitizen->mbFieldFBC = true;
-    double fRand = g_random.RandomDouble();
+    double fRand = sMathRandom.RandomDoubleUniform();
     float fAngle = (float)((fBase + fRand * fRange - fRange * 0.5) * fScale);
     pCitizen->mVisual.SetAngle(fAngle);
     pCitizen->SetState(nState);
@@ -5473,12 +5448,12 @@ void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
   Pair_d57ef0 v = *(Pair_d57ef0*)&self->mpCityAF0->mKind640;
   switch (v.a) {
     case 0: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(3);
+      u32 r = sMathRandom.RandomUint32Uniform(3);
       self->mChoiceIndex9F4 = r + 1;
       return;
     }
     case 1: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(2);
+      u32 r = sMathRandom.RandomUint32Uniform(2);
       self->mChoiceIndex9F4 = r + 3;
       return;
     }
@@ -6024,7 +5999,7 @@ void __fastcall FUN_00d58d50(CityVis* self, void* edx)
     }
     self->mIndexA44 = -1;
     for (int i = 0; i < 8; ++i) {
-        uint32_t r = ((ThisCall*)&sMathRandom)->FUN_00a68fb0((uint32_t)count);
+        uint32_t r = sMathRandom.RandomUint32Uniform((uint32_t)count);
         void* slot = ((ActionCircle*)circle)->SlotAt(r);
         void* obj = ((ThisCall*)slot)->FUN_00fcc210();
         (void)slot;
@@ -6988,15 +6963,15 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (delta > 2.0f) {
             F<int>(this, 0xb20) = 5;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (delta < -2.0f) {
             F<int>(this, 0xb20) = 6;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (F<int>(this, 0x38c) != 0) {
             F<int>(this, 0xb20) = 7;
             F<u32>(this, 0xb48) = 2000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         }
         if (CITY->FUN_00c004c0(0)) noise = 4;
     }
@@ -7058,7 +7033,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         bool indoors = (mode == 1 || mode == 2);
         F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
         F<u32>(this, 0xb48) = 10000;
-        ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+        ((cSPTimer*)((char*)this + 0xb28))->Restart();
         AudioSystem* at = GetSystemAT();
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
@@ -7071,7 +7046,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         }
     }
 
-    u64 elapsed = ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->GetElapsedTime();
+    u64 elapsed = ((cSPTimer*)((char*)this + 0xb28))->GetElapsedTime();
     if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
         noise = F<int>(this, 0xb20);
     else
@@ -7146,7 +7121,7 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
                 found.push_back(&i);
         }
         if (found.mpEnd != found.mBuffer) {
-            int pick = found.mBuffer[g_randomGlobal.RandomUint32Uniform(
+            int pick = found.mBuffer[sMathRandom.RandomUint32Uniform(
                             ((u32)found.mpEnd - (u32)found.mBuffer) >> 2)];
             if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
                 operator_delete__(found.mBuffer);
@@ -7308,7 +7283,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (members[0] == members[1]) {
                     sx = pos.x; sy = pos.y; sz = pos.z;
                 } else {
-                    u32 k = g_Random.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
+                    u32 k = sMathRandom.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
                     float* v = VC0<float*>(&((SubObj*)((char*)members[k] + 0x34))->mVtbl, 11);
                     sx = v[0]; sy = v[1]; sz = v[2];
                 }
@@ -7329,7 +7304,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (rc) rc->Release();
                 VC4<void, void*, int, int, void*>(vin, 58, mCity, 0, 1, &vpos);   // slot 0xe8
                 FUN_00d58c50(vin);
-                double rnd = g_Random.RandomDoubleUniform();
+                double rnd = sMathRandom.RandomDoubleUniform();
                 float value = (float)(((rnd * range.y + range.z) - range.y * 0.5f) * pos.x);
                 VC1<void, float>((char*)vin + 0xc0, 16, value);                    // slot 0x40
                 int emp3 = VC0<int>(mCity->GetCivilization(), 19);
@@ -7869,7 +7844,7 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     ((ThisCall*)this)->FUN_00d5ae80();
     if ((int32_t)(((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() >> 32) != 0
         || (uint32_t)((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() > 5000) {
-        mPacking = (float)((ThisCall*)&sMathRandom)->FUN_00a68fb0(3);
+        mPacking = (float)sMathRandom.RandomUint32Uniform(3);
         ((cSPTimer*)((uint8_t*)this + 0x0c80))->Restart();
     }
 
@@ -8288,7 +8263,7 @@ void Viz::Update(u64 t)
         char* vecs = (char*)this + 0xa7c;
         for (int k = 0; k < 4; k++, gate += 0x198, vecs += 0x14) {
             if (F<int>(gate, -8) < F<int>(gate, -4)) {
-                Timer* tm = (Timer*)(gate + 4);
+                cSPTimer* tm = (cSPTimer*)(gate + 4);
                 if (tm->IsRunning()) {
                     u64 el = tm->GetElapsedTime();
                     if (el <= (u64)F<u32>(gate, 0)) continue;
@@ -8566,7 +8541,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     City_s00d6_0ce0* c = F<City_s00d6_0ce0*>(this, 0xaf0);
     u32 want = c->GetCreatureCount();
     F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7d00();
-    ((Timer*)((char*)this + 0xb28))->Restart();
+    ((cSPTimer*)((char*)this + 0xb28))->Restart();
     F<u32>(this, 0xb20) = 0;
     ((CountVec*)((char*)this + 0x364))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetMembers());
     ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd8130());
@@ -8574,7 +8549,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     F<u32>(this, 0xa28) = 0;
     F<u32>(this, 0xa30) = 0;
     F<u32>(this, 0xc38) = 1;
-    ((Timer*)((char*)this + 0xc40))->Restart();
+    ((cSPTimer*)((char*)this + 0xc40))->Restart();
     F<char>(this, 0xa40) = 0;
     FUN_00d5c8c0();
     F<u32>(this, 0x158) = g_PosX_s00d6_0ce0;
@@ -8609,7 +8584,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     UpdateSlotCircles();
     SetupVignetteSpots(0);
     UpdateArtifacts();
-    ((Timer*)((char*)this + 0xc68))->Restart();
+    ((cSPTimer*)((char*)this + 0xc68))->Restart();
     FUN_00d5c720();
 
     {

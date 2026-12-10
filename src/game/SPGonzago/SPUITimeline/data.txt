@@ -10,3 +10,4 @@
 016acdd0 gState7Duration
 015a5a54 gTimelineWindowIds
 016acc64 gTransformedPoint
+01601760 SP::sMathRandom

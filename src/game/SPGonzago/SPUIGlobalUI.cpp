@@ -15,6 +15,7 @@ extern "C" char g_147f198[];
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
@@ -61,7 +62,6 @@ extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 too
 extern "C" void* __cdecl FUN_00c707e0(void*);                    // 0xc707e0 cPlanet::GetName
 extern "C" void  __cdecl FUN_0064a990(void*);                    // 0x64a990 AdvancedLaunch
 extern "C" void* __cdecl FUN_00fd9c60(void*);                    // 0xfd9c60
-extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
 extern "C" void  __cdecl FUN_006a12a0(void*, uint32_t, void*);   // 0x6a12a0 GetPropertyAsKeyInstance
 extern "C" uint8_t      g_bPaused;       // @ 0x16a1890
@@ -179,11 +179,6 @@ public:
 class cGameTimeManager {
 public:
     void IncPauseGate(uint32_t id);                     // va 00b32220
-};
-class cCurMgr {
-public:
-    void* GetSystem();                                  // va 008013b0
-    void  FindGlobal(uint32_t id);                      // va 00801b60
 };
 class cSPUIGlobalUI {
 public:
@@ -443,11 +438,6 @@ typedef int    (__thiscall *VFCI)(void*);
 struct Layout {                                  // cSPUILayout
     void* FindWindowByID(uint32 id, int b);      // 0x008105b0
     void  Shutdown(int v);                       // 0x00811ad0
-};
-struct LayoutManager {                           // cSPUILayoutManager
-    void  SetAllWorldsVisibility(char v);        // 0x008106a0
-    void  Method10660(uint32 id, char v);        // 0x00810660
-    void* GetWorldMainWindow(uint32 id);         // 0x00810620
 };
 struct GameTimeManager {
     void  IncPauseGate(int v);                   // 0x00b32220
@@ -1537,19 +1527,19 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
         cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
         v->mActive = 1;
         SpaceUniverseTransition();
-        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        mField58 = GetCursorTable()->GetSystem();
         PauseGateOnce();
         mTimer.Restart();
-        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        GetCursorTable()->FindGlobal(0x1003);
         mUI->SetVisibility(0);
     } else if (action == kEnterFromResume) {
         SpaceUniverseTransition();
         if (mState == 9) mState = 5;
         else if (mState == 10) mState = 6;
         PauseGateOnce();
-        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        mField58 = GetCursorTable()->GetSystem();
         mTimer.Restart();
-        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        GetCursorTable()->FindGlobal(0x1003);
         mUI->SetVisibility(0);
     } else if (action == kCallout) {
         FUN_00809db0((void*)0x15a4878, (void*)0x15a4830);
@@ -1762,13 +1752,13 @@ void UIThing::FUN_00e02580(unsigned char enable)
         else
             gm->IncPauseGate(0x4bf38a4);
     }
-    LayoutManager* lm = (LayoutManager*)FUN_0080fee0();
+    cSPUILayoutManager* lm = (cSPUILayoutManager*)FUN_0080fee0();
     if (enable != 0)
         lm->SetAllWorldsVisibility(0);
-    lm->Method10660(0x5b598f7, enable);
-    lm->Method10660(0x5b598f6, enable);
-    lm->Method10660(0x5b598f9, enable);
-    lm->Method10660(0x5f1bfc10, enable);
+    lm->SetWorldVisibility(0x5b598f7, enable);
+    lm->SetWorldVisibility(0x5b598f6, enable);
+    lm->SetWorldVisibility(0x5b598f9, enable);
+    lm->SetWorldVisibility(0x5f1bfc10, enable);
     if (enable == 0)
         lm->SetAllWorldsVisibility(1);
     Enable(enable);
@@ -2076,7 +2066,7 @@ Elem24* FUN_00e02da0(Elem24* first, Elem24* last, Elem24* dstEnd)
 void UIThing::FUN_00e02e10()
 {
     char c = 0;
-    void* w = ((LayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
+    void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* x = ((VFP2)(*(void***)w)[0xf0 / 4])(w, 0x615b50d, 1);
         if (x != 0) {
@@ -2103,7 +2093,7 @@ void UIThing::FUN_00e02e80()
     FUN_00572020(&g147f0a0, 1);
     FUN_00435ed0(0x5da7b944, &g147f0a0);
     unsigned char bl = 0;
-    void* w = ((LayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
+    void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* x = ((VFP2)(*(void***)w)[0xf0 / 4])(w, 0x615b50d, 1);
         if (x != 0) {

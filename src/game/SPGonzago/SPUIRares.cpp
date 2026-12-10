@@ -53,11 +53,6 @@ class E30Obj
 public:
     void Method_e30a60(int v);
 };
-class CLayout
-{
-public:
-    void* FindWindowByID(int id, int flag);
-};
 class CSfv
 {
 public:
@@ -126,7 +121,7 @@ public:
     void*       mpVtbl2;        // +0x0c
     char        mPad10[4];      // +0x10
     int         m14;            // +0x14
-    CLayout*    mpLayout;       // +0x18
+    cSPUILayout* mpLayout;       // +0x18
     char        mPad1c[0x34 - 0x1c];
     FilterNode  mFilterHead;    // +0x34
     char        mb40;           // +0x40

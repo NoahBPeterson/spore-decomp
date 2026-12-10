@@ -1770,13 +1770,6 @@ struct cAssetHelper70 {
     void SetOnline(int flag);                                     // 0x00f47080
     void SetKey(uint32_t lo, uint32_t hi);                        // 0x00f47170
 };
-struct cString_s00ef_5dd0 {                                                  // SP::cString
-    uint32_t mpBegin, mpEnd, mpCapacity, mAllocator;
-    cString_s00ef_5dd0();                                                    // 0x006b5060
-    ~cString_s00ef_5dd0();                                                   // 0x006b5240
-    void Load(uint32_t id, uint32_t group, const wchar_t* dflt);  // 0x006b54b0
-    const wchar_t* GetText();                                     // 0x006b55c0
-};
 struct cSPEditorVerbIconTray_s00ef_5dd0 {
     int pad[0x18];                    // +0x00..+0x5f
     int mTimesPlayed;                 // +0x60
@@ -2297,13 +2290,6 @@ public:
     void SetReloadCallback(void (*cb)(void*, int, char), void* user);    // 0x00810090
     void Shutdown(bool b);                                          // 0x00811ad0
 };
-class cString_s00ef_8dc0 {
-public:
-    cString_s00ef_8dc0(uint32_t tableID, uint32_t instanceID, const wchar_t* defaultText);   // 0x006b5770
-    ~cString_s00ef_8dc0();                                                     // 0x006b5240
-    const wchar_t* c_str();                                         // 0x006b55c0
-    uint32_t pad[5];
-};
 struct Variant {
     char mValue[0x10];
     uint16_t mFlags;
@@ -2552,7 +2538,7 @@ virtual void s20();
 virtual void s24();
 virtual void s28();
 virtual void s2c();
-    virtual void FormatString(cString_s00ef_8dc0* str, StringArg* args, int count);   // +0x30
+    virtual void FormatString(cString* str, StringArg* args, int count);   // +0x30
 };
 class ILocalizerHost {
 public:
@@ -5743,9 +5729,9 @@ void cLargeAssetView::ShowMetadata(IResource* r)
                 ref.Init(tip);
 
                 {
-                    cString_s00ef_5dd0 s;
+                    cString s;
                     s.Load(0x6f5943eb, 0xc7647889, 0);
-                    tip->SetText(s.GetText(), (void*)-1, (char)1);
+                    tip->SetText(s.c_str(), (void*)-1, (char)1);
                     (*(void (__thiscall**)(void*, void*))
                      ((char*)*(void**)mp80 + 0x104))(mp80, ref.mp);
                 }
@@ -5760,11 +5746,11 @@ void cLargeAssetView::ShowMetadata(IResource* r)
     gAdventureTray->mTimesPlayed = p.nC;
 
     {
-        cString_s00ef_5dd0 s2;
+        cString s2;
         s2.Load(0x6f5943eb, 0x2100001, L"*number of times played*");
         IWindow_s00ef_5dd0* p84 = (IWindow_s00ef_5dd0*)mp84;
         if (p84)
-            p84->SetCaption(s2.GetText());
+            p84->SetCaption(s2.c_str());
 
         if (mp88) {
             void* pObj2 = (*(void* (__thiscall**)(void*, uint32_t))
@@ -5802,12 +5788,12 @@ void cLargeAssetView::ShowMetadata(IResource* r)
                 p.nA = n2;
 
                 {
-                    cString_s00ef_5dd0 s3;
+                    cString s3;
                     s3.Load(0x6f5943eb, g_textGroups[n2], 0);
-                    gAdventureTray->SetCaption(s3.GetText());
+                    gAdventureTray->SetCaption(s3.c_str());
 
                     {
-                        cString_s00ef_5dd0 s4;
+                        cString s4;
                         s4.Load(0x6f5943eb, 0x7d86c49, 0);
 
                         cTooltip* tip = (cTooltip*)FUN_009512d0(
@@ -5817,7 +5803,7 @@ void cLargeAssetView::ShowMetadata(IResource* r)
                         tAutoRef ref;
                         ref.Init(tip);
 
-                        tip->SetText(s4.GetText(), (void*)-1, (char)1);
+                        tip->SetText(s4.c_str(), (void*)-1, (char)1);
                         (*(void (__thiscall**)(void*, void*))
                          ((char*)*(void**)mp88 + 0x104))(mp88, ref.mp);
 
@@ -6129,9 +6115,9 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
 
     if (mWinCaption) {
         gAdventureTray->mAdventurePoints = f00eed8c0(mAsset->GetKey());
-        cString_s00ef_5dd0 s;
+        cString s;
         s.Load(0x6f5943eb, 0x2100002, L"*adventure points*");
-        mWinCaption->SetCaption(s.GetText());
+        mWinCaption->SetCaption(s.c_str());
     }
 
     if (mMetadata) {
@@ -7416,7 +7402,7 @@ void cTutorialPage::Rebuild()
     args[0].mValue = completed;
     args[1].mKey = 0xac24c978;
     args[1].mValue = total;
-    cString_s00ef_8dc0 text(0xc49c0c72, 0x7735bdc, 0);
+    cString text(0xc49c0c72, 0x7735bdc, 0);
     FUN_0067de40_s00ef_8dc0()->GetLocalizer()->FormatString(&text, args, 2);
     mpWindowD->SetCaption(text.c_str());
 }
@@ -7452,7 +7438,7 @@ void cTutorialPage::BuildList()
             titleId = gGroupTitles0[i];
         else if (mMode == 1)
             titleId = gGroupTitles1[i];
-        cString_s00ef_8dc0 title(0xc49c0c72, titleId, 0);
+        cString title(0xc49c0c72, titleId, 0);
         titleWin->SetCaption(title.c_str());
         groupLayout.Shutdown(true);
         container->AddWindow(groupWin);
@@ -7485,7 +7471,7 @@ void cTutorialPage::BuildList()
                 stepId = gStepInfo0[j].strId;
             else if (mMode == 1)
                 stepId = gStepInfo1[j].strId;
-            cString_s00ef_8dc0 stepText(0xc49c0c72, stepId, 0);
+            cString stepText(0xc49c0c72, stepId, 0);
             captionWin->SetCaption(stepText.c_str());
             stepLayout.Shutdown(true);
             stepList->AddWindow(stepWin);

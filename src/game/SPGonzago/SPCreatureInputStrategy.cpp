@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -391,16 +392,10 @@ struct CNounManager
 };
 CNounManager* GetNounManager();                 // 0x00b3d300
 uint32_t ClassifyTarget(uint32_t nValue, bool* pbIsTarget);
-struct CSpTimer
-{
-    bool     IsRunning();        // 0x00feba90
-    uint64_t GetElapsedTime();   // 0x00bc3190
-    void     Restart();          // 0x00bc3130
-};
 struct CRBTreeNode
 {
     /* 000h */ uint8_t   mPad_000[0x14];
-    /* 014h */ CSpTimer* mpTimer;    // tree value
+    /* 014h */ SP::cSPTimer* mpTimer;    // tree value
 };
 struct CRBTreeIterator
 {
@@ -641,9 +636,6 @@ namespace SP {
 struct cRayComponent { char pad[0x34]; cRaySubobject sub; };
 }
 namespace SP {
-class cSPTimer_s00d3_1a70 { public: uint64_t GetElapsedTime(); };   // 0x00bc3190
-}
-namespace SP {
 cGameNounManager_s00d3_1a70* NounManager_s00d3_1a70();              // 0x00b3d300
 }
 namespace SP {
@@ -710,8 +702,7 @@ public:
   void SpawnMovementGoalEffect(const Vector3* goal);   // 0x00d30fb0
 
   char pad0[0xa0];
-  cSPTimer_s00d3_1a70 mMouseDownTimer;    // +0xa0
-  char pada4[0xc0 - 0xa4];
+  SP::cSPTimer mMouseDownTimer;    // +0xa0
   bool mbUpdateAvatarGoals;    // +0xc0
 };
 }
@@ -956,15 +947,6 @@ struct TargetSortCompare {   // 0x1c-byte functor, ctor 0x00d2f380
 }
 namespace SP {
 void SortTargets(cSpatialObject_s00d3_5190** first, cSpatialObject_s00d3_5190** last, TargetSortCompare cmp);   // 0x00d34fc0
-}
-namespace SP {
-class cSPTimer_s00d3_5190 { public:
-  bool IsRunning();             // 0x00feba90
-  void Start();                 // 0x00bc30f0
-  void Stop();                  // 0x00bc3170
-  uint64_t GetElapsedTime();    // 0x00bc3190
-  uint32_t mData[8];
-};
 }
 namespace SP {
 struct IMessageArgs {
@@ -1227,7 +1209,7 @@ public:
   uint32_t m4c, m50;
   bool mbEnabled;              // +0x54
   char pad55[0xa0 - 0x55];
-  cSPTimer_s00d3_5190 mMouseDownTime;     // +0xa0
+  SP::cSPTimer mMouseDownTime;     // +0xa0
   bool mbMoveOnRelease;        // +0xc0
   bool mbMouseMoved;           // +0xc1
   char padc2[0x104 - 0xc2];
@@ -1375,12 +1357,6 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
 // ---- items of slice s00d35190 end
 
 // ---- items of slice s00d366c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class CursorTable {
-public:
-    void* AddCursor(int nCursorId, const wchar_t* pCursorName, char cAlpha,
-                    int nArg3, int nArg4);                          // 0x00802050
-};
-CursorTable* GetCursorTable();                                      // 0x0067cab0
 class cMessageServer_s00d3_66c0 {
 public:
     void* mpVtable;                                                 // 0x00
@@ -1713,12 +1689,6 @@ static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
 }
 }
 namespace SP {
-struct cSPTimer_s00d3_2330 {
-  char mState[0x20];
-  bool IsRunning();                            // 0x00feba90
-};
-}
-namespace SP {
 class cAvatarMarker {
 public:
   virtual void vf00();
@@ -1809,7 +1779,7 @@ public:
   char pad0[0x54];
   bool mbEnabled;              // +0x54
   char pad55[0xa0 - 0x55];
-  cSPTimer_s00d3_2330 mUpdateTimer;       // +0xa0
+  SP::cSPTimer mUpdateTimer;       // +0xa0
   bool mbUpdateAvatarGoals;    // +0xc0
   bool mbAllowWASDGoals;       // +0xc1
   char padc2[0xe0 - 0xc2];
@@ -1820,13 +1790,6 @@ public:
 // ---- items of slice s00d32330 end
 
 // ---- items of slice s00d32fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-class cSPTimer_s00d3_2fd0 { public:
-  bool IsRunning();   // 0x00feba90
-  void Start();       // 0x00bc30f0
-  uint32_t mData[8];
-};
-}
 namespace SP {
 struct Command {
   void Init();               // 0x00b63890
@@ -1848,7 +1811,7 @@ public:
 
   char pad0[0x6c];
   CommandMap mCommandMap;    // +0x6c
-  cSPTimer_s00d3_2fd0 mMouseDownTime;   // +0xa0
+  SP::cSPTimer mMouseDownTime;   // +0xa0
   bool mbMoveOnRelease;      // +0xc0
   bool mbMouseMoved;         // +0xc1
   char padc2[0x106 - 0xc2];
@@ -2774,7 +2737,7 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
     mTimerMap.find(&it, nKey);
     if (it.mpNode != &mTimerMap.mAnchor)
     {
-        CSpTimer* pcTimer = it.mpNode->mpTimer;
+        SP::cSPTimer* pcTimer = it.mpNode->mpTimer;
         if (pcTimer->IsRunning() && pcTimer->GetElapsedTime() <= gnDoubleClickThreshold)
         {
             pcTimer->Restart();
@@ -3441,7 +3404,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
   }
   if (messageID == 0xd33b6aa2) {
-    mMouseDownTime.Stop();
+    mMouseDownTime.Reset();
     return true;
   }
   if (!mbEnabled)
@@ -3746,7 +3709,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
 
   case 0xd02dcc68: {  // mouse released
-    cSPTimer_s00d3_5190* timer = &mMouseDownTime;
+    SP::cSPTimer* timer = &mMouseDownTime;
     if (timer->GetElapsedTime() > g_ClickMoveTimeMs && mbMoveOnRelease) {
       cLocomotiveObject_s00d3_5190* loco = &avatar->mLoco;
       const Vector3_s00d3_5190& pos = loco->GetPosition();
@@ -3776,7 +3739,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
         avatar->ReturnToIdle(1);
     }
     g_bShowAvatarGoal = !g_bAutoRunLocked;
-    timer->Stop();
+    timer->Reset();
     mbMouseMoved = true;
     return true;
   }
@@ -3788,7 +3751,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
 // @ 0x00d366c0
 void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
 {
-    CursorTable* pCursors = GetCursorTable();
+    cSPUICursorManager* pCursors = GetCursorTable();
     pCursors->AddCursor(0x514ab7b0, L"cursor-target", 1, 0, 0);
     pCursors->AddCursor(0x314ab7b1, L"cursor-mate", 1, 0, 0);
     pCursors->AddCursor(0xf14ab7b3, L"cursor-heal", 1, 0, 0);

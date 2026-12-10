@@ -175,7 +175,7 @@ int MissionGameObject::CallV48_c44c60(int a)
 
 // @ 0x00c44c70
 namespace SP {
-eMissionState cSPMission_s00c4_4c70::GetState() const
+eMissionState cSPMission::GetState() const
 {
     return mState;
 }
@@ -426,18 +426,18 @@ u32 cSPMission_s00c4_5860::CalculateDuration()
 }
 
 // @ 0x00c45b40
-u32 cSPMission_s00c4_5860::ReadTargetPlanetType()
+unsigned int SP::cSPMission::ReadTargetPlanetType() const
 {
     void* out;
-    GetPropertyAsKeyInstance(mpMissionPropList, 0x1f7aaaaa, &out);
+    GetPropertyAsKeyInstance(mMissionPropList, 0x1f7aaaaa, &out);
     return (u32)out;
 }
 
 // @ 0x00c45b60
-u32 cSPMission_s00c4_5860::ReadTargetAnimalSpeciesType()
+unsigned int SP::cSPMission::ReadTargetAnimalSpeciesType() const
 {
     void* out;
-    GetPropertyAsKeyInstance(mpMissionPropList, 0x1f7aaaab, &out);
+    GetPropertyAsKeyInstance(mMissionPropList, 0x1f7aaaab, &out);
     return (u32)out;
 }
 
@@ -495,22 +495,22 @@ u32 cSPMission_s00c4_5860::IsTargetPlanetClue(u32 clue)
 }
 
 // @ 0x00c45db0
-u32 cSPMission_s00c4_5860::GetMissionIconEffect()
+unsigned int SP::cSPMission::GetMissionIconEffect() const
 {
-    if (mpMissionPropList != 0) {
+    if (mMissionPropList != 0) {
         void* out;
-        if (GetPropertyAsKeyInstance(mpMissionPropList, 0x45c00672, &out))
+        if (::GetPropertyAsKeyInstance(mMissionPropList, 0x45c00672, &out))
             return (u32)out;
     }
     return 0xcda5f5d;
 }
 
 // @ 0x00c45de0
-u32 cSPMission_s00c4_5860::GetMissionIconEffectGroup()
+unsigned int SP::cSPMission::GetMissionIconEffectGroup() const
 {
-    if (mpMissionPropList != 0) {
+    if (mMissionPropList != 0) {
         void* out;
-        if (GetPropertyAsKeyInstance(mpMissionPropList, 0xf924ebf3, &out))
+        if (::GetPropertyAsKeyInstance(mMissionPropList, 0xf924ebf3, &out))
             return (u32)out;
     }
     return 0x166521a5;
@@ -556,9 +556,9 @@ void cSPMission_s00c4_5860::UpdateStarMapEffects(u8 useZero)
 }
 
 // @ 0x00c45f80
-u8 cSPMission_s00c4_5860::IsTutorialMission()
+bool SP::cSPMission::IsTutorialMission() const
 {
-    return (u8)(~(u8)(mFlags130 >> 1)) & 1;
+    return (u8)(~(u8)(mFlags >> 1)) & 1;
 }
 
 // @ 0x00c45f90

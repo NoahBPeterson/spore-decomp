@@ -764,7 +764,6 @@ typedef void  (__thiscall *Fn_v_p)(void*);
 extern "C" void* DAT_01654c10 = 0;                       // 0x01654c10  game-mode tag B
 struct Obj;
 struct RefList;
-struct cSPTimer;
 struct cPathFollowingLocomotion;
 struct cSPSpaceTool;
 namespace Simulator {
@@ -791,12 +790,6 @@ struct Obj {
     void   m_cb4ae0(Vec3* pEnd);             // 0x00cb4ae0  cPathFollowingLocomotion::UpdateEndPoint
     Vec3*  m_position();                     // vftable slot 0x2c
     void   m_setPosition(Vec3* p);           // vftable slot 0x38
-};
-struct cSPTimer {
-    u8 mPad00[0x10];
-    u64 GetElapsedTime();                    // 0x00bc3190  -> edx:eax
-    void Start();                            // 0x00bc30f0
-    void Reset();                            // 0x00bc3170
 };
 struct cPathFollowingLocomotion {
     u8   mPad00[0x24];
@@ -853,8 +846,8 @@ struct cGameData_s00cb_b020 {
     u8    mPad52c[0x14];
     float mField540;                         // +0x540
     int   mField544;                         // +0x544
-    cSPTimer mTimer;                         // +0x548
-    u8    mPad558[0x18];
+    SP::cSPTimer mTimer;                     // +0x548
+    u8    mPad568[8];
     RefList mList570;                        // +0x570
     u8    mPad588[0x04];
     Vec3  mHomePosition;                     // +0x58c
@@ -1436,10 +1429,6 @@ virtual void v58();
     virtual void GetForward(Vector3* out);                                  // +0x5c
     const Vector3& GetVelocity();                                           // 0x00d20610
 };
-struct cSPTimer_s00cb_7e50 {  // 0x00bc3190
-    uint32_t data[8];
-    uint64_t GetElapsedTime();  // 0x00bc3190 (cSPTimer::GetElapsedTime)
-};
 struct StepArgs {
     Vector3      mVelocity;    // +0x00 out
     uint32_t     pad0c;
@@ -1452,7 +1441,7 @@ struct Steering {
     float    mWobbleRate;      // +0x14
     cSpatial* mpTarget;        // +0x18
     uint32_t pad1c;
-    cSPTimer_s00cb_7e50 mTimer;           // +0x20
+    SP::cSPTimer mTimer;           // +0x20
     float    mWobbleAngle;     // +0x40
 
     void Update(StepArgs* args);   // 0x00cb7e50
@@ -2295,7 +2284,6 @@ Tribe* CastTribe(const Ref* ref);                     // 0x00bd8440
 void* CastCommodityNode(const Ref* ref);              // 0x00c9f020
 void* CastSpatial(const Ref* ref);                    // 0x00ad2690
 Caster* CastCaster(const Ref* ref);                   // 0x00cb45f0
-class cSPTimer_s00cb_e640 { public: int64_t GetElapsedTime(); }; // 0x00bc3190 (thiscall, edx:eax)
 class cAttackTick {
 public:
     uint32_t pad00[0x14 / 4];
@@ -2303,8 +2291,7 @@ public:
     uint32_t pad18[(0x28 - 0x18) / 4];
     bool mbGuard;               // 0x28
     uint8_t pad29[7];
-    cSPTimer_s00cb_e640 mTimer;            // 0x30
-    uint32_t pad34[(0x50 - 0x34) / 4];
+    SP::cSPTimer mTimer;            // 0x30
     int64_t mTotal;             // 0x50
     uint64_t mSinceLaunch;      // 0x58
     int64_t mLast;              // 0x60
@@ -2743,12 +2730,6 @@ struct cSpaceToolData_s00cc_15b0 {
     void* mp114;                                              // +0x114
     uint32_t GetEffectID();                                   // 0x0104bf10
 };
-struct cSPTimer_s00cc_15b0 {
-    uint32_t mData[8];
-    bool IsRunning();                                         // 0x00feba90
-    void Restart();                                           // 0x00bc3130
-    uint64_t GetElapsedTime();                                // 0x00bc3190
-};
 struct cCity;
 struct sp_vector_cities {
     cCity** mpBegin; cCity** mpEnd; cCity** mpCapacity; const char* mAllocName;
@@ -2786,7 +2767,7 @@ struct cDefaultToolProjectile_s00cc_15b0 {
     int mDamageType;                                          // 0x538
     uint32_t pad53c[(0x544 - 0x53c) / 4];
     int mBombPhase;                                           // 0x544
-    cSPTimer_s00cc_15b0 mPhaseTimer;                                     // 0x548
+    SP::cSPTimer mPhaseTimer;                                     // 0x548
     uint32_t pad568[(0x5cc - 0x568) / 4];
     IVisualEffect* mpEffect;                                  // 0x5cc
     uint32_t pad5d0[(0x5dc - 0x5d0) / 4];
@@ -7380,7 +7361,7 @@ void cDefaultToolProjectile_s00cc_15b0::FireGravityWave(cSPVector3_s00cc_15b0 po
 // @ 0x00cc1c30
 bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
 {
-    cSPTimer_s00cc_15b0* timer = &mPhaseTimer;
+    SP::cSPTimer* timer = &mPhaseTimer;
     if (!timer->IsRunning()) {
         timer->Restart();
         cGameNounManager_s00cc_15b0* nm = NounManager_s00cc_15b0();

@@ -41,6 +41,8 @@ char gCellIdentityRotation[36];                   // 0x016b3dac identity rotatio
 float gCellAxisX[3] = { 1.0f, 0.0f, 0.0f };       // 0x015a7c28 unit X axis
 float gCellAxisZ[3] = { 0.0f, 0.0f, 1.0f };       // 0x015a7c40 unit Z axis
 using rw::math::vpu::Vector2;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
@@ -1295,10 +1297,6 @@ struct cCellGameFields {              // typed view used so the compiler forms &
     char pad3[0x51d4 - 0x5198];
     int field_51d4;                   // +0x51d4
 };
-struct RandomLCG {                    // EA::Random::RandomLinearCongruential at 0x01601760
-    uint32 RandomUint32Uniform(uint32 range);   // 0x00a68fb0
-};
-extern RandomLCG gRandomLCG;          // 0x01601760
 struct ResourceKey { uint32 instanceID, typeID, groupID; };
 int* GetCellResource(ResourceKey key);                       // 0x00e679e0
 int  GetScaleDifferenceWithPlayer(void* cell);               // 0x00e57340
@@ -1470,11 +1468,6 @@ void FUN_00e5cb60(void* a, void* out, void* b, void* c, int handle, int k, int z
 void FUN_00e5ce90(void* a, int b, bool c, int d, int e, CellKey key);                 // 0x00e5ce90
 void FUN_00e83e30(void* a, void* b, CellKey* key);  // 0x00e83e30
 void FUN_00e52060(void* a, int b);                  // 0x00e52060 (a = the work block)
-class RandomLCG_s00e6_cbd0 {
-public:
-    double RandomDoubleUniform();                   // 0x009360d0
-};
-extern RandomLCG_s00e6_cbd0 gMathRandom;                       // 0x01601760
 void MoveObstacle(int grid, int obstacle, const void* vMin, const void* vMax);   // 0x00bbc2f0
 struct CellInfoEntry {
     unsigned mType;                 // 0x00
@@ -2401,11 +2394,6 @@ struct cAnimGroup_s00e7_aa20 {
     void Place(const cSPTransform_s00e7_6880* base, float a, float b, float f, const void* pre,
                int c, int d, int e, int g);                 // 0x00e62b80 (thiscall, ret 0x24)
 };
-struct RandomLCG_s00e7_6880 {                    // EA::Random::RandomLinearCongruential
-    uint32 RandomUint32Uniform(uint32 range);   // 0x00a68fb0
-    double RandomDoubleUniform();               // 0x009360d0
-};
-extern RandomLCG_s00e7_6880 gRandomLCG_s00e7_6880;          // 0x01601760
 char     FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
 int      FUN_00e69580(int* cell);                                  // 0x00e69580
 void     FUN_00e68000(int cell, int arg, cSPTransform_s00e7_6880* xf);        // 0x00e68000
@@ -2520,8 +2508,6 @@ void sDropLoot(int a1, void* key, int a3, void* pos, float radius, int lvl, int 
                void* out, int* count);                  // 0x00e771d0
 int  FUN_00e76540(void* a, int b, int c);        // 0x00e76540
 int  FUN_00e76540(void* a, int b, int entry, void* center, float x, float y, float z); // 0x00e76540 (full argument list)
-class RandomLCG_s00e7_77a0 { public: double RandomDoubleUniform(); };  // 0x009360d0
-extern RandomLCG_s00e7_77a0 gMathRandom_s00e7_77a0;   // 0x01601760
 inline int GetStageLevel(int stage)
 {
     int* p;
@@ -3927,11 +3913,11 @@ void FUN_00e57d10(unsigned int id, float a, float b)
   char* p = pool->Get(id);
   if (p == 0) return;
   float ra = a * kf1488874;
-  float r = (float)gMathRandom.RandomDoubleUniform() * ra;
+  float r = (float)sMathRandom.RandomDoubleUniform() * ra;
   float v = (ra <= r) ? ra : ((0.0f <= r) ? ra : 0.0f);
   *(float*)(p + 0x234) = v + a;
   float rb = b * kf1488874;
-  float r2 = (float)gMathRandom.RandomDoubleUniform() * rb;
+  float r2 = (float)sMathRandom.RandomDoubleUniform() * rb;
   float v2 = (r2 < rb) ? ((r2 < 0.0f) ? 0.0f : rb) : rb;
   *(float*)(p + 0x224) = v2 + b;
 }
@@ -7043,7 +7029,7 @@ void FUN_00e6b370(void* cell)
             I(cell, 0x11c) = lookKind;
             I(cell, 0x120) = sChooseRandomLookatTarget(cell, lookKind, state, (int*)((char*)cell + 0x124));
             int t = I(I(gCellGame, 0x5190), 0x74);
-            uint32 r = gRandomLCG.RandomUint32Uniform(1000);
+            uint32 r = sMathRandom.RandomUint32Uniform(1000);
             I(cell, 0x128) = (int)(r + 500 + t);
         }
 
@@ -7377,7 +7363,7 @@ int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
         }
     }
 
-    double draw = gMathRandom.RandomDoubleUniform() * (double)total;
+    double draw = sMathRandom.RandomDoubleUniform() * (double)total;
     if (draw > (double)total)
         draw = (double)total;
     if (draw < 0.0)
@@ -8682,7 +8668,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
         Quat* q = &cell->mOrientation;
         float w;
         if (orient == 0) {
-            float half = (float)(gMathRandom.RandomDoubleUniform() * kTwoPi * 0.5f);
+            float half = (float)(sMathRandom.RandomDoubleUniform() * kTwoPi * 0.5f);
             float s = (float)sin(half);
             float c = (float)cos(half);
             Vector3f axis(s * kUnitZ.x, s * kUnitZ.y, s * kUnitZ.z);
@@ -8806,7 +8792,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
         break;
     }
     double limit = info->mLimit;
-    double v = gMathRandom.RandomDoubleUniform() * limit;
+    double v = sMathRandom.RandomDoubleUniform() * limit;
     if (v < limit) {
         if (v < 0.0)
             v = 0.0;
@@ -9074,7 +9060,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             }
             if (skip) {
                 acc += (float)e[3];
-                double r = gRandomLCG_s00e7_6880.RandomDoubleUniform() * (double)acc;
+                double r = sMathRandom.RandomDoubleUniform() * (double)acc;
                 if (r < 0.0)
                     r = 0.0;
                 if (r < (double)(float)e[3])
@@ -9089,7 +9075,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
         int base = tbl[0] + chosen * 0x1c;
         int kind = I(base, 0);
         if (kind == 2) {
-            int n = (int)gRandomLCG_s00e7_6880.RandomUint32Uniform(U(base, 0x14));
+            int n = (int)sMathRandom.RandomUint32Uniform(U(base, 0x14));
             int num = I(base, 0x10) + n;
             if (0 < num) {
                 do {
@@ -9104,7 +9090,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             float hi = (float)I(base, 0xc);
             if (hi == 0.0f)
                 hi = radius;
-            int n = (int)gRandomLCG_s00e7_6880.RandomUint32Uniform(U(base, 0x14));
+            int n = (int)sMathRandom.RandomUint32Uniform(U(base, 0x14));
             int num = I(base, 0x10) + n;
             int hasPool = 0;
             int r = FUN_00e50990(I(base, 4));
@@ -9121,7 +9107,7 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
             if (0 < num) {
                 int cnt = num;
                 do {
-                    double rnd = gRandomLCG_s00e7_6880.RandomDoubleUniform();
+                    double rnd = sMathRandom.RandomDoubleUniform();
                     float t = (float)((double)(hi - lo) * rnd + (double)lo);
                     float* o1 = FUN_00e5cae0();
                     float p0 = pos[0] + t * o1[0];
@@ -9280,7 +9266,7 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
         int cur = cell;
         do {
             cSpawnCell* cp = (cSpawnCell*)gspCellGame_s00e7_77a0->mCells.Get(cur);
-            double rnd = gMathRandom_s00e7_77a0.RandomDoubleUniform();
+            double rnd = sMathRandom.RandomDoubleUniform();
             float f = (float)((rnd + rnd) - 1.0);
             if (f > 1.0f) f = 1.0f;
             if (f < -1.0f) f = -1.0f;

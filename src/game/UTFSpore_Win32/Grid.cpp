@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinControls/WinGrid.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWin/RenderContext.h"
 #include <intrin.h>
 #include <math.h>
@@ -359,7 +360,6 @@ static inline InNode* InnerFind(RBTree* t, int key)
 struct Msg { int a, b; unsigned id; int tmp; int c, d; int* pCur; };
 struct WinGrid {
     void DoArrowKey(int vk, bool bExtend);             // 0x972e90
-    void DoCellWindowMove(int* msg);                   // 0x973330
     bool SetScrollBarDrawableVertical(void* p);        // 0x973390
     bool SetScrollBarDrawableHorizontal(void* p);      // 0x973410
     bool AddScrollBar(bool vert, bool horz);           // 0x973490
@@ -5367,77 +5367,66 @@ EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* EA::UTFWinControls::IWinGrid_
 }
 
 // @ 0x00972600
-bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, bool bVertical)
+bool EA::UTFWinControls::WinGrid::RemoveScrollBar(bool bHorizontal, bool bVertical)
 {
     bool bChanged = false;
 
-    if (bHorizontal && mpScrollBarA) {
-        EA::UTFWinControls::WindowBase* pWin = Window();
+    if (bHorizontal && mpScrollBarVertical) {
         bChanged = true;
-        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarA->GetWindow());
-        if (mpScrollBarA) {
-            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarA;
-            mpScrollBarA = 0;
-            pBar->Release();
-        }
+        ChildDelete(mpScrollBarVertical->AsIWindow());
+        mpScrollBarVertical = 0;
     }
 
-    if (bVertical && mpScrollBarB) {
-        EA::UTFWinControls::WindowBase* pWin = Window();
-        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarB->GetWindow());
-        if (mpScrollBarB) {
-            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarB;
-            mpScrollBarB = 0;
-            pBar->Release();
-        }
+    if (bVertical && mpScrollBarHorizontal) {
+        ChildDelete(mpScrollBarHorizontal->AsIWindow());
+        mpScrollBarHorizontal = 0;
     }
     else if (!bChanged) {
         return true;
     }
 
-    mbPendingUpdate = 1;
-    mWindow.SetFlag(8, 1);
+    mbRecalculateAllNeeded = true;
+    SetFlag(8, true);
     return true;
 }
 
 // @ 0x009726c0
-bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
+bool EA::UTFWinControls::WinGrid::SetScrollBarValues()
 {
-    EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
-    if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
-        int nRows = pGrid->mnRowCount;
+    EA::UTFWinControls::IWinScrollbar* pVertical = mpScrollBarVertical;
+    if (pVertical && mfVisibleRowCount > 0.0f) {
+        int nRows = mnRowCount;
         if (nRows == 0 || nRows < 0)
-            nRows = (pGrid->mGridFlags & 0x10000) ? (int)pGrid->mVisibleRowCount : 0;
-        else if (pGrid->mGridFlags & 0x10000)
-            nRows = (int)pGrid->mVisibleRowCount;
+            nRows = (mGridFlags & 0x10000) ? (int)mfVisibleRowCount : 0;
+        else if (mGridFlags & 0x10000)
+            nRows = (int)mfVisibleRowCount;
         else {
-            EA::UTFWinControls::CRect_s0097_1eb0 used;
-            pGrid->GetCellUsedRange(used);
-            nRows = used.bottom + 1;
+            EA::RectT<int> used;
+            GetCellUsedRange(used);
+            nRows = used.mBottom + 1;
         }
         pVertical->SetMinimumValue(0, false);
         pVertical->SetMaximumValue(nRows, false);
-        pVertical->SetVisibleRange((int)pGrid->mVisibleRowCount, false);
-        pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
+        pVertical->SetVisibleRange((int)mfVisibleRowCount, false);
+        pVertical->SetValue(mnFirstVisibleRow, false);
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
-    if (pHorizontal && pGrid->mVisibleColumnCount > 0.0f) {
-        int nCols = pGrid->mnColumnCount;
+    EA::UTFWinControls::IWinScrollbar* pHorizontal = mpScrollBarHorizontal;
+    if (pHorizontal && mfVisibleColumnCount > 0.0f) {
+        int nCols = mnColumnCount;
         if (nCols == 0 || nCols < 0)
-            nCols = (pGrid->mGridFlags & 0x8000) ? (int)pGrid->mVisibleColumnCount : 0;
-        else if (pGrid->mGridFlags & 0x8000)
-            nCols = (int)pGrid->mVisibleColumnCount;
+            nCols = (mGridFlags & 0x8000) ? (int)mfVisibleColumnCount : 0;
+        else if (mGridFlags & 0x8000)
+            nCols = (int)mfVisibleColumnCount;
         else {
-            EA::UTFWinControls::CRect_s0097_1eb0 used;
-            pGrid->GetCellUsedRange(used);
-            nCols = used.right + 1;
+            EA::RectT<int> used;
+            GetCellUsedRange(used);
+            nCols = used.mRight + 1;
         }
         pHorizontal->SetMinimumValue(0, false);
         pHorizontal->SetMaximumValue(nCols, false);
-        pHorizontal->SetVisibleRange((int)pGrid->mVisibleColumnCount, false);
-        pHorizontal->SetValue(pGrid->mnFirstVisibleColumn, false);
+        pHorizontal->SetVisibleRange((int)mfVisibleColumnCount, false);
+        pHorizontal->SetValue(mnFirstVisibleColumn, false);
     }
     return true;
 }
@@ -5664,16 +5653,16 @@ void EA::UTFWinControls::WinGrid::ClearSelection()
     }}
 
 // @ 0x00973330
-void WinGrid::DoCellWindowMove(int* msg)
+void EA::UTFWinControls::WinGrid::DoCellWindowMove(EA::UTFWinControls::IWinGrid::CellData* pMoved)
 {
-    if (msg[0] == 1) {
-        int w = msg[3];
+    if (pMoved->nCellType == 1) {
+        void* w = pMoved->pCellData;
         if (w != 0) {
-            RBNode* end = (RBNode*)((char*)this + 0x384);
+            RBNode* end = (RBNode*)((char*)&mCellWindowList + 4);
             for (RBNode* n = end->left; n != end; n = RBTreeIncrement(n)) {
-                if (FLD(int, n, 0x10) == 1 && FLD(int, n, 0x1c) == w) {
-                    FLD(int, n, 0x14) = msg[1];
-                    FLD(int, n, 0x18) = msg[2];
+                if (FLD(int, n, 0x10) == 1 && FLD(void*, n, 0x1c) == w) {
+                    FLD(int, n, 0x14) = pMoved->nColumn;
+                    FLD(int, n, 0x18) = pMoved->nRow;
                     return;
                 }
             }

@@ -87,6 +87,7 @@ class cEmpire : public SP::cISerializableObject /* +0x0 */, public EA::RefCountT
   // virtual bool Write(SP::cIObjectDatabaseOStream &) const;             // slot 5, (no retail slot) (declared above)
   // virtual bool Read(SP::cIObjectDatabaseIStream &);                    // slot 6, (no retail slot) (declared above)
 
+  bool IsPlayerCurrentStar();                                            // 0x00c308b0
   bool IsHostileToPlayer() const;                                        // 0x00c309e0
   bool HasDemandForTributeExpired() const;                               // 0x00c30b40
   char const * DebugArchetype() const;                                   // 0x00c30eb0

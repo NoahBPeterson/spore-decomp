@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30820@Mission@@QAEPAHH@Z  00c30820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireIsPlayerCurrentStar@@YI_NPAUcEmpire@@@Z  00c308b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?IsPlayerCurrentStar@cEmpire@SP@@QAE_NXZ  00c308b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c308e0@cEmpire@@QAEHPAUObj@@@Z  00c308e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30910@@YIXPAUcEmpire@@@Z  00c30910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?IsScannable@cEmpire@SP@@QBE_NXZ  00c30910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30930@@YIXPAUcEmpire@@@Z  00c30930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30970@@YIXPAUcEmpire@@@Z  00c30970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30990@@YIXPAUcEmpire@@@Z  00c30990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -15,7 +15,7 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireFUN_00c30e80@@YIIPAUcEmpire@@@Z  00c30e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireDebugArchetype@@YIPBDPAUcEmpire@@@Z  00c30eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c30fa0@cEmpire@@QAEXPBUVec3@@@Z  00c30fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31470@cEmpire@@QAE_NPAUcCivData@@@Z  00c31470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?HasColonizedStar@cEmpire@SP@@QBE_NPBVcStarRecord@2@@Z  00c31470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?SetHomePlanet@cEmpire@@QAEXPAUObj@@@Z  00c316c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireGetHomePlanet@@YIPAUObj@@PAUcEmpire@@@Z  00c31730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?cEmpireGetBackgroundFighterDPS@@YIMPAUcEmpire@@@Z  00c31890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?GetUFOHealth@cEmpire@@QAEMH@Z  00c31920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31960@@YIMPAX0@Z  00c31960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31a60@@YIXPAX0H@Z  00c31a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31bc0@@YI_NPAX00@Z  00c31bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?IsEmpireAnAlly@cEmpire@SP@@QBE_NPAV12@@Z  00c31bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c31ca0@@YAEIPAX@Z  00c31ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?RebindPropertyKey@cEmpire_s00c3_2980@SP@@QAEXXZ  00c32980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?Destroy_33410@cEmpire_s00c3_2980@SP@@QAEXXZ  00c33410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

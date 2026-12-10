@@ -12,6 +12,7 @@ extern "C" char g_147f5d8[];
 extern "C" char g_147f5f4[];
 
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCity.h"
@@ -229,16 +230,6 @@ struct LayoutPtr {                                     // AddRef at vtable +4, R
         }
     }
 };
-}
-namespace SP {
-class cCursorTable {
-public:
-    void AddCursor(uint32_t id, const wchar_t* pName, int a, int b, int c);   // 0x00802050
-    void SetCursor(uint32_t id);                                             // 0x00801bb0
-};
-}
-namespace SP {
-cCursorTable* __cdecl CursorManager();                 // 0x0067cab0
 }
 namespace SP {
 void* AllocLayoutObject(uint32_t size);                 // 0x006abeb0
@@ -566,7 +557,6 @@ namespace SP {
 namespace SP {
     void* App();                                            // 0x0067dd10
 }
-void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
 void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  operator new
 void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
 void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
@@ -580,10 +570,6 @@ struct cRefObject2 {                                         // refcounted objec
     PV(0)
     virtual void AddRef();                                   // +0x04
     virtual void Release();                                  // +0x08
-};
-struct CursorTable {
-    uint32_t AddCursor(uint32_t id, const wchar_t* name, int32_t a, int32_t b, int32_t c); // 0x00802050
-    bool FindLocal(uint32_t id);                             // 0x00801bb0
 };
 struct cAppObject {                                          // SP::App() result
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -709,8 +695,8 @@ void cUIBanningContent::Init()
 {
     if (!gbBanCursorsRegistered) {
         gbBanCursorsRegistered = true;
-        CursorManager()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
-        CursorManager()->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
+        GetCursorTable()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
+        GetCursorTable()->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
     }
     if (!gBanLayout.get()) {
         cSPUILayout* pLayout;
@@ -885,7 +871,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
 {
     gbBanModeActive = true;
     if (playSound)
-        CursorManager()->SetCursor(0x5ecbdffd);
+        GetCursorTable()->SetLocalCursor(0x5ecbdffd);
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
@@ -899,7 +885,7 @@ namespace SP {
 void cUIBanningContent::EndBanMode(bool playSound)
 {
     if (playSound)
-        CursorManager()->SetCursor(0x1002);
+        GetCursorTable()->SetLocalCursor(0x1002);
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
@@ -1077,8 +1063,8 @@ void __cdecl FUN_00e09600()
 {
     if (!g_bSpyglassCursors) {
         g_bSpyglassCursors = true;
-        ((CursorTable*)FUN_0067cab0())->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
-        ((CursorTable*)FUN_0067cab0())->AddCursor(0xf6879190, L"cursor_spyglass", 1, 0, 0);
+        GetCursorTable()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
+        GetCursorTable()->AddCursor(0xf6879190, L"cursor_spyglass", 1, 0, 0);
     }
     if (g_pSpyglassLayout == 0) {
         void* mem = FUN_006abeb0(0x18);
@@ -1195,7 +1181,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x5ecbdffd);
+        GetCursorTable()->SetLocalCursor(0x5ecbdffd);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 1);
@@ -1212,7 +1198,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 void __cdecl FUN_00e09a50(int8_t refreshCursor)
 {
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x1002);
+        GetCursorTable()->SetLocalCursor(0x1002);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 0);

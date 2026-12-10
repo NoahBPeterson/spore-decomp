@@ -252,7 +252,8 @@ struct ElemArray {
     int  FUN_00c71030(int index);                                        // 0x00c71030 ret 4
 };
 struct IPos          { float* FUN_00572590(); };                         // 0x00572590
-extern EA::Random::RandomLinearCongruential sMathRandom;                 // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 struct PropFloatStub { float* FUN_0041ea70(); };                         // 0x0041ea70
 struct CmpStub       { char FUN_00ac0730(void* a, void* b); };           // 0x00ac0730 ret 8
 typedef void (__thiscall *TCV)(void*);                                   // ret 0
@@ -317,12 +318,6 @@ extern char  g_1688924[];                                // 0x1688924  Matrix33 
 extern float g_1688948;                                  // 0x1688948  RandomRange hi
 extern int   g_1465a0c[10];                              // 0x1465a0c  tool type ids
 extern float g_1465968;                                  // 0x1465968  20.0f
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential_s00b9_4150 { double RandomDoubleUniform(); };   // 0x9360d0
-}
-}
-extern EA::Random::RandomLinearCongruential_s00b9_4150 g_1601760;
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
@@ -369,7 +364,7 @@ static inline FnVoidPP VtVPP(void* o, int off){return *(FnVoidPP*)(*(char**)o + 
 static inline FnVoidIII VtVIII(void* o, int off){ return *(FnVoidIII*)(*(char**)o + off); }
 static double RandomRange(double lo, double hi) {
   double range = hi - lo;
-  double r = g_1601760.RandomDoubleUniform();
+  double r = sMathRandom.RandomDoubleUniform();
   double v = r * range + lo;
   if (v > hi) v = hi;
   else if (v < lo) v = lo;
@@ -511,9 +506,6 @@ struct HashTable {
         return 0;
     }
 };
-struct RandomLCG {
-    unsigned int Uniform(unsigned int n);   // 0xa68fb0 (thiscall)
-};
 struct TerrainGrid {
     char  pad0[0x24];
     int   m_res;          // +0x24
@@ -538,7 +530,6 @@ extern int   DAT_01688884;
 extern float DAT_01688880;
 extern float DAT_0168887c;
 extern char  DAT_01688890;
-extern char  _sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A;
 extern const char kAllocFile[];
 #pragma warning(disable: 4100)
 typedef unsigned int uint;
@@ -568,7 +559,6 @@ void FUN_007f1d90();
 void* FUN_00401090();
 int  cTribeData_ctor(void* p, int a, int b);
 void FUN_00b8ef00(int a);
-unsigned RandomUint32Uniform(void* rng, unsigned n);
 int  FUN_00ff34c0(float f);
 int  FUN_00ff1cb0();
 void FUN_00bfc460(int a);
@@ -1468,10 +1458,6 @@ struct StarVec
     StarRec** mpBegin;
     StarRec** mpEnd;
 };
-struct RandomLCG_s00b9_f9b0
-{
-    unsigned RandomUint32Uniform(unsigned n);
-};
 struct StarWorld
 {
     StarVec* getVec();      // 0x00c71000
@@ -1479,7 +1465,6 @@ struct StarWorld
     void     remove(int i); // 0x00c71150
 };
 extern Vector3_s00b9_f9b0 g_starPos;                       // 0x01688890
-extern RandomLCG_s00b9_f9b0 g_random;                      // 0x01601760
 void __cdecl FUN_00bf55d0();                    // 0x00bf55d0
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 void __cdecl FUN_00b9a4d0(void* p);             // 0x00b9a4d0
@@ -1518,12 +1503,6 @@ inline WStr::~WStr()
     if ((cap - b) > 1 && b)
         operator_delete__(b);
 }
-struct RandomLCG_s00b9_9ed0 {
-    uint32_t seed;
-    uint32_t RandomUint32Uniform(uint32_t n);   // 0x00a68fb0
-    double RandomDoubleUniform();               // 0x009360d0
-};
-extern RandomLCG_s00b9_9ed0 g_Random_s00b9_9ed0;                      // 0x01601760
 struct Obj;
 struct IOwner {
     virtual void o0();
@@ -3658,12 +3637,12 @@ void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsign
 }
 
 // @ 0x00b96130
-void Shuffle4(void** first, void** last, RandomLCG* rng)
+void Shuffle4(void** first, void** last, RandomLinearCongruential* rng)
 {
     void** it = first + 1;
     if (it >= last) return;
     for (; it < last; ++it) {
-        unsigned int r = rng->Uniform((unsigned int)(((char*)it - (char*)first) >> 2) + 1);
+        unsigned int r = rng->RandomUint32Uniform((unsigned int)(((char*)it - (char*)first) >> 2) + 1);
         void** target = first + r;
         SwapElems2(it, target);
     }
@@ -3989,7 +3968,7 @@ void FUN_00b96b80(int param_1)
     if (0 < local_a8) {
         int local_9c = (int)ROUND(fVar8 - fVar7);
         do {
-            unsigned iVar1 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, local_9c + 1);
+            unsigned iVar1 = sMathRandom.RandomUint32Uniform(local_9c + 1);
             int iVar2 = operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
             undefined4 uVar3;
             if (iVar2 == 0)
@@ -4003,10 +3982,10 @@ void FUN_00b96b80(int param_1)
             else
                 pVVar4 = (void*)FUN_00ff1cb0();
             VideoEncoder_Jpeg_SetWidth(pVVar4, 4);
-            unsigned uVar5 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, 3);
+            unsigned uVar5 = sMathRandom.RandomUint32Uniform(3);
             uVar5 = FUN_00bef920(uVar5);
             FUN_00bfc460(uVar5);
-            unsigned uVar6 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, 3);
+            unsigned uVar6 = sMathRandom.RandomUint32Uniform(3);
             uVar5 = GetClassId(uVar5, uVar6);
             FUN_00ff0380(uVar5);
             FUN_00ff2c70(pVVar4);
@@ -4553,10 +4532,10 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     NounMgr* nm = FUN_00b3d300();
     City* city = 0;
     Civ* civ;
-    int pick = g_1688888 + g_Random_s00b9_9ed0.RandomUint32Uniform(g_1688884 - g_1688888 + 1);
+    int pick = g_1688888 + sMathRandom.RandomUint32Uniform(g_1688884 - g_1688888 + 1);
     double lo = g_1688880;
     double hi = g_168887c;
-    double v = g_Random_s00b9_9ed0.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
         v = hi;
     else if (lo > v)
@@ -4825,7 +4804,7 @@ void FUN_00b9a8d0(City* city, bool npc)
     unsigned char found = (unsigned char)PlanetModel_s00b9_9ed0()->FindClosestWater(
         city->f34.v11(), 70.0f, &water);
     info->mFlag31 = found;
-    info->mField34 = (int)g_Random_s00b9_9ed0.RandomUint32Uniform(3);
+    info->mField34 = (int)sMathRandom.RandomUint32Uniform(3);
     info->mField3c = StarManager()->FUN_00ba6630(0);
 }
 
@@ -5238,7 +5217,7 @@ void FUN_00b9ff80(StarWorld* p)
     if (w->mpBegin != w->mpEnd)
     {
         unsigned cnt = (unsigned)p->count();
-        FUN_00b93750(g_random.RandomUint32Uniform(cnt), p);
+        FUN_00b93750(sMathRandom.RandomUint32Uniform(cnt), p);
     }
     i = 0;
     n = p->count();

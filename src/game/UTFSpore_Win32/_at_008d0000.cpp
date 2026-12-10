@@ -584,19 +584,6 @@ public:
 }
 }
 namespace EA {
-namespace IO {
-class FileStream_s008d_62f0
-{
-public:
-    FileStream_s008d_62f0(const wchar_t* pPath);    // 0x00931e10
-    ~FileStream_s008d_62f0();                       // 0x00931e70
-    bool Open(unsigned int nMode, unsigned int nAccess, unsigned int nShare, unsigned int nFlags); // 0x009318f0
-    bool Close();                                   // 0x00931a70
-    void AddRef();                                  // 0x009317b0
-};
-}
-}
-namespace EA {
 namespace ResourceMan {
 struct Key_s008d_62f0
 {
@@ -712,7 +699,7 @@ public:
     virtual IRecordStream* GetStream();                  // +0x18
     virtual void  v1c();                                 // +0x1c
 
-    EA::IO::FileStream_s008d_62f0 mStream;               // +0x08
+    EA::IO::FileStream mStream;               // +0x08
     uint32_t mnPad;                                      // ...
     uint32_t mnOpenFlag;                                 // +0x244 (atomics)
 };

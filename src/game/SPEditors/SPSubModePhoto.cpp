@@ -13,6 +13,7 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 };
 
 #include "game/types.h"
+#include "Spui/cUIHints.h"
 #include "SP/cSPPlayModeSubModePhoto.h"
 #include "EA/DateTime/DateTime.h"
 #include "SP/cIMovieSystem.h"
@@ -705,7 +706,6 @@ IAudioSystem* GetSystemAT_s0064_04f0();        // 0x00A206F0
 }
 }
 bool TryGetUIntProperty(void* propList, uint32_t id, uint32_t* out);      // 0x00410370 (cdecl)
-class cUIHints { public: void SetEnabled(bool on, bool b); };                    // 0x0067C420
 cUIHints* UIHints();                                                      // 0x0067CAC0
 namespace UI {
 }

@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 
 extern const float kFlagellaTurnSpeed = 10.0f;
 extern const float kSpawnOffsetMin = -25.0f;
@@ -57,7 +59,6 @@ extern float g_9d5e8;    // 0x0159d5e8
 extern "C" bool  CommCanTarget(void*, void*, unsigned);      // 0x0102aa50
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
-extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
 struct Sub {                             // view on the outer object (this in ecx)
     void  Be70(void* p);                 // 0x00c3be70
     void  Daa0(float f);                 // 0x00c3daa0
@@ -71,10 +72,6 @@ struct Sub {                             // view on the outer object (this in ec
 };
 struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
-struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
-    unsigned RandomUint32Uniform(unsigned n);  // 0x00a68fb0
-    double   RandomDoubleUniform();            // 0x009360d0
-};
 struct Sim { void* GetPlayerInventory(); };    // 0x00a1ad60 (this = UFO simulator)
 // ---- items of slice s00dc0040 end
 
@@ -546,7 +543,6 @@ extern const float k4460_r;                       // 0x0159d5dc
 extern const float k3c20_n;                       // 0x0159d58c
 extern const float k40a0_max;                     // 0x0147c300
 extern const int   k43a0_tool;                    // 0x0169f754
-extern char  g_1601760;                           // 0x01601760 sMathRandom
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define VC0V(p, off)    ((void(__thiscall*)(void*))VFN(p, off))(p)
@@ -619,10 +615,6 @@ struct PlanetModel_s00dc_3940 {
     Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* p, float a, float b); // 0x00b81780
 };
 PlanetModel_s00dc_3940* SP_PlanetModel();                                     // 0x00b3d350
-struct RandLCG {
-    double RandomDoubleUniform();                 // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
-};
 struct SpaceGame { void* GetAvatar(); };                           // 0x00b1fdb0
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
 struct Empire { char IsHostileToPlayer(); };                       // 0x00c309e0
@@ -847,8 +839,8 @@ bool FUN_00dc0410(char* self)
         *(void**)(self + 0x68c) = inv;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
-    double f = g_rng.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)sMathRandom.RandomUint32Uniform(2);
+    double f = sMathRandom.RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -873,8 +865,8 @@ bool FUN_00dc0550(char* self)
         *(void**)(self + 0x68c) = info;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
-    double f = g_rng.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)sMathRandom.RandomUint32Uniform(2);
+    double f = sMathRandom.RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -1505,7 +1497,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[0] = k3940_out0;
     out[1] = k3940_out1;
     out[2] = k3940_out2;
-    double r = ((RandLCG*)&g_1601760)->RandomDoubleUniform() * k3940_randmul;
+    double r = sMathRandom.RandomDoubleUniform() * k3940_randmul;
     r -= k3940_randhi;
     if (k3940_randhi <= r)
         r = k3940_randhi;
@@ -1807,7 +1799,7 @@ char __cdecl FUN_00dc4460(void* self)
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
-                uint32_t idx = ((RandLCG*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());
+                uint32_t idx = sMathRandom.RandomUint32Uniform((uint32_t)v.size());
                 void* o = v[idx];
                 Vec3f tmp;
                 Vec3f* r = pm->MakeRandomWorldPosition(&tmp, (const Vec3f*)VC0((char*)o + 0x120, 0x2c), 0.0f, k4460_r);

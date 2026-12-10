@@ -2,6 +2,11 @@
   "SP::cVarListSerializer": {
     "decl_overrides": [
       {
+        "decl": "int GetFields(eastl::vector<SP::cField, eastl::sp_vector_allocator> &)",
+        "replace": "int GetFields(eastl::vector<SP::cField, eastl::sp_vector_allocator> &);\n  int Execute(::FieldReport *)",
+        "evidence": "retail has Execute at 0x00695770 (SPLoadSaveHelp.cpp, byte-exact): it writes every serializable variable into a FieldReport (the report type is a global struct, so the mangled name is ?Execute@cVarListSerializer@SP@@QAEHPAUFieldReport@@@Z)"
+      },
+      {
         "decl": "void apply_default_values()",
         "replace": "void apply_default_values()",
         "evidence": "retail has it at 0x00692c50 as a plain member (not private): it walks the entries not yet serialized and calls each mpSetDefaultValueFunc (SPLoadSaveHelp.cpp)"

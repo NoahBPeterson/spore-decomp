@@ -1,0 +1,17 @@
+{
+  "SP::cActionCircle": {
+    "extra_methods": [
+      {
+        "decl": "int IsNonDefault() const",
+        "va": "00af9ee0",
+        "evidence": "retail 0x00af9ee0 returns eax 0/1 (center == default center and not relative -> 0); the dev name for the test is IsInited but its bool return would compile as al, retail returns an int, so the invented name stays"
+      },
+      {
+        "decl": "SP::cActionCircle::tSlot * SlotAt(unsigned int)",
+        "va": "00af9ff0",
+        "evidence": "retail 0x00af9ff0 bounds-checks an unsigned index against the slot vector and returns null; no dev method has an unsigned parameter"
+      }
+    ],
+    "evidence": "SPFormationUtilities.cpp defines these members of the real class instead of a local copy"
+  }
+}

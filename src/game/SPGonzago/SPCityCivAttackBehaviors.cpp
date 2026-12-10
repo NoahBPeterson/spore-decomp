@@ -242,15 +242,6 @@ namespace SP {
 bool __stdcall CanJoin(void* pObject, int nUnused);         // 0x00d54730
 }
 namespace SP {
-struct cSPTimer_s00d5_3b50
-{
-    void Stop();                                            // 0x00bc3110
-    void Restart();                                         // 0x00bc3130
-    bool IsRunning();                                       // 0x00feba90
-    unsigned long long GetElapsedTime();                    // 0x00bc3190
-};
-}
-namespace SP {
 struct EffectParams;
 }
 namespace SP {
@@ -280,7 +271,7 @@ struct AutoRef {                                            // EA::RefCounted::A
 };
 }
 namespace SP {
-extern cSPTimer_s00d5_3b50       sAirRaidTimer;                        // 0x0169ebc0
+extern cSPTimer                  sAirRaidTimer;                        // 0x0169ebc0
 }
 namespace SP {
 extern AutoRef<IVisualEffect> spAirRaidEffect;              // 0x0169ebe0 (AutoRefCount)
@@ -671,11 +662,6 @@ virtual void v28();
     virtual const Vector3_s00d5_6630& GetPosition();  // 0x2c
 };
 struct IValid { virtual bool IsValid(); };     // 0x2c bool result
-struct cCombatant_s00d5_6630 {
-    int  GetDamageState();                 // 0x008e7f80
-    bool IsDestroyed();                    // 0x00bfc600
-    bool HasEntry(uint32_t id);            // 0x00bfcc40
-};
 struct cCombatantView {                    // cCombatant subobject at turret+0x588
 virtual void   v00();
 virtual void v04();
@@ -780,11 +766,6 @@ void* FUN_00ae33b0(void* obj);                        // 0x00ae33b0 (OnAbduction
 struct cCreatureFlags_s00d5_6630 {
     bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
 };
-struct cTimer {
-    uint32_t mData[8];
-    void   Restart();                     // 0x00bc3130
-    uint64_t GetElapsedTime();            // 0x00bc3190
-};
 struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t pad00[3];
     SlotVector_s00d5_6630 mTargetList;               // 0x0c
@@ -792,7 +773,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t pad48[(0x74 - 0x48) / 4];
     cSpaceTurretStateInfo_s00d5_6630* GetState(IObj* agent);   // 0x00d56510 (mStateMap)
     uint32_t pad74[(0x90 - 0x78) / 4];
-    cTimer   mLifeTimer;                  // 0x90
+    SP::cSPTimer mLifeTimer;                // 0x90
     uint64_t mNextFiringTime;             // 0xb0
     uint32_t padb8;
     Vector3_s00d5_6630  mCityCenter;                 // 0xbc
@@ -801,7 +782,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     uint64_t mSdrBeamLifetime;            // 0xd0
     bool     mbWasHostile;                // 0xd8
     uint32_t paddc;
-    cTimer   mScanTimer;                  // 0xe0
+    SP::cSPTimer mScanTimer;                // 0xe0
 
     void UpdateWeaponData();              // 0x00d547e0
     void Init(int arg);                   // 0x00d56630
@@ -1696,7 +1677,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                 IObj* pOther = (IObj*)pCand->ab8(0x013f94d4);
                 if (pOther == 0)
                     continue;
-                if (((cCombatant_s00d5_6630*)pOther)->GetDamageState() == 2)
+                if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
                     continue;
                 if (((IValid*)pOther->v0c())->IsValid())
                     continue;
@@ -1706,15 +1687,15 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                 uint32_t priority = 0;
                 void* pBehavior = pCand->a5c(0x137e8e0);
                 if (pBehavior != 0) {
-                    cCombatant_s00d5_6630* pHost = (cCombatant_s00d5_6630*)((uint8_t*)pBehavior + 0x508);
+                    SP::cCombatant* pHost = (SP::cCombatant*)((uint8_t*)pBehavior + 0x508);
                     if (pHost->GetDamageState() == 2)
                         continue;
-                    if (pHost->HasEntry((uint32_t)myTargetID))
+                    if (pHost->IsHostileTo((uint32_t)myTargetID))
                         priority = 4;
                 } else {
                     void* pPart = pCand->a5c(0x4f176642);
                     if (pPart != 0) {
-                        if (((cCombatant_s00d5_6630*)((uint8_t*)pPart + 0x5a8))->HasEntry((uint32_t)myTargetID))
+                        if (((SP::cCombatant*)((uint8_t*)pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
                             priority = 1;
                     } else {
                         void* pBio = FUN_00ae33b0(pCand);

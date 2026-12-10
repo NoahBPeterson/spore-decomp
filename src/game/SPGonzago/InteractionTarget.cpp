@@ -48,7 +48,6 @@ struct cInteractionTarget {
     void*  mpCapacity;                              // +0x0c
 
     void   RemoveRef(RefItem* entry);               // 0xac0340
-    cInteractionTarget* ctor();                     // 0xac03d0
     void   FUN_00ac0450();                          // 0xac0450
     void   FUN_00ac0520();                          // 0xac0520
     cInteractionTarget* FUN_00ac0540(char free);    // 0xac0540
@@ -85,13 +84,11 @@ void cInteractionTarget::RemoveRef(RefItem* entry)
 }
 
 // @ 0x00ac03d0
-cInteractionTarget* cInteractionTarget::ctor()
+SP::cInteractionTarget::cInteractionTarget()
 {
-    mpVftable  = VTBL_01459be8;
-    mpBegin    = 0;
-    mpEnd      = 0;
-    mpCapacity = 0;
-    return this;
+    mRunningInteractions.mpBegin    = 0;
+    mRunningInteractions.mpEnd      = 0;
+    mRunningInteractions.mpCapacity = 0;
 }
 
 struct SlotIter {

@@ -184,12 +184,6 @@ extern "C" void  __cdecl    qb_add(anim_qb* qb, anim_query* q, int a, int b);
 extern "C" anim_query* __cdecl qb_get(anim_qb* qb, int id);
 extern "C" void  __cdecl    qb_get2(anim_query** out, anim_qb* qb, int id);
 extern "C" void  __cdecl    f_99e110(float a, void* b, RefObj* c, int d, int e, int f);
-class cAnimatingCreature {
-public:
-    char pad[0x1000];
-    bool IsOrientStartAnim(uint32_t animID);
-    bool IsOrientStopAnim(uint32_t animID);
-};
 // ---- items of slice s00a01810 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -2089,7 +2083,7 @@ void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a00980 end
 
 // ---- items of slice s00a027a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool   __stdcall IsOrientStopAnim(uint32 id);                 // 0x00a02740
+bool   __stdcall IsOrientIdleAnim(uint32 id);                 // 0x00a027a0 (SP::cAnimatingCreature::IsOrientIdleAnim; called without a creature here)
 void*  __cdecl   FindSlot(void* table, uint32 v);             // 0x009ff6f0
 void*  __cdecl   RootSlot(void* table);                       // 0x009ff750
 bool   __cdecl   QuerySlotA(void* table, int v, int flags);   // 0x009ff7c0
@@ -2805,23 +2799,19 @@ struct AnimInfo {                                        // *(cmd + 0xc)
     uint32_t f40;                                        // +0x40
     uint32_t f44;                                        // +0x44
 };
-struct CArgs {                                           // EA::ArgScript::cArguments
-    int*         MainArguments(int n);                                    // 0x00838320
-    const char** MainArguments(int* pCount, int a, int b);                // 0x00838020
-};
 struct Cmd {
     void*     f0;                                        // +0x00
     Host*     host;                                      // +0x04
     void*     f8;                                        // +0x08
     AnimInfo* data;                                      // +0x0c
 
-    void Set0c(CArgs*);       // 0xa0 -> +0x0c
-    void Set34(CArgs*);       // 0x9c -> +0x34
-    void Set28(CArgs*);       // 0x94 -> +0x28
-    void Set29(CArgs*);       // 0x94 -> +0x29
-    void Set2a(CArgs*);       // 0x94 -> +0x2a
-    void Mask2c(CArgs*);
-    void Mask30(CArgs*);
+    void Set0c(EA::ArgScript::cArguments*);       // 0xa0 -> +0x0c
+    void Set34(EA::ArgScript::cArguments*);       // 0x9c -> +0x34
+    void Set28(EA::ArgScript::cArguments*);       // 0x94 -> +0x28
+    void Set29(EA::ArgScript::cArguments*);       // 0x94 -> +0x29
+    void Set2a(EA::ArgScript::cArguments*);       // 0x94 -> +0x2a
+    void Mask2c(EA::ArgScript::cArguments*);
+    void Mask30(EA::ArgScript::cArguments*);
 };
 struct Mgr {
     void* FbApplyFilter(const void* key, uint* filter);   // 0x00a07fc0
@@ -4395,7 +4385,7 @@ extern "C" int __cdecl RaySlab(float* p, float* d, float* o, float* m, float ex,
 }
 
 // @ 0x00a02710
-bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
+bool SP::cAnimatingCreature::IsOrientStartAnim(unsigned int animID) // @ 0xa02710
 {
     if (animID == 0x4866d8e || animID == 0x452b634 || animID == 0x5cb2176)
         return true;
@@ -4403,7 +4393,7 @@ bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
 }
 
 // @ 0x00a02740
-bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
+bool SP::cAnimatingCreature::IsOrientStopAnim(unsigned int animID) // @ 0xa02740
 {
     if (animID == 0x4866db9 || animID == 0x4866dc3 || animID == 0x4866dcb || animID == 0x4866dd4 ||
         animID == 0x5cb21ae || animID == 0x5cb21af || animID == 0x5cb21b0 || animID == 0x452b651 ||
@@ -4413,7 +4403,7 @@ bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
 }
 
 // @ 0x00a027a0
-bool __stdcall IsOrientIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsOrientIdleAnim(unsigned int id)
 {
     if (id != 0x4866d8e && id != 0x452b634 && id != 0x5cb2176) {
         if (!IsOrientStopAnim(id) &&
@@ -4425,7 +4415,7 @@ bool __stdcall IsOrientIdleAnim(uint32 id)
 }
 
 // @ 0x00a02800
-bool __stdcall IsRestIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsRestIdleAnim(unsigned int id)
 {
     if (id != 0x2481de5 && id != 0x27844ad && id != 0x4330667 && id != 0x5b6ddae) {
         if (!IsOrientIdleAnim(id))
@@ -4435,7 +4425,7 @@ bool __stdcall IsRestIdleAnim(uint32 id)
 }
 
 // @ 0x00a02840
-bool __stdcall IsMoveIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsMoveIdleAnim(unsigned int id)
 {
     if (id == 0x2481de6 || id == 0x354559b || id == 0x35455a4 ||
         id == 0x4485a08 || id == 0x4485a0f)
@@ -6391,42 +6381,42 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
 }
 
 // @ 0x00a07ae0
-void Cmd::Set0c(CArgs* a)
+void Cmd::Set0c(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h40((void*)r[0]);
     *(int*)((char*)data + 0xc) = v;
 }
 
 // @ 0x00a07b70
-void Cmd::Set34(CArgs* a)
+void Cmd::Set34(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h39((void*)r[0]);
     *(int*)((char*)data + 0x34) = v;
 }
 
 // @ 0x00a07ba0
-void Cmd::Set28(CArgs* a)
+void Cmd::Set28(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b28 = v;
 }
 
 // @ 0x00a07c00
-void Cmd::Set29(CArgs* a)
+void Cmd::Set29(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b29 = v;
 }
 
 // @ 0x00a07c30
-void Cmd::Mask2c(CArgs* a)
+void Cmd::Mask2c(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6443,10 +6433,10 @@ void Cmd::Mask2c(CArgs* a)
 }
 
 // @ 0x00a07cb0
-void Cmd::Mask30(CArgs* a)
+void Cmd::Mask30(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6463,9 +6453,9 @@ void Cmd::Mask30(CArgs* a)
 }
 
 // @ 0x00a07d60
-void Cmd::Set2a(CArgs* a)
+void Cmd::Set2a(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b2a = v;
 }

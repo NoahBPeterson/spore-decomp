@@ -296,7 +296,7 @@ class WinGrid : public EA::UTFWin::CustomWindow /* +0x0 */, public EA::UTFWinCon
   bool RemoveScrollBar(bool, bool);                                      // 0x00972600, protected
   bool SetScrollBarValues();                                             // 0x009726c0, protected
   bool SetScrollBarPositions();                                          // 0x00972910, protected
-  void DoCellWindowMove(void /* EA::UTFWinControls::IWinGrid::CellData */ *);       // 0x00973330, protected
+  void DoCellWindowMove(EA::UTFWinControls::IWinGrid::CellData *);       // 0x00973330, protected
   bool AddScrollBar(bool, bool);                                         // 0x00973490, protected
   void DoWindowRemoval(int, int, EA::UTFWin::IWindow *);                 // 0x00974a60, protected
   void PlaceAllCellWindows();                                            // 0x00974b00, protected

@@ -175,16 +175,12 @@ struct VecSet {                                  // eastl::vector<eastl::set<int
     void erase(SetInt* first, SetInt* last);                           // 0x1024f70 (external)
     void resize(u32 n);                                                // 0x1025750
 };
-struct cArguments {
-    void** OptionArguments(const char* name, int* out, int a, int b); // 0x838130
-    int    NumArguments();                                            // 0x837f30
-    char   HasFlag(const char* name);                                 // 0x8380b0
-};
+using EA::ArgScript::cArguments;
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
 struct ParserBase {};
 struct Parser : VPad<39, ParserBase> {             // slot 0x9c
-    virtual u32 Convert(void* arg);
+    virtual u32 Convert(const char* arg);
 };
 struct cCommandRaidCheat {
     void*   mPad0;                                // +0x00
@@ -605,17 +601,6 @@ virtual void vf8C();
     virtual float ParseFloat(const char* s) const;              // 0x98
     virtual int ParseInt(const char* s) const;                  // 0x9C
     virtual unsigned int ParseUInt(const char* s) const;        // 0xA0
-};
-}
-}
-namespace EA {
-namespace ArgScript {
-class cArguments_s0102_5840 {
-public:
-    int NumArguments();                                                         // 0x00837F30
-    bool HasFlag(const char* name);                                             // 0x008380B0
-    const char** OptionArguments(const char* name, int count);                  // 0x00838330
-    const char** OptionArguments(const char* name, int* pCount, int nMin, int nMax); // 0x00838130
 };
 }
 }
@@ -1481,9 +1466,9 @@ namespace SP {
 namespace nSpaceCheats {
 struct cCommandSpace { private:
 public:
-    virtual void ParseLine(EA::ArgScript::cArguments_s0102_5840* args);
+    virtual void ParseLine(EA::ArgScript::cArguments* args);
     EA::ArgScript::FormatParser* mpFormatParser;        // +0x04
-    void Execute(EA::ArgScript::cArguments_s0102_5840* args);
+    void Execute(EA::ArgScript::cArguments* args);
 };  // namespace nSpaceCheats
 }
 }
@@ -2134,7 +2119,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
     cActivePlanetT* planet = (cActivePlanetT*)FUN_01021260();
     if (planet != 0) {
         int local38 = 0;
-        void** puVar3 = args->OptionArguments("start", &local38, 0, 1);
+        const char* const* puVar3 = args->OptionArguments("start", &local38, 0, 1);
         if (puVar3 != 0 && gSimUniverse != 0) {
             u32 uVar12 = 2;
             if (args->NumArguments() == 3)
@@ -2279,7 +2264,7 @@ void VecSet::resize(u32 n)
 
 // @ 0x01025840
 namespace SP { namespace nSpaceCheats {
-void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
+void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 {
     bool handled = false;
     int numArgs = args->NumArguments();
@@ -2353,7 +2338,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
         }
     }
 
-    const char** opt;
+    const char* const* opt;
     if ((opt = args->OptionArguments("year", 1)) != 0) {
         handled = true;
         float year = mpFormatParser->ParseFloat(opt[0]);

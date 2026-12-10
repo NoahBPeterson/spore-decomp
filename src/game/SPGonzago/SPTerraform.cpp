@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/ArgScript/cArguments.h"
 #include "SP/cPlanetModel.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -71,13 +72,7 @@ virtual void pv36();
 virtual void pv37();
 	virtual float GetFloat(const char* text);      // +0x98
 };
-struct cArguments
-{
-	void MainArgumentsZero(int unused);                                                     // 0x00838320
-	bool HasFlag(const char* flag);                                                     // 0x008380b0
-	const char** OptionArguments(const char* name, int* pCount, int minCount, int maxCount);   // 0x00838130
-	const char** OptionArguments(const char* name, int count);                          // 0x00838330
-};
+using EA::ArgScript::cArguments;
 int ParseEnum(const char* text, const void* table);                                     // 0x00840bb0 (cdecl)
 bool ParseEnumValue(const char* text, const void* table, int* out);                     // 0x008407c0 (cdecl)
 int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi);                 // 0x00840dc0 (cdecl)
@@ -274,7 +269,7 @@ struct cCommandTerraform
 // @ 0x01049040
 void cCommandTerraform::Execute(cArguments* args)
 {
-	args->MainArgumentsZero(0);
+	args->MainArguments(0);
 
 	if (args->HasFlag("abduct"))
 	{
@@ -340,7 +335,7 @@ void cCommandTerraform::Execute(cArguments* args)
 	}
 
 	int count;
-	const char** opt = args->OptionArguments("atmosphere", &count, 1, 2);
+	const char* const* opt = args->OptionArguments("atmosphere", &count, 1, 2);
 	if (opt || (opt = args->OptionArguments("a", &count, 1, 2)))
 	{
 		int value;

@@ -989,13 +989,6 @@ struct IMsg {
     virtual int AddRef();                      // 0x04
     virtual int Release();                     // 0x08
 };
-struct cString_s0065_53b0 {                               // SP::cString (one word)
-    int mData;
-    cString_s0065_53b0();                                                       // 0x006b5060
-    void Load(unsigned tableId, unsigned groupId, const wchar_t* fallback);   // 0x006b54b0
-    const wchar_t* GetText();                                        // 0x006b55c0
-    ~cString_s0065_53b0();                                                      // 0x006b5240
-};
 struct GridEntry_s0065_53b0 {
     Key                     mKey;      // +0x00
     AutoRefCount_s0065_53b0<AssetData> mData;     // +0x0c
@@ -1899,7 +1892,7 @@ void R880::Update(uint32_t visible, uint32_t arg)
             if (w38) {
                 *(uint32_t*)((char*)g_data15ee298 + 0x3c) = arg;
                 void* p = w38;
-                cString s;
+                SP::cString s;
                 s.Load(0x21671745, 0x30006, L"*Loading...*");
                 ((void(__thiscall*)(void*, const wchar_t*))VT(p)[0x80 / 4])(p, s.c_str());
             }
@@ -4416,10 +4409,10 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
             && mWinMessagePrimary.mpObject) {
             if (mWinMessageSecondary.mpObject) {
                 g_pStats->mFilteredOut = shown - enabledCount;
-                cString_s0065_53b0 s;
+                SP::cString s;
                 s.Load(0x21671745, 0x30007, L"*Filtered out items*");
                 IWindow_s0065_53b0* w2 = mWinMessageSecondary.mpObject;
-                w2->SetText(s.GetText());
+                w2->SetText(s.c_str());
             }
             int price = 5;
             if (GetAssetBrowser() && GetAssetBrowser()->mpTool)

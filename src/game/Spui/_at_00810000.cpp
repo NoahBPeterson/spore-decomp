@@ -530,11 +530,7 @@ struct cSPUILayoutR {
     bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
-struct LayoutMgrW {
-    void  Activate(u32 id, bool b);           // 0x00810660
-    void* GetWorldMainWindow(u32 id);         // 0x00810620
-};
-LayoutMgrW* GetLayoutManagerW();              // 0x00805070
+cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
@@ -1045,8 +1041,8 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         for (u32 i = 0; i < 0x10; i += 4)
             Vv2c(server, 0x24, (int)user, (int)*(const u32*)((const char*)gMsgIds + i));
     }
-    LayoutMgrW* lm = GetLayoutManagerW();
-    lm->Activate(0x62efc8c, true);
+    cSPUILayoutManager* lm = GetLayoutManagerW();
+    lm->SetWorldVisibility(0x62efc8c, true);
     void* world = GetLayoutManagerW()->GetWorldMainWindow(0x62efc8c);
     cSPUILayoutR* lay = new ("UI/cSPUIMovieRecordUI", 0, 0, 0, 0) cSPUILayoutR();
     void* old = mLayout;

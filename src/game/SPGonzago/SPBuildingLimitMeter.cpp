@@ -4,49 +4,20 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/RectT.h"
+#include <new>
 #include "SP/cRelationshipManager.h"
 #pragma warning(disable : 4100)
+
+using EA::UTFWin::IWindow;
+using EA::ResourceMan::Key;
 
 extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
 void* __cdecl FUN_00b6f0c0(unsigned id);                                                    // 0x00b6f0c0 (GetColor)
 unsigned __cdecl FUN_00458a40(void* pColor);                                                // 0x00458a40 (ColorRGBToU32)
-
-// A window of the layout (UTFWin::IWindow); only the virtual slots this file calls have names.
-class UIWindow {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual const float* GetArea();                    // +0x34 (left, top, right, bottom)
-    virtual void v38();
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void SetShadeColor(unsigned color);            // +0x5c
-    virtual void v60();
-    virtual void SetPosition(float x, float y);            // +0x64
-    virtual void v68();
-    virtual void v6c();
-    virtual void v70();
-    virtual void v74();
-    virtual void v78();
-    virtual void SetVisible(bool visible, bool animate);   // +0x7c
-};
 
 // The vehicle-specialty city of the meter; the specialty picks which two of the three icon rows show.
 class cCityVehicles {
@@ -54,28 +25,17 @@ public:
     int FUN_00bd81d0();        // 0x00bd81d0 (GetVehicleSpecialty)
 };
 
-class cSPUILayout {
-public:
-    virtual void v00();
-    virtual void AddRef();     // +4
-    virtual void Release();    // +8
-    cSPUILayout* FUN_00810000();                                           // 0x00810000 (constructor)
-    UIWindow* FUN_008105b0(unsigned id, bool bRecurse);                    // 0x008105b0 (FindWindowByID)
-    bool FUN_008120d0(const unsigned* pKey, bool bFlag, unsigned nFlags);  // 0x008120d0 (Init)
-    bool FUN_008121b0(UIWindow* pParent, bool bFlag, unsigned nFlags);     // 0x008121b0 (SetParentWin)
-};
-
 static __forceinline void TintWindow(cSPUILayout* pLayout, unsigned id, unsigned color)
 {
-    UIWindow* pWin = pLayout->FUN_008105b0(id, true);
+    IWindow* pWin = pLayout->FindWindowByID(id, true);
     if (pWin)
         pWin->SetShadeColor(color);
 }
 static __forceinline void ShowWindow(cSPUILayout* pLayout, unsigned id, bool animate)
 {
-    UIWindow* pWin = pLayout->FUN_008105b0(id, true);
+    IWindow* pWin = pLayout->FindWindowByID(id, true);
     if (pWin)
-        pWin->SetVisible(true, animate);
+        pWin->SetFlag(1, animate);
 }
 
 namespace SP {
@@ -85,15 +45,15 @@ public:
     cSPUILayout*   mpLayout;    // +0x04
     cCityVehicles* mpCity;      // +0x08
 
-    bool Init(UIWindow* pParent);   // 0x00d070f0
+    bool Init(IWindow* pParent);   // 0x00d070f0
 };
 }  // namespace SP
 
 // @ 0x00d070f0
-bool SP::cBuildingLimitMeter::Init(UIWindow* pParent)
+bool SP::cBuildingLimitMeter::Init(IWindow* pParent)
 {
     void* pMem = operator new[](0x18, g_13eb430, 0, 0, 0, 0);
-    cSPUILayout* pLayout = pMem ? ((cSPUILayout*)pMem)->FUN_00810000() : 0;
+    cSPUILayout* pLayout = pMem ? new (pMem) cSPUILayout() : 0;
 
     cSPUILayout* pOld = mpLayout;
     if (pLayout != pOld) {
@@ -104,19 +64,16 @@ bool SP::cBuildingLimitMeter::Init(UIWindow* pParent)
             pOld->Release();
     }
 
-    unsigned key[3];
-    key[2] = 0x40464100;
-    key[1] = 0x0510a95b;
-    key[0] = 0x68440690;
-    if (!mpLayout->FUN_008120d0(key, true, 0x5b598fa))
+    Key key(0x68440690, 0x0510a95b, 0x40464100);
+    if (!mpLayout->Init(key, true, 0x5b598fa))
         return false;
 
-    mpLayout->FUN_008121b0(pParent, true, 0x5b598fa);
+    mpLayout->SetParentWin(pParent, true, 0x5b598fa);
 
-    UIWindow* pFrame = mpLayout->FUN_008105b0(0x53439d0, true);
+    IWindow* pFrame = mpLayout->FindWindowByID(0x53439d0, true);
     if (pFrame) {
-        const float* pArea = pFrame->GetArea();
-        pFrame->SetPosition(-(pArea[2] - pArea[0]), 0.0f);
+        const EA::RectT<float>& area = pFrame->GetArea();
+        pFrame->SetPosition(-(area.mRight - area.mLeft), 0.0f);
     }
 
     unsigned color = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));

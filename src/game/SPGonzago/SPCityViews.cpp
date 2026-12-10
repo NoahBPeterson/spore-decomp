@@ -731,11 +731,6 @@ struct cSPTimer_s00e8_a510 {
     u64  GetElapsedTime();                // 0x00bc3190
     void Restart();                       // 0x00bc3130
 };
-struct cCombatant_s00e8_a510 {
-    int   GetDamageState();               // 0x008e7f80
-    float GetHealthFraction();            // 0x00bfc490
-    bool  IsAlive();                      // 0x00bfc600 (name guess)
-};
 struct cSpatialObject_s00e8_a510 {
     bool  GetEffect(int id);                          // 0x00c88910
     void* FindEffect(int id);                         // 0x00c888e0
@@ -2715,7 +2710,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     zFlag = false;
     if (mpObject) {
-        cCombatant_s00e8_a510* cb = (cCombatant_s00e8_a510*)VC1(void*, mpObject, 0xb8, void*, (void*)0x13f94d4);
+        SP::cCombatant* cb = (SP::cCombatant*)VC1(void*, mpObject, 0xb8, void*, (void*)0x13f94d4);
         if (cb) {
             int ds = cb->GetDamageState();
             if (ds == 0) {
@@ -2784,7 +2779,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         }
     }
 
-    float health = ((cCombatant_s00e8_a510*)(C + 0x120))->GetHealthFraction();
+    float health = ((SP::cCombatant*)(C + 0x120))->GetHealthPointPercent();
     bool bl = false, fxB = false, fxC = false, fxD = false;
     if (zFlag || health >= 0.8f) {
         bl = true; fxD = true;
@@ -2846,7 +2841,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
         mpObject->sub_b220(0x6794fedd, 0xf40652ae, v2, 0);
     }
 
-    cCombatant_s00e8_a510* cmb = (cCombatant_s00e8_a510*)(C + 0x120);
+    SP::cCombatant* cmb = (SP::cCombatant*)(C + 0x120);
     if (VC1(int, C, 0xc, int, 0x1a55e4d) != 0) {
         bool v1 = r1 && !FU8(C, 0x289) && cmb->GetDamageState() != 2 && !FU8(C, 0xa6);
         mpObject->sub_b220(0x70f577f7, 0x13b59ba2, v1, 0);
@@ -2916,7 +2911,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     }
 
     {
-        bool arg = (FI32(C, 0x290) > 0) || ((cCombatant_s00e8_a510*)(C + 0x120))->IsAlive();
+        bool arg = (FI32(C, 0x290) > 0) || ((SP::cCombatant*)(C + 0x120))->IsStunned();
         if (mpObject->sub_b220(0x39ff8e9e, 0x4acb33c, arg, 0)) {
             cGameNounManager_s00e8_a510* nm = NounManager();
             cGameDataVec* vec = nm->GetGameDataVector(0xcd7d10, 0xd3d420, 0xae72d0, 0xb1e500, 0x18c6de8);
@@ -3011,7 +3006,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     {
         u32 h = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_building", 0x811c9dc5, 1);
-        bool arg = ((cCombatant_s00e8_a510*)(C + 0x120))->IsAlive();
+        bool arg = ((SP::cCombatant*)(C + 0x120))->IsStunned();
         mpObject->sub_b220(h, 0x5f8d750, arg, 0);
     }
 

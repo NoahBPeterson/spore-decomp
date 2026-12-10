@@ -65,6 +65,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
 using EA::Random::RandomLinearCongruential;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 
 struct Vec3Pod { float x, y, z; };
 
@@ -312,11 +314,6 @@ class cPosseSimulator;
 cPosseSimulator* __cdecl FUN_00d539d0();                       // 0x00d539d0 (cPosseSimulator::Instance)
 class cSPCreatureBase;
 class cNearNoun;
-class cRandomLinearCongruential {
-public:
-    uint32_t RandomUint32Uniform(uint32_t nRange);              // 0x00a68fb0
-};
-extern cRandomLinearCongruential g_mathRandom;                  // 0x01601760
 class cSpatialObject {
 public:
     virtual void*     v00();            // +0x00
@@ -1033,7 +1030,6 @@ struct cStimulusTable {
 };
 cGameModeObject g_gameMode;
 cGameStateObject* g_pGameState = nullptr;
-cRandomLinearCongruential g_random;
 cStimulusTable g_stimulusTable;
 cSPVector3_s00d7_c3e0 g_vStimulusPosition;
 cSPVector3_s00d7_c3e0 g_vCharmedFocus;
@@ -3362,7 +3358,6 @@ struct COps_s00d8_85a0 {
     void* FUN_00bc97f0(u32, u32, f32, void*);    // 0x00bc97f0 Set
     u32   FUN_00bc96a0(u32, u32);                // 0x00bc96a0 Play
     void  FUN_00c13a30(u32);                     // 0x00c13a30 Hover
-    f32   FUN_009360d0();                        // 0x009360d0 RandomDoubleUniform
     bool  FUN_00c42e20();                        // 0x00c42e20 IsNearGoal
     bool  FUN_00c12400(u32);                     // 0x00c12400 AnimationFinished
     bool  FUN_00c0e0c0(s32);                     // 0x00c0e0c0
@@ -3659,11 +3654,6 @@ Vec3Pod* __cdecl normalized_safe_s00d8_a2a0(Vec3Pod* out, const Vec3Pod* in);   
 cGameMgr* __cdecl FUN_00b3d2b0();                                   // 0x00b3d2b0
 void  __cdecl EatFood(Citizen_s00d8_a2a0* c, float amount, unsigned id, unsigned flags);  // 0x00d85ad0
 float __cdecl GetPropertyTf(void* props, unsigned id, float def);   // 0x004e1c70
-class cRandomLC {
-public:
-    float __thiscall RandomDoubleUniform();       // 0x009360d0
-};
-extern cRandomLC g_Random;                        // 0x01601760
 class cArchetypeOwner {
 public:
     uint32_t pad00[0x130 / 4];                    // +0x000
@@ -4061,14 +4051,10 @@ struct PlanetObj {
     void    MakeRandomWorldPosition(const float3* out, void* a, float b, float c);  // 0x00b81780
     float3* FUN_00b81630(const float3* a, const float3* b);                          // 0x00b81630
 };
-struct RandomLCG_s00d8_d820 {
-    double RandomDoubleUniform();                // 0x009360d0
-};
 void*  __cdecl FUN_00401090_s00d8_d820();                          // 0x00401090  (setting point lookup)
 void*  __cdecl FUN_00d82040(void* creature, int onlyGuard); // 0x00d82040  FindGuardOrLoungeGroup
 PlanetObj* __cdecl FUN_00b3d350(const float3* a, ...);  // 0x00b3d350  (variadic PlanetModel)
 unsigned char __cdecl FUN_00d88c10(void* p1);          // callback stored at group+0x224
-extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 // ---- items of slice s00d8d820 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -4086,10 +4072,6 @@ extern "C" int   __cdecl FUN_00d99980_s00d8_e8d0(void* a);
 extern "C" int   __cdecl FUN_00d39f70(u32 tag, void* out);
 extern "C" int   __cdecl FUN_00d39dc0(u32 tag, void* out);
 extern "C" void* __cdecl FUN_00d38840_s00d8_e8d0();
-struct RandomLCG {
-    u32    UniformU32(u32 n);            // 0x00a68fb0
-    double UniformDouble();              // 0x009360d0
-};
 struct BehaviorStimuli {
     u32   mnStimulusID;      // +0x00
     u32   mn04;              // +0x04
@@ -4862,10 +4844,6 @@ struct ByteVec {
     uint8_t*    mpEnd;
     uint8_t*    mpCap;
 };
-struct RandomGlobal {
-    uint RandomUint32Uniform(uint count);        // 0x00a68fb0
-};
-RandomGlobal g_Random_s00ae_d700;                            // 0x01601760
 struct RelationBuilder {
 virtual bool v0();
 virtual bool v1();
@@ -5080,7 +5058,6 @@ static void* StimulusObject(void* stimuli)
 // ---- items of slice s00d83230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char gAvatarIdleSuppressed;                  // 0x0169e381
 const int kAvatarIdleGuid = 0x27844ad;
-extern RandomLinearCongruential gRandom;                     // 0x01601760
 struct AnimProvider {
 virtual void v00();
 virtual void v01();
@@ -5354,15 +5331,6 @@ extern const double g_147c060;          // 0x0147c060  7.0 (double)
 }
 namespace SP {
 const uint32_t      g_orderNodeType = 0x018eb45e;
-}
-namespace SP {
-class cRandomLC_s00d8_9430 {
-public:
-    double RandomDoubleUniform();       // 0x009360d0
-};
-}
-namespace SP {
-extern cRandomLC_s00d8_9430 g_random_s00d8_9430;              // 0x01601760
 }
 namespace SP {
 struct RefA {
@@ -6301,11 +6269,6 @@ cSPCreatureBase_s00d8_dcc0* __stdcall FUN_00d7bcb0(cSPCreatureBase_s00d8_dcc0* p
                                                     LOUNGE_Group* pGroup);              // 0x00d7bcb0
 LOUNGE_Group* FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_dcc0* pCreature, u8 bOnlyGuard); // 0x00d82040
 Vec3Pod normalized_safe(const Vec3Pod& v);                                         // 0x00449c20
-struct cRandomLinearCongruential_s00d8_dcc0 {
-    // EA::Random::RandomLinearCongruential::RandomUint32Uniform 0x00a68fb0
-    u32 RandomUint32Uniform(u32 nMax);
-};
-extern cRandomLinearCongruential_s00d8_dcc0 gRandom_1601760;                            // 0x01601760
 // ---- items of slice s00d8dcc0 end
 
 // ---- items of slice s00d8f7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6941,7 +6904,7 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
     if (count == 0)
         return false;
 
-    uint index = g_Random_s00ae_d700.RandomUint32Uniform(count);
+    uint index = sMathRandom.RandomUint32Uniform(count);
     SubEntry* chosen = found[index];
     *outName = chosen->mName;
 
@@ -7363,13 +7326,13 @@ void DEBUG_BEHAVIOR_Tick(void* pBehavior, uint32_t nAction, uint32_t* pOutA, uin
         uint32_t nMaskCount = (pTable->mnId28 - pTable->mnId24) >> 2;
         if (0 < (int)nMaskCount) {
             uint32_t nIndex = 0;
-            nIndex = g_mathRandom.RandomUint32Uniform(nMaskCount);
+            nIndex = sMathRandom.RandomUint32Uniform(nMaskCount);
             *pOutA = *(uint32_t*)(pTable->mnId24 + nIndex * 4);
         }
         uint32_t nFilterCount = (pTable->mnId1c - pTable->mnId18) >> 2;
         if (0 < (int)nFilterCount) {
             uint32_t nIndex = 0;
-            nIndex = g_mathRandom.RandomUint32Uniform(nFilterCount);
+            nIndex = sMathRandom.RandomUint32Uniform(nFilterCount);
             *pOutB = *(uint32_t*)(pTable->mnId18 + nIndex * 4);
         }
         ((cPropertyList*)pTable)->Release();
@@ -8384,7 +8347,7 @@ void __cdecl FUN_00d7bda0(cSPCreatureBase* pCreature)
 bool __cdecl FUN_00d7bdc0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tConfusedCtx* pCtx)
 {
     pCtx->mf00 = 0.0f;
-    int32_t nTime = g_mathRandom.RandomUint32Uniform(10);
+    int32_t nTime = sMathRandom.RandomUint32Uniform(10);
     pCtx->mPos.x = (nTime + 5);
     pCreature->FUN_00c0ba10();
     return true;
@@ -8748,7 +8711,7 @@ bool FUN_00d7c8f0(cCreatureBase* pCreature)
     if (pCreature->mLocomotive.IsNearGoal()) {
         if (pCreature->AnimationFinishedById(0)) {
             uint32_t nAnimId = pCreature->mpData->mnAnimId;
-            pCreature->PlayAnimation(g_random.RandomUint32Uniform(nAnimId) + 0x42a1ca0, 1, -1);
+            pCreature->PlayAnimation(sMathRandom.RandomUint32Uniform(nAnimId) + 0x42a1ca0, 1, -1);
         }
     }
     return true;
@@ -10957,7 +10920,7 @@ bool AvatarIdleTick(Creature_s00d8_3230* self, int arg2, int arg3, int arg4, int
             return true;
 
         pTimer->mElapsed = 0.0f;
-        unsigned int roll = gRandom.RandomUint32Uniform(10);
+        unsigned int roll = sMathRandom.RandomUint32Uniform(10);
         pTimer->mDuration = (int)(roll + 5);
         self->PlayAnimation(kAvatarIdleGuid, 1, -1);
         return true;
@@ -11191,7 +11154,7 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
                     uint32_t nAnim;
                     do
                     {
-                        nAnim = g_mathRandom.RandomUint32Uniform(4) + 0x4001125;
+                        nAnim = sMathRandom.RandomUint32Uniform(4) + 0x4001125;
                     }
                     while (nAnim == pCtx->mn04);
 
@@ -12980,7 +12943,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
     void* ref = FUN_00d999d0((void*)anim);
     if (ref == 0)
         return 0;
-    node->mRandom = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
+    node->mRandom = (f32)sMathRandom.RandomDoubleUniform();
     void* old = node->mpTarget;
     if (ref != old) {
         ((void (__thiscall*)(void*))VT(ref)[0])(ref);
@@ -13062,7 +13025,7 @@ u8 __cdecl FUN_00d89030(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
         dx *= inv;
         dy *= inv;
         dz *= inv;
-        f32 r = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
+        f32 r = (f32)sMathRandom.RandomDoubleUniform();
         f32 d = (r + 1.0f) * 10.0f;
         if (d < 10.0f)
             d = 10.0f;
@@ -13121,7 +13084,7 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
     st->mTimer = g_1473c70_s00d8_9430;
     st->mState = c->mpBehavior->IsSourceAtEnd() ? 0 : 2;
 
-    double spread = g_random_s00d8_9430.RandomDoubleUniform() * g_13f5650 + g_13f5628;
+    double spread = sMathRandom.RandomDoubleUniform() * g_13f5650 + g_13f5628;
     st->mStopDistance = min(max(spread, g_13f5628), g_147c060);
 
     LocoRequest req;
@@ -13565,7 +13528,8 @@ bool __cdecl FUN_00d8a8c0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Tic
     if (st->mp4 != 0 && st->mp4->vf5c(0x1186577) != 0)
         c->InterruptAnimation(0x2481de5, -1, 0);
 
-    float v = g_Random.RandomDoubleUniform() + 1.0f;
+    float rnd = sMathRandom.RandomDoubleUniform();
+    float v = rnd + 1.0f;
     if (v < (float)kTwoDouble) {
         if (v <= kOne)
             v = kOne;
@@ -14803,7 +14767,7 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
     Archetype_s00d8_d820* alt2 = creature->FUN_00c0c1a0();
     float f;
     if (alt2 == 0) {
-        double rnd = gRandomLCG_1601760.RandomDoubleUniform();
+        double rnd = sMathRandom.RandomDoubleUniform();
         double v = (rnd + gOneD_13f1688) * gSixtyD_140eb98;
         if (v >= gOneTwentyD_147c088)
             f = gOneTwentyD_147c088;
@@ -14926,7 +14890,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = gRandom_1601760.RandomUint32Uniform(8);
+            const u32 nRoll = sMathRandom.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
@@ -14940,19 +14904,19 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             pBlock->mState_000 = kLook2;
             switch (pCreature->mpSenses_0b20->mSocialKind_620) {
             case 0x22:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
                 break;
             case 0x23:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
                 break;
             case 0x24:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
                 break;
             case 0x25:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
                 break;
             default:
@@ -14980,7 +14944,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
         case kSpice: {
             pBlock->mState_000 = kLook1;
-            const u32 nRoll = gRandom_1601760.RandomUint32Uniform(8);
+            const u32 nRoll = sMathRandom.RandomUint32Uniform(8);
             if (bLookMode && nRoll < 2)
                 nAnimId = kIdleAnimLook4;
             else if (bSocialMode && nRoll < 2)
@@ -14994,19 +14958,19 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
             pBlock->mState_000 = kLook2;
             switch (pCreature->mpSenses_0b20->mSocialKind_620) {
             case 0x22:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e8) + kIdleAnimSocialBase22;
                 break;
             case 0x23:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5f0) + kIdleAnimSocialBase23;
                 break;
             case 0x24:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5ec) + kIdleAnimSocialBase24;
                 break;
             case 0x25:
-                nAnimId = gRandom_1601760.RandomUint32Uniform(
+                nAnimId = sMathRandom.RandomUint32Uniform(
                               pCreature->mpSenses_0b20->mAnimCount_5e4) + kIdleAnimSocialBase25;
                 break;
             default:
@@ -15054,7 +15018,7 @@ bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         int count = ((char*)prof->mpItemEnd - (char*)prof->mpItemBegin) >> 2;
         u32 pick;
         if (count > 0)
-            pick = ((RandomLCG*)0x01601760)->UniformU32(count);
+            pick = sMathRandom.RandomUint32Uniform(count);
         else
             pick = 0;
         u32 guid = prof->GetAt(pick);
@@ -15385,7 +15349,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
 
                 if (cand.mpBegin != cand.mpEnd) {
                     int cnt = (int)(cand.mpEnd - cand.mpBegin);
-                    u32 r = ((RandomLCG*)0x01601760)->UniformU32((u32)(cnt + 1));
+                    u32 r = sMathRandom.RandomUint32Uniform((u32)(cnt + 1));
                     if ((int)r != cnt) {
                         watched = (void*)cand.mpBegin[r];
                         picked = true;
@@ -15448,7 +15412,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
         return 1.0f;
     }
 
-    double r = ((RandomLCG*)0x01601760)->UniformDouble();
+    double r = sMathRandom.RandomDoubleUniform();
     if (r <= 0.25) {
         CreatureContext* ctx = c->Get();
         void* set = (void*)(((ctx->mn15C != 7) ? 0u : 0x26u) + 0x564c4afu);
@@ -15480,7 +15444,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
 
             if (cand.mpBegin != cand.mpEnd) {
                 u32 cnt = (cand.mpEnd - cand.mpBegin);
-                u32 pick = ((RandomLCG*)0x01601760)->UniformU32(cnt);
+                u32 pick = sMathRandom.RandomUint32Uniform(cnt);
                 void* chosen = (void*)cand.mpBegin[pick];
                 if (bs != 0)
                     bs->GetAny();

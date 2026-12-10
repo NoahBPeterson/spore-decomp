@@ -36,6 +36,8 @@ using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
 using EA::Random::RandomLinearCongruential;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
 using SP::cSPTimer;
@@ -834,12 +836,6 @@ struct cPlanetRef {
     cAvatarHolder* GetAvatarHolder();                                        // 0x00b8de30
     ResourceKey* GetSpiceKey();                                              // 0x00b8dad0 (this+0x198)
 };
-namespace EA {
-namespace Random {
- struct RandomLinearCongruential_s0103_e8e0 { double RandomDoubleUniform(); };   // 0x009360d0
-}
-}
-extern EA::Random::RandomLinearCongruential_s0103_e8e0 gRandom;                         // 0x01601760
 typedef bool (__cdecl *ItemCompare)(const ItemPtr&, const ItemPtr&);
 bool __cdecl ItemLess(const ItemPtr&, const ItemPtr&);                       // 0x0103bf70
 void __cdecl QuickSortImpl(ItemPtr* first, ItemPtr* last, int depth, ItemCompare cmp);          // 0x0103c800
@@ -1015,7 +1011,6 @@ AttrRec g_t15b8360[3];
 // ---- items of slice s013a55c0 end
 
 // ---- items of slice s0103a480 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_rand;              // 0x01601760
 int gTradeOrigin[3];                                  // 0x016df53c a zero position passed to FUN_00c731a0
 typedef unsigned int uint;
 struct V14 { virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
@@ -1191,7 +1186,6 @@ struct SPTrading {
     int handleMessage(int msg, void* arg);
 };
 struct Empire { int f_c30c60(); };                      // 0x00c30c60 (thiscall)
-struct RngObj { double nextDouble(); };                 // 0x009360d0 (thiscall)
 struct RareNoun { bool f_b8d970(); void* f_b8de30(); }; // 0x00b8d970 / 0x00b8de30
 struct Trading34 {
     char pad0[0x34];
@@ -1241,7 +1235,6 @@ struct TSx {
 };
 struct ItemVecB { char pad0[0x3c]; void** mBegin; void** mEnd; };  // +0x3c / +0x40
 struct ItemCtr  { ItemVecB* getItems(int kind); };                  // 0x00b8dec0 (thiscall, ret 4)
-struct RngAd    { uint nextInt(int n); };                           // 0x00a68fb0 (thiscall, ret 4)
 struct WorldItemAd { Vec3f* getPos(); };                            // 0x00572590 (thiscall)
 struct VItem3 {
 virtual void z0();
@@ -1293,9 +1286,6 @@ virtual void z2();
     virtual void* getArtifact(int id);                              // +0x0c
 };
 struct NounMgrAd { void* createNoun(int id); };                     // 0x00b20c60 (thiscall, ret 4)
-struct Rng {                        // global RNG object at 0x01601760
-    uint next_00a68fb0(int n);       // uniform int in [0,n)
-};
 struct WorldObj {
     Vec3i* pos_00b8dad0();           // returns this+0x198
     void*  item_00b8dec0(int idx);   // 0x00b8dec0
@@ -1572,15 +1562,6 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential_s0103_c3a0 {
-    double RandomDouble();                       // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t n);    // 0x00a68fb0
-};
-}
-}
-extern EA::Random::RandomLinearCongruential_s0103_c3a0 gRandom_s0103_c3a0;    // 0x01601760
 void RandomShuffle(ResourceKey_s0103_c3a0* first, ResourceKey_s0103_c3a0* last, void* pRandom);   // 0x0103b3e0
 class cTerrainSphere_s0103_c3a0 {
 public:
@@ -1811,9 +1792,6 @@ struct SpaceGame_s0103_dee0 {
     uint8_t mPad00[0xc4];          // +0x00
     uint8_t mFlags;                // +0xc4
 };
-struct RandomLinearCongruential_s0103_dee0 {
-    double RandomDoubleUniform();  // 0x009360d0 (RandomLinearCongruential::RandomDoubleUniform)
-};
 cSPSimulatorSpaceGame* SP_SpaceGameGet();                                  // 0x01002bd0
 SpaceGame_s0103_dee0* SpaceGameGet_s0103_dee0();                                                 // 0x01002bd0
 int*   FUN_00b8dad0(cSPSpaceTrading_s0103_dee0* pThis);                               // 0x00b8dad0
@@ -1838,7 +1816,6 @@ cGameNounManager* GetNounManager();                                        // 0x
 void*  NounManager_s0103_dee0(uint32_t key);                                          // 0x00b5b800
 bool   AreBasicToolConditionsMet(Property_s0103_dee0* pProp, int bFlag);              // 0x0103c000
 int    FUN_011e0810();                                                     // 0x011e0810
-RandomLinearCongruential_s0103_dee0 sMathRandom;                                      // 0x016aca40
 const char kItemInterplanetaryDrive[] = "k_interplanetarydrive";
 static const uint32_t s_spiceChanceKeys[] = {
     0x0567ddd0, 0x0567ddd1, 0x0567ddd2, 0x0567ddd3, 0x0567ddd4,
@@ -2693,7 +2670,7 @@ void Trading34::addRareCommodity(void* p2)
                     float* f = ((Prop*)pr)->GetFloat();
                     chance = *f;
                 }
-                double roll = ((RngObj*)&g_rand)->nextDouble();
+                double roll = sMathRandom.RandomDoubleUniform();
                 if (roll < (double)chance) {
                     float amt = 0.0f;
                     GetFloatProperty(local, 0x34f1a49, &amt);
@@ -2755,7 +2732,7 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
     Vec3f pos;
     void* placed = 0;
     if (a4 == 0) {
-        uint k = ((RngAd*)&g_rand)->nextInt(cnt);
+        uint k = sMathRandom.RandomUint32Uniform(cnt);
         Vec3f* v = ((WorldItemAd*)bp->mBegin[k])->getPos();
         pos.x = v->x;
         pos.y = v->y;
@@ -2795,8 +2772,8 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
 // @ 0x0103af90
 void TSx::f_af90(void* p1, void* p2)
 {
-    uint a = ((Rng*)&g_rand)->next_00a68fb0(4) + 1;
-    uint b = ((Rng*)&g_rand)->next_00a68fb0(4) + 1;
+    uint a = sMathRandom.RandomUint32Uniform(4) + 1;
+    uint b = sMathRandom.RandomUint32Uniform(4) + 1;
     Vec3i* v1 = ((WorldObj*)p1)->pos_00b8dad0();
     Vec3i* v2 = ((WorldObj*)p2)->pos_00b8dad0();
     if (v2->x == v1->x && v2->y == v1->y && v2->z == v1->z) {
@@ -2804,7 +2781,7 @@ void TSx::f_af90(void* p1, void* p2)
         if (r) {
             int n = ((int)r->mEnd - (int)r->mBegin) >> 2;
             if (n) {
-                uint k = ((Rng*)&g_rand)->next_00a68fb0(n);
+                uint k = sMathRandom.RandomUint32Uniform(n);
                 ((ItemElem*)r->mBegin[k])->add_00ff0350((float)a);
             }
         }
@@ -2812,7 +2789,7 @@ void TSx::f_af90(void* p1, void* p2)
         if (r2) {
             int n = ((int)r2->mEnd - (int)r2->mBegin) >> 2;
             if (n) {
-                uint k = ((Rng*)&g_rand)->next_00a68fb0(n);
+                uint k = sMathRandom.RandomUint32Uniform(n);
                 ((ItemElem*)r2->mBegin[k])->add_00ff0350((float)b);
             }
         }
@@ -3576,7 +3553,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* plan
     if (nCommodities <= 0)
         return;
 
-    float fLimit = (float)gRandom_s0103_c3a0.RandomDouble();
+    float fLimit = (float)sMathRandom.RandomDoubleUniform();
     float fSum = 0.0f;
     ResourceKey_s0103_c3a0* pKey = mFoodCommodities.mpBegin;
     for (int i = 0; i < nCommodities; ++i, ++pKey) {
@@ -3648,7 +3625,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s0103_c3a0*
     if ((int)(mFoodCommodities.mpEnd - mFoodCommodities.mpBegin) <= 0)
         return;
 
-    RandomShuffle(mFoodCommodities.mpBegin, mFoodCommodities.mpEnd, &gRandom_s0103_c3a0);
+    RandomShuffle(mFoodCommodities.mpBegin, mFoodCommodities.mpEnd, &sMathRandom);
 
     PropertyList_s0103_c3a0* pProps = 0;
     int nKey = 0;                        // next commodity to price
@@ -3672,7 +3649,7 @@ void SP::cSPSpaceTrading_s0103_c3a0::RefreshNPCSpiceCosts(cPlanetRef_s0103_c3a0*
         mNPCStore[mLastNPCStoreIndex]->mSpiceID.mpBegin[slot] = commodity;
         mNPCStore[mLastNPCStoreIndex]->mSpiceCost.mpBegin[slot] =
             (float)(NounManager(0x1c2e590d)->GetCurrentTerrainSphere()->Measure() * fBase) *
-            kSpiceCostScale[gRandom_s0103_c3a0.RandomUint32Uniform(10)];
+            kSpiceCostScale[sMathRandom.RandomUint32Uniform(10)];
     }
     if (pProps != 0)
         pProps->Release();
@@ -4243,7 +4220,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
 
     if (text) {
         intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> props;
-        if (gRandom.RandomDoubleUniform() < kHalf) {
+        if (sMathRandom.RandomDoubleUniform() < kHalf) {
             PropertyManager_Get()->GetPropertyList(mCommodities.mpBegin[spiceOfStore].instance, 0x34d97fa, props.AsOutParam());
             GetPropertyAsText(props.get(), 0x36801e9, text);
         } else {

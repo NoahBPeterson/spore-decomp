@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cString.h"
 #include <intrin.h>
@@ -553,11 +554,6 @@ class E30Obj
 public:
     void Method_e30a60(int v);
 };
-class CLayout
-{
-public:
-    void* FindWindowByID(int id, int flag);
-};
 class CFeedItem
 {
 public:
@@ -619,7 +615,7 @@ public:
     void*       mpVtbl2;        // +0x0c
     char        mPad10[4];      // +0x10
     int         m14;            // +0x14
-    CLayout*    mpLayout;       // +0x18
+    cSPUILayout* mpLayout;       // +0x18
     char        mPad1c[0x34 - 0x1c];
     FilterNode  mFilterHead;    // +0x34
     char        mb40;           // +0x40
@@ -1065,9 +1061,9 @@ void Mission::FUN_00c30890()
 }
 
 // @ 0x00c308b0
-bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self)
+bool SP::cEmpire::IsPlayerCurrentStar()
 {
-    return SP_StarManager()->m_885c90() == (int)self->mEmpireID;
+    return SP_StarManager()->m_885c90() == (int)this->mPoliticalID;
 }
 
 // @ 0x00c308e0
@@ -1080,10 +1076,10 @@ int cEmpire::FUN_00c308e0(Obj* p)
 }
 
 // @ 0x00c30910
-void __fastcall cEmpireFUN_00c30910(cEmpire* self)
+bool SP::cEmpire::IsScannable() const
 {
-    uint id = self->mEmpireID;
-    SP_NounManager()->m_f67d90()->m_c7a710(id);
+    uint id = this->mPoliticalID;
+    return SP_NounManager()->m_f67d90()->m_c7a710(id);
 }
 
 // @ 0x00c30930
@@ -1407,11 +1403,11 @@ cCivData* __fastcall cEmpireFindNearestCity(cEmpire* self, Vec3 pos)
 }
 
 // @ 0x00c31470
-bool cEmpire::FUN_00c31470(cCivData* c)
+bool SP::cEmpire::HasColonizedStar(const SP::cStarRecord* c) const
 {
-    cCivData** end = this->mCitiesEnd;
-    cCivData** p = this->mCitiesBegin;
-    while (p != end && *p != c)
+    EA::AutoRefCount<SP::cStarRecord>* end = this->mStars.mpEnd;
+    EA::AutoRefCount<SP::cStarRecord>* p = this->mStars.mpBegin;
+    while (p != end && p->mpObject != c)
         p++;
     return p != end;
 }
@@ -1687,12 +1683,11 @@ void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter)
 }
 
 // @ 0x00c31bc0
-bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target)
+bool SP::cEmpire::IsEmpireAnAlly(SP::cEmpire* target) const
 {
-  (void)dummy;
-  void* end = (void*)*(int*)((char*)self + 0x74);
-  void* p = (void*)*(int*)((char*)self + 0x70);
-  while (p != end && *(void**)p != target) p = (char*)p + 4;
+  EA::AutoRefCount<SP::cEmpire>* end = this->mAllies.mpEnd;
+  EA::AutoRefCount<SP::cEmpire>* p = this->mAllies.mpBegin;
+  while (p != end && p->mpObject != target) p++;
   return p != end;
 }
 

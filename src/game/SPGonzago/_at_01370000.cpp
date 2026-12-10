@@ -11,6 +11,8 @@ extern "C" void FUN_013c7ac0();
 extern "C" char g_1481e20[];
 
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include <new>
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 extern "C" int      __cdecl atexit(void (__cdecl*)());
@@ -56,12 +58,6 @@ public:
     float        mA;          // +0x18
 };
 
-// Layout singleton. Only the constructor-like call at 0x00810000 is needed here.
-class cSPUILayout_s0136_4b20 {
-public:
-    cSPUILayout_s0136_4b20* FUN_00810000();                // 0x00810000 (constructor)
-};
-
 // Property tables and their key strings (addresses in the comments).
 extern GGEProperty   kImpostorOffsetDialog;            // 0x016ac5e0
 extern PropertyNode* sProgressBarProperties;           // 0x015a55e8
@@ -96,7 +92,7 @@ extern cColorEntry   gLineColorDropShadow;             // 0x016ace88
 extern cColorEntry   gLineColorBorder;                 // 0x016acea4
 
 // Layout singleton and its init flag.
-extern cSPUILayout_s0136_4b20 g_spuiLayout;            // 0x015a51bc
+extern cSPUILayout g_spuiLayout;            // 0x015a51bc
 extern bool           g_spuiLayoutInitialized;         // 0x015a51d4
 
 // atexit destructors (addresses in the comments).
@@ -145,7 +141,7 @@ extern float g_16b39d0;         // 0x016b39d0
 // @ 0x01370490
 void init_15a51bc()
 {
-    g_spuiLayout.FUN_00810000();
+    new (&g_spuiLayout) cSPUILayout();
     g_spuiLayoutInitialized = false;
     atexit(&FUN_013c72d0);
 }

@@ -569,17 +569,9 @@ struct cString {
     const char* c_str(int unused, int alloc);     // 0x006b55c0
     ~cString();                                   // 0x006b5240
 };
-struct cSPUILayout_s00e0_43c0 {
-    char          mPad00[0x14];
-    void*         mpWindows;                                  // +0x14 (hash table)
-    void*         FindWindowByID(int id, int flag);           // 0x008105b0
-    bool          Init(void* a, int b, int c, void* d);       // 0x00812160
-    void          SetVisibility(int visible);                 // 0x00810590
-    void          Shutdown(int flag);                         // 0x00811ad0
-};
 struct cSPUIGlobalUI_s00e0_43c0 {
     char          mPad00[8];
-    cSPUILayout_s00e0_43c0*  mpLayout;                                   // +0x08
+    cSPUILayout*  mpLayout;                                   // +0x08
     void*         FindWindowByID(int id);                     // 0x00e012b0
 };
 void __cdecl SPUIHelpers_SetWindowSPMaterial(void* window, int material, int flags); // 0x00808ad0
@@ -635,7 +627,7 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     CivButtonEntry        mButtons[4];         // +0x8c .. +0xbb
     u8                    mPadBC[4];           // +0xbc
     cSPUINewProgressBar*  mpProgressBarC0;     // +0xc0
-    cSPUILayout_s00e0_43c0*          mpFieldC4;           // +0xc4 panel layout
+    cSPUILayout*          mpFieldC4;           // +0xc4 panel layout
     int                   mFieldC8;            // +0xc8
     int                   mFieldCC;            // +0xcc
     int                   mFieldD0;            // +0xd0
@@ -2606,7 +2598,7 @@ cSPUIGlobalUICiv_s00e0_43c0* cSPUIGlobalUICiv_s00e0_43c0::Destroy()
     ((void (__thiscall*)(void*, void*))0x009a9600)(anchor, *(void**)((char*)anchor + 0xc));
 
     if (mpFieldC4 != 0)
-        ((void (__thiscall*)(void*))(*(void***)mpFieldC4)[2])(mpFieldC4);
+        mpFieldC4->Release();
     if (mpProgressBarC0 != 0)
         mpProgressBarC0->Release();
 
@@ -2649,24 +2641,24 @@ bool cSPUIGlobalUICiv_s00e0_43c0::CreatePanel(int param)
         mpProgressBarC0->SetMode(0);
 
     void* mem2 = AppAllocate(0x18, (const char*)0x147f3cc, 0, 0, 0, 0);
-    cSPUILayout_s00e0_43c0* layout;
+    cSPUILayout* layout;
     if (mem2 != 0)
-        layout = (cSPUILayout_s00e0_43c0*)SPUIHelpers_ConstructLayout(mem2);
+        layout = (cSPUILayout*)SPUIHelpers_ConstructLayout(mem2);
     else
         layout = 0;
 
     if (layout != mpFieldC4) {
         if (layout != 0)
-            ((void (__thiscall*)(void*))(*(void***)layout)[1])(layout);
-        cSPUILayout_s00e0_43c0* old = mpFieldC4;
+            layout->AddRef();
+        cSPUILayout* old = mpFieldC4;
         mpFieldC4 = layout;
         if (old != 0)
-            ((void (__thiscall*)(void*))(*(void***)old)[2])(old);
+            old->Release();
     }
 
-    bool ok = mpFieldC4->Init((void*)0x147f3a4, 0x40464100, 1, (void*)0x5b598fa);
+    bool ok = mpFieldC4->Init((const wchar_t*)0x147f3a4, 0x40464100, true, 0x5b598fa);
     if (ok)
-        mpFieldC4->SetVisibility(0);
+        mpFieldC4->SetVisibility(false);
 
     for (int i = 0; i < 4; ++i) {
         (&mFieldC8)[i] = 0xc;
@@ -2715,11 +2707,11 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
     }
 
     if (mpFieldC4 != 0) {
-        mpFieldC4->Shutdown(1);
+        mpFieldC4->Shutdown(true);
         if (mpFieldC4 != 0) {
-            cSPUILayout_s00e0_43c0* p = mpFieldC4;
+            cSPUILayout* p = mpFieldC4;
             mpFieldC4 = 0;
-            ((void (__thiscall*)(void*))(*(void***)p)[2])(p);
+            p->Release();
         }
     }
 

@@ -6,6 +6,7 @@
 extern "C" char g_147adf8[];
 
 #include "game/types.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cCity.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -55,6 +56,8 @@ namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 using EA::Random::RandomLinearCongruential;
+namespace SP { extern RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
 #pragma warning(disable: 4035)
@@ -3296,11 +3299,6 @@ public:
     int Query(void* subject, int a, int b);          // 0x00ba3f90 (ret 0xc)
 };
 cGlobalMood* GetGlobalMood();                        // 0x00b3d4c0
-struct RandomLinearCongruential_s00d4_8010
-{
-    double RandomDoubleUniform();   // 0x009360d0
-};
-extern RandomLinearCongruential_s00d4_8010 sMathRandom;         // 0x01601760
 struct ScenarioEvent
 {
     cSporeCreature* actor;              // +0
@@ -3354,11 +3352,6 @@ struct cSPCreatureBase {
 // ---- items of slice s00d38a30 end
 
 // ---- items of slice s00d38f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct RandomLinearCongruential_s00d3_8f40 {
-    double RandomDoubleUniform();                        // 0x009360d0
-    u32 RandomUint32Uniform(u32 n);                      // 0x00a68fb0 (pops 4)
-};
-extern RandomLinearCongruential_s00d3_8f40 g_random;                // 0x01601760
 struct KeyedEntry {
     int mValue;                                          // +0x00
     int mKey;                                            // +0x04
@@ -4544,8 +4537,8 @@ void ShuffleEqualKeyRuns()
         j--;
         if (i < j) {
             while (i < j) {
-                float r = (float)g_random.RandomDoubleUniform();
-                if (g_random.RandomDoubleUniform() >= r) {
+                float r = (float)sMathRandom.RandomDoubleUniform();
+                if (sMathRandom.RandomDoubleUniform() >= r) {
                     KeyedEntry t = g_keyedEntries.mBegin[i];
                     g_keyedEntries.mBegin[i] = g_keyedEntries.mBegin[j];
                     g_keyedEntries.mBegin[j] = t;
@@ -5503,7 +5496,7 @@ u64 FUN_00d3bfa0(int self, char a2, int a3, int a4)
     FUN_00594ee0();
     u32 v = 0;
     if (a2 != 0)
-        v = g_random.RandomUint32Uniform(1);
+        v = sMathRandom.RandomUint32Uniform(1);
     return (u64)v;
 }
 
@@ -5549,9 +5542,7 @@ void FUN_00d3c3b0()
     }
 }
 
-struct cUIWindowStub {};
-struct cLayoutStub { cUIWindowStub* FUN_008105b0(int id, char flag); };       // 0x008105b0 (pops 8)
-struct cLayoutHolderStub { cLayoutStub* FUN_0093b6c0(); };                    // 0x0093b6c0
+struct cLayoutHolderStub { cSPUILayout* FUN_0093b6c0(); };                    // 0x0093b6c0
 struct cUIRootStub { char pad00[0x58]; cLayoutHolderStub* mpHolder58; };
 struct cUIOwnerStub { char pad00[0x68]; cUIRootStub* mpUi68; };
 struct cMinimapAllocStub { cMinimapWin* FUN_00e0fc90(int w, int h, const Vec3* b, const Vec3* a, float f, int n); };   // 0x00e0fc90 (pops 24)
@@ -5564,8 +5555,8 @@ void FUN_00d3c430()
     // NOTE: the original builds the minimap window and the name banner.  The minimap
     // creation and the layout lookups follow retail; the banner text part is the
     // vtable-call tail.
-    cLayoutStub* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win = layout->FUN_008105b0(0x190722e, 1);
+    cSPUILayout* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    EA::UTFWin::IWindow* win = layout->FindWindowByID(0x190722e, true);
     const float* r = ((const float*(__thiscall*)(void*))(*(void***)win)[0x38 / 4])(win);
     int w = SseFloorToInt(r[2] - r[0]);
     int h = SseFloorToInt(r[3] - r[1]);
@@ -5588,8 +5579,8 @@ void FUN_00d3c430()
     ((void(__thiscall*)(void*, void*))(*(void***)win)[0xd8 / 4])(win, g_minimap != 0 ? (char*)g_minimap + 4 : 0);
     g_minimap->FUN_00e0be50();
 
-    cLayoutStub* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win2 = layout2->FUN_008105b0(0x562a0f7, 1);
+    cSPUILayout* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    EA::UTFWin::IWindow* win2 = layout2->FindWindowByID(0x562a0f7, true);
     if (win2 != 0) {
         char* ui = (char*)((cUIOwnerStub*)gStrategy)->mpUi68;
         ((void(__thiscall*)(void*, void*))(*(void***)win2)[0x104 / 4])(win2, ui != 0 ? ui + 0x38 : 0);
