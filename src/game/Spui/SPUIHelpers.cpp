@@ -504,6 +504,7 @@ struct FixedAlloc {
     void* mpVtbl;                                                   // +0x00
     FixedAllocBin* mBins[0x9e];                                     // +0x04
     void FixedFree(ChunkHeader* p, int flags);
+    void* FixedAllocBlock(int size, const char* name, unsigned flags);   // 0x00805410
 };
 
 struct cUIAllocatorObject {
@@ -963,12 +964,12 @@ void FreeCoreBlock(void* p)
 { DeallocEAL(p); _ReadWriteBarrier(); }
 
 // @ 0x00805410
-void* FixedAllocBlock(FixedAlloc* self, int size, const char* name, unsigned flags)
+void* FixedAlloc::FixedAllocBlock(int size, const char* name, unsigned flags)
 {
     unsigned idx = (((size + 0x13) & 0xfffffff0) >> 4) - 1;
     ChunkHeader* chunk;
     if (static_cast<int>(idx) < 0x9e) {
-        FixedAllocBin* block = self->mBins[idx];
+        FixedAllocBin* block = mBins[idx];
         while (block->mpFreeHead == 0) {
             if (!AddCore(block, 0, 0)) {
                 ChunkHeader* nullPtr = 0;

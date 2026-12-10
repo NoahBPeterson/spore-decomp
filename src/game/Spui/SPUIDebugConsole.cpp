@@ -54,11 +54,18 @@ struct DebugConsoleClearMessage {
   uint32_t mType;
   uint32_t mArgs[4];
 };
+struct FixedBufferAllocatorStub {
+  void* mpBufferInfo;
+  void* Malloc(uint32_t nSize, uint32_t nAlignment);   // 0x004bfc40
+};
 class cSPUIDebugConsole {
 public:
   char mReserved[0x28];
-  void* mpOutputWindow;
-  void Clear();
+  void* mpOutputWindow;                                // +0x28
+  char mReserved2[0x1c];
+  FixedBufferAllocatorStub mAllocator;                 // +0x48
+  void Clear();                                        // 0x00802910
+  void Output(const char* a, const char* b);           // 0x00802950
 };
 
 // @ 0x00802910
@@ -76,9 +83,32 @@ void cSPUIDebugConsole::Clear()
 }
 
 // @ 0x00802950
-void __cdecl DebugConsole_Output(void* self, char* a, char* b)
+void cSPUIDebugConsole::Output(const char* a, const char* b)
 {
-  (void)self; (void)a; (void)b;
+  if (!mpOutputWindow)
+    return;
+  void* window = (char*)mpOutputWindow + 4;
+  void* manager = ((void* (__thiscall*)(void*))VFN(window, 0x14))(window);
+  if (!manager)
+    return;
+  DebugConsoleClearMessage message;
+  message.mType = 0x10001;
+  message.mArgs[0] = 1;
+  const char* p = a;
+  while (*p++) {}
+  uint32_t lenA = (uint32_t)(p - a);
+  message.mArgs[1] = lenA;
+  const char* q = b;
+  while (*q++) {}
+  char* buf = (char*)mAllocator.Malloc((uint32_t)(q - b) + lenA, 4);
+  char* d = buf;
+  for (const char* s = a; (*d++ = *s++) != 0;) {}
+  d = buf + lenA;
+  for (const char* s = b; (*d++ = *s++) != 0;) {}
+  message.mArgs[3] = (uint32_t)buf;
+  void* target = mpOutputWindow ? (char*)mpOutputWindow + 4 : 0;
+  ((void (__thiscall*)(void*, int, void*, DebugConsoleClearMessage*))VFN(manager, 0x18))(
+      manager, 0, target, &message);
 }
 
 // @ 0x00802a30

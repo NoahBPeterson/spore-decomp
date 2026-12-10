@@ -201,8 +201,12 @@ struct IMsgServerDispatch {
   virtual void slot2();
   virtual void slot3();
   virtual void slot4();
-  virtual void SendImmediate(void* arg);  // +0x14 (slot 5)
-  virtual void PostDeferred(void* arg);   // +0x18 (slot 6)
+  virtual void SendImmediate(uint32_t msg, void* data, int a);        // +0x14 (slot 5)
+  virtual void PostDeferred(uint32_t msg, void* data, int a, int b);  // +0x18 (slot 6)
+};
+
+struct IBehaviorBroadcastServer {
+  bool Add(void* msgKey, void* data, char flag);   // 0x007fa390
 };
 
 extern "C" IMsgServerDispatch* __cdecl EA_Messaging_GetServer();
@@ -1386,14 +1390,15 @@ void EventBaseObj::ClearGlobal()
 }
 
 // @ 0x007fa390
-int __cdecl BroadcastBehaviorMessage(uint32_t msg, void* data, char flag)
+bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
 {
+  uint32_t msg = (uint32_t)msgKey;
   if (msg < 0x1d) {
     IMsgServerDispatch* srv = EA_Messaging_GetServer();
     if (flag == '\0')
-      srv->PostDeferred(0);
+      srv->PostDeferred(msg, data, 0, 0);
     else
-      srv->SendImmediate(0);
+      srv->SendImmediate(msg, data, 0);
   }
   bool special = (msg == 0x25a5f95);
   if (msg >= 0x25a5f96) {
@@ -1404,14 +1409,14 @@ int __cdecl BroadcastBehaviorMessage(uint32_t msg, void* data, char flag)
     special = (msg == 0x25a5f8e);
   }
   if (!special)
-    return 1;
+    return true;
   PropValF(data);
   IMsgServerDispatch* srv = EA_Messaging_GetServer();
   if (flag == '\0')
-    srv->PostDeferred(0);
+    srv->PostDeferred(msg, data, 0, 0);
   else
-    srv->SendImmediate(0);
-  return 1;
+    srv->SendImmediate(msg, data, 0);
+  return true;
 }
 
 // @ 0x007fa4c0
