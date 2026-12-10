@@ -6683,10 +6683,46 @@ void Vec8Ins::Insert(void* pos_, void* val_)
     *(Pair8_s0074_b170**)(self + 4) = end + 1;
 }
 
+// eastl::vector<Vec6> with fixed inline storage: begin, end, capacity, one unknown word, the inline buffer.
+struct Vec6Vector {
+    Vec6* mpBegin;                       // +0x00
+    Vec6* mpEnd;                         // +0x04
+    Vec6* mpCapacity;                    // +0x08
+    void* mpUnknown;                     // +0x0c
+    Vec6* mpInlineStorage;               // +0x10
+    void DoInsertValue(Vec6* position, const Vec6* value);   // 0x0074c020
+};
+Vec6* CopyBackward24(Vec6* first, Vec6* last, Vec6* dest);   // 0x00cc8b50
+
 // @ 0x0074c020
-void vec_insert_c020(void* self, void* pos, void* val)
+void Vec6Vector::DoInsertValue(Vec6* position, const Vec6* value)
 {
-    (void)self; (void)pos; (void)val;
+    Vec6* end = mpEnd;
+    if (end != mpCapacity) {
+        const Vec6* v = value;
+        if (v >= position && v < end)
+            ++v;
+        if (end)
+            new (end) Vec6(end[-1]);
+        CopyBackward24(position, mpEnd - 1, mpEnd);
+        *position = *v;
+        mpEnd = mpEnd + 1;
+    } else {
+        int size = (int)(end - mpBegin);
+        int newCapacity = size ? size * 2 : 1;
+        Vec6* newData = newCapacity
+            ? (Vec6*)EASTL_allocator_allocate(newCapacity * sizeof(Vec6), "Graphics", 0, 0, EASTL_ALLOCATOR_H_PATH, 0xd1)
+            : 0;
+        Vec6* newPosition = UninitCopy24(mpBegin, position, newData);
+        if (newPosition)
+            new (newPosition) Vec6(*value);
+        Vec6* newEnd = UninitCopy24(position, mpEnd, newPosition + 1);
+        if (mpBegin && mpBegin != mpInlineStorage)
+            EASTL_allocator_deallocate(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCapacity;
+    }
 }
 
 // @ 0x0074c260
