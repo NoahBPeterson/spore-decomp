@@ -2344,6 +2344,7 @@ public:
     void Flush(uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00ae7e10
 };
 cUICommHost* __cdecl GetUiCtl();                                // 0x00b3d490
+bool __cdecl FUN_004eb930(const Key* pA, const Key* pB);        // 0x004eb930
 class cEditorModel {
 public:
     const wchar_t* mpName;                                      // 0x000
@@ -2370,6 +2371,7 @@ struct HashPair {
 };
 class cNewGameModePanel {
 public:
+    bool FUN_00deed00(uint32_t nState);                         // 0x00deed00
     uint8_t mPad000[0x10];                                      // 0x000
     int32_t mnField10;                                          // 0x010
     uint8_t mPad014[0x0c];                                      // 0x014
@@ -2428,6 +2430,9 @@ class cGalaxyGameEntryUIStateMachine_s00de_c7c0 {
 public:
     void MakeNewAsset(uint32_t nAssetType);                     // 0x00dec7c0
     void ShowPanel(uint32_t nPanel);                            // 0x00df0280
+    void FUN_00df0830(const Key* pKey);                         // 0x00df0830
+    void SetCurrentState(int32_t nState);                       // 0x00df0670
+    void UpdateNavigationControls();                            // 0x00def8c0
     bool PopulateContextMenu();                                 // 0x00ded5a0
     void SetStateSummaryText(int32_t nField, uint32_t nKey, const wchar_t* pText); // 0x00defd10
     void UpdateSpecialitySummaryText();                         // 0x00df0190
@@ -2729,6 +2734,10 @@ struct cGalaxyGameEntryMode {
     cRefObject* mpObject00;                             // +0x00
     cRefObject* mpObject04;                             // +0x04
     cGalaxyGameEntryUIStateMachine_s00de_d5a0* mpStateMachine;     // +0x08
+    uint8_t mPad0C[4];                                  // +0x0c
+    uint8_t mbField10;                                  // +0x10
+    uint8_t mPad11[3];                                  // +0x11
+    bool FUN_00df09a0(uint32_t nMessageID, struct cAssetMessage* pMessage);   // 0x00df09a0
     void FUN_00e00760(uint32_t a);                      // 0x00e00760
     void FUN_00df0a40(uint32_t arg);                    // 0x00df0a40
     void RefreshNotifyAttackToggle();                   // 0x00dee360
@@ -2957,9 +2966,31 @@ struct PanelIDs {                     // kGUI_PanelIDs target (pointer at 0x016a
 // ---- items of slice s00def400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
 namespace eastl {
+struct cNameKey {                                        // the key's wstring (only its first member is read here)
+    const wchar_t* mpBegin;                              // +0x00
+};
 struct cHashNode {
     uint8_t     pad000[0x14];                            // +0x00 .. +0x13
     cHashNode*  mpNext;                                  // +0x14
+    cHashNode*  ConstructKey(const cNameKey* pKey);      // 0x009337f0
+};
+struct cTrueType {};
+struct cHashInsertResult {
+    cHashNode*  mpNode;                                  // +0x00
+    cHashNode** mppBucket;                               // +0x04
+    bool        mbInserted;                              // +0x08
+    cHashInsertResult() : mpNode(0), mppBucket(0), mbInserted(false) {}
+};
+struct cRehashResult {
+    bool        mbRehash;                                // +0x00
+    uint32_t    mnNewBucketCount;                        // +0x04
+    cRehashResult() : mbRehash(false), mnNewBucketCount(0) {}
+};
+struct cRehashPolicy {
+    float       mfMaxLoadFactor;                         // +0x00
+    float       mfGrowthFactor;                          // +0x04
+    uint32_t    mnNextResize;                            // +0x08
+    cRehashResult GetRehashRequired(uint32_t nBuckets, uint32_t nElements, uint32_t nInsert);   // 0x00921440
 };
 }
 namespace eastl {
@@ -2970,6 +3001,7 @@ struct cHashIterator {
 }
 namespace eastl {
 int __cdecl Locale_CompareKeys(const wchar_t* pKey, cHashNode* pNode); // 0x0087d9a0
+int __cdecl Locale_CompareKeys(const cNameKey* pKey, cHashNode* pNode); // 0x0087d9a0
 }
 namespace eastl {
 class cHashTable {
@@ -2977,8 +3009,12 @@ public:
     uint8_t     pad000[4];                               // +0x00
     cHashNode** mppBuckets;                              // +0x04
     uint32_t    mBucketCount;                            // +0x08
+    uint32_t    mnElementCount;                          // +0x0c
+    cRehashPolicy mRehashPolicy;                         // +0x10
 
     cHashIterator FUN_00def5f0(const wchar_t** ppKey);
+    cHashInsertResult FUN_00df0ad0(const cNameKey& rKey, cTrueType eTag);   // 0x00df0ad0
+    void DoRehash(uint32_t nNewBucketCount);             // 0x00deec30
 };
 }
 struct NameString_s00df_fc80;
@@ -14976,8 +15012,47 @@ void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::SetCurrentState(i
 }
 
 // @ 0x00df0830
-void __cdecl FUN_00df0830()
+void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::FUN_00df0830(const Key* pKey)
 {
+    if (mnCurrentState == 0)
+        return;
+    cEditorModel* pModel = mpModel;
+    if (pModel == 0)
+        return;
+    cNewGameModePanel& rPanel = maModePanels[pModel->mnFieldA4];
+    if (pModel->mKey4C.mnA == pKey->mnA && pModel->mKey4C.mnB == pKey->mnB && pModel->mKey4C.mnC == pKey->mnC) {
+        pModel->mKey4C.mnA = 0;
+        pModel->mKey4C.mnB = 0;
+        pModel->mKey4C.mnC = 0;
+        ResetAssetButtons(false, true, false);
+        if (rPanel.FUN_00deed00(2))
+            SetCurrentState(2);
+        else if (rPanel.FUN_00deed00(3))
+            SetCurrentState(3);
+        UpdateNavigationControls();
+        return;
+    }
+    bool bResetOthers = false;
+    if (pModel->mKey64.mnA == pKey->mnA && pModel->mKey64.mnB == pKey->mnB && pModel->mKey64.mnC == pKey->mnC) {
+        pModel->mKey64.mnA = 0;
+        pModel->mKey64.mnB = 0;
+        pModel->mKey64.mnC = 0;
+        ResetAssetButtons(false, false, true);
+        bResetOthers = true;
+    } else if (FUN_004eb930(&pModel->mKey70, pKey)) {
+        pModel->mKey70.mnA = 0;
+        pModel->mKey70.mnB = 0;
+        pModel->mKey70.mnC = 0;
+        ResetAssetButtons(true, false, false);
+        bResetOthers = true;
+    }
+    if (bResetOthers) {
+        if (rPanel.FUN_00deed00(8))
+            SetCurrentState(8);
+        else if (rPanel.FUN_00deed00(9))
+            SetCurrentState(9);
+    }
+    UpdateNavigationControls();
 }
 
 // @ 0x00df0980
@@ -14988,9 +15063,30 @@ void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::FUN_00df0980()
     mpStateMachine->FUN_00dee2a0();
 }
 
+struct cAssetMessage {
+    uint8_t mPad00[0x10];
+    Key     mKey;                                   // +0x10
+    uint8_t mbHandled;                              // +0x1c
+};
+
 // @ 0x00df09a0
-void __cdecl FUN_00df09a0()
+bool cGalaxyGameEntryMode::FUN_00df09a0(uint32_t nMessageID, cAssetMessage* pMessage)
 {
+    switch (nMessageID) {
+    case 0x5120263:
+        mbField10 = 1;
+        return true;
+    case 0x3b60b3ad:
+        if (pMessage != 0 && pMessage->mbHandled == 0)
+            ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)mpStateMachine)->FUN_00df0830(&pMessage->mKey);
+        return true;
+    case 0x99eda4cd:
+        if (mpStateMachine != 0 && mpStateMachine->mFlowState != 0)
+            mpStateMachine->ShowPlanetModel();
+        return true;
+    default:
+        return false;
+    }
 }
 
 // @ 0x00df0a40
@@ -15012,8 +15108,49 @@ void __thiscall cGalaxyGameEntryMode::FUN_00df0a40(uint32_t arg)
 }
 
 // @ 0x00df0ad0
-void __cdecl FUN_00df0ad0()
+eastl::cHashInsertResult eastl::cHashTable::FUN_00df0ad0(const eastl::cNameKey& rKey, eastl::cTrueType)
 {
+    uint32_t hash = 2166136261u;
+    const wchar_t* pChar = rKey.mpBegin;
+    uint32_t ch = (uint32_t)*pChar;
+    if (ch != 0) {
+        do {
+            hash *= 16777619u;
+            ++pChar;
+            hash ^= ch;
+            ch = (uint32_t)*pChar;
+        } while (ch != 0);
+    }
+
+    uint32_t nBucket = hash % mBucketCount;
+    eastl::cHashNode** ppBucket = &mppBuckets[nBucket];
+    for (eastl::cHashNode* pNode = *ppBucket; pNode; pNode = pNode->mpNext) {
+        if (eastl::Locale_CompareKeys(&rKey, pNode)) {
+            eastl::cHashInsertResult found;
+            found.mpNode = pNode;
+            found.mppBucket = ppBucket;
+            found.mbInserted = false;
+            return found;
+        }
+    }
+
+    const eastl::cRehashResult rehash = mRehashPolicy.GetRehashRequired(mBucketCount, mnElementCount, 1);
+    eastl::cHashNode* pNew = (eastl::cHashNode*)operator new[](0x18, kSimulatorAllocName, 0, 0, g_13ebb38, 0xd1);
+    if (pNew)
+        pNew->ConstructKey(&rKey);
+    pNew->mpNext = 0;
+    if (rehash.mbRehash) {
+        nBucket = hash % rehash.mnNewBucketCount;
+        DoRehash(rehash.mnNewBucketCount);
+    }
+    pNew->mpNext = mppBuckets[nBucket];
+    mppBuckets[nBucket] = pNew;
+    ++mnElementCount;
+    eastl::cHashInsertResult inserted;
+    inserted.mpNode = pNew;
+    inserted.mppBucket = &mppBuckets[nBucket];
+    inserted.mbInserted = true;
+    return inserted;
 }
 
 // @ 0x00df0c00
@@ -16954,7 +17091,6 @@ struct Dtor_s00df_82d0 {
     void*               mpTracerVtbl18;                 // +0x18
     char                mPad1c[4];
     cGalaxyGameEntryMode mode20;                        // +0x20
-    char                mPad2c[8];
     void*               mpObject34;                     // +0x34
     void*               mpBegin38;                      // +0x38
     char                mPad3c[4];
