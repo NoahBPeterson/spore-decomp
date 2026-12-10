@@ -20,6 +20,9 @@ typedef unsigned int  u32;
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char vtbl_PaintSystem[];                                                   // 0x013eb394
 extern "C" char vtbl_EditorResource[];                                                // 0x013eb938
+extern "C" char vtbl_CMixMode0[];   // 0x01488000
+extern "C" char vtbl_CMixMode4[];   // 0x01487ff0
+extern "C" char vtbl_CMixMode8[];   // 0x01487fec
 extern "C" char vtbl_GB1[];                                                           // 0x013eb384
 extern "C" char vtbl_GmeRefCount[];                                                   // 0x013ef094
 extern "C" char vtbl_EventMod0[];                                                     // 0x0148734c
@@ -36,6 +39,8 @@ extern "C" char kTenFloat[];                                                    
 extern "C" char kZeroFloat[];                                                         // 0x01485378 (0.0f)
 extern "C" char kNegOneFloat[];                                                       // 0x013eb1bc (-1.0f)
 extern "C" char kMaxFloat[];                                                          // 0x01487378 (FLT_MAX)
+extern "C" char g_13f09b4[];   // 0x013f09b4 ("Simulator")
+extern "C" char g_13ebb38[];   // 0x013ebb38 (allocator)
 extern "C" char g_emptyString16;                                                      // 0x01667bac
 extern "C" char g_EditorState;                                                        // 0x015e4ef0
 extern "C" char kDefaultPosX;                                                         // 0x016c6adc
@@ -145,7 +150,8 @@ typedef void  (__thiscall *Fn1f)(void*, float);
 typedef float (__thiscall *Fnf0)(void*);
 typedef u32   (__thiscall *Fnu0)(void*);
 typedef bool  (__thiscall *Fnb1u)(void*, u32, void*, void*);
-typedef void  (__thiscall *Fnv1u)(void*, u32, void*, u32);
+typedef void  (__thiscall *Fnv1u)(void*, u32, u32, u32);
+typedef void  (__thiscall *Fn1uf)(void*, u32, float);
 
 struct PrimBase {
     void* vtbl0;    // +0x00
@@ -837,14 +843,15 @@ void Prim::Update4(float dt, u32 id)
     if (viewer != 0 && planet != 0) {
         if (planet->GetIsPlanetLoaded()) {
             float pos[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, 0, 0, 0);
+            float cam1[3], cam2[3], out[3];
+            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
             dir[0] = invLen * pos[0];
             dir[1] = pos[1] * invLen;
             dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(0, dir);
+            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
             dist = (float)sqrt(((double)(pos[2] - r[2]) * (pos[2] - r[2])
                     + (double)(pos[1] - r[1]) * (pos[1] - r[1]))
                     + (double)(pos[0] - r[0]) * (pos[0] - r[0]));
@@ -911,14 +918,15 @@ void Prim::Update9(float dt, u32 id)
     if (viewer != 0 && planet != 0) {
         if (planet->GetIsPlanetLoaded()) {
             float pos[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, 0, 0, 0);
+            float cam1[3], cam2[3], out[3];
+            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
             dir[0] = invLen * pos[0];
             dir[1] = invLen * pos[1];
             dir[2] = pos[2] * invLen;
-            float* r = planet->DirectionToSurfaceOrWaterPosition(0, dir);
+            float* r = planet->DirectionToSurfaceOrWaterPosition(out, dir);
             v = (float)sqrt(((double)r[0] * r[0] + (double)r[1] * r[1]) + (double)r[2] * r[2]);
         }
     }
@@ -965,7 +973,7 @@ bool cMixMode::Start()
         ((Fn1u)VT(sys, 0x38))(sys, 0x3475376u);
         ((Fn2u)VT(sys, 0x40))(sys, 0x3475385u, *p);
         ((Fn2u)VT(sys, 0x40))(sys, 0x34753a7u, 0xb85523e5u);
-        ((Fn1f)VT(sys, 0x3c))(sys, 1.0f);
+        ((Fn1uf)VT(sys, 0x3c))(sys, 0x34753aau, 1.0f);
         ((Fn2u)VT(sys, 0x40))(sys, 0x34753adu, 0);
         ((Fn0)VT(sys, 0x58))(sys);
     }
@@ -984,19 +992,16 @@ bool cMixMode::Start()
     if (mpConfig != 0) {
         void* sys = GetSystemAT();
         if (sys != 0) {
-            u32 a = 0, b = 0;
+            u32 a, b;
             ((Fn1u)VT(sys, 0x38))(sys, 0x5c2b8a3u);
             if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x4f76ed4au, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x4f76ed4au, &a, b * 4);
-            a = 0; b = 0;
+                ((Fnv1u)VT(sys, 0x4c))(sys, 0x4f76ed4au, b, a * 4);
             if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xa6c8bfccu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xa6c8bfccu, &a, b * 4);
-            a = 0; b = 0;
+                ((Fnv1u)VT(sys, 0x4c))(sys, 0xa6c8bfccu, b, a * 4);
             if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0xe91c6f7eu, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0xe91c6f7eu, &a, b * 4);
-            a = 0; b = 0;
+                ((Fnv1u)VT(sys, 0x4c))(sys, 0xe91c6f7eu, b, a * 4);
             if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x8750500du, &a, &b))
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, &a, b * 4);
+                ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
             u32 flags = ((DbHandleRef*)(size_t)h)->GetPackedFile()->GetAccessFlags();
@@ -1006,10 +1011,9 @@ bool cMixMode::Start()
             else
                 ((Fn0)VT(sys, 0x5c))(sys);
 
-            a = 0; b = 0;
             if (((Fnb1u)VT(mpConfig, 0x48))(mpConfig, 0x1fc4bce8u, &a, &b)) {
                 ((Fn1u)VT(sys, 0x38))(sys, 0x60c62f5u);
-                ((Fnv1u)VT(sys, 0x4c))(sys, 0x60c631du, &a, b * 4);
+                ((Fnv1u)VT(sys, 0x4c))(sys, 0x60c631du, b, a * 4);
                 ((Fn0)VT(sys, 0x58))(sys);
             }
         }
@@ -1069,8 +1073,8 @@ bool cMixMode::Stop(bool flag)
 namespace SP { namespace Audio {
 cMixMode::cMixMode(cMixModeManager* mgr, Key key)
 {
-    mVtbl1 = (void*)0x13eb384;
-    mVtbl2 = (void*)0x13ef094;
+    mVtbl1 = (void*)vtbl_GB1;
+    mVtbl2 = (void*)vtbl_GmeRefCount;
     m0c = 0;
     mbDirty = true;
     mValue = 0.0f;
@@ -1079,9 +1083,9 @@ cMixMode::cMixMode(cMixModeManager* mgr, Key key)
     mKey = key;
     m1c = 0;
     m20 = 0;
-    mVtbl0 = (void*)0x1488000;
-    mVtbl1 = (void*)0x1487ff0;
-    mVtbl2 = (void*)0x1487fec;
+    mVtbl0 = (void*)vtbl_CMixMode0;
+    mVtbl1 = (void*)vtbl_CMixMode4;
+    mVtbl2 = (void*)vtbl_CMixMode8;
     mA.mBegin = 0; mA.mEnd = 0; mA.mCap = 0;
     mB.mBegin = 0; mB.mEnd = 0; mB.mCap = 0;
     mC.mBegin = 0; mC.mEnd = 0; mC.mCap = 0;
@@ -1109,31 +1113,32 @@ cMixMode::~cMixMode()
 namespace SP { namespace Audio {
 void SoundVector::VectorInsert(u32* pos, const u32* value)
 {
-    u32* begin = mBegin;
-    u32* end   = mEnd;
-    u32* cap   = mCap;
-    if (end != cap) {
+    if (mEnd != mCap) {
         const u32* v = value;
-        if (pos <= v && v < end)
+        if (v >= pos && v < mEnd)
             ++v;
-        if (end)
-            *end = end[-1];
-        memmove(pos + 1, pos, (u32)(end - pos - 1) * 4);
+        if (mEnd)
+            *mEnd = mEnd[-1];
+        int nb = (int)((char*)(mEnd - 1) - (char*)pos);
+        memmove((char*)mEnd - (nb >> 2) * 4, pos, (u32)nb);
         *pos = *v;
-        mEnd = end + 1;
+        ++mEnd;
         return;
     }
-    u32 count  = (u32)(end - begin);
+    u32 count = (u32)(mEnd - mBegin);
     u32 newCap = count ? count * 2 : 1;
-    u32* dst = (u32*)EAAllocate(newCap * 4, (const char*)(size_t)0x13f09b4, 0, 0,
-                                (int)0x13ebb38, 0xd1);
-    u32 at = (u32)(pos - begin);
-    u32* slot = (u32*)MemCopyBytes(dst, begin, at * 4) + at;
+    u32* dst = 0;
+    if (newCap)
+        dst = (u32*)EAAllocate(newCap * 4, (const char*)g_13f09b4, 0, 0,
+                               (int)(size_t)g_13ebb38, 0xd1);
+    u32* slot = (u32*)MemCopyBytes(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
+              + (u32)(pos - mBegin);
     if (slot)
         *slot = *value;
-    u32* newEnd = (u32*)MemCopyBytes(slot + 1, pos, (u32)(end - pos) * 4) + (u32)(end - pos);
-    if (begin)
-        operator_delete(begin);
+    u32* newEnd = (u32*)MemCopyBytes(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
+              + (u32)(mEnd - pos);
+    if (mBegin)
+        operator_delete(mBegin);
     mBegin = dst;
     mEnd = newEnd;
     mCap = dst + newCap;

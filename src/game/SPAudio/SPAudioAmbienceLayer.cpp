@@ -44,9 +44,16 @@ extern char kAxisYStr[];                 // 0x014335e8
 extern char kAxisZStr[];                 // 0x014335e4
 extern FixedAllocatorBase gPrimitiveAggregateAllocator;  // 0x0166e280 (mpHeadChunk at 0x0166e290)
 
-static const float kZeroX = 0.0f;        // 0x0166e110
-static const float kZeroY = 0.0f;        // 0x0166e114
-static const float kZeroZ = 0.0f;        // 0x0166e118
+extern const float g_166e110;               // 0x0166e110
+extern const float g_166e114;               // 0x0166e114
+extern const float g_166e118;               // 0x0166e118
+extern char g_13ef094[];                 // 0x013ef094
+extern char g_13eb394[];                 // 0x013eb394
+extern char g_14530ac[];                 // 0x014530ac
+extern char g_14530a8[];                 // 0x014530a8
+extern char g_1667bac[];                 // 0x01667bac
+extern char g_13f2150[];                 // 0x013f2150 "EASTL"
+extern char g_13ebb38[];                 // 0x013ebb38 allocator.h path                 // 0x01667bac
 
 // Retail EA::Audio::IPrimitive vtable omits dev-only Name() at slot 7, shifting Value..Register
 // down by one slot and placing GetOwner() at +0x30 (see EA/Audio/IPrimitive.h).
@@ -628,8 +635,8 @@ void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
 // @ 0x00a35720
 void cAmbienceLayer::Destroy()
 {
-    mHandlerVptr = 0x014530ac;
-    mRefCountVptr = 0x014530a8;
+    mHandlerVptr = (uint32_t)(size_t)g_14530ac;
+    mRefCountVptr = (uint32_t)(size_t)g_14530a8;
     if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
         EastlFree(mLayerKey.mpBegin);
 
@@ -651,8 +658,8 @@ void cAmbienceLayer::Destroy()
         EastlFree(mName.mpBegin);
     if (mpConfig != 0)
         mpConfig->Release();
-    mHandlerVptr = 0x013eb394;
-    mRefCountVptr = 0x013ef094;
+    mHandlerVptr = (uint32_t)(size_t)g_13eb394;
+    mRefCountVptr = (uint32_t)(size_t)g_13ef094;
 }
 
 // @ 0x00a35840
@@ -712,9 +719,8 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     AmbRefPair* dst = 0;
     if (newCap != 0) {
         dst = (AmbRefPair*)EastlAlloc(
-            newCap * sizeof(AmbRefPair), "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
+            newCap * sizeof(AmbRefPair), g_13f2150, 0, 0,
+            g_13ebb38, 0xd1);
     }
     AmbRefPair* first = mpBegin;
     AmbRefPair* insertPos = UninitCopyAmbRefPairs(first, pos, dst);
@@ -739,27 +745,26 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
 // @ 0x00a35aa0
 cAmbienceLayer* cAmbienceLayer::Construct()
 {
-    static char* const kEmptyString = (char*)0x01667bac;
-    mRefCountVptr = 0x013ef094;
+    mRefCountVptr = (uint32_t)(size_t)g_13ef094;
     mRefCount = 0;
-    mHandlerVptr = 0x014530ac;
-    mRefCountVptr = 0x014530a8;
+    mHandlerVptr = (uint32_t)(size_t)g_14530ac;
+    mRefCountVptr = (uint32_t)(size_t)g_14530a8;
     mpConfig = 0;
-    mName.mpBegin = kEmptyString;
-    mName.mpEnd = kEmptyString;
-    mName.mpCapacity = kEmptyString + 1;
+    mName.mpBegin = g_1667bac;
+    mName.mpEnd = g_1667bac;
+    mName.mpCapacity = g_1667bac + 1;
     mConfigId = 0;
     mTags.mpBegin = 0;
     mTags.mpEnd = 0;
     mTags.mpCapacity = 0;
     mTagId = 0;
 
-    mPositionLerp.mTarget.x = kZeroX;
-    mPositionLerp.mTarget.y = kZeroY;
-    mPositionLerp.mTarget.z = kZeroZ;
-    mPositionLerp.mCurrent.x = kZeroX;
-    mPositionLerp.mCurrent.y = kZeroY;
-    mPositionLerp.mCurrent.z = kZeroZ;
+    mPositionLerp.mTarget.x = g_166e110;
+    mPositionLerp.mTarget.y = g_166e114;
+    mPositionLerp.mTarget.z = g_166e118;
+    mPositionLerp.mCurrent.x = g_166e110;
+    mPositionLerp.mCurrent.y = g_166e114;
+    mPositionLerp.mCurrent.z = g_166e118;
     mPositionLerp.mSpeed = 0.0f;
     mThreshold = 1e-12f;
     mSoundNameId = 0;
@@ -775,13 +780,12 @@ cAmbienceLayer* cAmbienceLayer::Construct()
     mbMuted = false;
     char hashA, hashB;
     mProperties.ctor(&hashA, &hashB);
-    mLayerKey.mpBegin = kEmptyString;
-    mLayerKey.mpEnd = kEmptyString;
-    mLayerKey.mpCapacity = kEmptyString + 1;
+    mLayerKey.mpBegin = g_1667bac;
+    mLayerKey.mpEnd = g_1667bac;
+    mLayerKey.mpCapacity = g_1667bac + 1;
     mbInitialized = false;
     mTotalTagWeight = 0.0f;
     mDensity = 0.0f;
-    mStateFlags = 0;
     return this;
 }
 
@@ -1113,16 +1117,17 @@ bool cAmbienceLayer::Init()
 {
     if (!ReadTuningValues())
         return false;
+    AmbienceString* pName = &mName;
     AmbienceString propName;
-    propName.copyCtor(&mName);
+    propName.copyCtor(pName);
     propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXEnd);
     mPropIdX = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
     mPropIdY = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
     mPropIdZ = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
-    if (&mName != &propName)
-        mName.assign(propName.mpBegin, propName.mpEnd);
+    if (pName != &propName)
+        propName.assign(pName->mpBegin, pName->mpEnd);
     propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
     mPropIdDensity = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     IMessageServer* server = GetMessageServer();

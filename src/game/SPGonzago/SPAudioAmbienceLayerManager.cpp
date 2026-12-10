@@ -210,6 +210,11 @@ struct AudioSystem {
     PV4 PV                                        // 0x44..0x54
     virtual void Slot58();                        // 0x58
 };
+struct AmbStr8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+};
 struct AmbConfig {
     void*    mpBegin;                             // +0x00
     uint8_t  pad04[4];                            // +0x04
@@ -454,6 +459,13 @@ public:
     bool Init();                                         // 0x00a36570 (ret 0)
 };
 cAmbienceLayer* __fastcall cAmbienceLayer_operatorNew(void* p);   // 0x00a35aa0
+struct LayerPtrVec
+{
+    cAmbienceLayer** mpBegin;                            // +0x00
+    cAmbienceLayer** mpEnd;                              // +0x04
+    cAmbienceLayer** mpCapacity;                         // +0x08
+    void DoInsertValue(cAmbienceLayer** pos, cAmbienceLayer** pValue);   // 0x00e9e8f0
+};
 class cAmbienceLayerManager_s00e9_ed80
 {
 public:
@@ -472,7 +484,7 @@ public:
     float    mfMaxLayerDistance;                         // +0xa8
     uint8_t  mbDirty;                                    // +0xac
     uint8_t  padad[0xb0 - 0xad];                         // +0xad
-    SPVec4<cAmbienceLayer*> mLayers;                     // +0xb0
+    LayerPtrVec mLayers;                                                     // +0xb0
     uint8_t  padbc[0xc4 - 0xbc];                         // +0xbc
     Vector3Vec mSamplePoints;                            // +0xc4  (SamplePoints::mPoints)
     uint8_t  padd4[0xd8 - 0xd4];                         // +0xd4
@@ -498,10 +510,9 @@ public:
     void  DestroyCubeMap();                                                             // 0x00e9e350
     void  GenerateDynamicAmbienceTagsBegin();                                           // 0x00e9dd80
     void  RemoveDynamicTags();                                                          // 0x00e9ea40
-    bool  FUN_00e9dd20(uint32_t hash);                                                  // 0x00e9dd20
+    void* FUN_00e9dd20(uint32_t hash);                                                  // 0x00e9dd20
     bool  FUN_00e9ed00(cAmbienceTag_s00e9_ed80* tag);                                              // 0x00e9ed00
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
-    void  FUN_00e9e8f0(cAmbienceLayer** pos, cAmbienceLayer** pValue);                  // 0x00e9e8f0
 };
 struct IEff
 {
@@ -1219,7 +1230,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             mPhase = 0;
         }
         ++mModificationCount;
-        for (int i = 0; i < (int)(mLayers.mpEnd - mLayers.mpBegin); ++i)
+        int nLayers = (int)(mLayers.mpEnd - mLayers.mpBegin);
+        for (int i = 0; i < nLayers; ++i)
         {
             cAmbienceLayer* pLayer = mLayers.mpBegin[i];
             pLayer->UpdatePrimitives(dt, mModificationCount);
@@ -1294,7 +1306,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
     }
     else
     {
-        FUN_00e9e8f0(mLayers.mpEnd, &pLayer);
+        mLayers.DoInsertValue(mLayers.mpEnd, &pLayer);
     }
     float distance = pLayer->FUN_00a34ed0();
     if (mfMaxLayerDistance < distance)
@@ -1333,23 +1345,25 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
 {
     (void)edx;
     ((Thiscall*)self)->FUN_00e9e220();
-    AmbConfig c;
+    AmbConfig* c;
     self->mpConfiguration->Slot1c(0xc49b97a3, (void**)&c);
-    bool dynamic = (c.mFlags & 0x30) != 0;
-    if (!dynamic) {
-        if (c.mCount == 0)
+    if (c == 0)
+        return true;
+    uint16_t dynamic = c->mFlags & 0x30;
+    if (dynamic != 0) {
+        if (c->mpEnd == 0)
             return true;
-    } else if (c.mpEnd == 0) {
+    } else if (c->mCount == 0) {
         return true;
     }
-    void* iter = dynamic ? c.mpBegin : (void*)&c;
-    int count = dynamic ? (int)(uintptr_t)c.mpEnd : (c.mCount != 0 ? 1 : 0);
+    void* iter = dynamic ? c->mpBegin : (void*)c;
+    int count = dynamic ? (int)(uintptr_t)c->mpEnd : (c->mCount != 0 ? 1 : 0);
     for (int i = 0; i < count; ++i) {
-        void* tmp = 0;
-        void* s = EA_ConvertToString8(&tmp, (const int*)iter);
-        ((Thiscall*)self)->FUN_00e9faa0(*(void**)s);
-        if (tmp)
-            operator_delete_array(tmp);
+        AmbStr8 tmp;
+        AmbStr8* s = (AmbStr8*)EA_ConvertToString8(&tmp, (const int*)iter);
+        ((Thiscall*)self)->FUN_00e9faa0(s->mpBegin);
+        if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin != 0)
+            operator_delete_array(tmp.mpBegin);
         iter = (char*)iter + 0x10;
     }
     return true;
