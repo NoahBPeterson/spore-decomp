@@ -1772,7 +1772,10 @@ void cConfigManager::SetScriptPath(const char* path)
         mFileParser->SetParser(mScriptParser);
         mScriptParser->Reset(0, 0);
         mScriptParser->AddState(&mState);
-        mScriptParser->SetFlags(CheatManager()->GetSub()->GetValue());
+        IParser* const parser = mScriptParser;
+        void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
+        const unsigned flags = CheatManager()->GetSub()->GetValue();
+        ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
         RegisterConfigScriptCommands(mScriptParser);
     }
     mFileParser->Begin();
