@@ -18,11 +18,7 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 inline void* operator new(unsigned int, void* p) { return p; }
 struct Vec3 { float x, y, z; };
-struct cArguments {
-    int* OptionArguments(const char* name, int count);                              // 0x838330 ret 8
-    int* OptionArguments(const char* name, int* outCount, int minCount, int maxCount); // 0x838130 ret 0x10
-    bool HasFlag(const char* name);                                                  // 0x8380b0 ret 4
-};
+using EA::ArgScript::cArguments;
 struct FVec {
     float* b; float* e; float* c;
     void DoInsertValue(float* pos, const float& v);      // 0x455660 thiscall ret 8
@@ -63,17 +59,17 @@ struct DescRec {
     u16 chance;                                          // +0x7a
     float timeScale;                                     // +0x7c
 };
-template <class R> inline R PV0(void* o, int off, int a) { return ((R (__thiscall *)(void*, int))(*(void***)o)[off / 4])(o, a); }
-template <class R> inline R PV1(void* o, int off, void* ret, int a) { return ((R (__thiscall *)(void*, void*, int))(*(void***)o)[off / 4])(o, ret, a); }
+template <class R, class A> inline R PV0(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
+template <class R, class A> inline R PV1(void* o, int off, void* ret, A a) { return ((R (__thiscall *)(void*, void*, A))(*(void***)o)[off / 4])(o, ret, a); }
 static inline const int& imax(const int& a, const int& b) { return (a < b) ? b : a; }
 struct cEffectsParser {
     char pad[0x14];
     void* mParser;                                       // +0x14
 
-    float ParseFloat(int tok) { return PV0<float>(mParser, 0x98, tok); }
-    u8    ParseByte(int tok) { return PV0<u8>(mParser, 0xa0, tok); }
-    int   ParseInt(int tok) { return PV0<int>(mParser, 0x9c, tok); }
-    bool  ParseBool(int tok) { return PV0<bool>(mParser, 0x94, tok); }
+    float ParseFloat(const char* tok) { return PV0<float>(mParser, 0x98, tok); }
+    u8    ParseByte(const char* tok) { return PV0<u8>(mParser, 0xa0, tok); }
+    int   ParseInt(const char* tok) { return PV0<int>(mParser, 0x9c, tok); }
+    bool  ParseBool(const char* tok) { return PV0<bool>(mParser, 0x94, tok); }
 
     // @ 0x00a6f110
     void ParseDescRecOptions(cArguments* args, DescRec* rec);
@@ -280,7 +276,6 @@ struct RecVec {
         }
     }
 };
-struct cArguments;
 struct cEffectsParser_s00a6_f110__g7 {
     char   pad0[0x14];
     void*  mParser;                                      // +0x14
@@ -444,7 +439,7 @@ int cEffectsParser_s00a6_dfc0::GetInheritedB(int a, int depth, void* c)
 // @ 0x00a6f110
 void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 {
-    int* p = args->OptionArguments("offset", 1);
+    const char* const* p = args->OptionArguments("offset", 1);
     if (p) {
         Vec3 tmp;
         Vec3* v = (Vec3*)PV1<Vec3*>(mParser, 0xa8, &tmp, p[0]);
@@ -511,7 +506,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
     FVec alpha = { 0, 0, 0 };
     int nLods = 0;
     int n;
-    int* arr;
+    const char* const* arr;
 
     arr = args->OptionArguments("emitScale", &n, 1, 0x7fffffff);
     if (arr) {
