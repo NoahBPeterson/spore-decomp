@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
+extern "C" int (__stdcall *g_13cc2b8)(__int64*);   // QueryPerformanceCounter
 extern "C" char g_13ec458[];
 extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
@@ -18,6 +19,9 @@ extern "C" char g_147f198[];
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
+#include "EA/ResourceMan/Key.h"
+extern "C" EA::ResourceMan::Key g_15a486c;                        // options layout key
+extern "C" void __cdecl FUN_00e01cc0(void*, cSPUILayout*, bool);  // 0x00e01cc0 layout reload callback
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -153,6 +157,7 @@ public:
     virtual void* v000();                               // 0x00
     virtual void* v004();                               // 0x04
     void SetText(const wchar_t* text, void* a, char b); // va 00835ed0 0x00835ed0
+    cSPUITooltipWinProc_s00e0_1750* Construct();        // va 00835cc0 (thiscall; returns this)
 };
 namespace SP {
 class cString_s00e0_1750 {
@@ -175,8 +180,15 @@ public:
     void* GetSystem();                                  // va 008013b0
     void  FindGlobal(uint32_t id);                      // va 00801b60
 };
+struct cSPUIGlobalUIChild {
+    uint8_t pad00[0x10];
+    cSPUILayout* mpLayout;                              // +0x10
+};
 class cSPUIGlobalUI {
 public:
+    uint8_t pad00[4];
+    cSPUIGlobalUIChild* mpChildUI;                      // +0x04
+    cSPUILayout* mpLayoutUI;                            // +0x08
     void SetVisibility(int visible);                    // va 00e01350
 };
 class cAppModeSpace {
@@ -221,6 +233,10 @@ public:
 struct cActiveView {
     uint8_t pad00[0x289];
     uint8_t mActive;                                    // +0x289
+};
+struct cActiveViewSecond {
+    uint8_t pad00[0x28d];
+    uint8_t mActive;                                    // +0x28d
 };
 struct NetworkActivityProc {
     void*   mVtbl00;                                    // +0x00
@@ -269,18 +285,25 @@ public:
     cVtblObj*    mWin1c;                                // +0x1c
     cVtblObj*    mWin20;                                // +0x20
     cEffectsHandler* mEffectsHandler;                   // +0x24
+    uint8_t      mTipText28[0x14];                      // +0x28 SP::cString (tooltip text)
+    cSPUITooltipWinProc_s00e0_1750* mTip3c;             // +0x3c
+    uint8_t      mTipText40[0x14];                      // +0x40 SP::cString (tooltip text)
+    cSPUITooltipWinProc_s00e0_1750* mTip54;             // +0x54
     void Enable(char on);
     void Update();
+    void CreateDialog();                                // 0x00e02430
 };
 class cSPUIGlobalUIRootWinProc {
 public:
     uint8_t        pad00[0x24];
     int            mState;                              // +0x24
     cStopwatch     mTimer;                              // +0x28
-    uint8_t        pad2c[0x2c];
+    uint8_t        pad2c[0x14];
+    EA::Stopwatch  mShowTimer;                          // +0x40 (restarted by ShowTransition)
     void*          mField58;                            // +0x58
     cSPUIGlobalUI* mUI;                                 // +0x5c
     void OnModalWindowEnd(uint32_t wparam, uint32_t msg);
+    void ShowTransition();                              // 0x00e01d00
 };
 enum SpGameMode : uint32_t {
     kModeC00  = 0x1654c00,
@@ -1482,9 +1505,32 @@ EA::UTFWin::IWindow* GlobalOpts2::FindWin(uint32_t id)
 }
 
 // @ 0x00e01d00
-void ShowTransition(void* self)
+void cSPUIGlobalUIRootWinProc::ShowTransition()
 {
-    (void)self;
+    cSPUIGlobalUIRootWinProc* p = this;
+    // the window manager's second base (primary - 4); its active flag is at +0x28d from that pointer
+    char* raw = (char*)((cVtblObj*)SP_WindowManager())->v004();
+    char* view = raw ? raw - 4 : 0;
+    ((cActiveViewSecond*)view)->mActive = 1;
+    cSPUIGlobalUI* ui = p->mUI;
+    if (ui->mpLayoutUI) ui->mpLayoutUI->SetVisibility(false);
+    cSPUIGlobalUIChild* child = ui->mpChildUI;
+    if (child) {
+        if (child->mpLayout) child->mpLayout->SetVisibility(false);
+    }
+    if (p->mShowTimer.mnUnits == 1) {
+        p->mShowTimer.mnStartTime = __rdtsc();
+    } else {
+        __int64 t;
+        g_13cc2b8(&t);
+        p->mShowTimer.mnStartTime = t;
+    }
+    p->mShowTimer.mnTotalElapsedTime = 0;
+    if (g_bPaused == 0) {
+        cGameTimeManager* gm = (cGameTimeManager*)SP_GameTimeManager();
+        gm->IncPauseGate(0x4bf38a7);
+    }
+    g_bPaused = 1;
 }
 
 // @ 0x00e01db0
@@ -1511,7 +1557,7 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
                 action = kToState9;
             } else if (st == 6) {
                 mState = 10;
-                ShowTransition(this);
+                ShowTransition();
             }
         } else if (msg == 0x5107b1au) {
             if (st == 10 || st == 9) {
@@ -1533,12 +1579,12 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
 
     if (action == kToState10) {
         mState = 10;
-        ShowTransition(this);
+        ShowTransition();
     } else if (action == kToState9) {
         mState = 9;
-        ShowTransition(this);
+        ShowTransition();
     } else if (action == kTransitionOnly) {
-        ShowTransition(this);
+        ShowTransition();
     } else if (action == kEnterFromSelect) {
         cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
         v->mActive = 1;
@@ -1743,9 +1789,42 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
     return;
 }
 
+static cSPUITooltipWinProc_s00e0_1750* NewTooltipWinProc() {
+    void* mem = FUN_009512d0(0x68, 4, "UI/cSPUITooltipWinProc", FUN_009512c0());
+    return mem ? ((cSPUITooltipWinProc_s00e0_1750*)mem)->Construct() : 0;
+}
+static void AssignTooltip(cSPUITooltipWinProc_s00e0_1750** slot, cSPUITooltipWinProc_s00e0_1750* w) {
+    cSPUITooltipWinProc_s00e0_1750* old = *slot;
+    if (w != old) {
+        if (w) w->v000();
+        *slot = w;
+        if (old) old->v004();
+    }
+}
+
 // @ 0x00e02430
-void CreateOptionsDialog(void* self)
-{ (void)self; }
+void cSPUIGlobalOptions::CreateDialog()
+{
+    void* mem = operator new[](0x18, "UI/cSPUIGlobalOptions", 0, 0, 0, 0);
+    cSPUILayout* lay = mem ? new (mem) cSPUILayout() : 0;
+    cSPUILayout* old = (cSPUILayout*)mLayout;
+    if (lay != old) {
+        if (lay) lay->AddRef();
+        mLayout = (cSPUILayout_s00e0_1750*)lay;
+        if (old) old->Release();
+    }
+    ((cSPUILayout*)mLayout)->Init(g_15a486c, true, 0x5f1bfc10);
+    ((cSPUILayout*)mLayout)->SetReloadCallback(FUN_00e01cc0, this);
+    Update();
+
+    AssignTooltip(&mTip3c, NewTooltipWinProc());
+    cSPUITooltipWinProc_s00e0_1750* tip = mTip3c;
+    tip->SetText(((SP::cString_s00e0_1750*)mTipText28)->GetText(), (void*)-1, 1);
+
+    AssignTooltip(&mTip54, NewTooltipWinProc());
+    tip = mTip54;
+    tip->SetText(((SP::cString_s00e0_1750*)mTipText40)->GetText(), (void*)-1, 1);
+}
 
 // @ 0x00e02580
 void UIThing::FUN_00e02580(unsigned char enable)
