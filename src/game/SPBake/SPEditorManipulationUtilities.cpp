@@ -7107,9 +7107,9 @@ float FUN_0048fee0(cSPEditorBlock* p, ModelType* model, Vector3* out, float scal
     Vector3 tmp(p->position);
     *out = tmp;
     if (model->GetResourceTypeX())
-        return g_zero_013eb1bc;
+        return -1.0f;
     if (((p->bits >> 0x1b) & 1) == 0)
-        return g_zero_013eb1bc;
+        return -1.0f;
 
     BoundingBox bb1;
     Vector3 ctr = CenterOf(p->GetBBox(&bb1, 0, 0, 0));
@@ -7139,7 +7139,7 @@ float FUN_0048fee0(cSPEditorBlock* p, ModelType* model, Vector3* out, float scal
         }
     }
     if (arr.Empty())
-        return g_zero_013eb1bc;
+        return -1.0f;
 
     float best = g_InitialBestWeight;
     Vector3 bestPoint;
