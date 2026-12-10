@@ -932,6 +932,7 @@ extern uint32_t DAT_01667bae;   // 0x01667bae
 extern void* FUN_00b3d3d0();                                            // 0xb3d3d0
 extern void* FUN_00b3d3f0();                                            // 0xb3d3f0
 extern void* __stdcall FUN_00b3d3e0(int,int,int,int,int,int);            // 0xb3d3e0 SP::EventLog (callee cleans six arguments)
+extern "C" void FUN_01078120();                                         // 0x1078120 cSPPropLayoutPanel::Init (thiscall)
 extern "C" void FUN_00dd8640();                                         // 0xdd8640 cSPUIEventLog::PostFeedbackEvent (thiscall)
 extern "C" void FUN_006b5060();                                         // 0x6b5060 cString constructor (thiscall)
 extern "C" void FUN_006b5240();                                         // 0x6b5240 cString destructor (thiscall)
@@ -1964,7 +1965,9 @@ struct cSPUISpaceTrading {
     float mField94;              // +0x094  cell pitch x
     float mField98;              // +0x098  cell pitch y
     u8    mByte9C;               // +0x09c  "use window index" flag
-    u8    mPad9D[0xac - 0x9d];
+    u8    mPad9D[3];
+    u32   mFieldA0;              // +0x0a0  the item whose panel is showing
+    u8    mPadA4[0xac - 0xa4];
     float mFieldAC;              // +0x0ac  tooltip row height (empty)
     float mFieldB0;              // +0x0b0  tooltip row height
     float mFieldB4;              // +0x0b4  cell width
@@ -2020,11 +2023,14 @@ class cToolWidget {
 public:
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
-    void FUN_0107a6b0();
+    bool FUN_0107a6b0(uint32_t msg, void* pArg);         // 0x0107a6b0 (ret 8)
     void FUN_0107a9a0();
     void FUN_0107abb0();
+    cSPUISpaceTrading* Owner() { return (cSPUISpaceTrading*)((char*)this - 0x0c); }   // this is the second base, at +0xc
 
-    uint8_t  pad000[0x90];                               // +0x000 .. +0x08f
+    uint8_t  pad000[4];                                  // +0x000
+    uint32_t mParam04[3];                                // +0x004 the key the 0xf62def message is compared with
+    uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
@@ -12709,8 +12715,77 @@ __declspec(noinline) void __thiscall SP::cToolWidget::FUN_0107a5b0()
 }
 
 // @ 0x0107a6b0
-void __thiscall SP::cToolWidget::FUN_0107a6b0()
+bool SP::cToolWidget::FUN_0107a6b0(uint32_t msg, void* pArg)
 {
+    typedef u8 (__thiscall* Fn_u8_v)(void*);
+    SP::cSPUISpaceTrading* pOwner = Owner();
+    bool bHandled = true;
+    switch (msg) {
+    case 0x5e793a6:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg)) {
+            ((UISpace*)pOwner)->F107a070((ISpaceWin*)pArg);
+            ((UISpace*)pOwner)->F107a300();
+        }
+        break;
+    case 0x5e793ad:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg)) {
+            pOwner->FUN_01077ce0(pArg);
+            ((UISpace*)pOwner)->F107a300();
+        }
+        break;
+    case 0xf62def: {
+        const u32* pSrc = (const u32*)pArg;
+        u32 key[3];
+        key[0] = pSrc[6];
+        key[1] = pSrc[2];
+        key[2] = pSrc[4];
+        if (FUN_004eb930(mParam04, key))
+            ((void (__thiscall*)(void*))FUN_01078120)(pOwner);
+        break;
+    }
+    case 0x6274486: {
+        Obj* pView = ((Fn_p_p)VTSLOT(pArg, 0x10))(pArg);
+        int* pOffset = (int*)((Fn_p_pi)VTSLOT(pView, 0x1c))(pView, 1);
+        int nCell = pOwner->FUN_01077860(-pOwner->mFieldE0, pOwner->mFieldE4) + *pOffset;
+        u32 nCells = (u32)(pOwner->mpVecEnd34 - pOwner->mpVec30);
+        if ((u32)nCell < nCells && pOwner->mpVec30[nCell].mByte8 == 0) {
+            u32 pWin = FUN_01077ae0((cSPUILayout_s0107_7470*)pOwner->mpVec30[nCell].mpObj);
+            if (((Fn_u8_v)VTSLOT(pWin, 0x28))((void*)pWin) & 2) {
+                u8 bOk = pOwner->FUN_01077900((void*)FUN_01077b40((void*)pWin));
+                RecordEvent2(bOk ? 0x099c4342u : 0x42f52773u, GetRecorderState());
+            } else {
+                RecordEvent2(0x566853b1u, GetRecorderState());
+            }
+        }
+        break;
+    }
+    case 0x62b4605: {
+        Obj* pView = ((Fn_p_p)VTSLOT(pArg, 0x10))(pArg);
+        u32* pItem = (u32*)((Fn_p_pi)VTSLOT(pView, 0x1c))(pView, 1);
+        u8 bWas = pOwner->mByteE9;
+        pOwner->mByteE9 = (*pItem == pOwner->mFieldA0);
+        if (bWas != pOwner->mByteE9)
+            pOwner->FUN_01077d30();
+        break;
+    }
+    case 0x62bfa41:
+        RecordEvent2(0xa25c8861u, GetRecorderState());
+        ((UISpace*)pOwner)->F1078ec0();
+        break;
+    case 0x62bfa72:
+        RecordEvent2(0xa25c8861u, GetRecorderState());
+        ((UISpace*)pOwner)->F1078fa0();
+        break;
+    case 0x635ae73:
+    case 0x635ae7e:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            pOwner->FUN_01077bf0(pArg);
+        break;
+    default:
+        bHandled = false;
+        break;
+    }
+    return bHandled;
 }
 
 // @ 0x0107a9a0
@@ -12728,8 +12803,20 @@ void UISpace::SetSelection(uint value)
 }
 
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool __fastcall FUN_0107ab40(SP::cToolWidget* pWidget, void* /*edx*/, uint32_t msg, void* pArg)
 {
+    SP::cSPUISpaceTrading* pOwner = pWidget->Owner();
+    if (msg == 0x61dae5c) {
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            ((UISpace*)pOwner)->F107a070((ISpaceWin*)pArg);
+        return true;
+    }
+    if (msg == 0x61dae65) {
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            pOwner->FUN_01077ce0(pArg);
+        return true;
+    }
+    return pWidget->FUN_0107a6b0(msg, pArg);
 }
 
 // @ 0x0107abb0
