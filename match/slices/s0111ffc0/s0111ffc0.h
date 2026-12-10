@@ -18,7 +18,9 @@ class hkMemory { public:
 };
 
 // ---- hkVector4 ------------------------------------------------------------------------------------------
-class hkVector4 { public: float x, y, z, w; };
+class hkVector4 { public: float x, y, z, w;
+    void setRotatedInverseDir(const hkVector4* dir, const void* rot);   // 0x01081440 (thiscall)
+};
 // ---- MOPP compiler --------------------------------------------------------------------------------------
 // The compiler object (this == ecx for 0x0111ffc0 / 0x011202d0). Field offsets recovered from the binary:
 //   +8 source array, +0xc scratch pointer, +0x10/+0x14 free-list A (head/count), +0x18/+0x1c free-list B,
@@ -145,6 +147,9 @@ struct hkWingedEdge {
     hkWingedEdgeTriangle* findTriangleOnNearestPlane();        // 0x01120770
     void initializeWithTetrahedron(void* a, void* b, void* c);  // 0x01120850
     void addTetrahedron();                                      // 0x01123580
+    int  addVertex(hkWingedEdgeTriangle* tri, hkWingedEdgeVertex* v, int* a, void** b);   // 0x01123510 (thiscall)
+    int  DoAssignValues(int count, void* triVertex, const hkWingedEdgeVertex* v);        // 0x01123680 (thiscall)
+    hkWingedEdgeTriangle* findTriangleNearestOrigin(hkWingedEdgeTriangle* tri);           // 0x01123070 (thiscall)
 };
 
 // ---- hkConvexPenetrationUtil ----------------------------------------------------------------------------
@@ -176,11 +181,7 @@ struct hkConvexPenetrationUtil {
 };
 
 // helpers from the wider image used by this slice
-void hkVector4_setRotatedInverseDir(hkVector4& out, const hkVector4* dir, const void* rot);   // 0x01081440
 void hkCollideTriangleUtil_calcBarycentric(const hkVector4& p, const hkVector4& a, const hkVector4& b, const hkVector4& c, float* out);  // 0x01105630
-hkWingedEdgeTriangle* hkWingedEdge_findTriangleNearestOrigin(hkWingedEdge* we, hkWingedEdgeTriangle* tri);   // 0x01123070
-int  hkWingedEdge_addVertex(hkWingedEdge* we, hkWingedEdgeTriangle* tri, hkWingedEdgeVertex* v, int* a, int* b);  // 0x01123510
-int  eastl_vector_int_DoAssignValues(void* vec, int count, const void* src);   // 0x01123680
 
 // MOPP-compiler helpers outside this slice (declared with the argument counts the caller pushes).
 MoppChainNode* hkFun_0111f9e0(MoppChainNode* parent, const int* primList);      // 0x0111f9e0
