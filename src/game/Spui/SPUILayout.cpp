@@ -89,14 +89,13 @@ extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
-extern void *__cdecl AllocAndCopyPtrRange(u32, void *, void *);        // 0x00810f80
+extern void *__stdcall AllocAndCopyPtrRange(u32, void *, void *);      // 0x00810f80
 extern bool __cdecl BuildLayoutBinaryStream(cSPUILayoutResource *);    // 0x0082e1d0
 extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
 extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
 extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093a610
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
-extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
@@ -247,6 +246,7 @@ struct RBTree1 {
 
     RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);             // 0x00812310
     void __thiscall Method12370(void **out, StringSlice *key);         // 0x00812370
+    void __thiscall InsertStringMapNode(void **out, StringMapNode *cand, StringSlice *key, int b); // 0x00812280
 };
 
 struct ResourceSharedBuf {
@@ -1545,7 +1545,7 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
             return;
         }
     }
-    InsertStringMapNode(out, cand, key, 0);
+    InsertStringMapNode(out, cand, key, 0);   // member call: this in ecx
     *out = *out;
     reinterpret_cast<u8 *>(out)[4] = 1;
 }
