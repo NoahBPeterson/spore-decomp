@@ -1720,6 +1720,10 @@ struct cCreditsTab13 : cSettingsTab_s0060_2940 {
   void FUN_00600c00();            // 0x00600c00
   void FUN_00600e80(int v);       // 0x00600e80
 };
+struct LayoutFindTab {
+  char pad[0x18];
+  void* FindWindowByID(uint32_t id, int rec);   // 0x008105b0
+};
 struct cSPUISettings_s0060_2940 {
   char pad0[0x14];
   cSPUILayout_s0060_2940* mpLayout;                                // +0x14
@@ -1728,9 +1732,17 @@ struct cSPUISettings_s0060_2940 {
   cTabVec mTabs;                                        // +0x20c
   void AddTab(cSettingsTab_s0060_2940* tab, const wchar_t* ui, uint32_t id);   // 0x006031c0
   bool Init(int a);                                     // 0x00603260
-  bool OnModalWindowEnd(int a);                         // 0x006008c0 (on the tab at +0x1dc)
 };
-struct cLastTab { bool OnModalWindowEnd(int a); };   // 0x006008c0
+struct cLastTab {   // the last settings tab (at +0x1dc of the settings object): one toggle page chosen by the modal result
+  void* mVptr;               // +0x00
+  void* mWinProc;            // +0x04
+  LayoutFindTab mLayout;     // +0x08
+  uint32_t mTabID;           // +0x20
+  bool mbValue;              // +0x24
+  uint32_t mConfigID;        // +0x28
+  uint32_t mViewID;          // +0x2c
+  bool OnModalWindowEnd(uint32_t result);   // 0x006008c0
+};
 struct cSPUISettings13 {
   virtual int AddRef();
   virtual int Release();
@@ -2535,10 +2547,6 @@ void OnlineTabStub::DoMessageTab()
 
 // @ 0x006002d0
 void FUN_006002d0()
-{}
-
-// @ 0x006008c0
-void FUN_006008c0()
 {}
 
 // @ 0x00600ab0
@@ -3382,6 +3390,8 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
 struct InitBtn14 {
   PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void vt14(int v);                              // +0x14
+  PV(6) PV(7) PV(8) PV(9)
+  virtual void vt28(int flag, bool on);                  // +0x28 SetButtonStateFlag
 };
 struct InitWin14 {
   PV(0) PV(1) PV(2)
@@ -3398,6 +3408,49 @@ struct InitWin14 {
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
 void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
+
+// @ 0x006008c0
+bool cLastTab::OnModalWindowEnd(uint32_t result)
+{
+  mConfigID = 0;
+  mViewID = 0;
+  switch (result) {
+  case 0x16554c00:
+    mConfigID = 0x679b833; mViewID = 0x679bebd;
+    break;
+  case 0x16554c01:
+    mConfigID = 0x679b85e; mViewID = 0x679bed6;
+    break;
+  case 0x16554c02:
+    mConfigID = 0x679b868; mViewID = 0x679bee7;
+    break;
+  case 0x16554c04:
+    mConfigID = 0x679b873; mViewID = 0x679bef7;
+    break;
+  case 0x16554c05:
+    mConfigID = 0x679b880; mViewID = 0x679bf0b;
+    break;
+  default:
+    return false;
+  }
+  mbValue = ConfigManager_s0060_3820()->vt30(mConfigID) != 0;
+  InitWin14* page = (InitWin14*)mLayout.FindWindowByID(mViewID, 1);
+  if (page) {
+    page->vt7c(1, true);
+    page->vt7c(2, true);
+    page->vt7c(0x10, false);
+    for (int i = 0; i < 11; ++i) {
+      InitWin14* line = page->vtf0(0x67a0a6d + i, false);
+      if (line) line->vt104(mWinProc);
+    }
+    InitWin14* dialog = page->vtf0(0x679b630, true);
+    if (dialog) {
+      InitBtn14* btn = dialog->vt0c(0x8ed27e7a);
+      if (btn) btn->vt28(4, mbValue);
+    }
+  }
+  return true;
+}
 
 // @ 0x00604260
 void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint32_t tabID)
