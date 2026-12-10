@@ -7749,6 +7749,13 @@ Y Deque1c::Erase(Y position)
     return result;
 }
 
+template <>
+inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
+{
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+        operator delete(mpBegin);
+}
+
 void __fastcall ListDestroyWithEh(void** p);   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
 
 // @ 0x00750310
@@ -7761,9 +7768,76 @@ SP::cHierGrid::~cHierGrid()
 void dtor_503a0(void* self)
 { (void)self; }
 
+// the world's preload lists: for each of sixteen sets, one vector of models for each placement class
+struct Counted;
+struct CountedPtrVector {
+    Counted** mpBegin;                   // +0x00
+    Counted** mpEnd;                     // +0x04
+    Counted** mpCapacity;                // +0x08
+    unsigned  mUnknown[2];               // +0x0c
+    void DoInsertValue(Counted** position, Counted** value);   // 0x00423c40
+};
+template <class T> struct SPVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    void reserve(unsigned n);                                  // 0x004e0880
+};
+struct Counted {
+    void* mpWorld;                       // +0x00
+    uint32_t mFlags;                     // +0x04
+    unsigned char pad08[0x38];
+    int mnRefCount;                      // +0x40
+};
+struct PreloadSets {
+    unsigned char pad0[0x5d0];
+    CountedPtrVector mSetA[16];          // +0x5d0
+    CountedPtrVector mSetB[16];          // +0x710
+};
+struct PreloadEntry { uint32_t mId; uint32_t mUnknown; uint32_t mFlags; };   // 0xc bytes
+
 // @ 0x007505a0
-void preload_505a0(void* self)
-{ (void)self; }
+void SP::cModelWorld::PreloadModels(SP::cPropertyList* list, int index)
+{
+    PreloadSets* sets = (PreloadSets*)this;
+    CountedPtrVector* setA = &sets->mSetA[index];
+    CountedPtrVector* setB = &sets->mSetB[index];
+    for (Counted** it = setA->mpBegin; it != setA->mpEnd; ++it)
+        RelObj((RCObj*)*it);
+    setA->mpEnd = setA->mpBegin;
+    for (Counted** it = setB->mpBegin; it != setB->mpEnd; ++it)
+        RelObj((RCObj*)*it);
+    setB->mpEnd = setB->mpBegin;
+    if (!list)
+        return;
+    int count;
+    PreloadEntry* entries;
+    if (!PropReserve(list, 0x49b48ee, &count, &entries))
+        return;
+    ((SPVector<unsigned>*)setA)->reserve(count);
+    ((SPVector<unsigned>*)setB)->reserve(count);
+    for (int i = 0; i < count; ++i) {
+        Counted* model = (Counted*)CreateModel(entries[i].mId, entries[i].mFlags, 0x80000008);
+        if (model)
+            ++model->mnRefCount;
+        if (model) {
+            CountedPtrVector* set = ((model->mFlags >> 14) & 1) ? setB : setA;
+            if (set->mpEnd < set->mpCapacity) {
+                Counted** slot = set->mpEnd++;
+                if (slot) {
+                    *slot = model;
+                    ++model->mnRefCount;
+                }
+            } else {
+                set->DoInsertValue(set->mpEnd, &model);
+            }
+            if (model->mnRefCount > 1) {
+                --model->mnRefCount;
+            } else {
+                void* world = model->mpWorld;
+                (*(void(__thiscall**)(void*, Counted*, int))((char*)(*(void**)world) + 0x170))(world, model, (int)(model->mFlags >> 31) & 1);
+            }
+        }
+    }
+}
 
 // @ 0x007507e0
 namespace SP {
