@@ -2706,8 +2706,40 @@ void SP::cConfigScriptState::ClearState()
 template cOptionRetail* cOptionVec::erase(cOptionRetail*, cOptionRetail*);
 
 // @ 0x007cccc0
-void cConfigManagerAddResolutionOption(void*)
-{}
+void __fastcall cConfigManagerAddResolutionOption(cConfigManager* self)
+{
+    cOptionVec* const opts = (cOptionVec*)&self->mState.mOptionsBegin;
+    cOptionRetail* option = opts->mpBegin;
+    cOptionRetail* const last = opts->mpEnd;
+    bool found = false;
+    if (option != last) {
+        do {
+            if (option->mID == 0x46170a2) {
+                found = true;
+                break;
+            }
+            ++option;
+        } while (option != last);
+    }
+    if (!found) {
+        opts->push_back();
+        option = opts->mpEnd - 1;
+        option->mID = 0x46170a2;
+        option->mDefaultSetting = 1;
+        option->mCurrentSetting = 1;
+    }
+    PropFixVec& props = option->mPropertySettings;
+    props.erase(props.mpBegin, props.mpEnd);
+    MapFixVec& externals = option->mExternalSettings;
+    externals.erase(externals.mpBegin, externals.mpEnd);
+    for (int i = 0; i < 2; i++) {
+        RefPtr<PropList> list(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+        CfgVariant value(i != 0);
+        list.mpObject->SetProperty(0x38d0a09, &value);
+        props.insert(props.mpEnd, list);
+    }
+    externals.resize(props.size());
+}
 
 // @ 0x007cce50
 void cConfigManagerLoadResolutionOptions(void*)
