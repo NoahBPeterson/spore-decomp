@@ -323,12 +323,15 @@ extern Raster*           g_defaultZBufferRaster;  // 0x015d083c
 extern Raster*           g_d3d9UnmanagedList;     // 0x016f5c0c
 extern Raster*           g_rasterShadow[0x11];    // 0x016f5c58
 extern PresentParameters g_presentParams;         // 0x016f8b9c
-extern unsigned int      g_deviceParameters[15];  // 0x01712444
+// rw::graphics::Device::m_parameters: 15 dwords the original copies by value (three times) to read the
+// adapter, device type and adapter format for CheckDeviceFormat.
+struct DeviceParameters { unsigned int v[15]; };
+extern DeviceParameters  g_deviceParameters;      // 0x01712444
 extern unsigned int      g_d3d9RtFormat;          // 0x016f8bc4
 extern unsigned int      g_d3d9RtMultiSample;     // 0x016f8bac
 extern unsigned int      g_d3d9RtQuality;         // 0x016f8bb0
 
-extern "C" int __stdcall GetClientRect(void* hWnd, RECT* lpRect);   // IAT 0x013cc598
+extern "C" __declspec(dllimport) int __stdcall GetClientRect(void* hWnd, RECT* lpRect);   // IAT 0x013cc598
 
 
 // @ 0x011efb60
@@ -392,7 +395,6 @@ int Raster::D3D9Create()
 		D3D9AddToUnmanagedList();
 		return (int)this;
 
-	case 8:
 	case 10:
 	{
 		typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
@@ -404,7 +406,7 @@ int Raster::D3D9Create()
 		return (int)this;
 	}
 
-	case 7:
+	case 8:
 	{
 		unsigned int rtype = (t & 0x1000) ? 5u : ((t & 0x2000) ? 4u : 3u);
 
@@ -417,8 +419,11 @@ int Raster::D3D9Create()
 			{
 				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 				                             unsigned int, unsigned int, unsigned int);
-				if ((*(Fn*)(*(unsigned int*)g_d3d9 + 0x28))(g_d3d9, g_deviceParameters[0],
-				        g_deviceParameters[1], g_deviceParameters[5], 0x400, rtype, m_format) < 0)
+				DeviceParameters p0 = g_deviceParameters;
+				DeviceParameters p1 = g_deviceParameters;
+				DeviceParameters p2 = g_deviceParameters;
+				if ((*(Fn*)(*(unsigned int*)g_d3d9 + 0x28))(g_d3d9, p2.v[0],
+				        p1.v[1], p0.v[5], 0x400, rtype, m_format) < 0)
 					return 0;
 			}
 		}
