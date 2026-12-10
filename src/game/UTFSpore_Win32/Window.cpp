@@ -54,9 +54,9 @@ extern void (*gOperatorDeleteThunk)(void*);                                     
 extern "C" void* __cdecl operator_new_size(unsigned int, const char*, int, int, const char*, int);
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
-extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
+extern void* GetWinProcPoolHeap();                                                       // 0x009512c0
 extern bool CompareWideStringEqual(eastl::string16* str, const wchar_t* text);           // 0x006ab760
-extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
+extern bool __fastcall IntersectRects(EA::RectT<float>* dst, int unusedEdx, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
 static const EA::COM::InterfaceId kIID_ISerializable = static_cast<EA::COM::InterfaceId>(0xeec58382);
@@ -83,7 +83,7 @@ struct WinProcPool {
   void* mpVtable;               // +0x00
   unsigned int mState[7];       // +0x04..+0x1f
 
-  void Init(void* heap);        // 0x00925f30
+  void Init(void* heap, int a, int b);   // 0x00925f30
   void Shutdown();              // 0x00925d60
   void Destroy();               // 0x00925e60
 };
@@ -990,7 +990,7 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
     bounds.mTop = 0.0f;
     bounds.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
     bounds.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-    IntersectRects(&clipRect, &clipRect, &bounds);
+    IntersectRects(&clipRect, 0, &clipRect, &bounds);
     if (pt.x < clipRect.mLeft) return false;
     if (pt.y < clipRect.mTop) return false;
     if (clipRect.mRight <= pt.x) return false;
@@ -1886,8 +1886,8 @@ WindowLayout::WindowLayout()
   mpWinParent = 0;
   mChildList.mAnchor.mpPrev = &mChildList.mAnchor;
   mChildList.mAnchor.mpNext = &mChildList.mAnchor;
-  void* poolHeap = GetWinProcPoolHeap(0x10, 0x10);
-  mWinProcPool.Init(poolHeap);
+  void* poolHeap = GetWinProcPoolHeap();
+  mWinProcPool.Init(poolHeap, 0x10, 0x10);
   mWinProcList.mAllocFlags = 0;
   mWinProcList.mpAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mWinProcPool);
   mWinProcList.mAnchor.mpNext = static_cast<WinProcNode*>(&mWinProcList.mAnchor);
