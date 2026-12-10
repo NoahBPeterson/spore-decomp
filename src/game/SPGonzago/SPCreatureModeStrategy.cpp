@@ -7075,8 +7075,6 @@ u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream*
   return 1;
 }
 
-extern "C" float g_13f0620;   // 0x013f0620 prime_rehash_policy max load factor
-extern "C" float g_1470f1c;   // 0x01470f1c prime_rehash_policy growth factor
 // @ 0x00d46610
 void* __fastcall FUN_00d46610(HashMapC* self, void* dummy, void* a0, void* a1)
 {
@@ -7094,8 +7092,8 @@ void* __fastcall FUN_00d46610(HashMapC* self, void* dummy, void* a0, void* a1)
   u.local.p14 = &self->mField34;
   void* alloc = FUN_00921340(0x40);
   self->Construct(alloc, a0, &a1, &a1, a1, &a1, &u.local);
-  u.policy.mfMaxLoadFactor = g_13f0620;
-  u.policy.mfGrowthFactor = g_1470f1c;
+  u.policy.mfMaxLoadFactor = 10000.0f;
+  u.policy.mfGrowthFactor = 2.0f;
   u.policy.mnNextResize = 0;
   self->mPolicy = u.policy;
   u32 n = u.policy.GetBucketCount(self->mField0C);
