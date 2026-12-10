@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00a80b40/s00a80b40.cpp  ?Destroy@SurfaceDecals@@QAEPAU1@I@Z  00a80b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
