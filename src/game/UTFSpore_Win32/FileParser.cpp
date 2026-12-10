@@ -555,42 +555,60 @@ int* __cdecl CopyBackwardSpecsRev(int* first, int* last, int* dst)
     return dst;
 }
 
+struct FileNotifyHashTable_83fde0;
+struct FileNotifyRehashPolicy_83fde0 {
+    // thiscall, 4 stack args; writes {bool needRehash; unsigned newBucketCount;} to out
+    void GetRehashRequired(void* out, int nBuckets, int nElem, int nAdd);  // 0x00921440
+};
+struct FileNotifyHashTable_83fde0 {
+    int mPad0;                                  // +0x00
+    char** mpBucketArray;                       // +0x04
+    unsigned mnBucketCount;                     // +0x08
+    int mnElementCount;                         // +0x0c
+    FileNotifyRehashPolicy_83fde0 mRehashPolicy; // +0x10
+    void* AllocateNode(int* key);               // 0x0083fb40 thiscall
+    void DoRehash(unsigned n);                  // 0x0083cf50 thiscall
+};
+
 // @ 0x0083fde0
-void __fastcall HashInsertFileNotify(int* self, int, int* outIt, int* key)
+void __fastcall HashInsertFileNotify(int* selfPtr, int, int* outIt, int* key, int /*tag*/)
 {
+    FileNotifyHashTable_83fde0* self = (FileNotifyHashTable_83fde0*)selfPtr;
     const unsigned char* p = (const unsigned char*)*key;
     uint32 h = 0x811c9dc5;
-    unsigned char c = *p;
-    while (c) { ++p; h = h * 0x1000193 ^ c; c = *p; }
-    unsigned n = h % *(unsigned*)((char*)self + 8);
-    char** slot = (char**)(*(char**)((char*)self + 4) + n * 4);
+    unsigned c = *p;
+    while (c) { h = h * 0x1000193; ++p; h ^= c; c = *p; }
+    unsigned bc = self->mnBucketCount;
+    unsigned n = h % bc;
+    char** bk = self->mpBucketArray;
+    char** slot = bk + n;
     char* node = *slot;
-    char* chain = (char*)slot;
+    char** chain = slot;
     for (;;) {
         if (node == 0) {
-            int changed = 0;
-            HashNodeAlloc(&changed, *(int*)((char*)self + 8), *(int*)((char*)self + 0xc), 1);
-            node = (char*)MakeFileNotifyNode(key);
-            if ((char)changed) {
-                n = h % *(unsigned*)((char*)self + 0xc);
-                HashDoRehash(*(void**)((char*)self + 4), *(int*)((char*)self + 0xc));
+            struct { unsigned char need; unsigned char pad[3]; unsigned newCount; } res;
+            self->mRehashPolicy.GetRehashRequired(&res, self->mnBucketCount, self->mnElementCount, 1);
+            node = (char*)self->AllocateNode(key);
+            if (res.need) {
+                n = h % res.newCount;
+                self->DoRehash(res.newCount);
             }
-            *(char**)(node + 0x14) = *(char**)(*(char**)((char*)self + 4) + n * 4);
-            *(char**)(*(char**)((char*)self + 4) + n * 4) = node;
-            ++*(int*)((char*)self + 0xc);
+            *(char**)(node + 0x14) = self->mpBucketArray[n];
+            self->mpBucketArray[n] = node;
+            ++self->mnElementCount;
             *(char**)outIt = node;
-            *((char**)outIt + 1) = (char*)*(void**)((char*)self + 4) + n * 4;
+            *((char***)outIt + 1) = self->mpBucketArray + n;
             *((unsigned char*)outIt + 8) = 1;
             return;
         }
         if (HashFindNode(key, node)) {
             *(char**)outIt = node;
-            *((char**)outIt + 1) = chain;
+            *((char***)outIt + 1) = chain;
             *((unsigned char*)outIt + 8) = 0;
             return;
         }
-        chain = node + 0x14;
-        node = *(char**)(node + 0x14);
+        chain = (char**)(node + 0x14);
+        node = *chain;
     }
 }
 

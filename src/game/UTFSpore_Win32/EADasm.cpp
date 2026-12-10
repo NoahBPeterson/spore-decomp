@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Dasm/DisassemblerX86.h"
+#include "EA/Dasm/DasmData.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char*);
@@ -61,7 +62,7 @@ extern "C" int  g_IAT_GetProcAddress; // 0x013cc0bc (IAT entry for kernel32!GetP
 struct DisassemblerX86 {
     void* vftable;                       // 0x000
     void* Ctor2();                       // 0x0091b5d0
-    void* Dasm(const u8* start, const u8* end, u32 u3, u32 u4); // 0x0091b6d0
+    const void* Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned flags, unsigned __int64 address); // 0x0091b6d0
     void  Dtor();                        // 0x0091b6b0
     int   Undecorate(char* out, const char* sym, u32 len, u32 flags); // 0x0091b840
     u8*   ScalarDtor(u8 flags);          // 0x0091b810
@@ -117,42 +118,37 @@ void DisassemblerX86::Dtor()
 }
 
 // @ 0x0091b6d0
-void* DisassemblerX86::Dasm(const u8* start, const u8* end, u32 u3, u32 u4)
+const void* DisassemblerX86::Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned, unsigned __int64 address)
 {
-    u8* p = (u8*)this;
-    MemCopy(p, 0, 0x1f0);
-    const u8* s = start;
-    const u8* e = end;
+    MemCopy(&data, 0, sizeof(EA::Dasm::DasmData));
+    const u8* s = (const u8*)start;
+    const u8* e = (const u8*)end;
     if (s >= e) {
-        *(u32*)(p + 0x1d8) = 1;
-        return (void*)e;
+        data.mInstructionFlags = 1;
+        return end;
     }
-    if ((u3 | u4) != 0) {
-        *(u32*)(p + 0x1e0) = u3;
-        *(u32*)(p + 0x1e4) = u4;
-    } else {
-        *(u32*)(p + 0x1e0) = (u32)s;
-        *(u32*)(p + 0x1e4) = 0;
-    }
-    char* text = (char*)p;
-    char* dst = text + 0x11;
-    sprintf(text, g_s_fmt08x, (void*)*(u32*)(p + 0x1e0));
+    if (address != 0)
+        data.mInstructionAddress = address;
+    else
+        data.mInstructionAddress = (u32)s;
+    sprintf(data.mAddress, g_s_fmt08x, (u32)data.mInstructionAddress);
     if (g_fnInit != 0) {
-        u32 n = ((u32 (__cdecl*)(const u8*, int, u32, char*))g_fnDisasm)(
-                    s, (int)(e - s), *(u32*)(p + 0x1e0), text + 0x10);
+        char scratch[0x80];
+        u32 n = ((u32 (__cdecl*)(const u8*, int, u32, u32, char*))g_fnDisasm)(
+                    s, (int)(e - s), (u32)data.mInstructionAddress, 0, scratch);
         if (n != 0) {
-            ((void (__cdecl*)(char*, char*, u32, u32))g_fnFormatInsn)(dst, text + 0x11, 0x20, 2);
-            return (void*)(s + n);
+            ((void (__cdecl*)(char*, char*, u32, u32))g_fnFormatInsn)(scratch, data.mOperation, 0x20, 2);
+            return s + n;
         }
-        sprintf(dst, g_s_invalid, *s);
-        *(u32*)(p + 0x1d8) |= 1;
-        *(u8*)(p + 0x31) = 0;
-        return (void*)(s + 1);
+        sprintf(data.mOperation, g_s_invalid, *s);
+        data.mInstructionFlags |= 1;
+        data.mOperands[0] = 0;
+        return s + 1;
     }
-    sprintf(dst, g_s_nodll);
-    *(u32*)(p + 0x1d8) |= 1;
-    *(u8*)(p + 0x31) = 0;
-    return (void*)e;
+    sprintf(data.mOperation, g_s_nodll);
+    data.mInstructionFlags |= 1;
+    data.mOperands[0] = 0;
+    return end;
 }
 
 // @ 0x0091b810

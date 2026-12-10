@@ -18,41 +18,38 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
-#include "EA/ResourceMan/KeyFilter.h"
-
-extern char g_140a1dc[];        // 0x0140a1dc "Resource/PFIndexModifiable_image"
-extern char g_140a248[];        // 0x0140a248 "Resource/PFIndex"
+#include <new>
 
 // ---- items of slice s006bde30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint32;
 typedef unsigned char  uint8;
 typedef unsigned long long uint64;
-struct HTIterator {
-    uint32*  mpNode;   // 0x00
-    uint32** mpBucket; // 0x04
+extern "C" void* memset(void*, int, unsigned); // 0x011e073e  msvcr90!memset
+struct PFHashNode;
+struct HashRehashResult {
+    bool   first;
+    uint32 second;
+    HashRehashResult() {}
 };
-struct HTAllocator {
-    virtual void s0();
-    virtual void s1();
-    virtual void* Alloc(uint32 size, int flags, const void* name);   // slot 2, +0x08
-    virtual void Free(void* p, uint32 size);                          // slot 3, +0x0c
+struct HashRehashPolicy {
+    float  mfMaxLoadFactor;  // 0x00
+    float  mfGrowthFactor;   // 0x04
+    uint32 mnNextResize;     // 0x08
+    HashRehashResult GetRehashRequired(uint32 bucketCount, uint32 elementCount, uint32 add); // 0x921440
 };
-extern "C" void* __cdecl memset_ht(void* dst, int val, unsigned n);   // 0x11e073e
 struct HT {
-    char   pad00[4];
-    uint32** mpBucketArray;  // 0x04
-    uint32 mnBucketCount;    // 0x08
-    uint32 mnElementCount;   // 0x0c
-    char   pad10[0xc];
-    HTAllocator* mAllocator; // 0x1c
-    void*  mpAllocName;      // 0x20
-    char   pad24[4];
+    uint32 mFunctors;                       // 0x00
+    PFHashNode** mpBucketArray;             // 0x04
+    uint32 mnBucketCount;                   // 0x08
+    uint32 mnElementCount;                  // 0x0c
+    HashRehashPolicy mRehashPolicy;         // 0x10
+    EA::Allocator::ICoreAllocator* mAllocator; // 0x1c
+    uint32 mnAllocFlags;                    // 0x20
 
     void   DoFreeNodes(uint32* buckets, uint32 count);   // 0x6be640
     HTIterator* eraseNode(HTIterator* out, uint32* node, uint32* buckets); // 0x6be820
     uint32* lowerBound(uint32* out, uint32* key);          // 0x6be890
     void   rehash(uint32 newBucketCount);                 // 0x6be8d0
-    void   heapSiftDown(int, int, int, int);              // 0x6be980
 };
 void   FUN_006be6e0(uint32* first, uint32* last);   // 0x6be6e0
 struct NodePosLess {
@@ -63,6 +60,7 @@ struct NodePosLess {
 
 __declspec(noinline) void* FUN_006be730(uint32** a, uint32** b, uint32** c, NodePosLess cmp); // 0x6be730
 void   FUN_006be7c0(uint32* a, int first, int last, uint32 value); // 0x6be7c0
+void   FUN_006be980(uint32* array, int first, int last, int index, uint32 value, uint32 extra); // 0x6be980 cdecl
 // ---- items of slice s006bde30 end
 
 // ---- items of slice s006bede0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -76,15 +74,10 @@ struct PFHoleTable {
     void    FUN_006bfda0(uint32 a, uint32 b, uint32 c, uint32 d); // 0x6bfda0
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
-void FUN_006bf030(void* a, void* b);                 // 0x6bf030
-void FUN_006bf140(void* a, void* b);                 // 0x6bf140
-__declspec(noinline) uint32** FUN_006bf1e0(uint32** first, uint32** last, uint32* pivot, NodePosLess cmp); // 0x6bf1e0
-__declspec(noinline) void FUN_006bf240(uint32** first, uint32** middle, uint32** last, NodePosLess cmp); // 0x6bf240
-void FUN_006bf2c0(void* a, void* b, void* c);        // 0x6bf2c0
+void FUN_006bf1e0(void* a);                          // 0x6bf1e0
+void FUN_006bf240(void* a, void* b);                 // 0x6bf240
 void FUN_006bf430(void* a);                          // 0x6bf430
-__declspec(noinline) void FUN_006bf5d0(uint32** first, uint32** last, int depth, NodePosLess cmp); // 0x6bf5d0
-void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
-void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
+void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
 // ---- items of slice s006bede0 end
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -103,13 +96,48 @@ struct RBSet {
 };
 struct HoleRec { u32 startLo, startHi, sizeLo, sizeHi; };
 struct HoleRange { u32 lo, hi; };
-struct HoleNode {
-    HoleNode* parent;   // +0x00
-    HoleNode* left;     // +0x04
-    HoleNode* right;    // +0x08
-    void*     color;    // +0x0c
+struct HoleNodeBase {          // eastl::rbtree_node_base
+    HoleNodeBase* right;       // +0x00
+    HoleNodeBase* left;        // +0x04
+    HoleNodeBase* parent;      // +0x08
+    u32           color;       // +0x0c
+};
+struct HoleNode : HoleNodeBase {
     HoleRec   rec;      // +0x10
 };
+struct HoleIter {
+    HoleNode* mpNode;
+    HoleIter() {}
+    HoleIter(HoleNode* p) : mpNode(p) {}
+};
+struct HolePairIB {
+    HoleIter first;
+    bool     second;
+    HolePairIB(const HoleIter& f, bool s) : first(f), second(s) {}
+};
+// Empty dispatch tags passed by value to the unique-key insertion overloads.
+struct HoleInsertUniqueTag {};
+struct HoleTrueType {};
+extern "C" char g_13ebb38[];   // EASTL allocator.h source path
+extern "C" char g_13f2150[];   // "EASTL"
+void*  EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+void   RBTreeInsert(HoleNodeBase* node, HoleNodeBase* parent, HoleNodeBase* anchor, int side); // 0x009216a0
+HoleNodeBase* RBTreeDecrement(const HoleNodeBase* node); // 0x009215c0
+HoleNodeBase* RBTreeIncrement(const HoleNodeBase* node); // 0x00921580
+struct HoleTree {                 // eastl::rbtree<HoleRec ...>
+    u32          mCompare;        // +0x00
+    HoleNodeBase mAnchor;         // +0x04 (right = rightmost, left = leftmost, parent = root)
+    u32          mnSize;          // +0x14
+    void*        mpAllocator;     // +0x18
+    HoleIter   DoInsertValueImpl(HoleNodeBase* parent, const HoleRec& value, bool forceToLeft); // 0x006bf140
+    HolePairIB DoInsertValue(const HoleRec& value, HoleTrueType);                                // 0x006bf2c0
+    HoleNode** DoInsertValueHint(HoleNode** result, HoleNode* hint, const HoleRec* value, HoleInsertUniqueTag); // 0x006bf8f0
+    HoleNode** Insert(HoleNode** result, HoleNode* hint, const HoleRec* value);                  // 0x006bfc20
+};
+inline bool HoleStartLess(const HoleRec& a, const HoleRec& b)
+{
+    return a.startHi < b.startHi || (a.startHi == b.startHi && a.startLo < b.startLo);
+}
 extern void __fastcall FUN_006bfc20(void* set, int edx, void* out, HoleNode* pos, const HoleRec* rec); // 0x6bfc20 insert hole
 struct HoleTable {
     char data[0x20];
@@ -281,35 +309,31 @@ uint32* HT::lowerBound(uint32* out, uint32* key)
     return out;
 }
 
-// @ 0x006be8d0
-void HT::rehash(uint32 newBucketCount)
-{
-    uint32 byteCount = newBucketCount * 4;
-    uint32* newBuckets = (uint32*)mAllocator->Alloc(byteCount + 4, 0, mpAllocName);
-    memset_ht(newBuckets, 0, byteCount);
-    newBuckets[newBucketCount] = 0xffffffff;
-
-    for (uint32 i = 0; i < mnBucketCount; ++i) {
-        uint32* node = mpBucketArray[i];
-        while (node != 0) {
-            uint32 bucket = (node[2] ^ node[0]) % newBucketCount;
-            mpBucketArray[i] = (uint32*)node[10];
-            node[10] = newBuckets[bucket];
-            newBuckets[bucket] = (uint32)node;
-            node = mpBucketArray[i];
-        }
-    }
-
-    if (mnBucketCount > 1)
-        mAllocator->Free(mpBucketArray, mnBucketCount * 4 + 4);
-    mpBucketArray = (uint32**)newBuckets;
-    mnBucketCount = newBucketCount;
-}
 
 // @ 0x006be980
-void HT::heapSiftDown(int, int, int, int)
+void FUN_006be980(uint32* array, int first, int last, int index, uint32 value, uint32 extra)
 {
-    // TODO(partial).
+    // eastl::adjust_heap: sift the hole at index down, then promote value into it
+    int left = index * 2;
+    int child = left + 2;
+    while (child < last) {
+        uint32 right = array[child];
+        uint32 leftValue = array[child - 1];
+        if (*(uint32*)(right + 0x14) < *(uint32*)(leftValue + 0x14) ||
+            (*(uint32*)(right + 0x14) <= *(uint32*)(leftValue + 0x14) &&
+             *(uint32*)(right + 0x10) < *(uint32*)(leftValue + 0x10))) {
+            child = child - 1;
+        }
+        array[index] = array[child];
+        index = child;
+        left = index * 2;
+        child = left + 2;
+    }
+    if (child == last) {
+        array[index] = array[child - 1];
+        index = child - 1;
+    }
+    FUN_006be7c0(array, first, index, value);
 }
 
 // @ 0x006bea90
@@ -508,13 +532,19 @@ void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
     // TODO(partial): rbtree insert/erase of a hole record.
 }
 
-// @ 0x006bf030
-void FUN_006bf030(void*, void*)
-{}
-
 // @ 0x006bf140
-void FUN_006bf140(void*, void*)
-{}
+HoleIter HoleTree::DoInsertValueImpl(HoleNodeBase* parent, const HoleRec& value, bool forceToLeft)
+{
+    int side = 1;
+    if (forceToLeft || parent == &mAnchor ||
+        HoleStartLess(value, static_cast<HoleNode*>(parent)->rec))
+        side = 0;
+    HoleNode* node = (HoleNode*)EAAllocate(0x20, g_13f2150, 0, 0, (int)g_13ebb38, 0xd1);
+    ::new (&node->rec) HoleRec(value);
+    RBTreeInsert(node, parent, &mAnchor, side);
+    ++mnSize;
+    return HoleIter(node);
+}
 
 // @ 0x006bf1e0
 uint32** FUN_006bf1e0(uint32**, uint32**, uint32*, NodePosLess)
@@ -525,8 +555,26 @@ void FUN_006bf240(uint32**, uint32**, uint32**, NodePosLess)
 { _ReadWriteBarrier(); }
 
 // @ 0x006bf2c0
-void FUN_006bf2c0(void*, void*, void*)
-{}
+HolePairIB HoleTree::DoInsertValue(const HoleRec& value, HoleTrueType)
+{
+    HoleNodeBase* current = mAnchor.parent;
+    HoleNodeBase* lowerBound = &mAnchor;
+    bool valueLessThanNode = true;
+    while (current) {
+        valueLessThanNode = HoleStartLess(value, static_cast<HoleNode*>(current)->rec);
+        lowerBound = current;
+        current = valueLessThanNode ? current->left : current->right;
+    }
+    HoleNodeBase* parent = lowerBound;
+    if (valueLessThanNode) {
+        if (lowerBound == mAnchor.left)
+            return HolePairIB(DoInsertValueImpl(lowerBound, value, false), true);
+        lowerBound = RBTreeDecrement(lowerBound);
+    }
+    if (HoleStartLess(static_cast<HoleNode*>(lowerBound)->rec, value))
+        return HolePairIB(DoInsertValueImpl(parent, value, false), true);
+    return HolePairIB(HoleIter(static_cast<HoleNode*>(lowerBound)), false);
+}
 
 // Pool allocator embedded at PFIndexModifiable+8.
 struct PFIndexPool {
@@ -619,16 +667,42 @@ struct PFRecordInfoV2 {
     uint16_t mnCompressionType;
     uint8 mbCommitted;
 };
-struct PFItemsMapV2 {
+struct PFHashValue {
+    EA::ResourceMan::Key mKey;      // 0x00
+    uint32 mPad;                    // 0x0c
+    PFRecordInfoV2 mInfo;           // 0x10
+    PFHashValue(const EA::ResourceMan::Key& key) : mKey(key)
+    {
+        mPad = 0;
+        mInfo.mnPosition = 0;
+        mInfo.mnSize = 0;
+        mInfo.mnSizeDecompressed = 0;
+        mInfo.mnCompressionType = 0;
+        mInfo.mbCommitted = 0;
+    }
+};
+struct PFHashNode : PFHashValue {
+    PFHashNode* mpNext;             // 0x28
+};
+struct PFHashIter {
+    PFHashNode*  mpNode;
+    PFHashNode** mpBucket;
+    PFHashIter() {}
+    PFHashIter(PFHashNode* node, PFHashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct PFHashInsertRet {
+    PFHashIter first;
+    bool       second;
+    PFHashInsertRet(const PFHashIter& it, bool inserted) : first(it), second(inserted) {}
+};
+struct PFItemsMapV2 : HT {
     struct Iterator {
         void* mpNode;
         void** mpBucket;
         Iterator() {}
         Iterator(const Iterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
     };
-    uint32 mFunctors;
-    void** mpBucketArray;
-    uint32 mnBucketCount;
+    PFHashInsertRet DoInsertValue(const PFHashValue& value, HoleTrueType); // 0x006bf030
     void Find(Iterator* out, const EA::ResourceMan::Key& key); // 0x006befb0
     void Erase(Iterator* out, Iterator position); // 0x006be820
     PFRecordInfoV2* FindOrInsert(const EA::ResourceMan::Key& key); // 0x006bf7d0
@@ -700,13 +774,89 @@ bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsig
     return false;
 }
 
+// @ 0x006be8d0
+void HT::rehash(uint32 newBucketCount)
+{
+    PFHashNode** newBuckets = (PFHashNode**)mAllocator->Alloc(newBucketCount * 4 + 4, 0, mnAllocFlags);
+    memset(newBuckets, 0, newBucketCount * 4);
+    newBuckets[newBucketCount] = (PFHashNode*)0xffffffff;
+    for (uint32 i = 0; i < mnBucketCount; ++i) {
+        while (PFHashNode* node = mpBucketArray[i]) {
+            uint32 index = (node->mKey.mGroup ^ node->mKey.mInstance) % newBucketCount;
+            mpBucketArray[i] = node->mpNext;
+            node->mpNext = newBuckets[index];
+            newBuckets[index] = node;
+        }
+    }
+    if (mnBucketCount > 1)
+        mAllocator->Free(mpBucketArray, mnBucketCount * 4 + 4);
+    mpBucketArray = newBuckets;
+    mnBucketCount = newBucketCount;
+}
+
+// @ 0x006bf030
+PFHashInsertRet PFItemsMapV2::DoInsertValue(const PFHashValue& value, HoleTrueType)
+{
+    const EA::ResourceMan::Key& k = value.mKey;
+    uint32 code = k.mInstance ^ k.mGroup;
+    uint32 n = code % mnBucketCount;
+    PFHashNode* pNode = mpBucketArray[n];
+    for (; pNode; pNode = pNode->mpNext) {
+        if (k.mInstance == pNode->mKey.mInstance && k.mType == pNode->mKey.mType &&
+            k.mGroup == pNode->mKey.mGroup)
+            return PFHashInsertRet(PFHashIter(pNode, mpBucketArray + n), false);
+    }
+    HashRehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    PFHashNode* pNodeNew = (PFHashNode*)mAllocator->Alloc(sizeof(PFHashNode), 0, mnAllocFlags);
+    if (pNodeNew)
+        ::new (static_cast<PFHashValue*>(pNodeNew)) PFHashValue(value);
+    pNodeNew->mpNext = 0;
+    if (bRehash.first) {
+        n = code % bRehash.second;
+        rehash(bRehash.second);
+    }
+    pNodeNew->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNodeNew;
+    ++mnElementCount;
+    return PFHashInsertRet(PFHashIter(pNodeNew, mpBucketArray + n), true);
+}
+
 // @ 0x006bf7d0
-void* FUN_006bf7d0(void*, void*)
-{ return 0; }
+PFRecordInfoV2* PFItemsMapV2::FindOrInsert(const EA::ResourceMan::Key& key)
+{
+    Iterator it;
+    Find(&it, key);
+    if (it.mpNode == mpBucketArray[mnBucketCount]) {
+        PFHashValue value(key);
+        PFHashInsertRet r = DoInsertValue(value, HoleTrueType());
+        it.mpNode = r.first.mpNode;
+    }
+    return &static_cast<PFHashNode*>(it.mpNode)->mInfo;
+}
 
 // @ 0x006bf8f0
-void FUN_006bf8f0(void*, void*, void*, void*)
-{}
+HoleNode** HoleTree::DoInsertValueHint(HoleNode** result, HoleNode* hint, const HoleRec* value, HoleInsertUniqueTag)
+{
+    HoleNodeBase* const rightmost = mAnchor.right;
+    if (hint == rightmost || hint == &mAnchor) {
+        if (mnSize != 0 && HoleStartLess(static_cast<HoleNode*>(rightmost)->rec, *value)) {
+            *result = DoInsertValueImpl(rightmost, *value, false).mpNode;
+            return result;
+        }
+        *result = DoInsertValue(*value, HoleTrueType()).first.mpNode;
+        return result;
+    }
+    HoleNodeBase* const next = RBTreeIncrement(hint);
+    if (HoleStartLess(hint->rec, *value) && HoleStartLess(*value, static_cast<HoleNode*>(next)->rec)) {
+        if (hint->right)
+            *result = DoInsertValueImpl(next, *value, true).mpNode;
+        else
+            *result = DoInsertValueImpl(hint, *value, false).mpNode;
+        return result;
+    }
+    *result = DoInsertValue(*value, HoleTrueType()).first.mpNode;
+    return result;
+}
 
 // Key vector as retail sees it: begin/end/capacity, with the out-of-line insert at 0x004e3e10.
 struct KeyVectorView {
@@ -807,12 +957,6 @@ void EA::ResourceMan::PFIndexModifiable::AddRecord(EA::ResourceMan::Key const & 
     *map->FindOrInsert(key) = value;
 }
 
-// Empty dispatch tag passed by value to the unique-key insertion overload.
-struct HoleInsertUniqueTag {};
-struct HoleTree {
-    void DoInsertValueHint(HoleNode** result, HoleNode* hint, const HoleRec* value, HoleInsertUniqueTag); // 0x006bf8f0
-    HoleNode** Insert(HoleNode** result, HoleNode* hint, const HoleRec* value);
-};
 
 // @ 0x006bfc20
 HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* value)
