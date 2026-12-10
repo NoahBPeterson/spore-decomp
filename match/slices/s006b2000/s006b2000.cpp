@@ -64,4 +64,3 @@ extern "C" bool __cdecl FUN_006b2000(int a4, int a8)
     t1028 = (bool)((il2c_vc0*)(t1026))->s8((int)((int)(a4)), (int)((int)0), (int)(t1008), (int)((int)0), (int)((int)0));
     return (bool)((unsigned char)(t1028));
 }
-
