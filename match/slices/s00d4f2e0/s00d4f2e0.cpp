@@ -104,6 +104,7 @@ struct AnchorPath {
 struct cGameNounManager {
     void* GetAvatar();          // 0x00b1fdb0
     void* GetPlayerTribe();     // 0x00b1fe90
+    void* GetPlayerTribeOwner();  // 0x00bfc5f0 (thiscall on the manager: reads [this + 0x70])
     void  RemoveNoun(void* n);  // 0x00b225d0
 };
 
@@ -134,18 +135,14 @@ extern "C" {
     void* __cdecl SP_GameTimeManager();              // 0x00b3d380
     void* __cdecl SP_PropertyManager();              // 0x0067de30
     void* __cdecl GetSystemAT();                     // 0x00a206f0
-    void* __cdecl SP_SetGameDataOwner2(void* d, void* o);  // 0x00bfc5f0
     void* __cdecl SP_PlanetModel();                   // 0x00b3d350
     void* __cdecl SP_EffectsManager();               // 0x0067ddd0
     void  __cdecl SetGlobalProperty(u32 id, float v);     // 0x005ca880
     void* __cdecl MapLowerBound(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
     void  __cdecl DestroyCreature(void* c, u32 flags);    // 0x0102c340
     void  __cdecl FUN_00d4e8e0(void* p);             // 0x00d4e8e0
-    void  __cdecl FUN_00d4edd0(u32 a, void* b);      // 0x00d4edd0
-    void  __cdecl FUN_00bc97f0(u32 a, u32 b, float c, u32 d); // 0x00bc97f0
-    u32   __cdecl FUN_00bc96a0(void* self, u32 a, u32 b);     // 0x00bc96a0
     void  __cdecl FUN_00c38740(void* self, float dt, u64 t);  // 0x00c38740
-    void* __cdecl FUN_00d4c1b0(float* pos, float scale, char flag); // 0x00d4c1b0
+    void* __stdcall FUN_00d4c1b0(float* pos, float scale, char flag); // 0x00d4c1b0 (ret 12)
     bool  __cdecl FUN_0093aa70(void* istream, const void* data, u32 count, u32 flags); // 0x93aa70 WriteUint32
     void  __cdecl FUN_00f47380(void* p);             // 0x00f47380 operator delete[]
     void* __cdecl FUN_00b3d440(void* a);             // 0x00b3d440
@@ -230,7 +227,14 @@ struct cDramaEventInstanceData {
 };
 
 // ---------------------------------------------------------------- cUFOAbductionEvent
+struct cOrderQueue {
+    u32  PlayIdleAnimation(u32 a, u32 b);                        // 0x00bc96a0 (ret 8)
+    void FUN_00bc97f0(u32 a, u32 b, float c, u32 d);             // 0x00bc97f0 (ret 16)
+};
+struct cUfoCreature { u8 pad[0x6c8]; u8* mpOrders; };            // +0x6c8: the order-queue owner
+
 struct cUFOAbductionEvent : cDramaEventInstanceData {
+    void FUN_00d4edd0(u32 a, void* b);   // 0x00d4edd0 (ret 8)
     void TriggerEvent();                 // 0x00d4f8f0
     void ShutdownEvent();                // 0x00d4fb20
     void TickEvent(float dt);            // 0x00d4fbf0
@@ -324,8 +328,7 @@ void cUFOAbductionEvent::TriggerEvent()
         pos.x = p[0]; pos.y = p[1]; pos.z = p[2];
     } else if (mode == &gGameModeB) {
         cGameNounManager* mgr = (cGameNounManager*)SP_NounManager();
-        void* tribe = mgr->GetPlayerTribe();
-        float* p = (float*)SP_SetGameDataOwner2(tribe, 0);
+        float* p = (float*)mgr->GetPlayerTribeOwner();
         p = ((AnchorIface*)((u8*)p + 0x120))->GetPos();
         pos.x = p[0]; pos.y = p[1]; pos.z = p[2];
     }
@@ -356,7 +359,7 @@ void cUFOAbductionEvent::TriggerEvent()
         if (fScale < (float)r) bOk = 0;
 
         void* ufo = FUN_00d4c1b0((float*)&pos, fDamage, (char)bOk);
-        FUN_00bc97f0(2, 0, fCheck, 0);
+        ((cOrderQueue*)(((cUfoCreature*)ufo)->mpOrders + 8))->FUN_00bc97f0(2, 0, fCheck, 0);
 
         u32 amount = 0;
         if (m_pPropList40 != 0) {
@@ -426,7 +429,7 @@ void cUFOAbductionEvent::TickEvent(float dt)
     FUN_00c38740(creature, (float)seconds, t);
     void* base = *(void**)((u8*)creature + 0x6c8);
     if ((*(u8*)((u8*)base + 0x5fc) & 2) != 0) {
-        if (FUN_00bc96a0((u8*)base + 8, 2, 0) == 0) {
+        if (((cOrderQueue*)((u8*)base + 8))->PlayIdleAnimation(2, 0) == 0) {
             DestroyCreature(creature, 0);
             m_gd5c.EraseByKey(&key);
         }
