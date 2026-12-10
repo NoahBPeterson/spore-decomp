@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPAppConfigManager.cpp  ?findOrInsert2@MapV@@QAEPAUPair8@@PADPAU2@@Z  007cfc70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

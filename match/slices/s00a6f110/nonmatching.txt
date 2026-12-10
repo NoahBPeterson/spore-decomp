@@ -1,3 +1,2 @@
 # complete behaviorally-equivalent source, not byte-exact
 00a6f110  1612  EA::Swarm::cEffectsParser::ParseDescRecOptions: complete (all options, LOD scale tables, flags); the _mm_cvtss_si32 rounding of "prob" makes cl align the frame (push ebp / and esp,-16) which the original does not have, shifting all offsets; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00a6f930  100  HashTable::FindOrInsert: complete (hash lookup, bucket-tail compare, pair construction and insert_node path); not byte-exact (83 vs 139 bytes: the eastl pair ctor / insert_node out-parameter sequence compiles inline instead of the retail calls); equivalence UNSUPPORTED (0/400 inputs valid)

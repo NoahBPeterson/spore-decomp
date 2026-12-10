@@ -18,3 +18,4 @@ slices/s00966b20/s00966b20.cpp  ?m@S_967cd0@@QAEEHPAX@Z             00967cd0  /O
 slices/s00966b20/s00966b20.cpp  ?m@S_967d10@@QAEEXZ                 00967d10  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00966b20/s00966b20.cpp  ?m@S_967d20@@QAEXXZ                 00967d20  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00966b20/s00966b20.cpp  ?m@S_967a60@@QAEXI@Z              00967a60  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00966b20/s00966b20_lift.cpp  @FUN_00966b20@16  00966b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast

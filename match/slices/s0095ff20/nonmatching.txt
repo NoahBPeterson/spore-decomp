@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 0095ff20  35  Window::MoveBy: complete; +0x60 call and SSE add schedule differ
-0095ff70  54  Window::GrowBy: complete; +0x6c call and SSE add schedule differ
-0095ffd0  35  Window::MoveBy2: complete; +0x6c call and SSE add schedule differ

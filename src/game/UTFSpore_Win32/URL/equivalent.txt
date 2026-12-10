@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/UTFSpore_Win32/URL.cpp  ?Fn94b8e0@URL@@QAE_NXZ  0094b8e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

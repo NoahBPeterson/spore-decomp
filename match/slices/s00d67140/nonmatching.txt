@@ -29,7 +29,6 @@
 #                there) and threads the temporary/position through a different register
 #                set.  equiv UNSUPPORTED: 3 unresolved references (operator_new /
 #                operator_delete_array / the slot-move stub are external).
-00d67300  202  FightAction teardown (creature, ..., FightAction*): when the creature is not
 #                "submerged" it clears the behaviour stimuli, tells the subsystem and
 #                clears the spatial target; then resets the fight action, truncates the
 #                two effect vectors, releases the creature's handle, nukes its tree and

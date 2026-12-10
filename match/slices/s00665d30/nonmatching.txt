@@ -3,5 +3,4 @@
 006666c0  460  cSPUIFeedListItem::Refresh: complete behaviour incl. area math; wcscmp/rect scheduling differs
 006668e0  159  SetImg: complete behaviour; frame size (0x24 vs 8) and repeated AssetBrowser() locals differ
 00666a60  8  WidA ctor: only diff is xor ebx,ebx scheduled after arg load instead of at entry
-00666b20  131  GetVec4: complete behaviour; property/vtable call shape differs
 00666bc0  190  CB::Action: complete behaviour; AutoRefCount temp/call shape differs

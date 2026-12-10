@@ -1,4 +1,3 @@
-0068dd10  176  Citizen init: thiscall Sub68dc00 with an 8-byte pair<iterator,bool> result and {key,f04} input pair; increments the returned node's mVal; equiv: PASS 513/600 valid, 75.9% cov
 0068de20  178  EncodeBit: full range-coder path reproduced from the disassembly; register/scheduling differences throughout
 0068e0c0  214  DecodeFinish: full path reproduced with a bool return (AL-only writes like the original); equiv: PASS 342/600 valid, 100% cov; register/scheduling differ
 0068e3b0  210  Coder::Read: buffer/external paths and GetManager loop present; scheduling/regalloc differ

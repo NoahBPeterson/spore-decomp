@@ -4,4 +4,3 @@
 007c4d20 109 builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
 007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
-007c5240 275 cViewer::CopyFrom; SIMD 4x4 copy + reciprocal schedule differs [equiv: PASS 1200 valid, 100% cov]

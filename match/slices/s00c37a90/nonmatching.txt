@@ -12,7 +12,6 @@
 # than the original build.  The per-row verdict is the equivalence-gate result measured with default
 # inputs (tools/difftest/equiv.py s00c37a90 <va>).
 #
-00c37a90  381  Read(void*): resolves the object stream through two virtual hops, reads a version word,
 #                chains FUN_00b18600 / FUN_00bfc540 / FUN_00c43c10, allocates and installs the
 #                0x10-byte "Simulator" object, sets mInt224 = 5, runs the cVarListSerializer read
 #                (hash 0x1a80d26), reloads mInt7b0 / mInt764 from the two banner-list globals, re-applies

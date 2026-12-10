@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?CheckD3D9FormatSupport@@YA_NI@Z  007a49e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsSystem.cpp  ?RecycleBakeBuffers@cGraphicsSystemBakeView@SP@@QAEXXZ  007a5ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?Shutdown@cGraphicsSystemView@@QAE_NXZ  007a6b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

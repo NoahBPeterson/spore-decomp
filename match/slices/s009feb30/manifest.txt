@@ -10,3 +10,4 @@ slices/s009feb30/s009feb30.cpp  ?FindGoalValue@@YAHPAUQueuedBlender@@I@Z  009ff7
 slices/s009feb30/s009feb30.cpp  ?FindGoalByID@@YA_NPAUQueuedBlender@@HPAH@Z  009ff7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009feb30/s009feb30.cpp  ?QueuedToActive@QueuedBlender@@QAEHXZ  009ff040  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s009feb30/s009feb30.cpp  ?FindFreeSlot@QueuedBlender@@QAEHXZ  009ff380  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s009feb30/s009feb30_lift.cpp  _FUN_009feb30  009feb30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

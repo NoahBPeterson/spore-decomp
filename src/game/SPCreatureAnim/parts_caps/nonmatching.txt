@@ -8,4 +8,3 @@
 009fe010 13 eastl::sort<CapName*,less> shell over quick_sort/insertion; thin wrapper scheduling differs | difftest UNSUPPORTED (0 valid inputs: write/read faults, memcpy imports) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009fe1a0 202 PurgeCapabilityTables: complete registry teardown (VirtualFree + table clears); inline frame differs | difftest UNSUPPORTED (0 valid inputs: read/write faults, VirtualFree) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009fe390 136 cAddCapabilityCommand::Execute: complete; virtual dispatch + scheduling differ | difftest WEAK (26 valid, 7.9% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009feb30 430 RegisterSPSkinPaintCommands: complete reconstruction; EH/local layout differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

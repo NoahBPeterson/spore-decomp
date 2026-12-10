@@ -1,8 +1,6 @@
-00829c50 167 complete translation; register allocation of the refcounted-vector push_back differs
 00829f30 185 complete logic; the matrix-pointer argument (ecx) mapping is uncertain
 0082aac0 23  complete translation; original keeps a dead store to +0x10 that cl eliminates
 0082ab00 11  complete translation; parameter register allocation differs (a in ecx vs eax)
-0082ab40 134 complete translation; retail's TableLookup is __stdcall (callee pops both args, ret 8), so the source now declares it __stdcall: saved replay identical, fresh gate PASS 397/400 valid, 100%. The inlined wide-string compare schedule still differs (chk diff 134; 131 orig vs 136 ours).
 0082a040 regalloc: complete translation; cl issues the four operator-new zero pushes before the vptr/member stores where retail interleaves them; a member-init list removes the EH frame but still groups the pushes and c2 refuses the derived order (esp anti-dependencies)
 0082a500 839 complete translation; retail 16-byte-aligns the frame and builds the rect corners with unary-negation xorps/movss pairs; cl emits movdqa copies and different stack offsets
 0082a8a0 273 complete translation; register allocation differs (retail this=ebp, msg=esi with edi shrink-wrapped into case 9; cl picks this=esi, msg=edi), shifting the case-9 schedule [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]

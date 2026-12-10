@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007e5f60 56 GetAsyncKeyState result materialisation (cwde+sar 15) not reproduced by any of ~6 source spellings; rest identical
-007e72d0 99 cQuitCheat::Execute complete; register allocation (ebx/edi) and crafted-object field-store order differ
 007e8760 269 complete LoadPlugins; WString copy ctor/EH state stores differ
 007e89c0 286 complete vector<AutoRefCount>::DoInsertValue; EH unwind-state stores differ; difftest WEAK with --alias 0.5 --inputs 600 (197 valid, 45.7% coverage, no mismatch; 0 valid without --alias) after annotating operator_new/operator_delete__/kEastlAllocFile
 011c5230 8 /O2 /MD /Gy /TP PASS - complete/replay-equal (347 valid inputs, 100% coverage); only two rotate encodings differ (rol 3 vs the original's ror 29) and the loop counter reuses the `enc` argument slot instead of the `ks` slot flags: /O2 /MD /Gy /TP

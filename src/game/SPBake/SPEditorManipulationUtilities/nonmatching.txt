@@ -75,11 +75,9 @@
 004abc50 1665 complete cSPEditorModel::GetBestBlockPointBasedOnDistance; full point/box search reconstructed (sizes 2011 vs 2096), /Od frame slot order and Vector3 temp-copy flavours differ; equiv: PASS (325/400 valid inputs, 99.8% coverage, no mismatch; 325 call-trace differences tolerated as inlining) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0049c210 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049c630 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
-0049cfd0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d1f0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d390 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d550 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d6b0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
-0049dd20 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a3920 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a89e0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)

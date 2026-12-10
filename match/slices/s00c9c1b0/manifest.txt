@@ -3,3 +3,4 @@ slices/s00c9c1b0/s00c9c1b0.cpp  ?FUN_00c9cec0@@YAIH@Z  00c9cec0  /O2 /MD /Gy /TP
 slices/s00c9c1b0/s00c9c1b0.cpp  ?AddStrikePoint@cTribeTool@@QAEX_N@Z  00c9cf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c9c1b0/s00c9c1b0.cpp  ?GetToolTypeAsCharStar@cTribeTool@@QAEPBDXZ  00c9d090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c9c1b0/s00c9c1b0.cpp  ?GetToolIconKey@cTribeTool@@QAEIXZ  00c9d110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c9c1b0/s00c9c1b0_lift.cpp  @FUN_00c9c1b0@8  00c9c1b0  /O2 /MD /Gy /EHsc /TP

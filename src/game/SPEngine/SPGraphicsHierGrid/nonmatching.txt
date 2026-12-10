@@ -1,7 +1,6 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE)
 00700c00 50 interleaved cell-id pack (6 x 5-bit fields through the 0x15352a8 table): complete; cl re-associates the shift/or chain (one `*2` is folded into the `<<13`).
 00700da0 261 complete cell-id-from-position helper; SSE schedule and floor-idiom spill slots differ, return blocks use short jumps where the original uses long
-00700ff0 71 slot_vector_base::destroy, complete; register allocation (blocks in edx vs the original's esi) and loop-entry load order differ
 00701170 18 object-list copy constructor, complete; EH frame and call-argument register setup differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, ret#1 eax]
 007014c0 1124 SP::cHierGrid::QueryCells, complete cell-range/mask query reconstruction; inlined hashtable lookup and morton build differ
 00701a00 812 complete SP::cHierGrid range-query over two world-space endpoints; reconstruction is much smaller than the original because the original inlines more of the per-cell scan
@@ -13,7 +12,6 @@
 00702af0 565 SP::cHierGrid::Clear; complete (slot free-list unlink, mask propagation, level trim) but register allocation and local-slot layout differ throughout. equiv WEAK: 695 valid, 25.5% coverage, no mismatch (exact source vs original, /O2 /MD /Gy /EHsc /TP /arch:SSE)
 007030a0 91 uninitialized_copy of cGrid range; complete, destination-pointer iteration differs
 00703160 89 fill_n of cGrid; complete, loop/register shape differs
-007032e0 87 destroy range of cGrid; complete, register allocation differs
 00703360 253 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; CellMap::Index (the hash map's operator[]: find, else insert value_type(key, cCellInfo()) through 0x00702ea0): complete; with the header PR that inlines cCellInfo's constructor and destructor (SP/cCellInfo.h), the same calls as retail (find, the list copy constructor 0x00701170, insert, two inline list teardowns) and size 282 vs 271 (on main without it: 216 bytes, with calls to the bodyless cCellInfo constructor once and destructor twice): retail stores no EH state after the insert, keeps the hit test as `lea`/`mov` and walks each list with the next pointer in esi, and its tag argument spill stores an immediate 0 where we use ebx
 00703470 228 slot_vector_base::create; complete, register allocation differs
 00703690 159 assign-copy cGrid range backwards; complete, register allocation differs

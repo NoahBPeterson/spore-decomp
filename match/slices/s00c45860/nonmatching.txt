@@ -1,7 +1,6 @@
 00c45860 191 GetRewardRelation: byte-diff vs retail (equivalent)
 00c45a10 157 CalculateDuration: byte-diff vs retail (equivalent)
 00c45e10 200 UpdateStarMapEffects: byte-diff vs retail (equivalent)
-00c45f90 245 UpdateHints: byte-diff vs retail (equivalent)
 00c461d0 94 RemoveToolVector1bc: byte-diff vs retail; equiv WEAK (332 valid, 40.8% coverage)
 00c46250 95 RemoveToolVector1a8: byte-diff vs retail; equiv WEAK (329 valid, 40.8% coverage)
 00c46470 120 WriteUintVector: byte-diff vs retail; equiv UNSUPPORTED (original faults read on 394/400 generated inputs)

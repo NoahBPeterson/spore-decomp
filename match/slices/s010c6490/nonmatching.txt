@@ -1,4 +1,3 @@
-010c6490  73  ~hkStorageMeshShape: complete (subpart loop, TLS/alloc frees, vptr reset); instruction scheduling differs. Eq UNSUPPORTED (unresolved hkMemory::deallocateChunk).
 010c6570  358  hkSimpleMeshShape::getAabb: complete (4-comp min/max + radius expand, constants 0x7f7fffee/0xff7fffee); /O2 scheduling differs. Eq PASS.
 010c6700  135  hkSimpleMeshShape::getChildShape: complete triangle-shim fill; scheduling/registers differ. Eq WEAK (132/400 valid, 98.2% coverage).
 010c67d0  98  hkSimpleMeshShape::calcStatistics: complete beginObject/addArray/endObject; masking/schedule differ. Eq UNSUPPORTED (harness fake-arity).

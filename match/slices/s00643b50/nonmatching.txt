@@ -8,4 +8,3 @@
 006445c0 425 Hub::Load2(vector<Key3>*): complete; temp vector building and loop regalloc differ
 006447c0 170 MakeLaunchData(flag, out): complete; constant-vs-register byte stores and store order differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 target]
 00644990 9 Hub::Fn990 (dialog key select): complete; only store scheduling of the Key3 copy around the pushes differs
-00644b10 28 InitBlock::Init: complete; only the position of mov edx,1 differs

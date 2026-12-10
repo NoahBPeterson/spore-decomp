@@ -3,7 +3,6 @@
 00920a70  152  hash-table find2: equiv WEAK at --inputs 900 (355 valid, 43.7% cov, no mismatch); node-selection loop is unreachable with generated inputs, so its shape is unverified (169 vs 182)
 00920c60  132  SkipComponent: path-component loop register/branch schedule differs
 00920d00   99  SkipComponentBack: backward component loop schedule differs
-00920e30  150  FindExtension: dot/extension scan schedule differs
 00921440  243  RangeMapper::Map: equiv PASS 100% (900 valid); remaining bytes are the x87 stack-slot/compare-operand ordering (297 vs 315) [p-12 2026-12-10: branch order and max-by-pointer now like retail; only the commuted operand order of g*scale in the no-resize ceil differs (88 of 88 instructions, 1 operand swap); emulator PASS]
 00920780  501  complete; EapdSymbolTable::LoadSymbols full port (symbol pass plus group pass with Find/erase iterators); local-slot/register scheduling differs (514 vs 562); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid, lock imports WaitForSingleObject/GetCurrentThread)
 00920b30  187  complete; EapdSymbolTable::LoadGroups full port; our frame is 0x23c vs retail 0x244 (8 bytes of unused locals missing) and owner/i registers are swapped (207 vs 232); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid, lock imports WaitForSingleObject/GetCurrentThread)

@@ -8,5 +8,4 @@
 00bdaea0  136  cSimObject::UpdateAggregationRadius; complete, but frame setup and float temp scheduling (sub esp,8 vs push ecx) differ
 00bdaf50  297  cSimObject::FillCulturalTargetPoints; complete, but the unrolled 4-iteration point loop is scheduled differently
 00bdb0b0  271  cSimObject::EmitCulturalEffect; complete, but the effect-id select and the scale/offset math are scheduled differently
-00bdb200  117  cCity::HasTradePartnerCiv; complete, but the count recomputation and thiscall PoliticalID loop use different registers
 00bdb280  262  cCity::FindTradePartnerCity; complete, but the nearest-distance search and Vector3 math are scheduled differently

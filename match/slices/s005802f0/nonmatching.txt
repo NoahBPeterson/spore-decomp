@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00580c10  14   editor user name: byte-identical size (157); only the inlined eastl empty-string ctor is scheduled differently (the original hoists the GetName vtable load before the three field stores)

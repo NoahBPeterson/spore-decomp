@@ -32,4 +32,3 @@
 
 
 
-009e4350 138 Inner::Inner(int,int): complete; `*this = Inner(); f8 = index; items.reserve(count); Item def = {0.0f, 0.5f, 0}; items.resize(count, def); if (g_1515dc) gaits.reserve(count);`. Differences: the temporary Inner is zeroed through a different store order and ecx is reloaded before the AssignItems/AssignGaits calls inside the inlined operator= (same-TU issue), 251 vs 249 B. difftest verdict PASS (254/400 valid inputs, 87.5% coverage).

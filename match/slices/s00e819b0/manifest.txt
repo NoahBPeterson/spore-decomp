@@ -8,3 +8,4 @@ slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82700@@YAXHPAM@Z  00e82700  /O2 /MD /Gy 
 slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82730@@YAPAHH@Z  00e82730  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82760@@YAXXZ  00e82760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e819b0/s00e819b0.cpp	?FUN_00e81cf0@cCellMode16@@QAE_NH@Z	00e81cf0	/O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e819b0/s00e819b0_lift.cpp  _FUN_00e819b0  00e819b0  /O2 /MD /Gy /EHsc /TP

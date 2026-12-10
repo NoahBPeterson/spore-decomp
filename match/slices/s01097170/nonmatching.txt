@@ -3,7 +3,6 @@
 010971f0 0 havok-equivalent
 01097340 0 regalloc: copy loop rewritten to use local dst/src pointers so cl emits the original pointer-difference copy (sub src-dst, add 4 / dec count); same shape, 58/58 insns, remaining diff is esi/edi swapped (out vs &src) and js vs jl. fix1: quick check UNSUPPORTED (emulator time limit)
 010973e0 0 havok-equivalent
-01097690 0 havok-equivalent
 01097700 0 havok-equivalent
 01097880 0 havok-equivalent
 010978f0 0 havok-equivalent

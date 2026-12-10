@@ -1,5 +1,0 @@
-# 0x007a5ef0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsSystem.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?RecycleBakeBuffers@cGraphicsSystemBakeView@SP@@QAEXXZ cur ecx
-scratch ?RecycleBakeBuffers@cGraphicsSystemBakeView@SP@@QAEXXZ t351 edx
-order ?RecycleBakeBuffers@cGraphicsSystemBakeView@SP@@QAEXXZ 2 4 < 3

@@ -1,5 +1,4 @@
 0061bbc0  84  eastl::quick_sort_impl<unsigned*, TimeGreater>: complete; register allocation around median/get_partition (compare kept in esi vs ecx)
 0061bc50  152  FixedString8::swap: complete/non-exact (156 vs 152); equiv WEAK 132 valid, 61.7% coverage; flags /O2 /MD /Gy /TP /arch:SSE
-0061be80  185  cContentValidationTransaction::cContentValidationTransaction: complete/non-exact (251 vs 185); equiv PASS 286 valid, 100% coverage; flags /O2 /MD /Gy /TP /arch:SSE
 0061c070  208  VectorAssign: complete/non-exact (192 vs 208); equiv UNSUPPORTED (custom register ABI); flags /O2 /MD /Gy /TP /arch:SSE
 0061c280  206  FixedString8::set_capacity: complete/non-exact (172 vs 206); equiv WEAK 125 valid, 82.9% coverage; flags /O2 /MD /Gy /TP /arch:SSE

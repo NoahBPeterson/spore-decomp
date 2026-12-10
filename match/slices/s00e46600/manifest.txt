@@ -2,3 +2,4 @@ slices/s00e46600/s00e46600.cpp  ?FUN_00e47100@Timeline@@QAE_NPAX@Z  00e47100  /O
 slices/s00e46600/s00e46600.cpp  ?FUN_00e47180@SPUIPropertyLayout@@QAEPAXE@Z  00e47180  /O2 /MD /Gy /EHsc /TP
 slices/s00e46600/s00e46600.cpp  ?FUN_00e47300@SPUIPropertyLayout@@QAEXXZ  00e47300  /O2 /MD /Gy /EHsc /TP
 slices/s00e46600/s00e46600.cpp  ?FUN_00e47460@Timeline@@QAEXXZ  00e47460  /O2 /MD /Gy /EHsc /TP
+slices/s00e46600/s00e46600_lift.cpp  @FUN_00e46600@24  00e46600  /O2 /MD /Gy /TP /arch:SSE /fp:fast

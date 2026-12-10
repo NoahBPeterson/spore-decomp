@@ -6,4 +6,3 @@
 00ce2d20 317 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, import:_decode_pointer); lazy hash-table build + property-manager call scheduling
 00ce2f00 267 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (5/14 valid mismatched; ecx clobber only, return/memory agree); local-frame layout and store-bound register allocation
 00ce3020 127 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (178 valid, 40.0% cov); argument-load register allocation + tail-called PopFront
-00ce3300 130 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (288 valid, 41.5% cov); context/target kept in edi-vs-esi (register choice only)

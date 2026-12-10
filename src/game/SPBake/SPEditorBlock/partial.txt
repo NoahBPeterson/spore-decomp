@@ -2,7 +2,6 @@
 0043cad0  429  F3cad0 - state refresh approximated (inline accessor + model-flag details omitted)
 0043cfc0  332  F_0043cfc0 - clear-others pass approximated
 0043d240  233  F3d240 - model-transform branch approximated (transform compose omitted)
-0043e080  98   F3e080 - keyed offset lookup approximated
 0043fc20  371   F3fc20 - transform/euler chain (FUN_004adb40/00/00) approximated
 0044bcf0  -  incomplete skeleton (826-byte /Od method)
 0044c0e0  -  incomplete skeleton (386-byte /Od method)

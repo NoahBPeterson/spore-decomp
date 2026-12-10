@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00948400  50  SetCacheDirectory: complete; register/scheduling differences around esi save
-009484e0  16  CreateNewCachedDataStream: complete; vcall register pair (edx=vtbl, eax=fn) swapped; difftest WEAK after fixing the EASTL allocator __FILE__ string (missing include\EASTL/ part; now a literal so it maps to the original)
 009485f0  26  GetNewCacheFileName: complete; rep movsb scheduling of the inline wcscat differs
 00948860  184  IsEntryValid: complete; temp string ctor and compare codegen differ (sbb/neg vs setb); difftest PASS (--inputs 1200) after annotating operator_delete__ (0xf47380) and GetTime64 (0x941bb0)
 00948940  274  MoveEntryToLocation: complete; branch layout/register allocation differ
