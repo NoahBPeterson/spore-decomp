@@ -9,8 +9,8 @@
 // ---------------------------------------------------------------------------
 // Globals / extern helpers
 // ---------------------------------------------------------------------------
-extern float  g_015c412c[];                                                          // 0x015c412c  T1 table
-extern float  g_015c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
+extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
+extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
 extern void*  __cdecl operator_new_arr(void* dst, int zero, int size);                // 0x011e073e
 extern void   __cdecl eastl_vector_insert(void* dst, const void* src, unsigned count); // 0x011e0744
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
@@ -242,12 +242,12 @@ void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
     for (int m = 0; m <= order; m++)
     {
         float sgn = (type == 0 || (m & 1) == 0) ? 1.0f : -1.0f;
-        self[m] = g_015c412c[order * 5 + m] * sgn;
+        self[m] = g_15c412c[order * 5 + m] * sgn;
 
         float acc = 0.0f;
         for (int k = 0; k <= order; k++)
-            acc += f[k] * g_015c3f4c[order * 25 + 5 * m + k]
-                       * g_015c3f4c[order * 5 + k] * sgn;
+            acc += f[k] * g_15c3f4c[order * 25 + 5 * m + k]
+                       * g_15c3f4c[order * 5 + k] * sgn;
         self[5 + m] = acc;
     }
 
