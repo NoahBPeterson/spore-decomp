@@ -86,8 +86,8 @@ extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 extern "C" void _ReadWriteBarrier(void);
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
-extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
-extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
+extern "C" char    __fastcall Fn_00bfc600(void* pThis, void* pEdx);               // 0x00bfc600
+extern "C" int     __fastcall GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern float gEffectSize;    // 0x0147b9f0
@@ -97,7 +97,7 @@ extern char cTurretVtable000[];     // 0x01466c50
 extern char cTurretVtable008[];     // 0x01475114 (final vptr at +0x08)
 extern "C" void __fastcall SetGameDataOwner2(void* pThis, void* pEdx, void* pArg); // 0x00b18550
 extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
-extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
+extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId, float fSize);        // 0x00c3f160
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s00bd1820 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -143,7 +143,7 @@ extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
 void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
-void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
+void  __fastcall Fn_00c3f2d0(void* pThis, void* pEdx, void* pArg);        // 0x00c3f2d0
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
 void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
@@ -321,8 +321,8 @@ extern "C" void    Fn_005b26f0(cQuat4f* pOut, const cQuat4f* pA,
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
-extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
-extern "C" int     GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
+extern "C" char    __fastcall Fn_00bfc600(void* pThis, void* pEdx);               // 0x00bfc600
+extern "C" int     __fastcall GetDamageState(void* pThis, void* pEdx);               // 0x008e7f80
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
@@ -413,7 +413,7 @@ struct cListNodeVtbl {
 struct cListNode { cListNodeVtbl* mpVtbl; };                              // +0x00
 struct cCitizenSpatialVtbl {
     char mSlots00[0x2c];
-    int  (__fastcall* Fn2c)(void* pSelf, void* pEdx, float fArg);         // +0x2c
+    int  (__fastcall* Fn2c)(void* pSelf, void* pEdx);                     // +0x2c
     char mSlots30[0x94 - 0x30];
     void (__fastcall* Fn94)(void* pSelf, void* pEdx, void* pArg);         // +0x94
 };
@@ -439,7 +439,7 @@ extern "C" void __fastcall SetGameDataOwner2(void* pThis, void* pEdx, void* pArg
 extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
 extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
 extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
-extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
+extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId, float fSize);        // 0x00c3f160
 extern "C" void* NewObj(u32 nSize, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 struct cTurretRotator {
     void*  mpVtbl0;    // +0x00
@@ -520,8 +520,8 @@ struct cVarListSerializer_s00bd_5ea0 {
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
 void  __fastcall FUN_00c8a420(void* p);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
-void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
-void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
+void  __fastcall FUN_00f924e0_hack(void* pThis, void* pEdx, float v);                    // 0x00f924e0
+void  __fastcall FUN_00c0b9d0_hack(void* pThis, void* pEdx, float v);                    // 0x00c0b9d0
 struct IOStream {
 virtual void s00();
 virtual void s01();
@@ -1052,9 +1052,8 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 
     if (mpF6a0 != 0)
     {
-        Fn_00c3f2d0(this);
-        int nEffect = mpVtblSpatial->Fn2c(&mpVtblSpatial, 0, gEffectSize);
-        SetEffectId(mpF6a0, 0, nEffect);
+        Fn_00c3f2d0(mpF6a0, 0, this);
+        SetEffectId(mpF6a0, 0, mpVtblSpatial->Fn2c(&mpVtblSpatial, 0), gEffectSize);
     }
 }
 
@@ -1230,9 +1229,9 @@ void __cdecl FUN_00bd6eb0(int* vec, int command, int amount)
   if (command == 0x1f4b) {
     for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
       void* e = (void*)(*(int*)(*vec + i * 4));
-      FUN_00c0b9d0_hack((float)amount);
+      FUN_00c0b9d0_hack(e, 0, (float)amount);
       float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
-      FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
+      FUN_00f924e0_hack((char*)e + 0x5a8, 0, cur * ((float)amount * 0.01f));
     }
   } else {
     for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
@@ -1240,11 +1239,11 @@ void __cdecl FUN_00bd6eb0(int* vec, int command, int amount)
       switch (command) {
         case 0x1f48: {
           float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
-          FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
+          FUN_00f924e0_hack((char*)e + 0x5a8, 0, cur * ((float)amount * 0.01f));
           break;
         }
         default:
-          FUN_00c0b9d0_hack((float)amount);
+          FUN_00c0b9d0_hack(e, 0, (float)amount);
           break;
       }
     }
