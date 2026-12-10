@@ -41,7 +41,7 @@ extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 Resour
 extern "C" void* __cdecl FUN_00b3d350();               // 0x00b3d350 SP::PlanetModel
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
 struct Vec3;
-struct cPlanetModel { Vec3* ProjectToSurface(Vec3* out, const Vec3* in, char a, char b, char c, char d); };   // 0x00b82df0
+Vec3* __fastcall FUN_00b82df0(void* planet, void* edx, Vec3* out, const Vec3* in, uint32_t a, int b, int c, int d);   // 0x00b82df0 SP::cPlanetModel::ProjectToSurface (thiscall)
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include <math.h>
 #include "EA/IO/FileStream.h"
@@ -1316,8 +1316,8 @@ void BuildScene()
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
             Vec3 out;
             out.x = out.y = out.z = 0.0f;
-            cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
-            Vec3* res = planet->ProjectToSurface(&out, &n->pos, (char)f, 1, 1, 0);
+            void* planet = FUN_00b3d350();
+            Vec3* res = FUN_00b82df0(planet, 0, &out, &n->pos, f, 1, 1, 0);
             n->pos = *res;
             n->f220 = 0.0f;
         }
