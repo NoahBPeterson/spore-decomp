@@ -45,10 +45,6 @@ extern "C" void* __cdecl spore_new(int, const char*, int, int, int, int); // 0x0
 extern "C" void  __cdecl spore_del(void*);                    // 0x00f47380
 extern "C" void* __cdecl Matrix33_Convert(void*, void*);      // 0x0041ded0
 extern "C" void* __cdecl QuaternionFromMatrix33(void*, void*, float); // 0x00472b80
-extern char g_101d51f[];   // 0x0101d51f  (xform field name)
-extern char g_101d576[];   // 0x0101d576
-extern char g_101b537[];   // 0x0101b537
-extern char g_101b534[];   // 0x0101b534
 
 // ------------------------------------------------------------------ literals / vtables
 extern char  S_Simulator[];    // 0x013f09b4 "Simulator"
@@ -704,12 +700,12 @@ void Sim::sendXform(int* p, uchar flags)
         quat[2] = r[2];
         quat[3] = r[3];
         if (flags & 0x10)
-            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)g_101d51f, quat);
+            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101d51f, quat);
         else
-            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)g_101d576, quat);
+            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101d576, quat);
     }
     if (flags & 0x10)
-        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)g_101b537, pos);
+        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101b537, pos);
     else
-        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)g_101b534, pos);
+        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101b534, pos);
 }
