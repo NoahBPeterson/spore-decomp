@@ -5,7 +5,7 @@
 00781c30 ?Construct@E36@@QAEPAU1@PAXUE36Part@@@Z  # E36::Construct migrated from s007819d0 (verbatim, slice spelling)
 00781cb0 ?Func_00781CB0@@YAPAUE36@@PAU1@00@Z  # Func_00781CB0 migrated from s007819d0 (verbatim, slice spelling)
 00781cf0 ?FUN_00781CF0@@YIXPAX@Z  # FUN_00781CF0 migrated from s007819d0 (verbatim, slice spelling)
-00781d60 ?cShadowWorld_ctor@@YAPAUcShadowWorld_s0078_19d0@@PAU1@@Z  # cShadowWorld_ctor migrated from s007819d0 (verbatim, slice spelling)
+00781d60 ?cShadowWorld_ctor@@YIPAUcShadowWorld_s0078_19d0@@PAU1@@Z  # cShadowWorld_ctor migrated from s007819d0 (verbatim, slice spelling)
 007821b0 ?cShadowWorld_dtor@@YAXPAUcShadowWorld_s0078_19d0@@@Z  # cShadowWorld_dtor migrated from s007819d0 (verbatim, slice spelling)
 00782270 ?Assign@Vec12@@QAEPAU1@ABU1@@Z  # Vec12::Assign migrated from s007819d0 (verbatim, slice spelling)
 00782420 ?Func_00782420@@YAPAUE36@@PAU1@00@Z  # Func_00782420 migrated from s007819d0 (verbatim, slice spelling)
