@@ -1915,7 +1915,10 @@ struct PairVec {
     char pad15[3];     // +0x15
     int remove(int* key); // 0xb4b2b0
 };
-struct Matrix33 { float m[9]; void Assign(const void* src); }; // 0x41cb40
+struct Matrix33 {
+    float m[9];
+    void Assign(const void* src);   // 0x41cb40
+};
 struct Box26 { Vec3_s00b4_a720 lo; Vec3_s00b4_a720 hi; };
 struct SphLocal { short s0, s1; float x, y, z, r; };
 struct ContactLocals {
