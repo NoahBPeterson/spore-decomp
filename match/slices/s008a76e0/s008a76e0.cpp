@@ -41,4 +41,3 @@ extern "C" void __cdecl FUN_008a76e0(int a4, int a8, int a12, int a16)
     ((C_008a7400*)(t1025))->FUN_008a7400((unsigned int)(t1006));
     return;
 }
-
