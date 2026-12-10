@@ -3749,7 +3749,7 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
 }
 
 // @ 0x0105c7e0
-void FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position, float extra)
+void __stdcall FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position, float extra)
 {
     Vector3_s0105_b960 surface;
     const Vector3_s0105_b960* offset = PlanetModel_s0105_b960()->FUN_00b81630(&surface, position);
