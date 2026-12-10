@@ -4953,7 +4953,7 @@ bool PathSolver::FUN_00ca28a0(void* pUnused)
             float dx = pCenter->x - vOrigin.x;
             float dy = pCenter->y - vOrigin.y;
             float dz = pCenter->z - vOrigin.z;
-            float fDist = sqrtf((dz * dz + dy * dy) + dx * dx);
+            float fDist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
             if (fSum >= fDist)
                 continue;
             int nMine = mpVehicle->mFieldBC4;
@@ -4967,7 +4967,7 @@ bool PathSolver::FUN_00ca28a0(void* pUnused)
             float dx = vTemp.x - pCenter->x;
             float dy = vTemp.y - pCenter->y;
             float dz = vTemp.z - pCenter->z;
-            float fDist = sqrtf((dz * dz + dy * dy) + dx * dx);
+            float fDist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
             if (fSum > fDist) {
                 mpVehicle->mField2A4 |= 2;
                 return true;
