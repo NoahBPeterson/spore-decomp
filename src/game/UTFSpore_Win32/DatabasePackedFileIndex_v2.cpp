@@ -68,7 +68,7 @@ extern void* sub_9215c0(void*);                     // RBTreeDecrement  (cdecl)
 extern void* sub_921580(void*);                     // RBTreeIncrement  (cdecl)
 extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
 extern void  sub_f47380(void*);                     // allocator deallocate (cdecl)
-struct RBNukeSet { void DoNukeSubtree(void* node); };   // 0x009a9600 rbtree nuke subtree (this = set)
+void __fastcall FUN_009a9600(void* set, void* edx, void* node);   // 0x009a9600 rbtree nuke subtree (this = set)
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
 typedef unsigned int   u32;
@@ -580,7 +580,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
-        ((RBNukeSet*)p)->DoNukeSubtree(*(void**)n);
+        FUN_009a9600(p, 0, *(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
         sub_f47380(n);
         n = nxt;
