@@ -6529,6 +6529,8 @@ uint8_t View::DoMessage(uint32_t msgId, void* msg)
     return 0;
 }
 
+extern float g_15ac870[3];   // 0x015ac870  default entry color
+
 // @ 0x00eeaa90
 void View::GetEntryColor(float* pOut, void* id)
 {
@@ -6544,7 +6546,9 @@ void View::GetEntryColor(float* pOut, void* id)
         }
         ++it;
     }
-    *(Vec3*)pOut = *(Vec3*)0x15ac870;
+    pOut[0] = g_15ac870[0];
+    pOut[1] = g_15ac870[1];
+    pOut[2] = g_15ac870[2];
 }
 
 // @ 0x00eeab00

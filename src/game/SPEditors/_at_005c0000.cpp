@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_005c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
 #include "game/types.h"
@@ -591,7 +592,7 @@ extern const float kRealOne;   // 0x01485720  _HK_REAL_ONE
 extern const float kScrollRate;   // 0x013eb960
 extern float kMinRatio;           // 0x013f9428
 extern float kHalf;               // 0x01471064
-extern void* gPaletteImages[6];   // 0x01516838 .. 0x0151688c
+extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
 namespace EA {
   // namespace EA
 }
@@ -813,11 +814,7 @@ cFeedCategory* cUIMissionCard::GetCurrent()
 void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
 {
   // delta = clamp((float)deltaMs * 0.01f, 0.0f, 1.0f)
-  float delta = (float)(int)deltaMs * kScrollRate;
-  if (delta < 0.0f)
-    delta = 0.0f;
-  if (delta > kRealOne)
-    delta = kRealOne;
+  const float delta = SseSaturate((float)deltaMs * kScrollRate, kRealOne);
 
   if ((((char*)mVec58.mpEnd - (char*)mVec58.mpBegin) ^
        ((char*)mVec30.mpEnd - (char*)mVec30.mpBegin)) & ~3u) {
@@ -895,18 +892,18 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
     void* image;
     if (flags & 4) {
       if (flags & 2)
-        image = gPaletteImages[4];
+        image = g_1516838 + 0x54;
       else if (flags & 8)
-        image = gPaletteImages[3];
+        image = g_1516838 + 0x48;
       else
-        image = gPaletteImages[2];
+        image = g_1516838 + 0x30;
     } else {
       if (flags & 2)
-        image = gPaletteImages[1];
+        image = g_1516838 + 0x24;
       else if (flags & 8)
-        image = gPaletteImages[0];
+        image = g_1516838 + 0x18;
       else
-        image = gPaletteImages[2];
+        image = g_1516838;
     }
     SetWindowImage(mVec44.mpBegin[i], image, -1);
   }

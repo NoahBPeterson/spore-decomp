@@ -936,15 +936,27 @@ void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
+extern char g_15ad328[];               // 0x015ad328  strategy object
+struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
+struct ModeObj14 {
+    bool FUN_00ed4840();   // 0x00ed4840
+    bool FUN_00ed48b0();   // 0x00ed48b0
+    void FUN_00ed9c20();   // 0x00ed9c20
+    void FUN_00ed9c60();   // 0x00ed9c60
+};
+struct PaletteItem14 { void* GetPriority() const; };   // 0x00641770
+struct PriorityUpdate14 { void Update(); };            // 0x00ee9260
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
 extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
-extern "C" int   IsModifierKeyDown(int);              // 0x008d2fb0
+extern "C" bool  IsModifierKeyDown(int);              // 0x008d2fb0
+struct TerrainCam14 { bool KeysHeld(); };            // 0x00b0f9a0
 int HasActiveModalWindow();  // 0x00809970
 extern "C" void  ScenarioTutorials_ReleaseInput();    // 0x00efc860
 extern "C" void  ScenarioTutorials_CaptureInput();    // 0x00efc890
 extern "C" void* GetRecorderState();                  // 0x00435e90
+extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 extern "C" void  FUN_00f03ff0(int, void*, int);       // 0x00f03ff0
 extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
 extern "C" void  ScenarioTutorials_TickStopwatch(int);// 0x00efe310
@@ -958,7 +970,10 @@ struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
     void OnMenuItemSelected(Menu2* sender, uint32_t item);   // 0x0081bef0
 };
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
+struct TriggerMsg14;
 typedef void  (__thiscall *FnV)(void*);
+typedef bool  (__thiscall *FnB)(void*);
+typedef void  (__thiscall *FnVP)(void*, void*);
 typedef int   (__thiscall *FnI)(void*, int);
 typedef void* (__thiscall *FnP)(void*);
 typedef void* (__thiscall *FnPI)(void*, int);
@@ -1024,7 +1039,9 @@ struct InputStrategy {
     uint32_t mHandlerId5c;        // +0x5c
     uint32_t mHandlerCount60;     // +0x60
     uint32_t mHandler64;          // +0x64
+    uint32_t mField68;            // +0x68
     uint32_t mCursorState6c;      // +0x6c
+    uint32_t mField70[3];         // +0x70
     uint32_t mEntry7c[4];         // +0x7c
     uint32_t mEntry8c[4][3];      // +0x8c .. +0xbb
     uint32_t mEntryBc[4];         // +0xbc
@@ -1038,11 +1055,11 @@ struct InputStrategy {
     void  FUN_00edab50();
     void  FUN_00eda9a0();
     void  FUN_00eda130();
-    int   FUN_00eda2f0(uint32_t msg, void* data);
-    int   FUN_00ed9f10(void* msg);
-    void  FUN_00ed9b40(void* data);       // 0x00ed9b40
-    void  FUN_00ed9b80();                 // 0x00ed9b80
-    void  FUN_00ed9bd0();                 // 0x00ed9bd0
+    void  ToggleTriggerConfig(TriggerMsg14* pMsg);   // 0x00ed9f10
+    void  FUN_00ed9b40(void* data);                  // 0x00ed9b40
+    void  FUN_00ed9b80();                            // 0x00ed9b80
+    void  FUN_00ed9bd0();                            // 0x00ed9bd0
+    bool  FUN_00eda2f0(uint32_t msg, void* data);
     int   FUN_00edae50(uint32_t msg, void* data);
     void  FUN_00edae80();
     void  FUN_00edaca0();
@@ -1057,12 +1074,15 @@ struct NamingBase {
 // ---- items of slice s00ed9f10 end
 
 // ---- items of slice s00edaf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void cSPEditorNaming_ctor();        // 0x005bfff0
 extern int   FUN_00edabf0(int);            // 0x00edabf0
 extern void  SPUIHelpers_SetWindowImage(void*, void*, int);          // 0x00807bb0
 extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
 extern int   FUN_0067dd60();                                         // 0x0067dd60
+struct PopupMenu14 { void* AddMenuItem(void* tmpl, int a, const wchar_t* text, bool b); };   // 0x0081b6a0
+extern void  FUN_00edaca0();               // 0x00edaca0
+extern void  FUN_00edad00();               // 0x00edad00
 extern void  FUN_00edadd0();               // 0x00edadd0
-extern void  FUN_00edafd0(void*, void**);  // 0x00edafd0
 extern int   FUN_00edac50(int);            // 0x00edac50
 extern int   FUN_00edac70(int);            // 0x00edac70
 extern int   FUN_00f066c0(int*, void*);    // 0x00f066c0
@@ -1092,7 +1112,7 @@ struct cSPEditorNamingBase {
     void Shutdown();                       // 0x005bfb90
     void SetExpanded(int on);              // 0x005c0380
     bool HandleUIMessage(void* window, void* msg); // 0x005c0100
-    void Init(void* provider, void* window, unsigned id, bool flag, unsigned id2);  // 0x005bfd40
+    void Init(void* provider, int* level, uint32_t id, bool bExpanded, uint32_t msgId);   // 0x005bfd40
     void SetPrompt(const wchar_t* text);   // 0x005c0320
     void ctor();                           // 0x005bfff0
 };
@@ -1115,8 +1135,10 @@ struct cSPHintHolder  { void FUN_00efbbe0(int a, int b); }; // 0x00efbbe0
 struct cSPActsBarOps  { void FUN_00edadd0(); };          // 0x00edadd0
 struct cSPRecorder    { int  FUN_006c0200(); };          // 0x006c0200
 struct cSPRecording   { int  FUN_00ee31d0(); };          // 0x00ee31d0
-extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
-struct ERefVec { void erase(void* begin, void* end); };
+struct ERefVec {
+    void erase(void* begin, void* end);
+    void DoInsertValue(void* pos, void** pValue);   // 0x00edafd0
+};
 class cSPUIAnimator_s00ed_af10 { public:
     bool Empty();    // 0x007f6340
     void Update();   // 0x007f63b0
@@ -3022,29 +3044,70 @@ bool __stdcall FUN_00ed9e60(char a)
     return FUN_00b0f9a0(z, 0) == 0;
 }
 
+struct TriggerCastObj14 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void* Cast(uint32_t id);   // +0x0c
+};
+struct TriggerMsg14 { TriggerCastObj14* mpObject; };
+struct TriggerResource14 {
+    char pad[0x4c];
+    uint32_t mKey[3];                  // +0x4c  instance, type, group
+};
+struct TriggerPropList14 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct AudioListener14 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual const float* GetPosition(int index); };   // +0x10
+struct AudioSystem14 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual AudioListener14* GetListener(); };       // +0x1c
+extern "C" ResourceMan* GetResourceManager();                                              // 0x008de1a0
+extern bool __cdecl GetPropertyAsUint32_14(TriggerPropList14* p, uint32_t id, uint32_t* out);   // 0x004af210
+extern bool __cdecl GetFloatProperty_14(TriggerPropList14* p, uint32_t id, float* out);          // 0x0040cf10
+extern void __cdecl RecordEvent4_14(uint32_t state, uint32_t id, float value, uint32_t arg);   // 0x00435f40
+extern void __cdecl LogEvent_3475331_14(uint32_t id, uint32_t state, float* position);          // 0x00657240
+extern void __cdecl LogEvent_3475365_14(uint32_t state);                                        // 0x006572b0
+extern AudioSystem14* __cdecl AudioSystem_14();                                                 // 0x0067cb00
+
 // @ 0x00ed9f10
-int InputStrategy::FUN_00ed9f10(void* b)
+void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
 {
     if (!EA_Audio_GetSystemAT())
-        return 0;
-    uint32_t* pmsg = (uint32_t*)b;
-    if (!pmsg)
-        return 0;
-    void* obj = (void*)*pmsg;
-    if (!obj)
-        return 0;
-    void** vt = *(void***)obj;
-    void* r = ((FnPI)vt[0xc / 4])(obj, 0x31e56741u);
-    if (!r)
-        return 0;
-    if (*(uint32_t*)((char*)r + 0x50) != 0xb1b104u)
-        return 0;
-    char* sub = (char*)r + 0x4c;
-    uint32_t* rc = (uint32_t*)(sub + 4);
-    if (*rc != 0)
-        *rc -= 1;
-    *pmsg = 0;
-    return 1;
+        return;
+    if (!pMsg->mpObject)
+        return;
+    TriggerResource14* res = (TriggerResource14*)pMsg->mpObject->Cast(0x31e56741);
+    if (!res)
+        return;
+    if (res->mKey[1] != 0xb1b104u)
+        return;
+    TriggerPropList14* props = 0;
+    GetResourceManager()->Load(res->mKey, (int)&props, 0, 0, 0, 0);
+    if (!props)
+        return;
+    uint32_t eventId = 0;
+    GetPropertyAsUint32_14(props, 0xb6878619, &eventId);
+    if (eventId) {
+        float x, y, z;
+        bool bHasPosition = GetFloatProperty_14(props, 0x66ef9aba, &x) && GetFloatProperty_14(props, 0xe4dd1818, &y) &&
+                            GetFloatProperty_14(props, 0x0cd928a9, &z);
+        SetGlobalProperty(0x8dff6314, 1.0f);
+        mCursorState6c = GetRecorderState_s00ed_af10();
+        const float* pos = AudioSystem_14()->GetListener()->GetPosition(0);
+        float listener[3] = { pos[0], pos[1], pos[2] };
+        LogEvent_3475331_14(eventId, mCursorState6c, listener);
+        RecordEvent4_14(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
+        RecordEvent4_14(mCursorState6c, 0xba134192, 0.0f, 0);
+        if (bHasPosition) {
+            RecordEvent4_14(mCursorState6c, 0x66ef9aba, x, 0);
+            RecordEvent4_14(mCursorState6c, 0xe4dd1818, y, 0);
+            RecordEvent4_14(mCursorState6c, 0x0cd928a9, z, 0);
+        }
+        LogEvent_3475365_14(mCursorState6c);
+    }
+    props->Release();
 }
 
 // @ 0x00eda130
@@ -3090,17 +3153,16 @@ void InputStrategy::FUN_00eda130()
 }
 
 // @ 0x00eda2f0
-int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
+bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
 {
     char* self = (char*)this;
     char* g = g_pStrategy;
-    int allow = 1;
-    if ((g_bEditorMode == 0) || (((FnP)(*(void***)g)[0x38 / 4])(g) != 0)) {
-        allow = 0;
+    bool allow = true;
+    if ((g_bEditorMode == 0) || (((FnB)(*(void***)g)[0x38 / 4])(g))) {
+        allow = false;
     } else {
-        if ((IsModifierKeyDown(1000) != 0) || (IsModifierKeyDown(0x3ea) != 0) ||
-            (IsModifierKeyDown(0x3e9) != 0)) {
-            allow = 0;
+        if (IsModifierKeyDown(1000) || IsModifierKeyDown(0x3ea) || IsModifierKeyDown(0x3e9)) {
+            allow = false;
         } else {
             void** app = (void**)SP_App();
             void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
@@ -3108,7 +3170,7 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             if (sub) {
                 void* q = ((FnPI)(*(void***)sub)[0xc / 4])(sub, 0x11966ed);
                 if (q)
-                    allow = (((CameraCtl*)q)->KeysHeld() == 0);
+                    allow = !((TerrainCam14*)q)->KeysHeld();
             }
         }
     }
@@ -3117,85 +3179,90 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0x101:
         if (allow && *(void**)(g_pMagic + 0x14))
             ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed76e0(2);
-        return 1;
+        return true;
     case 0x106:
         if (allow && *(void**)(g_pMagic + 0x14))
             ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed4b60();
-        return 1;
+        return true;
     case 0x238de9c:
         *(uint8_t*)(self + 0x51) = 1;
-        return 1;
+        return true;
     case 0x3a127dc:
         if ((*(uint32_t*)((char*)data + 8) == 0x3a129ee) &&
             (*(uint32_t*)((char*)data + 0x10) == *(uint32_t*)(self + 0x6c))) {
             *(uint32_t*)(self + 0x6c) = 0;
             SetGlobalProperty(0x8dff6314u, 0.0f);
         }
-        return 1;
+        return true;
     case 0x44eaa93:
     case 0x452e0ca:
-        GetRecorderState();
-        cSPUISpace_KillSetiEffects(0xe76c9b4fu, 0);
-        FUN_00ed9b80();
-        return 1;
+        cSPUISpace_KillSetiEffects(0xe76c9b4fu, GetRecorderState_s00ed_af10());
+        ((InputStrategy*)self)->FUN_00ed9b80();
+        return true;
     case 0x522f9cd:
-        FUN_00ed9f10(data);
-        return 1;
+        ((InputStrategy*)self)->ToggleTriggerConfig((TriggerMsg14*)data);
+        return true;
     case 0x522f9ce:
-        FUN_00ed9b40(data);
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9b40(data);
+        return true;
     case 0x620222b:
     case 0x620271c:
     case 0x62663dd:
-        FUN_00ed9bd0();
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9bd0();
+        return true;
     case 0x24ce123:
-        if (g == (char*)&g_15ad328)
+        if (g == g_15ad328)
             ScenarioTutorials_ReleaseInput();
-        return 1;
+        return true;
     case 0x24ce124:
-        if ((HasActiveModalWindow() == 0) && (g == (char*)&g_15ad328))
-            g_15ad328.RefreshGrids(0x24ce124, data);
-        return 1;
+        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
+            ((DevUI14*)g_15ad328)->RefreshGrids(0x24ce124, data);
+        return true;
     case 0x411e1e8d:
-        if ((HasActiveModalWindow() == 0) && (g == (char*)&g_15ad328))
+        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
             ScenarioTutorials_CaptureInput();
-        return 1;
+        return true;
     case 0x7561116:
-        return 1;
+        return true;
     case 0xf3327645:
-        FUN_00ed9b80();
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9b80();
+        return true;
     case 0xc9d86390:
         if (allow) {
-            if (g_modeObj.FUN_00ed4840()) {
-                GetRecorderState();
-                cSPUISpace_KillSetiEffects(0x5416f867u, 0);
-                g_modeObj.FUN_00ed9c20();
-                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
+            if (((ModeObj14*)g_modeObj)->FUN_00ed4840()) {
+                cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
+                ((ModeObj14*)g_modeObj)->FUN_00ed9c20();
+                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
-        return 1;
+        return true;
     case 0xc9d86391:
         if (allow) {
-            if (g_modeObj.FUN_00ed48b0()) {
-                GetRecorderState();
-                cSPUISpace_KillSetiEffects(0x370d9c35u, 0);
-                g_modeObj.FUN_00ed9c60();
-                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
+            if (((ModeObj14*)g_modeObj)->FUN_00ed48b0()) {
+                cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
+                ((ModeObj14*)g_modeObj)->FUN_00ed9c60();
+                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
-        return 1;
+        return true;
     case 0xc9d86392:
+        if (allow)
+            ((FnV)(*(void***)g)[1])(g);
+        return true;
     case 0xc9d86393:
+        if (allow)
+            ((FnV)(*(void***)g)[2])(g);
+        return true;
     case 0xc9d86394:
-    case 0xc9d86395:
+        if (allow)
+            ((FnV)(*(void***)g)[3])(g);
+        return true;
     case 0xc9d86396:
         if (allow)
-            ((FnV)(*(void***)g)[msg - 0xc9d86392 + 1])(g);
-        return 1;
+            ((FnV)(*(void***)g)[4])(g);
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 
@@ -3508,17 +3575,15 @@ void ActsBarUI::FUN_00edb120(int idx)
 void ActsBarUI::FUN_00edb4c0(int* level)
 {
     char* self = (char*)this;
-    int base = 0;
-    if (*(void**)(g_pMagic + 0x74))
-        base = (int)(*(char**)(g_pMagic + 0x74) + 4);
-    ((cSPEditorNamingBase*)self)->Init((void*)base, level, 0x3109197d, true, 0x7e1310a);
+    char* mgr = *(char**)(g_pMagic + 0x74);
+    ((cSPEditorNamingBase*)self)->Init(mgr ? mgr + 4 : 0, level, 0x3109197d, true, 0x7e1310a);
     cString prompt(0x21851ebe, 0x7312e6e, 0);
     ((cSPEditorNamingBase*)self)->SetPrompt(prompt.c_str());
-    cSPUILayout* layout = *(cSPUILayout**)(self + 0x18);
-    char* w = layout ? (char*)layout->FindWindowByID(0x730f688, true) : 0;
+    char* layout = *(char**)(self + 0x18);
+    char* w = layout ? (char*)cSPUILayout_FindWindowByID(layout, 0x730f688, 1) : 0;
     char* menu = w ? (char*)(*(FnPI)(*(void**)(*(char**)w + 0xc)))(w, 0x4c058d5) : 0;
     if (menu) {
-        (*(FnV)(*(void**)(*(char**)menu + 0x104)))(menu);
+        (*(FnVP)(*(void**)(*(char**)(menu + 4) + 0x104)))(menu + 4, self);
         char* old = *(char**)(self + 0x38);
         if (menu != old) {
             (*(FnV)(*(void**)(*(char**)menu)))(menu);
@@ -3531,11 +3596,11 @@ void ActsBarUI::FUN_00edb4c0(int* level)
             const ActsEntry* e = (const ActsEntry*)((const char*)g_acts + off);
             cString c;
             const wchar_t* text = 0;
-            if (e->b) {
-                c.Load(e->b, e->c, 0);
+            if (g_acts[i].b) {
+                c.Load(g_acts[i].b, g_acts[i].c, 0);
                 text = c.c_str();
             }
-            int* item = (int*)((PopupMenuWin*)menu)->AddMenuItem(tmpl, 0, text, true);
+            int* item = (int*)((PopupMenu14*)menu)->AddMenuItem(tmpl, 0, text, true);
             if (item)
                 (*(FnV)(*(void**)(*item)))(item);
             if (*(int*)(self + 0x40) < *(int*)(self + 0x44)) {
@@ -3548,7 +3613,7 @@ void ActsBarUI::FUN_00edb4c0(int* level)
                 }
             } else {
                 int* pv = item;
-                FUN_00edafd0(*(void**)(self + 0x40), (void**)&pv);
+                ((ERefVec*)(self + 0x3c))->DoInsertValue(*(void**)(self + 0x40), (void**)&pv);
             }
             if (item)
                 (*(FnV)(*(void**)(*item + 4)))(item);
