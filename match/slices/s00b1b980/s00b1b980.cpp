@@ -575,9 +575,15 @@ template <class T, class A> struct vector {
   T* mpBegin;
   T* mpEnd;
   T* mpCapacity;
-  void DoInsertValue(T* position, const T& value);   // 0x004558a0
 };
 }
+
+template <class T> struct SPVector {      // the dev build's vector<uint32_t> (symbol ?DoInsertValueI@?$SPVector@I@@QAEXPAIABI@Z)
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  void DoInsertValueI(T* position, const T& value);   // 0x004558a0
+};
 
 namespace EA {
 struct Variant {                    // 16-byte inline payload followed by the flag/type words
@@ -667,7 +673,7 @@ struct cScriptHost {                // the state-machine host as the script upda
   uint32_t pad68[2];                // +0x68
   float mTime;                      // +0x70
   uint32_t pad74[34];               // +0x74
-  eastl::vector<unsigned int, eastl::sp_vector_allocator> mIdStack;   // +0xfc
+  SPVector<unsigned int> mIdStack;   // +0xfc
   bool UpdateEditedScript(EditRecordVector* recs, int type, int val, IPropertyTarget* obj,
                           const int* vec3, unsigned mask, unsigned flags);
 };
@@ -765,10 +771,13 @@ bool cScriptHost::UpdateEditedScript(EditRecordVector* recs, int type, int val, 
   int mode;
   if (!r) {
     mode = 0;
-  } else if (r->mTypeId == 9 || r->mTypeId == 0x10) {
-    mode = (r->mFlags & 0x30) ? *(const int*)(unsigned)r->value0 : (int)r->value0;
   } else {
-    mode = g_015d1160;
+    const int* pMode;
+    if (r->mTypeId == 9 || r->mTypeId == 0x10)
+      pMode = (r->mFlags & 0x30) ? (const int*)r->value0 : (const int*)&r->value0;
+    else
+      pMode = &g_015d1160;
+    mode = *pMode;
   }
 
   primary->v14(0);
@@ -794,7 +803,7 @@ bool cScriptHost::UpdateEditedScript(EditRecordVector* recs, int type, int val, 
   if (mCurrentId != value) {
     if (rec->mKeep24) {
       if (mIdStack.mpEnd >= mIdStack.mpCapacity) {
-        mIdStack.DoInsertValue(mIdStack.mpEnd, (const unsigned int&)mCurrentId);
+        mIdStack.DoInsertValueI(mIdStack.mpEnd, (const unsigned int&)mCurrentId);
       } else {
         unsigned int* slot = mIdStack.mpEnd++;
         if (slot) *slot = (unsigned int)mCurrentId;
