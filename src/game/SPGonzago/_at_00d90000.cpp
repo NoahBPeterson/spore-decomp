@@ -1056,7 +1056,7 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
                         extra = 0.0f;
                     } else {
                         float rs = Spatial_Radius((void*)&pSelf->m_spatial_vftable) * scale;
-                        extra = (float)sqrt((double)((float)(*(i32*)((u8*)pOwner + 0xf4)) * rs * rs));
+                        extra = sqrtf((float)(*(i32*)((u8*)pOwner + 0xf4)) * rs * rs);
                     }
                     float rr = ((Fn_f_v)VTSLOT(pResolved, 0x60))(pResolved) + extra;
                     return distSq < rr * rr ? 1 : 0;

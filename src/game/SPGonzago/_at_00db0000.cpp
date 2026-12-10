@@ -280,26 +280,24 @@ struct BehaviourState {
     float timer;                                      // +0x10
 };
 #define FLAG_BIT12 0x1000u
-bool   __cdecl f_00c37890(Behaviour* o, void* t, int a); // 0x00c37890
+struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
-void   __cdecl f_00c3a930(Behaviour* o, void* t, int a); // 0x00c3a930
 void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
-void*  __cdecl f_00d997e0(void* stimuli);             // 0x00d997e0 behaviour_stimuli::GetAny
+struct StimuliCalls { void* f_00d997e0(); };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
 bool   __cdecl f_0102aa50(void* t, Behaviour* o, bool f); // 0x0102aa50 cSPSpaceCommCanTarget
 void*  __cdecl f_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
-void*  __cdecl f_01029940(int kind);                  // 0x01029940 GetSpaceCombatTuning
-double __cdecl f_0102a8f0(void* tuning);              // 0x0102a8f0 GetLootMoneyChance2
+struct SpaceCombatTuningCalls { float f_0102a8f0(int kind); };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
+SpaceCombatTuningCalls* __cdecl f_01029940();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 bool   __cdecl f_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmpire
-void*  __cdecl f_00bddd10(void* sim);                 // 0x00bddd10
-void*  __cdecl f_00b3d2a0(uint32 empireId);           // 0x00b3d2a0 SP::StarManager
-void*  __cdecl f_00ba9370(void* mgr, uint32 empireId);// 0x00ba9370 cStarManager::GetEmpireByID
+struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
+struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+StarManagerCalls* __cdecl f_00b3d2a0();              // 0x00b3d2a0 SP::StarManager (global getter)
 void*  __cdecl f_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
-void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops)
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
@@ -308,7 +306,6 @@ void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::
 void*  __cdecl f_00449c20(const float* src, float* dst);      // 0x00449c20 SP::normalized_safe
 void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
-void*  __cdecl f_00ffc320(void* sim);                 // 0x00ffc320
 struct Rng { double Uniform(); };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
@@ -636,7 +633,7 @@ float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     float dz = theirs[2] - mine[2];
     if (MathSqrt(dx * dx + dy * dy + dz * dz) < 1000.0f) {
         if (stimuli != 0)
-            f_00d997e0(stimuli);
+            ((StimuliCalls*)stimuli)->f_00d997e0();
         *(void**)((char*)stimuli + 4) = (char*)target + 0x508;
         *out = 1;
         return 1.0f;
@@ -663,7 +660,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < range) {
             if (stimuli != 0)
-                f_00d997e0(stimuli);
+                ((StimuliCalls*)stimuli)->f_00d997e0();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -673,7 +670,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     if (self->mpCommTarget != 0) {
         if (f_0102aa50(self->mpCommTarget, self, bit)) {
             if (stimuli != 0)
-                f_00d997e0(stimuli);
+                ((StimuliCalls*)stimuli)->f_00d997e0();
             void* t = self->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -702,7 +699,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < 230.0f) {
             if (stimuli != 0)
-                f_00d997e0(stimuli);
+                ((StimuliCalls*)stimuli)->f_00d997e0();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -713,7 +710,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     if (comm != 0) {
         if (f_0102aa50(comm, self, bit)) {
             if (stimuli != 0)
-                f_00d997e0(stimuli);
+                ((StimuliCalls*)stimuli)->f_00d997e0();
             void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -844,9 +841,7 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
     p[1] = centre[1];
     p[2] = centre[2];
 
-    void* pm = f_00b3d350(p);
-    SP::cPlanetModel_s00db_f0c0* model = (SP::cPlanetModel_s00db_f0c0*)pm;
-    self->SetAltitude(model->GetRadiusAt() + kUfoAltitudeA);
+    self->SetAltitude(PlanetModel()->GetRadiusAt(p) + kUfoAltitudeA);
 
     switch (self->kind) {
     case 3:
@@ -874,7 +869,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         void* best = (void*)f_0102bc90(self, (flags & FLAG_BIT12) != 0, 0);
 
         if (s->state == 0) {
-            if (f_00c37890(self, best, 3)) {
+            if (((BehaviourCalls*)self)->f_00c37890(best, 3)) {
                 s->timer = 0.0f;
                 s->state = 3;
                 f_00c389c0(self, 8, 1);
@@ -883,10 +878,9 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
         if (s->state == 3) {
             s->timer = s->timer + dTimer;
-            void* tuning = f_01029940(self->kind);
-            double chance = f_0102a8f0(tuning);
-            if (s->timer >= (float)chance) {
-                f_00c3a930(self, best, 3);
+            float chance = f_01029940()->f_0102a8f0(self->kind);
+            if (s->timer >= chance) {
+                ((BehaviourCalls*)self)->f_00c3a930(best, 3);
                 s->timer = 0.0f;
                 s->state = 0;
                 return true;
@@ -919,7 +913,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         if (ship == 0)
             return false;
         void* sim = f_00ffbe50();
-        if (ship != f_00ffc320(sim))
+        if (ship != ((UfoSimCalls*)sim)->f_00ffc320())
             return false;
     }
 
@@ -983,7 +977,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 bool f_00dbfe80(Behaviour* self)
 {
     void* sim = f_00ffbe50();
-    void* ufo = f_00bddd10(sim);
+    void* ufo = ((UfoSimCalls*)sim)->f_00bddd10();
     void* best;
     if (ufo == 0)
         best = 0;
@@ -991,13 +985,12 @@ bool f_00dbfe80(Behaviour* self)
         best = ((Component*)ufo)->Cast(0xb033b403);
 
     sim = f_00ffbe50();
-    void* player = f_00ffc320(sim);
+    void* player = ((UfoSimCalls*)sim)->f_00ffc320();
 
     Component* svc = self->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
-    void* mgr = f_00b3d2a0(empireId);
-    void* empire = f_00ba9370(mgr, empireId);
+    void* empire = f_00b3d2a0()->f_00ba9370(empireId);
     if (empire != 0) {
         int t = *(int*)((char*)empire + 0x58);
         uint32 setId;
