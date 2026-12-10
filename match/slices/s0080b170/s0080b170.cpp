@@ -61,4 +61,3 @@ extern "C" bool __stdcall FUN_0080b170(int a4, int a8, float a12, float a16, flo
     }
     return (bool)((true));
 }
-
