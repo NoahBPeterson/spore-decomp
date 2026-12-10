@@ -75,7 +75,7 @@ struct ArrayVT
 	void  __thiscall clear(void* a, void* b);          // 0x00afc0d0
 	void* __thiscall pushBack(void* value);            // 0x00afc030
 	void  __thiscall reserve(int n);                   // 0x00afbe80
-	void  __thiscall constructAt(void* zero);          // 0x00afc150
+	void  __thiscall InsertOne(void* pos, void* value); // 0x00afc150  insert the record at pos
 	void  __thiscall eraseOne(void* key);              // 0x00afc4b0
 	void  __thiscall removeByKey(void* key);           // 0x00afb130
 	void* __thiscall find(void* out, const void* key); // 0x00afb0d0
@@ -97,7 +97,7 @@ static void decalAppend(char* self, float x, float y, float z)
 		*(DecalRec**)(self + 0x54) = end + 1;
 		if (end) *end = tmp;
 	} else {
-		vec->constructAt(&tmp);
+		vec->InsertOne(end, &tmp);
 		if (tmp.m_ptr) {
 			void** vt = *(void***)tmp.m_ptr;
 			((void(__thiscall*)(void*))vt[1])(tmp.m_ptr);
@@ -143,7 +143,24 @@ class cSurfaceDecalManager;
 void SortDecalsImpl(cSurfaceDecal* pBegin, cSurfaceDecal* pEnd,
                     cVector3 vPosition, cSurfaceDecalManager* pManager); // 0x00afee20
 void ShuffleIndices(int32_t* pBegin, int32_t* pEnd, void* pRandom);      // 0x00afb8a0
-void InitStackVector(int32_t nCount);                                    // 0x00454b80
+// eastl::fixed_vector<int, 64> as FindFreeDecal keeps it on the stack
+struct cStackIntVector {
+    int32_t* mpBegin;
+    int32_t* mpEnd;
+    int32_t* mpCapacity;
+    int32_t mOverflowAllocator;
+    int32_t* mpPoolBegin;
+    int32_t mBuffer[64];
+    cStackIntVector()
+    {
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 64;
+        mOverflowAllocator = 0;
+        mpPoolBegin = mBuffer;
+    }
+    void Resize(int32_t nCount);                                         // 0x00454b80
+};
 class cSurfaceDecalManager {
 public:
     uint8_t mnPad00[0x50];              // +0x00
@@ -269,7 +286,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 			*(void**)(self + 0x54) = (char*)end + 0x18;
 			if (end) *(DecalRec*)end = rec;
 		} else {
-			decals->constructAt(&rec);
+			decals->InsertOne(end, &rec);
 			if (rec.m_ptr) {
 				void** vt = *(void***)rec.m_ptr;
 				((void(__thiscall*)(void*))vt[1])(rec.m_ptr);
@@ -344,7 +361,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 				*(void**)(self + 0x54) = (char*)end + 0x18;
 				if (end) *(DecalRec*)end = rec;
 			} else {
-				decals->constructAt(&rec);
+				decals->InsertOne(end, &rec);
 				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
 			}
 		} else {
@@ -358,7 +375,7 @@ void __fastcall FUN_00afe3a0(void* selfv, float spacing)
 				*(void**)(self + 0x54) = (char*)end + 0x18;
 				if (end) *(DecalRec*)end = rec;
 			} else {
-				decals->constructAt(&rec);
+				decals->InsertOne(end, &rec);
 				if (rec.m_ptr) { void** vt = *(void***)rec.m_ptr; ((void(__thiscall*)(void*))vt[1])(rec.m_ptr); }
 			}
 		}
@@ -591,13 +608,13 @@ cSurfaceDecal* cSurfaceDecalManager::FindFreeDecal()
                                0x18);
     if (nCount == 0)
         return 0;
-    int32_t nOrder[64];
-    InitStackVector(nCount);
-    for (int32_t i = 0; i < nCount && i < 64; ++i)
-        nOrder[i] = i;
-    ShuffleIndices(nOrder, nOrder + (nCount < 64 ? nCount : 64), 0);
-    for (int32_t i = 0; i < nCount && i < 64; ++i) {
-        cSurfaceDecal* pDecal = mpDecalBegin + nOrder[i];
+    cStackIntVector vOrder;
+    vOrder.Resize(nCount);
+    for (int32_t i = 0; i < nCount; ++i)
+        vOrder.mpBegin[i] = i;
+    ShuffleIndices(vOrder.mpBegin, vOrder.mpEnd, 0);
+    for (int32_t i = 0; i < nCount; ++i) {
+        cSurfaceDecal* pDecal = mpDecalBegin + vOrder.mpBegin[i];
         if (pDecal->mbUsed == 0)
             return pDecal;
     }
