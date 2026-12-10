@@ -362,7 +362,10 @@ public:
     PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
     virtual EA::Point ToClient(float, float);     // +0xc0
     virtual EA::Point ToScreen(float, float);     // +0xc4
-    PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59)
+    PV(50) PV(51) PV(52) PV(53)
+    virtual void SelectChild(IWindow_s005a_4250* child);     // +0xd8
+    virtual void DeselectChild(IWindow_s005a_4250* child);   // +0xdc
+    PV(56) PV(57) PV(58) PV(59)
     PV(60) PV(61) PV(62) PV(63) PV(64)
     virtual void pv65(void*);                     // +0x104
     virtual void pv66(void*);                     // +0x108
@@ -426,6 +429,13 @@ namespace SP {
 extern cSPColorRGB_s005a_4250 gDefaultPaintColor;  // 0x0150f470 (12 bytes)
 }
 using SP::cSPColorRGB_s005a_4250;
+class cSPColorSwatch_s005a_4250;
+// What an owning color picker exposes: slot +0xc maps an id to the swatch it created for it.
+class IColorSwatchHost_s005a_4250 : public EA::COM::IUnknown32_s005a_4250 {
+public:
+    PV(2)
+    virtual cSPColorSwatch_s005a_4250* GetSwatch(uint32_t id);   // +0x0c
+};
 class cSPColorSwatch_s005a_4250 : public EA::UTFWin::IWinProc_s005a_4250, public EA::RefCountVTemplate_s005a_4250<int> {
 public:
     bool mRespondToInput;   // +0xc
@@ -472,7 +482,7 @@ public:
               float l, float t, float rr, float bb, uint32_t index,
               EA::COM::IUnknown32_s005a_4250* owner);
     void MainColorSelected();                            // 0x005a5960
-    void SetSelectedColor(EA::COM::IUnknown32_s005a_4250* param);   // 0x005a4b80 (guessed)
+    void SetSelectedColor();                             // 0x005a4b80
     void GetExpansionColor(float* out, float a, float b, float c, int d, int e);  // 0x005a4250 (cSPColorSwatch::GetExpansionColor)
     void SubSelect(uint32_t param);                      // 0x005a5ae0
 };
@@ -648,8 +658,8 @@ bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id,
 void* __cdecl FUN_009512c0();
 void* __cdecl FUN_009512d0(unsigned size, unsigned align, const char* name, void* alloc);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
-struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(); };   // 0x00810620
-LayoutMgr* __stdcall GetLayoutManager(unsigned id);   // 0x00805070
+struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
+LayoutMgr* GetLayoutManager();   // 0x00805070
 struct EffectSub {
     PV(0) PV(1) PV(2) PV(3)
     virtual IWinProc_s005a_51c0* GetWinProc();               // +0x10
@@ -1022,24 +1032,93 @@ void cSPEditorColorPicker_s005a_4250::SetPaletteColor(const cSPColorRGB_s005a_42
     }
 }
 
+namespace n5a4990 {
+#define PV4(n) virtual void pv##n();
+struct Point { float x, y; Point() {} Point(float a, float b) : x(a), y(b) {} };
+class IWindow {
+public:
+    virtual int AddRef();                         // +0x00
+    virtual int Release();                        // +0x04
+    PV4(2) PV4(3)
+    virtual IWindow* GetParent();                 // +0x10
+    PV4(5) PV4(6) PV4(7) PV4(8) PV4(9) PV4(10) PV4(11) PV4(12)
+    virtual const EA::RectT_s005a_4250& GetRealArea();       // +0x34
+    virtual const EA::RectT_s005a_4250& GetArea();           // +0x38
+    PV4(15) PV4(16) PV4(17) PV4(18) PV4(19) PV4(20) PV4(21) PV4(22) PV4(23)
+    virtual void SetArea(const EA::RectT_s005a_4250& area);  // +0x60
+    PV4(25) PV4(26) PV4(27) PV4(28) PV4(29) PV4(30)
+    virtual void SetFlag(int flag, bool value);   // +0x7c
+    PV4(32) PV4(33) PV4(34) PV4(35) PV4(36) PV4(37) PV4(38) PV4(39)
+    PV4(40) PV4(41) PV4(42) PV4(43) PV4(44) PV4(45) PV4(46) PV4(47)
+    virtual const Point& ToClient(Point p);        // +0xc0
+    virtual const Point& ToScreen(Point p);        // +0xc4
+};
+class cWindowManager {
+public:
+    virtual void v0();
+    virtual IWindow* GetMainWindow();             // +0x04
+};
+cWindowManager* WindowManager();                  // 0x0067caa0
+extern const float kHalf;                         // 0x01471064
+}
+extern "C" const float g_13f6adc;   // 0x013f6adc, 0.00125f
+extern "C" const float g_1485720;   // 0x01485720, 1.0f
+
 // @ 0x005a4990
-void cSPColorSwatch_s005a_4250::SetExpansionArea(bool b)
+void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 {
     float scale = 0.0f;
-    if (mColorPickerConfig) {
-        Property_s005a_4250* prop;
-        if (mColorPickerConfig->GetProperty(0xd29675ea, prop) && prop->mType == 0xd) {
-            float* p = prop->GetFloat();
-            scale = *p;
-        }
-    }
-    (void)b; (void)scale;
+    Property_s005a_4250* pProp;
+    if (mColorPickerConfig && mColorPickerConfig->GetProperty(0xd29675ea, pProp) && pProp->mType == 0xd)
+        scale = *pProp->GetFloat();
+
+    const EA::RectT_s005a_4250& world = n5a4990::WindowManager()->GetMainWindow()->GetRealArea();
+    float span = world.Width() * g_13f6adc;
+    const EA::RectT_s005a_4250& screen = n5a4990::WindowManager()->GetMainWindow()->GetArea();
+    const EA::RectT_s005a_4250& rootArea = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetArea();
+    float centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
+    float centerX = (rootArea.right + rootArea.left) * n5a4990::kHalf;
+    n5a4990::IWindow* pParent = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetParent();
+    n5a4990::Point client = pParent->ToClient(n5a4990::Point(centerX, centerY));
+    const n5a4990::Point& pos = n5a4990::WindowManager()->GetMainWindow()->ToScreen(n5a4990::Point(client.x, client.y));
+
+    float half = span * scale * n5a4990::kHalf;
+    float x = pos.x;
+    if (bKeepInside && x + half > screen.right)
+        x = (screen.right - half) - g_1485720;
+    n5a4990::IWindow* expansion = (n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion;
+    expansion->SetFlag(1, false);
+    expansion->SetArea(EA::RectT_s005a_4250(x - half, pos.y - half, x + half, pos.y + half));
 }
 
 // @ 0x005a4b80
-void cSPColorSwatch_s005a_4250::SetSelectedColor(EA::COM::IUnknown32_s005a_4250*)
+void cSPColorSwatch_s005a_4250::SetSelectedColor()
 {
     mBecomingOwner = true;
+    if (!mOwner.mpObject)
+        return;
+    cSPColorSwatch_s005a_4250* pOwnerSwatch = ((IColorSwatchHost_s005a_4250*)mOwner.mpObject)->GetSwatch(0x3b26ca5);
+    if (!pOwnerSwatch)
+        return;
+    if (!pOwnerSwatch->mWinRoot.mpObject)
+        return;
+    if (!pOwnerSwatch->mWinRoot->GetParent())
+        return;
+    if (!mWinRoot->GetParent())
+        return;
+
+    EA::RectT_s005a_4250 area = mWinRoot->GetRealArea();
+    float x0 = mWinRoot->ToClient(area.left, area.top).x;
+    float y0 = mWinRoot->ToClient(area.left, area.top).y;
+    float x1 = mWinRoot->ToClient(area.right, area.bottom).x;
+    float y1 = mWinRoot->ToClient(area.right, area.bottom).y;
+
+    mWinRoot->GetParent()->DeselectChild(mWinRoot.mpObject);
+    pOwnerSwatch->mWinRoot->GetParent()->SelectChild(mWinRoot.mpObject);
+
+    SetArea(EA::RectT_s005a_4250(mWinRoot->ToScreen(x0, y0).x, mWinRoot->ToScreen(x0, y0).y,
+                                 mWinRoot->ToScreen(x1, y1).x, mWinRoot->ToScreen(x1, y1).y),
+            false);
 }
 
 // @ 0x005a4e20
@@ -1176,7 +1255,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         SetArea(mOriginalArea, false);
 
         if (hasExpansion && mOwner && ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119)) {
-            IWindow_s005a_51c0* world = GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+            IWindow_s005a_51c0* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
             mWinExpansion = SPUIHelpers::CreateImageWindow(Key3(key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
             if (mWinExpansion) {
                 SetExpansionArea(false);

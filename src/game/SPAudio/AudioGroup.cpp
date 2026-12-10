@@ -65,7 +65,9 @@ struct NodePair { u32 key; void* value; };
 struct SystemAT;
 SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
-int   FUN_00a16d00(void* mem, int id);
+struct PAggC {
+    PAggC(int id); // 0x00a16d00
+};
 void  FUN_00a16a30(void* self, void* server);
 void  FUN_00a16a90(void* self, void* v);
 void  FUN_00a136f0(void* out, void* key, int unused);
@@ -425,7 +427,7 @@ bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
         void* mem = FUN_00a16ad0(0x6c);
         obj = 0;
         if (mem)
-            obj = (void*)FUN_00a16d00(mem, id);
+            obj = (void*)new (mem) PAggC(id);
         if (obj) {
             ((void (__thiscall*)(void*))(*(void***)obj)[0x00 / 4])(obj);
         }

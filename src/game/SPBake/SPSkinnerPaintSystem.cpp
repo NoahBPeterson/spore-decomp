@@ -559,12 +559,15 @@ void PaintMaterial_Create(nSPSkinner::cPaintMaterial* mat, unsigned size);   // 
 void PaintMaterial_Clear(nSPSkinner::cPaintMaterial* mat);                   // 0x005066d0
 void PaintList_TransferVertices(nSPSkinner::cPaintList* src, nSPSkinner::cPaintList* dst); // 0x00526070
 void PaintList_TransferBatches(void* src, void* dst);                        // 0x00526230
-void PaintList_Clear(nSPSkinner::cPaintList* list);                          // 0x005123b0
 void PaintRenderer_Init(nSPSkinner::cPaintRenderer* r, nSPSkinner::cPaintList* list, int, int,
                         unsigned, unsigned, unsigned, int, int, int, int);   // 0x0051a9a0
-void PaintRenderer_Shutdown(nSPSkinner::cPaintRenderer* r);                  // 0x0051aaa0
 void PaintRenderer_Tick(nSPSkinner::cPaintRenderer* r);                      // 0x0051afd0
-void ScriptQueue_Erase(void* queue, void* first, void* last);                // 0x00530c80
+struct ScriptQueueVec {                                                      // fixed_vector<pair<uint,uint>, 8>
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    void* erase(void* first, void* last);                                    // 0x00530c80
+};
 void ScriptQueue_CopyCtor(void* dst, const void* src);                       // 0x00525cf0
 void ScriptQueue_Assign(void* dst, void* first, void* last);                 // 0x005283d0
 void ScriptQueue_Free(void* queue);                                          // 0x00526a40
@@ -1668,7 +1671,7 @@ void nSPSkinner::cPaintSystem::Abort()
     if (mBuildMeshJob.mpObject && JobIsActive(mBuildMeshJob.mpObject))
         mBuildMeshJob->Cancel(true);
     if (mIsRendering) {
-        PaintRenderer_Shutdown(mpRenderer.mpObject);
+        mpRenderer.mpObject->Shutdown();
         mIsRendering = false;
     }
     if (mpCurrentEffect.mpObject) {
@@ -1677,7 +1680,7 @@ void nSPSkinner::cPaintSystem::Abort()
         mpCurrentEffect.mpObject = 0;
         old->Release();
     }
-    ScriptQueue_Erase(&mScriptQueue, mScriptQueue.mpBegin, mScriptQueue.mpEnd);
+    ((ScriptQueueVec*)&mScriptQueue)->erase(mScriptQueue.mpBegin, mScriptQueue.mpEnd);
     mScriptIndex = 0;
     ParticleVector* particles = (ParticleVector*)&mParticles;
     particles->erase(particles->mpBegin, particles->mpEnd);
@@ -1685,8 +1688,8 @@ void nSPSkinner::cPaintSystem::Abort()
     mLeftoverMS = 0;
     gVarBlockAllocator.Shutdown();
     gVarBlockAllocator.Init(0x50, 0, 0xc8, 0, 0, &VarBlockCoreAlloc, &VarBlockCoreFree, 0);
-    PaintList_Clear(mpMaterial->mpPaintList);
-    PaintList_Clear(mpMaterial->mpPaintListRender);
+    mpMaterial->mpPaintList->Clear();
+    mpMaterial->mpPaintListRender->Clear();
     TextureCache_Erase(mpMaterial->mTextureCache, 0, 0);
     PaintMaterial_Clear(mpMaterial.mpObject);
     mNeedsRender = false;

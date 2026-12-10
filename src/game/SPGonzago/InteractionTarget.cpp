@@ -34,7 +34,7 @@ struct SlotEntry {
     u8         mPad04[0x08];                        // +0x04
     InnerDeque mInner;                              // +0x0c
 };
-struct VecDtor {
+struct TargetSlotVec {
     void dtor();                                    // 0xae6970
 };
 struct cInteractionTarget {
@@ -89,17 +89,25 @@ cInteractionTarget* cInteractionTarget::ctor()
     return this;
 }
 
+struct SlotIter {
+    int* mpOwner;
+    u32  mIndex;
+    void increment();   // 0x00abe9b0
+};
+
 // @ 0x00ac03f0
 void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target)
 {
-    extern void SlotIter_inc(u32*);                 // 0xabe9b0 iterator::operator++
-    while (endB + endA != (int)slot + (int)begin) {
-        if (*(int*)(*(int*)(*begin + (slot >> 7) * 4) + 4 + (slot & 0x7f) * 8) == *target)
+    SlotIter it;
+    it.mpOwner = begin;
+    it.mIndex  = slot;
+    while (endB + endA != (int)it.mIndex + (int)it.mpOwner) {
+        if (*(int*)(*(int*)(*it.mpOwner + (it.mIndex >> 7) * 4) + 4 + (it.mIndex & 0x7f) * 8) == *target)
             break;
-        SlotIter_inc(&slot);
+        it.increment();
     }
-    *out = (int)begin;
-    out[1] = (int)slot;
+    *out = (int)it.mpOwner;
+    out[1] = (int)it.mIndex;
 }
 
 // @ 0x00ac0450
@@ -144,7 +152,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((TargetSlotVec*)((char*)this + 4))->dtor();
 }
 
 // @ 0x00ac0540
@@ -152,7 +160,7 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((TargetSlotVec*)((char*)this + 4))->dtor();
     if (free & 1)
         operator_delete_array(this);
     return this;

@@ -133,7 +133,9 @@ namespace Eapd {
 void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0744
 }
 namespace Eapd {
-void      SetSeed(void* rng, uint seed);                              // 0x00936090
+struct RandomLC {
+    void SetSeed(uint seed);   // 0x00936090
+};
 }
 namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0
@@ -268,7 +270,7 @@ struct EapdMapBase {
     bool  HasKeyEvent(uint32_t key);                             // 0x00a63680
     bool  HasKeyField(uint32_t key, int arg);                    // 0x00a636b0
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
-    void* FindOrInsert18(void** out, uint32_t* key);             // 0x00a63a50
+    void* FindOrInsert18(void** out, uint32_t* key, void* unusedArg);   // 0x00a63a50 (retail pops 3 dwords; the third is never read)
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
     bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
                           uint32_t* out1, uint32_t* out2); // 0x00a63900
@@ -828,6 +830,18 @@ struct InsertResult {
     uint32_t mBucketIndex;  // +0x04
     uint8_t  mbInserted;    // +0x08
 };
+struct CursorList {
+    CursorList* mpNext;
+    CursorList* mpPrev;
+    CursorList() { mpNext = this; mpPrev = this; }
+    ~CursorList() throw();                    // 0x00620230
+};
+struct CursorPair {
+    uint32_t mKey;
+    uint32_t mValue;
+    CursorList mList;
+    CursorPair(const CursorValue* v) : mKey(v->mKey), mValue(v->mValue) {}
+};
 struct CursorTable {
     void*    mpAllocVtbl;    // +0x00
     void**   mpBucketArray;  // +0x04
@@ -1151,7 +1165,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     *(int*)((char*)x + 0x34) = val2;
     *(void**)((char*)x + 0x38) = buf;
     if (randW)
-        SetSeed((char*)x + 0x3c, GetRandomSeed());
+        ((RandomLC*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
     if (sym7.mHash != gEmptySymbol.mHash)
         pd_bind(x, *(t_symbol*)((char*)x + 0x28));
     void* r = EapdBindRemove(sHashA);
@@ -1571,7 +1585,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
 
 // @ 0x00a63a50
 namespace EA { namespace Audio { namespace Eapd {
-void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key)
+void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key, void* unusedArg)
 {
     char* head = (char*)this + 4;
     char* parent = head;
@@ -2154,9 +2168,9 @@ CursorValue* CursorTable::InsertIfAbsent(const CursorValue* value)
     CursorIter it = FindNode(value);
     if (it.mpNode != mpBucketArray[mnBucketCount])
         return (CursorValue*)((char*)it.mpNode + 8);
-    CursorValue pair = *value;
+    CursorPair pair(value);
     InsertResult res;
-    Insert(&res, &pair, false);
+    Insert(&res, (const CursorValue*)&pair, false);
     return (CursorValue*)((char*)res.mpNode + 8);
 }
 

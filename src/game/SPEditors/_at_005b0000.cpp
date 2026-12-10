@@ -665,7 +665,9 @@ template class vector_s005b_c0f0<EA::Swarm::cIVisualEffect_s005b_c0f0*, sp_vecto
 // ---- items of slice s005bdca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float F_013f7944;        // 0x013f7944  FLT_MAX
 extern "C" const float F_013f51ac;        // 0x013f51ac  -FLT_MAX
-void* FUN_005b0f80(void* self);                      // 0x005b0f80  base ctor
+struct ManipBaseCtor {
+  void* Ctor();                                         // 0x005b0f80  base ctor
+};
 struct CSpEditorManip {
   void* vt00;             // +0x00
   char  f04;              // +0x04
@@ -1619,7 +1621,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
 // @ 0x005bdca0
 CSpEditorManip* CSpEditorManip::init()
 {
-  FUN_005b0f80(this);                       // SP::cSPEditorManipulationObject::ctor
+  ((ManipBaseCtor*)this)->Ctor();           // SP::cSPEditorManipulationObject::ctor
   vt14 = (void*)0x013ec458;                 // vtbl_cContentValidationSummarizer
   f18 = 0;
   vt00 = (void*)0x013f796c;

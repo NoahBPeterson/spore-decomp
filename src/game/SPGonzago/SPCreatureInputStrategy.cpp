@@ -348,9 +348,9 @@ struct cAvatarSystem { int FUN_00ba3f90(int a, void* b, void* c); };
 cAvatarSystem* __cdecl FUN_00b3d4c0();           // singleton getter
 struct cNounManager {
     cSPCreatureBase* GetAvatar();                // 0x00b1fdb0
-    struct cTerrainSphere* GetCurrentTerrainSphere(uint32_t id);   // 0x00f67d90
+    struct cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-struct cTerrainSphere { bool FUN_00c773d0(); };
+struct cTerrainSphere { bool FUN_00c773d0(uint32_t id); };   // 0x00c773d0
 cNounManager* __cdecl NounManager();             // 0x00b3d300
 int  __cdecl GetCurrentGameMode();               // 0x00b5b800
 bool __cdecl FUN_00f0a690(ObjHdr* o);
@@ -2720,7 +2720,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         cObjSp34* o = obj->GetTypeID() == 0x52aa6122 ? (cObjSp34*)obj : 0;
         if (o->FUN_00c6aa30() != avatar->mB20) return NotHandled(pHandled);
         if (!o->mSp34.VSlot58()) {
-            if (!NounManager()->GetCurrentTerrainSphere(0x514a219)->FUN_00c773d0()) return 0x14;
+            if (!NounManager()->GetCurrentTerrainSphere()->FUN_00c773d0(0x514a219)) return 0x14;
         }
         int idx = avatar->FUN_00c0f780();
         if (idx == -1) return NotHandled(pHandled);

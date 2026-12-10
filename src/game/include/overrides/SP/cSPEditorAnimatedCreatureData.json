@@ -1,0 +1,12 @@
+{
+  "SP::cSPEditorAnimatedCreatureData": {
+    "decl_overrides": [
+      {
+        "decl": "void SetTargetPosition(cSPVector3, bool, bool);",
+        "replace": "void SetTargetPosition(const cSPVector3 *, bool, bool);",
+        "evidence": "retail 0x0059b0f0 loads its first argument with `mov eax, [esp+4]` and copies the vector with `mov ecx, [eax]`, `[eax+4]`, `[eax+8]`, and returns with `ret 0xc` (a pointer and two bools), so the vector is passed by address, not by value (`ret 0x14`)"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout"
+  }
+}

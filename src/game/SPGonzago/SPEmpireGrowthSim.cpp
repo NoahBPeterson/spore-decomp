@@ -149,6 +149,7 @@ struct Vec {
     uint32_t mAlloc0;    // +0x0c
     uint32_t mAlloc1;    // +0x10
     void Reserve(uint32_t n);        // 0x004cd3c0
+    void* InsertSet_00554020(void* out, const void* value);   // 0x00554020 (ret 8)
 };
 class cGonzagoSimulator {
 public:
@@ -194,16 +195,10 @@ public:
 };
 void* GetCurrentGameMode();                       // 0x00b5b800
 int GetUniverseContext();                         // 0x01021080
-void* StarManager(void* arg);                     // 0x00b3d2a0
-void* GetAvatar(void* record);                    // 0x00b1fdb0
-void* GetEmpireByID(void* avatar);                // 0x00ba9370
 void* GetPlayerEmpire();                          // 0x01021300
-uint32_t GetItemInstanceID(void* item);           // 0x00c87040
 void* MessageServer();                            // 0x0067dcc0
-void InsertSet(Vec* set, void* out, void* value); // 0x00554020
 void FUN_00d04080(void* rp);                       // 0x00d04080
 void* RelationshipManager(Vec* set);               // 0x00b3d2c0
-void DestroyRecordList(void* p);                   // 0x00ae6970
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
@@ -211,12 +206,11 @@ void* AllocateBehaviorRule(uint32_t size);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
 IPropertyManager* PropertyManager();                    // 0x0067de30
 struct StarQuery {
-    void* FUN_00c8b360();                          // 0x00c8b360
+    void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
-StarQuery* FUN_01021230(void* out, void* params);  // 0x01021230
-struct cStarManager {
-    void* GetStarRecords();                        // 0x00bb1080
-};
+StarQuery* __cdecl FUN_01021230();                 // 0x01021230
+extern float g_13eb1bc;                            // 0x013eb1bc
+extern const float g_14853bc;                      // 0x014853bc
 struct IMessageServer {
     virtual void s00();
     virtual void s04();
@@ -288,10 +282,18 @@ struct Filter {                                  // argument of GetStarRecords
 struct PtrVec {
     StarRecord** b; StarRecord** e; StarRecord** cap;
     PtrVec() : b(0), e(0), cap(0) {}
+    void Destroy_00ae6970();                     // 0x00ae6970
+};
+struct StarSearchCriteria {                      // tStarSearchCriteria
+    u32 mask, kind, a;
+    float f3, f4, f5;
+    u32 z;
 };
 void __cdecl OperatorDeleteArray(void* p);       // 0xf47380 (operator delete[])
 struct StarMgr {
     void __thiscall GetStarRecords(void* cities, Filter* f, PtrVec* out);   // 0xbb1080
+    void __thiscall GetStarRecords_00bb1080(void* pos, StarSearchCriteria* c, PtrVec* out);   // 0x00bb1080
+    void* __thiscall GetEmpireByID_00ba9370(u32 id);                         // 0x00ba9370
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
@@ -721,13 +723,14 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         TryGetUIntProperty(mpPropList, 0x429d69c, &mMaxTimeMin);
     }
 
-    if (mEmpireStack.mpBegin != mEmpireStack.mpEnd) {
+    Vec* volatile stack = &mEmpireStack;   // retail keeps this pointer in a stack slot
+    if (stack->mpBegin != stack->mpEnd) {
         uint32_t empireID = ((uint32_t*)mEmpireStack.mpEnd)[-1];
         mEmpireStack.mpEnd = (char*)mEmpireStack.mpEnd - 4;
         TakeTurn(empireID);
         uint32_t out;
         uint32_t value = empireID;
-        InsertSet(&mEmpireIDs, &out, &value);
+        mEmpireIDs.InsertSet_00554020(&out, &value);
         return;
     }
 
@@ -762,35 +765,29 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         mElapsedTimeSinceLastTick = 0;
         mElapsedTimeInContext = 0;
 
-        uint8_t q0[0x18] = {0};
-        uint8_t q1[0x18] = {0};
-        StarQuery* q = FUN_01021230(&q1, &q0);
-        void* ctxObj = q->FUN_00c8b360();
-        cStarManager* sm = (cStarManager*)StarManager(ctxObj);
-        struct StarRecordList {
-            void* mpBegin;
-            void* mpEnd;
-            void* mpCapacity;
-        }* recs = (StarRecordList*)sm->GetStarRecords();
+        PtrVec recs;
+        StarSearchCriteria crit = { 0x1fff, 0x20, 0, g_13eb1bc, g_14853bc, g_13eb1bc, 0 };
+        void* pos = FUN_01021230()->FUN_00c8b360();
+        StarManager()->GetStarRecords_00bb1080(pos, &crit, &recs);
 
-        int count = (int)((char*)recs->mpEnd - (char*)recs->mpBegin) >> 2;
+        int count = (int)(recs.e - recs.b);
         for (int i = 0; i < count; ++i) {
-            void* record = ((void**)recs->mpBegin)[i];
-            void* avatar = GetAvatar(record);
-            void* empire = GetEmpireByID(avatar);
+            StarRecord* record = recs.b[i];
+            int avatar = record->GetAvatar();
+            void* empire = StarManager()->GetEmpireByID_00ba9370(avatar);
             void* playerEmpire = GetPlayerEmpire();
-            if (avatar != *(void**)((char*)playerEmpire + 0x84) &&
-                (GetItemInstanceID(record) & 0x100) == 0 &&
+            if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
+                (((Noun*)record)->GetItemInstanceID() & 0x100) == 0 &&
                 ((*(uint32_t*)((char*)empire + 0x50) >> 6) & 1) == 0) {
                 uint32_t out;
-                uint32_t value = (uint32_t)(size_t)record;
-                InsertSet(&mEmpireIDs, &out, &value);
+                uint32_t value = avatar;
+                mEmpireIDs.InsertSet_00554020(&out, &value);
             }
         }
 
-        if (mEmpireStack.mpBegin != mEmpireStack.mpEnd)
+        if (stack->mpBegin != stack->mpEnd)
             ((IMessageServer*)MessageServer())->s14(0x609f3d9, 0, 0);
-        DestroyRecordList(&q0);
+        recs.Destroy_00ae6970();
     }
 }
 

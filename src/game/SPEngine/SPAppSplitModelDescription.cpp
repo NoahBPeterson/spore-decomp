@@ -1,5 +1,6 @@
 // src/game/SPEngine/SPAppSplitModelDescription.cpp -- Spore split-model kernel and controller ArgScript descriptions.
 
+#include <new>
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "EA/IO/IStream.h"
@@ -8,6 +9,7 @@
 #include "EA/Swarm/cDescription.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include <string.h>
 #include <intrin.h>
 
@@ -16,6 +18,12 @@ using EA::ArgScript::cError;
 extern "C" char kMapDescriptionVtable[];           // 0x01453948 (Swarm::MapDescription vtable)
 extern const char* kSplitModelKernelTypeCommands;   // 0x0153f1c8
 extern void* gCmdKeySplitSlider;                    // 0x0153f1e8
+extern const char* gCmdKeySplitKernelType;          // 0x0153f1b0
+extern const char* gCmdKeySplitKernelNormal;        // 0x0153f1b4
+extern const char* gCmdKeySplitKernelOffset;        // 0x0153f1b8
+extern const char* gCmdKeySplitKernelRadius;        // 0x0153f1bc
+extern const char* gCmdKeySplitKernelDirection;     // 0x0153f1c0
+extern const char* gCmdKeySplitKernelOrigin;        // 0x0153f1c4
 extern const cSPVector3 gDefaultVector;             // 0x01638c48
 
 extern int gSplitModelKernelInfoA;                  // 0x01675c54
@@ -48,6 +56,7 @@ extern void* kDescriptionVtable[];                                              
 class cEffectsParser {
 public:
     void* GetInheritedDescription(const char* const* argv, int count, int type);             // 0x00a6f0d0
+    void InstallDescription(const char* name, int type, void* desc);                         // 0x00a6f9c0
 };
 }  // namespace Swarm
 }  // namespace EA
@@ -112,6 +121,8 @@ struct cBlockCommandBase : public EA::ArgScript::cCommandBase {
     void* mChildState;      // +0x0c
     char  mCommands[0x20];  // +0x10
     void DestroyBase();     // 0x0083cd90
+    void BaseOnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state); // 0x0083c780
+    void SetUserData(void* data);                                                      // 0x00fd9450
 };
 
 struct CommandServer {
@@ -154,6 +165,10 @@ union KernelDataPtr {
 
 }  // namespace
 
+// the block command base members, as free thiscall-shaped functions in the global namespace so their retail addresses are named
+void __fastcall BaseOnRegister_0083c780(void* self, int dummy, EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);   // 0x0083c780
+void __fastcall SetUserData_00fd9450(void* self, int dummy, void* data);   // 0x00fd9450
+
 struct cSafeDynamicKernelStorage {
     int mKernelType;                    // +0x0
     KernelDataPtr mKernelData;          // +0x4
@@ -174,6 +189,20 @@ struct cSafeDynamicKernelStorage {
     void SetDirection(const cSPVector3& value, const cSPVector3& variation);// 0x007e0570
     cSafeDynamicKernelStorage& operator=(const cSafeDynamicKernelStorage& other); // 0x007e05e0
     void Read(EA::IO::IStream* stream);                                     // 0x007e06b0
+    cSafeDynamicKernelStorage* ConstructFrom(const cSafeDynamicKernelStorage& other); // 0x007dfc20
+};
+
+// the 8-byte description base (vtable, reference count) the kernel description extends
+struct __declspec(novtable) cMapDescription {
+    virtual ~cMapDescription();
+    int mRefCount;                      // +0x4
+
+    cMapDescription()
+    {
+        mRefCount = 0;
+        _ReadWriteBarrier();
+        *(const uint32_t**)this = (const uint32_t*)kMapDescriptionVtable;
+    }
 };
 
 struct __declspec(novtable) cSplitModelKernelDescription {
@@ -191,6 +220,8 @@ struct __declspec(novtable) cSplitModelKernelDescription {
         mData.mKernelDataVariation.raw = 0;
         mData.mKernelType = -1;
     }
+    // the copy constructor (retail's cMapDescription(int)); a named member so its marker binds
+    cSplitModelKernelDescription* ConstructCopy(const cSplitModelKernelDescription* src);   // 0x007e0110
 };
 
 struct KernelState {
@@ -206,6 +237,7 @@ struct cSplitControllerEffectCommand : public cBlockCommandBase {
 
     void Execute(EA::ArgScript::cArguments& args);
     void* ScalarDeletingDestructor(unsigned int flags); // 0x007e0950
+    void OnEndBlock(bool atEnd);                        // 0x007e01a0
     virtual ~cSplitControllerEffectCommand() {}
 };
 
@@ -247,12 +279,10 @@ struct cSplitModelKernelEffectCommand : public cBlockCommandBase {
     eastl::string8 mName;                       // +0x4c
 
     void Execute(EA::ArgScript::cArguments& args);
+    void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state); // 0x007dfed0
 };
 
-void RegisterSplitModelKernelTypes();                               // 0x007dfed0
-void MapDescriptionCtor();                                          // 0x007e0110
 void SplitModelKernelDestroy();                                     // 0x007e0160
-void SplitControllerEffectCommandOnEndBlock();                      // 0x007e01a0
 void SplitModelKernelEffectCommandOnEndBlock();                     // 0x007e0200
 void SplitModelKernelCreate();                                      // 0x007e0280
 void SplitModelKernelEffectCommandDeletingDtor();                   // 0x007e02f0
@@ -261,20 +291,48 @@ void SplitControllerCreate();                                       // 0x007dfbf
 void SplitControllerSysGui();                                       // 0x00c2e4e0
 
 // @ 0x007dfed0
-void RegisterSplitModelKernelTypes()
-{ /* 564B */ }
+void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
+{
+    mpEffectsParser = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    BaseOnRegister_0083c780(this, 0, parser, state);
+    SetUserData_00fd9450(this, 0, &mUnused34);
+    EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
+    block->RegisterCommand(gCmdKeySplitKernelType,
+        new (EAllocSwarm(sizeof(cSplitModelKernelTypeCommand), "ArgScript/SplitModelKernelType", 0, 0, 0, 0)) cSplitModelKernelTypeCommand());
+    block->RegisterCommand(gCmdKeySplitKernelOffset,
+        new (EAllocSwarm(sizeof(cSplitModelKernelOffsetCommand), "ArgScript/SplitModelKernelOffset", 0, 0, 0, 0)) cSplitModelKernelOffsetCommand());
+    block->RegisterCommand(gCmdKeySplitKernelRadius,
+        new (EAllocSwarm(sizeof(cSplitModelKernelRadiusCommand), "ArgScript/SplitModelKernelRadius", 0, 0, 0, 0)) cSplitModelKernelRadiusCommand());
+    block->RegisterCommand(gCmdKeySplitKernelNormal,
+        new (EAllocSwarm(sizeof(cSplitModelKernelNormalCommand), "ArgScript/SplitModelKernelNormal", 0, 0, 0, 0)) cSplitModelKernelNormalCommand());
+    block->RegisterCommand(gCmdKeySplitKernelDirection,
+        new (EAllocSwarm(sizeof(cSplitModelKernelDirectionCommand), "ArgScript/SplitModelKernelDirection", 0, 0, 0, 0)) cSplitModelKernelDirectionCommand());
+    block->RegisterCommand(gCmdKeySplitKernelOrigin,
+        new (EAllocSwarm(sizeof(cSplitModelKernelOriginCommand), "ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0)) cSplitModelKernelOriginCommand());
+}
 
 // @ 0x007e0110
-void MapDescriptionCtor()
-{ /* 80B  ctor */ }
+cSplitModelKernelDescription* cSplitModelKernelDescription::ConstructCopy(const cSplitModelKernelDescription* src)
+{
+    mRefCount = 0;
+    _ReadWriteBarrier();
+    *(const uint32_t**)this = (const uint32_t*)kMapDescriptionVtable;
+    mData.ConstructFrom(src->mData);
+    return this;
+}
 
 // @ 0x007e0160
 void SplitModelKernelDestroy()
 { /* 49B */ }
 
 // @ 0x007e01a0
-void SplitControllerEffectCommandOnEndBlock()
-{ /* 90B */ }
+void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
+{
+    if (!atEnd) {
+        cMapDescription* desc = new (EAllocSwarm(sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
+        mpEffectsParser->InstallDescription(mName.mpBegin, 0x29, desc);
+    }
+}
 
 // @ 0x007e0200
 void SplitModelKernelEffectCommandOnEndBlock()

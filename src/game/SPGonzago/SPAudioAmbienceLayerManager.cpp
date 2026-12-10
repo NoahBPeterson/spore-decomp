@@ -83,6 +83,7 @@ struct FixedStr {
 };
 class cAmbLayer {
 public:
+    int       FUN_00e9db10(void* key);   // 0x00e9db10
     void*     mpVtbl;             // +0x00
     void*     mpVtbl4;            // +0x04
     void*     mpVtbl8;            // +0x08
@@ -142,7 +143,6 @@ public:
 CheatManager* __cdecl SP_CheatManager();                     // 0x0067de20
 void          __cdecl operator_delete_array(void*);           // 0x00f47380
 void          __cdecl EA_Messaging_RemoveHandler(void*, uint, uint, uint, uint); // 0x00571db0
-int           __stdcall FUN_00e9db10(void* key);              // 0x00e9db10
 extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
 extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
 extern void* g_vtbl_01487150;
@@ -577,8 +577,10 @@ struct SampleVec
             operator delete[](mpBegin);
     }
 };
-SampleVec* __stdcall FUN_00b3d3c0(Vector3* pCentre, SampleVec* pOut, int mode, float radius, int a, int b);  // 0x00b3d3c0
-void __fastcall FUN_00b79c30(SampleVec* p);                // 0x00b79c30 (ecx arg)
+struct cObMgr_s00e9_f480 {
+    void FUN_00b79c30(Vector3* pCentre, SampleVec* pOut, int mode, float radius, int a, int b);   // 0x00b79c30
+};
+cObMgr_s00e9_f480* __cdecl FUN_00b3d3c0();                 // 0x00b3d3c0
 struct LARGE_INTEGER_T { __int64 QuadPart; };
 extern "C" int __stdcall QueryPerformanceCounter_(LARGE_INTEGER_T* p);   // kernel32
 struct EAStopwatch
@@ -1116,7 +1118,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         pLayerProxy->v00();
 
     SampleVec samples;
-    FUN_00b79c30(FUN_00b3d3c0(&mCentre, &samples, 7, mfRingRadius, 0, 0));
+    FUN_00b3d3c0()->FUN_00b79c30(&mCentre, &samples, 7, mfRingRadius, 0, 0);
     unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
 
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)

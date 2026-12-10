@@ -56,7 +56,7 @@ struct PdObj {
     VP VP                                                                          // slots 0..1
     virtual void   Slot2();                                                        // +0x08
     VP VP VP                                                                       // slots 3..5
-    virtual void*  Slot6(int a);                                                   // +0x18
+    virtual void*  Slot6();                                                         // +0x18
     VP VP                                                                          // slots 7..8
     virtual void   Slot9();                                                        // +0x24
     VP VP VP                                                                       // slots 10..12
@@ -88,16 +88,16 @@ void* __cdecl ConvertToString16Impl(void* out, const char* s, unsigned int n);  
 }  // namespace EA
 
 int*  __cdecl CopyInt3Range(int* a, int* b, int* c);                               // 0x00a11310
-void  __cdecl String8TrimLeft(void);                                               // 0x0061eba0
-void  __cdecl String8TrimRight(void);                                              // 0x0061ec30
-int*  __cdecl String8Prefix(int* out, int n);                                      // 0x00608310
-void  __cdecl eastl_string_assign(char* a, char* b);
-int*  __cdecl eastl_string_substr(char** out, int pos, int len);
+void  __fastcall String8TrimLeft(int* self, int);                                  // 0x0061eba0 (thiscall: ecx = string)
+void  __fastcall String8TrimRight(int* self, int);                                 // 0x0061ec30 (thiscall: ecx = string)
+int*  __fastcall String8Prefix(int* self, int, int* out, int n);                   // 0x00608310 (thiscall: string::left(out, n))
+void  __fastcall eastl_string_assign(int* self, int, char* a, char* b);            // 0x00454cb0 (thiscall: self.assign(a, b))
+int*  __fastcall eastl_string_substr(int* self, int, char** out, int pos, int len); // 0x006082a0 (thiscall: string::substr(out, pos, len))
 void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);                // 0x011e0744
 void* __cdecl EAAllocate(uint32_t n, const char* tag, int a, int b, int file, int line); // 0x00f473a0
 void* __cdecl UninitCopyPixieSlots(void* first, void* last, void* dst);            // 0x00a3e040
 uint32_t* __cdecl CopyTItems(uint32_t* first, uint32_t* last, uint32_t* dst);      // 0x00a3f4d0
-int   __cdecl GetToken(int* str, int* out);                                        // 0x00a3d920
+int   __stdcall GetToken(int* str, int* out);                                        // 0x00a3d920
 int   __cdecl DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc); // 0x00a3d8a0
 void  __stdcall DestroyPixieSlotRange(unsigned* first, unsigned* last);            // 0x00a3da70
 void  __cdecl pixie_read(void* self);                                              // 0x00a3dbd0
@@ -111,6 +111,10 @@ struct TeString {
     void RangeInitialize(const char* s);   // 0x0057cc10
     void Assign(char* first, char* last);  // 0x00454cb0
     void RangeInit(int n);                 // 0x00475ab0
+    void TrimLeft();                       // 0x0061eba0
+    void TrimRight();                      // 0x0061ec30
+    TeString* Left(TeString* out, int n);              // 0x00608310
+    TeString* Substr(TeString* out, int pos, int n);   // 0x006082a0
 
     TeString() {}
     TeString(const TeString& s)
@@ -285,7 +289,7 @@ struct XmlTextReader : XmlReader {
     char mData[0x78];
     XmlTextReader(int a);              // 0x00900b30
     ~XmlTextReader();                  // 0x00900b70
-    void SetSource(void* src);         // 0x00901440
+    void SetSource(void* src, int a);  // 0x00901440
     bool Read();                       // 0x009013e0
 };
 
@@ -433,11 +437,11 @@ int DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc)
 }
 
 // @ 0x00a3d920
-int GetToken(int* str, int* out)
+int __stdcall GetToken(int* str, int* out)
 {
     if (str[1] == *str) return 0;
-    String8TrimLeft();
-    String8TrimRight();
+    String8TrimLeft(str, 0);
+    String8TrimRight(str, 0);
     char* end = reinterpret_cast<char*>(str[1]);
     char* begin = reinterpret_cast<char*>(*str);
     char* space;
@@ -449,21 +453,21 @@ int GetToken(int* str, int* out)
         int len = static_cast<int>(space - begin);
         if (space != end && len != -1) {
             int prefix[2];
-            int* sub = String8Prefix(prefix, len);
+            int* sub = String8Prefix(str, 0, prefix, len);
             if (sub != out)
-                eastl_string_assign(reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
+                eastl_string_assign(out, 0, reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
             if (1 < prefix[1] - prefix[0] && prefix[0] != 0)
                 operator delete[](reinterpret_cast<void*>(prefix[0]));
             char* rest[2];
-            sub = eastl_string_substr(rest, len, -1);
+            sub = eastl_string_substr(str, 0, rest, len, -1);
             if (sub != str)
-                eastl_string_assign(reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
+                eastl_string_assign(str, 0, reinterpret_cast<char*>(*sub), reinterpret_cast<char*>(sub[1]));
             if (1 < static_cast<int>(rest[1] - rest[0]) && rest[0] != 0)
                 operator delete[](rest[0]);
             return 1;
         }
     }
-    if (str != out) eastl_string_assign(begin, end);
+    if (str != out) eastl_string_assign(out, 0, begin, end);
     if (reinterpret_cast<char*>(*str) != reinterpret_cast<char*>(str[1])) {
         *reinterpret_cast<char*>(*str) = 0;
         str[1] = *str;
@@ -694,7 +698,7 @@ bool Pixie::Read()
             bool ok = false;
             {
                 XmlTextReader reader(0);
-                reader.SetSource(out->Slot6(0));
+                reader.SetSource(out->Slot6(), 0);
                 reader.Read();
                 if (reader.NodeType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
                     reader.Read();

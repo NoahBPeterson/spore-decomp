@@ -394,7 +394,13 @@ public:
     int      mKind;                          // +0x10
 };
 struct SubObject3c { int Serialize(void* stream); };              // 0x00b6e2d0 (ret 4)
-int WriteGameData(void* civ, void* stream);                       // 0x00b18590 (ret 4)
+// `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
+struct ThisCall {
+    int   FUN_00b18590(void* stream);                             // 0x00b18590 cGameData::Write (ret 4)
+    void  FUN_00b5f950(void* p);                                  // 0x00b5f950 AutoRefCount assign (ret 4)
+    void* FUN_00befee0(const Vec3* pos, int b);                   // 0x00befee0 (ret 8)
+    void* FUN_00ca71d0();                                         // 0x00ca71d0
+};
 class Cty2
 {
 public:
@@ -407,12 +413,8 @@ public:
 struct LivingUniverse { StarCtx* mpCtx; };                        // +0x13c
 struct WTextRef   { void* p; };
 LivingUniverse* FUN_01021260();                                   // 0x01021260
-void  AutoRefCountAssignWText(WTextRef* dst, void* p);            // 0x00b5f950
-int   FUN_00c75420(void* sphere);                                 // 0x00c75420
-int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
 void* GetSystemAT();                                              // 0x00a206f0
 int   EA_IO_WriteUint32(void* s, const void* v, int a, int b);    // 0x0093aa70
-void* FUN_00befee0(cCivilization* civ, const Vec3* pos, int b);   // 0x00befee0 (ret 8)
 typedef void* (__fastcall* VFP)(void*);
 typedef int   (__fastcall* VFI)(void*);
 static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(void***)s)[0x2c / 4]))(s); }
@@ -716,7 +718,7 @@ public:
 };
 class cCity_s00bf_78d0 : public cCommunity {
 public:
-    int  GetContinent(int def);              // 0x00bd8210
+    int  GetContinent();                     // 0x00bd8210
     char mPad218[0x519 - 0x218];             // +0x218
     char m519;                               // +0x519
 };
@@ -740,7 +742,7 @@ public:
     void FUN_00bf3b50(void* p);                      // 0x00bf3b50
     int  CommunityScoreSum();                        // 0x00bf7150
     int  FUN_00bf0f40();                             // 0x00bf0f40
-    char city_on_continent(int continent);           // 0x00bf00a0
+    char city_on_continent(int continent, int b);    // 0x00bf00a0
 
     int         m40;                                 // +0x40
     char        mPad44[0x1c];                        // +0x44
@@ -1065,7 +1067,7 @@ bool cCivilization::FUN_00bf0db0(void* c)
 int cCivilization::Write(void* stream) const
 {
     // bl = SP_WriteGameData(this, stream)  (0x00b18590, thiscall, ret 4)
-    int bl = WriteGameData((void*)this, stream);
+    int bl = ((ThisCall*)this)->FUN_00b18590(stream);
     // al = serializer embedded at this+0x3c -> Serialize(stream)  (0x00b6e2d0, ret 4)
     int al = ((SubObject3c*)((char*)this + 0x3c))->Serialize(stream);
     int ok = 0;
@@ -1124,7 +1126,7 @@ void cCivilization::UpdateCityMusicPosition()
     pos.y = p->y;
     pos.z = p->z;
 
-    AutoRefCountAssignWText((WTextRef*)&mp454, FUN_00befee0(this, &pos, 0));
+    ((ThisCall*)&mp454)->FUN_00b5f950(((ThisCall*)this)->FUN_00befee0(&pos, 0));
     Obj454* o = (Obj454*)mp454;
     if (o == 0) return;
 
@@ -1222,7 +1224,7 @@ void cCivilization::FUN_00bf1270()
     if (mTimer208.GetElapsedTime() <= 50000) return;
     if (CommManager()->FUN_00ae9390()) { mTimer208.Restart(); return; }
     unsigned lim = 1;
-    int t = FUN_00c75420(NounManager()->GetCurrentTerrainSphere());
+    int t = ((TerrainSphere*)NounManager()->GetCurrentTerrainSphere())->FUN_00c75420();
     if (t == 0) lim = 12; else if (t == 1) lim = 9; else if (t == 2) lim = 6;
     if (sMathRandom.RandomUint32Uniform(lim) == 0) {
         CommMgr* cm = CommManager();
@@ -1273,7 +1275,7 @@ void cCivilization::FUN_00bf14b0()
     if (mTimer228.GetElapsedTime() <= 60000) return;
     if (CommManager()->FUN_00ae9390()) { mTimer228.Restart(); return; }
     unsigned lim = 1;
-    int t = FUN_00c75420(NounManager()->GetCurrentTerrainSphere());
+    int t = ((TerrainSphere*)NounManager()->GetCurrentTerrainSphere())->FUN_00c75420();
     if (t == 0) lim = 16; else if (t == 1) lim = 12; else if (t == 2) lim = 8;
     if (sMathRandom.RandomUint32Uniform(lim) == 0) {
         CommMgr* cm = CommManager();
@@ -1335,7 +1337,7 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
         int k = v->mKindB20;
         if (k != 0 && k != 1) continue;
 
-        NounInfo* ni = (NounInfo*)FUN_00ca71d0(v);
+        NounInfo* ni = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         if (ni->mKind == 1) {
             if (ni->mpObject == 0) continue;
             void* c = ((RCObject*)ni->mpObject)->Cast(0x0403df5f);
@@ -1344,20 +1346,20 @@ bool cCivilization::FUN_00bf19c0(cCivilization* civ)
             continue;
         }
 
-        NounInfo* n2 = (NounInfo*)FUN_00ca71d0(v);
+        NounInfo* n2 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         int twoOrThree = (n2->mKind == 2 && n2->mpObject != 0);
         if (!twoOrThree) {
-            NounInfo* n3 = (NounInfo*)FUN_00ca71d0(v);
+            NounInfo* n3 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
             if (n3->mKind != 3) continue;
             if (n3->mpObject == 0) continue;
         }
 
-        NounInfo* n4 = (NounInfo*)FUN_00ca71d0(v);
+        NounInfo* n4 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         if (n4->mpObject == 0) continue;
         Cty2* city = (Cty2*)((RCObject*)n4->mpObject)->Cast(0xee9b2232);
         if (city != 0 && !Slot2c(city) && city->GetCiv() == civ) return 0;
 
-        NounInfo* n5 = (NounInfo*)FUN_00ca71d0(v);
+        NounInfo* n5 = (NounInfo*)((ThisCall*)v)->FUN_00ca71d0();
         if (n5->mpObject == 0) continue;
         cNounEntity* ent = (cNounEntity*)((RCObject*)n5->mpObject)->Cast(0x03d5c477);
         if (ent == 0) continue;
@@ -1632,7 +1634,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
                         int count = (int)(other->mCities.mpEnd - other->mCities.mpBegin);
                         for (int i = 0; i < count; ++i) {
                             cCity_s00bf_78d0* city = other->mCities.mpBegin[i];
-                            if (city_on_continent(city->GetContinent(-1))) {
+                            if (city_on_continent(city->GetContinent(), -1)) {
                                 if (city->m519) {
                                     if (FUN_00bf0f40() == 1)
                                         score += 0.75f;

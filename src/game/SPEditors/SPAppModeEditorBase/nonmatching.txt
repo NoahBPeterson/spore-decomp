@@ -45,3 +45,10 @@
 0058d430 46 complete (all 9 subcommands); not exact: frame 0x94 vs 0xc4, self-Release tail merging, timing Output tail duplication
 00591fa0 4918 complete (all 35 message cases); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame 0x37c vs 0x360 shifts every stack offset, float op order in bbox/plane math
 005ba060 52 schedule: removed the local stub definition of cSPEditorManipulationObject's ctor so cl treats it as an external __thiscall and preserves this in esi (it was using the clobbered ecx - a real bug). Now 85 bytes/23 instructions like retail; only the vptr/float/byte store order differs, and the emulator cannot bind our vtable to retail's 0x13f7830 (layout: cSPEditorManipulation56 vtable differs). fix1: quick check DIFFERS [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, ret#1 eax]
+00580df0 12 regalloc: complete; 12 bytes smaller, retail keeps base/full pointers in ebp/edi and zeroes the locals later. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+005820a0 40 schedule: complete; 15 bytes smaller: retail enters the block-copy loop by a jmp over alignment padding and loads mpBlock into eax before the push_back temp store
+005855b0 40 schedule: complete; 13 bytes smaller: retail extracts the (keys>>1)&1 test with shr/test and sets cl through a jump pair, and loads the tray-state pointer after mov ecx,esi
+00585c10 8 other: complete; same calls and stores, one reference-count release differs: retail emits dec eax / cmp eax,ebx and stores the 1 before the virtual call, ours sub eax,1 with flags reused and the store after
+00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame
+00586800 200 regalloc: complete; this lands in ebx (retail ebp) and the begin/end pointers swap registers; 5 bytes larger
+0058d1c0 60 regalloc: complete; 7 bytes larger, retail keeps zero in ebx for the null compares (xor ebx,ebx) where ours tests registers and saves ebp. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

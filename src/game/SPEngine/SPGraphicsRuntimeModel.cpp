@@ -149,7 +149,6 @@ extern "C" void* Model_findStream(void* m, int semantic, int usageIdx, int numbe
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
-extern "C" void  FUN_00774d90(int v);                        // 0x00774d90
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
 extern int g_0140e5c8[];   // 0x0140e5c8 (semantic list)
 extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
@@ -272,6 +271,7 @@ struct IndexTable {
     char mBuf[0x2000];        // +0x18 inline storage
     void* data() { return mBuf; }
     IndexEntry* entries() { return mpEntries; }
+    IndexTable* Init(int n);  // 0x00774d90 (constructor body, thiscall, ret 4)
 };
 struct RefObject {
     virtual void AddRef();    // vtbl +0
@@ -522,9 +522,8 @@ bool BuildElementIndex(void* arg1, void* arg2)
         return false;
 
     int handle = ((int*)stream)[0];
-    FUN_00774d90(handle);
-
     IndexTable table;
+    table.Init(handle);
     BuildIndexTable(target, &table);
 
     int* sem = g_0140e5c8;

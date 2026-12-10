@@ -119,7 +119,7 @@ IMessageServer* GetMessageServer();     // 0x0067dcc0
 IMessageServer* GetModeMessageServer(); // 0x00883860
 ICheatManager* CheatManager();          // 0x0067de20
 IAppViewer* CreateCameraManager();      // 0x007c7700
-void SlotMessageDestruct(void* msg);    // 0x00421cf0
+struct SlotMessage { void Destruct(); };   // 0x00421cf0 (this = the message in ecx)
 void ErrorNoSuchMode(const char* fmt);
 void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
 void* __cdecl StaticMemmove(void* dst, const void* src, unsigned n);     // 0x011e0744
@@ -466,7 +466,7 @@ bool SP::cApp::SwitchMode()
         msg.mField18 = info->mID;
         server->PostMessage(0x212d3e7, &msg, 0);
         server->PostMessage(0x22d1adc, &msg, 0);
-        SlotMessageDestruct(&msg);
+        ((SlotMessage*)&msg)->Destruct();
     }
     mModeIndex = -1;
     return true;
@@ -507,7 +507,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField18 = 0;
         msg.mField1c = prevID;
         server->PostMessage(0x212d3e7, &msg, 0);
-        SlotMessageDestruct(&msg);
+        ((SlotMessage*)&msg)->Destruct();
     }
     mAppModesBegin[mModeIndex].mpMode->OnEnter();
     if (server != 0) {
@@ -521,7 +521,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField18 = 0;
         msg.mField1c = prevID;
         server->PostMessage(0x22d1adc, &msg, 0);
-        SlotMessageDestruct(&msg);
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 

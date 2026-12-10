@@ -1390,6 +1390,7 @@ struct MoppChainNode {
     MoppChainNode* m_first;       // +0xec
     MoppChainNode* m_last;        // +0xf0
     int32_t  m_primCount;         // +0xf4 (primitives in the list this node covers)
+    void reset();                 // 0x0111efb0
 };
 struct MoppCompiler_s0111_ffc0 {
     uint8_t           m_pad0[8];      // +0
@@ -1409,16 +1410,16 @@ struct MoppCompiler_s0111_ffc0 {
 
     // 0x0111ffc0: build a node. `side` selects first/last child, `depth` is the recursion level.
     MoppChainNode* buildNode(MoppChainNode* parent, const int* primList, int side, int depth);
+    // MoppQuery members, called on the compiler object itself
+    MoppChainNode* newNode(MoppChainNode* parent, const int* primList);                              // 0x0111f9e0
+    void chooseSplitAxis(MoppChainNode* node, int* outIdx, float* outDist);                          // 0x0111f4c0
+    void processBuckets(MoppChainNode* node, void* entry, const int* primList, int* a, int b);       // 0x0111f670
+    void collectBounds(const int* primList, MoppChainNode* node);                                    // 0x0111f400
+    void mergeBuckets(const int* primList, MoppChainNode* node, int depth, int* outA, int* outB);    // 0x0111fe30
     // 0x011202d0: compile entry point.
     MoppChainNode* compile(void* arg0, MoppInterface* ifaceB, int arg2, MoppInterface* ifaceA, void* source, uint32_t* arena);
 };
-MoppChainNode* hkFun_0111f9e0(MoppChainNode* parent, const int* primList);      // 0x0111f9e0
-void  hkFun_0111efb0(MoppChainNode* node);                                       // 0x0111efb0
-void  hkFun_0111f4c0(MoppChainNode* node, int* outIdx, float* outDist);          // 0x0111f4c0
 void  hkFun_0111faa0(int first, int a, int b, int c);                            // 0x0111faa0
-void  hkFun_0111f670(MoppChainNode* node, void* entry, const int* primList, int* a, int b);   // 0x0111f670
-void  hkFun_0111f400(const int* primList, MoppChainNode* node);                  // 0x0111f400
-void  hkFun_0111fe30(const int* primList, MoppChainNode* node, int depth, int* outA, int* outB);  // 0x0111fe30
 // ---- items of slice s0111ffc0 end
 
 // @ 0x01111d90
@@ -3994,7 +3995,7 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
         if (this->m_freeBCount == 0)
             this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800, 0, 0);
         // X87/ABI: the call target takes (parent, primList).
-        return hkFun_0111f9e0(parent, primList);
+        return this->newNode(parent, primList);
     }
 
     if (this->m_freeACount == 0)
@@ -4003,7 +4004,7 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
     MoppChainNode* node = this->m_freeA;
     this->m_freeA = node->m_parent;
     this->m_freeACount -= 1;
-    hkFun_0111efb0(node);
+    node->reset();
 
     node->m_pad4[0] = 0;
     node->m_fc4 = 1.0e6f;                       // 0x49742400
@@ -4034,7 +4035,7 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
     int childIdx[3];
     float faceDist[3];
     // X87-PRECISION: 0x0111f4c0 returns three ints and three floats (two by pointer).
-    hkFun_0111f4c0(parent, childIdx, faceDist);
+    this->chooseSplitAxis(parent, childIdx, faceDist);
 
     for (int i = 0; i < 3; ++i)
     {
@@ -4059,7 +4060,7 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
         if (primList[1] > 1)
             hkFun_0111faa0(primList[0], 0, primList[1] - 1, 0);
 
-        hkFun_0111f670(node, (void*)(this->m_entries + entry), primList, slot, depth);
+        this->processBuckets(node, (void*)(this->m_entries + entry), primList, slot, depth);
     }
 
     if (this->m_numEntries > 3)
@@ -4074,19 +4075,19 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
                                      childIdx, &childIdx[1]);
             if (primList[1] > 1)
                 hkFun_0111faa0(primList[0], 0, primList[1] - 1, 0);
-            hkFun_0111f670(node, (void*)(this->m_entries + off), primList, childIdx, depth);
+            this->processBuckets(node, (void*)(this->m_entries + off), primList, childIdx, depth);
             ++k;
             off += 0x20;
         } while (k < this->m_numEntries);
     }
 
-    hkFun_0111f400(primList, node);
+    this->collectBounds(primList, node);
 
     if ((void*)node->m_iB8 != (void*)this->m_scratch)
         this->m_ifaceB->addShape((void*)node->m_iB8, primList[0], primList[1], (int*)node, 0);
 
     // X87/ABI: 0x0111fe30 splits the primitive list for this node into two child lists.
-    hkFun_0111fe30(primList, node, depth, &childIdx[0], &childIdx[1]);
+    this->mergeBuckets(primList, node, depth, &childIdx[0], &childIdx[1]);
 
     node->m_last = this->buildNode(node, &childIdx[1], 1, depth + 1);
     node->m_first = this->buildNode(node, &childIdx[0], 0, depth + 1);

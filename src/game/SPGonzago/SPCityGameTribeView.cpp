@@ -43,8 +43,6 @@ void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 void*  GetCurrentGameMode();                                 // 0x00b5b800
 void*  GetGameTerrainCursor();                               // 0x00b30d70
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
-void   FUN_00c91970();                                       // 0x00c91970
-void   FUN_00c9a960();                                       // 0x00c9a960
 namespace SP {
 class cSpatialObjectView;
 }
@@ -155,6 +153,8 @@ class cTribe_s00e9_3c60 {
     bool FUN_00c9bf10();                                     // 0x00c9bf10
     int  FUN_00a1ad10b();                                    // 0x00a1ad10
     void ChooseNewHutModel();                                // 0x00c99c30
+    void CheckFoodTutorialComplete();                        // 0x00c91970
+    bool CheckToolsTimeout();                                // 0x00c9a960
 };
 }
 namespace SP {
@@ -483,18 +483,18 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
     }
     bool active = (*(bool (__thiscall**)(void*))((char*)param_2->mpTribe_120 + 0x58))(param_2->mpTribe_120);
     cSpatialObjectView* obj = mpObject;
-    if (active == 0)
-    {
-        if (obj->GetEffect(0x50b2c616))
-            obj->EnableEffect(0x50b2c616, 1);
-    }
-    else
+    if (active != 0)
     {
         if (obj->GetEffect(0x50b2c616) == 0)
         {
             obj->CreateEffect(0x50b2c616, 0, 0x44c5ccd5);
             return;
         }
+    }
+    else
+    {
+        if (obj->GetEffect(0x50b2c616))
+            obj->EnableEffect(0x50b2c616, 1);
     }
 }
 }  // namespace SP
@@ -754,7 +754,7 @@ void cTribeView::HandleSimulationUpdate(void* a, void* b)
     if (tribe != 0)
     {
         UpdateHighlight(tribe);
-        FUN_00c91970();
+        tribe->CheckFoodTutorialComplete();
         UpdateDamageState(iface, tribe);
         UpdateMatingEffect(iface);
         cEffectsView* e = mpObject->SlotAC();
@@ -799,7 +799,7 @@ void cTribeView::HandleSimulationUpdate(void* a, void* b)
                 }
             }
         }
-        FUN_00c9a960();
+        tribe->CheckToolsTimeout();
     }
     if ((tribe->mFlags_170 & 0x800) != 0)
     {

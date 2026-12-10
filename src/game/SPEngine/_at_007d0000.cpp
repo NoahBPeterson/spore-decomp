@@ -400,13 +400,10 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 void ea_free(void* p);                                   // 0x00f47380
 struct cElement;
-cElement* AllocElementArray(size_type n, cElement* first, cElement* last);          // 0x007d61f0
 cElement* AssignElements(cElement* first, cElement* last, cElement* dest);           // 0x007d6250 (src, srcEnd, dest)
 cElement** UninitCopyElements(cElement** out, cElement* first, cElement* last, cElement* dest); // 0x007d5aa0 (*out = dest, *out advances)
 void      DestroyElementRange(cElement* first, cElement* last);                     // 0x007d4940
 void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
-void      Sub_7d5e60(void* self);                                                   // 0x007d5e60
-void      Sub_478db0(int value);                                                    // 0x00478db0
 int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
 void*     RandomLCG_Swarm();                                                        // returns &sRandom
 double    RandomDoubleUniform(void* rng);                                           // 0x009360d0
@@ -435,6 +432,7 @@ struct CElementVector {
     cElement* mpEnd;      // +0x04
     cElement* mpCapacity; // +0x08
     CElementVector& operator=(const CElementVector& x);   // @ 0x007d7080
+    cElement* AllocElementArray(size_type n, cElement* first, cElement* last);   // 0x007d61f0
 };
 struct cSplitInstanceList {
     int             mNextFree;      // +0x00
@@ -522,6 +520,10 @@ struct cSwarmParams {
     unsigned mFlags80;        // +0x80
     unsigned char mByte84;    // +0x84
 };
+struct RecRef {
+    void* mp;
+    RecRef& assign(int value);   // 0x00478db0
+};
 struct cSwarmThis {
     void**   vftable;         // +0x00
     char     pad04[0x08];
@@ -536,7 +538,7 @@ struct cSwarmThis {
     char     pad20[0x10];
     float    mFloat30;        // +0x30
     char     pad34[0x04];
-    void*    mRec;            // +0x38
+    RecRef   mRec;            // +0x38
     unsigned short mCount3e;  // +0x3e
     float    mF40;            // +0x40
     float    mF44;            // +0x44
@@ -554,6 +556,7 @@ struct cSwarmThis {
     IUnknown32* mC4;          // +0xc4
 
     void Sub_7d6c10(int arg);
+    void FindGameModel();   // 0x007d5e60
 };
     void* operator new[](unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
 // ---- items of slice s007d67e0 end
@@ -825,9 +828,11 @@ void AutomateRunner::ListCommands2()
         mLog2(&m);
     }
 }
-int FUN_0092b200(const wchar_t*, int, int, int, int);  // 0x0092b200
-int FUN_008d3ac0();                                    // 0x008d3ac0
-void* FUN_0092b1b0(int);                               // 0x0092b1b0
+struct CommandLine79 {
+  int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
+  int Count();                                                 // 0x008d3ac0
+  void* GetArg(int index);                                     // 0x0092b1b0
+};
 void  EA_ConvertToString8(void*, void*);               // 0x0093c570
 extern "C" int __stdcall FreeLibrary_s007d_b1b0(void*);           // kernel32
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
@@ -1359,7 +1364,7 @@ cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParam
 void cSwarmThis::Sub_7d6c10(int arg)
 {
     cSwarmParams* params = mParams;
-    if (mC4 != 0 && mRec == 0) {
+    if (mC4 != 0 && mRec.mp == 0) {
         unsigned local = 0;
         if (params->mV30 == params->mV34)
             local = 1;
@@ -1368,8 +1373,8 @@ void cSwarmThis::Sub_7d6c10(int arg)
         if ((params->mFlags >> 5) & 1)
             local |= 8;
         int r = ((int(__thiscall*)(IUnknown32*, int, int, int))mC4->vftable[3])(mC4, mArg18, mArg1c, local);
-        Sub_478db0(r);
-        void* rec = mRec;
+        mRec.assign(r);
+        void* rec = mRec.mp;
         mFlag16 = 0;
         if (rec != 0) {
             if (mFlag15 == 0)
@@ -1416,8 +1421,8 @@ void cSwarmThis::Sub_7d6c10(int arg)
         }
     }
     if ((params->mFlags >> 3) & 1)
-        Sub_7d5e60(this);
-    if (mFlag14 == 0 && mRec != 0) {
+        FindGameModel();
+    if (mFlag14 == 0 && mRec.mp != 0) {
         mFlag14 = 1;
         int n = (int)(mB4 - mB0) >> 6;
         for (int i = 0; i < n; ++i) {
@@ -1759,15 +1764,15 @@ void AutomateRunner::ListCommands()
 // @ 0x007db3a0
 bool CommandRunner::Run(const char* args, char* flagOut)
 {
-    (void)args;
+    CommandLine79* cmdLine = (CommandLine79*)args;   // the parameter carries the process command line
     *flagOut = 0;
-    int idx = FUN_0092b200(L"-openautomate", 1, 0, 0, 0);
+    int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
     if (idx == -1)
         return false;
-    if (idx + 1 >= FUN_008d3ac0())
+    if (idx + 1 >= cmdLine->Count())
         return false;
     *flagOut = 1;
-    WideStr* ws = (WideStr*)FUN_0092b1b0(idx + 1);
+    WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
     const wchar_t* wp = ws->mpBegin;
     unsigned int wcount = (unsigned int)(ws->mpEnd - wp) >> 1;
     int semi = -1;

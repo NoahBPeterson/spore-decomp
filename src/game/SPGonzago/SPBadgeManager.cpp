@@ -31,9 +31,10 @@ static inline size_t WStrLen(const wchar_t* pszText)
     return (size_t)(pszEnd - pszText);
 }
 void        __cdecl FUN_00f47380(void* pBlock);            // 0x00f47380 operator delete[]
-void        __cdecl FUN_01068400(void** ppItems, uint32_t nCount);   // 0x01068400
 void        __cdecl FUN_0093c5a0(void* pOut, const char* pszText, int nLength); // 0x0093c5a0
-void        __cdecl FUN_0056e2d0(void* pString, const void* pOther); // 0x0056e2d0
+struct cWStringCopy_0056e2d0 {
+    void ctor(const void* pOther);                           // 0x0056e2d0 (thiscall, ret 4)
+};
 struct tRBNode;
 tRBNode*    __cdecl RBTreeIncrement(tRBNode* pNode);       // 0x00921580
 bool        __cdecl GetPropertyAsText(void* pObject, uint32_t propertyId, void* pOut); // 0x006a1360
@@ -132,6 +133,7 @@ public:
     tHashNode** find(tHashNode** ppOut, const uint32_t* pKey) const; // 0x00a3b2c0
     tHashIterator* find(tHashIterator* pOut, const uint32_t* pKey) const; // 0x00a3b2c0
     tHintLookupIterator Find_00a3b2c0(const uint32_t& key) const;
+    void FUN_01068400(void** ppItems, uint32_t nCount);           // 0x01068400 (thiscall, ret 8)
     tHashNode*  end() const { return mpBucketArray[mnBucketCount]; }
     __forceinline const wchar_t* FindText(const uint32_t& key) const {
         tHintLookupIterator hit = Find_00a3b2c0(key);
@@ -338,7 +340,7 @@ public:
     void     FUN_00fe5430(uint32_t nBadge, int nCount);  // 0x00fe5430
     uint32_t FUN_00fe54d0(Property* pProperty);
     ResourceKey* GetBadgeImageKey(ResourceKey* pOut, uint32_t nBadge); // 0x00fe5520
-    void     TestRequirement();  // 0x00fe55b0 (SP::cSPBadgeManager::TestRequirement)
+    int      TestRequirement(uint32_t nRequirement);  // 0x00fe55b0 (SP::cSPBadgeManager::TestRequirement)
 
     uint8_t             pad000[0x10];                    // +0x00 .. +0x0f
     cBadgePropertyMap   mBadgeMap;                       // +0x10
@@ -351,16 +353,29 @@ public:
 // ---- items of slice s00fe4be0 end
 
 // ---- items of slice s00fe5a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void TickProbe0();                                                 // 0xb3d4a0
-extern "C" int  TickProbe1();                                                 // 0xae9390
-extern "C" int  TickProbe2();                                                 // 0x1075500
-extern "C" int  TickProbe3();                                                 // 0xb18e40
-extern "C" int  TickProbe4();                                                 // 0xd09660
-extern "C" int  TickProbe5();                                                 // 0xff6550
+struct cCommMgr_s00fe_6490 { bool FUN_00ae9390(); };                          // 0x00ae9390 (CommScreen::IsActive)
+struct cSubObj_s00fe_6490 {
+    bool FUN_01075500();                                                      // 0x01075500
+    bool FUN_00d09660();                                                      // 0x00d09660
+};
+struct cAvatar_s00fe_6490 { bool FUN_00ff6550(); };                           // 0x00ff6550
+struct cSpaceGameView_s00fe_6490 {
+    char                pad00[0x18];
+    cSubObj_s00fe_6490* mp18;                                                 // +0x18
+    char                pad1c[4];
+    cSubObj_s00fe_6490* mp20;                                                 // +0x20
+    bool FUN_00b18e40();                                                      // 0x00b18e40
+    cAvatar_s00fe_6490* GetAvatar();                                          // 0x00b1fdb0
+};
+struct cReqList_s00fe_6490 {
+    int  FUN_00571ef0();                                                      // 0x00571ef0
+    int* FUN_00446ff0();                                                      // 0x00446ff0
+};
+struct cPaintSys_s00fe_6490 { void FUN_00e17470(int ev); };                   // 0x00e17470
+extern "C" cCommMgr_s00fe_6490* TickProbe0();                                 // 0xb3d4a0
+extern "C" cPaintSys_s00fe_6490* FUN_00b3d400_s00fe_6490();                   // 0x00b3d400
 extern "C" void* GetWorldMode();                                              // 0xb3d4d0
 extern "C" void* GetGameTimeManager();                                        // SP::GameTimeManager
-extern "C" int  RequirementCount(void* props);                                // 0x571ef0
-extern "C" int* RequirementList();                                            // 0x446ff0
 extern "C" int  GetEventIndex();                                              // 0xfe42a0
 extern "C" void SetNumberString(int v, int pad, wchar_t* buf, int len);       // 0x881ae0
 extern "C" void WStr_Format(void* str, const wchar_t* fmt, ...);              // 0x41e050
@@ -413,6 +428,7 @@ struct PropMap {            // map<uint32, AutoRefCount<cPropertyList> > at +0x1
     uint32 pad;
     RBNode anchor;
     IPropList*& operator[](const uint32& key);   // 0xdd85c0
+    void** Find(void** out, const uint32* key);  // 0xe5c780
     RBNode* end() { return &anchor; }
     RBNode* lower_bound(const uint32& key)
     {
@@ -604,17 +620,19 @@ struct cSPBadgeManager_s00fe_5a20 {
     void ShowBadgeCard(uint32 badge);             // 0xfe3cc0 ret 4
     void AddToBadgeProgress(int ev, int value);   // 0xfe5430 ret 8
     void UnlockBadge(uint32 badge);               // 0xfe5a20
-    long double GetProgressScore(uint32 id, int mode, void* buf, uint32 len);  // 0xfe6210
+    long double GetProgressScore(uint32 id, int mode);  // 0xfe6210
+    void* FUN_00642c10(uint32 event);             // 0x00642c10 (thiscall, ret 4)
+    int   FUN_00fe41c0(uint32 id);                // 0x00fe41c0 (GetReplacement, thiscall, ret 4)
     double GetProgressScore2(uint32 id, int mode);  // 0xfe6210 (2-arg __thiscall form)
     void OnTick(int delta);                       // 0xfe6490
     int FeedbackScoreForMode2(uint32 id);         // 0xfe6770
 };
-extern "C" void* BadgeProps(uint32 event);                                    // 0x642c10
-extern "C" void ReportBadgeProgress(uint32 event);                            // 0xe17470
-struct PropsObj { void GetKey(uint32 id); };
-extern "C" void** MapFind(void* tree, void** out, const uint32* key);        // 0xe5c780 (ret 8)
-extern "C" int  GetReplacement(cSPBadgeManager_s00fe_5a20* self, uint32 id);             // 0xfe41c0 (ret 4)
-extern "C" int  TestRequirement(uint32 id);                                   // requirement value lookup
+struct PropsObj {
+    virtual void s00() = 0; virtual void s04() = 0; virtual void s08() = 0; virtual void s0c() = 0;
+    virtual void s10() = 0; virtual void s14() = 0; virtual void s18() = 0; virtual void s1c() = 0;
+    virtual void s20() = 0; virtual void s24() = 0;
+    virtual cReqList_s00fe_6490* GetKey(uint32 id) = 0;                       // +0x28
+};
 extern "C" int  EnumRequirements(void* reqs, uint32 key, int* count, int* data);
 extern "C" int  GetPropertyAsInt(void* props, uint32 id, int* out);           // 0x410270 (ret 0xc)
 extern uint32 g_eventSteps[10];                                               // 0x1494214
@@ -1070,7 +1088,7 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
         else
             text.RangeInitialize(0);
         cWString name;
-        FUN_0056e2d0(&name, &text);
+        ((cWStringCopy_0056e2d0*)&name)->ctor(&text);
         FUN_00f47380(text.mpBegin);
         pStream->v01();
         for (tPairNode* p = pMap->begin(); p != pMap->end(); p = (tPairNode*)RBTreeIncrement(&p->mBase))
@@ -1171,8 +1189,10 @@ ResourceKey* __thiscall cSPBadgeManager_s00fe_4be0::GetBadgeImageKey(ResourceKey
 
 // @ 0x00fe55b0
 namespace SP {
-void __thiscall cSPBadgeManager_s00fe_4be0::TestRequirement()
+int __thiscall cSPBadgeManager_s00fe_4be0::TestRequirement(uint32_t nRequirement)
 {
+    (void)nRequirement;
+    return 0;
 }
 }  // namespace SP
 
@@ -1333,19 +1353,19 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
 }
 
 // @ 0x00fe6210
-long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode, void* buf, uint32 len)
+long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
 {
     uint32 key = id;
     void* slot = 0;
-    void** found = MapFind((void*)&mBadges, &slot, &key);
+    void** found = mBadges.Find(&slot, &key);
     ReqVec* reqs = (*found != (void*)&mBadges.anchor) ? (ReqVec*)((uint32*)*found)[5] : 0;
 
     ReqVec* replReqs = 0;
-    int replacement = GetReplacement(this, id);
+    int replacement = FUN_00fe41c0(id);
     if (replacement != 0) {
         uint32 key2 = (uint32)replacement;
         void* slot2 = 0;
-        void** found2 = MapFind((void*)&mBadges, &slot2, &key2);
+        void** found2 = mBadges.Find(&slot2, &key2);
         if (*found2 != (void*)&mBadges.anchor)
             replReqs = (ReqVec*)((uint32*)*found2)[5];
     }
@@ -1354,14 +1374,15 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode, vo
     int data = 0;
     EnumRequirements(reqs, 0x2cc641b, &count, &data);
     float total = 0.0f;
-    for (int i = 0; i < count; ++i) {
-        uint32 reqId = (uint32)((int*)data)[i * 3];
+    char* pReq = (char*)data;
+    for (int i = 0; i < count; ++i, pReq += 0xc) {
+        uint32 reqId = *(uint32*)pReq;
         int have = reqs ? reqs->Amount(reqId) : 0;
         int repl = replReqs ? replReqs->Amount(reqId) : 0;
         if (have <= 0)
             continue;
         if (mode == 0) {
-            int test = TestRequirement(reqId);
+            int test = ((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement(reqId);
             int span = have - repl;
             if (span == 0)
                 span = 1;
@@ -1371,7 +1392,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode, vo
             else
                 total += 1.0f;
         } else if (mode == 1) {
-            int test = TestRequirement(reqId);
+            int test = ((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement(reqId);
             int amount = (test <= have) ? test : have;
             total += (float)((amount < 0) ? 0 : amount);
         } else if (mode == 2) {
@@ -1386,31 +1407,26 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode, vo
 // @ 0x00fe6490
 void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
 {
-    TickProbe0();                                         // 0xb3d4a0
-    if (TickProbe1() != 0)                                // 0xae9390
+    if (TickProbe0()->FUN_00ae9390())                         // 0xb3d4a0 -> 0xae9390
         return;
-    SpaceGameGet();
-    if (TickProbe2() != 0)                                // 0x1075500
+    cSpaceGameView_s00fe_6490* sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+    if (sg->mp18->FUN_01075500())
         return;
     void* world = GetWorldMode();                         // 0xb3d4d0
     if (*(int*)((char*)world + 0x2c) == 1 || *(int*)((char*)world + 0x2c) == 2)
         return;
-    SpaceGameGet();
-    if (TickProbe3() != 0)                                // 0xb18e40
+    if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->FUN_00b18e40())
         return;
-    void* sg = SpaceGameGet();
-    if (*(int*)((char*)sg + 0x20) != 0) {
-        SpaceGameGet();
-        if (TickProbe4() != 0)                            // 0xd09660
+    sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+    if (sg->mp20 != 0) {
+        sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
+        if (sg->mp20->FUN_00d09660())
             return;
     }
     if ((*(unsigned char*)((char*)GetGameTimeManager() + 0x48) & 1) != 0)
         return;
-    SpaceGame* game = SpaceGameGet();
-    if (game->GetAvatar() != 0) {
-        SpaceGameGet();
-        game->GetAvatar();
-        if (TickProbe5() != 0)                            // 0xff6550
+    if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->GetAvatar() != 0) {
+        if (((cSpaceGameView_s00fe_6490*)SpaceGameGet())->GetAvatar()->FUN_00ff6550())
             return;
     }
 
@@ -1421,11 +1437,11 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
         if (node->mState18 == 2 || node->mState18 == 3) {
             bool allDone = true;
             bool spaceOnly = false;
-            PropsObj* props = (PropsObj*)BadgeProps(node->mId);   // 0x642c10
+            PropsObj* props = (PropsObj*)FUN_00642c10(node->mId);   // 0x642c10
             if (props != 0) {
-                props->GetKey(0x2cc641b);                 // requirement list key
-                int left = RequirementCount(props);       // 0x571ef0
-                int* list = RequirementList();            // 0x446ff0
+                cReqList_s00fe_6490* reqList = props->GetKey(0x2cc641b);   // requirement list key
+                int left = reqList->FUN_00571ef0();
+                int* list = reqList->FUN_00446ff0();
                 if (left < 1) {
                     if (mSuppressUnlock == 0)
                         UnlockBadge(node->mId);
@@ -1434,7 +1450,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
                         int reqId = list[0];
                         int need = 0;
                         GetPropertyAsInt(props, (uint32)reqId, &need);
-                        if (TestRequirement((uint32)reqId) < need)
+                        if (((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement((uint32)reqId) < need)
                             allDone = false;
                         if (reqId == 0x6f7f0ed || reqId == 0x3dce555d)
                             spaceOnly = true;
@@ -1443,7 +1459,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
                         UnlockBadge(node->mId);
                 }
                 if (spaceOnly && node == (EventNode*)mLastEvent)
-                    ReportBadgeProgress(node->mId);       // 0xe17470
+                    FUN_00b3d400_s00fe_6490()->FUN_00e17470((int)node->mId);
             }
         }
         node = (EventNode*)RBTreeIncrement((RBNode*)node);
@@ -1492,8 +1508,8 @@ long double EventMap::GetWeightedScore()
 void EventMap::FormatScore(uint32 id, void* text)
 {
     wchar_t buf[64];
-    SetNumberString((int)mOwner->GetProgressScore(id, 1, 0, 0), 0, buf, 0x40);
+    SetNumberString((int)mOwner->GetProgressScore(id, 1), 0, buf, 0x40);
     WStr_Format(text, (const wchar_t*)0x13f5c04, buf);
-    SetNumberString((int)mOwner->GetProgressScore(id, 2, 0, 0), 0, buf, 0x40);
+    SetNumberString((int)mOwner->GetProgressScore(id, 2), 0, buf, 0x40);
     AppendFormatted(text, (const wchar_t*)0x149431c, buf);
 }

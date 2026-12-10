@@ -42,7 +42,7 @@ class cSPUICursorAttachmentLayout : public cSPUIPropertyLayout /* +0x0 */, publi
   // virtual void Update();                                               // slot 8, 0x005bede0 (declared above)
   // virtual bool Shutdown();                                             // slot 9, 0x00e2a680 (declared above)
 
-  cSPUICursorAttachmentLayout();                                         // dev only
+  cSPUICursorAttachmentLayout();                                         // 0x00801280
 
  public:  // data (retail offsets)
 };

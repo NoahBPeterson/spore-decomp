@@ -976,16 +976,20 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
 
 // @ 0x0099d2e0
 namespace nSPCreatureAnim {
+struct DeformSlot {                  // 0x20-byte slot of the retail deform table
+    uint32_t tag;                    // +0x00 low nibble = deform kind
+    uint32_t id;                     // +0x04 key a centroid must carry (0 = slot unused)
+    uint32_t pad08[6];
+};
+struct DeformTable {
+    DeformSlot slot[9];
+};
+extern "C" const DeformTable g_1446cb8;   // 0x01446cb8
 void DisableUnusedDeforms(latest_version::animation_static_data * self)
 {
     uint32_t self_v = (uint32_t)self;
-    uint32_t table[0x48 / 4];
-    {
-        const uint32_t* src = (const uint32_t*)0x1446cb8;
-        for (int k = 0; k < 0x48; k += 4) {
-            *(uint32_t*)((uint8_t*)table + k)     = src[k / 4];
-        }
-    }
+    DeformTable tableCopy = g_1446cb8;
+    DeformSlot* table = tableCopy.slot;
 
     uint32_t numAnim = F_s0099_cf50(self_v, 0x144);
     for (uint32_t i = 0; i < numAnim; ++i) {
@@ -995,11 +999,11 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
         uint32_t nfound = (found[1] - found[0]) >> 4;
         if (nfound != 0) {
             uint32_t src = 0;
-            uint32_t* dst = (uint32_t*)((uint8_t*)table + 0x64);
+            DeformSlot* dst = table + 3;
             do {
-                *dst = *(uint32_t*)(uintptr_t)(src + found[0]);
+                dst->id = *(uint32_t*)(uintptr_t)(src + found[0]);
                 src += 0x10;
-                dst += 8;
+                ++dst;
             } while (--nfound != 0);
         }
 
@@ -1009,12 +1013,12 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
             uint32_t tag  = F_s0099_cf50(cent, 0);
             uint32_t hi   = F_s0099_cf50(cent, 4);
             uint32_t m = 0;
-            uint32_t* q = table + 1;
+            DeformSlot* q = table;
             bool assigned = false;
             for (;;) {
-                if ((q[-1] & 0xf) == (tag & 0xf) && *q != 0
-                    && (*q == hi || hi == 0xffffffff)) {
-                    uint32_t* slot = table + m * 8;
+                if ((q->tag & 0xf) == (tag & 0xf) && q->id != 0
+                    && (q->id == hi || hi == 0xffffffff)) {
+                    DeformSlot* slot = table + m;
                     if (slot != 0) {
                         uint32_t idx = slot - table;
                         F_s0099_cf50(cent, 0x10) = idx;
@@ -1036,7 +1040,7 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
                     break;
                 }
                 ++m;
-                q += 8;
+                ++q;
                 if (m >= 9) break;
             }
             if (!assigned) {

@@ -186,7 +186,6 @@ extern Vec3  gReferencePos;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 float FUN_005a6e00(float x);       // 0x005a6e00
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
-void  FUN_00e8be60(void* self);    // 0x00e8be60
 void  FUN_00e92a10(void* c);       // 0x00e92a10
 struct cPropertyList_s00e8_c120 {
     int GetModificationCount();       // 0x006237a0
@@ -360,6 +359,7 @@ public:
 namespace SP {
 class cCreatureView_s00e8_c120 {
 public:
+    void FUN_00e8be60();                                  // 0x00e8be60 UpdateInteractionEffects (this in ecx, no arguments)
     virtual void v0();
     virtual void HandleSimulationUpdate(int a, int b);   // slot 1 (+4) 0x00e8c120
 virtual void v2();
@@ -920,5 +920,5 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
     }
 
     if (!early)
-        FUN_00e8be60(this);
+        FUN_00e8be60();
 }

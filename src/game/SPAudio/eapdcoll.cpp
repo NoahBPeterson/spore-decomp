@@ -249,7 +249,6 @@ struct CollIter {
     CollIter(CollList* p) : mpNode(p) {}
 };
 void __stdcall SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d); // 0xa57840
-void      CopyAtoms(void* dst, void* src, unsigned bytes, int unused);          // 0xa57840
 void      CollWriteNew(void* a, void* b);                                       // 0xa57700
 void      CollSet(void* a, void* b, void* c);                                   // 0xa57730
 void      CollReadNew(void* x, void* a, void* b);                               // 0xa576c0
@@ -259,7 +258,6 @@ void      CollReadLength(void* x, void* a, void* b);                            
 void      CollReadNth(void* x, void* a, void* b);                               // 0xa58260
 void      CollFloat(void* x, float f);                                          // 0xa57c60
 void      CollSymbol(void* x, uint32_t a, uint32_t b);                          // 0xa57d20
-bool      CollLessList(CollList* a, CollList* b);                               // 0xa58570
 void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
 void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
@@ -563,6 +561,7 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
     (void)key;
     if (this == other)
         return;
+    CollLess cmp;
     CollList* a = this;
     CollList* b = other;
     CollList* i = a->next;
@@ -571,7 +570,7 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
         if (j == b)
             return;
         for (;;) {
-            if (CollLessList(j, i)) {
+            if (cmp.Less(reinterpret_cast<CollNode*>(j), reinterpret_cast<CollNode*>(i))) {
                 CollList* jn = j->next;
                 if (j != jn) {
                     CollList* last = jn->prev;
@@ -614,6 +613,8 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+
 // @ 0x00a58ba0
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
@@ -624,12 +625,12 @@ NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
         if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
             CollNode* n = p.node;
             n->mCount = count;
-            CopyAtoms(n->mData, data, count * 12, 0);
+            FUN_011e0744(n->mData, data, count * 12);
             return;
         }
         if (mTable.mElems != mMaxA) {
             CollNode* n = static_cast<CollNode*>(mPool.Alloc());
-            CopyAtoms(n, data, count * 12, 0);
+            FUN_011e0744(n, data, count * 12);
             InsResult ins;
             mTable.InsertIns(&ins, reinterpret_cast<CollNode*>(&key), 0);
             CollList* head = &mList;
@@ -935,14 +936,50 @@ void coll_free(t_coll* x)
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a59690
+namespace EA { namespace Audio { namespace Eapd {
+bool class_addmethod2(void* c, void* fn, uint32_t h, const char* n, int a1, int a2, int a3);  // 0xa48ad0
+void FUN_00a58890(void* x, uint32_t, const char*, int argc, Atom* argv);                       // 0xa58890
+void FUN_00a588c0(void* x);                                                                    // 0xa588c0
+void List_(void* x, t_symbol s, int argc, void* atoms);                                        // 0xa57da0
+void DoInt(void* x, t_symbol s, int argc, void* atoms);                                        // 0xa57ea0
+void Output(void* x);                                                                          // 0xa57f20
+}}}  // namespace EA::Audio::Eapd
+extern "C" EA::Audio::Eapd::t_symbol g_1675614;   // 0x1675614 "down"
+extern "C" EA::Audio::Eapd::t_symbol g_1675620;   // 0x1675620 "up"
+extern "C" EA::Audio::Eapd::t_symbol g_1675608;   // 0x1675608 ":"
+extern "C" EA::Audio::Eapd::t_symbol g_1675600;   // 0x1675600 ","
+extern "C" EA::Audio::Eapd::t_symbol g_16755f8;   // 0x16755f8 "#C"
+
 NOINLINE bool x_coll_setup()
 {
-    EA::Audio::Eapd::t_symbol sym;
-    EA::Audio::Eapd::gensym(&sym, "coll");
-    EA::Audio::Eapd::gCollClass = reinterpret_cast<EA::Audio::Eapd::PdClassNewExtFn>(0x00a48f00)(
-        &sym, sym.mpName, reinterpret_cast<void*>(0x00a58e00), 0, 0x1f0, 0, 0, 9, 0,
-        reinterpret_cast<void*>(0x016755f4), 0);
-    return true;
+    using namespace EA::Audio::Eapd;
+    t_symbol s;
+    t_symbol* p = gensym(&s, "coll");
+    gCollClass = class_new(p->mHash, p->mpName, reinterpret_cast<void*>(CollNew),
+                           reinterpret_cast<int>(coll_free), 0x1f0, 0, 9, 0);
+    bool ok = (gCollClass != 0) & 1;
+    ok &= class_addlist(gCollClass, reinterpret_cast<void*>(FUN_00a58e00));
+    ok &= class_doaddfloat(gCollClass, reinterpret_cast<void*>(Float_));
+    ok &= class_addsymbol(gCollClass, reinterpret_cast<void*>(Symbol_));
+    p = gensym(&s, "delete");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(FUN_00a58890), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "length");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(List_), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "clear");
+    ok &= class_addmethod3(gCollClass, reinterpret_cast<void*>(FUN_00a588c0), p->mHash, p->mpName, 0);
+    p = gensym(&s, "nth");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(DoInt), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "dump");
+    ok &= class_addmethod3(gCollClass, reinterpret_cast<void*>(Output), p->mHash, p->mpName, 0);
+    p = gensym(&s, "sort");
+    ok &= class_addmethod2(gCollClass, reinterpret_cast<void*>(CollSortCmd), p->mHash, p->mpName, 5, 6, 0);
+    g_1675614 = *gensym(&s, "down");
+    g_1675620 = *gensym(&s, "up");
+    g_1675608 = *gensym(&s, ":");
+    g_1675600 = *gensym(&s, ",");
+    t_symbol last = *gensym(&s, "#C");
+    g_16755f8 = last;
+    return ok;
 }
 
 // @ 0x00a598d0

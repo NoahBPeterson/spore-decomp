@@ -49,7 +49,7 @@ void  RBTreeErase(void*, void*);                                    // 0x0092188
 void  RBTreeInsert(void* n, void* p, void* h, int s);               // 0x009216a0
 void* RBTreeDecrement(void* n);                                     // 0x009215c0
 void* ZoneAlloc(unsigned size, const char* name, int, int, int, int); // 0x00926020
-long long __allmul(int, int, int, int);                             // 0x011e0a90
+long long __stdcall __allmul(int, int, int, int);                             // 0x011e0a90
 void  IO_WriteUint32(void* stream, void* src, int n, int flags);    // 0x0093aa70
 void  IO_WriteUint64(void* stream, void* src, int n, int flags);    // 0x0093ab10
 bool  IO_ReadInt32(void*, void*, int, int);                         // 0x0093a780

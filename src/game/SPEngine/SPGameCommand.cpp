@@ -42,8 +42,6 @@ void Sub689e80(void* a);
 void Sub68a140(void* a, void* b, void* c);
 int WMemCmp(const wch* a, const wch* b, unsigned n);
 void __cdecl gFun13BEB80();
-extern char gAllocTag[];
-extern char gEASTLFile[];
 extern void* gCommandServer;
 extern void* vtbl_cCommandParameterSet;
 extern void* vtbl_cCommandParameterSet2;
@@ -56,6 +54,10 @@ extern wch gLiteral1403308[];
 extern wch gLiteral1403384[];
 }
 
+extern wch gEmptyWStr16[];    // 0x01667bac
+extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
+extern char gAllocTag[];      // 0x013ebc58 "App"
+extern char gEASTLFile[];     // 0x013ebb38 allocator.h path
 extern wchar_t gEmptyW;
 extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
@@ -69,12 +71,9 @@ extern void* gDefaultWStr[3];
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
 void EAFree(void* p);
-void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);
+void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);   // 0x00f473a0
+void __fastcall FUN_00D167E0(void* pair);   // 0x00d167e0 destroys the (id, CommandInfo) pair
 void* FUN_0068A2E0();
-void FUN_00689EE0(void* out);
-void FUN_0068A000(void* out);
-void FUN_00689DC0(void* p, int a, int b);
-void FUN_00D167E0();
 void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void* operator new(unsigned int, void*);
 
@@ -185,6 +184,22 @@ struct WStr {
         return *this;
     }
     WStr& operator=(const wchar_t* s);
+    // a copy with the allocation written out (what retail inlines when it copies a string held in a variant)
+    struct InlineCopy {};
+    __forceinline WStr(InlineCopy, const WStr& x) {
+        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        unsigned cap = n + 1;
+        if (cap > 1) {
+            unsigned bytes = cap * 2;
+            mpBegin = (wch*)EAAllocate(bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpEndCap = (wch*)((char*)mpBegin + bytes);
+        } else {
+            mpBegin = (wch*)&gEmptyW;
+            mpEndCap = (wch*)&gEmptyWEnd;
+        }
+        mpEnd = (wch*)((char*)CrtMemcpy(mpBegin, x.mpBegin, n * 2) + n * 2);
+        *mpEnd = 0;
+    }
     void RangeInit(const wch* b, const wch* e) {
         unsigned n = (unsigned)(e - b);
         AllocateSelf(n + 1);
@@ -279,9 +294,11 @@ struct CommandInfo {
     WStr msName;
     WStr msParam;
 
-    CommandInfo(const CommandInfo& o);
-    ~CommandInfo();
+    CommandInfo() {}
+    CommandInfo(const CommandInfo& o);       // 0x00689ee0
+    ~CommandInfo();                          // 0x0068a000
 };
+struct CommandInfoPair { u32 first; CommandInfo second; };
 struct CInfoNode {
     CInfoNode* mpNodeRight;
     CInfoNode* mpNodeLeft;
@@ -528,7 +545,6 @@ public:
         m3A = 0;
     }
     void SetParameter(uint32 id, uint32 value);
-    bool CompareParameterString(WStr* out);
 };
 struct ICommandParamSetVt {
     virtual void AddRef();
@@ -552,13 +568,14 @@ public:
     void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
     void ProcessToken(WStr* a, WStr* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr* out);
+    bool ConvertCommandOutputToString(IParamSet* pSet, WStr* out);   // 0x0068b370
 };
 struct ICommandServerVt {
     virtual void i0();
     virtual void Release();
     virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5();
     virtual void i6(); virtual void i7(); virtual void i8();
-    virtual void RegisterCmd(unsigned id, const wchar_t* name, void* p);
+    virtual void RegisterCmd(unsigned id, void* p);
     virtual void i10(); virtual void i11();
     virtual bool ProcessCommand(int pCmd, WStr* out, int b);
     virtual void i13(); virtual void i14(); virtual void i15();
@@ -1349,26 +1366,25 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
 }
 
 // @ 0x0068b370
-bool CommandParamSetData::CompareParameterString(WStr* out)
+bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr* out)
 {
     out->Resize(0);
     WStr local;
 
-    RbNode* it = mParams.mAnchor.mpLeft;
-    RbNode* end = &mParams.mAnchor;
-    for (; it != end; it = (RbNode*)RbTreeIncrement(it)) {
-        unsigned v = ((VarMapNode*)it)->mKey;
+    int first = pSet->First();
+    for (int idx = first; idx != -1; idx = pSet->Next(idx)) {
+        unsigned v = (unsigned)pSet->GetValue(idx);
         VariantView temp;
         temp.mFlags = 0x13;
         temp.mTypeId = 0x0b;
         temp = v;
 
-        wchar_t* s;
+        WStr* str;
         if (temp.mTypeId == 0x13 || temp.mTypeId == 0x10) {
             if (temp.mFlags & 0x30)
-                s = (wchar_t*)(size_t)temp.raw0;
+                str = (WStr*)(size_t)temp.raw0;
             else
-                s = temp.mTypeId ? (wchar_t*)&temp : 0;
+                str = temp.mTypeId ? (WStr*)&temp.raw0 : 0;
         } else {
             if (!gDefaultWStrInited) {
                 gDefaultWStrInited = 1;
@@ -1377,10 +1393,16 @@ bool CommandParamSetData::CompareParameterString(WStr* out)
                 gDefaultWStr[2] = &gEmptyWEnd;
                 atexit(&gFun13BEB80);
             }
-            s = (wchar_t*)gDefaultWStr;
+            str = (WStr*)gDefaultWStr;
         }
 
-        local = WStr(s);
+        {
+            WStr copy(WStr::InlineCopy(), *str);
+            local.Assign(copy.mpBegin, copy.mpEnd);
+        }
+        ProcessToken(&local, &local);
+        if (idx != first)
+            out->push_back(' ');
         out->Append(local.mpBegin, local.mpEnd);
         if (temp.mFlags & 4)
             temp.Destruct(0);
@@ -1527,18 +1549,22 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     if (*(RbNode**)it != &mCommandInfoMap.mAnchor)
         return false;
 
-    WStr a;
-    WStr b;
-    FUN_00689EE0(&a);
-    FUN_0068A000(&b);
+    struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
+        u32 first; char second[sizeof(CommandInfo)];
+        ~PairStore() { FUN_00D167E0(this); }
+    } pair;
+    {
+        CommandInfo blank;
+        pair.first = id;
+        new (pair.second) CommandInfo(blank);
+    }
     void* nodeOut = 0;
-    mCommandInfoMap.Insert(&nodeOut, &b, &a);
+    mCommandInfoMap.Insert(&nodeOut, (CommandInfoPair*)&pair, 0);
     CmdInfoNode* node = (CmdInfoNode*)nodeOut;
     node->mnID = id;
     node->msName = name;
-    this->RegisterCmd(id, name, p3);
-    FUN_00689DC0(&node->mnID, 1, 0);
-    FUN_00D167E0();
+    this->RegisterCmd(id, p3);
+    ((ParamWalker*)this)->Walk((char*)&node->mnID, 1, 0);
     return true;
 }
 
@@ -1550,7 +1576,7 @@ bool CommandServerImpl::UnregisterCommand(uint32 id)
     RbNode* end = &mCommandInfoMap.mAnchor;
     if (it == end)
         return false;
-    FUN_00689DC0(&((CmdInfoNode*)it)->mnID, 0, 0);
+    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
     mCommandInfoMap.erase(CmdMap::CmdIter(it));
     return true;
 }

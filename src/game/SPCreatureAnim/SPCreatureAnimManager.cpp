@@ -516,25 +516,20 @@ extern "C" void  FUN_009216a0(void* node, void* where, void* header, int flag);
 extern "C" void* FUN_00921580(void* node);
 extern "C" void  FUN_00921880(void* node, void* header);
 extern "C" void  FUN_0068f950();
-extern "C" void  FUN_00579a90();                       // eastl::basic_string<wchar_t>::RangeInitialize
+struct WStrInit { void FUN_00579a90(const wchar_t* p); };   // 0x00579a90 eastl::basic_string<wchar_t>::RangeInitialize (ret 4)
 extern "C" void* FUN_0067dcd0();                       // EA::ResourceMan::GetManager
 extern "C" void  FUN_00a09560(void* out, void* a, void* b, void* c, void* d);
 extern "C" void  FUN_009b3450();
 extern "C" void  FUN_00a09420(void* a, void* b, void* c);
 extern "C" void  FUN_009c26a0(void* p);
-extern "C" void  FUN_00a05270(void* p);                // SP::cAnimatingCreature::Release
-extern "C" void  FUN_009c4d10(void* p);
 extern "C" int   FUN_009aa820(int p);
 extern "C" int   FUN_009a37e0(int p);
-extern "C" void  FUN_00a05730(void* out, void* p);
 extern "C" int   FUN_009a3f50(int p, unsigned n);
 extern "C" void  FUN_00a007d0(int a);
 extern "C" void  FUN_00a01c70();
-extern "C" void  FUN_009ac130(int p);
 extern "C" void  FUN_00a09890(int p);
 extern "C" void  FUN_00a09850(int p);
 extern "C" void  FUN_00ac97a0(void* a, void* b, void* c);
-extern "C" void* FUN_009e0480(void* a, void* b);       // eastl vector<AnalysisInfo>::erase
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -563,11 +558,12 @@ struct SL71
     void*    v0a520(void* a2);
     unsigned v0a600();
     void     v0a6d0(void* a2);
-    void     v0a930();
+    void     v0a930(int a2);
     void     v0aa20(unsigned key);
     void     v0aaa0();
     void*    v0ab90(void* a2);
     void     v0ac10(unsigned n);
+    void*    erase(void* first, void* last);           // 0x009e0480 (ret 8)
 };
 // ---- items of slice s00a099e0 end
 
@@ -786,7 +782,7 @@ struct creature_static_data {
 };
 inline void StaticPtr::Reset(creature_static_data* const& p) { if (p) p->AddRef(); mp = p; }
 struct creature_instance_data {
-    uint32_t pad_000;
+    creature_static_data* mpStatic;     // +0x000
     anim_creature* root;                // +0x004
     uint32_t pad_008[3];
     int      refcount;                  // +0x014
@@ -796,17 +792,23 @@ struct creature_instance_data {
     creature_instance_data* Construct();    // 0x009c56c0
     int  AddRef();                          // 0x00a17060
     void Release();                         // 0x009c4cc0
+    void Deactivate();                      // 0x009c4d10
     effect* AddEffect(uint32_t id, int a, int b);   // 0x009cb300 (ret 0xc)
 };
 struct BakedAnimManager {
     void* PostFeedback(creature_static_data* csd, int arg);   // 0x009abd10 (ret 8)
+    void SetTimer(float t);                                    // 0x009ac130 (ret 4)
     void Fn(void*, int);                               // 0x9ab540
+    void UpdateFeedback(float dt);                     // 0x009ac130 (ret 4)
 };
 BakedAnimManager* gBakedAnimManager;
 struct queued_blender_s00a0_aca0 {
     queued_blender_s00a0_aca0* Construct();                                         // 0x00a01c10
+    void ResetAll(char flag);                                                       // 0x00a007d0 (ret 4)
+    void FUN_00a01c70();                                                                 // 0x00a01c70 (~anim_qb)
     void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
 };
+struct Counted { int Release(); };   // 0x0040f360
 struct anim_creature {                  // 0x19c bytes
     void*    vtbl;                      // +0x00
     uint32_t pad_004[(0x50 - 4) / 4];
@@ -908,18 +910,20 @@ namespace Text {
 void __cdecl StrncpyUTF8ToUTF16(char* pDest, int destSize, const wchar_t* pSrc, int srcLen);   // 0x0093cf10
 }
 }
-static void saCopyText16(saText16* pDest, const saText16* pSrc)
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+static __forceinline void saCopyText16(saText16* pDest, const saText16* pSrc)
 {
-    uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    const uint16_t* pChars = pSrc->mpBegin;
+    uint32_t count = (uint32_t)(pSrc->mpEnd - pChars);
+    uint32_t capacity = count + 1;
+    if (capacity > 1)
     {
-        uint16_t* pNew = (uint16_t*)operator_new((count + 1) * 2, "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
-            pNew[i] = pSrc->mpBegin[i];
-        pNew[count] = 0;
+        uint16_t* pNew = (uint16_t*)operator_new(capacity * 2, g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
         pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count + 1;
+        pDest->mpEnd = pNew;
+        pDest->mpCapacityEnd = pNew + capacity;
     }
     else
     {
@@ -927,35 +931,43 @@ static void saCopyText16(saText16* pDest, const saText16* pSrc)
         pDest->mpEnd = g_saEmptyText16;
         pDest->mpCapacityEnd = g_saEmptyText16 + 1;
     }
+    uint16_t* pText = pDest->mpBegin;
+    FUN_011e0744(pText, pChars, count * 2);
+    pText += count;
+    pDest->mpEnd = pText;
+    *pText = 0;
 }
-static void saCopyClip(saClip* pDest, const saClip* pSrc)
+static __forceinline void saCopyClip(saClip* pDest, const saClip* pSrc)
 {
     uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    saTrackKey* pNew = 0;
+    if (count != 0)
+        pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
+    pDest->mpBegin = pNew;
+    pDest->mpEnd = pNew;
+    pDest->mpCapacityEnd = pNew + count;
+    saTrackKey* pOut = pNew;
+    const saTrackKey* pEnd = pSrc->mpEnd;
+    for (const saTrackKey* pIn = pSrc->mpBegin; pIn != pEnd; ++pIn, ++pOut)
     {
-        saTrackKey* pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
+        if (pOut)
         {
-            pNew[i].mTime = pSrc->mpBegin[i].mTime;
-            pNew[i].mValue = pSrc->mpBegin[i].mValue;
-            pNew[i].mFlags = pSrc->mpBegin[i].mFlags;
-            saCopyText16(&pNew[i].mName, &pSrc->mpBegin[i].mName);
-            pNew[i].mReserved = pSrc->mpBegin[i].mReserved;
+            pOut->mTime = pIn->mTime;
+            pOut->mValue = pIn->mValue;
+            pOut->mFlags = pIn->mFlags;
+            pOut->mName.mpBegin = 0;
+            pOut->mName.mpEnd = 0;
+            pOut->mName.mpCapacityEnd = 0;
+            saCopyText16(&pOut->mName, &pIn->mName);
         }
-        pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count;
     }
-    else
-    {
-        pDest->mpBegin = 0;
-        pDest->mpEnd = 0;
-        pDest->mpCapacityEnd = 0;
-    }
-    pDest->mStart = pSrc->mStart;
-    pDest->mBlend = pSrc->mBlend;
-    pDest->mWeight = pSrc->mWeight;
+    pDest->mpEnd = pOut;
+    pDest->mWeight = pSrc->mWeight;   // retail copies only the keys and the weight (+0x14)
 }
+struct saKeyVector;
+saTrackKey* __cdecl saCopyKeys(saTrackKey* pFirst, saTrackKey* pLast, saTrackKey* pDest);          // 0x00a09680
+void        __cdecl saInsertKeys(void** pOut, saTrackKey* pFirst, saTrackKey* pLast,
+                                 saTrackKey* pPos, const saKeyVector* pOther);                       // 0x00a09560
 struct saKeyVector {
     saTrackKey* mpBegin;                // +0x00
     saTrackKey* mpEnd;                  // +0x04
@@ -966,9 +978,6 @@ struct saKeyVector {
 
     saTrackKey* AllocateCopy(uint32_t count, const saTrackKey* pFirst, const saTrackKey* pLast);   // 0x00a09e10
     void        DestroyRange(saTrackKey* pFirst, saTrackKey* pLast);                               // 0x00a09810
-    saTrackKey* CopyRange(saTrackKey* pFirst, saTrackKey* pLast);                                  // 0x00a09680
-    void        InsertRange(void** ppOther, saTrackKey* pFirst, saTrackKey* pLast,
-                            saTrackKey* pPos, void* pOther);                                       // 0x00a09560
     saKeyVector& operator=(const saKeyVector& other);                                              // 0x00a0b110
 };
 struct saRefCountedBase {
@@ -1022,6 +1031,8 @@ struct saJob {
 struct saAnimStaticData {
     int32_t mRefCount;                  // +0x00
     int32_t mByteCount;                 // +0x04
+    void AddRef();                      // 0x0099c660
+    void Release();                     // 0x0099d060
 };
 struct saStreamWrapper {
     virtual void Wrapper00();
@@ -1051,9 +1062,9 @@ void      __cdecl RBTreeErase(saRBNode* pNode, saRBTree* pTree);        // 0x009
 bool      __cdecl saHasPreloadedAnimation(const char* pName);           // 0x009a37a0
 saAnimStaticData* __cdecl ReadAnimationStaticDataFromStreamWrapper(saStreamWrapper& wrapper, char* pName,
                                                                    const char* pBlocksName);   // 0x0099ed90
-saAnimStaticData** __cdecl saFindAnimationSlot(const char* pName);      // 0x009a4310
-void      __cdecl saAddRefAnimationData(saAnimStaticData* pData);       // 0x0099c660
-void      __cdecl saReleaseAnimationData(saAnimStaticData* pData);      // 0x0099d060
+struct saAnimTree {
+    saAnimStaticData** FindSlot(const char* pName);                     // 0x009a4310 (ret 4)
+};
 struct saWorld {
     virtual int32_t AddRef();           // vt[0]
     virtual int32_t Release();          // vt[1]
@@ -1433,6 +1444,8 @@ extern bool __cdecl ReadBool(IFile* f, void* dst);                           // 
 struct string16 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
     string16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    explicit string16(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    void RangeInitialize(const wchar_t* p);                // 0x00579a90
     ~string16() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2 && mpBegin)
             operator_delete__(mpBegin);
@@ -2183,12 +2196,19 @@ struct AnimGoalInfo {
     uint32_t flag6c;        // +0x6c (00a051c0 tests this)
     uint8_t  pad70[0xa8 - 0x70];
     double   timeA8;        // +0xa8
-    uint32_t fB0;           // +0xb0
+    union {
+        uint32_t fB0;       // +0xb0
+        double   dB0;       // +0xb0 (as a double, UpdateGoalFade)
+    };
     double   vB8;           // +0xb8 (double)
     uint32_t zeroC0;        // +0xc0
     uint8_t  padC4[0xd8 - 0xc4];
     uint32_t fD8;           // +0xd8
+    void SetFloat(float v);                 // 0x009fef50 (ret 4)
+    void CopyFiltersFrom(AnimGoalInfo* o);  // 0x009fef20 (ret 4)
 };
+struct PoliticalIDObj { float FUN_00c373d0(); };     // 0x00c373d0
+struct GameDataRef { PoliticalIDObj** FUN_0097e850(); };   // 0x0097e850
 struct AnimViewer {
     void**   vtbl;          // +0x00
     uint8_t  pad04[0x20 - 0x04];
@@ -2256,20 +2276,17 @@ struct var_t {
     uint8_t  pad04[0x0c];
     uint16_t flags;     // +0x10
     uint16_t type;      // +0x12
+    uint16_t f14;       // +0x14
+    var_t& SetInt(const int& v);     // 0x00422eb0 (Variant::operator=(const int&), ret 4)
+    void Destruct(bool b);           // 0x0093db80 (EA::Variant::Destruct, ret 4)
 };
 void   FUN_009bd340(RigidBody* o);                              // 0x009bd340
 AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x009ff750
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 int    FUN_009fef90(queued_blender* b, AnimGoalInfo* g);        // 0x009fef90
-void   FUN_009fef50(AnimGoalInfo* g, float v);                  // 0x009fef50 (ret 4)
-void   FUN_009fef20(AnimGoalInfo* b, AnimGoalInfo* g);          // 0x009fef20
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
-void   FUN_00c373d0();                                          // 0x00c373d0
 void*  SP_PropertyManager();                                    // 0x0067de30
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
-void*  Sim_GetPoliticalID(void* gameData);                      // 0x0097e850
-void   Variant_SetU32(var_t* v, uint32_t value);                // 0x00422eb0
-void   Variant_Destruct(var_t* v, bool b);                      // 0x0093db80
 void   FUN_00a02d80(void* p);                                   // 0x00a02d80
 float AnimProgress(void* animObj);
 struct RBTreeHead {
@@ -2715,7 +2732,7 @@ struct IStream {
 };
 struct ResMan : V13 {
 virtual void  m13();
-virtual void m14();
+virtual int m14(void* pKeys, void* pFilter, void* pResources);   // 0x38
 virtual void m15();
 virtual void m16();
 virtual void  m17();
@@ -3039,8 +3056,9 @@ struct MapNodeB {                                                    // +0x14 = 
     uint32_t  pad08[3];                                              // +0x08 .. +0x13
     void*     job;                                                   // +0x14
 };
-struct MapA { void Destroy(MapNodeA* n); };                          // 0x00a09850
-struct MapB { void Destroy(MapNodeB* n); };                          // 0x00a09890
+struct RefVecAe6970 { void FUN_00ae6970(); };                               // 0x00ae6970
+struct MapA { void FUN_00a09850(MapNodeA* n); };                          // 0x00a09850
+struct MapB { void FUN_00a09890(MapNodeB* n); };                          // 0x00a09890
 struct LayoutMgr {                                                   // 0x0166c06c
     uint32_t pad00;                                                  // +0x00
     void*    f04;                                                    // +0x04
@@ -3166,6 +3184,7 @@ struct Rec_s00a0_bcf0 {                            // 0x1c anim record
     WideStr_s00a0_bcf0  s;                         // +0x0c
     uint32_t f18;                       // +0x18
     Rec_s00a0_bcf0();
+    void CopyConstruct(const Rec_s00a0_bcf0* src);     // 0x00a093b0 (Rec copy constructor, ret 4)
 };
 inline void __forceinline RecCloneInline(Rec_s00a0_bcf0* dst, const Rec_s00a0_bcf0* src)
 {
@@ -3197,7 +3216,6 @@ Rec_s00a0_bcf0* __cdecl FUN_00a09630(Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last
 Rec_s00a0_bcf0* __cdecl FUN_00a096e0(Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* dst);        // 0x00a096e0
 void __cdecl FUN_00a095a0(Rec_s00a0_bcf0* dst, Rec_s00a0_bcf0* last, const Rec_s00a0_bcf0* value);  // 0x00a095a0
 void __cdecl FUN_00a09cc0(Rec_s00a0_bcf0* p, uint n, const Rec_s00a0_bcf0& a);           // 0x00a09cc0
-void __cdecl RecConstruct(Rec_s00a0_bcf0* dst, const Rec_s00a0_bcf0* src);                // 0x00a093b0
 struct CursorRec { Rec_s00a0_bcf0* p; };
 CursorRec* __cdecl FUN_00a09560(CursorRec* out, Rec_s00a0_bcf0* first, Rec_s00a0_bcf0* last, Rec_s00a0_bcf0* init); // 0x00a09560
 struct ItemVec_s00a0_bcf0 {                        // eastl::vector<Rec, sp_vector_allocator> (0x14)
@@ -3223,11 +3241,10 @@ struct SubItemVec {                     // eastl::vector<Sub, sp_vector_allocato
 };
 SubItemVec* __cdecl ConstructSubCursor(SubItemVec* out, const Sub_s00a0_bcf0* first, const Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* init); // 0x00a0c090
 Sub_s00a0_bcf0* __cdecl ReverseCopySubs(Sub_s00a0_bcf0* first, Sub_s00a0_bcf0* last, Sub_s00a0_bcf0* dst);                                          // 0x00a0c230
-struct Vec3_s00a0_bcf0 { float x, y, z; };
-struct Vec3VecSmall {
-    Vec3_s00a0_bcf0* mpBegin;
-    Vec3_s00a0_bcf0* mpEnd;
-    Vec3_s00a0_bcf0* mpCapacity;
+struct AnimRefVecSmall {                // fixed-buffer eastl::vector<AnimReference, 16>
+    AnimReference* mpBegin;
+    AnimReference* mpEnd;
+    AnimReference* mpCapacity;
     void  resize(uint n);               // 0x00a0ac10
 };
 struct FBNode {                         // rbtree node holding a cFeedbackEvent value
@@ -3259,17 +3276,13 @@ struct FBMap {                          // rbtree<unsigned, pair<const unsigned,
     FBNode* find(FBNode** out, const uint32_t* key);  // 0x00e5c780
 };
 extern FBMap g_fbMap_1551a68;           // 0x01551a68
-void* __cdecl FUN_00a01a00(void* qb, void* def, const Vec3_s00a0_bcf0* pos, int count); // 0x00a01a00
-void  __cdecl FUN_00a001f0(void* qb, void* h, int a);                        // 0x00a001f0
-void  __cdecl FUN_00a00240(void* qb, void* h, unsigned char v);               // 0x00a00240
-void  __cdecl FUN_00a00290(void* qb, void* h, float v);                       // 0x00a00290
-void  __cdecl FUN_00a002f0(void* qb, void* h, int v);                         // 0x00a002f0
-void  __cdecl FUN_009ffee0(void* qb, void* h, float v);                       // 0x009ffee0
-void  __cdecl FUN_00a00080(void* qb, void* h, uint32_t id);                   // 0x00a00080
-void  __cdecl FUN_00a00450(void* qb, void* h, void* cb, uint32_t id);         // 0x00a00450
-void  __cdecl FUN_00a05ee0();                                                 // 0x00a05ee0
+extern "C" void FUN_00a001f0(void* qb, int h, int a);                         // 0x00a001f0
+extern "C" void FUN_00a00240(void* qb, int h, unsigned char v);                // 0x00a00240
+extern "C" void FUN_00a00290(void* qb, int h, float v);                        // 0x00a00290
+extern "C" void FUN_009ffee0(void* qb, int h, float v);                        // 0x009ffee0
+extern "C" void FUN_00a00080(void* qb, int h, uint32_t id);
+extern "C" void FUN_00a00450(void* qb, int h, void* cb, uint32_t id);                   // 0x00a00450 SetGoalFieldE8
 bool  __cdecl qb_enable(void* qb, int animID);                                // 0x00a01b50
-double RandomGenerateDouble(void* self);   // 0x009362d0 (ecx = singleton)
 struct AnimFbOwner {                    // `this` for the feedback dispatch
     uint32_t pad000[0x184 / 4];         // +0x000
     void*    mpQB;                      // +0x184
@@ -3291,21 +3304,18 @@ struct WideStr_s00a0_d2d0 {                                                     
 };
 typedef WideStr_s00a0_d2d0 WStr;
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-void  __cdecl FUN_009a9680();                                        // 0x009a9680
 void  __cdecl FUN_00a0c090(void** out, void* first, void* last, void* dst, void* src); // 0x00a0c090
 void  __cdecl FUN_00a0c230(void* a, void* b, void* c);               // 0x00a0c230
-void* __cdecl FUN_00a0d740(uint n, void* first, void* last);         // 0x00a0d740
 void  __cdecl FUN_00a0ade0(void* dst, uint count, const void* value); // 0x00a0ade0
 void* __cdecl FUN_00a0af70(void* first, void* last, void* dst);      // 0x00a0af70
 void  __cdecl FUN_00a0a580(void* a, void* b, void* c);               // 0x00a0a580
-void* __cdecl FUN_00a0a520(void* v);                                  // 0x00a0a520
-void  __cdecl FUN_00a0dee0(void* first, void* last);                 // 0x00a0dee0
-void  __cdecl FUN_00a09810(void* first, void* last);                 // 0x00a09810
+void  __stdcall FUN_00a09810(void* first, void* last);               // 0x00a09810 (ret 8)
 bool  __cdecl FUN_00a09740(void* obj, void** out);                   // 0x00a09740
 WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
     void operator=(const KFBase& o);                                 // 0x00a0b110
+    void CopyConstruct(const KFBase* o);                             // 0x00a0a520 (ret 4)
 };
 struct KF {                                                          // 0x18 element
     KFBase b;                                                        // +0x00
@@ -3328,6 +3338,8 @@ struct KVec {                                                        // vector<K
     void* copyCtor(const KVec& src);                                 // 0x00a0d350
     KVec& operator=(const KVec& o);                                  // 0x00a0dd90
     void  resize(uint a);                                            // 0x00a0e0b0
+    KF*   AllocateCopy(uint n, const KF* first, const KF* last);    // 0x00a0d740 (ret 0xc)
+    void  EraseRange(KF* first, KF* last);                           // 0x00a0dee0 (ret 8)
     void  insertAt(KF* pos, uint count, const KF& value);            // 0x00a0da40
 };
 struct RecVec {                                                      // vector<Rec>
@@ -3483,7 +3495,7 @@ struct CleanupObj {                                                  // 0x00a0df
     RefCounted* f84;                                                 // +0x84
     bool Unregister();                                               // 0x00a0dfa0
 };
-struct XObj { void* f0; void Reset(); };                             // 0x166c058 object
+struct XObj { void* f0; void FUN_009a9680(); };                             // 0x166c058 object; Reset is 0x009a9680 (cSPUILayoutManager::Shutdown)
 extern XObj       g_x166c058;                                        // 0x0166c058
 extern void*      g_p166cc08_s00a0_d2d0;                                        // 0x0166cc08
 extern AnimTree   g_tree1551a68;                                     // 0x01551a68
@@ -3710,7 +3722,7 @@ int __cdecl SetGoalFieldE0(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo,
 }
 
 // @ 0x00a002f0
-int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
+__declspec(noinline) int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
 {
     GoalPair p;
     ResolveGoalPair(&p, b, handle);
@@ -5389,25 +5401,23 @@ void cAnimatingCreature_s00a0_4d20::UpdateGoalFade()
     AnimGoalInfo* cur = 0;
     if (mPrevGoal != 0) {
         prev = FUN_009ff6f0_s00a0_4d20(mBlender, mPrevGoal);
-        if (prev != 0) FUN_009fef50(prev, 0.0f);
+        if (prev != 0) prev->SetFloat(0.0f);
     }
     if (mCurGoal != 0) {
         cur = FUN_009ff6f0_s00a0_4d20(mBlender, mCurGoal);
-        if (cur != 0) FUN_009fef50(cur, 1.0f);
+        if (cur != 0) cur->SetFloat(1.0f);
     }
     if (mCurGoal != mPrevGoal && cur != 0 && prev != 0 && cur->zeroC0 != 0) {
         float t = AnimProgress(mRegionObj);
-        FUN_009fef50(cur, 1.0f - t);
-        FUN_009fef50(prev, t);
+        cur->SetFloat(1.0f - t);
+        prev->SetFloat(t);
         AnimGoalInfo* g = prev->p0;
         if (g != 0) {
-            void* gd = (void*)((char*)mRegionObj + 0x15b8);
-            void* pol = Sim_GetPoliticalID(gd);
-            FUN_00c373d0();
-            float f = 0.0f;   // result of the above is in st0 in the original
-            g->fB0 = (uint32_t)(f * g->vB8);
+            GameDataRef* gd = (GameDataRef*)((char*)mRegionObj + 0x15b8);
+            PoliticalIDObj** pol = gd->FUN_0097e850();
+            g->dB0 = (*pol)->FUN_00c373d0() * g->vB8;
         }
-        FUN_009fef20(prev, cur);
+        prev->CopyFiltersFrom(cur);
     }
 }
 
@@ -5694,22 +5704,34 @@ void cAnimatingCreature_s00a0_4d20::ApplyAnimState(uint32_t mode)
 
     if (cur == 1) {
         var_t v1;
-        Variant_SetU32(&v1, 0);
+        v1.type = 0;
+        v1.f14 = 0;
+        int v1_val = 0;
+        v1.SetInt(v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
-        if ((v1.flags & 4) != 0) Variant_Destruct(&v1, false);
+        if ((v1.flags & 4) != 0) v1.Destruct(false);
         var_t v2;
-        Variant_SetU32(&v2, 0);
+        v2.type = 0;
+        v2.f14 = 0;
+        int v2_val = 0;
+        v2.SetInt(v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
-        if ((v2.flags & 4) != 0) Variant_Destruct(&v2, false);
+        if ((v2.flags & 4) != 0) v2.Destruct(false);
     } else {
         var_t v1;
-        Variant_SetU32(&v1, 1);
+        v1.type = 0;
+        v1.f14 = 0;
+        int v1_val = 1;
+        v1.SetInt(v1_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xc2dafabb, &v1);
-        if ((v1.flags & 4) != 0) Variant_Destruct(&v1, false);
+        if ((v1.flags & 4) != 0) v1.Destruct(false);
         var_t v2;
-        Variant_SetU32(&v2, 0xffffffff);
+        v2.type = 0;
+        v2.f14 = 0;
+        int v2_val = -1;
+        v2.SetInt(v2_val);
         (*(void(__thiscall**)(void*, uint32_t, var_t*))(*(void***)iface + 5))(iface, 0xda61d1c, &v2);
-        if ((v2.flags & 4) != 0) Variant_Destruct(&v2, false);
+        if ((v2.flags & 4) != 0) v2.Destruct(false);
     }
 }
 
@@ -5957,32 +5979,25 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
     uint32_t flag;
     bool     madeVariant = false;
     Variant  tmp;
+    Variant* fv;
     if (world->mAutoBaking) {
-        Variant* fv = props->GetProperty(0xda61d1cu);
-        uint16_t t = fv->mType;
-        if (t == 9 || t == 0x10) {
-            if (fv->mFlags & 0x30)
-                flag = *(uint32_t*)fv->mValue;
-            else
-                flag = t ? *(uint32_t*)fv : 0;
-        } else {
-            flag = g_variantUintDefault;
-        }
+        fv = props->GetProperty(0xda61d1cu);
     } else {
         tmp.mFlags = 0;
         tmp.mType  = 0;
         uint32_t zero = 0;
         ((VariantBuilder*)&tmp)->SetU32(&zero);
         madeVariant = true;
-        uint16_t t = tmp.mType;
-        if (t == 9 || t == 0x10) {
-            if (tmp.mFlags & 0x30)
-                flag = *(uint32_t*)tmp.mValue;
-            else
-                flag = t ? *(uint32_t*)&tmp : 0;
-        } else {
-            flag = g_variantUintDefault;
-        }
+        fv = &tmp;
+    }
+    {
+        uint16_t t = fv->mType;
+        uint32_t* p;
+        if (t == 9 || t == 0x10)
+            p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mValue : (t ? (uint32_t*)fv : 0);
+        else
+            p = &g_variantUintDefault;
+        flag = *p;
     }
     if (madeVariant && (tmp.mFlags & 4))
         tmp.Destruct(false);
@@ -5991,14 +6006,12 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
     {
         Variant* bv = props->GetProperty(0xe0e98b25u);
         uint16_t t = bv->mType;
-        if (t == 1 || t == 0x10) {
-            if (bv->mFlags & 0x30)
-                bakeFlag = *(uint8_t*)bv->mValue != 0;
-            else
-                bakeFlag = t ? (*(uint8_t*)bv != 0) : false;
-        } else {
-            bakeFlag = g_variantBoolDefault != 0;
-        }
+        uint8_t* p;
+        if (t == 1 || t == 0x10)
+            p = (bv->mFlags & 0x30) ? (uint8_t*)bv->mValue : (t ? (uint8_t*)bv : 0);
+        else
+            p = &g_variantBoolDefault;
+        bakeFlag = *p != 0;
     }
 
     Vector3_s00a0_5c20 camPos;
@@ -6018,7 +6031,7 @@ void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer
         ac->blender->SetBakeParam(dt, idx == 0);
     }
 
-    float power = (float)pow((double)(dt / 0.1f), 0.1);
+    float power = (float)pow(0.1, (double)(dt / 0.1f));
 
     uint m = (uint)(world->mpEnd - world->mpBegin);
     for (uint i = 0; i < m; ++i) {
@@ -6713,7 +6726,7 @@ bool Mgr::WriteAnimListFile(IStream* file)
 }
 
 // @ 0x00a08540
-bool __cdecl FUN_00a08540(IStream* s)
+bool __stdcall FUN_00a08540(IStream* s)
 {
     uint64 ts = 0;
     GetTickCount100ns(&ts);
@@ -7235,10 +7248,10 @@ void __stdcall FUN_00a09810(Rec* first, Rec* last)
 }
 
 // @ 0x00a09850
-void MapA::Destroy(MapNodeA* n)
+void MapA::FUN_00a09850(MapNodeA* n)
 {
     while (n != 0) {
-        Destroy(n->left);
+        FUN_00a09850(n->left);
         MapNodeA* next = n->right;
         if (n->obj != 0)
             ((StaticData*)n->obj)->Release();
@@ -7248,10 +7261,10 @@ void MapA::Destroy(MapNodeA* n)
 }
 
 // @ 0x00a09890
-void MapB::Destroy(MapNodeB* n)
+void MapB::FUN_00a09890(MapNodeB* n)
 {
     while (n != 0) {
-        Destroy(n->left);
+        FUN_00a09890(n->left);
         MapNodeB* next = n->right;
         if (n->job != 0)
             ((Job_s00a0_8b00*)n->job)->Release();
@@ -7389,7 +7402,7 @@ void* SL71::v09e70(void* a2, void* a3)
     *(void**)(self + 0xc)  = 0;
     *(void**)(self + 0x10) = 0;
     *(void**)(self + 0x14) = 0;
-    ((void (__fastcall *)(void*))FUN_00579a90)(a3);   // RangeInitialize(a3), ecx = this+0x18
+    ((WStrInit*)(self + 0xc))->FUN_00579a90((const wchar_t*)a3);   // string at this+0xc
     *(void**)(self + 0x1c) = a2;
     if (a2 != 0)
         ((vt_v)vfn(a2, 0))(a2);
@@ -7490,23 +7503,110 @@ unsigned char SP::cSPCreatureAnimManager::AddToCache(unsigned __int64 key, nSPCr
     return 0;
 }
 
+extern "C" char g_13eb428[];   // 0x013eb428
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" void FUN_009a0d60(void* pAnim, int flag, void* pHolder);   // 0x009a0d60
+namespace EA { namespace Text {
+bool WildcardMatch(const wchar_t* pStr, const wchar_t* pPattern, bool bCase);   // 0x0093d470
+} }
+
+struct ResKey12 {                       // 12-byte resource key {p, type, pad}
+    void*    p;
+    uint32_t magic;
+    uint32_t pad;
+};
+struct ResKeyVec {
+    ResKey12* mpBegin;
+    ResKey12* mpEnd;
+    ResKey12* mpCap;
+    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+};
+struct ResEntry {                       // resource record, virtual slots by retail's offsets
+    virtual void e0();
+    virtual void e1();
+    virtual void e2();
+    virtual unsigned GetType();         // 0x0c
+    virtual void e4();
+    virtual void e5();
+    virtual void e6();
+    virtual void e7();
+    virtual void e8();
+    virtual void e9();
+    virtual const wchar_t* GetName();   // 0x28
+};
+struct ResEntryVec {
+    ResEntry** mpBegin;
+    ResEntry** mpEnd;
+    ResEntry** mpCap;
+    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+};
+struct ResFilter {                      // IHandler-derived filter: vtable, type id
+    void*    vtbl;
+    uint32_t id;
+};
+struct PatternEntry {                   // 16-byte string element: first dword is the text
+    const wchar_t* mpText;
+    uint32_t       pad[3];
+};
+struct PatternVec {
+    PatternEntry* mpBegin;
+    PatternEntry* mpEnd;
+};
+
 // @ 0x00a0a120
-unsigned f0a120()
+bool __stdcall f0a120(IStream* dir, PatternVec* patterns)
 {
-    void* local_40 = (void*)0x13eb428;
-    unsigned local_3c = 0xee17c6ad;
-    unsigned local_20 = 0;
-    void* mgr = FUN_0067dcd0();
-    if (((vt_i)vfn(mgr, 0x38))(mgr) != 0)
-    {
-        // The full resource walk / WildcardMatch / job kick-off sequence is not
-        // reconstructed (unreachable-block warnings in the original). best-effort.
+    bool result = true;
+    ResKeyVec keys = { 0, 0, 0 };
+    ResEntryVec entries = { 0, 0, 0 };
+    ResFilter filter;
+    filter.vtbl = g_13eb428;
+    filter.id = 0xee17c6adu;
+
+    ResMan* mgr = (ResMan*)GetManager();
+    if (mgr->m14(&keys, &filter, &entries)) {
+        int n = (int)(keys.mpEnd - keys.mpBegin);
+        for (int i = 0; i < n; ++i) {
+            ResKey12* key = &keys.mpBegin[i];
+            ResEntry* e = entries.mpBegin[i];
+            if (e->GetType() != 0x34728492u)
+                continue;
+            string16 name(e->GetName());
+            bool matched = false;
+            for (uint j = 0; j < (uint)(patterns->mpEnd - patterns->mpBegin); ++j) {
+                if (EA::Text::WildcardMatch(name.mpBegin, patterns->mpBegin[j].mpText, false)) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (matched)
+                continue;
+
+            IStream* h = 0;
+            if (dir->s13(key, &h, 2, 6, 1, 0)) {
+                struct { void** vtbl; IStream* obj; } w;
+                w.obj = (IStream*)h->s6();
+                w.vtbl = (void**)g_1448b30;
+                if (w.obj)
+                    w.obj->s1();
+                void* anim = FUN_00a088e0(key->p);
+                if (anim)
+                    FUN_009a0d60(anim, 1, &w);
+                w.vtbl = (void**)g_1448b30;
+                if (w.obj)
+                    w.obj->s2();
+            } else {
+                result = false;
+            }
+            h->s9();
+            if (h)
+                h->s2();
+        }
     }
-    if (local_20 && *(int*)(local_20 - 4) != 0)
-        operator delete[]((void*)local_20);
-    (void)local_40;
-    (void)local_3c;
-    return 0;
+    filter.vtbl = g_13eb394;
+    entries.Free();
+    keys.Free();
+    return result;
 }
 
 // @ 0x00a0a360
@@ -7642,95 +7742,119 @@ unsigned SL71::v0a600()
 void SL71::v0a6d0(void* a2)
 {
     char* self = (char*)this;
-    char* c = (char*)a2;
-    if (c == 0 || *(void**)c == 0)
+    anim_creature* c = (anim_creature*)a2;
+    if (c == 0 || c->instance == 0)
         return;
-    if (*(void**)(c + 0x15c))
+    cAnimatingCreature_s00a0_4d20* pOldOwner = *(cAnimatingCreature_s00a0_4d20**)((char*)c + 0x15c);
+    if (pOldOwner)
     {
-        *(void**)(c + 0x15c) = 0;
-        FUN_00a05270(c);
+        *(void**)((char*)c + 0x15c) = 0;
+        pOldOwner->Release();
     }
-    int inst = *(int*)c;
-    if (*(int*)(inst + 0x294))
+    creature_instance_data* pSub = *(creature_instance_data**)((char*)c->instance + 0x294);
+    if (pSub)
     {
-        *(int*)(inst + 0x294) = 0;
-        FUN_009c26a0((void*)(size_t)inst);
+        *(void**)((char*)c->instance + 0x294) = 0;
+        pSub->Release();
     }
-    int saved = *(int*)inst;
+    creature_static_data* saved = c->instance->mpStatic;
     if (saved)
-        FUN_009b3450();
-    void* v2 = *(void**)(c + 0x30);
-    if (v2)
+        saved->AddRef();
+    if (c->blender)
     {
-        FUN_00a007d0(1);
-        FUN_00a01c70();
-        operator delete[](v2);
-        *(void**)(c + 0x30) = 0;
+        c->blender->ResetAll(1);
+        queued_blender_s00a0_aca0* qb = c->blender;
+        if (qb)
+        {
+            qb->FUN_00a01c70();
+            operator delete[](qb);
+        }
+        c->blender = 0;
     }
-    *(void**)(c + 4) = 0;
-    int obj = *(int*)(inst + 0x2c0);
-    void* keep = 0;
+    if (c->instance->model == 0)
+    {
+        Counted* pCounted = *(Counted**)((char*)c + 0x180);
+        if (pCounted)
+            pCounted->Release();
+    }
+    *(void**)((char*)c + 0x180) = 0;
+    creature_model_inst* obj = c->instance->model;
+    ModelHandle* keep = 0;
     if (obj)
     {
-        void* inner = *(void**)(obj + 8);
+        ModelHandle* inner = obj->mpModel;
         if (inner)
         {
-            *(int*)((char*)inner + 0x40) += 1;
+            inner->mRefCount++;
             keep = inner;
         }
     }
-    if (obj)
+    creature_model_inst* pModel = c->instance->model;
+    if (pModel)
     {
-        ((creature_model_inst*)(size_t)obj)->Destruct();
-        operator delete[]((void*)(size_t)obj);
+        pModel->Destruct();
+        operator delete[](pModel);
     }
-    *(int*)(inst + 0x2c0) = 0;
-    if (keep)
+    c->instance->model = 0;
+    ModelHandle* pKeep = keep;
+    keep = 0;
+    if (pKeep)
     {
-        unsigned* k = (unsigned*)keep;
-        if ((int)k[0x10] < 2)
-            ((vt_v_i)vfn(keep, 0x170))(keep, k[1] >> 0x1f);
+        if (pKeep->mRefCount > 1)
+            pKeep->mRefCount--;
         else
-            k[0x10] -= 1;
+            pKeep->mpOwner->ReleaseModel(pKeep, ((unsigned)pKeep->mFlags >> 31) & 1);
     }
-    FUN_009c4d10((void*)(size_t)inst);
-    if (*(void**)c)
+    c->instance->Deactivate();
+    if (c->instance)
     {
-        *(void**)c = 0;
-        FUN_009c26a0((void*)(size_t)inst);
+        creature_instance_data* pInst = c->instance;
+        c->instance = 0;
+        pInst->Release();
     }
     if (saved)
     {
-        int iVar6 = FUN_009aa820(saved);
-        int lc = FUN_009a37e0(saved);
-        int slot = *(int*)(self + 0x1c);
-        int local_4 = 0;
+        int iVar6 = FUN_009aa820((int)saved);
+        int lc = FUN_009a37e0((int)saved);
         lc = iVar6 + 1 + lc;
-        FUN_00a05730(&local_4, (void*)((char*)(size_t)saved + 0x310));
-        int b = local_4 != slot + 0x1c;
+        CacheNode* pNode;
+        char* cache = *(char**)(self + 0x1c);
+        ((StaticDataCache*)(cache + 0x18))->find(&pNode, (const uint64_t*)((char*)saved + 0x310));
+        bool b = (char*)pNode != cache + 0x1c;
         if (b)
             lc += 1;
-        if (*(int*)(saved + 0x348) == lc)
+        if (saved->refcount == lc)
         {
-            *(uint8*)(saved + 0x34c) = 1;
+            *((uint8*)saved + 0x34c) = 1;
             if (!b)
             {
-                FUN_009a3f50(saved, 0xffffffff);
-                if (saved)
-                    FUN_009c26a0((void*)(size_t)saved);
+                FUN_009a3f50((int)saved, 0xffffffff);
+                creature_static_data* pS = saved;
+                saved = 0;
+                pS->Release();
             }
         }
     }
-    FUN_00a05270(c);
+    (*(int**)(self + 0x24))[c->creatureCount] = 0;
+    ((cAnimatingCreature_s00a0_4d20*)c)->Release();
+    if (keep)
+    {
+        if (keep->mRefCount > 1)
+            keep->mRefCount--;
+        else
+            keep->mpOwner->ReleaseModel(keep, ((unsigned)keep->mFlags >> 31) & 1);
+    }
+    if (saved)
+        saved->Release();
 }
 
 // @ 0x00a0a930
-void SL71::v0a930()
+void SL71::v0a930(int a2)
 {
     char* self = (char*)this;
     ((vt_v)vfn(self, 0x38))((void*)self);
     if (gBakedAnimManager != 0)
-        FUN_009ac130(*(int*)(self + 0x10));
+        gBakedAnimManager->UpdateFeedback(*(float*)(self + 0x10));
     void* sobj = *(void**)(self + 0x50);
     unsigned* node = (unsigned*)((vt_p_i)vfn(sobj, 0x28))(sobj, 0xce55aeb1);
     short s = *(short*)((char*)node + 0x12);
@@ -7763,8 +7887,9 @@ void SL71::v0a930()
                 *(int*)(self + 0x2c) -= 1;
                 void* next = FUN_00921580(it);
                 FUN_00921880(it, self + 0x1c);
-                if (*(int*)(it + 0x18) != 0)
-                    FUN_009c26a0((void*)(size_t)*(int*)(it + 0x18));
+                creature_static_data* sd = *(creature_static_data**)(it + 0x18);
+                if (sd != 0)
+                    sd->Release();
                 operator delete[](it);
                 done += 1;
                 it = (char*)next;
@@ -7815,11 +7940,21 @@ void SL71::v0aaa0()
             ((vt_v_i)vfn(pu, 0))(pu, 1);
         }
     }
+    ((RefVecAe6970*)(self + 0x68))->FUN_00ae6970();
+    void* h = *(void**)(self + 0x54);
+    if (h)
+    {
+        *(void**)(self + 0x54) = 0;
+        RemoveHandler(h, *(void**)(self + 0x58), *(void**)(self + 0x5c), *(void**)(self + 0x60), *(void**)(self + 0x64));
+    }
     void* r = *(void**)(self + 0x50);
     if (r)
         ((vt_v)vfn(r, 4))(r);
-    FUN_00a09890(*(int*)(self + 0x40));
-    FUN_00a09850(*(int*)(self + 0x24));
+    ((MapB*)(self + 0x34))->FUN_00a09890(*(MapNodeB**)(self + 0x40));
+    ((MapA*)(self + 0x18))->FUN_00a09850(*(MapNodeA**)(self + 0x24));
+    saAnimStaticData* pAnim = *(saAnimStaticData**)(self + 0x14);
+    if (pAnim)
+        pAnim->Release();
     *(void**)(self + 8) = (void*)0x13ec458;
     *(void**)(self + 4) = (void*)0x1448f54;
     *(void**)(self + 0) = (void*)0x13eb938;
@@ -7861,7 +7996,7 @@ void SL71::v0ac10(unsigned n)
         v099e0(end, n - size, &v);
         return;
     }
-    FUN_009e0480(begin + n * 0xc, end);
+    erase(begin + n * 0xc, end);
 }
 
 // @ 0x00a0aca0
@@ -7913,12 +8048,13 @@ saKeyVector& saKeyVector::operator=(const saKeyVector& other)
         }
         else if (count > size())
         {
-            CopyRange(other.mpBegin, other.mpBegin + size());
-            InsertRange((void**)&other, other.mpBegin + size(), other.mpEnd, mpEnd, (void*)&other);
+            saCopyKeys(other.mpBegin, other.mpBegin + size(), mpBegin);
+            void* pOut;
+            saInsertKeys(&pOut, other.mpBegin + size(), other.mpEnd, mpEnd, &other);
         }
         else
         {
-            saTrackKey* pNewEnd = CopyRange(other.mpBegin, other.mpEnd);
+            saTrackKey* pNewEnd = saCopyKeys(other.mpBegin, other.mpEnd, mpBegin);
             DestroyRange(pNewEnd, mpEnd);
         }
         mpEnd = mpBegin + count;
@@ -8169,13 +8305,13 @@ void saAnimManager::UpdateAnimationPreloads()
 
                 saAnimStaticData* pData =
                     ReadAnimationStaticDataFromStreamWrapper(wrapper, fileName, pNode->mpName);
-                saAnimStaticData** ppSlot = saFindAnimationSlot(pNode->mpName);
+                saAnimStaticData** ppSlot = ((saAnimTree*)g_x166c058.f0)->FindSlot(pNode->mpName);
                 saAnimStaticData* pOld = *ppSlot;
                 if (pData != pOld)
                 {
-                    if (pData) saAddRefAnimationData(pData);
+                    if (pData) pData->AddRef();
                     *ppSlot = pData;
-                    if (pOld) saReleaseAnimationData(pOld);
+                    if (pOld) pOld->Release();
                 }
                 if (pData)
                     g_saAnimBytes += pData->mByteCount;
@@ -8223,7 +8359,7 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
         if (end != 0) {
             // Construct the slot one past the end from the last live element, then
             // shift [position, end-1) one to the right and store `value` at position.
-            RecConstruct(end, end - 1);
+            end->CopyConstruct(end - 1);
         }
         FUN_00a096e0(position, end - 1, end);
         position->f0 = ((Rec_s00a0_bcf0*)&value)->f0;
@@ -8251,7 +8387,7 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
     Rec_s00a0_bcf0* pos = FUN_00a095f0(begin, position, pNew);
     FUN_00a09630(begin, position, pNew);
     if (pos != 0)
-        RecConstruct(pos, (const Rec_s00a0_bcf0*)&value);
+        pos->CopyConstruct((const Rec_s00a0_bcf0*)&value);
     Rec_s00a0_bcf0* oldEnd = mpEnd;
     Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, pos + 1);
     FUN_00a09630(position, oldEnd, pos + 1);
@@ -8385,7 +8521,7 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
         if (outIndex != 0 && *outIndex != 0xffffffffu && *outIndex < subCount) {
             idx = *outIndex;
         } else {
-            double r = RandomGenerateDouble(g_pRandom_166cd30);
+            double r = g_rng.GenerateDouble();
             Sub_s00a0_bcf0* subs = node->subsBegin;
             for (uint32_t i = 0; i < subCount; ++i) {
                 if (subs[i].f14 > r) {
@@ -8403,24 +8539,23 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
         return 0;
 
     uint32_t n = (uint32_t)(((char*)chosen->items.mpEnd - (char*)chosen->items.mpBegin) / 0x1c);
-    Vec3_s00a0_bcf0 buf[16];
-    Vec3VecSmall tmp;
+    AnimReference buf[16];
+    AnimRefVecSmall tmp;
     tmp.mpBegin = buf;
     tmp.mpEnd = buf;
     tmp.mpCapacity = buf + 16;
     tmp.resize(n);
 
     for (uint32_t i = 0; i < n; ++i) {
-        Rec_s00a0_bcf0* s = (Rec_s00a0_bcf0*)((char*)chosen->items.mpBegin + i * 0x1c);
-        buf[i].x = s->f8;
-        buf[i].y = s->f4;
-        buf[i].z = s->f0;
+        tmp.mpBegin[i].animID = chosen->items.mpBegin[i].f8;
+        tmp.mpBegin[i].duration = chosen->items.mpBegin[i].f4;
+        tmp.mpBegin[i].durationScale = chosen->items.mpBegin[i].f0;
     }
 
     char* holder = self->mpAnimDefHolder;
-    void* def = *(void**)(*(char**)holder + 0x14);
+    int def = *(int*)(*(char**)holder + 0x14);
     void* qb = self->mpQB;
-    void* h = FUN_00a01a00(qb, def, buf, (int)n);
+    int h = qb_add_query((anim_qb*)qb, def, tmp.mpBegin, n);
     FUN_00a001f0(qb, h, 0);
     FUN_00a00240(qb, h, node->b30);
     float f2c = node->f2c;
@@ -8429,21 +8564,21 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
     FUN_00a00080(qb, h, id);
 
     if (node->i3c == 1) {
-        FUN_00a002f0(qb, h, 1);
+        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 1);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);
         if (node->b32 != 0 && subCount > 1)
-            FUN_00a00450(qb, h, (void*)&FUN_00a05ee0, id);
+            FUN_00a00450(qb, h, (void*)&GetFeedbackRecords, id);
     } else if (node->i3c == 2) {
-        FUN_00a002f0(qb, h, 0);
+        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);
     } else {
-        FUN_00a002f0(qb, h, 0);
+        SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
         FUN_009ffee0(qb, h, 1.0f);
     }
 
     if (tmp.mpBegin != 0 && tmp.mpBegin != buf)
         operator_delete__(tmp.mpBegin);
-    return (uint32_t)(uint)h;
+    return (uint32_t)h;
 }
 
 // @ 0x00a0c640
@@ -8828,9 +8963,11 @@ void AnimTree::nukeSubtree(AnimNode_s00a0_d2d0* n)
 void KVec::insertAt(KF* pos, uint count, const KF& value)
 {
     uint n = (uint)(end - begin);
-    if ((uint)(cap - begin) >= count) {
+    if ((uint)(cap - end) >= count) {
         if (count != 0) {
-            FUN_00a0a520((void*)&value);
+            KF tmp;
+            tmp.b.CopyConstruct(&value.b);
+            tmp.prob = value.prob;
             float p = value.prob;
             uint tail = (uint)((KF*)end - pos);
             if (count < tail) {
@@ -8839,16 +8976,16 @@ void KVec::insertAt(KF* pos, uint count, const KF& value)
                 FUN_00a0c090(&out, bail, end, end, end);
                 end = (KF*)((char*)end + count * 0x18);
                 FUN_00a0c230(pos, bail, (void*)out);
-                FUN_00a0d850(pos, (KF*)((char*)pos + count * 0x18), &value);
+                FUN_00a0d850(pos, (KF*)((char*)pos + count * 0x18), &tmp);
             } else {
-                FUN_00a0ade0(end, count - tail, &value);
+                FUN_00a0ade0(end, count - tail, &tmp);
                 end = (KF*)((char*)end + (count - tail) * 0x18);
                 void* out;
                 FUN_00a0c090(&out, pos, (void*)(end), end, end);
                 end = (KF*)((char*)end + tail * 0x18);
-                FUN_00a0d850(pos, (KF*)end, &value);
+                FUN_00a0d850(pos, (KF*)end, &tmp);
             }
-            FUN_00a09810((void*)&value, (void*)((char*)&value + 1));
+            FUN_00a09810((void*)tmp.b.w[0], (void*)tmp.b.w[1]);
             (void)p;
         }
         return;
@@ -8888,7 +9025,7 @@ KVec& KVec::operator=(const KVec& o)
     if (&o != this) {
         uint n = (uint)(o.end - o.begin);
         if ((uint)(cap - begin) < n) {
-            KF* nb = (KF*)FUN_00a0d740(n, o.begin, o.end);
+            KF* nb = AllocateCopy(n, o.begin, o.end);
             VHelper* vh = (VHelper*)this;
             vh->dtor(begin, end);
             if (begin != 0 && *(int*)((char*)begin - 4) != 0)
@@ -8977,7 +9114,7 @@ bool CleanupObj::Unregister()
     g_tree1551a68.root    = 0;
     g_tree1551a68.color   = 0;
     g_tree1551a68.count   = 0;
-    FUN_009a9680();
+    g_x166c058.FUN_009a9680();
     g_p166cc08_s00a0_d2d0 = 0;
     return true;
 }
@@ -8995,11 +9132,11 @@ void KVec::resize(uint a)
         RecDtor* rd = (RecDtor*)&tmp;
         rd->dtor(0, 0);
         insertAt(end, a - n, tmp);
-        FUN_00a09810((void*)tmp.b.w, (void*)((char*)tmp.b.w + 4));
+        FUN_00a09810((void*)tmp.b.w[0], (void*)tmp.b.w[1]);
         if (tmp.b.w[0] != 0 && *(int*)((char*)tmp.b.w[0] - 4) != 0)
             operator_delete__((void*)tmp.b.w[0]);
     } else {
-        FUN_00a0dee0(begin + a, end);
+        EraseRange(begin + a, end);
     }
 }
 

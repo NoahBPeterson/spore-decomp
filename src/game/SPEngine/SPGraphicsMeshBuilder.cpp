@@ -98,8 +98,8 @@ void __cdecl elem_ctor_6e5790(void* self);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
 void __cdecl elem_dtor_7a41a0(void* self);
 void __cdecl elem_dtor_4e1bf0(void* self);
-void __cdecl release_range_714b40(void* first, void* last);
-void __cdecl clear_range_714f20(void* first, void* last);
+void __stdcall release_range_714b40(void* first, void* last);
+void __stdcall clear_range_714f20(void* first, void* last);
 void __cdecl release_vec_714d70(void* self);
 struct RefObj { void** vtbl; int* refcount; };
 // ---- items of slice s00714f20 end

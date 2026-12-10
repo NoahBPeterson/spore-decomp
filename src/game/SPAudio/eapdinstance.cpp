@@ -94,6 +94,7 @@ extern PgSymbol gGroupOverrideSymbol; // 0x01675874
 
 void*     canvas_getcurrent();                                  // 0x00a4a430
 PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
+void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
 void      pd_free(void* p);                                     // 0x00a493d0
@@ -545,6 +546,12 @@ struct PatchMapNode {
     PatchMapNode* mpNext;         // +0x10
 };
 
+struct InstanceValue {
+    CursorLink mLink;           // +0x00
+    uint32_t   mId;             // +0x08
+    Instance*  mpInstance;      // +0x0c
+};
+
 struct InstanceMapNode {
     union {
         FreeListNode mFreeNode;   // +0x00 (when on pool free list)
@@ -591,6 +598,7 @@ public:
     uint32_t                mnNextResize;    // +0x18
     FixedHashtableAllocator mAlloc;          // +0x1c
 
+    InstanceValue*    InsertParam(uint32_t* key);                                                    // 0x00a66070
     void              InstanceMapInit(const char* name);                                             // 0x00a66260
     InstanceMapNode** AllocBuckets20(uint32_t n);                                                    // 0x00a65960
     InstanceMapNode** Rehash20(uint32_t newCount);                                                   // 0x00a659e0
@@ -612,7 +620,7 @@ public:
     __declspec(noinline) uint32_t CreateCanvas(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5); // 0x00a655f0
     bool     CanvasOrId(uint32_t a2, uint32_t a3, uint32_t* out);                                   // 0x00a657a0
     bool     RemoveInstance(uint32_t id);                                                     // 0x00a65cd0
-    uint32_t AddInstance(uint32_t glist);                                                     // 0x00a66300
+    Instance* AddInstance(void* glist);                                                       // 0x00a66300
     void     RemoveAllFor(CursorValue key);                                                   // 0x00a663e0
     void     RemoveCurrentClass(CursorValue value);                                           // 0x00a66410
     void     Construct(void* a, void* b);                                                     // 0x00a66780
@@ -1525,15 +1533,31 @@ bool InstanceManager::RemoveInstance(uint32_t id)
 
 // @ 0x00a66300
 namespace EA { namespace Audio { namespace Eapd {
-uint32_t InstanceManager::AddInstance(uint32_t glist)
+Instance* InstanceManager::AddInstance(void* glist)
 {
     uint32_t id = mCurId;
     mCurId2 = id;
     ++mCurId;
-    void* obj = mInstancePool.mInitAllocator.Alloc(0x78);
-    if (obj)
-        (void)glist;
-    return id;
+    Instance* inst = 0;
+    void* mem = reinterpret_cast<StlAllocator*>(&mpInstanceVtbl)->Alloc(0x78);
+    if (mem)
+        inst = static_cast<Instance*>(mem)->InstanceCtor(static_cast<const StlAllocator*>(mpObj), glist, mCurId2);
+    if (!inst) {
+        --mCurId;
+        mCurId2 = 0xffffffffu;
+        return 0;
+    }
+    InstanceValue* v = mBindings.InsertParam(&mCurId2);
+    v->mId = mCurId2;
+    v->mpInstance = inst;
+    CursorValue sym;
+    glist_getname(reinterpret_cast<PgSymbol*>(&sym), glist);
+    CursorLink* head = mSymbols.InsertIfAbsent(&sym);
+    v->mLink.mpPrev = head->mpPrev;
+    v->mLink.mpNext = head;
+    head->mpPrev = &v->mLink;
+    v->mLink.mpPrev->mpNext = &v->mLink;
+    return inst;
 }
 }}}  // namespace EA::Audio::Eapd
 

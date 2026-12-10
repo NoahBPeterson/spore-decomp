@@ -82,7 +82,7 @@ class hkTransform_s0109_4510
 // ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_hkMemoryInstance;                   // 0x016e4178
 extern const float DAT_01485720;                   // 1.0f
-extern void* g_hkKeyframedRigidMotionVtbl;         // 0x014a1c08
+extern char g_hkKeyframedRigidMotionVtbl[];         // 0x014a1c08
 extern const float DAT_01471064;      // 0.5f
 extern const float DAT_013ec4b4;      // 0.9f
 extern const float DAT_0149e068;      // 0.4052847f
@@ -343,11 +343,11 @@ void* hkKeyframedRigidMotion::applyForcesAndBuildAccumulator(const void* step, v
 // @ 0x01095ca0
 void* hkKeyframedRigidMotion::clone()
 {
-    void* mem = *(void**)g_hkMemoryInstance;
-    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(*)(void*, unsigned int, int))(*(void***)mem)[4])(mem, 0x100, 0x2b);
+    void* mem = g_hkMemoryInstance;
+    hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(__fastcall*)(void*, int, unsigned int, int))(*(void***)mem)[4])(mem, 0, 0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
     p->init(&DAT_016e42d0, &DAT_015b9b50);
-    p->mpVftable = g_hkKeyframedRigidMotionVtbl;
+    p->mpVftable = (void*)g_hkKeyframedRigidMotionVtbl;
     p->mpSavedMotion = 0;
     p->mParticleMinInertiaDiagInvCleared = 0;
     p->mMassInvCleared = 0;

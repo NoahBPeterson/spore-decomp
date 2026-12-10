@@ -77,7 +77,6 @@ namespace EA {
 int* ConvertToString16(int* out, int str, int len);  // 0x0093c5a0
 namespace Audio {
 namespace Eapd {
-void Read(Trixie* self);                                                                  // 0x00a40a00
 TrixieObject* pd_new(int klass);                                                          // 0x00a49390
 Trixie* getbytes(int size, const char* tag);                                              // 0x00a49610
 int outlet_new(TrixieObject* self, int a, int b);                                         // 0x00a49d30
@@ -295,7 +294,7 @@ struct XmlReader {
     const wchar_t* AttrValue(int i);   // 0x009006f0
     const void* GetAttr(const wchar_t* n);  // 0x00900720
     bool ReadNext();                   // 0x009013e0
-    void SetStream(void* v);           // 0x00901440
+    void SetStream(void* v, int a);    // 0x00901440
 };
 
 struct Trixie {          // 0x34
@@ -878,7 +877,7 @@ bool Trixie::Read()
     int readerMem[0x88 / 4];
     XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
     rd->Ctor(0);
-    rd->SetStream(rec->GetStream());
+    rd->SetStream(rec->GetStream(), 0);
     rd->ReadNext();
     bool result = false;
     if (rd->NodeType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
@@ -920,7 +919,7 @@ void trixie_use(TrixieObject* self, int unused, int str)
         t->mKey0 = desc[0];
         t->mKey1 = desc[1];
         t->mKey2 = desc[2];
-        EA::Audio::Eapd::Read(self->mpTrixie);
+        t->Read();
     }
 }
 

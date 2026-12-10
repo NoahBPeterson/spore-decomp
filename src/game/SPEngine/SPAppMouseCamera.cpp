@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <string.h>
 #include "SP/cPropertyList.h"
+#include "EA/Variant.h"
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -38,8 +39,6 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 void* Sub_6a3430(void* out, const float* m);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 void  Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
-float* Property_GetFloat(void* prop);                 // 0x0041ea70
-char*  Property_GetBool(void* prop);                  // 0x0041e920
 struct Vec3 { float x, y, z; };
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
@@ -312,28 +311,28 @@ void cMouseCameraController::ConfigUpdated()
         void* rec = 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mNearClip = *Property_GetFloat(rec);
+            mNearClip = *((const EA::Variant*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mFarClip = *Property_GetFloat(rec);
+            mFarClip = *((const EA::Variant*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe23b2, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMinZoomDistance = *Property_GetFloat(rec);
+            mCameraMinZoomDistance = *((const EA::Variant*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe2437, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMaxZoomDistance = *Property_GetFloat(rec);
+            mCameraMaxZoomDistance = *((const EA::Variant*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e0f54, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mExponential = *Property_GetBool(rec) != 0;
+            mExponential = *((const EA::Variant*)rec)->GetBool() != 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e6baa, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mExponentialPanScale = *Property_GetFloat(rec);
+            mExponentialPanScale = *((const EA::Variant*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e84cd, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mPanSubjectPos = *Property_GetBool(rec) != 0;
+            mPanSubjectPos = *((const EA::Variant*)rec)->GetBool() != 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xdfb41e3f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mIsMayaStyle = *Property_GetBool(rec) != 0;
+            mIsMayaStyle = *((const EA::Variant*)rec)->GetBool() != 0;
     }
     if (ConfigGetFloat(mConfig, 0x44c6220, &f))
         mFieldOfView.mCurrent = f;

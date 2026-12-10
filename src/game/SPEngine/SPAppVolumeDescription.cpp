@@ -80,6 +80,7 @@ struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   VolumeCorner mCorners[8];       // +0x30
   cVolumeDescription();
   cVolumeDescription(const cVolumeDescription& source); // 0x007ee9f0
+  cVolumeDescription* CopyFields(const cVolumeDescription& source); // 0x007ee7f0
 };  // namespace SP
 }
 // The live effect state edited by the volume ArgScript commands (VolumeCmd's +0x0c target).
@@ -122,7 +123,7 @@ struct VolumeRegistrar {
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  cErrorCtor(void* buf, const char* msg);   // 0x0052df30
-extern void  CxxThrow(void* obj, void* info);          // 0x011e0912
+extern void __stdcall CxxThrow(void* obj, void* info);   // 0x011e0912 (jumps to _CxxThrowException, which pops both arguments)
 extern char  TypeInfo_cError;                          // 0x014f9174
 extern char VtblVolumeEffect;    // 0x01414744
 extern char VtblGroupVolume;     // 0x0141472c
@@ -275,9 +276,16 @@ extern "C" void VolumeMaterialCommand(int* self, EA::ArgScript::cArguments_s007e
 }
 
 // @ 0x007ee7f0
-extern "C" void CopyVolumeDescription(int dst, int src)
+SP::cVolumeDescription* SP::cVolumeDescription::CopyFields(const cVolumeDescription& source)
 {
-  for (int off = 8; off <= 0xe8; off += 4) *(uint32_t*)(dst + off) = *(uint32_t*)(src + off);
+  mSeedPoint = source.mSeedPoint;
+  mSliceSpacing = source.mSliceSpacing;
+  mColor = source.mColor;
+  mAlpha = source.mAlpha;
+  mResourceID = source.mResourceID;
+  for (int i = 0; i < 8; ++i)
+    mCorners[i] = source.mCorners[i];
+  return this;
 }
 
 // Array-copy runtime helper and the native corner copy constructor callback.

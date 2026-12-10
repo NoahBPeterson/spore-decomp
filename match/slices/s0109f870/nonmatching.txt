@@ -8,5 +8,4 @@
 010a0020 0 havok-equivalent
 010a0130 0 havok-equivalent
 010a0190 0 havok-equivalent
-010a03c0 0 havok-equivalent
 010a0410 0 havok-equivalent; callerdeps preserve DEPENDS ecx, not reproducible in C++ flags /vc71 /O2 /MD /Gy /TP; equiv FAIL-KEPT register ecx (5/5 valid, 50.1% cov, first mismatch ecx): original restores the entry ECX through its `push ecx`/`pop ecx` frame slot (the slot holds a timer temporary written only on the skipped branch), and the LTCG caller 01085e60 reads ecx after the call at 01085f8c; our cl 13.10 build allocates its frame in eax (`push eax`) and uses ecx as a scratch throughout, so the final ECX differs. No C++ shape makes cl 13.10 save/restore ECX on a function this size (caller-saved; only ebx/esi/edi are auto-saved).

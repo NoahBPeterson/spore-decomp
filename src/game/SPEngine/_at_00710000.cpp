@@ -388,6 +388,11 @@ struct SelRec50 {                   // 0x50-byte group, two 0x28 sub-records
     char   pad30[0x0c]; // +0x30
     float* pos2;        // +0x3c xyz triples
 };
+struct IntVecF {                      // eastl::vector<int>
+    int* begin; int* end; int* cap;
+    void DoInsertFromIterator(int* pos, const int* first, const int* last, int tag);   // 0x0042b9e0
+    IntVecF& assign(const IntVecF& other);                                              // 0x0050d4e0
+};
 struct SelRecD0 {                   // 0xd0-byte usage record
     unsigned flags;     // +0x00 accumulated use bits
     int      count;     // +0x04
@@ -403,9 +408,7 @@ struct SelRecD0 {                   // 0xd0-byte usage record
     int*     view2End;  // +0xac
     int*     view2Cap;  // +0xb0
     char     padB4[0x08];// +0xb4
-    int*     remapBegin;// +0xbc index remap
-    int*     remapEnd;  // +0xc0
-    int*     remapCap;  // +0xc4
+    IntVecF  remap;     // +0xbc index remap
 };
 struct AttrEnt {                      // 0x14-byte attribute/range entry
     int tag;     // +0x00 attribute channel (0..9)
@@ -482,10 +485,10 @@ struct Span5 {                        // 0x14-byte description span
     int end;     // +0x0c
     int inner;   // +0x10
 };
-struct IntVecF { float* begin; float* end; float* cap; };
-void __cdecl FUN_0042b9e0(float* dst, const int* first, const int* last, int count);  // 0x0042b9e0
-void __cdecl FUN_00428900(Span5* pos, const Span5* value);       // eastl vector<cAnimationCurve>::DoInsertValue
-void __cdecl FloatVec_Release(IntVecF* v);                        // eastl::vector<float>::~vector
+struct Span5Vec {
+    Span5* begin; Span5* end; Span5* cap;
+    void DoInsertValue(Span5* pos, const Span5& value);     // 0x00428900
+};
 void __fastcall FUN_00715120(void* self, int unused, IntVec* other); // 0x00715120 vector<0x14-record> copy-assign (this in ecx)
 void __fastcall FUN_004aa350(void* self, int unused, unsigned count, void** allocator); // 0x004aa350 eastl reserve (this in ecx)
 // ---- items of slice s007173e0 end
@@ -496,7 +499,6 @@ extern "C" void* FUN_00717a90(void*, void*, void*);       // relocate 0xd0 eleme
 extern "C" void* FUN_00717ad0(void*, void*, void*);       // copy 0x50 elements
 extern "C" void  FUN_00714b40(void);                      // tail teardown (thiscall, 2 args)
 extern "C" void  FUN_007146c0(void);                      // AdapterTeardown::Destroy
-extern "C" void  FUN_00716110(void);                      // 0xd0-element copy ctor
 extern "C" void  FUN_007191d0(void*, void*, void*);        // construct a range
 extern "C" void  FUN_007163c0(void*, void*, void*, void*, void*); // range relocation
 extern "C" void* FUN_007165c0(void*, void*, void*);       // copy-construct a range
@@ -680,6 +682,7 @@ struct ElemD0
     u8    pad00[0xc];    // +0x00
     void* mpAux;         // +0x0c  auxiliary pointer forwarded to the range helpers
     u8    pad10[0xd0 - 0x10];
+    ElemD0(const ElemD0& other);   // 0x00716110
 };
 // ---- items of slice s00718640 end
 
@@ -2160,9 +2163,9 @@ void __fastcall FUN_00717ce0(SelEditor* self)
                 gids[idx] = (int)(groups.end - groups.begin) - 1;
             } while (remaining != 0);
         }
-        int nremap = (int)(r->remapEnd - r->remapBegin);
+        int nremap = (int)(r->remap.end - r->remap.begin);
         for (int k = 0; k < nremap; ++k)
-            r->remapBegin[k] = gids[r->remapBegin[k]];
+            r->remap.begin[k] = gids[r->remap.begin[k]];
         if (r->idxBegin != r->idxEnd)
             FUN_00717bd0((int*)&groups, (int*)&r->idxBegin);
         if (r->view1Begin != r->view1End)
@@ -2183,9 +2186,7 @@ void __fastcall FUN_00717ce0(SelEditor* self)
 void __fastcall FUN_00718050(SelEditor* self)
 {
     IntVecF accum = { 0, 0, 0 };
-    Span5* spans = 0;
-    Span5* spansEnd = 0;
-    Span5* spansCap = 0;
+    Span5Vec spans = { 0, 0, 0 };
     int recs = (int)(self->recEnd - self->recBegin);
     for (int i = 0; i < recs; ++i) {
         SelRecD0* r = self->recBegin + i;
@@ -2200,38 +2201,37 @@ void __fastcall FUN_00718050(SelEditor* self)
                     AttrEnt* en = self->entBegin + e;
                     if (en->rec != i || en->tag != tag || en->inner != j)
                         continue;
-                    FUN_0042b9e0(accum.end, r->remapBegin + en->begin * 4,
-                                 r->remapBegin + en->end * 4, recs);
+                    accum.DoInsertFromIterator(accum.end, r->remap.begin + en->begin * 4,
+                                               r->remap.begin + en->end * 4, recs);
                     int end = (int)(accum.end - accum.begin);
                     if (tag != 4 && start < end) {
                         Span5 s = { tag, i, start, end, j };
-                        if (spansEnd < spansCap) {
-                            *spansEnd = s;
-                            ++spansEnd;
+                        if (spans.end < spans.cap) {
+                            *spans.end = s;
+                            ++spans.end;
                         } else {
-                            FUN_00428900(spansEnd, &s);
+                            spans.DoInsertValue(spans.end, s);
                         }
                     }
                 }
                 int end = (int)(accum.end - accum.begin);
                 if (tag == 4 && start < end) {
                     Span5 s = { 4, i, start, end, j };
-                    if (spansEnd < spansCap) {
-                        *spansEnd = s;
-                        ++spansEnd;
+                    if (spans.end < spans.cap) {
+                        *spans.end = s;
+                        ++spans.end;
                     } else {
-                        FUN_00428900(spansEnd, &s);
+                        spans.DoInsertValue(spans.end, s);
                     }
                 }
             }
         }
-        FloatVec_Release(&accum);
+        r->remap.assign(accum);
         if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
             EA_Free(accum.begin);
     }
-    Span5* first = spans;
-    IntVec spansVec = { (int*)spans, (int*)spansEnd, (int*)spansCap };
-    FUN_00715120((void*)&self->entBegin, 0, &spansVec);
+    Span5* first = spans.begin;
+    FUN_00715120((void*)&self->entBegin, 0, (IntVec*)&spans);
     if (first != 0 && ((int*)first)[-1] != 0)
         EA_Free(first);
 }
@@ -2534,8 +2534,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         mpCapacity = buf + cap * ELEM_D0;
     }
     else if (n != 0) {
-        ElemD0 temp;
-        ((CopyCtorFn)(void*)FUN_00716110)(&temp, value);
+        ElemD0 temp(*(const ElemD0*)value);
         u32 tail = (u32)((ptrdiff_t)(mpEnd - position) / ELEM_D0);
         if (n < tail) {
             // the tail is longer than n: shift the last n elements on by n, then fill

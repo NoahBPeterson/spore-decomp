@@ -540,6 +540,8 @@ class cSPEditorLimbStructure_s005b_85d0;
 namespace SP {
 class cSPEditorBlock_s005b_85d0 {
  public:
+  void RefreshLinked(cSPEditorBlock_s005b_85d0* child);   // 0x00438a40
+  void RefreshLinks(cSPEditorBlock_s005b_85d0* child);    // 0x00438700
   virtual void v0();
   virtual void AddRef();
   virtual void Release();
@@ -558,6 +560,7 @@ class cSPEditorBlock_s005b_85d0 {
 namespace SP {
 class cSPEditorSkinPart_s005b_85d0 {
  public:
+  void ReleaseModel();   // 0x004cced0
   char pad[0xbc];
   struct Ref {
     virtual void AddRef();
@@ -616,15 +619,6 @@ namespace SP {
 namespace EditorUtils {
 cSPEditorBlock_s005b_85d0* GetFirstFootBlock(cSPEditorBlock_s005b_85d0* block);                                   // FUN_004a9840
 }
-}
-namespace SP {
-void FUN_00438a40(cSPEditorBlock_s005b_85d0* child);
-}
-namespace SP {
-void FUN_00438700(cSPEditorBlock_s005b_85d0* child);
-}
-namespace SP {
-void FUN_004cced0(void* p);
 }
 namespace EA {
 template <>
@@ -1119,7 +1113,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::Shutdown()
   eastl::rbtree_node_base_s005b_85d0* anchor = &mBlockLimbs.mAnchor;
   for (eastl::rbtree_node_base_s005b_85d0* it = mBlockLimbs.mAnchor.mpNodeLeft; it != anchor;
        it = eastl::RBTreeIncrement(it)) {
-    FUN_004cced0(&((eastl::rbtree_node_s005b_85d0*)it)->mValue.second);
+    ((eastl::rbtree_node_s005b_85d0*)it)->mValue.second.mpObject->ReleaseModel();
   }
   mBlockLimbs.DoNukeSubtree((eastl::rbtree_node_s005b_85d0*)mBlockLimbs.mAnchor.mpNodeParent);
   mBlockLimbs.reset();
@@ -1184,7 +1178,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::GenerateLimbs(cSPEditorBlock_s
   if (found.mpBegin != found.mpEnd) {
     for (cSPEditorBlock_s005b_85d0** it = found.mpBegin; it != found.mpEnd; ++it) {
       cSPEditorBlock_s005b_85d0* child = *it;
-      FUN_00438a40(child);
+      block->RefreshLinked(child);
       cSPEditorSkinPart_s005b_85d0* part = mSkinManager->GetSkinPart(child, 0x20000000);
       part->SetSomething(0xa76db9a6);
       *(char*)((char*)part + 300) = 1;
@@ -1197,7 +1191,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::GenerateLimbs(cSPEditorBlock_s
         if (old)
           old->mRef.Release();
       }
-      FUN_00438700(child);
+      block->RefreshLinks(child);
     }
   }
   if (found.mpBegin && ((int*)found.mpBegin)[-1] != 0)

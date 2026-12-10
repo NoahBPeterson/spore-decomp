@@ -307,7 +307,7 @@ void   SetBoneRange(void* first, const void* last, const void* src);            
 void*  EAAllocate(uint32_t n, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 void   EADeallocate(void* p);                                                    // 0x00f47380
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
-void*  TransformAssign(void* dst, const void* src);                              // 0x00537dc0
+struct TransformOps_s009c66a0 { TransformOps_s009c66a0* FUN_00537dc0(const TransformOps_s009c66a0* src); };   // 0x00537dc0 (ret 4)
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
 Mat9*  ConvMat(Mat9* out, const Mat9* in);                                       // 0x009a46a0
 Vec3*  QuaternionVectorTrans(Vec3* out, const void* q, const Vec3* v);           // 0x0099c1a0
@@ -517,7 +517,7 @@ cMWModel* CloneMeshInstance(cMWModel* src, cIModelWorld* mgr, unsigned* out)
 
     cMWModel* dst = mgr->CreateModelGroup(reinterpret_cast<void*>(groupId), reinterpret_cast<void*>(instanceId), 2);
 
-    TransformAssign(&dst->xflags, &src->xflags);
+    ((TransformOps_s009c66a0*)&dst->xflags)->FUN_00537dc0((const TransformOps_s009c66a0*)&src->xflags);
     dst->flags = (dst->flags & 0xffffc000u) | (src->flags & 0x3fffu);
 
     for (int i = 0; i < 4; ++i)

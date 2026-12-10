@@ -191,11 +191,11 @@ public:
     virtual void collideEntitiesNarrowPhaseDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
                                                     hkWorld_s0109_8e50* world, const void* stepInfo);  // +0x08
     virtual void v0c();
+    // hkDiscreteSimulation::collideEntitiesNarrowPhaseDiscrete(entities, count, input), a non-virtual thiscall
+    void collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
+                                 const void* collisionInput);  // 0x010f25d0
     hkInt32 m_type;                            // +0x2c
 };
-void hkDiscreteSimulation_collideEntitiesNarrowPhaseDiscrete(hkSimulation* sim, hkEntity_s0109_8e50** entities,
-                                                             int numEntities,
-                                                             const void* collisionInput);  // 0x010f25d0
 void FUN_010a08b0(hkSimulation* sim, hkEntity_s0109_8e50* entity);                                    // 0x010a08b0
 class hkDiscreteSimulation : public hkSimulation
 {
@@ -271,7 +271,7 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
 
             if (m_type == 1) {
                 FUN_010a08b0(this, entity);
-                hkDiscreteSimulation_collideEntitiesNarrowPhaseDiscrete(this, &entity, 1, world->m_collisionInput);
+                collideEntitiesDiscrete(&entity, 1, world->m_collisionInput);
             } else if (m_type == 0) {
                 hkStepInfo_s0109_8e50 stepInfo(world->m_currentTime, world->m_timeOfNextFrame);
                 collideEntitiesNarrowPhaseDiscrete(&entity, 1, world, &stepInfo);

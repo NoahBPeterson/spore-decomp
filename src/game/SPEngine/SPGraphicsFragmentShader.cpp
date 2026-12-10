@@ -62,7 +62,7 @@ struct cFragmentShader {
 // @ 0x006fcf90
 bool cFragmentShader::Write(EA::IO::IStream* io)
 {
-  if (((int(__thiscall*)(void*, void*))FUN_00777760)(this, io) == 0)
+  if (!((bool(__thiscall*)(void*, void*))FUN_00777760)(this, io))
     return false;
 
   for (int i = 0; i < 0x10; ++i) {

@@ -421,7 +421,7 @@ struct EPtr {
     }
     ~EPtr() { if (p) p->ref.Release(); }
     void Dtor5d50();
-    EPtr& Assign5d80(EObj* np);
+    EPtr& Assign5d80(EObj* np);                        // 0x004c5d80
     EPtr* Copy6150(EPtr* o);
 };
 struct Pair { int key; EPtr ptr; };
@@ -608,7 +608,6 @@ struct Ed {
 // ---- items of slice s004c6190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void H_42dee0();   // 0x0042DEE0 EASTL allocate(alloc,size,align,flags)
 extern "C" void H_429360();   // 0x00429360 sub-object init (thiscall, 1 stack arg)
-extern "C" void H_4c5d80();   // 0x004C5D80 smart-pointer assign (thiscall, 1 stack arg)
 extern "C" void H_11e073e();  // 0x011E073E uninitialized_fill_n(first,value,count)
 extern "C" void H_11e0744();  // 0x011E0744 vector<bool>::DoInsertValue(dst,first,n)
 void  __cdecl operator delete(void*);                       // 0x00F47380
@@ -945,8 +944,9 @@ virtual void v1c();
 virtual void v20();
     virtual bool GetProperty(uint32_t key, void** ppOut);            // +0x24
 };
-struct Property;   // opaque; the word at +0x12 is the property type
-float* GetPropertyAsFloat(Property* p);
+struct Property {   // the word at +0x12 is the property type
+    float* GetFloat();                                  // 0x0041ea70
+};
 uint32_t InitVerbCollection(uint32_t key);
 class EditorObject {
 public:
@@ -1844,11 +1844,11 @@ Elem* __fastcall FUN_004c6190(Vec8* self, int edx, Elem* pos, Elem* value)
             dst = (Elem*)((char*)dst - 8);
             Elem* prev = (Elem*)((char*)src - 8);
             dst->val = prev->val;
-            ((TC1)H_4c5d80)(&dst->obj, prev->obj);
+            ((EPtr*)&dst->obj)->Assign5d80((EObj*)prev->obj);    // 0x004C5D80
             src = prev;
         }
         pos->val = v->val;
-        ((TC1)H_4c5d80)(&pos->obj, v->obj);
+        ((EPtr*)&pos->obj)->Assign5d80((EObj*)v->obj);       // 0x004C5D80
         self->mpEnd = (Elem*)((char*)self->mpEnd + 8);
     }
     return pos;
@@ -2116,7 +2116,7 @@ void EditorObject::Update(float value)
                     Property* pProp = 0;
                     if (pList->GetProperty(propertyId, (void**)&pProp)) {
                         if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
-                            value = *GetPropertyAsFloat(pProp);
+                            value = *pProp->GetFloat();
                         }
                     }
                     pList->Release();

@@ -22,3 +22,6 @@
 0169e140 gLastAvatarPosY
 0169e144 gLastAvatarPosZ
 0169e370 gCreatureModeState
+0169e294 gStrategy
+0169e3e4 g_minimap
+01583344 gMinimapIconState

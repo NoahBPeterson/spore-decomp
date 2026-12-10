@@ -43,12 +43,12 @@ class cSPEditorSkinPart : public SP::cSkinObject /* +0x0 */, public SP::cDynamic
   void UpdateSceneObject(SP::cIModelWorld *);                            // 0x004cc7d0
   void SetExpand(bool);                                                  // dev only
   SP::cMWModel * GetModel();                                             // dev only
-  void Init(unsigned int, unsigned int, bool);                           // dev only
+  void Init(unsigned int, unsigned int, bool);                           // 0x004cc470
   void ResetHighQualityTimer();                                          // dev only
   bool NeedsHighQualityPass();                                           // dev only
   void SetDefaultMaterial(unsigned int);                                 // dev only
   void SetSkinResolutions(float, float);                                 // dev only
-  void SetVisibility(bool);                                              // dev only
+  void SetVisibility(bool);                                              // 0x004cca40
   bool PickSkin(cSPVector3, cSPVector3, cSPVector3 &, cSPVector3 &, float *, bool); // dev only
   void Shutdown();                                                       // dev only
   SP::cSPEditorBlock * GetBlockOnSkin(cSPVector3) const;                 // dev only

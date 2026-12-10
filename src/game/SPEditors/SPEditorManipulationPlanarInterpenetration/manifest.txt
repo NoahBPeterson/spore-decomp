@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorManipulationPlanarInterpenetration.cpp	?OnMouseUp@PlanarInter@@QAE_NHMMH@Z	005b4170	/O2 /MD /Gy /EHsc /TP /Isrc/game/include

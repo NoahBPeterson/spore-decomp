@@ -6,7 +6,6 @@
 #include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void  sub_11e28e0(void*, int, void*);               // Arena::GetExportedObjectByIndex
 extern void  sub_f47380(void*);                            // allocator deallocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
 extern void* EAGetManager();
@@ -15,11 +14,13 @@ extern void* IDGenerator();
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
+struct Arena {   // thiscall members (this = the arena in ecx)
+    u32 GetNumExportedObjects();                          // 0x011e23a0
+    int GetExportedObjectByIndex(u32 index, void* obj);   // 0x011e28e0
+};
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
+extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern u32   sub_11e23a0(void*);                           // Arena::GetNumExportedObjects
-extern void  sub_11e28e0(void*, int, void*);               // Arena::GetExportedObjectByIndex
 extern void  sub_f47380(void*);                            // allocator deallocate
 extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
@@ -38,9 +39,8 @@ struct cAnimationBaker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
+extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern u32   sub_11e23a0(void*);                           // Arena::GetNumExportedObjects
 extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void  sub_acfe0(u32, u32);                          // FUN_006acfe0
 extern void  sub_b4b60(u32, u32);                          // FUN_006b4b60
@@ -55,111 +55,106 @@ u32 VecDtorRange(u32 first, u32 last, u32 out)
     return out;
 }
 
+extern "C" char g_13eb8a4[];   // 0x013eb8a4 "Graphics"
+extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+
+// eastl::fixed_vector<Elem38, 16>: the header, then the fixed buffer's address at +0x10
+struct Elem38 {
+    u32 mWords[14];
+};
+struct FixedVec38 {
+    Elem38* mpBegin;
+    Elem38* mpEnd;
+    Elem38* mpCapacity;
+    u32     mPad0c;
+    Elem38* mpFixedBuffer;
+    void DoInsertValue(Elem38* pos, const Elem38& value);   // 0x006c13f0
+};
+struct FixedVec4 {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32  mPad0c;
+    u32* mpFixedBuffer;
+    void DoInsertValue(u32* pos, const u32& value);         // 0x006c1570
+};
+
 // @ 0x006c13f0
-void VecInsert38(int* v, u32 pos, u32 val)
+void FixedVec38::DoInsertValue(Elem38* pos, const Elem38& value)
 {
-    u32* end = (u32*)v[1];
-    if (end != (u32*)v[2]) {
-        if (pos <= val && val < (u32)end)
-            val += 0x38;
-        if (end != 0) {
-            u32* src = end - 0xe;
-            for (int i = 0; i < 0xe; ++i)
-                end[i] = src[i];
+    if (mpEnd != mpCapacity) {
+        const Elem38* v = &value;
+        if (v >= pos && v < mpEnd)
+            ++v;                              // the value is inside the vector: it moves up with the rest
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        Elem38* dst = mpEnd;
+        Elem38* src = mpEnd - 1;
+        while (src != pos) {
+            --src;
+            --dst;
+            *dst = *src;
         }
-        u32* dst = (u32*)v[1];
-        u32* src = dst - 0xe;
-        while (src != (u32*)pos) {
-            src -= 0xe;
-            dst -= 0xe;
-            for (int i = 0; i < 0xe; ++i)
-                dst[i] = src[i];
-        }
-        for (int i = 0; i < 0xe; ++i)
-            ((u32*)pos)[i] = ((u32*)val)[i];
-        v[1] += 0x38;
+        *pos = *v;
+        ++mpEnd;
         return;
     }
-    int count = ((int)end - v[0]) / 0x38;
-    int cnt = count * 2;
-    if (count == 0)
-        cnt = 1;
-    if (cnt != 0) {
-        void* p = sub_f473a0(cnt * 0x38,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0x13eb8a4, 0, 0, 0xd1);
-        cnt = (int)p;
-    }
-    {
-        u32 old = v[0];
-        u32 p = (u32)sub_f25ea0((void*)old, (void*)pos, (void*)cnt);
-        VecDtorRange(old, (u32)pos, p);
-        if (p != 0) {
-            u32* d = (u32*)p;
-            for (int i = 0; i < 0xe; ++i)
-                d[i] = ((u32*)val)[i];
-        }
-        u32 tail = (u32)sub_f25ea0((void*)pos, (void*)v[1], (void*)(p + 0x38));
-        VecDtorRange(pos, v[1], p + 0x38);
-        u32 oldp = v[0];
-        if (oldp != 0 && oldp != v[4])
-            sub_f47380((void*)oldp);
-        v[1] = tail;
-        v[0] = cnt;
-        v[2] = cnt + count * 0;   // capacity base; end computed by caller layout
-    }
+    unsigned count = (unsigned)(mpEnd - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    Elem38* buf = (Elem38*)sub_f473a0(cap * sizeof(Elem38), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    Elem38* head = (Elem38*)sub_f25ea0(mpBegin, pos, buf);
+    VecDtorRange((u32)mpBegin, (u32)pos, (u32)buf);
+    if (head)
+        *head = value;
+    Elem38* tail = (Elem38*)sub_f25ea0(pos, mpEnd, head + 1);
+    VecDtorRange((u32)pos, (u32)mpEnd, (u32)(head + 1));
+    if (mpBegin && mpBegin != mpFixedBuffer)
+        sub_f47380(mpBegin);
+    mpEnd = tail;
+    mpBegin = buf;
+    mpCapacity = buf + cap;
 }
 
 // @ 0x006c1570
-void VecInsert4(int* v, u32 pos, u32 val)
+void FixedVec4::DoInsertValue(u32* pos, const u32& value)
 {
-    u32* end = (u32*)v[1];
-    if (end != (u32*)v[2]) {
-        if (pos <= val && val < (u32)end)
-            val += 4;
-        if (end != 0)
-            *(u32*)end = end[-1];
-        u32 s = (v[1] - 4) - pos;
-        memmove((void*)((v[1]) + ((int)s >> 2) * -4), (void*)pos, s);
-        *(u32*)pos = *(u32*)val;
-        v[1] += 4;
+    if (mpEnd != mpCapacity) {
+        const u32* v = &value;
+        if (v >= pos && v < mpEnd)
+            ++v;
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        memmove(pos + 1, pos, (char*)(mpEnd - 1) - (char*)pos);
+        *pos = *v;
+        ++mpEnd;
         return;
     }
-    int n = ((int)end - v[0]) >> 2;
-    int cap = 1;
-    if (n != 0)
-        cap = n * 2;
-    if (cap != 0)
-        cap = (int)sub_f473a0(cap * 4,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0x13eb8a4, 0, 0, 0xd1);
-    {
-        u32 s = pos - v[0];
-        u32 p = (u32)sub_11e0744((void*)cap, (void*)v[0], s);
-        u32* slot = (u32*)(p + (s >> 2) * 4);
-        if (slot != 0)
-            *slot = *(u32*)val;
-        u32 oldend = v[1];
-        u32 q = (u32)sub_11e0744(slot + 1, (void*)pos, oldend - pos);
-        u32 old = v[0];
-        if (old != 0 && old != v[4])
-            sub_f47380((void*)old);
-        v[0] = cap;
-        v[1] = q + ((oldend - pos) >> 2) * 4;
-        v[2] = cap + cap * 0;  // placeholder (capacity set from local)
-    }
+    unsigned count = (unsigned)(mpEnd - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    u32* buf = (u32*)sub_f473a0(cap * sizeof(u32), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    unsigned before = (unsigned)(pos - mpBegin);
+    u32* slot = (u32*)sub_11e0744(buf, mpBegin, before * 4) + before;
+    if (slot)
+        *slot = value;
+    unsigned after = (unsigned)(mpEnd - pos);
+    u32* newEnd = (u32*)sub_11e0744(slot + 1, pos, after * 4) + after;
+    if (mpBegin && mpBegin != mpFixedBuffer)
+        sub_f47380(mpBegin);
+    mpBegin = buf;
+    mpEnd = newEnd;
+    mpCapacity = buf + cap;
 }
 
 // @ 0x006c1680
 void CollectArenaObjects(int self, u32* out, u32 a3)
 {
     void* arena = *(void**)(self + 0x18);
-    for (int i = 0; i < (int)sub_11e23a0(arena); ++i) {
+    for (int i = 0; i < (int)((Arena*)arena)->GetNumExportedObjects(); ++i) {
         char obj[0x38];
         sub_11e0b85(obj + 0x18, 8, 4, (void*)0x6c0fa0, (void*)&NoOp);
         *(u32*)(obj + 0x18) = 0;
         *(u32*)(obj + 0x1c) = 1;
-        sub_11e28e0(arena, i, obj);
+        ((Arena*)arena)->GetExportedObjectByIndex(i, obj);
         sub_11e0b22(obj + 0x18, 8, 4, (void*)&NoOp);
     }
     sub_acfe0(a3, out[0]);

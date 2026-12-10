@@ -64,11 +64,11 @@ struct String8 {
   char* mpCapacity;   // +0x08
   char* mpAllocator;  // +0x0c
   void assign(const char* pBegin, const char* pEnd);   // 0x454cb0
+  String8* erase(unsigned position, unsigned n);       // 0x0061e200
 };
 struct URLMap {
   String8* op_index(const void* key);                  // 0x546930
 };
-void String8_Erase(String8* self, int position, int n);   // 0x61e200
 struct MapEntryIt { uint32_t* p; };
 inline bool operator!=(MapEntryIt a, MapEntryIt b) { return a.p != b.p; }
 inline MapEntryIt operator+(MapEntryIt a, int n) { MapEntryIt r = { a.p + 5 }; return r; }
@@ -193,10 +193,10 @@ void SanitizeURL(uint32_t key, char* url)
   *text.mpEnd = 0;
   char* first = eastl_find_first_not_of(text.mpBegin, text.mpEnd, gSchemeSeparators,
                                         gSchemeSeparators + 3);
-  String8_Erase(&text, 0, first == text.mpEnd ? -1 : (int)(first - text.mpBegin));
+  text.erase(0, first == text.mpEnd ? -1 : (int)(first - text.mpBegin));
   while (text.mpBegin != text.mpEnd) {
     if (isalnum((unsigned char)*(text.mpEnd - 1))) break;
-    String8_Erase(&text, (int)(text.mpEnd - text.mpBegin) - 1, 1);
+    text.erase((int)(text.mpEnd - text.mpBegin) - 1, 1);
   }
   if (text.mpBegin != text.mpEnd) {
     String8* slot = ((URLMap*)&gMapB)->op_index(&key);

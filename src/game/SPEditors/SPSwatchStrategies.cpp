@@ -389,13 +389,13 @@ class cSPUIModelsAndEffectsRenderer {  // non-virtual AddRef/Release
   void FUN_0080d5c0(int a);                          // 0x0080d5c0
   int FUN_0080db70();                                // 0x0080db70
   IArgObj* FUN_0080db90();                           // 0x0080db90
-  class cSwatchTarget* FUN_0080d5a0(class IWindowLike* w, int a, int b);  // 0x0080d5a0
+  class cSwatchTarget* FUN_0080d5a0();  // 0x0080d5a0 (no arguments: adjusts this to the layer manager)
 };
 }
 namespace SW {
 class cSwatchTarget {
  public:
-  void FUN_0080f360();  // 0x0080f360
+  void FUN_0080f360(class IWindowLike* w, int a, int b);  // 0x0080f360 (AddLayer, ret 12)
 };
 }
 namespace SW {
@@ -481,7 +481,7 @@ IEffectWorld* GetEffectWorld();                       // 0x0067ddc0
 namespace SW {
 class cUIViewport {
  public:
-  void FUN_007c4010();  // 0x007c4010
+  void FUN_007c4010(Rect* out);  // 0x007c4010 (fills out with the viewport rectangle)
   void FUN_007c4a60(const Rect* r);  // 0x007c4a60
   void FUN_007c4b50(float aspect);   // 0x007c4b50
 };
@@ -491,7 +491,7 @@ class cAppLike {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
   PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-  virtual cUIViewport* GetScreenRect(Rect* out);  // +0x58
+  virtual cUIViewport* GetViewer();  // +0x58
 };
 }
 namespace SW {
@@ -1309,6 +1309,7 @@ class cSPSwatchManager_s005f_36d0 {
   cSPPaletteItemRollover_s005f_36d0* GetSwatchRollover();  // 0x0113ae10
   class cICameraManager_s005f_36d0* GetCameraManager();    // 0x01137690
   void* CreateAnimatingCreature(uint32_t id, void* key);  // 0x005f0330
+  void* FUN_00bb9ae0();                                   // 0x00bb9ae0
 };
 }
 namespace SP {
@@ -1374,7 +1375,7 @@ class cModelWorld_s005f_36d0 {
 };
 }
 namespace SP {
-struct Matrix3 { float m[9]; };
+struct Matrix3 { float m[9]; void Assign_0041cb40(const void* src); };   // 0x0041cb40
 }
 namespace SP {
 class cMWModel_s005f_36d0 {
@@ -1417,6 +1418,8 @@ class cUILayeredObject_s005f_36d0 {
   void Release();                 // 0x0080d5f0
   void Refresh();                 // 0x0080dc00
   void* GetBuffer();              // 0x0093b6c0 (rw::movie::BufferedWriter::GetBuffer)
+  int FUN_00641770();             // 0x00641770
+  void FUN_008eb830(void* v);     // 0x008eb830
 };
 }
 namespace SP {
@@ -1436,11 +1439,14 @@ class cSwatchRenderer_s005f_36d0 {
 };
 }
 namespace SP {
+class cAnimWorld;
+}
+namespace SP {
 struct cSwatch3DView_s005f_36d0 {
   bool mVisible;                        // +0x00
   cUILayeredObject_s005f_36d0* mLayeredObject;     // +0x04
   uint32_t pad08[5];                    // +0x08
-  void* mAnimWorld;                     // +0x1c
+  cAnimWorld* mAnimWorld;                     // +0x1c
   IWindow_s005f_36d0* mWindow;                     // +0x20
   cSwatchRenderer_s005f_36d0* mRenderer;           // +0x24
   void* mCamera;                        // +0x28
@@ -1591,6 +1597,7 @@ namespace SP {
 class cAnimWorld : public cRefObject {
  public:
   void SetLOD(int v);  // 0x00a04c80
+  void* FUN_00a048a0();  // 0x00a048a0
 };
 }
 namespace SP {
@@ -1607,8 +1614,14 @@ class cSwatchWindow {
 namespace SP {
 class cCameraVt {
  public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
-  PV(13) PV(14) PV(15) PV(16) PV(17) PV(18)
+  PV(0) PV(1) PV(2)
+  virtual void Vt0c();  // +0x0c
+  PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+  virtual void Vt30(const void* a);  // +0x30
+  PV(13)
+  virtual void Vt38(const void* a, const void* b);  // +0x38
+  virtual void Vt3c(void* a);  // +0x3c
+  PV(16) PV(17) PV(18)
   virtual int GetType();  // +0x4c
 };
 }
@@ -1642,28 +1655,17 @@ namespace SP {
 bool GetFloatProperty(void* prop, uint32_t key, float* out);  // 0x0040cf10
 }
 namespace SP {
-void* FUN_00a048a0();                              // 0x00a048a0
-}
-namespace SP {
-void FUN_00409930(void* transform);                // 0x00409930 (cSPTransform ctor)
-}
-namespace SP {
-void FUN_006baa70(uint32_t v);                     // 0x006baa70
-}
-namespace SP {
-void Matrix3_Assign(void* dst, const void* src);   // 0x0041cb40
-}
-namespace SP {
 extern uint32_t DAT_0151c614;
 }
 namespace SP {
-extern uint32_t DAT_0151c568;
+extern float DAT_0151c568;
 }
 namespace SP {
 extern uint32_t DAT_0151c5f8;
 }
 namespace SP {
 extern float DAT_015f1ce4;
+extern char DAT_0151c590[];
 }
 namespace SP {
 extern float DAT_015f1ce8;
@@ -1672,38 +1674,30 @@ namespace SP {
 extern float DAT_015f1cec;
 }
 namespace SP {
-int FUN_00641770(void* self);          // 0x00641770
-}
-namespace SP {
-void* FUN_00bb9ae0();                  // 0x00bb9ae0
-}
-namespace SP {
-void FUN_008eb830(void* self, void* v);  // 0x008eb830
-}
-namespace SP {
-struct cSPTransform { uint32_t pad[16]; };
-}
-namespace SP {
-void* FUN_005766b0(int v);                                  // 0x005766b0
+struct cEditorModelObj_s005f_36d0 {
+  void FUN_004ae260(void* v, int a, int b, int c);   // 0x004ae260
+  void FUN_004ad330();                               // 0x004ad330 (Clear)
+};
+struct cRefModelPtr_s005f_36d0 {
+  cEditorModelObj_s005f_36d0* mpObject;
+  cRefModelPtr_s005f_36d0() : mpObject(0) {}
+  void* FUN_005766b0(int v);                         // 0x005766b0
+  ~cRefModelPtr_s005f_36d0();                        // 0x004a9ae0
+};
+struct cSPTransformX_s005f_36d0 : ::cSPTransform {
+  void PreRotateY_006baa70(float angle);             // 0x006baa70 (XForm2::PreRotateY)
+};
 }
 namespace SP {
 bool cSPEditorPaintTheme_Apply(const Key_s005f_36d0* key, void* theme);  // 0x004badd0
 }
 namespace SP {
-void* cSPBoundingBox_AddBoundingBox(int, int, int);         // 0x0067cad0
 void* cSPBoundingBox_AddBoundingBox();                      // 0x0067cad0
+struct cBoundingBoxHolder_s005f_36d0 { void* FUN_006c10e0(); };   // 0x006c10e0
+cBoundingBoxHolder_s005f_36d0* cSPBoundingBox_AddBoundingBoxHolder();   // 0x0067cad0
 }
 namespace SP {
-void* FUN_0046bfd0(void* out, int v);                       // 0x0046bfd0
-}
-namespace SP {
-void* FUN_006c10e0();                                       // 0x006c10e0
-}
-namespace SP {
-void FUN_004ad330();                                        // 0x004ad330
-}
-namespace SP {
-void FUN_004a9ae0();                                        // 0x004a9ae0
+void* FUN_0046bfd0(void* out, void* model);                 // 0x0046bfd0
 }
 // ---- items of slice s005f36d0 end
 
@@ -2057,7 +2051,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   void Init(Key_s005f_5080* key, void* a, void* b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t scale);  // 0x005f5000
   void InitInternal(IWindow_s005f_5080* base, IWindow_s005f_5080* modelWindow, uint32_t a3, uint32_t a4,
                     uint32_t b5, uint32_t b6, uint32_t a7, uint32_t a8);  // 0x005f3b20
-  void RotateModel(uint32_t flags);       // 0x005f55e0
+  void RotateModel();                     // 0x005f55e0 (ret 0, virtual slot 26)
   void LoadModel();                       // 0x005f5b40
   void ShutDownModel();                   // 0x005f5df0
   void AddModelKey(const Key_s005f_5080& key);       // 0x005f58f0
@@ -2140,12 +2134,6 @@ AutoRefCount_s005f_5080<cMWModel_s005f_5080>* copy_refs(AutoRefCount_s005f_5080<
 }
 namespace SP {
 void* FUN_0080db70();                          // 0x0080db70
-}
-namespace SP {
-void FUN_0080ea50(void* self);                 // 0x0080ea50
-}
-namespace SP {
-void FUN_008eb830(void* self, int v);          // 0x008eb830
 }
 namespace SP {
 void FUN_005f0380();                           // 0x005f0380
@@ -2410,7 +2398,7 @@ namespace SP {
 }
 class cCollectableItems_s005f_4310;
 IWindow_s005f_4310* FUN_00807880(float* key, float x, float y, void* parent);  // 0x00807880
-SP::cRenderManager_s005f_4310* AddBoundingBox(IWindow_s005f_4310* window, int a, int b);  // 0x0067cad0
+SP::cRenderManager_s005f_4310* AddBoundingBox();  // 0x0067cad0 (no arguments)
 class cSPPaletteItemRef {
  public:
   virtual int AddRef();   // +0x0
@@ -2552,7 +2540,7 @@ cInputManager_s005f_4310* InputManager_s005f_4310();  // 0x00804500
 namespace SP {
 class cRenderManager_s005f_4310 {
  public:
-  void FUN_0080d710();  // 0x0080d710
+  void FUN_0080d710(IWindow_s005f_4310* window, int a, int b);  // 0x0080d710 (SetHighlight, ret 12)
 };
 }
 namespace SP {
@@ -2801,7 +2789,7 @@ class cSPPaletteSwatch_s005f_4310 : public cSPSwatch_s005f_4310 {
 namespace SP {
 class cSPEditorVehicleAbilities {
  public:
-  cSPEditorVehicleAbilities(const Key_s005f_4310& key, uint32_t a, uint32_t b, uint32_t c, bool d);
+  cSPEditorVehicleAbilities(Key_s005f_4310 key, uint32_t a, uint32_t b, uint32_t c, bool d);   // 0x0059f030 (key by value)
   virtual void FUN_0059f060();  // +0x0
   virtual void FUN_0059f064();  // +0x4
   virtual void FUN_0059f068();  // +0x8
@@ -3079,11 +3067,18 @@ class cModelWorld_s005f_5f20 {
 };
 }
 namespace SP {
+struct XfData_s005f_5f20;
+struct XfOps_s005f_5f20 {   // a cSPTransform (0x38 bytes)
+  char m[0x38];
+  XfOps_s005f_5f20* Assign_00537dc0(const XfOps_s005f_5f20* src);        // 0x00537dc0 (operator=)
+  void Accumulate_0040ccb0(const XfData_s005f_5f20& other);              // 0x0040ccb0
+  void Construct_0040ce80(const XfData_s005f_5f20& src);                 // 0x0040ce80 (copy-constructs this)
+};
 struct cMWModel_s005f_5f20 { private:
  public:
   cModelWorld_s005f_5f20* mpWorld;  // +0x0
   uint32_t mFlags;       // +0x4
-  uint32_t pad8[14];
+  XfOps_s005f_5f20 mTransform;   // +0x8
   int mRefCount;         // +0x40
   char pad44[0x90 - 0x44];
   void* mpProperties;    // +0x90
@@ -3183,6 +3178,11 @@ class cSwatch3DView_s005f_5f20 { public:
 };
 }
 namespace SP {
+struct XfVec_s005f_5f20 {
+  XfOps_s005f_5f20* mpBegin;
+  XfOps_s005f_5f20* mpEnd;
+  XfOps_s005f_5f20* mpCapacity;
+};
 struct ModelPtrVec {
   cMWModel_s005f_5f20** mpBegin;
   cMWModel_s005f_5f20** mpEnd;
@@ -3304,7 +3304,7 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   AutoRefCount_s005f_5f20<cMWModel_s005f_5f20> mModel;          // +0x118
   ModelPtrVec mStaticEffects;             // +0x11c
   uint32_t pad128[2];
-  ModelPtrVec mStaticEffectsTransforms;   // +0x130
+  XfVec_s005f_5f20 mStaticEffectsTransforms;   // +0x130
   uint32_t pad13c[3];
   KeyVec_s005f_5f20 mAdditionalModelKeys; // +0x148
   uint32_t pad154[3];
@@ -3402,12 +3402,6 @@ namespace SP {
 void* FUN_0080d5f0(void* a);                                // 0x0080d5f0
 }
 namespace SP {
-void* FUN_0080db90(void* a);                                // 0x0080db90
-}
-namespace SP {
-void* FUN_0080dc50(void* a);                                // 0x0080dc50
-}
-namespace SP {
 void* FUN_01137690(void* mgr);                              // 0x01137690
 }
 namespace SP {
@@ -3417,25 +3411,19 @@ namespace SP {
 void  FUN_005a2370(void* a);                                // 0x005a2370
 }
 namespace SP {
-void* FUN_005a2000(void* a, bool b);                        // 0x005a2000
-}
-namespace SP {
-void  FUN_0040ce80(void* dst, const void* src);             // 0x0040ce80
-}
-namespace SP {
 void* FUN_005f4e10(void* a, void* b, void* c);              // 0x005f4e10
 }
 namespace SP {
 void* FUN_00572790(void* a);                                // 0x00572790
 }
 namespace SP {
-void* FUN_0067cad0_box(void* box);                          // 0x0067cad0
-}
-namespace SP {
-void* FUN_00a16f40(void* self);                             // 0x00a16f40
+void* FUN_0067cad0_box();                                   // 0x0067cad0 (no arguments)
 }
 namespace SP {
 void  MatrixFromQuaternion(void* out, const void* quat);    // 0x00698650
+}
+namespace SP {
+void  FUN_0040ce80(void* dst, const void* src);             // 0x0040ce80
 }
 namespace SP {
 void  FUN_00537dc0(void* a, const void* b);                 // 0x00537dc0
@@ -3445,6 +3433,13 @@ void  ComposeTransforms(void* a, const void* b);            // 0x0040ccb0
 }
 namespace SP {
 struct SwatchMatrix3 { float m[9]; void Assign(const void* src); };  // 0x0041cb40
+struct XfData_s005f_5f20 {   // cSPTransform fields (0x38 bytes)
+  uint16_t mFlags;
+  uint16_t mCount;
+  float mTranslation[3];
+  float mScale;
+  SwatchMatrix3 mRotation;
+};
 }
 namespace SP {
 struct ThisCallExterns {
@@ -3459,6 +3454,10 @@ struct ThisCallExterns {
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
   void FUN_00423c40(void* pos, void* value); // 0x00423c40
   void FUN_00423960(void* a, void* b);       // 0x00423960
+  void* FUN_0080db90();                      // 0x0080db90
+  void* FUN_0080dc50(int a);                 // 0x0080dc50 (ret 4)
+  void* FUN_005a2000(bool b);                // 0x005a2000
+  void* FUN_00a16f40();                      // 0x00a16f40
 };
 }
 namespace SP {
@@ -3491,10 +3490,8 @@ static inline ColorStore* __cdecl PaletteTarget(void* obj)
 {
     return (ColorStore*)((int(__thiscall*)(void*, int))VTB(obj, 0xc))(obj, 0x3349c94);
 }
-bool __cdecl FUN_005f3060();
 void __cdecl FUN_00805fe0(void* out, int a);
 bool __cdecl FUN_00efc9c0();
-void __cdecl FUN_005f4750();
 struct SwatchMgr_005f0ca0 { void* CreateSwatch(void*); }; // 0x005f0ca0
 SwatchMgr_005f0ca0* __cdecl FUN_00401020();
 int* __cdecl FUN_0113ae10();
@@ -3544,7 +3541,6 @@ void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
 void* __cdecl EA_New(unsigned, const char*, int, int, const char*, int);  // 0x00f473a0
 void  __cdecl EA_Free(void*);                           // 0x00f47380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
-int   __cdecl FUN_005f3060_s00ed_0b70(void);                       // 0x005f3060
 int   __cdecl FUN_00efc9c0_s00ed_0b70(void);                       // 0x00efc9c0
 struct Fn005f22f0 {
     void fn(float);     // 0x005f22f0
@@ -3618,21 +3614,24 @@ typedef void* (__thiscall* FV_ii)(void*, int, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
 typedef void* (__thiscall* FV_fff)(void*, void*, void*);
 void* __cdecl EAAllocate(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
-void* __cdecl FUN_005c66a0(void);                                  // 0x005c66a0
-void* __cdecl FUN_005c64e0(void);                                  // 0x005c64e0
-void* __cdecl FUN_005c6710(void*);                                 // 0x005c6710
 void* __cdecl FUN_009512c0(void);                                  // 0x009512c0
 void* __cdecl FUN_009512d0(int, int, const char*, void*);          // 0x009512d0
-void* __cdecl FUN_00ed1250(void*);                                 // 0x00ed1250
 void* __cdecl FUN_00ed1120(void*, void*, void*, int, int, int, int); // 0x00ed1120
 void* __cdecl FUN_00ed0c30(void*);                                 // 0x00ed0c30
-void* __cdecl FUN_0067dcc0(void*, void*, int);                     // 0x0067dcc0 SP::MessageServer
 struct Container;
-void* __cdecl FUN_004db620(void*, void*, void*, int);              // 0x004db620 Connector::Init
+struct SwatchExt_005f3060 { bool HasCapture_005f3060(); };   // 0x005f3060 (thiscall, out of line)
+struct SwatchExt_005f4750 { void OnLeftMouseDown_005f4750(); };  // 0x005f4750
+struct Ed1880Ext {   // thiscall externs used by FUN_00ed1880; each is the constructor/method at its address
+  Ed1880Ext* Ctor_005c66a0();                                     // 0x005c66a0 cSPPaletteItem::cSPPaletteItem
+  Ed1880Ext* Ctor_005c64e0();                                     // 0x005c64e0
+  void Shutdown_005c6710();                                       // 0x005c6710
+  Ed1880Ext* Ctor_00ed1250();                                     // 0x00ed1250 AvatarPaletteItemUI::AvatarPaletteItemUI
+  Ed1880Ext* Ctor_00962a10();                                     // 0x00962a10 Window::Window
+  bool Init_005c6810(const int* key, int a, unsigned b);          // 0x005c6810 cSPPaletteItem::Init
+  void Init_004db620(void* server, int owner, void* msgID, unsigned flags);  // 0x004db620 Connector::Init
+};
 void* __cdecl FUN_005f2290(int);                                   // 0x005f2290
-void* __cdecl FUN_005c6810(void*, int*, int, int);                 // 0x005c6810 cSPPaletteItem::Init
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
-void* __cdecl FUN_00962a10(void*);                                 // 0x00962a10 Window::Window
 struct Container {
     char   pad00[8];
     int    f08;                 // +0x08
@@ -3801,7 +3800,7 @@ void SizeViewportToWindowAndRemainOnScreen(cUIViewport* viewport, IWindow* windo
 {
   if (viewport && window) {
     Rect screen;
-    App()->GetScreenRect(&screen)->FUN_007c4010();
+    App()->GetViewer()->FUN_007c4010(&screen);
     const float* const area = window->GetArea();
     const float halfW = ((area[2] - area[0]) * scale) * 0.5f;
     const float halfH = ((area[3] - area[1]) * scale) * 0.5f;
@@ -3853,7 +3852,7 @@ void cSwatch3DView::Init(IRefObj* renderer, int a2, char a3, char a4)
     mWindow->SetArg(o);
     mWindow->SetArgs(ebp, 1, 1, 0, 0);
     IWindowLike* const w = mWindow.mpObject;
-    mModelRenderer->FUN_0080d5a0(w, 0xe, 0)->FUN_0080f360();
+    mModelRenderer->FUN_0080d5a0()->FUN_0080f360(w, 0xe, 0);
     if (a4) {
       mEffectWorld = GetEffectWorld();
       if (mEffectWorld.mpObject) {
@@ -4377,17 +4376,20 @@ void cSwatch3DView_s005f_36d0::RenderFrame(int time)
       cViewer_s005f_36d0* viewer = SwatchManager_s005f_36d0()->GetCameraManager()->GetActiveViewer();
       Vector3 loc;
       viewer->GetCameraLocationInfo(&loc, 0, 0, 0);
+      Vector3 pos;
       const void* p;
       if (!mAnimWorld)
         p = &DAT_015f1ce4;
       else {
-        Vector3* v = (Vector3*)FUN_00a048a0();
-        loc = *v;
-        p = &loc;
+        Vector3* v = (Vector3*)mAnimWorld->FUN_00a048a0();
+        pos = *v;
+        p = &pos;
       }
       cCameraVt* cam = (cCameraVt*)mCamera;
-      (void)p;
-      (void)cam;
+      cam->Vt38(p, &DAT_0151c590);
+      cam->Vt3c(&loc);
+      cam->Vt30(&DAT_0151c590);
+      cam->Vt0c();
     }
   }
 }
@@ -4409,9 +4411,9 @@ cISPCreatureAnimWorld* cSwatch3DView_s005f_36d0::AddCreature(uint32_t modelID, v
     }
     mLayeredObject->AddModel(*(void**)((char*)mAnimWorld + 0x180));
     mLayeredObject->SetVisible(mVisible);
-    if (FUN_00641770(mLayeredObject) == 0) {
-      void* v = FUN_00bb9ae0();
-      FUN_008eb830(mLayeredObject, v);
+    if (mLayeredObject->FUN_00641770() == 0) {
+      void* v = SwatchManager_s005f_36d0()->FUN_00bb9ae0();
+      mLayeredObject->FUN_008eb830(v);
     }
     ((uint32_t*)mAnimWorld)[0x68 / 4] &= 0xfffffffd;
     ((uint32_t*)mAnimWorld)[0x6c / 4] &= 0xfffffffd;
@@ -4511,8 +4513,7 @@ void cSPSwatch_s005f_36d0::FrameModel()
     return;
   bool hasTransforms = (*(void**)((char*)this + 0xf0) != 0);
   if (!hasTransforms) {
-    cSPTransform t;
-    FUN_00409930(&t);
+    ::cSPTransform t;
     // box extents
     cMWModel_s005f_36d0* extra = *(cMWModel_s005f_36d0**)((char*)this + 0x110);
     (void)extra;
@@ -4549,11 +4550,10 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     model->mModificationCount += 1;
     model->mScale = 1.0f / scale;
   }
-  cSPTransform t;
-  FUN_00409930(&t);
-  FUN_006baa70(DAT_0151c568);
+  cSPTransformX_s005f_36d0 t;
+  t.PreRotateY_006baa70(DAT_0151c568);
   Matrix3 mtx;
-  Matrix3_Assign(&mtx, &t);
+  mtx.Assign_0041cb40(&t.mRotation);
   model->mDirtyFlags |= 2;
   model->mTransform = mtx;
   model->mModificationCount += 1;
@@ -4561,15 +4561,17 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
   v[0] = *(uint32_t*)&DAT_015f1ce4;
   v[1] = *(uint32_t*)&DAT_015f1ce8;
   v[2] = *(uint32_t*)&DAT_015f1cec;
-  void* theme = FUN_005766b0(0);
+  cRefModelPtr_s005f_36d0 ref;
+  void* theme = ref.FUN_005766b0(0);
   if (cSPEditorPaintTheme_Apply(&mModelKey, theme)) {
-    cSPBoundingBox_AddBoundingBox(0, 0, 0);
-    int* q = (int*)FUN_0046bfd0(0, 0);
+    cEditorModelObj_s005f_36d0* const obj = ref.mpObject;
+    obj->FUN_004ae260(cSPBoundingBox_AddBoundingBoxHolder()->FUN_006c10e0(), 0, 0, 0);
+    uint32_t out[3];
+    int* q = (int*)FUN_0046bfd0(out, ref.mpObject);
     v[0] = q[0];
     v[1] = q[1];
     v[2] = q[2];
-    FUN_006c10e0();
-    FUN_004ad330();
+    ref.mpObject->FUN_004ad330();
   }
   model->mDirtyFlags |= 4;
   model->mModificationCount += 1;
@@ -4579,7 +4581,6 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
   model->mOffsetBits[0] = v[0];
   model->mOffsetBits[1] = v[1];
   model->mOffsetBits[2] = v[2];
-  FUN_004a9ae0();
 }
 }  // namespace SP
 
@@ -4734,13 +4735,14 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
       rollover = rollover2;
     } else {
       void* mem = operator new(0x64, "Editor", 0, 0, 0, 0);
-      cSPEditorVehicleAbilities* obj = 0;
+      cSPEditorVehicleAbilities* obj;
       if (mem != 0) {
-        obj = new (mem) cSPEditorVehicleAbilities(mPaletteItem->mKey, mInfo->mUnk2c, 0x14880158,
-                                                  0, true);
-        if (obj != 0)
-          obj->FUN_0059f064();
-      }
+        const Key_s005f_4310* key = &mPaletteItem->mKey;
+        obj = new (mem) cSPEditorVehicleAbilities(*key, mInfo->mUnk2c, 0x14880158, 0, true);
+      } else
+        obj = 0;
+      if (obj != 0)
+        obj->FUN_0059f064();
       rollover->FUN_005ee480(mPaletteItem, mInfo, obj, 1);
       if (obj != 0)
         obj->FUN_0059f068();
@@ -4751,9 +4753,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
                            (area.right - area.left) * 0.05f, (area.bottom - area.top) * 0.0f);
   }
 
-  AddBoundingBox(GetWindow(), 1, 1)->FUN_0080d710();
+  AddBoundingBox()->FUN_0080d710(GetWindow(), 1, 1);
   if (mCostWindow != 0)
-    AddBoundingBox(mCostWindow, 1, 1)->FUN_0080d710();
+    AddBoundingBox()->FUN_0080d710(mCostWindow, 1, 1);
 
   cSwatchMessage_s005f_4310 msg;
   msg.mpSwatch = this;
@@ -4833,9 +4835,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
         rollover = rollover2;
       rollover->Hide();
     }
-    AddBoundingBox(GetWindow(), 0, 1)->FUN_0080d710();
+    AddBoundingBox()->FUN_0080d710(GetWindow(), 0, 1);
     if (mCostWindow != 0)
-      AddBoundingBox(mCostWindow, 0, 1)->FUN_0080d710();
+      AddBoundingBox()->FUN_0080d710(mCostWindow, 0, 1);
     return;
   }
 
@@ -4940,8 +4942,8 @@ void FUN_005f5080()
 
 // @ 0x005f55e0
 namespace SP {
-void cSPSwatch_s005f_5080::RotateModel(uint32_t flags)
-{ (void)flags; }
+void cSPSwatch_s005f_5080::RotateModel()
+{ /* partial: the 775-byte rotation of the model's transforms is not reconstructed */ }
 }  // namespace SP
 
 // @ 0x005f58f0
@@ -5021,6 +5023,10 @@ cMWModel_s005f_5080* cSwatch3DView_s005f_5080::AddModel(uint32_t a, uint32_t b)
 }
 }  // namespace SP
 
+struct cSPUILayeredObjectX_s005f_5080 : ::cSPUILayeredObject {
+  void FUN_008eb830(int v);   // 0x008eb830
+};
+
 // @ 0x005f5aa0
 void SP::cSwatch3DView::RemoveAllModels()
 {
@@ -5032,8 +5038,8 @@ void SP::cSwatch3DView::RemoveAllModels()
       return;
     ((cSwatchWindow_s005f_5080*)mAnimWorld.mpObject)->Vt3c(mAnimatingCreature.mpObject);
   } else {
-    FUN_0080ea50(mLayeredObject.mpObject);
-    FUN_008eb830(mLayeredObject.mpObject, 0);
+    mLayeredObject.mpObject->RemoveAllModels();
+    static_cast<cSPUILayeredObjectX_s005f_5080*>(mLayeredObject.mpObject)->FUN_008eb830(0);
     if (mAnimatingCreature.mpObject == 0)
       return;
     SwatchManager();
@@ -5247,7 +5253,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     } else {
       ((ThisCallExterns*)vec)->FUN_00423c40(vec->mpEnd, &m);
     }
-    ModelPtrVec* tvec = &mStaticEffectsTransforms;
+    ModelPtrVec* tvec = (ModelPtrVec*)&mStaticEffectsTransforms;
     if (tvec->mpEnd < tvec->mpCapacity) {
       char* slot = (char*)tvec->mpEnd;
       tvec->mpEnd = tvec->mpEnd + 1;
@@ -5324,13 +5330,13 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
         ((void(__thiscall*)(void*))FUN_005a2370)(c);
         bool b = false;
         GetBoolProperty(propList, 0x937e6619, &b);
-        ((void(__thiscall*)(void*, bool))FUN_005a2000)(c, b);
+        ((ThisCallExterns*)c)->FUN_005a2000(b);
 
         uint32_t box = 0;
         GetPropertyAsKeyInstance(propList, 0xb00db8c8, &box);
         if (box != 0) {
-          void* r = FUN_0067cad0_box((void*)box);
-          ((void(__thiscall*)(void*))FUN_0080dc50)(r);
+          void* r = FUN_0067cad0_box();
+          ((ThisCallExterns*)r)->FUN_0080dc50((int)box);
         }
 
         Key_s005f_5f20 km1;
@@ -5356,8 +5362,8 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
             ((void(__thiscall*)(void*))((*(void***)old)[4 / 4]))(old);
           }
           void* tex = *(void**)(s + 0x3c);
-          void* texObj = (tex != 0) ? ((void*(__thiscall*)(void*))FUN_0080db90)(tex) : 0;
-          void* pp = ((void*(__thiscall*)(void*))FUN_00a16f40)(s + 0x144);
+          void* texObj = (tex != 0) ? ((ThisCallExterns*)tex)->FUN_0080db90() : 0;
+          void* pp = ((ThisCallExterns*)(s + 0x144))->FUN_00a16f40();
           if (texObj)
             ((void(__thiscall*)(void*, uint32_t, int, void*))(
                 ((void**)(*(void***)texObj))[2]))(texObj, effect, 0, pp);
@@ -5558,7 +5564,7 @@ SP::cSPSwatch::cSPSwatch()
 // @ 0x00ecdc70
 bool Obj_ecdc70::FUN_00ecdc70()
 {
-    if (FUN_005f3060()) {
+    if (((SwatchExt_005f3060*)this)->HasCapture_005f3060()) {
         Vec4_ecdc70 v;
         FUN_00805fe0(&v, mSwatchWindowId);
         if (mPosX > v.z) {
@@ -5572,7 +5578,7 @@ bool Obj_ecdc70::FUN_00ecdc70()
 // @ 0x00ecdcc0
 void __fastcall FUN_00ecdcc0(int self)
 {
-    FUN_005f4750();
+    ((SwatchExt_005f4750*)self)->OnLeftMouseDown_005f4750();
     FUN_00401020();
     void* prop = (void*)FUN_0113ae10();
     void* cand = *(void**)(*(int*)(self + 0x17c) + 0x14);
@@ -5669,16 +5675,18 @@ int FUN_00ece3b0(int* pSource)
 }
 
 // @ 0x00eceab0
-void FUN_00eceab0(int pHolder, int pNewItem)
+// Member of an unnamed owner class (ecx = this, four stack arguments, ret 16); modelled as __fastcall with a dummy edx.
+void __fastcall FUN_00eceab0(char* self, int edxDummy, int pNewItem, int a2, int a3, int a4)
 {
-    // reference-counted palette-item assignment + property push; partial.
-    int* cur = *(int**)(pHolder + 4);
+    // reference-counted palette-item assignment (this+0x24) + property push; partial: the rest of the 1293-byte body is not reconstructed.
+    (void)edxDummy; (void)a2; (void)a3; (void)a4;
+    int* cur = *(int**)(self + 0x24);
     if ((int*)pNewItem != cur) {
         if (pNewItem)
-            ((void(__thiscall*)(void*))(((void**)(pNewItem))[1]))((void*)pNewItem);
-        *(int*)(pHolder + 4) = pNewItem;
+            ((void(__thiscall*)(void*))(((void**)(*(void***)pNewItem))[1]))((void*)pNewItem);
+        *(int*)(self + 0x24) = pNewItem;
         if (cur)
-            ((void(__thiscall*)(void*))(((void**)cur)[2]))(cur);
+            ((void(__thiscall*)(void*))(((void**)(*(void***)cur))[2]))(cur);
     }
     int* pm = (int*)SP_PropertyManager();
     C1(pm, 0x2c, 0);
@@ -5738,7 +5746,7 @@ void Obj10B0::f(int a1, int a2, int a3, int a4)
 // @ 0x00ed1380
 bool __fastcall FUN_00ed1380(void* self)
 {
-    if (FUN_005f3060_s00ed_0b70() == 0)
+    if (!((SwatchExt_005f3060*)self)->HasCapture_005f3060())
         return false;
     float bounds[2];
     FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
@@ -5907,7 +5915,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         if (alloc == 0) {
             item = 0;
         } else {
-            item = FUN_005c66a0();
+            item = ((Ed1880Ext*)alloc)->Ctor_005c66a0();
             if (item != 0)
                 ((FV_v)(*(void***)item)[4 / 4])(item);
         }
@@ -5919,8 +5927,8 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         key[1] = (int)0x00b1b104;
         key[2] = (int)0xd87454e6;
         key[3] = 0;
-        if (FUN_005c6810(item, key, 0, 0) == 0 || self->hB == 0) {
-            FUN_005c6710(item);
+        if (!((Ed1880Ext*)item)->Init_005c6810(key, 0, 0) || self->hB == 0) {
+            ((Ed1880Ext*)item)->Shutdown_005c6710();
             if (item != 0)
                 ((FV_v)(*(void***)item)[8 / 4])(item);
             return false;
@@ -5929,7 +5937,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
 
     itemUI = FUN_009512d0(0xa0, 8, "Scenario/AvatarPaletteItemUI", FUN_009512c0());
     if (itemUI != 0)
-        itemUI = FUN_00ed1250(itemUI);
+        itemUI = ((Ed1880Ext*)itemUI)->Ctor_00ed1250();
     else
         itemUI = 0;
     self->hItemUI = itemUI;
@@ -5939,7 +5947,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     if (catDesc == 0) {
         catDesc = 0;
     } else {
-        catDesc = FUN_005c64e0();
+        catDesc = ((Ed1880Ext*)catDesc)->Ctor_005c64e0();
         if (catDesc != 0)
             ((FV_v)(*(void***)catDesc)[4 / 4])(catDesc);
     }
@@ -5965,7 +5973,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     pageWin = FUN_009512d0(0x20c, 4, "Scenario/AvatarPaletteItemUI/page_win", FUN_009512c0());
     pageBase = 0;
     if (pageWin != 0) {
-        void* created = FUN_00962a10(pageWin);
+        void* created = ((Ed1880Ext*)pageWin)->Ctor_00962a10();
         if (created != 0)
             pageBase = (char*)created + 4;
     }
@@ -6040,8 +6048,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         ((FV_v)(*(void***)catDesc)[8 / 4])(catDesc);
         self->hAvatarUI = (void*)FUN_00ed1120(FUN_00ed0c30, 0, self, 0x14, 0, 2, 0);
         {
-            void* ms = FUN_0067dcc0((char*)self + 8, (void*)0x15ac038, 2);
-            FUN_004db620(ms, (char*)self + 8, (void*)0x15ac038, 2);
+            ((Ed1880Ext*)((char*)self + 0x20))->Init_004db620(FUN_0067dcc0(), (int)((char*)self + 8), (void*)0x15ac038, 2);
         }
         if (unused != 0)
             ((FV_v)(*(void***)unused)[8 / 4])(unused);

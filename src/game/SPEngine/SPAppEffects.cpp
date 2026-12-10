@@ -17,8 +17,6 @@ extern uint32_t    kGroundCoverFilterMask; // 0x0153d634
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
 extern "C" float* SampleSphereWithRadius(float* out, float* params, float rad);  // 0x00a817c0
-extern "C" void   ApplyAnimXform(float* v);                                      // 0x007cdee0
-extern "C" void   ApplyInverseAnimXform(float* v);                               // 0x007cda70
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
@@ -112,15 +110,22 @@ struct EffectFilterEntry {
     uint32_t          mReserved[2]; // 0x10
 };
 
+// A 0x38-byte placement transform: flag bit 2 = has a rotation basis, then origin, uniform scale and a 3x3 basis.
+// Both members are thiscall (this = the transform in ecx, one pointer argument), defined in match/slices/s007cd6d0.
+struct AnimXform {
+    uint8_t mFlags;                            // 0x00
+    uint8_t mPad[3];
+    float   mOrigin[3];                        // 0x04
+    float   mScale;                            // 0x10
+    float   mBasis[3][3];                      // 0x14
+    void TransformPoint(float* v);             // 0x007cdee0 basis, scale, then origin
+    void InverseTransformPoint(float* v);      // 0x007cda70 minus origin, 1/scale, then basis
+};
+
 struct GroundCoverEmitter {
-    uint32_t           mHeader[51];            // 0x000
-    float              mVelocity[3];           // 0x0cc
-    uint32_t           mReserved0[10];         // 0x0d8
-    uint8_t            mFlags;                 // 0x100
-    uint8_t            mFlagsAlign[3];         // 0x101
-    float              mOrigin[3];             // 0x104
-    float              mScale;                 // 0x110
-    float              mBasis[3][3];           // 0x114
+    uint32_t           mHeader[50];            // 0x000
+    AnimXform          mXformA;                // 0x0c8
+    AnimXform          mXformB;                // 0x100
     uint32_t           mReserved1[31];         // 0x138
     IVec3Provider*     mHeightProvider;        // 0x1b4
     IVec3Provider*     mColorProvider;         // 0x1b8
@@ -175,9 +180,37 @@ void cConfigManagerUnnamedDC0(void*)
 void cConfigManagerUnnamedE30(void*)
 {}
 
+// the placement of a ground-cover emitter: origin, scale and an optional rotation, at emitter +0x100
+struct GroundCoverTransform {
+    uint8_t mFlags;                  // +0x00 (bit 1: the rotation is used)
+    uint8_t mFlagsAlign[3];
+    float   mOrigin[3];              // +0x04
+    float   mScale;                  // +0x10
+    float   mBasis[3][3];            // +0x14
+    void TransformVectorByMatrix(float* v);   // 0x007cdee0 (thiscall, ret 4)
+};
+
 // @ 0x007cdee0
-void TransformVectorByMatrix(void*, float*)
-{}
+void GroundCoverTransform::TransformVectorByMatrix(float* v)
+{
+    volatile float t[3];
+    if ((mFlags & 2) != 0) {
+        float x = v[0], y = v[1], z = v[2];
+        t[0] = (mBasis[1][0] * y + mBasis[2][0] * z) + mBasis[0][0] * x;
+        t[1] = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
+        t[2] = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
+        v[0] = t[0];
+        v[1] = t[1];
+        v[2] = t[2];
+    }
+    float s = mScale;
+    v[1] *= s;
+    v[2] *= s;
+    v[0] *= s;
+    v[1] += mOrigin[1];
+    v[2] += mOrigin[2];
+    v[0] += mOrigin[0];
+}
 
 // @ 0x007cdff0
 void UpdateFloatAnim(void*, void*, float)
@@ -191,33 +224,33 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
     if (self->mLifetime <= acc)
         return 0;
 
-    float m0 = emitter->mVelocity[0];
-    float m1 = emitter->mVelocity[1];
-    float m2 = emitter->mVelocity[2];
+    float m0 = emitter->mXformA.mOrigin[0];
+    float m1 = emitter->mXformA.mOrigin[1];
+    float m2 = emitter->mXformA.mOrigin[2];
     float vx = m0, vy = m1, vz = m2;
-    if (emitter->mFlags & 2) {
-        vx = emitter->mBasis[2][0] * m2 + emitter->mBasis[1][0] * m1 + emitter->mBasis[0][0] * m0;
-        vy = emitter->mBasis[0][1] * m0 + emitter->mBasis[2][1] * m2 + emitter->mBasis[1][1] * m1;
-        vz = emitter->mBasis[0][2] * m0 + emitter->mBasis[2][2] * m2 + emitter->mBasis[1][2] * m1;
+    if (emitter->mXformB.mFlags & 2) {
+        vx = emitter->mXformB.mBasis[2][0] * m2 + emitter->mXformB.mBasis[1][0] * m1 + emitter->mXformB.mBasis[0][0] * m0;
+        vy = emitter->mXformB.mBasis[0][1] * m0 + emitter->mXformB.mBasis[2][1] * m2 + emitter->mXformB.mBasis[1][1] * m1;
+        vz = emitter->mXformB.mBasis[0][2] * m0 + emitter->mXformB.mBasis[2][2] * m2 + emitter->mXformB.mBasis[1][2] * m1;
     }
-    float k = emitter->mScale;
+    float k = emitter->mXformB.mScale;
     float* pos = self->mPos;
-    float cx = emitter->mOrigin[0] + k * vx;
+    float cx = emitter->mXformB.mOrigin[0] + k * vx;
     float sx0 = pos[0];
-    float cy = emitter->mOrigin[1] + k * vy;
+    float cy = emitter->mXformB.mOrigin[1] + k * vy;
     float sy0 = pos[1];
-    float cz = emitter->mOrigin[2] + k * vz;
+    float cz = emitter->mXformB.mOrigin[2] + k * vz;
     float sz0 = pos[2];
     float rx = sx0, ry = sy0, rz = sz0;
-    if (emitter->mFlags & 2) {
-        rx = emitter->mBasis[2][0] * sz0 + emitter->mBasis[1][0] * sy0 + sx0 * emitter->mBasis[0][0];
-        ry = emitter->mBasis[0][1] * sx0 + emitter->mBasis[2][1] * sz0 + emitter->mBasis[1][1] * sy0;
-        rz = emitter->mBasis[0][2] * sx0 + emitter->mBasis[2][2] * sz0 + emitter->mBasis[1][2] * sy0;
+    if (emitter->mXformB.mFlags & 2) {
+        rx = emitter->mXformB.mBasis[2][0] * sz0 + emitter->mXformB.mBasis[1][0] * sy0 + sx0 * emitter->mXformB.mBasis[0][0];
+        ry = emitter->mXformB.mBasis[0][1] * sx0 + emitter->mXformB.mBasis[2][1] * sz0 + emitter->mXformB.mBasis[1][1] * sy0;
+        rz = emitter->mXformB.mBasis[0][2] * sx0 + emitter->mXformB.mBasis[2][2] * sz0 + emitter->mXformB.mBasis[1][2] * sy0;
     }
-    float k2 = emitter->mScale;
-    float px = emitter->mOrigin[0] + rx * k2;
-    float py = emitter->mOrigin[1] + ry * k2;
-    float pz = emitter->mOrigin[2] + rz * k2;
+    float k2 = emitter->mXformB.mScale;
+    float px = emitter->mXformB.mOrigin[0] + rx * k2;
+    float py = emitter->mXformB.mOrigin[1] + ry * k2;
+    float pz = emitter->mXformB.mOrigin[2] + rz * k2;
 
     float A = (cx * cx + cz * cz) + cy * cy;
     float B = (px * cx + pz * cz) + py * cy;
@@ -243,11 +276,11 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             else
                 v = SampleUnitSphere();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            ApplyAnimXform(pos);
+            emitter->mXformA.TransformPoint(pos);
         } else {
             float* v = SampleSphereWithRadius(&cx, emitter->mSpawnParams, sys->mSpawnRadius);
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            ApplyAnimXform(pos);
+            emitter->mXformA.TransformPoint(pos);
         }
         self->mAlpha = 1.0f;
         if (emitter->mHasFilters != 0) {
@@ -271,18 +304,18 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
                 c = (float)(EvalGroundCoverHeight(&e) + (double)c);
-                if (emitter->mHeightInWorldSpace == 0) ApplyAnimXform(&a); else ApplyInverseAnimXform(&a);
+                if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.TransformPoint(&a); else emitter->mXformB.InverseTransformPoint(&a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }
         }
         if (emitter->mColorProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mColorInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
             if (emitter->mColorProvider->Contains(&a)) {
                 emitter->mColorProvider->Sub(&a, &a);
                 self->mGroundNormal[0] = a;
@@ -293,7 +326,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         }
         if (emitter->mHeightProvider != 0) {
             float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) ApplyInverseAnimXform(&a); else ApplyAnimXform(&a);
+            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.InverseTransformPoint(&a); else emitter->mXformB.TransformPoint(&a);
             float d = emitter->mHeightProvider->Get(&a);
             if (d < 0.5f) self->mAlpha = 0.0f;
         }

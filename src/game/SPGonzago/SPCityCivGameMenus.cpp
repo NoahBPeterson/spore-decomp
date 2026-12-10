@@ -13,40 +13,41 @@ typedef          int   s32;
 SP::cGameNounManager* __cdecl SP_NounManager();                      // 0x00b3d300 SP::NounManager
 void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
-void  __cdecl FUN_00b7d390(void* self);              // 0x00b7d390
-void  __cdecl FUN_00b7d2e0(void* self, void* str);   // 0x00b7d2e0
-void  __cdecl FUN_00b7c890(u32 id, u32 color);       // 0x00b7c890
-void  __cdecl FUN_00b7cc60(void* self, void* a, int b);// 0x00b7cc60
+void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
+void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
+void  __fastcall FUN_00b7cc60(void* self, void* edx, void* a, int b);// 0x00b7cc60
 void* __cdecl FUN_00b3d230();                        // 0x00b3d230
-u8    __cdecl FUN_00b5c980(void* self);              // 0x00b5c980
-void* __cdecl FUN_00bd9bf0(void* self);              // 0x00bd9bf0 SP::cCity::GetCivilization
-float __cdecl FUN_00bf06d0(void* self);              // 0x00bf06d0 city_music_index
-float __cdecl FUN_00bef6d0(void* self);              // 0x00bef6d0 SP::cCivilization::GetMoney
-void* __cdecl FUN_00b25f40(void* self, u32 id);      // 0x00b25f40 FindNounByID
-u8    __cdecl FUN_00bf19c0(void* self, void* a);     // 0x00bf19c0
-u8    __cdecl FUN_00bdb200(void* self, s32 a);       // 0x00bdb200
-u8    __cdecl FUN_00bd7fc0(void* self, s32 a);       // 0x00bd7fc0
-s32   __cdecl FUN_00bf01f0(void* self, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
-u8    __cdecl FUN_00bd7e20(void* self);              // 0x00bd7e20
-s32   __cdecl FUN_00bdb280(void* self, s32 a);       // 0x00bdb280
-u8    __cdecl FUN_00ca8340(void* self, void* a);     // 0x00ca8340
-void* __cdecl FUN_00fa0e00(void* self);              // 0x00fa0e00 cCity::GetPositionPtr
-u8    __cdecl FUN_00c9fe40(void* self, void* a);     // 0x00c9fe40
-u8    __cdecl FUN_00c74550(void* self, void* a);     // 0x00c74550
-u8    __cdecl FUN_00c73f10(void* self, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
+u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
+void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
+float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
+float __fastcall FUN_00bef6d0(void* self, void* edx);              // 0x00bef6d0 SP::cCivilization::GetMoney
+void* __fastcall FUN_00b25f40(void* self, void* edx, u32 id);      // 0x00b25f40 FindNounByID
+u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
+u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
+u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
+s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
+u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
+s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
+u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
+void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
+u8    __fastcall FUN_00c9fe40(void* self, void* edx, void* a);     // 0x00c9fe40
+u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
+u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
 void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
-void* __cdecl FUN_00ce6950(void* self);              // 0x00ce6950 cStarRecordRef::GetCommContext
-void* __cdecl FUN_00b3d4f0(void* self);              // 0x00b3d4f0
-void* __cdecl FUN_00e30d20(void* self);              // 0x00e30d20
-void* __cdecl FUN_00ba4e60(void* self, void* a);     // 0x00ba4e60
-void* __cdecl FUN_00ba4520(void* self, void* a);     // 0x00ba4520
-void* __cdecl FUN_00ba57a0(void* self, s32 a);       // 0x00ba57a0
-void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
-void  __cdecl FUN_00ad92d0(void* self);              // 0x00ad92d0 vector dtor
-void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
+void* __fastcall FUN_00ce6950(void* self, void* edx);              // 0x00ce6950 cStarRecordRef::GetCommContext
+void* __cdecl FUN_00b3d4f0();              // 0x00b3d4f0
+void* __fastcall FUN_00e30d20(void* self, void* edx, void* a);              // 0x00e30d20
 void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
-void* __cdecl FUN_00f67d90(void* self);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
-u8    __cdecl WStrAppend(void* self, const void* a, const void* b); // 0x00429580
+void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
+void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
+void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
+void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
+void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
+void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
+void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
+void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
+extern "C" wchar_t g_13ec5a0[];   // 0x013ec5a0 L"%-F%-p"
+extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -117,8 +118,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   SP::cString s1(0xbeb528cb, 0x52ecbe2, (const wchar_t*)0x01477b20);
   SP::cString s0(0xbeb528cb, 0x4d29b0c, (const wchar_t*)0x01477b04);  // "!!!Contact"
 
-  const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s0, 0x46ee610, 0);
-  FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)txt);
+  FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s0.c_str(), 0x46ee610, 0);
 
   SP::cGameNounManager* nm = SP_NounManager();
   s32 empire = nm->GetPlayerPoliticalID();
@@ -127,45 +127,41 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   char* veh = (char*)id;
   SP::cGameNounManager* nm2 = SP_NounManager();
   SP::cCivilization* civ = nm2->GetPlayerCivilization();
-  void* cityCiv = FUN_00bd9bf0(veh);
-  u8 b = FUN_00bf19c0(civ, cityCiv);
+  void* cityCiv = FUN_00bd9bf0(veh, 0);
+  u8 b = FUN_00bf19c0(civ, 0, cityCiv);
   if (b != 0) {
-    const void* t2 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s4, 0x51b4174, 0);
-    FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t2);
+    FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s4.c_str(), 0x51b4174, 0);
   }
 
-  u8 c1 = FUN_00bdb200(veh, empire);
+  u8 c1 = FUN_00bdb200(veh, 0, empire);
   bool tryGive = true;
   bool setColor = true;
   if (c1 == 0 || *(s32*)(veh + 0x75c) != empire) {
-    u8 c2 = FUN_00bd7fc0(veh, empire);
+    u8 c2 = FUN_00bd7fc0(veh, 0, empire);
     if (c2 == 0) {
       tryGive = false;
-      u8 c3 = FUN_00bdb200(veh, empire);
+      u8 c3 = FUN_00bdb200(veh, 0, empire);
       if (c3 != 0) {
         setColor = false;
       } else {
         SP::cGameNounManager* nm3 = SP_NounManager();
         SP::cCivilization* civ2 = nm3->GetPlayerCivilization();
-        s32 n = FUN_00bf01f0(civ2, 2, 0);
+        s32 n = FUN_00bf01f0(civ2, 0, 2, 0);
         if (n < 1) {
           setColor = false;
         } else {
-          const void* t3 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s1, 0x37e95bb, 0);
-          FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t3);
+          FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s1.c_str(), 0x37e95bb, 0);
         }
       }
     }
   }
   if (tryGive) {
-    u8 c4 = FUN_00bd7fc0(veh, empire);
+    u8 c4 = FUN_00bd7fc0(veh, 0, empire);
     if (c4 != 0) {
-      const void* t4 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s3, 0x37e95bb, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t4);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s3.c_str(), 0x37e95bb, 0);
       setColor = false;
     } else {
-      const void* t5 = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s2, 0x37e95bb, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t5);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s2.c_str(), 0x37e95bb, 0);
     }
   }
   if (setColor) {
@@ -174,7 +170,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
     rgb[1] = 0;
     rgb[2] = 0;
     u32 col = (u32)FUN_00458a40(rgb);
-    FUN_00b7c890(0x37e95bb, col);
+    FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95bb, col);
   }
           }
 
@@ -191,7 +187,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
   char* beg = (char*)vec[0];
   char* end = (char*)vec[1];
   if (beg == end) {
-    FUN_00ad92d0(vec);
+    FUN_00ad92d0(vec, 0);
     return 0;
   }
   s32 counts[10];
@@ -214,13 +210,13 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
     counts[idx]++;
     char* v = *(char**)(p + 0x10c);
     s32 pid = ((s32(__thiscall*)(void*))(*(void***)v)[0x84 / 4])(v);
-    u8 ok = FUN_00ca8340(noun, (void*)pid);
+    u8 ok = FUN_00ca8340(noun, 0, (void*)pid);
     if (ok != 0) {
       bool counted = true;
       if (*(s32*)(noun + 0xb1c) == 1) {
         char* v2 = *(char**)(p + 0x10c);
         s32 cid = ((s32(__thiscall*)(void*))(*(void***)v2)[0x84 / 4])(v2);
-        float* pos = (float*)FUN_00fa0e00((void*)cid);
+        float* pos = (float*)FUN_00fa0e00((void*)cid, 0);
         if (pos[0] == *(float*)0x0169b490 &&
             pos[1] == *(float*)0x0169b494 &&
             pos[2] == *(float*)0x0169b498) {
@@ -244,34 +240,29 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
   if (counts[0] != 0) {
     if (counts[5] == 0) {
       SP::cString cs(0xbeb528cb, 0x563ce33, (const wchar_t*)0x01477d90);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95b9, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(0x37e95b9, (u32)FUN_00458a40(rgb));
+      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95b9, (u32)FUN_00458a40(rgb));
     } else {
       SP::cString cs(0xbeb528cb, 0x4d18ff4, (const wchar_t*)0x01477d70);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95b9, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95b9, 0);
     }
     anySet = 0;
   }
   if (counts[1] != 0) {
     if (counts[6] == 0) {
       SP::cString cs(0xbeb528cb, 0x563ce86, (const wchar_t*)0x01477d30);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(0x37e95ba, (u32)FUN_00458a40(rgb));
+      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95ba, (u32)FUN_00458a40(rgb));
     } else {
-      u8 c = FUN_00bd7e20(city);
+      u8 c = FUN_00bd7e20(city, 0);
       if (c == 0) {
         SP::cString cs(0xbeb528cb, 0x6776ca9, (const wchar_t*)0x01477c90);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
-        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       } else {
         SP::cString cs(0xbeb528cb, 0x4d19085, (const wchar_t*)0x01477d10);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95ba, 0);
-        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
       }
     }
     anySet = 0;
@@ -279,20 +270,17 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
   if (counts[2] != 0) {
     if (counts[7] == 0) {
       SP::cString cs(0xbeb528cb, 0x563cec2, (const wchar_t*)0x01477c40);
-      const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bc, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-      FUN_00b7c890(0x37e95bc, (u32)FUN_00458a40(rgb));
+      FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95bc, (u32)FUN_00458a40(rgb));
     } else {
-      s32 r = FUN_00bdb280(city, best);
+      s32 r = FUN_00bdb280(city, 0, best);
       if (r == 0) {
         SP::cString cs(0xbeb528cb, 0x4d1912c, (const wchar_t*)0x01477c0c);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bc, 0);
-        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bc, 0);
       } else {
         SP::cString cs(0xbeb528cb, 0x4d19177, (const wchar_t*)0x01477be4);
-        const void* t = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bd, 0);
-        FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)t);
+        FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95bd, 0);
       }
       anySet = 0;
     }
@@ -304,7 +292,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       ((void(__thiscall*)(void*))(*(void***)sp)[0xc0 / 4])(sp);
     }
   }
-  FUN_00ad92d0(vec);
+  FUN_00ad92d0(vec, 0);
   return (u8)(anySet ? 0 : 1);
 }
 
@@ -313,7 +301,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
 {
   char* p = (char*)self;
   char* param2 = (char*)arg;
-  ((void(__thiscall*)(void*))FUN_00b7d390)(*(void**)(p + 0x68));
+  FUN_00b7d390(*(void**)(p + 0x68), 0);
 
   u32 vec[3];
   vec[0] = 0; vec[1] = 0; vec[2] = 0;
@@ -322,7 +310,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
   char* beg = (char*)vec[0];
   char* end = (char*)vec[1];
   if (beg == end) {
-    FUN_00ad92d0(vec);
+    FUN_00ad92d0(vec, 0);
     return 0;
   }
   p[0x11c] = (char)param2;
@@ -335,14 +323,14 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     if (sp != 0) {
       noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
     }
-    u8 c = FUN_00c9fe40(noun, *(void**)(p + 0x11c));
+    u8 c = FUN_00c9fe40(noun, 0, *(void**)(p + 0x11c));
     if (c != 0) {
       counts[*(s32*)(noun + 0xb20)]++;
     }
     last = ((s32(__thiscall*)(void*))(*(void***)noun)[0x4c / 4])(noun);
   }
   void* nm = SP_NounManager();
-  char* city = (char*)FUN_00b25f40(nm, (u32)last);
+  char* city = (char*)FUN_00b25f40(nm, 0, (u32)last);
   u8 anySet = 1;
 
   if (counts[2] != 0) {
@@ -352,23 +340,30 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       strbuf[0] = 0x01667bac;
       strbuf[1] = 0x01667bac;
       strbuf[2] = 0x01667bae;
-      float price = (float)FUN_00bf06d0(param2);
+      float price = (float)FUN_00bf06d0(city, 0, param2);
       SP::cString cs(0xbeb528cb, 0x6a56b8f, (const wchar_t*)0x01477de0);
-      const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&cs, 0x37e95bb, 0);
-      WStrAppend(strbuf, txt, txt);
-      char out[40];
+      const wchar_t* txt = cs.c_str();
+      const wchar_t* txtEnd = txt;
+      while (*txtEnd) txtEnd++;
+      WStrAppend(strbuf, 0, txt, txtEnd);
+      wchar_t out[0x40];
       out[0] = 0;
-      out[1] = 0;
-      WStrSprintf(out, (const void*)0x01477dd0, (void*)0);
-      WStrAppend(strbuf, out, out);
+      u32 fmtArg = 0;
+      FUN_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
+      u32 fmtd[3];
+      fmtd[0] = 0x01667bac;
+      fmtd[1] = 0x01667bac;
+      fmtd[2] = 0x01667bae;
+      WStrSprintf(fmtd, (const void*)0x01477dd0, out);
+      WStrAppend(strbuf, 0, (const void*)fmtd[0], (const void*)fmtd[1]);
 
-      FUN_00b7d2e0(*(void**)(p + 0x68), (void*)strbuf[0]);
+      FUN_00b7d2e0(*(void**)(p + 0x68), 0, (short*)strbuf[0], 0x51b40a4, 0);
       SP::cGameNounManager* nm2 = SP_NounManager();
       SP::cCivilization* civ = nm2->GetPlayerCivilization();
-      float money = (float)FUN_00bef6d0(civ);
+      float money = (float)FUN_00bef6d0(civ, 0);
       if (money < price) {
         u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
-        FUN_00b7c890(0x51b40a4, (u32)FUN_00458a40(rgb));
+        FUN_00b7c890(*(void**)(p + 0x68), 0, 0x51b40a4, (u32)FUN_00458a40(rgb));
       }
       anySet = 0;
     }
@@ -380,7 +375,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       ((void(__thiscall*)(void*))(*(void***)sp)[0xc0 / 4])(sp);
     }
   }
-  FUN_00ad92d0(vec);
+  FUN_00ad92d0(vec, 0);
   return (u8)(anySet ? 0 : 1);
 }
 
@@ -404,21 +399,21 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     void* planet = FUN_01021260();
     if (veh != 0) {
       void* v = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-      u8 scanned = FUN_00c73f10(planet, v);
+      u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
       if (scanned == 0) {
-        void* ctx = FUN_00ce6950((char*)planet + 0x13c);
+        void* ctx = ((void*(__cdecl*)(void* self))FUN_00ce6950)((char*)planet + 0x13c);
         void* nm = SP_NounManager();
-        void* ts = FUN_00f67d90(nm);
-        void* r = FUN_00ba4e60((char*)ts + 0x11c0, ctx);
+        void* ts = ((void*(__cdecl*)(void* self))FUN_00f67d90)(nm);
+        void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-        u8* slot = (u8*)FUN_00ba4520((char*)r + 0x20, v2);
+        u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
         *slot = 1;
         void* x = FUN_00ba57a0(veh, 1);
-        FUN_00e30d20(FUN_00b3d4f0(x));
+        ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))FUN_00b3d4f0)(x));
       }
       s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
       void* planet2 = FUN_01021260();
-      FUN_00c74550(planet2, &id);
+      ((u8(__cdecl*)(void* self,void* a))FUN_00c74550)(planet2, &id);
     }
     u32 vec[3];
     vec[0] = 0; vec[1] = 0; vec[2] = 0;
@@ -432,22 +427,22 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     }
     FUN_00ce8160(p, 0);
     void* gui = FUN_00b3d230();
-    u8 c = FUN_00b5c980(gui);
+    u8 c = ((u8(__cdecl*)(void* self))FUN_00b5c980)(gui);
     if (c != 0) {
       ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
           vec, 0, 0, 0);
-      FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)0x01477ad0);
+      ((void(__cdecl*)(void* self,void* str))FUN_00b7d2e0)(*(void**)(p + 0x5c), (void*)0x01477ad0);
     }
     void* veh2 = *(void**)(p + 0x10c);
     s32 r2 = veh2 ? ((s32(__thiscall*)(void*))(*(void***)veh2)[0x84 / 4])(veh2) : 0;
     if (r2 != 0) r2 += 0x120;
-    FUN_00b7cc60(*(void**)(p + 0x5c), (void*)r2, 1);
-    FUN_00ad92d0(vec);
+    ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x5c), (void*)r2, 1);
+    ((void(__cdecl*)(void* self))FUN_00ad92d0)(vec);
   } else if (b == 0xb) {
     if (param2 != 0) {
       char* obj = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x403df5f);
       if (obj != 0 && FUN_00ce87c0(p, 0, obj) != 0) {
-        FUN_00b7cc60(*(void**)(p + 0x68), obj + 0x34, 1);
+        ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x68), obj + 0x34, 1);
         return 0;
       }
     }

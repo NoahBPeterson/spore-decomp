@@ -1,0 +1,5 @@
+0144745c g_vtbl_isplant
+01447474 g_vtbl_calrtblki
+0144748c g_vtbl_numblk
+014474a4 g_vtbl_blkblk
+014474f8 g_vtbl_crncmd

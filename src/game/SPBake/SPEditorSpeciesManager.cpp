@@ -55,7 +55,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004d06e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kSkinLevelValues[7];                             // 0x0150C890
-extern uint32_t gEditorConfigGroup;                                  // 0x015D9950
+extern uint32_t gSpeciesEditorConfigGroup;                                  // 0x015D9950
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void EASTLFree(void* p);                                             // 0x00F47380
 namespace eastl {
@@ -723,6 +723,11 @@ struct ObjAB {
     ObjAB() { SubTag t; SubInit(t); Init(); }
 };
 void BadModelKey(ResKey* k, int n);   // 0x0068c700
+struct VerbIconList {
+    virtual void v0();
+    virtual void Release();           // +4
+};
+bool ComputeVerbIcons(const ResKey* key, VerbIconList** out);   // 0x004bafc0
 inline bool IsEditorGroup(uint32_t g) { return ((g >> 30) & 3) == 1; }
 struct cSpeciesProfile {
     CapsMap capsInfos;               // 0x0
@@ -824,6 +829,8 @@ struct cSpeciesProfile {
     bool m80c, m80d;
     ProfObjA m810, m878, m8e0, m948, m9b0;
     cSpeciesProfile(const ResKey& key, bool flag);
+    bool SetAnimatedKey(const ResKey* key);           // 0x004d4f10
+    bool UpdateFromIcons(VerbIconList* icons);        // 0x004d5020
 };
 // ---- items of slice s004d34f0 end
 
@@ -1120,6 +1127,7 @@ struct VecF {                           // eastl::vector<float>
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x004e0880
     void Dtor();                        // 0x00425990
+    void push_back(const float& v);     // 0x004547f0
 };
 struct VecK {                           // eastl::vector<Item12>
     Item12* b; Item12* e; Item12* cap;
@@ -1155,7 +1163,6 @@ struct RbMap {                          // eastl::map<Item12, vector<float>>
     VecF* Index(Item12* key);           // 0x004e1a90
     void DoNuke(void* root);            // 0x004e4170
 };
-void PushBackFloat(VecF* v, float* val);  // 0x004547f0 (thiscall on vector<float>)
 struct IFileStream {
     virtual void v0();
     virtual void AddRef();              // +4
@@ -1199,7 +1206,6 @@ void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (ap
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
 void  GetDataPath(uint32_t id, WString16* out, int flag);      // 0x00688830
 void* NewObject(uint32_t size);                              // 0x006abeb0
-IFileStream* FileStreamCtor(void* mem, const wchar_t* path); // EA::IO::FileStream::FileStream 0x00931e10
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
@@ -3429,7 +3435,7 @@ uint32_t GetEditorConfigValue(uint32_t modelType)
 {
     uint32_t nID = RemapTypeId(modelType);
     App::PropertyListPtr_s004d_06e0 pProp;
-    PropertyManager_s004d_06e0()->GetPropertyList(nID, gEditorConfigGroup, pProp.reset_get());
+    PropertyManager_s004d_06e0()->GetPropertyList(nID, gSpeciesEditorConfigGroup, pProp.reset_get());
     if (pProp) {
         const uint32_t kID = 0x5deb6a5;
         uint32_t val;
@@ -3972,8 +3978,24 @@ void SpeciesDB_Op3(void* self)
 { (void)self; }
 
 // @ 0x004d4f10
-void SpeciesDB_Op4(void* self)
-{ (void)self; }
+bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
+{
+    VerbIconList* icons = 0;
+    if (!ComputeVerbIcons(key, &icons)) {
+        bool failed = false;
+        if (icons)
+            icons->Release();
+        return failed;
+    }
+    animatedCreatureKey = *key;
+    animatedBabyKey = *key;
+    if (IsEditorGroup(animatedBabyKey.groupID))
+        BadModelKey(&animatedBabyKey, 1);
+    bool updated = UpdateFromIcons(icons);
+    if (icons)
+        icons->Release();
+    return updated;
+}
 
 // @ 0x004d8c10
 void SpeciesProfile_Update(void* a, int b)
@@ -4484,7 +4506,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
 
         IFileStream* pFile = (IFileStream*)NewObject(0x22c);
         if (pFile) {
-            pFile = FileStreamCtor(pFile, csvPath.b);
+            pFile = (IFileStream*)new (pFile) EA::IO::FileStream((const wchar_t*)csvPath.b);   // 0x00931e10
         } else {
             pFile = 0;
         }
@@ -4518,7 +4540,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                 for (uint32_t j = 0; j < n; j = j + 1) {
                     float val = floats.b[j];
                     Item12* pItem = (Item12*)((char*)items.b + j * 12);
-                    PushBackFloat(perItem.Index(pItem), &val);
+                    perItem.Index(pItem)->push_back(val);
                 }
                 name16.FreeBuffer();
             }

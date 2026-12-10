@@ -84,7 +84,6 @@ Obj* __cdecl SP_GetSpaceRelationshipTuning();        // 0x010407c0
 Obj* __cdecl SP_GetSpaceCombatTuning();              // 0x01029940
 int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
 int  __cdecl SP_UniverseContext();                   // 0x01021080
-Obj* __cdecl SP_GetAvatar();                         // 0x00b1fdb0
 void* __cdecl EA_Allocate(uint size, const char* owner, int a, int b, int c, int d);  // 0x00f473a0
 void  __cdecl FUN_0102c7f0(void* p, int v);                                            // 0x0102c7f0
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
@@ -109,6 +108,16 @@ struct cTail {
 };
 struct Obj {
     int   m_885c90();                       // 0x00885c90
+    int   m_b1fdb0();                       // 0x00b1fdb0 GetAvatar
+    Obj*  m_ba9370(uint id);                // 0x00ba9370 GetEmpireByID (ret 4)
+    Obj*  m_baf700(Obj* empire);            // 0x00baf700 (ret 4)
+    bool  m_c7a890(uint id);                // 0x00c7a890 (ret 4)
+    void  m_c7bc20(uint id, uint v);        // 0x00c7bc20 (ret 8)
+    bool  m_d01b50(int a, int b);           // 0x00d01b50 (ret 8)
+    float m_d06240(int a, int b, int key, float v);  // 0x00d06240 RecordEvent (ret 0x10)
+    void  m_aeaa80(int id, Obj* ctx, uint a, uint b);  // 0x00aeaa80 (ret 0x10)
+    void  m_106ac90(uint idx);              // 0x0106ac90 (ret 4)
+    void  m_102f660(void* out);             // 0x0102f660 (ret 4)
     int   m_ba6d80(uint starID);            // 0x00ba6d80
     int   m_ba6dc0(uint starID);            // 0x00ba6dc0
     Obj*  m_bba500();                       // 0x00bba500
@@ -236,30 +245,14 @@ s32    __cdecl FUN_00c702f0(u32 key);                 // 0x00c702f0
 u32    __cdecl FUN_005c65e0(void* self);               // 0x005c65e0 SP::cCivData::GetCities (thiscall)
 bool   __fastcall FUN_00c31080(Vec3* pos, void* dummy, void* a, void* b);  // 0x00c31080
 void*  __cdecl FUN_01021300(void);                     // 0x01021300
+void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 void*  __cdecl FUN_00b3d300(u32 id);                   // 0x00b3d300 SP::NounManager
-void*  __cdecl FUN_00f67d90(void* self);               // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere (thiscall)
-char   __cdecl FUN_00c7a890(void* self);               // 0x00c7a890
-char   __cdecl FUN_00c7bc20(void* self, u32 a);        // 0x00c7bc20
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
 void*  __cdecl FUN_00b3d2c0(void);                     // 0x00b3d2c0 SP::RelationshipManager
 void*  __cdecl FUN_00b3d2a0(void);                     // 0x00b3d2a0 SP::StarManager
-float  __cdecl FUN_00d01b80(void* self, u32 a, u32 b, u32 c); // 0x00d01b80 (thiscall ecx=relmgr)
-void   __cdecl FUN_00d06240(void* self, u32 a, u32 b, u32 c, float f); // 0x00d06240 RecordEvent (thiscall)
-void*  __cdecl FUN_00ba9370(void* self, u32 id);       // 0x00ba9370 cStarManager::GetEmpireByID (thiscall)
-void*  __cdecl FUN_00baf700(void* self);               // 0x00baf700 (thiscall)
-void*  __cdecl FUN_00885c90(void* self);               // 0x00885c90 (thiscall)
-char   __cdecl FUN_00d01b50(void* self, u32 a, u32 b); // 0x00d01b50 (thiscall ecx=relmgr)
-char   __cdecl FUN_00d01fb0(void* self, u32 a, u32 b); // 0x00d01fb0 (thiscall ecx=relmgr)
-void*  __cdecl FUN_00bc3170(void* self);               // 0x00bc3170 (thiscall)
-s32    __cdecl FUN_00ba6d80(void* self, u32 a);        // 0x00ba6d80 BannerList helper (thiscall)
-void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
-void*  __cdecl FUN_00ce6950(void* self);               // 0x00ce6950 GetCommContext (thiscall)
-void*  __cdecl FUN_00b3d4a0(u32 a, void* b);           // 0x00b3d4a0 CommManager
-void   __cdecl FUN_00aeaa80(void* self, u32 a, u32 b, u32 c); // 0x00aeaa80 SpaceTool::RemoveMatching2 (thiscall)
 void*  __cdecl FUN_0067de30(void);                     // 0x0067de30 SP::PropertyManager
 char   __cdecl FUN_00410370(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
 void*  __cdecl FUN_00fd9c60(void);                     // 0x00fd9c60
-float  __cdecl FUN_0102f660(void* self, void* a);      // 0x0102f660 (thiscall)
 void*  __cdecl FUN_005bf0e0(void* a, void* b);         // 0x005bf0e0 GetEditorPropertyList
 char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetPropertyAsKey
 #define VT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -269,6 +262,7 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 extern void*    g_16dda8c;   // 0x016dda8c
 extern void*    g_16e0d08;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
+extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 void* __cdecl operator_new_sp(unsigned size, const char* name,
@@ -284,7 +278,6 @@ bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
 void  __cdecl FUN_00c737a0(void* planet, uint32_t id);         // 0x00c737a0  cPlanet_LoadModuleData
 void* __cdecl FUN_00c8c2a0(void* a);                           // 0x00c8c2a0
 void* __cdecl FUN_006782c0(void* first, void* last, void* dst); // 0x006782c0  eastl::copy_impl::do_copy
-void* __stdcall SpaceGameGet(int a, int b);                    // 0x01002bd0
 void* __cdecl FUN_011e0744(void* dst, void* src, unsigned n);  // import thunk -> memcpy
 struct MC {
     int   f_00ce6950();                       // 0x00ce6950  cStarRecordRef::GetCommContext
@@ -306,7 +299,7 @@ struct MC {
     void* f_00dd8640(uint32_t a, uint32_t b, uint32_t c,
                      uint32_t d, uint32_t e, uint32_t f);  // 0x00dd8640 PostFeedbackEvent
     void* f_00bfc5f0();                       // 0x00bfc5f0  SetGameDataOwner2 / GetPlayerTribe
-    void* f_00fe5430();                       // 0x00fe5430
+    void* f_00fe5430(uint a, int b);          // 0x00fe5430 (ret 8)
     void  f_00c327a0(void* a);                // 0x00c327a0
     void  f_00c32830(void* a);                // 0x00c32830
     void* f_01022150(void* planet);           // 0x01022150  ActivatePlanet
@@ -799,14 +792,14 @@ struct MC_s00c3_2980 {
     void* f_00bb9b90(void* a);                  // 0x00bb9b90
     int   f_00bb9ae0();                         // 0x00bb9ae0
     int   f_00885c90();                         // 0x00885c90
-    void  f_00bb1080(void* a);                  // 0x00bb1080
+    void  f_00bb1080(void* pos, void* criteria, void* out);   // 0x00bb1080 (ret 0xc)
     int   f_00b1fdb0();                         // 0x00b1fdb0  GetAvatar
     void* f_00ba9370(u32 id);                   // 0x00ba9370  GetEmpireByID
     void* f_005c65e0();                         // 0x005c65e0  GetCities
     void  f_00b6f380(void* s);                  // 0x00b6f380  cSPIdentity::SetName
     void  f_00bb9b90_(void* a);                 // 0x00bb9b90
     void  f_00bb5b50(void* s);                  // 0x00bb5b50
-    void* f_00c30c80(float a, float b);         // 0x00c30c80
+    void* f_00c30c80();                         // 0x00c30c80
     void  f_00f67d90();                         // 0x00f67d90
     void* f_00f67d90v();                        // 0x00f67d90 (returns value)
     void  f_00c759a0();                         // 0x00c759a0
@@ -814,9 +807,8 @@ struct MC_s00c3_2980 {
     void  f_00ae6970();                         // 0x00ae6970  ~eastl::vector
     void  f_00b6edf0();                         // 0x00b6edf0  ~cSPIdentity
     void  f_009a9600(void* child);              // 0x009a9600  DoNukeSubtree
-    float*f_00b6e4b0(void* out, float r, float g, float b);  // 0x00b6e4b0
 };
-float* __cdecl FUN_00b6e4b0(void* out, float r, float g, float b);  // 0x00b6e4b0
+float* __cdecl FUN_00b6e4b0(void* out, float r, float g, float b, float c, float d);  // 0x00b6e4b0
 void   __cdecl FUN_00b6f140(float r, float g, float b);             // 0x00b6f140
 void   __cdecl FUN_00b6f180(void);                                  // 0x00b6f180
 bool   __cdecl FUN_00b6e1e0(u32 idx);                               // 0x00b6e1e0
@@ -1448,7 +1440,7 @@ void __fastcall cEmpireWelcomePlayer(cEmpire* self)
         return;
     SP_FUN_01021240();
     if (SP_UniverseContext() != 2) {
-        if ((void*)SP_GetAvatar() == (void*)&self->mEmpireID)
+        if (SP_FUN_01021240()->m_b1fdb0() == (int)self->mEmpireID)
             return;
     }
     SP_NounManager()->m_f67d90()->m_c7bba0(self->mEmpireID);
@@ -1916,25 +1908,20 @@ u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit)
 void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
 {
   (void)dummy;
-  void* ren = FUN_00b3d300(*(u32*)((char*)self + 0x84));
-  void* sphere = ((TFVP)FUN_00f67d90)(ren);
-  if (FUN_00c7a890(sphere) != 0) return;
-  ren = FUN_00b3d300(*(u32*)((char*)self + 0x84));
-  sphere = ((TFVP)FUN_00f67d90)(ren);
-  FUN_00c7bc20(sphere, 1);
-  s32 player = FUN_01021090();
-  if (*(s32*)((char*)self + 0x84) == player) return;
-  void* rel = FUN_00b3d2c0();
-  float a = FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5b6fcc9);
-  float b = FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5b6fcd4);
-  if (0.0f < a) return;
-  if (0.0f < b) return;
-  FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5b6fcc9, 1.0f);
-  FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5b6fcd4, 1.0f);
-  void* sm = FUN_00b3d2a0();
-  void* emp = FUN_00ba9370(sm, *(u32*)((char*)self + 0x84));
-  void* sm2 = FUN_00b3d2a0();
-  void* rec = FUN_00baf700(sm2);
+  uint id = *(u32*)((char*)self + 0x84);
+  if (SP_NounManager()->m_f67d90()->m_c7a890(id)) return;
+  SP_NounManager()->m_f67d90()->m_c7bc20(id, 1);
+  s32 player = SP_PlayerEmpireID();
+  if ((s32)id == player) return;
+  Obj* rel = SP_RelationshipManager();
+  float a = rel->m_d01b80(id, player, 0x5b6fcc9);
+  float b = rel->m_d01b80(id, player, 0x5b6fcd4);
+  if (a > 0.0f) return;
+  if (b > 0.0f) return;
+  rel->m_d06240(id, player, 0x5b6fcc9, 1.0f);
+  rel->m_d06240(id, player, 0x5b6fcd4, 1.0f);
+  Obj* emp = SP_StarManager()->m_ba9370(id);
+  Obj* rec = SP_StarManager()->m_baf700(emp);
   void* props = (*(void*(__thiscall**)(void*, u32))VT(rec, 0x28))(rec, 0x5ff85b4);
   float* fp;
   if ((*(u8*)((char*)props + 0x10) & 0x30) == 0) {
@@ -1942,9 +1929,9 @@ void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
   } else {
     fp = (float*)*(void**)props;
   }
-  (void)emp;
   s32 mode = *(s32*)((char*)FUN_01021300() + 0x58);
-  float fv;
+  float fv = 0.0f;
+  bool haveValue = true;
   switch (mode) {
     case 9:  fv = fp[0]; break;
     case 10: fv = fp[1]; break;
@@ -1954,32 +1941,30 @@ void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
     case 14: fv = fp[5]; break;
     case 15: fv = fp[6]; break;
     case 16: fv = fp[7]; break;
-    default: goto after;
+    default: haveValue = false; break;
   }
-  if (0.0f < fv &&
-      FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5ff85b2) == 0.0f) {
-    FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5ff85b2, fv);
+  if (haveValue) {
+    if (fv > 0.0f && rel->m_d01b80(id, player, 0x5ff85b2) == 0.0f) {
+      rel->m_d06240(id, player, 0x5ff85b2, fv);
+    }
+    if (0.0f > fv && rel->m_d01b80(id, player, 0x5ff85b3) == 0.0f) {
+      rel->m_d06240(id, player, 0x5ff85b3, -fv);
+    }
   }
-  if (fv < 0.0f &&
-      FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5ff85b3) == 0.0f) {
-    FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x5ff85b3, -fv);
-  }
-after:
   if (FUN_01002bd0() != 0) {
     void* sg = FUN_01002bd0();
     if (((TFBU)FUN_00c322c0)(sg, 7) != 0 &&
-        FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x601df2a) == 0.0f) {
-      FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x601df2a, 1.0f);
+        rel->m_d01b80(id, player, 0x601df2a) == 0.0f) {
+      rel->m_d06240(id, player, 0x601df2a, 1.0f);
     }
   }
-  if (arg != 1 && FUN_00b3d2a0() != 0) {
-    void* sm3 = FUN_00b3d2a0();
-    void* other = FUN_00885c90(sm3);
-    if (*(s32*)((char*)self + 0x84) != (s32)other &&
-        FUN_00d01b50(rel, (u32)other, (u32)player) != 0 &&
-        FUN_00d01fb0(rel, (u32)other, (u32)player) != 0) {
-      FUN_00d01b80(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x601df2a);
-      FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x68b2938, 1.0f);
+  if (arg != 1 && SP_StarManager() != 0) {
+    int other = SP_StarManager()->m_885c90();
+    if ((s32)id != other &&
+        rel->m_d01b50(other, player) &&
+        rel->m_d01fb0(other, player)) {
+      rel->m_d01b80(id, player, 0x601df2a);
+      rel->m_d06240(id, player, 0x68b2938, 1.0f);
     }
   }
 }
@@ -1988,24 +1973,19 @@ after:
 void __fastcall FUN_00c32610(void* self, void* dummy)
 {
   (void)dummy;
-  FUN_00bc3170((char*)self + 0x128);
-  s32 player = FUN_01021090();
-  void* rel = FUN_00b3d2c0();
-  FUN_00d06240(rel, *(u32*)((char*)self + 0x84), (u32)player, 0x594afff, 1.0f);
+  ((cSPTimer*)((char*)self + 0x128))->FUN_00bc3170();
+  SP_RelationshipManager()->m_d06240(*(u32*)((char*)self + 0x84), SP_PlayerEmpireID(), 0x594afff, 1.0f);
   s32 ufo = *(s32*)((char*)self + 0xb0);
   s32 idx;
   if (ufo == -1) {
     idx = 0;
   } else {
-    void* sm = FUN_00b3d2a0();
-    idx = FUN_00ba6d80(sm, (u32)ufo);
+    idx = SP_StarManager()->m_ba6d80((u32)ufo);
   }
   void* sg = FUN_01002bd0();
   FUN_0106ac90((char*)sg + 0x14, (u32)idx);
-  void* home = ((TFVP)cEmpireGetHomePlanet)(self);
-  void* ctx = FUN_00ce6950(home);
-  void* cm = FUN_00b3d4a0(*(u32*)((char*)self + 0x84), ctx);
-  FUN_00aeaa80(cm, 0x95bbbbfc, 0x7fc02fbc, (u32)ctx);
+  u32 id = *(u32*)((char*)self + 0x84);
+  SP_CommManager()->m_aeaa80(id, cEmpireGetHomePlanet((cEmpire*)self)->m_ce6950(), 0x95bbbbfc, 0x7fc02fbc);
 }
 
 // @ 0x00c326b0
@@ -2014,11 +1994,10 @@ void* __fastcall FUN_00c326b0(void* self, void* dummy)
   (void)dummy;
   char* out = (char*)self + 0xb8;
   if (*(s32*)out != 0) return out;
-  void* sm = FUN_00b3d2a0();
-  void* player = FUN_00885c90(sm);
-  if ((s32)player != *(s32*)((char*)self + 0x84)) {
+  int player = SP_StarManager()->m_885c90();
+  if (player != *(s32*)((char*)self + 0x84)) {
     void* x = FUN_00fd9c60();
-    FUN_0102f660((void*)*(u32*)((char*)x + 0x160), out);
+    ((Obj*)*(void**)((char*)x + 0x160))->m_102f660(out);
     return out;
   }
   void* held = 0;
@@ -2037,7 +2016,7 @@ void* __fastcall FUN_00c326b0(void* self, void* dummy)
     *(u32*)(out + 8) = (u32)0x40656200;
   } else {
     void* x = FUN_00fd9c60();
-    FUN_0102f660((void*)*(u32*)((char*)x + 0x160), out);
+    ((Obj*)*(void**)((char*)x + 0x160))->m_102f660(out);
   }
   if (held != 0) {
     (*(void(__thiscall**)(void*))VT(held, 4))(held);
@@ -2192,9 +2171,9 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             }
             if (banner && banner->f_00bb9ae0() == 5 && mIdentity.mIDColorID == 0x53dbcf1) {
                 if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
-                    MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80(0.5f, 0.5f);
+                    MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80();
                     float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2]);
+                    float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
                     mIdentity.mColor.r = res[0];
                     mIdentity.mColor.g = res[1];
                     mIdentity.mColor.b = res[2];
@@ -2227,13 +2206,15 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             if (key.groupID != 0xffffffff) {
                 banner = ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(key.groupID);
             }
-            ((MC_s00c3_2980*)banner)->f_005c65e0();
-            // the array header passed to GetCities is an eastl vector header
+            void* cities = ((MC_s00c3_2980*)banner)->f_005c65e0();
+            // the array header GetStarRecords fills is an eastl vector header
             struct { int* b; int* e; int* c; int pad; } list;
             list.b = &arr0; list.e = &arr0; list.c = &arr0;
-            (void)f48; (void)f4c; (void)f50; (void)f54; (void)f58; (void)f5c; (void)f60;
+            // tStarSearchCriteria
+            struct { int f48; int f4c; float f50; float f54; float f58; float f5c; int f60; } criteria
+                = { f48, f4c, f50, f54, f58, f5c, f60 };
             MC_s00c3_2980* sm2 = (MC_s00c3_2980*)FUN_00b3d2a0();
-            sm2->f_00bb1080(&list);
+            sm2->f_00bb1080(cities, &criteria, &list);
             for (int* it = list.b; it != list.e; ++it) {
                 MC_s00c3_2980* star = (MC_s00c3_2980*)*it;
                 int av = star->f_00b1fdb0();
@@ -2279,7 +2260,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             if (b) spec = (MC_s00c3_2980*)b->f_00bba500();
         }
         float* src = (float*)((char*)spec + 0x4ec);
-        float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2]);
+        float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
         FUN_00b6f140(res[0], res[1], res[2]);
         FUN_00b6f180();
         mIdentity.mColor.r = res[0];
@@ -2686,9 +2667,9 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 void SP::cEmpire_s00c3_3ab0::Destroy()
 {
     if (((MC*)FUN_00b3d2a0())->f_00885c90() == (void*)mPoliticalID) {
-        void* a = SpaceGameGet(0xf, 1);
+        void* a = FUN_01002bd0();
         void* b = ((MC*)a)->f_00bfc5f0();
-        ((MC*)b)->f_00fe5430();
+        ((MC*)b)->f_00fe5430(0xf, 1);
     }
 
     RefMsg* p = (RefMsg*)operator_new_sp(0x40, "App", 0, 0, 0, 0);

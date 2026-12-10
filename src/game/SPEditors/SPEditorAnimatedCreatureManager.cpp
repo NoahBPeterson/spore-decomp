@@ -982,6 +982,7 @@ struct CreatureData {
     char pad58[0x170 - 0x58];
     int   mField170;                          // +0x170
     bool  HasAnyAnimation();                  // 0x0059ae80
+    void  Update(unsigned int msec);          // 0x0059b4b0
     void  SetPlayState(unsigned int);         // 0x0059aca0
     void  SetLastAnimationPlayed(unsigned int); // 0x007cd950
 };
@@ -1015,9 +1016,6 @@ extern void  CopyRange(void* first, void* last, void* dst);           // 0x0062f
 }
 namespace SP {
 extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
-}
-namespace SP {
-extern void  CreatureDataUpdate(void* c, unsigned int msec);          // 0x0059b4b0
 }
 namespace SP {
 extern float kFOne;       // 0x01485720
@@ -1693,7 +1691,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_d300::Update(unsigned int msec)
         SP::CreatureData* c = (SP::CreatureData*)n->mpValue;
         if (c->mpModelObj == 0) continue;
         c->mField54 = 2;
-        SP::CreatureDataUpdate(c, msec);
+        c->Update(msec);
     }
 
     // --- Phase 3: push the time step into the animation manager.

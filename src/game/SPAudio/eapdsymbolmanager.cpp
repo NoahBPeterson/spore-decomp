@@ -268,10 +268,11 @@ struct RehashResult {
 
 struct RehashPolicy {
     float    mfMaxLoadFactor;            // +0x00
-    uint32_t mnGrowthFactor;             // +0x04
+    float    mfGrowthFactor;             // +0x04
     uint32_t mnNextResize;               // +0x08
 
     RehashResult NeedRehash(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount); // 0x921440
+    uint32_t GetBucketCount(uint32_t elementCount);                                            // 0x009213c0
 };
 
 class Hashtable {
@@ -311,7 +312,7 @@ public:
     void  GetPeakUsage(uint32_t* a, uint32_t* b, uint32_t* c);                           // 0xa66c90
     bool  ClearClasses();                                                                // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                         // 0xa66de0
-    bool  Unbind(uint32_t key, void* value);                                             // 0xa66e30
+    bool  Unbind(uint32_t key, const char*, void* value);                                          // 0xa66e30
     void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
@@ -361,7 +362,6 @@ extern EA::Audio::Eapd::t_symbol gListSymbol;                               // 0
 extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0x016758cc
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
-uint32_t EapdRoundUpSize(uint32_t n);                                       // 0x009213c0
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
 AnimEventTrackSpan* GetAnimEventTrack(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
@@ -1256,7 +1256,7 @@ bool SymbolManager::FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out)
 }
 
 // @ 0x00a66e30
-bool SymbolManager::Unbind(uint32_t key, void* value)
+bool SymbolManager::Unbind(uint32_t key, const char*, void* value)
 {
     Hashtable& h = mBindings;
     HashRange r;
@@ -1532,10 +1532,12 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     bool r = mAlloc.InitTables(a, b, c);
     if (r) {
         Rehash(mAlloc.mnBucketCount - 1);
-        mRehashPolicy.mfMaxLoadFactor = 10000.0f;
-        mRehashPolicy.mnGrowthFactor = 2;
-        mRehashPolicy.mnNextResize = 0;
-        uint32_t n = EapdRoundUpSize(mnElementCount);
+        RehashPolicy policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mRehashPolicy = policy;
+        uint32_t n = policy.GetBucketCount(mnElementCount);
         if (n > mnBucketCount)
             Rehash(n);
     }
