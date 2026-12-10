@@ -193,7 +193,7 @@ void __cdecl FUN_010232f0(int** begin, int** end, int** src, int (*cmp)(void*, v
 void cCommandAri::Execute(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("preroll")) {
-        FUN_01034b90(FUN_00b3d470(FUN_01021230()));
+        FUN_00b3d470()->FUN_01034b90(FUN_01021230());
         return;
     }
     if (args->HasFlag("demo")) {
@@ -215,9 +215,9 @@ void cCommandAri::Execute(EA::ArgScript::cArguments* args)
         int* vec = (int*)(p + 0x30);
         int count = (vec[1] - vec[0]) / 4;
         for (int i = 0; i < count; ++i) {
-            void* avatar = cGameNounManager_GetAvatar(NounManager(), vec[i]);
-            void* other = (void*)StarManager();
-            (void)other; (void)avatar; (void)empire;
+            void* avatar = ((cAvatarOwner*)vec[i])->GetAvatar();
+            void* other = StarManager()->GetEmpireByID(avatar);
+            (void)other; (void)empire;
         }
         return;
     }
