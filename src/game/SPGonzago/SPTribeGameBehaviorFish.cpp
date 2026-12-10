@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPTribeGameBehaviorFish.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -349,7 +350,6 @@ struct AgentObj {
 struct TimeMgr {
     i64 __thiscall Time();                              // 0x00b316c0
 };
-void* GameTimeManager();                                                // 0x00b3d380
 struct FishInfoMap {
     u32 mData[7];
     int* __thiscall FindOrAdd(void** key);              // 0x00d73bc0
@@ -1010,7 +1010,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
     if (it.IsDone())
         return 1;
 
-    i64 timeNow = ((TimeMgr*)GameTimeManager())->Time();
+    i64 timeNow = ((TimeMgr*)SP::GameTimeManager())->Time();
     I32(self, 0xa8) = (int)timeNow;
     I32(self, 0xac) = (int)(timeNow >> 32);
 

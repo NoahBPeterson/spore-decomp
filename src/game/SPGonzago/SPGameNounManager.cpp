@@ -11,6 +11,7 @@ extern "C" char g_145ef64[];
 extern "C" char g_145ef78[];
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
@@ -1268,7 +1269,6 @@ uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
 uint8_t  g_classKey18c6d19;             // 0x018c6d19 the class the noun lookup walks
 uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02
-void*    __cdecl PlanetModel();                                     // 0x00b3d350
 void*    __cdecl GetCurrentGameMode_s00b2_30b0();                              // 0x00b5b800
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
@@ -3490,7 +3490,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     if (nMsgId != 0x182c582)
         return 0;
 
-    cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     if (pModel == 0 || pModel->mpISphere == 0)
         return 0;
 

@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPCreatureDisplayStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -398,7 +400,6 @@ void FUN_00e39710(void* pA);
 void FUN_00d38840();
 void KillSetiEffects(uint32_t nId);             // 0x00435ed0
 void* GetRecorderState();                       // 0x00435e90
-void* App();                                    // 0x0067dd10
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
@@ -878,7 +879,6 @@ class cPlanetModel {
 public:
     Vector3* GetNormalAt(Vector3* pOut, const Vector3* pPos);    // 0x00b7e3b0
 };
-cPlanetModel* PlanetModel();                                     // 0x00b3d350
 void  OrthogonalVector(Vector3* pOut, const Vector3* pIn);       // 0x006985b0
 void* Matrix3FromFacingAndUp(Matrix3Rows* pOut, const Vector3* pFacing,
                              const Vector3* pUp);                // 0x0069b440
@@ -1259,7 +1259,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 1) {
-        void* pApp = App();
+        void* pApp = SP::App();
         FUN_00c0b950(GetAvatarNoun(NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
@@ -1269,7 +1269,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 2) {
-        void* pApp = App();
+        void* pApp = SP::App();
         void* pAvatarNoun = GetAvatarNoun(NounManager());
         ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);
@@ -1866,7 +1866,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             Vector3 normal;
             Vector3 tangent;
             Matrix3Rows matrix;
-            PlanetModel()->GetNormalAt(&normal, &pos);
+            SP::PlanetModel()->GetNormalAt(&normal, &pos);
             OrthogonalVector(&tangent, &normal);
             Matrix3FromFacingAndUp(&matrix, &tangent, &normal);
             xmsg.mMatrix = matrix;

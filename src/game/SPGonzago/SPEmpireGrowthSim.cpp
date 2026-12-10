@@ -8,6 +8,7 @@ extern "C" char g_13ec458[];
 extern "C" char g_1494474[];
 extern "C" char g_1494498[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
@@ -196,7 +197,6 @@ public:
 void* GetCurrentGameMode();                       // 0x00b5b800
 int GetUniverseContext();                         // 0x01021080
 void* GetPlayerEmpire();                          // 0x01021300
-void* MessageServer();                            // 0x0067dcc0
 void FUN_00d04080(void* rp);                       // 0x00d04080
 void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
@@ -783,7 +783,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         }
 
         if (stack->mpBegin != stack->mpEnd)
-            ((IMessageServer*)MessageServer())->s14(0x609f3d9, 0, 0);
+            ((IMessageServer*)SP::MessageServer())->s14(0x609f3d9, 0, 0);
         recs.Destroy_00ae6970();
     }
 }

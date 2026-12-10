@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_16ca404[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
@@ -2013,7 +2014,6 @@ extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
 extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
 extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x013cc2b8
 #undef V
-void*  __cdecl FUN_0067ddd0();                       // 0x0067ddd0  SP::EffectsManager
 void   __cdecl FUN_00fb9aa0(float a, float b, float c);                 // 0x00fb9aa0
 float  __fastcall FUN_00fb8a00_fastcall(void* self);  // 0x00fb8a00 (alias: this function calls it with the thiscall-style getter spelling)
 uint32_t __cdecl GetTerraformPlanetType(float r);    // 0x00fc1fd0
@@ -2364,9 +2364,6 @@ extern void* g_dat016c9e40;         // 0x016c9e40
 extern int   g_dat016c9e44[];       // 0x016c9e44
 extern uint32_t g_colorMap[2];      // 0x015b1218
 void*  __cdecl SP_TerrainEditor();                        // 0x00f48a70
-void*  __cdecl SP_App();                                  // 0x0067dd10
-void*  __cdecl SP_ModelManager();                         // 0x0067dd80
-void*  __cdecl SP_EffectsManager();                       // 0x0067ddd0
 void*  __cdecl SP_MaterialManager();                      // 0x0067dd70
 void*  __cdecl FUN_0067dd60();                            // 0x0067dd60
 void*  __cdecl FUN_0067ddc0();                            // 0x0067ddc0
@@ -3482,7 +3479,6 @@ struct cTerrainSphere_s00f9_fef0 {
 };
 }
 namespace SP {
-void* ModelManager();                                       // 0x0067dd80
 }
 void* EffectsManagerPtr_s00f9_fef0();                                  // 0x0067ddd0
 void __cdecl FUN_00f9e3a0(void* self);                      // 0x00f9e3a0
@@ -3800,7 +3796,6 @@ int  FUN_00fa45c0(const void*, const void*, float);           // 0x00fa45c0
 void FUN_00f9a680(void*, int, void*);                         // 0x00f9a680
 void FUN_00f9a760(void*, int, float);                         // 0x00f9a760
 void FUN_00f9a6f0(void*, int, void*);                         // 0x00f9a6f0
-void*     __cdecl FUN_0067dcc0();                             // 0x0067dcc0 SP::MessageServer
 void*     __cdecl FUN_00f48aa0();                             // 0x00f48aa0 SP::GetActiveTerrainSphere
 void      __cdecl FUN_00f48af0(void*);                        // 0x00f48af0
 void*     __cdecl FUN_00f9ae80_s00fa_47b0(void*, void*, void*);          // 0x00f9ae80
@@ -3931,7 +3926,6 @@ void  __cdecl FUN_00fa3c10();                       // 0x00fa3c10 ApplyModelFoot
 void  __cdecl FUN_00f9a7c0();                      // 0x00f9a7c0 RenderLightingRegion
 void  __cdecl FUN_00a730c0();                       // 0x00a730c0 vector<T*>::resize
 void  __cdecl FUN_00473270();                       // 0x00473270 vector reserve helper
-void* __cdecl FUN_0067dd80();                       // 0x0067dd80 SP::ModelManager
 void  __cdecl FUN_00537dc0();                       // 0x00537dc0 cSPTransformOps::Assign
 void  __cdecl FUN_0041cb40();                       // 0x0041cb40 Matrix3 copy
 void  __cdecl FUN_00576650();                       // 0x00576650 GetImageResource
@@ -4822,7 +4816,7 @@ void* cGridTool::GetExtents(int* a, int* b, int* c)
 // @ 0x00f977c0
 void cTerrainSphere_s00f9_77c0::AddToEffectsSystem()
 {
-    void* mgr = FUN_0067ddd0();
+    void* mgr = SP::EffectsManager();
     struct EffectVec { char pad[0xc]; float x, y, z; };
     typedef void* (__thiscall *TGet)(void*, uint32_t, int);
     TGet get = (TGet)(*(void***)mgr)[0x7c / 4];
@@ -6068,7 +6062,7 @@ void cTS142::FUN_00f9b8c0(int a, int b, int flag, uint8_t f5, float f6)
 void cTS142::FUN_00f9ba40(void* mtx)
 {
     if (mtx == 0) {
-        void* app = SP_App();
+        void* app = SP::App();
         void* x = ((Tp0)VTO(app, 0x50))(app);
         mtx = ((Tp0)VTO(x, 0x1c))(x);
     }
@@ -6168,7 +6162,7 @@ void cTS142::FUN_00f9bd00(void* p2, uint32_t a, uint32_t b)
         ((Sync94*)mMat92c)->Sync((uint8_t*)mpViewer + 0xc0);
     if (!mpViewer->Update())
         return;
-    void* mgr = SP_ModelManager();
+    void* mgr = SP::ModelManager();
     void* obj = ((Tp1)VTO(mgr, 0x1c))(mgr, 0x3fbae24);
     if (obj != 0) {
         void* g = FUN_0067ddc0();
@@ -6215,11 +6209,11 @@ void cTS142::FUN_00f9bee0(void* p2)
         FUN_00f96c60();
     if (mF8d8 != 0)
         FUN_00f998f0();
-    IEffectMgr* em = (IEffectMgr*)SP_EffectsManager();
+    IEffectMgr* em = (IEffectMgr*)SP::EffectsManager();
     void* e = ((Tp1)VTO(em, 0x54))(em, 0x3fbae24);
     ((Tv1)VTO(e, 0xc))(e, 3);
     ((Tv1)VTO(p2, 0x50))(p2, 10);
-    IResourceMgr* mm = (IResourceMgr*)SP_ModelManager();
+    IResourceMgr* mm = (IResourceMgr*)SP::ModelManager();
     void* m = ((Tp1)VTO(mm, 0x1c))(mm, 0x3fbae24);
     ((Tv1)VTO(m, 0x134))(m, 0);
     ((Tv1)VTO(p2, 0x50))(p2, 8);
@@ -6310,7 +6304,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
     void* appProps = g_sAppProperties;
     int i = 0;
     if (param_1 == 0) {
-        void* app = SP_App();
+        void* app = SP::App();
         void* v = ((FnV)(*(void***)app)[0x50 / 4])(app);
         ((FnVoid)(*(void***)v)[0x1c / 4])(v);
     }
@@ -8539,7 +8533,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     }
   }
   {
-    void* eff = FUN_0067ddd0();
+    void* eff = SP::EffectsManager();
     int r = ((TC1i)(*(void***)eff)[9])(eff, -1);
     if (r == (int)(uintptr_t)PTR(0x924)) VT0(this, 41);
   }
@@ -8623,7 +8617,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     fl->mpEnd = (uint32_t*)((char*)fe - ((char*)fe - (char*)fb));
   }
   {
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     VT3(ms, 11, (char*)this + 8, 0x87d5f9bf, 0xffffd8f1);
     VT3(ms, 11, (char*)this + 8, 0x03d5bf9a, 0xffffd8f1);
     VT3(ms, 11, (char*)this + 8, 0x044edd9a, 0xffffd8f1);
@@ -9454,7 +9448,7 @@ void cTerrainSphere_s00fa_6480::ReleaseBackgroundModels()
   void* mgr = 0;
   char ok = FUN_006a0ae0(mpDescription, 0x3abb0afu, &ro, &mgr);
   if (!ok) return;
-  void* eff = FUN_0067ddd0();
+  void* eff = SP::EffectsManager();
   mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
   ((TV1i)FUN_00a730c0)(&mBackgroundEffects, ro.mCount);
   for (int i = 0, off = 0; i < ro.mCount; ++i, off += 0xc) {
@@ -9481,7 +9475,7 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
   void* mgr = 0;
   char ok = FUN_006a0ae0(mpDescription, 0x40539d4u, &ro, &mgr);
   if (ok) {
-    void* eff = FUN_0067ddd0();
+    void* eff = SP::EffectsManager();
     mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
     ((TV1i)FUN_00a730c0)(&mAmbientEffects, ro.mCount);
     for (int i = 0, off = 0; i < ro.mCount; ++i, off += 0xc) {
@@ -9503,7 +9497,7 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
     mbModelsReady = 1;
     return;
   }
-  void* mm = FUN_0067dd80();
+  void* mm = SP::ModelManager();
   mm = ((TV1p)((void**)*(void***)mm)[7])(mm, (void*)0x3fbae24);
   PtrList* vec = &mModelPtrs;
   if (vec->mpBegin == vec->mpEnd) ((TV1i)FUN_00473270)(vec, mModelCount);
@@ -9538,7 +9532,7 @@ void cTerrainSphere_s00fa_6480::AddModelsAndEffects() {
 uint32_t cTerrainSphere_s00fa_6480::AddPlayerModification(void* a, void* b, void* c)
 {
   char* local = 0;
-  void* eff = FUN_0067ddd0();
+  void* eff = SP::EffectsManager();
   void* mgr = ((TV1p)((void**)*(void***)eff)[21])(eff, (void*)0x3fbae24);
   if (local) {
     char* p = local;

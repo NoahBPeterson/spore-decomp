@@ -2,6 +2,7 @@
 // Object file: Spui/SPUITooltip.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -26,7 +27,6 @@ extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
-extern "C" void* FUN_0067de30(void);   // SP::PropertyManager
 
 // ---- items of slice s00834a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void   (__thiscall *VFv)(void*);
@@ -38,7 +38,6 @@ extern char  sTooltipProperties;          // 0x01548560
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
-extern "C" void* FUN_0067de30(void);   // SP::PropertyManager
 struct TooltipManager {
     void*    vptr;   // +0x00
     int      rc;     // +0x04
@@ -341,7 +340,7 @@ struct PropListSource {
 // @ 0x00835610
 bool TooltipManager::LoadProps()
 {
-    void* pm = FUN_0067de30();
+    void* pm = SP::PropertyManager();
     if (void* p = props) { props = 0; ((VFv)VT(p)[4 / 4])(p); }
     char c = ((PropListSource*)pm)->GetPropertyList(0x5c770db7, &props);
     if (c)

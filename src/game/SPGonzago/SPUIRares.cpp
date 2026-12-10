@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIRares.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWindow.h"
@@ -33,7 +34,6 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
-void*  FUN_00b3d3d0();
 void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
@@ -367,7 +367,7 @@ void cEmpire::PopulateLeft_01064b60()
 
     if (m44 != 0)
     {
-        FUN_00b3d3d0();
+        SP::SpaceTrading();
         void* pm = PropertyManager_67de30();
         if (res != 0)
         {

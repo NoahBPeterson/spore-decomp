@@ -9,6 +9,8 @@ extern "C" char g_147cd8c[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cDirectPropertyList.h"
@@ -392,10 +394,8 @@ namespace SP {
 extern AnimRow gAnimTableB[10];                              // 0x016a0178
 }
 namespace SP {
-void*  NounManager();                                        // 0x00b3d300
 }
 namespace SP {
-void*  StarManager();                                        // 0x00b3d2a0
 }
 namespace SP {
 void*  RelationshipManager();                                // 0x00b3d2c0
@@ -404,10 +404,8 @@ namespace SP {
 void*  CommManager();                                        // 0x00b3d4a0
 }
 namespace SP {
-void*  MessageServer();                                      // 0x0067dcc0
 }
 namespace SP {
-void*  EffectsManagerPtr();                                  // 0x0067ddd0
 }
 namespace SP {
 void*  FUN_0067ddc0();                                       // 0x0067ddc0
@@ -987,7 +985,6 @@ Empire* GetPlayerEmpire_s00dd_3ed0();                                  // 0x0102
 Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ffbe50
 StarMgr* StarManager_s00dd_3ed0();                                     // 0x00b3d2a0
 cRelationshipManager* RelationshipManager_s00dd_3ed0();                // 0x00b3d2c0
-cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
 void FUN_00ad48b0();                                        // 0x00ad48b0
@@ -1494,7 +1491,7 @@ namespace SP {
 void __stdcall FUN_00dd2240(void* param_1, void* param_2)
 {
     IWin* obj = (IWin*)param_1;
-    int civ = ((cGameNounManager_s00dd_2240*)NounManager())->GetPlayerCivilization();
+    int civ = ((cGameNounManager_s00dd_2240*)SP::NounManager())->GetPlayerCivilization();
     bool other = civ != (int)param_2;
     obj->pv31(1, other);
     if (other)
@@ -1599,7 +1596,7 @@ char cSPUICommScreen::FUN_00dd2650(cCreature* param_2, void** param_3)
 
     if (a != 0)
     {
-        cStarManager_s00dd_2240* sm = (cStarManager_s00dd_2240*)StarManager();
+        cStarManager_s00dd_2240* sm = (cStarManager_s00dd_2240*)SP::StarManager();
         if (a->mp_84 == sm->FUN_00885c90())
         {
             cRelationshipManager_s00dd_2240* rm = (cRelationshipManager_s00dd_2240*)RelationshipManager();
@@ -1690,8 +1687,8 @@ void cSPUICommScreen::FUN_00dd2820()
     else
     {
         uint32_t u = loc->FUN_006c0200();
-        int i = ((cStarManager_s00dd_2240*)StarManager())->GetEmpireByID(u);
-        IWin* p = (IWin*)((cGameNounManager*)NounManager())->GetCivilizationById(u);
+        int i = ((cStarManager_s00dd_2240*)SP::StarManager())->GetEmpireByID(u);
+        IWin* p = (IWin*)((cGameNounManager*)SP::NounManager())->GetCivilizationById(u);
         IWin* old = mpObjBc;
         if (p != old)
         {
@@ -1736,7 +1733,7 @@ void cSPUICommScreen::FUN_00dd2820()
         FUN_006572f0((void*)0xedf69848, mpObjC0->pv13());
 
     char* dc = (char*)this + 4;
-    void* msg = MessageServer();
+    void* msg = SP::MessageServer();
     mpMsg_d8 = msg;
     mpMsgDc = dc;
     mMsg_e0 = &g_15a2b2c;
@@ -1928,7 +1925,7 @@ void cSPUICommScreen::Show()
     if (ebx == 0) return;
 
     mbShown_40 = 1;
-    cEffectsManager* em = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em = (cEffectsManager*)SP::EffectsManager();
     if (mpButtons_2c != 0)
     {
         IWin* t = mpButtons_2c;
@@ -1973,7 +1970,7 @@ void cSPUICommScreen::Show()
     if (w != 0) w->pv31(1, 0);
 
     void* out2 = 0;
-    cEffectsManager* em2 = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em2 = (cEffectsManager*)SP::EffectsManager();
     if (out2 != 0)
     {
         IWin* t = (IWin*)out2;
@@ -1983,7 +1980,7 @@ void cSPUICommScreen::Show()
     if (em2->AddEffect(0x3d6f608, 0, &out2))
         ((IEffectWin*)out2)->SetVisible(0);
 
-    cEffectsManager* em3 = (cEffectsManager*)EffectsManagerPtr();
+    cEffectsManager* em3 = (cEffectsManager*)SP::EffectsManager();
     if (mScrollRoot_10 != 0)
     {
         IWin* t = mScrollRoot_10;
@@ -2660,7 +2657,7 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
     if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
         return true;
 
-    GameDataVector* v = GetNounManager()->GetGameDataVector(
+    GameDataVector* v = SP::NounManager()->GetGameDataVector(
         (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0,
         (void*)&FUN_00b1e500, (void*)0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);

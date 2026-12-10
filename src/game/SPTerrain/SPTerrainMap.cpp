@@ -1,6 +1,7 @@
 // src/game/SPTerrain/SPTerrainMap.cpp -- terrain cube-map operations, normal-map generation, and raycasting.
 // Object file: SPTerrain/SPTerrainMap.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <xmmintrin.h>
 #include <math.h>
@@ -387,7 +388,6 @@ extern float kEffectThreshold;                    // 0x013ec478 (0.05f)
 extern Vec3f gDefaultNormal;                      // 0x016c99e0
 extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern void* EffectsManager();                    // 0x0067ddd0
 extern bool __cdecl RaySphere(Vec3f* p, Vec3f* d, float r, float* t0, float* t1);   // 0x00f884a0
 extern void EASTLFree(void* p);                                                     // 0x00f47380
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
@@ -676,7 +676,7 @@ struct IEffectManager {
 
 static inline IEffect* LookupTerrainEffect(unsigned int key)
 {
-    IEffectManager* mgr = static_cast<IEffectManager*>(EffectsManager());
+    IEffectManager* mgr = static_cast<IEffectManager*>(SP::EffectsManager());
     return mgr->LookupEffect(key, 0);
 }
 

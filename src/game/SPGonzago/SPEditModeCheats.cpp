@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPEditModeCheats.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
@@ -223,7 +224,6 @@ void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 SP::cPlanetModel_s00d1_4a60* __cdecl SP_PlanetModel();                     // 0x00b3d350
-cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
 extern cVec3      gDefaultPosition;                         // 0x0169d620
@@ -311,7 +311,7 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        SP_GetNounManager()->RemoveNoun(mpGameplayMarker);
+        SP::NounManager()->RemoveNoun(mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;
@@ -381,7 +381,7 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
 
     mArgSpec.Parse(pArguments, mpParser);
 
-    cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
+    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun(0x036be27e);
     if (pNoun)
         pNoun = (cNoun*)pNoun->v00c(0x036be278);
 
@@ -427,7 +427,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 
     mArgSpec.Parse(pArguments, mpParser);
 
-    cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
+    cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun(0x036be27e);
     if (pNoun)
         pNoun = (cNoun*)pNoun->v00c(0x036be278);
 

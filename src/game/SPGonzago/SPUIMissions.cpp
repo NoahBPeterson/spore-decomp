@@ -8,7 +8,6 @@ extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
 extern "C" char g_13f09b4[];
 extern "C" unsigned int g_147fdd0[3];
-extern "C" void* FUN_0067dcc0();                         // 0x0067dcc0 message server
 extern "C" char g_147fe50[];
 extern "C" char g_147fe60[];
 extern "C" char g_16c7aa4[];
@@ -18,6 +17,7 @@ extern "C" char g_147ffe0[];
 extern "C" char g_147ffd0[];
 extern "C" char g_147ffc8[];
 
+#include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -283,7 +283,6 @@ enum eGameMode {
 };
 uint32_t GetCurrentGameMode();
 int GetRecorderState();
-void* PropertyManager();
 void* FindGameData();
 struct cScenarioProgressBar;
 class cGameData {
@@ -376,7 +375,6 @@ extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGa
 extern "C" void  *FUN_00575ea0(void *o);                     // 0x00575ea0 GetDefaultIconDrawable
 extern "C" bool   FUN_00e15cd0(void *panel, void *mission);  // 0x00e15cd0 HasMissionCard
 extern "C" void   FUN_00e15c70(void *panel, void *mission);  // 0x00e15c70 CollapseOtherMissionCards
-extern "C" void  *MessageServer();                           // 0x0067dcc0
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
@@ -789,7 +787,6 @@ extern float  g_kOne;                   // 0x01485720 1.0f
 extern float  g_kHalf;                  // 0x01471064 0.5f
 extern float  g_kTenPercent;            // 0x01488874 0.1f
 extern float  g_kTwenty;                // 0x013eecd8 20.0f
-void*    __cdecl App();                                                // 0x0067dd10
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;
@@ -3964,7 +3961,7 @@ cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee
 {
     // the message-listener subobject lives at +0x24
     void* pListener = (this != nullptr) ? (void*)&mpMainWin : nullptr;
-    IMessageServerReg* pServer = (IMessageServerReg*)FUN_0067dcc0();
+    IMessageServerReg* pServer = (IMessageServerReg*)SP::MessageServer();
     mpMsgHandler = pServer;
     mHandlerOwner = (int)pListener;
     mHandlerId = (int)g_147fdd0;
@@ -3975,7 +3972,7 @@ cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee
             pServer->AddListener(pListener, g_147fdd0[i]);
     }
 
-    IPropertyContainer* pProperties = (IPropertyContainer*)PropertyManager();
+    IPropertyContainer* pProperties = (IPropertyContainer*)SP::PropertyManager();
     Property* pRoot = nullptr;
     if (pProperties->GetProperty(0x5c770db7, &pRoot) && pRoot != nullptr) {
         Property* pValue = nullptr;
@@ -4531,7 +4528,7 @@ void cUIMissionCard::DoExpand()
     UpdateDetails(0);
     cStandardMessage_s00e1_7cf0 msg(0xf46092d0);
     msg.mData08 = m_mission;
-    ((cMsgServer_s00e1_7cf0 *)MessageServer())->SendMSG(msg.mMessageID, &msg, 0);
+    ((cMsgServer_s00e1_7cf0 *)SP::MessageServer())->SendMSG(msg.mMessageID, &msg, 0);
 }
 
 // @ 0x00e17d60
@@ -6042,7 +6039,7 @@ void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, f
 void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
 {
     tArea vView;
-    ((tApp2*)App())->v58()->CenterOverObject(&vView, pVec);
+    ((tApp2*)SP::App())->v58()->CenterOverObject(&vView, pVec);
 
     tArea area;
     GetMainWindowArea(&area);
@@ -6076,7 +6073,7 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 {
     tArea vCamera;
     tArea vDir;
-    ((tApp2*)App())->v58()->GetCameraLocationInfo(0, 0, &vCamera, &vDir);
+    ((tApp2*)SP::App())->v58()->GetCameraLocationInfo(0, 0, &vCamera, &vDir);
 
     float fDistance = pWindow->v70();
     fDistance *= g_kTenPercent;

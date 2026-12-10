@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPAppConfigManager.cpp -- retail SPAppConfigManager.obj
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
@@ -93,7 +94,6 @@ struct ICheat;
 IParser* __cdecl CreateParser();                                                // @ 0x008408d0
 IFileParser* __cdecl CreateFileParser();                                        // @ 0x00840940
 ICheat* __cdecl CheatManager();                                                 // @ 0x0067de20
-void* __cdecl PropertyManager();                                                // @ 0x0067de30
 IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
@@ -1582,7 +1582,7 @@ int __cdecl GetPropID(const char* name)
     int id = -1;
     if (isdigit((unsigned char)*name))
         return (int)strtoul(name, 0, 0);
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (!((VFnIP)VSLOT(pm, 0x18))(pm, name, &id))
         throw cError("no such property: %s", name);
     return id;

@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPCreatureInputStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
@@ -148,7 +150,6 @@ virtual void v30();
     virtual int  FUN_0034();                     // +0x34
     virtual void FUN_0038(int mode);             // +0x38
 };
-cGameInputManager* GameInputManager();           // 0x00b3d250
 bool IsModifierKeyDown(int key);                 // 0x008d2fb0
 class cSub128 {
 public:
@@ -273,7 +274,6 @@ struct cPlanetModel {
     Vec3* SnapB(Vec3* out, const Vec3* in, int flag);     // 0x00b82970
     Vec3* Facing(Vec3* out, const Vec3* in);              // 0x00b7e3b0
 };
-cPlanetModel* __cdecl PlanetModel();                      // 0x00b3d350
 void __cdecl normalized_safe(Vec3* out, const Vec3* in);  // 0x00449c20
 void __cdecl OrthogonalVector(Vec3* out, const Vec3* in);         // 0x006985b0
 void __cdecl Matrix3FromFacingAndUp(Matrix3* out, const Vec3* f, const Vec3* up);   // 0x0069b440
@@ -737,7 +737,6 @@ struct Quaternion {
 extern Vector3_s00d3_4f90 sZeroVector;       // 0x0169e17c  Vector3::ZERO
 extern Matrix3 sIdentityMatrix3;  // 0x0169e1cc  Matrix3::IDENTITY
 struct IGameInputManager;
-void*              __cdecl ModelManager();         // 0x0067dd80
 struct IModelWorld;
 struct Transform {
     uint16_t mFlags;      // 0x00
@@ -2336,7 +2335,7 @@ void* cCreatureModeInputStrategy::AsInterface(unsigned int iid)
 // @ 0x00d2eab0
 bool cCreatureModeInputStrategy::IsStrafeLeftDown()
 {
-    cGameInputManager* mgr = GameInputManager();
+    cGameInputManager* mgr = SP::GameInputManager();
     if (mgr->IsKeyDown(5))
         return true;
     if (!IsModifierKeyDown(0x3ea))
@@ -2347,7 +2346,7 @@ bool cCreatureModeInputStrategy::IsStrafeLeftDown()
 // @ 0x00d2eaf0
 bool cCreatureModeInputStrategy::IsStrafeRightDown()
 {
-    cGameInputManager* mgr = GameInputManager();
+    cGameInputManager* mgr = SP::GameInputManager();
     if (mgr->IsKeyDown(6))
         return true;
     if (!IsModifierKeyDown(0x3ea))
@@ -2368,14 +2367,14 @@ bool __stdcall OnDisplayStrategyModal(void* window, unsigned int* msg)
 // @ 0x00d2eb70
 void ToggleBanningMode()
 {
-    switch (GameInputManager()->FUN_0034()) {
+    switch (SP::GameInputManager()->FUN_0034()) {
     case 2:
         EndBanMode(1);
-        GameInputManager()->FUN_0038(0);
+        SP::GameInputManager()->FUN_0038(0);
         break;
     default:
         ToggleBanningContent((void*)1);
-        GameInputManager()->FUN_0038(2);
+        SP::GameInputManager()->FUN_0038(2);
         break;
     }
 }
@@ -2383,13 +2382,13 @@ void ToggleBanningMode()
 // @ 0x00d2ebc0
 void ToggleBuildMode()
 {
-    cGameInputManager* mgr = GameInputManager();
+    cGameInputManager* mgr = SP::GameInputManager();
     if (mgr->FUN_0034() != 3) {
         FUN_00e099d0((void*)0);
-        GameInputManager()->FUN_0038(3);
+        SP::GameInputManager()->FUN_0038(3);
     } else {
         FUN_00e09a50((void*)0);
-        GameInputManager()->FUN_0038(0);
+        SP::GameInputManager()->FUN_0038(0);
     }
 }
 
@@ -2531,7 +2530,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             return;
         }
 
-        cPlanetModel* pm = PlanetModel();
+        cPlanetModel* pm = SP::PlanetModel();
         Vec3 up;
         if (snapA) {
             xform.SetOffsetOOL(pm->SnapA(&up, &xform.mOffset, 0));
@@ -3376,7 +3375,7 @@ void __cdecl IntrosortLoop(SortRef* first, SortRef* last, int depth, SortCompare
 // @ 0x00d34f90
 void cCreatureModeInputStrategy_s00d3_4f90::FUN_00d34f90(int arg)
 {
-    IGameInputManager* pInput = (IGameInputManager*)GameInputManager();
+    IGameInputManager* pInput = (IGameInputManager*)SP::GameInputManager();
     if (pInput) {
         if (mbActive)
             UpdateCreaturePickBoxes();
@@ -3398,7 +3397,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::InitSubstate()
     if (hitBoxes.mpEnd - hitBoxes.mpBegin)
         CleanUpCreatureHitBoxes();
 
-    void* mm = ModelManager();
+    void* mm = SP::ModelManager();
     void* pWorld = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
     if (pWorld)
         ((VFn_v)VSLOT(pWorld, 0))(pWorld);

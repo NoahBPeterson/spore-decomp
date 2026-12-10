@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPNestView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
@@ -459,8 +460,7 @@ void __cdecl SetOtherState(int value, int a);                                   
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
 bool __cdecl CheckToolSlot(cSimulatorObject* pObject, int a);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
-void* __cdecl ModelManager();                                                     // 0x?
-uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // ModelManager()->vtbl+0x28
+uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
 extern uint32_t gModelWorldName;         // 0x015a8890
 extern uint8_t gGameModePlanet;          // 0x01654c01
 extern uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
@@ -595,7 +595,7 @@ void __thiscall cNestView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 
     cModelInstance* const pModel = GetModel();
     if (pModel) {
-        const uint32_t id = GetModelIdForFlash(ModelManager(), 0);
+        const uint32_t id = GetModelIdForFlash(SP::ModelManager(), 0);
         if (id < 0x40)
             pModel->mDrawFlags[(id >> 5) & 1] |= 1u << (id & 0x1f);
     }

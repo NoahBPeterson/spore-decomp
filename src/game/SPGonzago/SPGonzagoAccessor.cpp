@@ -466,3 +466,219 @@ void* SP::cCollidable::M_d6a0()
     }
     return 0;
 }
+
+namespace SP {
+class cAStar;
+class cBlobShadowManager;
+class cBundleManager;
+class cCheatObjectManager;
+class cGameBehaviorManager;
+class cGameCameraController;
+class cGameInputManager;
+class cGameModeManager;
+class cGameNounManager;
+class cGamePersistenceManager;
+class cGamePlantManager;
+class cGameTimeManager;
+class cGameViewManager;
+class cGonzagoPhysics;
+class cGonzagoSystem;
+class cObstacleManager;
+class cPlanetImpostorManager;
+class cPlanetModel;
+class cSPLivingUniverse;
+class cSPSimTicker;
+class cSPSpaceGfx;
+class cSPSpaceTrading;
+class cSPToolManager;
+class cSPUIEventLog;
+class cStarManager;
+
+// The Gonzago subsystems (member names from the dev build; retail's members past +0x64 are not mapped yet).
+struct cGonzagoSystems {
+    cGonzagoSystem* mpGonzagoSystem;  // +0x00
+    cGameViewManager* mpGameViewManager;  // +0x04
+    cGameCameraController* mpGameCamera;  // +0x08
+    cGameCameraController* mpActiveGameCamera;  // +0x0c
+    cGameInputManager* mpGameInputManager;  // +0x10
+    cAStar* mpAStar;  // +0x14
+    cGameBehaviorManager* mpGameBehaviorManager;  // +0x18
+    cBundleManager* mpBundleManager;  // +0x1c
+    cGameNounManager* mpGameNounManager;  // +0x20
+    cStarManager* mpStarManager;  // +0x24
+    cGonzagoPhysics* mpGonzagoPhysics;  // +0x28
+    cGameModeManager* mpGameModeManager;  // +0x2c
+    cSPSimTicker* mpSPSimTicker;  // +0x30
+    cGamePersistenceManager* mpGamePersistenceManager;  // +0x34
+    cPlanetModel* mpPlanetModel;  // +0x38
+    cPlanetImpostorManager* mpPlanetImpostorManager;  // +0x3c
+    cBlobShadowManager* mpBlobShadowManager;  // +0x40
+    cGameTimeManager* mpGameTimeManager;  // +0x44
+    cSPToolManager* mpSPToolManager;  // +0x48
+    cCheatObjectManager* mpCheatObjectManager;  // +0x4c
+    cGamePlantManager* mpGamePlantManager;  // +0x50
+    cObstacleManager* mpObstacleManager;  // +0x54
+    cSPSpaceGfx* mpSPSpaceGfx;  // +0x58
+    cSPLivingUniverse* mpSPLivingUniverse;  // +0x5c
+    cSPSpaceTrading* mpSPSpaceTrading;  // +0x60
+    cSPUIEventLog* mpSPUIEventLog;  // +0x64
+};
+}  // namespace SP
+
+SP::cGonzagoSystems gGonzagoSystems;  // 0x0167eac0
+
+// @ 0x00b3d230
+SP::cGonzagoSystem* SP::GonzagoSystem()
+{
+    return gGonzagoSystems.mpGonzagoSystem;
+}
+
+// @ 0x00b3d240
+SP::cGameViewManager* SP::GameViewManager()
+{
+    return gGonzagoSystems.mpGameViewManager;
+}
+
+// @ 0x00b3d250
+SP::cGameInputManager* SP::GameInputManager()
+{
+    return gGonzagoSystems.mpGameInputManager;
+}
+
+// @ 0x00b3d260
+SP::cGameBehaviorManager* SP::BehaviorManager()
+{
+    return gGonzagoSystems.mpGameBehaviorManager;
+}
+
+// @ 0x00b3d270
+SP::cGameCameraController* SP::DefaultTerrainGameCamera()
+{
+    return gGonzagoSystems.mpGameCamera;
+}
+
+// @ 0x00b3d280
+SP::cGameCameraController* SP::ActiveGameCamera()
+{
+    return gGonzagoSystems.mpActiveGameCamera;
+}
+
+// @ 0x00b3d290
+SP::cAStar* SP::GamePathManager()
+{
+    return gGonzagoSystems.mpAStar;
+}
+
+// @ 0x00b3d2a0
+SP::cStarManager* SP::StarManager()
+{
+    return gGonzagoSystems.mpStarManager;
+}
+
+// @ 0x00b3d2b0
+SP::cBundleManager* SP::BundleManager()
+{
+    return gGonzagoSystems.mpBundleManager;
+}
+
+// @ 0x00b3d300
+SP::cGameNounManager* SP::NounManager()
+{
+    return gGonzagoSystems.mpGameNounManager;
+}
+
+// @ 0x00b3d310
+SP::cGonzagoPhysics* SP::GonzagoPhysics()
+{
+    return gGonzagoSystems.mpGonzagoPhysics;
+}
+
+// @ 0x00b3d320
+SP::cGameModeManager* SP::GameModeManager()
+{
+    return gGonzagoSystems.mpGameModeManager;
+}
+
+// @ 0x00b3d330
+SP::cSPSimTicker* SP::SimTicker()
+{
+    return gGonzagoSystems.mpSPSimTicker;
+}
+
+// @ 0x00b3d340
+SP::cGamePersistenceManager* SP::GamePersistenceManager()
+{
+    return gGonzagoSystems.mpGamePersistenceManager;
+}
+
+// @ 0x00b3d350
+SP::cPlanetModel* SP::PlanetModel()
+{
+    return gGonzagoSystems.mpPlanetModel;
+}
+
+// @ 0x00b3d360
+SP::cPlanetImpostorManager* SP::PlanetImpostorManager()
+{
+    return gGonzagoSystems.mpPlanetImpostorManager;
+}
+
+// @ 0x00b3d370
+SP::cBlobShadowManager* SP::BlobShadowManager()
+{
+    return gGonzagoSystems.mpBlobShadowManager;
+}
+
+// @ 0x00b3d380
+SP::cGameTimeManager* SP::GameTimeManager()
+{
+    return gGonzagoSystems.mpGameTimeManager;
+}
+
+// @ 0x00b3d390
+SP::cSPToolManager* SP::ToolManager()
+{
+    return gGonzagoSystems.mpSPToolManager;
+}
+
+// @ 0x00b3d3a0
+SP::cCheatObjectManager* SP::CheatObjectManager()
+{
+    return gGonzagoSystems.mpCheatObjectManager;
+}
+
+// @ 0x00b3d3b0
+SP::cGamePlantManager* SP::GamePlantManager()
+{
+    return gGonzagoSystems.mpGamePlantManager;
+}
+
+// @ 0x00b3d3c0
+SP::cObstacleManager* SP::ObstacleManager()
+{
+    return gGonzagoSystems.mpObstacleManager;
+}
+
+// @ 0x00b3d3d0
+SP::cSPSpaceTrading* SP::SpaceTrading()
+{
+    return gGonzagoSystems.mpSPSpaceTrading;
+}
+
+// @ 0x00b3d3e0
+SP::cSPUIEventLog* SP::EventLog()
+{
+    return gGonzagoSystems.mpSPUIEventLog;
+}
+
+// @ 0x00b3d460
+SP::cSPLivingUniverse* SP::LivingUniverse()
+{
+    return gGonzagoSystems.mpSPLivingUniverse;
+}
+
+// @ 0x00b3d470
+SP::cSPSpaceGfx* SP::SpaceGfx()
+{
+    return gGonzagoSystems.mpSPSpaceGfx;
+}

@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsMorphModel.cpp
 // Object file: SPEngine/SPGraphicsMorphModel.obj.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -468,7 +469,6 @@ extern "C" {
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
   void __cdecl CollectMeshParts(void* in, void* out);                   // 0x0072fff0
-  void* __cdecl SP_MaterialManager();                                   // 0x0067dd70
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __cdecl PushShaderDataNull(void);                                // 0x00777bf0
   void __cdecl PopShaderData(void);                                     // 0x00777c10
@@ -525,7 +525,7 @@ Val7ff0Obj::Val7ff0Obj(RCObj* a2, int* a3)
 // @ 0x007580a0
 MaterialObj* __cdecl FindMorphMaterial(MaterialObj* self)
 {
-  MatMgr* mm = (MatMgr*)SP_MaterialManager();
+  MatMgr* mm = (MatMgr*)SP::MaterialManager();
   int idx = FindEltArrayIndex(self, 0x15, 0, 6, 0xe);
   if (idx >= 0) {
     StreamEntry e = *(StreamEntry*)(*(char**)((char*)self + 8) + idx * 0x20 + 0x10);
@@ -981,7 +981,7 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
 // @ 0x00759ff0
 bool MorphWeightList::CollectMaterials(RCArray* out)
 {
-  MatMgr* mm = (MatMgr*)SP_MaterialManager();
+  MatMgr* mm = (MatMgr*)SP::MaterialManager();
   int n = (int)(mpModelsEnd - mpModelsBegin);
   for (int i = 0; i < n; ++i) {
     void* model = mpModelsBegin[i];

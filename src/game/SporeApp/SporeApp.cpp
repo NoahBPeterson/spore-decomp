@@ -2,6 +2,7 @@
 // Object file: SporeApp/SporeApp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/CommandLine.h"
 #include "EA/Variant.h"
@@ -22,7 +23,6 @@ struct Timer { char pad[0x10]; long long last; float freq; int Elapsed(); };
 // ---- items of slice s00f46560 end
 
 // ---- items of slice s00f47680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* MessageServer();
 void  SteamAPI_Shutdown();
 void* FUN_0067cc10(int);
 void* FUN_0067cc00(int);
@@ -516,7 +516,6 @@ void ProfEnableAffinityMasks();                                     // 0x00687c2
 IAppSystem* GetAppSystem();                                         // 0x007e8950
 void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   // 0x006aba80
 void Fn685540();                                                    // 0x00685540
-void* GetManager();                                                 // 0x0067dcd0
 void __cdecl IteratePackages(void* mgr);                            // 0x006875b0
 IAudioSystem* __cdecl CreateAudioSystem(CommandLine* cmd);          // 0x00a45f30
 ITerrainSystem* CreateTerrainSystem();                              // 0x00fc1e10
@@ -697,7 +696,7 @@ bool cSporeApp::Shutdown()
     (*(void (__thiscall**)(void*, int, int, int, int, int))(*(char**)x + 0x20))(
         x, (int)"AppShutdown", 0, 0, 0, 0);
 
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x14))(ms, 0x238de9c, 0, 0);
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x2c))(ms, (int)(void*)this, 0x153c326, -9999);
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x2c))(ms, (int)(void*)this, 0x1ee100a, -9999);
@@ -1088,7 +1087,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     NoOp();
     if (gCommandLine->FindSwitch(L"baseGame", 0, 0, 0) != -1)
         Fn685540();
-    IteratePackages(GetManager());
+    IteratePackages(SP::ResourceManager());
     mAudioSystem = CreateAudioSystem(cmdLine);
     if (!mAudioSystem.mpObject->Init0(cmdLine)) {
         IAudioSystem* old = mAudioSystem.mpObject;

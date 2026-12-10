@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPRelationshipSimulator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -150,7 +151,6 @@ struct cGameNounManager {
     void* GetNoun(uint32_t id);                    // 0x00b20790
     String UpdateDebugUI(void* noun);              // 0x00b20ee0
 };
-cGameNounManager* NounManager();                   // 0x00b3d300
 Noun* GetPlayerEmpire();                           // 0x01021300
 struct IMessageServer {
 virtual void v0();
@@ -707,7 +707,7 @@ void RelWriter::A14e0(ISerializer* ser)
 String RelBook::A1bb0(uint32_t a, uint32_t b)
 {
     String result;
-    cGameNounManager* nm = NounManager();
+    cGameNounManager* nm = SP::NounManager();
     bool same = (a == b);
     if (same) {
         String name = nm->UpdateDebugUI(nm->GetNoun(a));

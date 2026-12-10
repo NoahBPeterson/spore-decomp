@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPSpaceUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -345,12 +347,10 @@ struct MinimapSource {
 
     Civilization* GetCivilization();   // 0x00bd9bf0 (cCity)
 };
-void* __cdecl App();                                                                  // 0x0067dd10
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
 void* __cdecl SpaceGameGet_s0104_14c0();                                                          // 0x01002bd0
 void* __stdcall FUN_01021300(void* out);                                               // 0x01021300
 void* __cdecl CommManager();                                                           // 0x00b3d4a0
-void* __cdecl GameTimeManager();                                                       // 0x00b3d380
 void* __stdcall StarManagerArg(int id);                                                // 0x00b3d2a0 (callee pops)
 uint32_t __cdecl ColorRGBAToU32(const Color4f* c);                                     // 0x004580c0
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
@@ -500,12 +500,12 @@ void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
 // @ 0x010423d0
 bool __cdecl FUN_010423d0()
 {
-    void* app = App();
+    void* app = SP::App();
     void* mode = ((VfnP)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((VfnP)(*(void***)mode)[0x38 / 4])(mode);
     if (obj != 0 && ((VfnIUI)(*(void***)obj)[0xc / 4])(obj, 0x303154cc) != 0 &&
         !((CommScreen*)CommManager())->IsActive() &&
-        (((GameTimeMgr*)GameTimeManager())->mFlags48 & 1) == 0 &&
+        (((GameTimeMgr*)SP::GameTimeManager())->mFlags48 & 1) == 0 &&
         ((Inventory*)((UFOSim*)SpaceGameGet_s0104_14c0())->GetPlayerInventory())->FUN_00ff3bf0() &&
         ((Inventory*)((UFOSim*)GetUFOSimulator_s0104_14c0())->GetPlayerInventory())->mFlag74C != 0)
         return true;

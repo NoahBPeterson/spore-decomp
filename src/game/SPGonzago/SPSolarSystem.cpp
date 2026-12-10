@@ -24,6 +24,8 @@ extern "C" char g_1579db4[];
 extern "C" char g_1579df0[];
 extern "C" char g_1579e2c[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
@@ -357,7 +359,6 @@ struct cGameNounManager {
     void FUN_00b25ee0();                                    // 0x00b25ee0
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
-cGameNounManager* NounManager();                            // 0x00b3d300
 namespace EA {
 namespace COM {
 struct IUnknown32_s00c8_30f0 {
@@ -497,7 +498,6 @@ extern float __cdecl GetStarRadius(void* star);                                 
 extern float __cdecl GetStarMass(void* star);
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
 extern int   __cdecl FUN_00b5b800();                            // 0x00b5b800
-extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
 extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
 extern void  __cdecl FUN_00c72770(float f);                     // 0x00c72770
 extern void  __cdecl FUN_00c719d0(int mode);                    // 0x00c719d0
@@ -955,7 +955,6 @@ virtual void v18();
 virtual void v1c();
     void GetCameraLocationInfo(cSPVector3_s00c8_5a30* pos, void*, void*, void*);   // 0x007c3d30
 };
-void* __cdecl SP_App();                                            // 0x0067dd10
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
 void* __cdecl SP_LivingUniverse_Context();                         // 0x01021080
 void* __cdecl FUN_01021260();                                      // 0x01021260
@@ -1252,7 +1251,6 @@ struct Brush {
 // ---- items of slice s00c84420 end
 
 // ---- items of slice s00c84950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl FUN_0067dd10();                // 0x0067dd10 (universe view provider)
 extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
                                   bool bGalaxyView);            // 0x01034630 (on-screen size)
 extern float gBodyColorR;                                       // 0x01694c94
@@ -1519,7 +1517,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (!body->mHitSphere.mpObject) {
-                cGameNounManager* nouns = NounManager();
+                cGameNounManager* nouns = SP::NounManager();
                 cGameData* noun = nouns->CreateNoun(0x32f9778);
                 cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
                 body->mHitSphere = sphere;
@@ -1532,7 +1530,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (body->mHitSphere.mpObject) {
-                NounManager()->RemoveNoun((cGameData*)body->mHitSphere.mpObject);
+                SP::NounManager()->RemoveNoun((cGameData*)body->mHitSphere.mpObject);
                 body->mHitSphere = 0;
             }
         }
@@ -1656,7 +1654,7 @@ void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
     // otherwise the planet the player is currently on.
     Vector3 target;
     if (SP::cSPLivingUniverse_s00c8_4950::GetUniverseContext() == 1) {
-        ICameraPoint* view = ((IUniverseView*)FUN_0067dd10())->GetCamera();
+        ICameraPoint* view = ((IUniverseView*)SP::App())->GetCamera();
         ICameraPoint* focus = view->GetFocus();
         focus->GetWorldOrigin(&target, 0, 0, 0);
     } else {
@@ -1755,7 +1753,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
 
     Vector3 target;
     if (FUN_00b5b800() == (int)&g_mode_01654c01) {
-        void* mgr = FUN_00b3d300();
+        void* mgr = SP::NounManager();
         void* avatar = mgr ? FUN_00b1fdb0(mgr) : 0;
         if (avatar) {
             const Vector3& p = ((cAvatar*)avatar)->mPosC0;
@@ -2092,7 +2090,7 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
             if (pBody->mType == 0) {
                 cSPVector3_s00c8_5a30 cameraPos;
                 if (SP_LivingUniverse_Context() == (void*)1) {
-                    void* pApp = SP_App();
+                    void* pApp = SP::App();
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {

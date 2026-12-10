@@ -28,6 +28,8 @@ extern "C" char g_1480e10[];
 extern "C" char sPosseUIProperties[];  // 0x015a5524
 extern "C" char g_16ac2c8[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -45,7 +47,6 @@ extern float DAT_013ec4d0;                               // 1.0f clamp
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_00b3d350();        // 0x00b3d350 SP::PlanetModel()
 struct PlanetModel_s00e2_17c0 {
   int FUN_00b88590(const void* pPos);   // 0x00b88590 SP::cPlanetModel::GetContinent (thiscall, ret 4)
 };
@@ -667,7 +668,6 @@ struct CopyImplC { void Copy(void* src); };                 // modeled thiscall 
 struct Vec2bC { void Free(); };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { void Dtor(); };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
-void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 float  __cdecl FUN_00805080_f(void);               // 0x00805080 SPUIHelpers::GetElapsedSeconds (float ret)
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
@@ -870,7 +870,6 @@ static inline void AddRefI(void* p)  { ((void (__thiscall*)(void*))VT(p)[0])(p);
 static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p); }
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_00b5b800();                              // 0x00b5b800
-void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 float __cdecl FUN_00805080();                              // 0x00805080
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
@@ -1482,7 +1481,7 @@ bool __cdecl FUN_00e217c0(void* a, void* b)
   if (ia != ib)
     return ia < ib;
   if (ia != 2) {
-    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)FUN_00b3d350();
+    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)SP::PlanetModel();
     if (pm) {
       int ca = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)a + 0x34))->GetPosition());
       int cb = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)b + 0x34))->GetPosition());
@@ -2438,7 +2437,7 @@ void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -2459,7 +2458,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -4131,9 +4130,9 @@ u8 cSPUIPosseItem_s00e2_7310::init(cSPUIPosse_s00e2_7310* posse)
     u32 v = ((u32 (__thiscall*)(void*, u32))VT(this)[0xc / 4])(this, 0xee3f516e);
     ((void (__thiscall*)(void*, u32, u32))VT(p)[0xb8 / 4])(p, 0x3e43b66, v);
 
-    if (FUN_0067dcc0() != 0)
+    if (SP::MessageServer() != 0)
     {
-        void* server = FUN_0067dcc0();
+        void* server = SP::MessageServer();
         ((void (__thiscall*)(void*, void*, u32))VT(server)[0x20 / 4])(server, &mRefs, 0x3e41916);
     }
 
@@ -4199,7 +4198,7 @@ u8 cSPUIPosse_s00e2_7310::OnCtrlActivated(void* ctrl, u32 a2, u32 id, u32 a4)
     {
         Msg40* obj = new (g_13f6b3c, 0, 0, 0, 0) Msg40(0x61ed580);
         obj->mData[0] = (uint32_t)this;
-        ((PosseMsgServer*)FUN_0067dcc0())->Post(0x61ed580, obj, 0, 0);
+        ((PosseMsgServer*)SP::MessageServer())->Post(0x61ed580, obj, 0, 0);
     }
     else
         toggle_select_all();

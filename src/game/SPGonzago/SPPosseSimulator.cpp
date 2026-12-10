@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 extern "C" char g_13eb938[];
@@ -17,23 +19,18 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
 extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
 extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
 extern float     g_145c4ac;
 
 // ---- items of slice s00d522c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();          // 0xb3d300
 extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)
 extern "C" int*  __cdecl FUN_00b1fdb0();         // GetAvatar (thiscall body)
 extern float     g_145c4ac;
 typedef char (__cdecl* Cmp)(int, int);
-extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
 // ---- items of slice s00d522c0 end
 
 // ---- items of slice s00d52e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_NounManager();                          // 0xb3d300
-extern "C" void* __cdecl SP_PropertyManager();                      // 0x67de30
 extern "C" void  __cdecl FUN_00b5b6c0();                            // SP::cGonzagoSimulator ctor
 extern "C" void  __cdecl FUN_00b234c0();                            // ClearPosseMembers
 extern "C" void  __cdecl FUN_00d01790();
@@ -354,7 +351,7 @@ void __fastcall F52d80(void* self, int, int* stream)
 // @ 0x00d52df0
 int __fastcall F52df0(void* self)
 {
-    void* m = FUN_00b3d300();
+    void* m = SP::NounManager();
     int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(m);
     return ((v[1] - v[0]) >> 2) - *(int*)((char*)self + 0x1c);
 }
@@ -363,7 +360,7 @@ int __fastcall F52df0(void* self)
 int __fastcall F52e10(void* self)
 {
     int result = 0;
-    void* m = FUN_00b3d300();
+    void* m = SP::NounManager();
     int r = ((int(__thiscall*)(void*))FUN_00b1fdb0)(m);
     if (r != 0) {
         int* p = (int*)((char*)self + 0x18);
@@ -397,7 +394,7 @@ struct PsLinkObj { virtual void v00(); virtual void v04(); virtual void v08(); v
 struct PsNounLink { char _pad[0x5a8]; PsLinkObj link; };
 void __fastcall F52e40(void* self, int, int arg)
 {
-    int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(FUN_00b3d300());
+    int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(SP::NounManager());
     for (PsNoun** p = (PsNoun**)v[0], **e = (PsNoun**)v[1]; p != e; ++p) {
         PsNoun* noun = *p;
         noun->SetFlag(arg);
@@ -428,7 +425,7 @@ void PosseSim::removeSlot(RefObj* p)
 void PosseSim::ReloadTuning()
 {
     PropListPtr propList;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     if (pm->GetPropertyList(0x48f5d7cd, 0xad56080c, propList.put())) {
         PropGetUInt32(propList.mp, 0xab7b367e, mField10);
         mField10 *= 1000;
@@ -441,7 +438,7 @@ void PosseSim::ReloadTuning()
 void RemovePosseMember(void* self, int member, char arg3, char arg4)
 {
     (void)self; (void)member; (void)arg3; (void)arg4;
-    SP_NounManager();
+    SP::NounManager();
 }
 
 // @ 0x00d536d0
@@ -465,7 +462,7 @@ void* PosseSim::Dtor(unsigned int flags)
 
 // @ 0x00d53730
 void PosseSim::Shutdown()
-{    ((void(__thiscall*)(void*))FUN_00b234c0)(SP_NounManager());
+{    ((void(__thiscall*)(void*))FUN_00b234c0)(SP::NounManager());
     while (mpBegin != mpEnd) {
         Slot* s = *(mpEnd - 1);
         if (s->occupant.mp) {
@@ -522,7 +519,7 @@ void PosseSim::OnTick(int arg1, int arg2)
 {
     (void)arg1; (void)arg2;
     PosseSim* self = this;
-    PosseNounList* list = ((PosseNounList*(__thiscall*)(void*))FUN_00b1f9c0)(SP_NounManager());
+    PosseNounList* list = ((PosseNounList*(__thiscall*)(void*))FUN_00b1f9c0)(SP::NounManager());
     if (list->mpBegin != list->mpEnd) {
         PosseNoun** it = list->mpBegin;
         PosseNoun** end = list->mpEnd;

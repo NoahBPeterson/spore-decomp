@@ -7,6 +7,7 @@ extern "C" char g_14698f0[];
 extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -232,8 +233,6 @@ struct HostileEntry {
         return *this;
     }
 };
-void*  EffectsManagerPtr();                                     // 0x0067DDD0
-void*  MessageServer();                                         // 0x0067DCC0
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 char   FUN_00b673c0(void* a);                                   // 0x00B673C0
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
@@ -663,7 +662,7 @@ void* __fastcall FUN_00bfcc80(Combatant* self, int, unsigned param_2)
     }
     if (i > 2)
         return 0;
-    RcEffectMgr* mgr = (RcEffectMgr*)EffectsManagerPtr();
+    RcEffectMgr* mgr = (RcEffectMgr*)SP::EffectsManager();
     void** cur = self->mSlotsBc + i;
     RcSlot* old = (RcSlot*)*cur;
     if (old != 0) {
@@ -813,7 +812,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         ((ThisCall*)&msg)->FUN_00421c80(0);
         msg.mData08 = self;
         msg.mField10 = (uint32_t)(uintptr_t)source;
-        ((RcMsg*)MessageServer())->Send(0x1622184, &msg, 0);
+        ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
         FUN_00f24b30(((GetAccessor2)(*(void***)self)[3])(self, (void*)(uintptr_t)type));
         ((ThisCall*)&msg)->FUN_00421cf0();
     }
@@ -846,7 +845,7 @@ void __fastcall Combatant_PartialRepair(Combatant* self, int, float amount)
         msg.mData08 = self;
         msg.vftable = (void**)0x13eb844;
         msg.mField0c = 0;
-        ((RcMsg*)MessageServer())->Send(0x1622184, &msg, 0);
+        ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
         ((ThisCall*)&msg)->FUN_00421cf0();
     }
 }

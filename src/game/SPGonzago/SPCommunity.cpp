@@ -7,6 +7,8 @@ extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g
 char gEmptyBubbleVarList[0xf0];
 char gLanePayloadVarList[0xb8];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLaneInfo.h"
@@ -39,7 +41,6 @@ extern "C" void EA_IO_WriteUint32(void* stream, const uint32_t& value, int count
 #define VT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef bool     (__thiscall *FnBool)(void*);
 typedef void     (__thiscall *FnVoid_Rel)(void*);
-void* SP_PropertyManager();             // 0x0067de30
 typedef void* (__thiscall *FnVp)(void*);
 typedef bool  (__thiscall *FnBool2)(void*, uint32_t, void**);
 typedef bool  (__thiscall *FnGetProps)(void*, uint32_t, int, void**);
@@ -357,7 +358,6 @@ typedef unsigned int u32;
 typedef unsigned __int64 u64;
 u32  SP_GetCurrentGameMode();                        // 0x00b5b800
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
-SP::cGameNounManager* SP_NounManager();              // 0x00b3d300
 void* SP_GameTimeManager();                          // 0x00b3d380
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 void* SP_GetSpaceCombatTuning();                     // 0x01029940
@@ -774,7 +774,7 @@ void FUN_00c008c0(uint32_t* out)
         return;
     }
     AutoRef<cProperty> prop;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (((FnGetProps)VT(pm, 0x2c))(pm, 0x16d4dff8, 0, prop.AsPPTypeParam())) {
         if (!prop.mp) return;
         {
@@ -887,12 +887,12 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     mLastAttack[type] = ((u64 (__thiscall*)(void*))FUN_00b316c0)(SP_GameTimeManager());
 
     if (type != kDiplomaticAttack && isSpaceMode) {
-        int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP_NounManager());
+        int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
             if (mPlayerWarningTimer.GetElapsedTime() > 15000) {
-                SP::cCivilization* attacker = SP_NounManager()->GetCivilizationById(attackerId);
+                SP::cCivilization* attacker = SP::NounManager()->GetCivilizationById(attackerId);
                 if (attacker == 0) {
-                    attacker = SP_NounManager()->GetPlayerCivilization();
+                    attacker = SP::NounManager()->GetPlayerCivilization();
                 }
 
                 float communityPos[3];
@@ -919,7 +919,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                 void* cfg = SP_ConfigManager();
                 if (((int (__thiscall*)(void*, u32))VSLOT(cfg, 0x30))(cfg, 0x4ea96cbu) != 0) {
                     void* terrain = ((void* (__thiscall*)(void*))FUN_00f67d90)
-                        (SP_NounManager());
+                        (SP::NounManager());
                     if (!((bool (__thiscall*)(void*, u32))FUN_00c772c0)
                             (terrain, 0x5b86eb6u)) {
                         ((void (__thiscall*)(void*, u32))FUN_00c77bf0)(terrain, 0x5b86eb6u);

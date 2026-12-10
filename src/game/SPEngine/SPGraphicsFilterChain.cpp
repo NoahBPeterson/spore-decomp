@@ -5,6 +5,7 @@
 // mPreviousCameraPosition at +0x1ec) that differ from the retail layout here (+0x10, +0x120, +0x194),
 // so this file uses the verified retail layout directly.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -25,10 +26,7 @@ extern "C" void  __cdecl operator_delete_(void* p) throw();  // 0x00f47380
 extern "C" void  __cdecl FreeBlock(void* p) throw();              // 0x00f47380
 extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
 extern "C" int   __cdecl ReportCleanup();                         // 0x0067dcc0
-extern "C" void* __cdecl SP_App();                                // 0x0067dd10
-extern "C" void* __cdecl SP_LightingManager();                    // 0x0067dd90
 extern "C" void  __cdecl cSPMatrix3_Assign(void* self, const void* src); // 0x0041cb40
-extern "C" void* __cdecl MaterialManager();                       // 0x0067dd70
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
 extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
 extern "C" void  __cdecl cViewer_GetTransform(void* out, void* viewer); // 0x007c40f0
@@ -460,12 +458,12 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->z = g_CameraPosZ;
     pos->w = g_RealOne;
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
     (*(void (__thiscall**)(void*, CamVec*))(vtbl(a2)[0x1c / 4]))(a2, pos);
     cViewer_GetTransform(pos, 0);
 
-    void* lm = SP_LightingManager();
+    void* lm = SP::LightingManager();
     (*(void (__thiscall**)(void*, float*))(vtbl(lm)[0x24 / 4]))(lm, light);
 }
 
@@ -819,7 +817,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
         return;
 
     InitFilterSystem();
-    void* mgr = MaterialManager();
+    void* mgr = SP::MaterialManager();
     EmbeddedState* st = VC(mgr, 0x28, FnMat28, (int)mode)->mpState;
 
     if (key64 == 0) {

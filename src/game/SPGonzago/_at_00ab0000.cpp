@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00ab0000.obj.  SP::cInteractionAgent (its interaction stack and debug strings) and the two
 // eastl::deque instantiations it holds (SP/InteractionDeques.h).  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/InteractionDeques.h"
@@ -18,11 +19,10 @@ extern char g_szStackHeader[];      // 0x01459b54 "Interaction Stack:\n"
 extern char g_szEmptyText[];        // 0x01459b67 ""
 extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
 extern char g_szDots[];             // 0x01459b38 "... \n"
-void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 void __cdecl FUN_00454cb0(void* pString, const char* pBegin, const char* pEnd); // 0x00454cb0 assign
 
-// TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
+// TODO(rewrite): stand-in for the behavior manager SP::BehaviorManager() returns (no header yet)
 struct tBehaviorManager {
     virtual void v00();                                         // 0x00
     virtual void v04();
@@ -56,20 +56,20 @@ void cInteractionAgent::ToggleDebugDisplayStatus()
 void cInteractionAgent::Shutdown()
 {
     PopAllInteractions();
-    if (SP_BehaviorManager() != 0)
-        ((tBehaviorManager*)SP_BehaviorManager())->v3c(this);
+    if (SP::BehaviorManager() != 0)
+        ((tBehaviorManager*)SP::BehaviorManager())->v3c(this);
 }
 
 // @ 0x00abf760
 cInteraction* cInteractionAgent::CallInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    return ((tBehaviorManager*)SP_BehaviorManager())->v20(pInteraction, this, pTarget, nType);
+    return ((tBehaviorManager*)SP::BehaviorManager())->v20(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf790
 cInteraction* cInteractionAgent::CallSubInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    return ((tBehaviorManager*)SP_BehaviorManager())->v24(pInteraction, this, pTarget, nType);
+    return ((tBehaviorManager*)SP::BehaviorManager())->v24(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf7c0

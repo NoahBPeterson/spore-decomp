@@ -10,6 +10,8 @@ extern "C" char g_13ec458[];
 extern "C" char g_13eb394[];
 extern "C" char g_14771e0[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -39,30 +41,22 @@ static inline void Release(void* p)
 {
     if (p) { void** vt = *(void***)p; ((void (__thiscall*)(void*))vt[1])(p); }
 }
-void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
 void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
-void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
-void* __cdecl FUN_00b3d380();                                     // 0x00b3d380
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
 void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
-SP::cGameNounManager* __cdecl FUN_00b3d300();                                     // 0x00b3d300
-void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
 struct CityElemKey;
 struct CityElemCompare {
     float x, y, z;                                                  // the reference position the order is measured from
     bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
     __forceinline bool operator()(CityElemKey* a, CityElemKey* b) const { return FUN_00ac0730(a, b); }
 };
-void* __cdecl FUN_00b3d230();                                     // 0x00b3d230
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
 void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
 void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
-void* __cdecl FUN_00b3d240();                                     // 0x00b3d240
-void* __cdecl FUN_00b3d350();                                     // 0x00b3d350
 extern u32 gEditorCursor[3];                        // 0x0169cc8c
 extern u32 gTmpVecA[3];                             // 0x0169d258
 extern u32 gTmpVecB[3];                             // 0x0169d264
@@ -176,7 +170,6 @@ struct cCityInputStrategy
 // ---- items of slice s00cf1ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetGameTerrainCursor();                  // 0x00b30d70 SP::GetGameTerrainCursor
 extern "C" void* __cdecl FUN_00b3d290();                          // 0x00b3d290
-extern "C" void* __cdecl FUN_00b3d320();                          // 0x00b3d320
 extern "C" void* __cdecl FUN_00ac15e0(void* o);                   // 0x00ac15e0
 extern "C" void  __cdecl FUN_00afba10(void* o);                   // 0x00afba10
 extern "C" int   __cdecl FUN_00af9dd0(float f, int n);            // 0x00af9dd0
@@ -380,7 +373,6 @@ struct PickPriorityVec
 // ---- items of slice s00cf1ca0 end
 
 // ---- items of slice s00cf4660 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GameInputManager();          // 0x00b3d250
 extern "C" void* __cdecl MessageServer();             // 0x0067dcc0
 extern "C" void* __cdecl FUN_01021260();              // active planet
 extern "C" void  __cdecl RemoveHandler(void* h, void* a, void* b,
@@ -884,7 +876,6 @@ struct cGameTimeManager {
     int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
     void TogglePauseGate(uint32_t gate);                   // 0x00b32280
 };
-cGameTimeManager* __cdecl GameTimeManager();               // 0x00b3d380
 struct cGameInputManager {
     uint32_t mPad000[0x110 / 4];                           // +0x000
     int32_t  mField110;                                    // +0x110
@@ -980,9 +971,9 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
     mField138 = param_2;
     if (param_2 == 0x5107b1a)
     {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x37033e2, 0, 0);
-        void* gim = FUN_00b3d250();
+        void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ec, 1);
     }
     else
@@ -990,10 +981,10 @@ void cCityInputStrategy::FUN_00cf0e20(u32 param_1, u32 param_2)
         void* au = FUN_00a206f0();
         u32 v = au ? ((u32 (__thiscall*)(void*))VT(au)[0x20 / 4])(au) : 0;
         FUN_00435ed0((void*)0xade45080, v);
-        void* gim = FUN_00b3d250();
+        void* gim = SP::GameInputManager();
         ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x4e540ed, 1);
     }
-    void* timeManager = FUN_00b3d380();
+    void* timeManager = SP::GameTimeManager();
     MOPS(timeManager)->FUN_00b32250(0x4bf38a7);
     mField136 = 0;
 }
@@ -1010,7 +1001,7 @@ u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
     }
     void* cur = FUN_00b30d70();
     u8* base = (u8*)*(void**)cur;
-    u32 v = MOPS(FUN_00b3d300()->GetPlayerCivilization())->FUN_00b2fa60();
+    u32 v = MOPS(SP::NounManager()->GetPlayerCivilization())->FUN_00b2fa60();
     ((void (__thiscall*)(void*, u32))*(void**)(base + 0x58))(cur, v);
     ((cCityGameTuning*)&gCityTuning)->FUN_00cf0cf0();
     return 0;
@@ -1028,11 +1019,11 @@ u32 cCityInputStrategy::FUN_00cf0fe0()
 u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
 {
     (void)param_1;
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     void* city;
     if (param_2 == 1)
     {
-        city = MOPS(FUN_00b3d300())->FUN_00b25c30();
+        city = MOPS(SP::NounManager())->FUN_00b25c30();
     }
     else
     {
@@ -1266,7 +1257,7 @@ struct Obj80_cf1440 { void FUN_00d12fc0(); };   // 0x00d12fc0 (thiscall)
 // @ 0x00cf1440
 void cCityInputStrategy::FUN_00cf1440()
 {
-    void* mgr = FUN_00b3d230();
+    void* mgr = SP::GonzagoSystem();
     ((void (__thiscall*)(void*, void*))VT(mgr)[0x40 / 4])(mgr, mFielde4);
     if (mpField80)
     {
@@ -1295,7 +1286,7 @@ void cCityInputStrategy::FUN_00cf14d0()
 {
     if (mFielde4)
     {
-        void* mgr = FUN_00b3d230();
+        void* mgr = SP::GonzagoSystem();
         ((void (__thiscall*)(void*, void*, u32))VT(mgr)[0x38 / 4])(mgr, mFielde4, 1);
     }
 }
@@ -1376,7 +1367,7 @@ u32 cCityInputStrategy::FUN_00cf1630(void* param_1, u32)
     u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
     mpField104 = (void*)uVar1;
     FUN_008d2f30((void*)&gCursorPosB, (void*)&gCursorPosA);
-    void* pm = FUN_00b3d240();
+    void* pm = SP::GameViewManager();
     Vec3C_cf1630 tmp;
     f32* out = (f32*)((u32* (__thiscall*)(void*, Vec3C_cf1630*, u32, Vec3C_cf1630))VT(pm)[0x38 / 4])(
         pm, &tmp, 0, *(Vec3C_cf1630*)&gEditorCursor[0]);
@@ -1432,7 +1423,7 @@ u32 cCityInputStrategy::FUN_00cf17b0(void* param_1, void* param_2)
 {
     (void)param_1;
     (void)param_2;
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     if (cam)
     {
         if (mFieldc0 | mFieldc4)
@@ -1484,7 +1475,7 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
     (void)param_2;
     if (mpField104)
     {
-        void* pm = FUN_00b3d240();
+        void* pm = SP::GameViewManager();
         Vec3 origin = { *(f32*)&gEditorCursor[0], *(f32*)&gEditorCursor[1], *(f32*)&gEditorCursor[2] };
         Vec3 out;
         ((void (__thiscall*)(void*, Vec3*, u32, Vec3))VT(pm)[0x38 / 4])(pm, &out, 0, origin);
@@ -1495,11 +1486,11 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
             t.y = out.y - *(f32*)&gTmpVecA[1] + *(f32*)&gTmpVecB[1];
             t.z = out.z - *(f32*)&gTmpVecA[2] + *(f32*)&gTmpVecB[2];
             Vec3 dir;
-            MOPS(FUN_00b3d350())->FUN_00b815a0(&dir, &t);
+            MOPS(SP::PlanetModel())->FUN_00b815a0(&dir, &t);
             void* sel = mpField104;
             ((void (__thiscall*)(void*, Vec3*))VT(sel)[0x38 / 4])(sel, &dir);
             u32 r = ((u32 (__thiscall*)(void*))VT(sel)[0x30 / 4])(sel);
-            MOPS(FUN_00b3d350())->FUN_00b7f1f0(&t, &dir, r);
+            MOPS(SP::PlanetModel())->FUN_00b7f1f0(&t, &dir, r);
             ((void (__thiscall*)(void*, u32))VT(sel)[0x3c / 4])(sel, r);
             ((cCityInputStrategy*)mpField104)->mFlag72 = 0;
         }
@@ -1538,7 +1529,7 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
         Release(p);
     }
     MOPS(FUN_00cf74c0())->FUN_00cf8d70(0);
-    void* cam = FUN_00b3d280();
+    void* cam = SP::ActiveGameCamera();
     if (cam)
         MOPS(cam)->FUN_00b10c40(0);
     void* cur = FUN_00b30d70();
@@ -1550,7 +1541,7 @@ u32 cCityInputStrategy::FUN_00cf1ad0(void* param_1, void* param_2)
         && !gEditorModeFlag
         && mField140 == -1)
     {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x64eb18e, 0, 0);
         return 0;
     }
@@ -1568,7 +1559,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
 {
     if (mField140 == param_1)
         return;
-    SP::cGameNounManager* noun = FUN_00b3d300();
+    SP::cGameNounManager* noun = SP::NounManager();
     void* civ = noun->GetPlayerCivilization();
     if (!civ)
         return;
@@ -1589,7 +1580,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
         FUN_00cf1ad0(0, 0);
         mField140 = param_1;
         {
-            void* gim = FUN_00b3d250();
+            void* gim = SP::GameInputManager();
             ((void (__thiscall*)(void*, u32, u32))VT(gim)[0x64 / 4])(gim, 0x58b3913, 1);
         }
         break;
@@ -1658,10 +1649,10 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
     }
     *(u32*)((char*)msg + 0x30) = 0xb2699148;
     *(int*)((char*)msg + 0x08) = id;
-    MessageServer* srv = (MessageServer*)FUN_0067dcc0();
+    MessageServer* srv = (MessageServer*)SP::MessageServer();
     ((void(__thiscall**)(MessageServer*, u32, void*, int, int))(*(char**)srv + 0x18))[0](
         srv, *(u32*)((char*)msg + 0x30), msg, 0, 0);
-    void* a = FUN_00b3d320();
+    void* a = SP::GameModeManager();
     FUN_00b1dfc0(a, 0);
     ((void(__thiscall**)(BehaviorMessage*))(*(char**)msg + 8))[0](msg);
     return true;
@@ -1756,15 +1747,15 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
     char* self = (char*)ecx_this;
     if (*(int*)(self + 0xe0) == 1) {
         *(int*)(self + 0xe0) = 0;
-        if (FUN_00b3d280() != 0) {
-            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xf31f49a1);
+        if (SP::ActiveGameCamera() != 0) {
+            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xf31f49a1);
         }
         ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera OFF"));
     } else {
         *(int*)(self + 0xe0) = 1;
         ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera ON"));
-        if (FUN_00b3d280() != 0) {
-            ((CamMgr_00cf2330*)FUN_00b3d280())->SetCamera(0xcf14603b);
+        if (SP::ActiveGameCamera() != 0) {
+            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xcf14603b);
         }
     }
 }
@@ -1810,7 +1801,7 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
             FUN_00afba10(0);
             int n = FUN_00af9dd0(16.0f, (int)((char*)list.mEnd - (char*)list.mBegin) >> 2);
             Vec3_s00cf_1ca0 facing = gSurfaceDir;
-            void* planet = FUN_00b3d350();
+            void* planet = SP::PlanetModel();
             FUN_00b7f190(planet, &facing, dir);
             FUN_00af9cf0((float*)dir, (float)n + 16.0f, (float*)&facing, 0.0f);
             FUN_00afef10(0, 16.0f);
@@ -1853,7 +1844,7 @@ void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
         }
     }
 
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -1883,7 +1874,7 @@ void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
             vec.Insert(vec.mEnd, &rec);
         }
     }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -1913,7 +1904,7 @@ void __fastcall FUN_00cf2d60(void* ecx_this, void* edx)
             vec.Insert(vec.mEnd, &rec);
         }
     }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -2448,9 +2439,9 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     FUN_00fd9c60()->mVec = pos;
     mpRollover->Func_E35350();
 
-    GameTimeManager()->DecPauseGate(0x4bf38a6);
-    if (GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
-        GameTimeManager()->TogglePauseGate(0x4bf38a8);
+    SP::GameTimeManager()->DecPauseGate(0x4bf38a6);
+    if (SP::GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
+        SP::GameTimeManager()->TogglePauseGate(0x4bf38a8);
 
     GameInputManager_s00cf_3bf0()->mField110--;
     cCameraControl* cam = GetCameraCtl();
@@ -2482,12 +2473,12 @@ void CityInputStrategy::Init()
     mb48 = 1;
 
     if (mpE4 != 0) {
-        void* mgr = FUN_00b3d230();
+        void* mgr = SP::GonzagoSystem();
         ((void(__thiscall*)(void*, void*, int))(*(void***)mgr)[0x38 / 4])
             (mgr, mpE4, 1);
     }
 
-    void* input = GameInputManager();
+    void* input = SP::GameInputManager();
     if (input == 0)
         return;
 

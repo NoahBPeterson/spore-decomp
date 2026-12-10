@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
@@ -943,7 +944,6 @@ virtual void v31();
     char pad[0x48];
     uint32_t flags;                               // +0x50
 };
-cPlanetModel* PlanetModel();                      // 0x00b3d350
 Vec3f* Normalize(Vec3f* out, Vec3f* in);          // 0x00436ce0 (cdecl)
 float Dot3(Vec3f* v);                             // 0x004885d0 (v . v)
 float VectorLength(Vec3f* v);                     // 0x0040ae50
@@ -1634,7 +1634,6 @@ extern "C" void  FUN_00b3d870();   // 0xb3d870  __fastcall(this) -> *this += 4
 extern "C" int*  FUN_00c420d0();   // 0xc420d0  __fastcall(this) -> this+0x278
 extern "C" int   FUN_00bc96a0();   // 0xbc96a0  PlayIdleAnimation (thiscall, 2 args)
 extern "C" int   FUN_00d99980(int); // 0xd99980 SP::GetAnimalFromStimulus
-extern "C" void* FUN_00b3d350();   // 0xb3d350  SP::PlanetModel
 extern "C" float FUN_00b7e430();   // 0xb7e430  (thiscall, 2 args) -> float
 extern "C" void  FUN_00b7ee70();   // 0xb7ee70  (thiscall, 2 args)
 extern "C" void  FUN_00b47600();   // 0xb47600  SteerVec::DoInsertValue (thiscall, 2 args)
@@ -4068,7 +4067,7 @@ void cSurfaceMover::Update(float dt)
     case 1: {
         Vec3f* pv = &vel;
         if (pv->x != g_ZeroVec.x || pv->y != g_ZeroVec.y || pv->z != g_ZeroVec.z) {
-            cPlanetModel* planet = PlanetModel();
+            cPlanetModel* planet = SP::PlanetModel();
             float scale = planet->GetScale();
             if (onSurface) {
                 Vec3f t1, n1, t2;
@@ -5248,7 +5247,7 @@ void FUN_00b49730(void* pAgent)
     }
   }
 
-  int* edi = (int*)FUN_00b3d350();
+  int* edi = (int*)SP::PlanetModel();
   float r = ((float (__thiscall*)(void*, void*, int))FUN_00b7e430)(edi, pAgent, 0);
   if (r > -1.0f) {
     float pushDir[3];
@@ -6587,7 +6586,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
                 FUN_00b41020();
             }
         } else if (msg == 0x182c582) {
-            void* planet = FUN_00b3d350();
+            void* planet = SP::PlanetModel();
             if (planet != 0 && *(void**)((char*)planet + 0x24) != 0) {
                 float* d = (float*)data;
                 float x = d[2];

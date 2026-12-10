@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameTerrainCursor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
@@ -76,7 +77,6 @@ struct VT64 { G24 virtual void f64(); };
 struct VT78 { G29 virtual void f78(); };
 struct VT7C { G30 virtual void f7C(bool, int); };
 struct VTCC { G50 virtual void fCC(int); };
-void* __cdecl SP_MessageServer();                     // 0x0067dcc0
 void* __cdecl FUN_00b3d300(void* key);                // 0x00b3d300  SP::NounManager
 extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
 extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
@@ -331,7 +331,7 @@ void* __cdecl SP_GetGameTerrainCursor()
             g_167e898 = p;
             if (old) ((VT0C*)old)->f0C();
         }
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         ((VT20A*)ms)->f20A((unsigned)g_167e898, 0x01a0219e);
     }
     if (g_167e7a4 == 0) {

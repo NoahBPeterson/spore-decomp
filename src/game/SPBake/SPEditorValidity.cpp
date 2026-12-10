@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorValidity.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
@@ -257,7 +258,6 @@ virtual void v10();
     virtual void StoreProperties(void* list, int instance, uint32_t group); // +0x34
 };
 int GetConfigFromModelType(int id);      // 0x00432f10
-void* PropertyManager_s004e_a310();                 // 0x0067de30
 struct Variant {
     uint32_t mData[4];
     unsigned short mnFlags;
@@ -1996,7 +1996,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
     v22 = GetConfigFromModelType(id);
     if (param4 != 0)
         v22 = param4;
-    n32 = PropertyManager_s004e_a310();
+    n32 = SP::PropertyManager();
     if (v14)
         ((Iface_s004e_a310*)v14)->Release();
     ((PaletteMgr*)n32)->GetConfig(v22, gEditorConfigGroup, &v14);
@@ -2051,7 +2051,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     int other = GetConfigFromModelType(modelType);
     if (param3 != 0)
         other = param3;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, gEditorConfigGroup, (int*)&src);
+    ((PaletteMgr*)SP::PropertyManager())->GetConfig(other, gEditorConfigGroup, (int*)&src);
     ResourceKey t15;
     if (src.mpObject)
         GetPropertyAsKey(src.mpObject, 0xf5cbe065, &t15);
@@ -2070,8 +2070,8 @@ void FUN_004ea920(int modelType, int instance, int param3)
     uint32_t result = MakeFlags(t15.instance, 0x7b, 0x6b);
     uint32_t n8 = MakeFlags(buf.instance, 0x7b, 0x6b);
     int p19 = instance;
-    ((PaletteMgr*)PropertyManager_s004e_a310())->StoreProperties(v39.mpObject, p19, result);
-    ((PaletteMgr*)PropertyManager_s004e_a310())->StoreProperties(p29.mpObject, p19, n8);
+    ((PaletteMgr*)SP::PropertyManager())->StoreProperties(v39.mpObject, p19, result);
+    ((PaletteMgr*)SP::PropertyManager())->StoreProperties(p29.mpObject, p19, n8);
     GetResourceMgr()->Write(v39.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
     GetResourceMgr()->Write(p29.get(), 0, GetSaveArea(0x11ac19e), 0, 0);
 }

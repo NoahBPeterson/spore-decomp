@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorCapabilityManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 
 // ---- items of slice s00459370 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -22,7 +23,6 @@ struct CapabilityManager {
 // ---- items of slice s00459370 end
 
 // ---- items of slice s00458f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_PropertyManager();          // 0x67de30  SP::PropertyManager()
 extern uint32_t g_keys[];                       // 0x13ec608
 extern float    g_defaultWeight;                // 0x1485378
 struct IRefCounted {
@@ -85,7 +85,7 @@ void InitNonDeformAnimations(int model, IModelIface* iface, uint32_t propGroup, 
     }
 
     PropertyList* list = 0;
-    PropertyManager* pm = (PropertyManager*)SP_PropertyManager();
+    PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
     if (!pm->GetList(propGroup, propName, &list)) {
         ReleaseList(list);
         return;
@@ -98,7 +98,7 @@ void InitNonDeformAnimations(int model, IModelIface* iface, uint32_t propGroup, 
         }
 
         PropertyList* sub = 0;
-        pm = (PropertyManager*)SP_PropertyManager();
+        pm = (PropertyManager*)SP::PropertyManager();
         if (!pm->GetList(key, 0x047bf35f, &sub)) {
             ReleaseList(sub);
             continue;

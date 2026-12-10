@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPTokenTranslator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cString.h"
 
@@ -226,7 +227,6 @@ struct cStarManager
 {
 	void* GetEmpireByID(int id);                                // 0x00ba9370
 };
-cStarManager* StarManager();                                    // 0x00b3d2a0
 struct cCivData_s0104_9040
 {
 	WString* GetCities();                                       // 0x005c65e0 (returns &this->mCities)
@@ -300,7 +300,7 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 		{
 			if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() == 5)
 			{
-				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)StarManager()->GetEmpireByID(
+				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)SP::StarManager()->GetEmpireByID(
 				                    (int)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager()->GetAvatar());
 				if (civ)
 					*out = *civ->GetCities();

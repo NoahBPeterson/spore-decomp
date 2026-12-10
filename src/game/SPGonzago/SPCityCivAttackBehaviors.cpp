@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCityCivAttackBehaviors.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cCombatant.h"
@@ -573,7 +574,6 @@ struct cPlanetModel {
     Vector3_s00d5_57f0* DirectionToSurfacePosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir);        // 0x00b815a0
     Vector3_s00d5_57f0* MakeRandomWorldPosition(Vector3_s00d5_57f0* out, const Vector3_s00d5_57f0* dir, float a, float b); // 0x00b81780
 };
-cPlanetModel* PlanetModel();        // 0x00b3d350
 struct Matrix3 { float m[9]; };
 void __cdecl MatrixFromTwoVectors(Matrix3* out, const Vector3_s00d5_57f0* a, const Vector3_s00d5_57f0* b);  // 0x0069b1c0
 void FUN_00d55060(int count, Vec3Vector& out, Vector3_s00d5_57f0 p, Vector3_s00d5_57f0 d1, Vector3_s00d5_57f0 d2, float r);
@@ -1070,7 +1070,6 @@ public:
                       cSpatialObject_s00d5_6c30__action* pOwner, int nCount);          // 0x01050070
     void UseToolStop(cSpaceToolData* pTool);                        // 0x0104fa90
 };
-cSPToolManager* ToolManager();                                      // 0x00b3d390
 class cSPTimer_s00d5_6c30__action {
 public:
     i64 GetElapsedTime();                                           // 0x00bc3190
@@ -1521,9 +1520,9 @@ void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57
         if ((float)sqrt(sq) > 0.0f) {
             Vector3_s00d5_57f0 pos;
             Vector3_s00d5_57f0* dirRaw = GetObjectDirection(loco);
-            Vector3_s00d5_57f0* surf = PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
+            Vector3_s00d5_57f0* surf = SP::PlanetModel()->DirectionToSurfacePosition(&pos, dirRaw);
             Vector3_s00d5_57f0 v = *surf;
-            Vector3_s00d5_57f0 rnd = *PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
+            Vector3_s00d5_57f0 rnd = *SP::PlanetModel()->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
             Vector3_s00d5_57f0* pdir = GetObjectDirection(loco);
             float sqSpeed = pdir->x * pdir->x + pdir->y * pdir->y + pdir->z * pdir->z;
             float speed = (float)sqrt(sqSpeed);
@@ -1875,10 +1874,10 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                         position.y = pSlot->y;
                         position.z = pSlot->z;
                         cSpaceToolData* pTool = pTurret->GetToolData69c();
-                        ToolManager()->UseToolStart(
+                        SP::ToolManager()->UseToolStart(
                             pTool, pTurret != 0 ? &pTurret->mCombatant : (cCombatant_s00d5_6c30__action*)0,
                             &position, -1, 0, &pCreature->mSpatial, 1);
-                        ToolManager()->UseToolStop(pTool);
+                        SP::ToolManager()->UseToolStop(pTool);
                     }
                     it2.Increment();
                     if (it2 == mAgentList.End())

@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPToolManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -155,7 +157,6 @@ struct cVarListSerializer_s0104_bcc0 {
     void ctorRaw(void* owner, u32 a, u32 b);                     // 0x00692f90
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
-void* __cdecl PlanetModel();                                  // 0x00b3d350
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 void  __cdecl RegisterStaticRegistrations();                  // 0x01055890
@@ -699,7 +700,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
-void* App();
 void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
@@ -904,12 +904,10 @@ void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
 void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 bool  __cdecl SP_GetPropertyAsKeyInstance(int obj, uint key, int* out); // 0x006a12a0
-void* __cdecl SP_EffectsManager();                               // 0x0067ddd0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
 int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
-void* __cdecl MessageServer();                                   // 0x0067dcc0
 struct cPlayer { void Spend(int cost); };                        // 0x00c31a00
 struct UFOThing { float FUN_00c389f0(float v); };                // 0x00c389f0
 struct cSPPlayerInventory { void FUN_00ff4540(void* item); };    // 0x00ff4540
@@ -987,11 +985,8 @@ extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);       
 extern "C" void  __cdecl FUN_0104e060(void* pOut, float, float, float, float);       // 0x0104e060  ComputeToolEffectPosition
 extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_00ffbe50(void);                 // 0x00ffbe50  GetUFOSimulator
-extern "C" void* __cdecl FUN_00b3d390(void);                 // 0x00b3d390  palette/property manager getter
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
 extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
-extern "C" void* __cdecl FUN_00b3d300(void);                 // 0x00b3d300  NounManager
-extern "C" void* __cdecl FUN_0067de30(void);                 // 0x0067de30  PropertyManager
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
 extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
@@ -1255,7 +1250,6 @@ struct cPlanetModel {
     IPlanetEffects* mpEffects;                              // +0x24
     Quaternion BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
 };
-cPlanetModel* PlanetModel_s0105_1850();                // 0x00b3d350
 struct cSimulationEvent {   // 0x30 bytes; ctor 0x00ad79d0, dtor 0x00ad7ad0
     uint32_t pad[0x30 / 4];
     cSimulationEvent(const Vector3& pos, const Quaternion& orientation);   // 0x00ad79d0
@@ -1387,7 +1381,6 @@ struct cGameNounManager {
     const CreatureVector& GetCreatures();                   // 0x00ace2f0
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
-cGameNounManager* NounManager();            // 0x00b3d300
 struct cPositionTracker {
     void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
@@ -1883,7 +1876,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
     if (gSoothingSongItemID.instanceID == mItemID.instanceID &&
         gSoothingSongItemID.typeID == mItemID.typeID &&
         gSoothingSongItemID.groupID == mItemID.groupID) {
-        cTerrainEditor* te = (cTerrainEditor*)NounManager();
+        cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
         return te->GetCurrentTerrainSphere()->Check();
     }
     return result;
@@ -1895,7 +1888,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::IsInContext()
     bool result = false;
     if (mUpgradeInstance != 0) {
         if (mUpgradeInstance != 0x5f848353
-            || (PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)PlanetModel())->mpAnchor24 != 0
+            || (SP::PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)SP::PlanetModel())->mpAnchor24 != 0
                 && (SP::GetCurrentGameMode() != SP::kSpaceMode || GetUniverseContext() == 0))) {
             result = true;
         }
@@ -2101,7 +2094,7 @@ void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float f
     if (fRange == -1.0f)
         fRange = 5000.0f;
 
-    void* pApp = App();
+    void* pApp = SP::App();
     (void)pApp;
 
     Vec3 origin;
@@ -2218,7 +2211,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
     int nMax = 0;
 
     PropertyListPtr_0104e470 pPropList;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
     pPropertyManager->GetPropertyList(toolKey.instance, 0x30608f0bu, pPropList.put());
 
     if (pPropList.mpObject != nullptr) {
@@ -2234,7 +2227,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
 bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut)
 {
     PropertyList* pPropList = nullptr;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
     if (pPropList != nullptr) {
         PropertyList* pOld = pPropList;
         pPropList = nullptr;
@@ -3148,7 +3141,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
             cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip) {
-              void* ms = MessageServer();
+              void* ms = SP::MessageServer();
               ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
               if (self->m7c < 1) {
                 cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
@@ -3246,7 +3239,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
     return 0;
 
   void* src = 0;
-  void* effects = SP_EffectsManager();
+  void* effects = SP::EffectsManager();
   if (src) {
     src = 0;
     ((void(__thiscall*)(void*))VT(src, 4))(src);
@@ -3390,10 +3383,10 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     uint32_t toolType = pTool->m178;
     void* pr;
     if (toolType == 0) {
-        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
+        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
     } else {
-        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(toolType);
-        if (pr == 0) pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
+        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(toolType);
+        if (pr == 0) pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
     }
 
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
@@ -3485,7 +3478,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     if (pTool->m17c == 0xe810d505u) {
-        void* pTerrain = ((tHost*)FUN_00b3d300())->FUN_00f67d90();
+        void* pTerrain = ((tHost*)SP::NounManager())->FUN_00f67d90();
         ((tHost*)pTerrain)->FUN_00c75640();
     }
 
@@ -3584,7 +3577,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
 {
     uint8_t qbuf[0x20];
 
-    void* pPM = FUN_0067de30();
+    void* pPM = SP::PropertyManager();
 
     ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pPM, 0x2c))(pPM, 0x59252ee9u, 0x30608f0bu, qbuf);
 
@@ -3615,7 +3608,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
         int n = count;
         if (n > 0) {
             do {
-                void* pm2 = FUN_0067de30();
+                void* pm2 = SP::PropertyManager();
                 uint8_t q2[0x20];
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
 
@@ -3691,7 +3684,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
         if (EffectsManager2()->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
-            int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
+            int handle = SP::PlanetModel()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
         }
@@ -3699,10 +3692,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x04a32d09:
-        if (PlanetModel_s0105_1850() && PlanetModel_s0105_1850()->mpEffects) {
+        if (SP::PlanetModel() && SP::PlanetModel()->mpEffects) {
             uint32_t id = msg->mID;
             Transform* xf = msg->mpTransform;
-            PlanetModel_s0105_1850()->mpEffects->PlaceAt(*xf, id, 0);
+            SP::PlanetModel()->mpEffects->PlaceAt(*xf, id, 0);
             return true;
         }
         return true;
@@ -3711,11 +3704,11 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         uint32_t value = msg->mValue;
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
-            cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
+            cOrnament* ornament = SP::NounManager()->CreateNoun(0x018c88e4);
             if (ornament) {
                 ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
-                ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
+                ornament->mSpatial.SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
                 GetActivePlanet()->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
             }
@@ -3743,7 +3736,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
+        SP::NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
@@ -3873,7 +3866,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         if (planet->GetTechLevel() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
-            const CreatureVector& creatures = NounManager()->GetCreatures();
+            const CreatureVector& creatures = SP::NounManager()->GetCreatures();
             for (cCreatureAnimal** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
                 cCreatureAnimal* creature = *it;
                 if (creature && creature->mbAlive && !creature->mbIsPlayer && !creature->IsInTribe()) {

@@ -28,6 +28,7 @@ extern "C" char g_146837c[];
 extern "C" char g_1468380[];
 extern "C" char g_14683d0[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cBuilding.h"
 #include "SP/cBuildingCityHall.h"
@@ -147,7 +148,6 @@ void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
 void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
-void* StarManager();                                                   // 0x00b3d2a0
 void* GetCurrentGameMode();                                            // 0x00b5b800
 void* BehaviorManager();                                               // 0x00b3d260
 void* NounManager();                                                   // 0x00b3d300
@@ -996,7 +996,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     if (pGameMode == (void*)gAppTag)
     {
         u32 nEmpireId = pArg->mpVtbl->GetEmpireId(pArg, 0);
-        void* pStarManager = StarManager();
+        void* pStarManager = SP::StarManager();
         void* pEmpire = GetEmpireByID(pStarManager, 0, nEmpireId);
         if (pEmpire != 0)
             nLevel = GetWeaponryLevel(pEmpire, 0);

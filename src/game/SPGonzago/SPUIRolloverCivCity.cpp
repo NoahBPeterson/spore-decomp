@@ -4,6 +4,7 @@
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayoutManager.h"
@@ -335,7 +336,6 @@ struct cRelationshipManager {
     void  GetThresholds(float* a, float* b, float* c, float* d);  // FUN_00d00750
 };
 const void* GetCurrentGameMode();
-cGameNounManager* NounManager();
 cStarManager* StarManager();   // 0x00b3d2a0
 cRelationshipManager* RelationshipManager();
 int GetPlayerEmpireOrMinus1();
@@ -1661,9 +1661,9 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 {
     const void* mode = GetCurrentGameMode();
     Civ* playerCiv = 0;
-    if (mode == &kGameModeB) playerCiv = NounManager()->GetPlayerCivilization();
+    if (mode == &kGameModeB) playerCiv = SP::NounManager()->GetPlayerCivilization();
     Civ* otherCiv = 0;
-    if (!StarManager()->GetEmpireByID(empireId)) otherCiv = NounManager()->FindCivById(empireId);
+    if (!StarManager()->GetEmpireByID(empireId)) otherCiv = SP::NounManager()->FindCivById(empireId);
 
     Vector2 anchorPos;
     anchor->GetPos(&anchorPos, 0.0f, 0.0f);
@@ -1672,7 +1672,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     int rows = 0;
 
     int myEmpire;
-    cGameNounManager* nm = NounManager();
+    cGameNounManager* nm = SP::NounManager();
     if (mode == &kGameModeA) myEmpire = nm->GetPlayerTribe()->GetEmpireId();
     else myEmpire = GetPlayerEmpireOrMinus1();
 
@@ -1694,7 +1694,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         }
     } else if (mode == &kGameModeC) {
         if (empireId != myEmpire && rel < 0.0f) {
-            if (NounManager()->GetCurrentTerrainSphere()->Check()) n = 1;
+            if (SP::NounManager()->GetCurrentTerrainSphere()->Check()) n = 1;
         }
     }
 
@@ -1739,7 +1739,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
             }
         }
         if (pass == 0 && mode == &kGameModeC && empireId != myEmpire) {
-            if (rel < 0.0f && NounManager()->GetCurrentTerrainSphere()->Check()) {
+            if (rel < 0.0f && SP::NounManager()->GetCurrentTerrainSphere()->Check()) {
                 AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;
             }

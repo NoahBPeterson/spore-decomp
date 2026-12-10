@@ -10,6 +10,8 @@ extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
 char gBrushVarListTable[0xec];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
@@ -156,8 +158,6 @@ void tBadgeVec::push_back(const tBadgeRef& r)
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_010666a0(void);                               // 0x010666a0
-void*  __cdecl FUN_0067dcc0(void);                               // 0x0067dcc0
-void*  __cdecl FUN_00b3d380(void);                               // 0x00b3d380
 void*  __cdecl FUN_00fd9c60(void);                               // 0x00fd9c60
 void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
 float  __cdecl FUN_004d12a0(void* a);                            // 0x004d12a0
@@ -289,10 +289,6 @@ extern "C" unsigned int DAT_016c7aa4;   // 0x16c7aa4  Simulator singleton
 void* FUN_00b3d490(void);                                              // 0xb3d490
 void* FUN_010212a0(void);                                              // 0x10212a0
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
-void* FUN_00b3d320();                                                 // 0xb3d320 (0-arg getter)
-void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
-void* SP_MessageServer(void);                                          // 0x67dcc0
-void* SP_App(void);                                                    // 0x67dd10
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
 void  FUN_00fe72b0();                                                  // 0xfe72b0
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
@@ -892,7 +888,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
             break;
         }
         }
-        ((MC*)FUN_00b3d380())->f_00b32250(0x7e9e4b7u);
+        ((MC*)SP::GameTimeManager())->f_00b32250(0x7e9e4b7u);
 
         mbFieldB8 = 0;
         uint32_t owner = (uint32_t)(uintptr_t)this - 4;
@@ -901,7 +897,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
             handler = (uint32_t)(uintptr_t)this;
         else
             handler = 0;
-        ((MsgSrv_7210*)FUN_0067dcc0())->RemoveListener(handler, 0xcc0bf723u, 0xffffd8f1u);
+        ((MsgSrv_7210*)SP::MessageServer())->RemoveListener(handler, 0xcc0bf723u, 0xffffd8f1u);
     }
     return false;
 }
@@ -1227,7 +1223,7 @@ void* CBr::f7b80()
     *(unsigned char*)((char*)obj + 0x3c) = 1;
     *(unsigned char*)((char*)obj + 0x6d) = 1;
 
-    void* ts = ((Fns*)FUN_00b3d300())->f67d90();
+    void* ts = ((Fns*)SP::NounManager())->f67d90();
     if (ts != 0) {
         SimpleVec* v = (SimpleVec*)((char*)obj + 0x70);
         vecPush(v, *(unsigned*)((char*)ts + 0x10fc));
@@ -1240,7 +1236,7 @@ void* CBr::f7b80()
     *(unsigned char*)((char*)obj + 0x3d) = 1;
     *(unsigned char*)((char*)obj + 0x64) = 1;
 
-    ((Fns*)FUN_00b3d320())->gb1dee0(obj);
+    ((Fns*)SP::GameModeManager())->gb1dee0(obj);
     return ((NewObj*)obj)->n08();
 }
 
@@ -1263,7 +1259,7 @@ void CBr::f7d70()
         if (x != 0)
             x->a28(4, 0);
     }
-    ((Fns*)FUN_00b3d380())->b32250(0x7e9e4b7);
+    ((Fns*)SP::GameTimeManager())->b32250(0x7e9e4b7);
 }
 
 // @ 0x00fe7e10
@@ -1333,26 +1329,26 @@ char CBr::f7e60(unsigned p2, void** msg)
             void* x = ((Fns*)planet)->b8d9b0();
             if (x == 0)
                 break;
-            ((Fns*)FUN_00b3d380())->b32220(0x7e9e4b7);
+            ((Fns*)SP::GameTimeManager())->b32220(0x7e9e4b7);
             unsigned ctx[3];
             ctx[0] = (unsigned)x;
             ctx[1] = 0x366a930du;
             ctx[2] = DAT_015b444c;
             fbc = 1;
-            ((MsgSrv*)SP_MessageServer())->v20((char*)this + 4, 0xcc0bf723);
+            ((MsgSrv*)SP::MessageServer())->v20((char*)this + 4, 0xcc0bf723);
             void* ec = *(void**)((char*)DAT_016c7aa4 + 0x1c);
             char r = ((Fns*)ec)->ec5a60(ctx, 0, 0);
             if (r != 0)
                 break;
             fbc = 0;
-            ((MsgSrv*)SP_MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
-            ((Fns*)FUN_00b3d380())->b32250(0x7e9e4b7);
+            ((MsgSrv*)SP::MessageServer())->v2c((char*)this + 4, 0xcc0bf723, 0xffffd8f1);
+            ((Fns*)SP::GameTimeManager())->b32250(0x7e9e4b7);
             break;
         }
         case 0x5e4f770:
         case 0x75dd100: {
             f7d70();
-            AppV* app = (AppV*)SP_App();
+            AppV* app = (AppV*)SP::App();
             void* c = app->a50();
             void* ic = EA_COM_interface_cast(((AppCam*)c)->c38());
             ((AppCam*)ic)->c64(1);

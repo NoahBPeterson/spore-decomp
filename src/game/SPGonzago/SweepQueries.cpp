@@ -7,6 +7,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -374,7 +375,6 @@ struct cPlanetModel {
     float __thiscall GetRadiusAt(const Vec3* p);               // 0xb7ef70
     Vec3* __thiscall ToSurface(Vec3* out, const Vec3* in);     // 0xb81630
 };
-cPlanetModel* SP_PlanetModel();  // 0xb3d350
 void __cdecl FUN_00af1610(void* a, cPlanetModel* pm, Vec3* p0, Vec3* p1, Vec3* p2, Vec3* p3, Vec3* p4, float f);
 void __cdecl FUN_00af1570(void* a, cPlanetModel* pm, Vec3* p0, Vec3* p1, float f, int z0, int z1);
 static __forceinline int CubeIndex(float x, float y, float z, int dim, int dimSq, float half) {
@@ -844,7 +844,6 @@ struct cGameDataArray {
 struct cGameNounManager {
     cGameDataArray* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, void* f5);  // 0x00b21340
 };
-cGameNounManager* NounManager();                                            // 0x00b3d300
 void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0x00ac9310
 // ---- items of slice s00af7c60 end
 
@@ -1594,7 +1593,7 @@ bool FUN_00af3e50(const Vec3* origin, const Vec3* dir, float t0, float unused, f
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -1711,7 +1710,7 @@ bool FUN_00af4870(const Vec3* origin, const Vec3* dir, float t0, float step, voi
 {
   if (1.52587890625e-05f > *tMax) return false;
   bool found = false;
-  cPlanetModel* pm = SP_PlanetModel();
+  cPlanetModel* pm = SP::PlanetModel();
   float water = pm->GetWaterHeight();
   TerrainMap* map = pm->mpISphere->GetMap();
   uint16_t* heights = map->height->data;
@@ -2794,7 +2793,7 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
         return false;
 
     bool bHit = false;
-    cGameNounManager* mgr = NounManager();
+    cGameNounManager* mgr = SP::NounManager();
     cGameDataArray* vec = mgr->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                                                 (void*)0x00acdff0, (void*)0x00b1e500,
                                                 (void*)0x018c43e8);

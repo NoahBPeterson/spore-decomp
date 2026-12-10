@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIAssetGrid.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorNaming.h"
@@ -125,7 +126,6 @@ struct PBase2 {
     int mRef;
     PBase2() : mRef(0) {}
 };
-extern "C" void* __cdecl AppSystem_s0064_dbd0();               // FUN_0067dd00
 struct X659340 { void Release(); };
 struct CStr14 { uint32_t mData[5]; };
 struct Sub168 {
@@ -1430,7 +1430,6 @@ inline const GridEntry_s0065_35b0& medianRef(const GridEntry_s0065_35b0& a, cons
     return b;
 }
 void PartialSortA(GridEntry_s0065_35b0* first, GridEntry_s0065_35b0* middle, GridEntry_s0065_35b0* last);
-extern "C" void* AppSystem_s0065_35b0();                          // 0x0067dd00
 struct cSPUIAssetGrid_s0065_35b0 {
     int GridScanFwd();
     int GridScanRev();
@@ -1959,7 +1958,7 @@ void Eaf0::SetVisible(bool b)
     if (m24)
         ((void(__thiscall*)(void*, int, bool))VT(m24)[0x7c / 4])(m24, 1, b);
     if (!b && m10c) {
-        void* a = AppSystem_s0064_dbd0();
+        void* a = SP::AppSystem();
         ((void(__thiscall*)(void*, int))VT(a)[0x40 / 4])(a, 0);
         m10c = false;
     }
@@ -3852,7 +3851,7 @@ void cSPUIAssetGrid_s0065_35b0::GridShutdown()
     void* self = this;
     char* s = (char*)self;
     if (s[0x10c]) {
-        void* app = AppSystem_s0065_35b0();
+        void* app = SP::AppSystem();
         (*(void(__thiscall**)(void*, int))((char*)*(void**)app + 0x40))(app, 0);
         s[0x10c] = 0;
     }

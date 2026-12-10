@@ -2,6 +2,7 @@
 // Object file: Spui/IMESupport.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
@@ -42,7 +43,6 @@ extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
 
-extern void* SPGetMessageServer();
 extern void* UTFWinGetManager();
 extern void* UTFWinGetMgr();
 void* __cdecl GetAllocCaller();                                                     // 0x009512c0
@@ -284,7 +284,7 @@ bool IMEProxyS::Init(void* server, int)
 {
     if (mbInitialized) return true;
     mbInitialized = true;
-    mpMessageServer = SPGetMessageServer();
+    mpMessageServer = SP::MessageServer();
     mpIMEServer = server;
     mpWinMgr = UTFWinGetManager();
     ((void(__thiscall*)(void*, void*, int))VSLOT(mpMessageServer, 0x20))(mpMessageServer, this, 0x2ac44c0e);

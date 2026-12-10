@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameBundleView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cPlanetModel.h"
@@ -40,8 +41,6 @@ extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
 u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
-void* FUN_00b3d2b0();              // 0x00b3d2b0
-void* FUN_00b3d300();              // 0x00b3d300
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
 bool  __fastcall FUN_00c0b780(int p);         // 0x00c0b780
@@ -296,8 +295,8 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             cEffectParam* p2 = fx->mp128;
             int v2 = p2 ? (int)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p2))[5]))(p2, 0, 0x4f396a66) : 0;
 
-            if (fx->mp128 == FUN_00ac79d0(FUN_00b3d2b0()))
-                v2 = (int)FUN_00bfc5f0(FUN_00b3d300());
+            if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
+                v2 = (int)FUN_00bfc5f0(SP::NounManager());
 
             if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870(v2))) && a == 3)
                 a = 0;

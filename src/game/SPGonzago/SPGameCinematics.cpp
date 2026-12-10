@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameCinematics.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 
@@ -31,7 +32,6 @@ int  FUN_00b3d350(int a, int b, int c);       // 0x00b3d350 (PlanetModel; 3-arg 
 void FUN_00b8c0f0();                          // 0x00b8c0f0
 void FUN_00eb7010();                          // 0x00eb7010
 float* normalized_safe(float* out, const float* v);  // 0x00449c20 normalized_safe
-void* ModelManager();
 extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
@@ -216,7 +216,7 @@ namespace SP {
 bool cGameCinematicsAppMode::Shutdown()
 {
     int* q;
-    ((IVtbl6*)ModelManager())->m(0x487b104);
+    ((IVtbl6*)SP::ModelManager())->m(0x487b104);
     q = *(int**)((char*)this + 0x1c);
     if (q != 0) {
         *(int*)((char*)this + 0x1c) = 0;

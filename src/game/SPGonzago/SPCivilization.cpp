@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPCivilization.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cPlanetModel.h"
 #include <math.h>
@@ -478,7 +480,6 @@ public:
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-void* __cdecl SP_NounManager();                        // 0x00b3d300
 void* __cdecl SP_RelationshipManager();                // 0x00b3d2c0
 void  __cdecl FUN_00be9850(int a, int b);              // 0x00be9850 ret 8
 extern float g_1485720;                                // 0x1485720 1.0f
@@ -489,7 +490,6 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf2ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
 void* __fastcall GetPlayerCivilization(void* self);                            // 0x00b25fb0
 void* __fastcall GetCivilizationList(void* self);                              // 0x00b25ca0
 uint  __fastcall RandomUint32Uniform(void* self, int dummy, int range);        // 0x00a68fb0
@@ -526,7 +526,6 @@ extern wchar_t gEmptyString16b[];   // 0x01667bae
 extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
-void*  MessageServer();                        // 0x0067dcc0
 void*  GetCurrentGameMode_s00bf_78d0();                   // 0x00b5b800
 int    FUN_00b6e050();                         // 0x00b6e050
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
@@ -1426,11 +1425,11 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
 void cCivilization_s00bf_78d0::RemoveOwner()
 {
     IMessageListener* listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x1a0219e, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x1a0219e, 0xffffd8f1);
     listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x20c089c, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x20c089c, 0xffffd8f1);
     listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
 
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
     mp2AC.Set(0);
@@ -1440,7 +1439,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         cCity_s00bf_78d0* city = mCities.mpEnd[-1];
         if (city) city->AddRef();
         FUN_00bf45f0(city, 1);
-        ((cGameNounManager_s00bf_78d0*)SP_NounManager())->RemoveNoun(city);
+        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(city);
         if (city) city->Release();
     }
     mp274.Set(0);
@@ -1451,14 +1450,14 @@ void cCivilization_s00bf_78d0::RemoveOwner()
             unit->AddRef();
             behavior = (char*)unit + 0x5d0;
         }
-        ((BehaviorManager_s00bf_78d0*)SP_BehaviorManager())->b3c(behavior);
+        ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
         FUN_00bf3b50(unit);
-        ((cGameNounManager_s00bf_78d0*)SP_NounManager())->RemoveNoun(unit);
+        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
     }
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
 
-    void* pNounManager = SP_NounManager();
+    void* pNounManager = SP::NounManager();
     int owner = GetPoliticalID();
     cGameDataVector* v1 = ((cGameNounManager_s00bf_78d0*)pNounManager)->GetGameDataVector(
         (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00bf6d80,
@@ -1495,7 +1494,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
     }
 
     ((Base3C*)((char*)this + 0x3c))->FUN_00b6ee10();
-    ((cGameNounManager_s00bf_78d0*)SP_NounManager())->FUN_00b21410(this);
+    ((cGameNounManager_s00bf_78d0*)SP::NounManager())->FUN_00b21410(this);
     mp468 = 0;
     mp464 = 0;
 
@@ -1523,7 +1522,7 @@ char cCivilization_s00bf_78d0::cGameData_func3Ch(int param)
 // @ 0x00bf8170
 void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int key, char flag)
 {
-    cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP_NounManager();
+    cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP::NounManager();
     pNounManager->GetCivilizationList();
     pNounManager->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
         (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
@@ -1538,9 +1537,9 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
         m8A = 0;
 
     IMessageListener* listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m20(listener, 0x1a0219e);
+    ((cMessageServer*)SP::MessageServer())->m20(listener, 0x1a0219e);
     if (playerOwned)
-        ((cMessageServer*)MessageServer())->m20(listener, 0x6524f8f);
+        ((cMessageServer*)SP::MessageServer())->m20(listener, 0x6524f8f);
     ((Base3C*)((char*)this + 0x3c))->FUN_00c2e4e0();
 
     if (key == 0x53dbcf2 && playerOwned) {
@@ -1584,7 +1583,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     if (ownerId == -1)
         ownerId = ((StarManager*)FUN_00b3d2a0(0))->FUN_00ba6630();
 
-    ((cMessageServer*)MessageServer())->m20(listener, 0x20c089c);
+    ((cMessageServer*)SP::MessageServer())->m20(listener, 0x20c089c);
     if (pNounManager->ClassifyById(ownerId) == 5) {
         Empire* empire = (Empire*)((StarManager*)FUN_00b3d2a0(ownerId))->GetEmpireByID();
         mp274.Set((cGameData_s00bf_78d0*)empire->FUN_00bce4c0());
@@ -1599,7 +1598,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
 {
     if (m89) {
         TerrainSphere* sphere =
-            (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP_NounManager())->GetCurrentTerrainSphere();
+            (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere->FUN_00c75420() <= 0)
             return;
     }
@@ -1615,7 +1614,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
     float bestScore = 0.0f;
 
     if (mCities.mpEnd - mCities.mpBegin > 1) {
-        cCivList* list = ((cGameNounManager_s00bf_78d0*)SP_NounManager())->GetCivilizationList();
+        cCivList* list = ((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCivilizationList();
         cCivilization_s00bf_78d0** it = list->mpBegin;
         cCivilization_s00bf_78d0** end = list->mpEnd;
         if (it != end) {

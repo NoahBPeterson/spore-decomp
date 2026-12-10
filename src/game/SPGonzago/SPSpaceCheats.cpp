@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1495c98[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -199,8 +200,6 @@ void  FUN_00c3aa40(void* a, u32 b);                           // 0xc3aa40
 u32   FUN_00c37120();                                         // 0xc37120
 void  FUN_00c3daa0(float f);                                  // 0xc3daa0
 void* FUN_00b3d2a0(void* p);                                  // 0xb3d2a0  StarManager
-void* FUN_00b3d300();                                         // 0xb3d300  NounManager
-void* FUN_00b3d350();                                         // 0xb3d350  PlanetModel
 void* FUN_00ffbe50();                                         // 0xffbe50  GetUFOSimulator
 void* FUN_00bb57b0(void* p);                                  // 0xbb57b0
 void* FUN_00bba790(void* p);                                  // 0xbba790
@@ -2149,7 +2148,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
             cUfoT* iVar4 = (cUfoT*)FUN_0102acb0(10, (void*)0x1495c6c, &v18);
             void* inv = FUN_00a1ad60(FUN_00ffbe50());
             FUN_00b5f950((char*)iVar4 + 0x68c, inv);
-            void* pcVar6 = FUN_00b3d350();
+            void* pcVar6 = SP::PlanetModel();
             void* ref = iVar4->mRefCounted68c;
             u32 uVar12 = ((Field34*)((char*)ref + 0x34))->Axis(g_f50, g_f100);
             float f28, f24, f20;
@@ -2211,7 +2210,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
     }
 
     if (args->HasFlag("repair") && FUN_01021080() == 0) {
-        PtrVecT* vec = (PtrVecT*)FUN_00b21340(FUN_00b3d300(),
+        PtrVecT* vec = (PtrVecT*)FUN_00b21340(SP::NounManager(),
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
         int local38 = (int)(vec->mpEnd - vec->mpBegin);
@@ -2230,7 +2229,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
     }
 
     if (args->HasFlag("turrets") && FUN_01021080() == 0) {
-        PtrVecT* vec = (PtrVecT*)FUN_00b21340(FUN_00b3d300(),
+        PtrVecT* vec = (PtrVecT*)FUN_00b21340(SP::NounManager(),
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
         int n = (int)(vec->mpEnd - vec->mpBegin);

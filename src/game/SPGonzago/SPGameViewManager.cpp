@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameViewManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cPlanetModel.h"
@@ -16,10 +17,6 @@
 extern "C" int    strcmp(const char*, const char*);
 extern void*       g_obj54;       // 0x0167ea54
 extern void*       g_obj58;       // 0x0167ea58
-extern "C" void*  __cdecl SP_ModelManager(void);     // 0x0067dd80
-extern "C" void*  __cdecl SP_LightingManager(void);  // 0x0067dd90
-extern "C" void*  __cdecl SP_MessageServer(void);    // 0x0067dcc0
-extern "C" void*  __cdecl SP_EffectsManager(void);   // 0x0067ddd0
 extern "C" void*  __cdecl SP_GonzagoModelWorld(void); // 0x00b3d520
 #pragma warning(disable : 4100)
 #pragma intrinsic(strcmp)
@@ -100,10 +97,6 @@ struct CAct {                                   // game mode teardown object
     u8       padF4[0x0C];
     IObj20*  m100;                              // +0x100
 };
-extern "C" void*  __cdecl SP_ModelManager(void);     // 0x0067dd80
-extern "C" void*  __cdecl SP_LightingManager(void);  // 0x0067dd90
-extern "C" void*  __cdecl SP_MessageServer(void);    // 0x0067dcc0
-extern "C" void*  __cdecl SP_EffectsManager(void);   // 0x0067ddd0
 extern "C" void*  __cdecl SP_GonzagoModelWorld(void); // 0x00b3d520
 void    __cdecl FUN_00761110(void* p);                                  // 0x00761110
 struct CObj3ba0 {
@@ -331,7 +324,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
             ((IObj18*)((char*)ecx_this - 8))->v18();
         }
     }
-    void* msg = SP_MessageServer();
+    void* msg = SP::MessageServer();
     if (msg != 0) {
         void* p = (char*)ecx_this - 8;
         void* arg = p ? (void*)((char*)ecx_this - 4) : 0;
@@ -348,18 +341,18 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         ((IMsg*)msg)->v2C(arg, 0x712924f3, 0xffffd8f1);
     }
     if (SP_GonzagoModelWorld() != 0) {
-        ((IModelMgr*)SP_ModelManager())->v18(0xeb9968);
+        ((IModelMgr*)SP::ModelManager())->v18(0xeb9968);
     }
     if (ecx_this->mDC != 0) {
-        ((IModelMgr*)SP_ModelManager())->v18(0x317ccba);
+        ((IModelMgr*)SP::ModelManager())->v18(0x317ccba);
     }
     if (ecx_this->mE0 != 0) {
-        ((IModelMgr*)SP_ModelManager())->v18(0x5de6030);
+        ((IModelMgr*)SP::ModelManager())->v18(0x5de6030);
     }
-    void* eff = ((IEffects*)SP_EffectsManager())->v54(0xeb9968);
+    void* eff = ((IEffects*)SP::EffectsManager())->v54(0xeb9968);
     if (eff != 0) {
         ((IObjRef*)eff)->v00();
-        ((IEffects*)SP_EffectsManager())->v50(0xeb9968);
+        ((IEffects*)SP::EffectsManager())->v50(0xeb9968);
     }    if (ecx_this->mE8 != 0) {
         ((CObj3ba0*)ecx_this->mE8)->FUN_007c3ba0();
         ecx_this->mE8 = 0;
@@ -368,14 +361,14 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
         FUN_00761110(ecx_this->mF0);
         ecx_this->mF0 = 0;
     }
-    if (((IEffects*)SP_EffectsManager())->v54(0x23541242) != 0) {
-        ((IEffects*)SP_EffectsManager())->v50(0x23541242);
+    if (((IEffects*)SP::EffectsManager())->v54(0x23541242) != 0) {
+        ((IEffects*)SP::EffectsManager())->v50(0x23541242);
     }
-    if (((IEffects*)SP_EffectsManager())->v54(0x3701a5c) != 0) {
-        ((IEffects*)SP_EffectsManager())->v50(0x3701a5c);
+    if (((IEffects*)SP::EffectsManager())->v54(0x3701a5c) != 0) {
+        ((IEffects*)SP::EffectsManager())->v50(0x3701a5c);
     }
     if (g_obj54 != 0) {
-        IModel140* model = (IModel140*)((IModelMgr*)SP_ModelManager())->v1C(0x3fbae24);
+        IModel140* model = (IModel140*)((IModelMgr*)SP::ModelManager())->v1C(0x3fbae24);
         if (model != 0) {
             model->v00();
             model->v140(0, 0, 1);
@@ -386,7 +379,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
             g_obj54 = 0;
             o->v04();
         }
-        ((ILight*)SP_LightingManager())->v20(0x4a4dea0);
+        ((ILight*)SP::LightingManager())->v20(0x4a4dea0);
         if (model != 0) {
             model->v04();
         }

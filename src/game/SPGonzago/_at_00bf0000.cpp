@@ -6,6 +6,8 @@
 extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/cSPTimer.h"
@@ -341,9 +343,6 @@ int   __fastcall cGameData_Read(void* self, int edx, void* stream);      // 0x00
 int   __fastcall FUN_00b6e340(void* self, int edx, void* stream);        // 0x00b6e340 (this = civ+0x3c)
 void* __fastcall cVarListSerializer_ctor(void* self, int edx, void* host, void* attrs, int id); // 0x00692f90
 int   __fastcall cVarListSerializer_Serialize(void* self, int edx, void* stream); // 0x00693e10
-void* __cdecl EA_ResourceMan_GetManager();                               // 0x0067dcd0
-void* __cdecl SP_MessageServer();                                        // 0x0067dcc0
-void* __cdecl SP_PropertyManager();                                      // 0x0067de30
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
 int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
@@ -566,7 +565,6 @@ extern "C" void* vtbl_01469360[];   // 0x01469360
 extern "C" void* vtbl_013eb394[];   // 0x013eb394
 void* __cdecl    do_copy(void* first, void* last, void* dst);                  // 0x006782c0
 void* __cdecl    EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
-void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
 void* __cdecl    CommManager_s00bf_2ce0();                                                // 0x00b3d4a0
 void* __cdecl    FUN_01021260_s00bf_2ce0();                                               // 0x01021260
 int   __cdecl    FUN_00b26930();                                               // 0x00b26930
@@ -802,8 +800,6 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
-extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
-extern "C" void* __cdecl FUN_00b3d260(void);                                   // 0x00b3d260 BehaviorManager
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
 extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
@@ -2283,7 +2279,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
         return 0.0f;
 
     float value = 0.0f;
-    void* propMgr = SP_PropertyManager();
+    void* propMgr = SP::PropertyManager();
     void* prop = 0;
     int ok = ((int(__fastcall*)(void*, int, void**))(*(int*)(*(int*)propMgr + 0x30)))(propMgr, 0xb6a5c63d, &prop);
     if (ok)
@@ -2336,7 +2332,7 @@ byte ISimulatorSerializable::ReadSerialized(SP::cIObjectDatabaseIStream* stream)
     void* host = (void*)0;
     if (this != 0)
         host = (char*)this + 0x38;
-    void* server = SP_MessageServer();
+    void* server = SP::MessageServer();
     (*(void(__fastcall**)(void*, void*, int))((char*)*(int*)server + 0x20))(server, host, 0x20c089c);
     UpdateCityMusicPosition((void*)this);
     return ok ? 1 : 0;
@@ -2350,7 +2346,7 @@ static bool __fastcall ReleaseDeadResources(void* map, int edx)
     {
         if (n->mField14 == 0)
             continue;
-        int* mgr = (int*)EA_ResourceMan_GetManager();
+        int* mgr = (int*)SP::ResourceManager();
         char ok = (*(char(__fastcall**)(void*, int, void**, int, int, int, int, int))((char*)*mgr + 0xc))
                       (mgr, 0, (void**)&n->mField14, 0, 0, 0, 0, 0);
         if (!ok)
@@ -3115,7 +3111,7 @@ void __fastcall FUN_00bf3c50(int self, int dummy, int noun)
 		arg = 0;
 	}
 
-	int* bm = (int*)SP_BehaviorManager();
+	int* bm = (int*)SP::BehaviorManager();
 	(*(T1*)(*(int*)bm + 0x3c))((void*)bm, (int)arg);
 	((Eng*)self)->Sub3b50(noun);
 	((Eng*)SP_NounManager())->RemoveNoun((void*)noun);
@@ -3926,7 +3922,7 @@ void FeedbackSink::AddPair(void* obj)
 // @ 0x00bf57b0
 void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void* p6, void* p7, bool bRecord)
 {
-    void* mgr = FUN_00b3d300();
+    void* mgr = SP::NounManager();
     void* noun = ((void* (__thiscall*)(void*, void*))FUN_00b20c60)
                     (mgr, (void*)0x018c6de8);
 
@@ -3968,7 +3964,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
 
     ((void (__thiscall*)(void*, int, float))_vt(spatial, 0xc4))(spatial, 0, 0.0f);
 
-    void* behavior = FUN_00b3d260();
+    void* behavior = SP::BehaviorManager();
     ((void (__thiscall*)(void*, void*))_vt(behavior, 0x38))
         (behavior, (char*)vehicle + 0x5d0);
 
@@ -4022,7 +4018,7 @@ void CityThing::UpdateDistances()
     }
 
     void* model = FUN_00b3d350();
-    void* mgr = FUN_00b3d300();
+    void* mgr = SP::NounManager();
     void** civVec = (void**)((void* (__thiscall*)(void*))FUN_00b25ca0)(mgr);
 
     void** civIt  = (void**)*civVec;
@@ -4498,7 +4494,7 @@ float AI::FUN_00bf6cb0(int param_2)
   }
   int iVar2;
   {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     int iVar0;
     ((ThNounMgr*)nm)->GetGameDataVector(&iVar0, (void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xacdff0, (void*)0xb1e500, 0x18c43e8);
@@ -4576,7 +4572,7 @@ float AI::FUN_00bf6fa0(u8_s00bf_6cb0 param_2)
   }
   int iv;
   {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     ((ThNounMgr*)nm)->GetGameDataVector(&iv, (void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
   }
@@ -4612,7 +4608,7 @@ int AI::FUN_00bf7150()
   gd.a = 0;
   int count = 0;
   {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     ((ThNounMgr*)nm)->GetGameDataVector(&gd, (void*)0xcd7d10, (void*)0xd3d420,
                                (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
   }
@@ -4673,7 +4669,7 @@ void AI::FUN_00bf7230()
     mFlag94 = 0;
   }
   {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     void* sp = ((ThNounMgr*)nm)->FUN_00f67d90();
     int kind = ((ThSphere*)sp)->FUN_00c75420();
     float lim;
@@ -4735,18 +4731,18 @@ u32 AI::FUN_00bf74a0()
   void* obj = *(void**)PS(this, 0x9c);
   if (obj == 0) return (u32)(uintptr_t)obj;
   if (PB(this, 0x8a) != 0) return (u32)(uintptr_t)obj;
-  void* nm = FUN_00b3d300();
+  void* nm = SP::NounManager();
   void* civ = ((ThNounMgr*)nm)->GetPlayerCivilization();
   if (civ == 0) return 0;
   if (PB(civ, 0x8d) == 0) return (u32)(uintptr_t)civ;
-  void* nm2 = FUN_00b3d300();
+  void* nm2 = SP::NounManager();
   int emp = GetPlayerEmpireOrMinus1();
   u32 id = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp);
   void* rm = FUN_00b3d2c0(id);
   u8_s00bf_6cb0 r = (u8_s00bf_6cb0)FUN_00ae2e20(rm, id);
   if (r != 0) return (u32)r;
   {
-    void* nm3 = FUN_00b3d300();
+    void* nm3 = SP::NounManager();
     int emp2 = GetPlayerEmpireOrMinus1();
     u32 id2 = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp2);
     void* rm2 = FUN_00b3d2c0(id2);
@@ -4780,7 +4776,7 @@ u32 AI::FUN_00bf74a0()
   else if (mode == 1) span = 8;
   else if (mode == 2) span = 0xc;
   {
-    void* nm4 = FUN_00b3d300();
+    void* nm4 = SP::NounManager();
     void* sp = ((ThNounMgr*)nm4)->FUN_00f67d90();
     int kind = ((ThSphere*)sp)->FUN_00c75420();
     if (kind == 0) { span = span * 2; span = span * 2; }
@@ -5777,7 +5773,7 @@ unsigned char cCommunity_s00bf_d9f0::Read(void* arg)
   if (!ok) return ok;
   if (*(int*)((char*)this + 0xd0) == 0) return ok;
   int id = ((int(__thiscall*)(void*))(((void**)*(void**)this)[0x4c / 4]))(this);
-  void* r = (void*)((C_THISCALL*)FUN_00b3d300())->FUN_00b25f40(id);
+  void* r = (void*)((C_THISCALL*)SP::NounManager())->FUN_00b25f40(id);
   float* src;
   float tmpv[3];
   if (id != -1 && r != 0) {
@@ -5918,7 +5914,7 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
     }
   }
   if (*(void**)((char*)this + 0x1a4) == 0) {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     void* n = ((C_THISCALL*)nm)->FUN_00b20c60(0x2e72cae);
     void* obj = 0;
     if (n) obj = (void*)((void*(__thiscall*)(void*, int))(((void**)*(void**)n)[0xc / 4]))(n, 0x2e71a5a);

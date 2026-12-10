@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorBudget.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPEditorBudget.h"
 #include "SP/cSPEditorEconomy.h"
@@ -13,7 +14,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern const char kEditorAllocName[];                                 // 0x013eb430
 extern float kBudgetColor[3];                                         // 0x015d2998
-extern void* SP_MessageServer();                    // 0x0067dcc0
 extern int   FUN_00458b80(int id);                  // 0x00458b80
 extern float kOne;                                  // 0x01485720
 #include <xmmintrin.h>
@@ -228,9 +228,9 @@ void cSPEditorBudget::Init(const void* key, cSPEditorEconomy* economy, unsigned 
 {
     mEconomy = economy;
     mCurrencyChar = currency;
-    ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x3150c27);
-    ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x522f9cd);
-    ((MessageServer*)SP_MessageServer())->RegisterHandler(this, 0x522f9ce);
+    ((MessageServer*)SP::MessageServer())->RegisterHandler(this, 0x3150c27);
+    ((MessageServer*)SP::MessageServer())->RegisterHandler(this, 0x522f9cd);
+    ((MessageServer*)SP::MessageServer())->RegisterHandler(this, 0x522f9ce);
     mLayout = new (kEditorAllocName, 0, 0, 0, 0) cSPUILayout();
     mLayout.get()->Init(*(const EA::ResourceMan::Key*)key, true, 0x5b598fa);
     mLayout.get()->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
@@ -280,7 +280,7 @@ void SP::cSPEditorBudget::Shutdown()
         mLayout.get()->Shutdown(true);
         (ARCv<cSPUILayout>&)mLayout = 0;
     }
-    ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9ce, 0xffffd8f1);
-    ((MessageServer*)SP_MessageServer())->Send(this, 0x522f9cd, 0xffffd8f1);
-    ((MessageServer*)SP_MessageServer())->Send(this, 0x3150c27, 0xffffd8f1);
+    ((MessageServer*)SP::MessageServer())->Send(this, 0x522f9ce, 0xffffd8f1);
+    ((MessageServer*)SP::MessageServer())->Send(this, 0x522f9cd, 0xffffd8f1);
+    ((MessageServer*)SP::MessageServer())->Send(this, 0x3150c27, 0xffffd8f1);
 }

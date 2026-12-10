@@ -6,11 +6,12 @@
 extern "C" char g_14659cc[];
 extern "C" char g_14659e8[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
@@ -41,7 +42,6 @@ using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
 extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
 extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
@@ -167,11 +167,7 @@ PlanetModel* GetPlanetModel();  // @ 0xb3d350
 
 // ---- items of slice s00b930c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
-extern "C" void* SP_PlanetModel();                              // 0x00b3d350
-extern "C" void* SP_NounManager();                              // 0x00b3d300
-extern "C" void* SP_StarManager();                              // 0x00b3d2a0
 extern "C" void* SP_TerraformingManager();                       // 0x00b3d430
-extern "C" void* SP_PropertyManager();                          // 0x0067de30
 extern "C" void* FUN_0059aed0(void* out, void* vec, void* quat); // 0x0059aed0
 extern "C" void* FUN_00bd8750(void* out, void* pos);             // 0x00bd8750
 extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
@@ -1370,7 +1366,6 @@ public:
     bool FUN_00ac6960(void* grid, const Vector3& start, const Vector3& end, GridNodeVector* out,
                       float a, float b);
 };
-cGameNounManager* NounManager_s00b9_caa0();       // 0x00b3d300
 IPropManager*     PropertyManager_s00b9_caa0();   // 0x0067de30
 cPlanetModel_s00b9_caa0*     PlanetModel_s00b9_caa0();       // 0x00b3d350
 cPathFinder*      FUN_00b3d290();
@@ -2166,7 +2161,7 @@ void S::FUN_00b900a0(void* speciesProfile)
   if (*(int*)found == (int)(self + 0x20)) {
     int k0 = src[0], k1 = src[1], k2 = src[2];
     ((void (__thiscall*)(void*, int*))0x004da3a0)(&k0, &k0);   // ResourceManager(key)
-    void* prop = PropertyManager();
+    void* prop = SP::PropertyManager();
     void* local_obj = 0;
     ((void (*)(void*, unsigned, void**))VFn(prop, 0x2c))(prop, (*(unsigned*)(p2 + 0x50c) & 0xffff62ffu) | 0x6200u, &local_obj);
     if (local_obj != 0) {
@@ -2565,12 +2560,12 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
         buf[2] = pos[2] + uz * t;
 
         float scratch[3];
-        float* r = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b815a0(scratch, buf);
+        float* r = (float*)((PlanetModelStub*)SP::PlanetModel())->FUN_00b815a0(scratch, buf);
         buf[0] = r[0];
         buf[1] = r[1];
         buf[2] = r[2];
 
-        char ok = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7e3e0(buf);
+        char ok = ((PlanetModelStub*)SP::PlanetModel())->FUN_00b7e3e0(buf);
         if (ok != 0)
             hi = t;
         else
@@ -2584,14 +2579,14 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
     pos[2] += uz * dt;
 
     float scratch[3];
-    float* r = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b815a0(scratch, pos);
+    float* r = (float*)((PlanetModelStub*)SP::PlanetModel())->FUN_00b815a0(scratch, pos);
     pos[0] = r[0];
     pos[1] = r[1];
     pos[2] = r[2];
 
     void* up = FUN_00bd8750(scratch, pos);
     float quat[4];
-    float* q = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b7f250(
+    float* q = (float*)((PlanetModelStub*)SP::PlanetModel())->FUN_00b7f250(
                      quat, pos, up);
     outQuat[0] = q[0];
     outQuat[1] = q[1];
@@ -2609,7 +2604,7 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
 int FUN_00b93550(void* arg0, char* self)
 {
     int id = ((Sub13C*)(void*)*(int*)(self + 0x13c))->FUN_00b8d8f0();
-    int banner = ((StarManagerStub*)SP_StarManager())->FUN_00ba6d80((u32)id);
+    int banner = ((StarManagerStub*)SP::StarManager())->FUN_00ba6d80((u32)id);
     char have = ((BannerStub*)(void*)banner)->FUN_00bb9af0(0x100) != 0;
     int pop = ((PlayerObj*)arg0)->FUN_00ff35d0();
     int denom = 4;
@@ -2858,7 +2853,7 @@ int* FUN_00b93ba0(int* begin, int* end)
         float out[3];
         void** vt = *(void***)(obj + 0x34);
         int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), DAT_01465960, out);
-        char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
+        char c = ((PlanetModelStub*)SP::PlanetModel())->FUN_00b8bb70(handle);
         if (c == 0)
             break;
         ++p;
@@ -2875,7 +2870,7 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
             int elem = *begin;
             Sub34* sub = (Sub34*)(elem + 0x34);
             int handle = sub->v2c(DAT_01465960, &tmp[0]);
-            char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
+            char c = ((PlanetModelStub*)SP::PlanetModel())->FUN_00b8bb70(handle);
             if (c != 0) {
                 *out = *begin;
                 ++out;
@@ -2918,7 +2913,7 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
         value = DAT_01465a08;
 
     int* temp = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     char ok = ((TCC_3v)(*(void***)pm)[0x2c / 4])(pm, self, (void*)0x2e4b4cc,
                                                   (void*)&temp);
     if (ok == 0) {
@@ -2951,7 +2946,7 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
     vec[2] = 0x40828100;
 
     int* temp2 = 0;
-    void* pm2 = SP_PropertyManager();
+    void* pm2 = SP::PropertyManager();
     char ok2 = ((TCC_3v)(*(void***)pm2)[0x2c / 4])(pm2, (void*)vec[0],
                                                     (void*)vec[2], (void*)&temp2);
     if (ok2 != 0 && temp2 != 0) {
@@ -2996,7 +2991,7 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
         }
     }
 
-    int noun = ((NounManagerStub*)SP_NounManager())->FUN_00b20c60(0x36be27e);
+    int noun = ((NounManagerStub*)SP::NounManager())->FUN_00b20c60(0x36be27e);
     int s = 0;
     if (noun != 0)
         s = ((TCI_p)(*(void***)noun)[0xc / 4])((void*)noun, 0x36be278);
@@ -3019,7 +3014,7 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
     ((Sub34*)(s + 0x34))->v38((void*)pos);
 
     float quat[4];
-    ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7f190(quat, (void*)pos);
+    ((PlanetModelStub*)SP::PlanetModel())->FUN_00b7f190(quat, (void*)pos);
     ((Sub34*)(s + 0x34))->v3c(quat);
 
     FUN_00b931c0((void*)s, -1, -1);
@@ -3028,7 +3023,7 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
 // @ 0x00b94090
 extern "C" int FUN_00b94090(void* a0, void* a1, int type, int id, int unused, int* out, char load)
 {
-    int noun = ((NounManagerStub*)SP_NounManager())->FUN_00b20c60(0x36be27e);
+    int noun = ((NounManagerStub*)SP::NounManager())->FUN_00b20c60(0x36be27e);
     int s = 0;
     if (noun != 0)
         s = ((TCI_p)(*(void***)noun)[0xc / 4])((void*)noun, 0x36be278);
@@ -3063,8 +3058,8 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
   unsigned short msg[4 + 12 + 18];   // scratch for the transform message (0x38 bytes)
   (void)msg;
 
-  SP_NounManager();
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
+  SP::NounManager();
+  cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
   void* q = *(void**)((char*)pm + 0x24);   // local_a4._4_4_
 
   int n = g_169ca74;
@@ -3075,7 +3070,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
 
   void* prop = 0;                          // local_a4._0_4_ (smart pointer)
   if (p4 == 0) {
-    void* pmgr = SP_PropertyManager();
+    void* pmgr = SP::PropertyManager();
     if (prop) {
       void* t = prop;
       prop = 0;
@@ -3148,7 +3143,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
 // @ 0x00b94420
 char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
 {
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
   float local[3];
   float* p = pm->FUN_00b7ee70(local, pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
@@ -3210,7 +3205,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
 // @ 0x00b94670
 bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, float r4, float r5)
 {
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
+  cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
   float local[3];
   float* p = pm->FUN_00b7ee70(local, pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
@@ -3434,7 +3429,7 @@ void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*)
 // @ 0x00b95500
 void cTerrainResourceManager_GetPlanetInfo(void* self)
 {
-    void* pm = SP_PlanetModel();
+    void* pm = SP::PlanetModel();
     void* p = *(void**)((char*)pm + 0x24);
     if (!p) return;
     if (!((Thiscall0)((void**)*(void**)p)[8 / 4])(p)) return;
@@ -5046,10 +5041,10 @@ void __cdecl FUN_00b9c830(int propList, float* pos, float maxDistSq, int propSpa
 // @ 0x00b9caa0
 void FUN_00b9caa0(void)
 {
-    NounManager_s00b9_caa0();
+    SP::NounManager();
     IPropManager* pm = PropertyManager_s00b9_caa0();
     PropertyListPtr list;
-    uint32_t listID = g_TribeSetupLists[NounManager_s00b9_caa0()->GetCurrentTerrainSphere()->FUN_00c75420() + 3];
+    uint32_t listID = g_TribeSetupLists[SP::NounManager()->GetCurrentTerrainSphere()->FUN_00c75420() + 3];
     if (GetPropList(pm, listID, 0x0302a1c9, list)) {
     cPlanetModel_s00b9_caa0* planet = PlanetModel_s00b9_caa0();
     Vector3 pos;
@@ -5102,7 +5097,7 @@ void FUN_00b9caa0(void)
     if (buildPaths && maxPaths > 0) {
         SpatialPtrVector sites;
         sites.reserve(placed);
-        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+        GameDataPtrVector& data = SP::NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
@@ -5159,7 +5154,7 @@ void FUN_00b9caa0(void)
     eastl::fixed_set_uint8 continents;
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
-    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    GameDataPtrVector& sites = SP::NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {

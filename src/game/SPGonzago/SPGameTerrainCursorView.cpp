@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameTerrainCursorView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
@@ -125,7 +126,6 @@ void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   /
 float* GetDefaultColor();                                       // 0x006bb610
 void* GetAllocator();                                           // 0x009512c0
 extern SP::cDirectPropertyList* g_pAppProperties;               // 0x015fd918
-extern void* SP_PlanetModel(void);                              // 0x00b3d350
 struct PlanetModelView_s00e8_d880 {
     uint8_t mPad00[0x24];
     void* mpInner24;                                            // +0x24
@@ -220,11 +220,11 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
     if (pActor->CallChar(0xbc) && !(pRecord->mFlags >> 15 & 1))
         pRecord->SetVisible(true);
 
-    if (((PlanetModelView_s00e8_d880*)SP_PlanetModel())->mpInner24 != 0) {
+    if (((PlanetModelView_s00e8_d880*)SP::PlanetModel())->mpInner24 != 0) {
         cDispatchObject* pSub = (cDispatchObject*)((uint8_t*)mpAnimated + 0x34);
         SpatialTransform_s00e8_d880 xform;
         cSPVector3* pPos = (cSPVector3*)pSub->Call(0x2c);
-        cSPQuaternion orient = ((SP::cPlanetModel*)SP_PlanetModel())->BuildSurfaceOrientation(*pPos);   // 0x00b7f190
+        cSPQuaternion orient = ((SP::cPlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation(*pPos);   // 0x00b7f190
         Matrix3_s00e8_d880 rotation;
         Matrix3FromQuaternion(&rotation, &orient);                    // 0x0059c190
         pRecord->mScale58 = pActor->CallFloat(0xb4);

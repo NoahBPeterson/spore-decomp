@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGonzagoSubsystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/eGameMode.h"
 #include "SP/GameMode.h"
@@ -9,7 +10,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int  FUN_00b5b820();
-extern "C" void* FUN_00b3d320();
 extern char g_vt0dummy, g_vt1dummy;
 extern "C" char g_13ef094[], g_1461580[], g_1461578[];
 extern "C" void _ReadWriteBarrier(void);
@@ -23,7 +23,6 @@ struct GameModeObj
     int FUN_00ff35d0();         // 0x00ff35d0
 };
 extern "C" int  FUN_00b5b820();
-extern "C" void* FUN_00b3d320();
 extern char g_vt0dummy, g_vt1dummy;
 // ---- items of slice s00b5b540 end
 
@@ -31,7 +30,7 @@ extern char g_vt0dummy, g_vt1dummy;
 namespace SP {
 eGameMode GetCurrentGameMode()
 {
-    GameModeObj* p = (GameModeObj*)FUN_00b3d320();
+    GameModeObj* p = (GameModeObj*)SP::GameModeManager();
     if (p) return (SP::eGameMode)(p->GetLocation());
     return (SP::eGameMode)(-1);
 }
@@ -40,7 +39,7 @@ eGameMode GetCurrentGameMode()
 // @ 0x00b5b820
 int FUN_00b5b820()
 {
-    GameModeObj* p = (GameModeObj*)FUN_00b3d320();
+    GameModeObj* p = (GameModeObj*)SP::GameModeManager();
     if (p) return p->FUN_00ff35d0();
     return -1;
 }

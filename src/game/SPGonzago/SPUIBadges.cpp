@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPUIBadges.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
@@ -37,13 +39,11 @@ s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
 void* __cdecl FUN_00feb9f0();                          // 0x00feb9f0 SP::GetMissionManager
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
 void  __cdecl FUN_00809db0(void* a, void* b);          // 0x00809db0 UI::CalloutMessageBox
-void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
 void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0
 void  __cdecl FUN_00c77bf0(void* self, u32 id);        // 0x00c77bf0
 void* __cdecl FUN_0067caf0();                          // 0x0067caf0 SP::GameViewB
 void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::AddLayer
-void* __cdecl FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
 void  __cdecl FUN_00662c10(void* self, void* a);       // 0x00662c10
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 void  __cdecl FUN_00666630(void* self, void* a, void* b);  // 0x00666630 CFeed::Reserve
@@ -286,7 +286,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   ((void(__thiscall*)(void*, int))FUN_00662920)(*(void**)(p + 0x1a4), 1);
 
   char* h = p + 0xc;
-  void* srv = FUN_0067dcc0();
+  void* srv = SP::MessageServer();
   *(void**)(p + 0x190) = srv;
   *(void**)(p + 0x194) = h;
   *(void**)(p + 0x198) = g_01400244;
@@ -297,7 +297,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
         srv, h, 0xb3d53f95);
   }
 
-  char* sphere = (char*)((void* (__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+  char* sphere = (char*)((void* (__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
   if (sphere != 0) {
     if (((u8 (__thiscall*)(void*, u32))FUN_00c772c0)(sphere, 0x65e5039) == 0) {
       ((void(__thiscall*)(void*, u32))FUN_00c77bf0)(sphere, 0x65e5039);

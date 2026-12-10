@@ -2,6 +2,8 @@
 // Object file: SPGonzago/_at_00d10000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -97,7 +99,6 @@ struct cNounList {
     cNoun** mpBegin;                                        // +0x04
     cNoun** mpEnd;                                          // +0x08
 };
-cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 // ---- items of slice s00d14460 end
 
@@ -234,8 +235,6 @@ struct E207Obj {
 // ---- items of slice s00d1df40 end
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* SP_NounManager();                                      // 0x00b3d300 cdecl
-void* SP_PropertyManager();                                  // 0x0067de30 cdecl
 void* SP_GetCurrentGameMode();                               // 0x00b5b800 cdecl
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
@@ -310,7 +309,7 @@ void __stdcall FUN_00d15090(void* pArg)
 {
     FUN_010829f0(pArg);
     if (*(void**)0x0168d248) {
-        cGameNounManager* pManager = SP_GetNounManager();
+        cGameNounManager* pManager = SP::NounManager();
         cNounList* pList = (cNounList*)pManager->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                                                                    (void*)0x00acdff0, (void*)0x00b1e500,
                                                                    (void*)0x018c43e8);
@@ -700,7 +699,7 @@ void AbilitySet::destroy()
 void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
 {
     void* local4 = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
 
     for (int n = count; n != 0; n--) {
         if (local4 != 0) {
@@ -796,7 +795,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 {
     uint32_t tag = *(uint32_t*)(param_1 + 8);
 
-    void* terr = SP_NounManager();
+    void* terr = SP::NounManager();
     cTerrainEditor* sphere = (cTerrainEditor*)
         ((void*(__thiscall*)(void*)) FUN_00f67d90)(terr);
 

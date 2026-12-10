@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -68,7 +69,6 @@ extern "C" void  NotifyEffectsRendererShutdown(int);               // 0x0067e020
 extern "C" void  NotifyShaderManagerShutdown(void*);               // 0x0067dfe0
 extern "C" void* GetShaderManager();                               // 0x0067de10
 extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
-extern "C" void* GetManager();                                     // ResourceManager getter
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void  CopyAutoRefRange(void*, void*, void*);            // 0x00ac97a0
 extern "C" void  SetDebugFlushFlag(unsigned int);                  // 0x006ad7c0
@@ -1644,13 +1644,13 @@ bool cGraphicsSystemView::Shutdown()
 
         for (int i = 3; i != 0; --i) {
             if (i > 1) {
-                void* rm = GetManager();
+                void* rm = SP::ResourceManager();
                 ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
             } else if (i > 2) {
-                void* rm = GetManager();
+                void* rm = SP::ResourceManager();
                 ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
             } else {
-                void* rm = GetManager();
+                void* rm = SP::ResourceManager();
                 ((void(__thiscall*)(void*, int, int))((*(void***)rm)[0x70 / 4]))(rm, 0, 0);
             }
         }
@@ -1663,20 +1663,20 @@ bool cGraphicsSystemView::Shutdown()
         if (p) { mRenderer = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
     }
 
-    void* rm = GetManager();
+    void* rm = SP::ResourceManager();
     void* res = ((void* (__thiscall*)(void*, unsigned int, int))((*(void***)rm)[0x48 / 4]))
         (rm, 0x2f4e681b, -1);
     if (res != 0 &&
         ((int (__thiscall*)(void*))((*(void***)res)[0x18 / 4]))(res) == (int)0xaf4ffa27) {
-        void* rm2 = GetManager();
+        void* rm2 = SP::ResourceManager();
         ((void(__thiscall*)(void*, int, void*, int))((*(void***)rm2)[0x44 / 4]))(rm2, 0, res, 0);
     }
-    void* rm3 = GetManager();
+    void* rm3 = SP::ResourceManager();
     void* res2 = ((void* (__thiscall*)(void*, unsigned int, int))((*(void***)rm3)[0x48 / 4]))
         (rm3, 0x3e421ed, -1);
     if (res2 != 0 &&
         ((int (__thiscall*)(void*))((*(void***)res2)[0x18 / 4]))(res2) == 0x5f10581) {
-        void* rm4 = GetManager();
+        void* rm4 = SP::ResourceManager();
         ((void (__thiscall*)(void*, int, void*, int))((*(void***)rm4)[0x44 / 4]))(rm4, 0, res2, 0);
     }
     return true;

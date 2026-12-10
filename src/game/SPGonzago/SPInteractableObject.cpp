@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPInteractableObject.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cInteractableObject.h"
 #include "cSPVector3.h"
@@ -241,7 +242,6 @@ public:
     void ShutdownOrnament();
     void AttachEffect(void* pEffect);
 };
-void* EffectsManager();
 // Retail query views. Native construction puts the spatial base at +0x34;
 // the generated class layout still places it at +0x2c. Only base conversion
 // and direct game-data/spatial calls are needed here. The spatial view represents
@@ -672,7 +672,7 @@ void cInteractiveOrnament::AttachEffect(void* pEffect)
         return;
     }
 
-    void* pEffects = EffectsManager();
+    void* pEffects = SP::EffectsManager();
     void* pInstance = nullptr;
     if (((ISerializer*)pEffects)->Serialize(&pInstance)) {
         Vec3 position;

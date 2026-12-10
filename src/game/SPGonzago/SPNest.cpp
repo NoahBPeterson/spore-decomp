@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPNest.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 // addresses retail relocates here, named so the build relocates them too
@@ -70,9 +72,7 @@ extern "C" void* __cdecl FUN_00b530e0(void* p, int a);                // 0x00b53
 extern "C" void* __cdecl FUN_00401090();                              // returns the species manager
 extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
 extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
-extern "C" void* __cdecl PlanetModel();                               // 0x00b3d350
 extern "C" void* __cdecl TerraformingManager();                       // 0x00b3d430
-extern "C" void* __cdecl NounManager();                               // 0x00b3d300
 extern "C" void* __stdcall FUN_00b18460(int id);
 extern "C" void* __cdecl FUN_00d51660();                              // 0x00d51660
 extern "C" void* __cdecl FUN_00c099e0(void* a, int b, int c, int d, int e);
@@ -91,7 +91,6 @@ extern "C" char  __cdecl FindClosestWater(void* planet, const void* pos, float d
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern "C" void* __cdecl FUN_00b7f250(void* planet, void* out, const void* p1, const void* p2);  // BuildSurfaceOrientation2
 extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normalized_safe
-extern "C" void* __cdecl FUN_0067dd10();                              // SP::App
 extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
 extern float gHalf;              // 0x01471064  0.5f
@@ -409,9 +408,6 @@ extern "C" bool  __cdecl FUN_00c8a550(void* so, void* modelWorld);     // cSpati
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef          int   s32;
-void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
-void* __cdecl FUN_00b3d300();                    // 0x00b3d300 (alias)
-void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
 void* __cdecl FUN_00b20c60(void* self, u32 id);  // 0x00b20c60 cGameNounManager::CreateNoun
 void  __cdecl FUN_00b225d0(void* self, void* noun); // 0x00b225d0 cGameNounManager::RemoveNoun
 void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
@@ -1482,16 +1478,16 @@ void SP::cNest_s00c6_a550::MoveNest(const Vec3& pos)
     if (cur->x == pos.x && cur->y == pos.y && cur->z == pos.z)
         return;
     if (mpFootprint12c) {
-        if (PlanetModel() && *(void**)((char*)PlanetModel() + 0x24)) {
-            void* pm = *(void**)((char*)PlanetModel() + 0x24);
+        if (SP::PlanetModel() && *(void**)((char*)SP::PlanetModel() + 0x24)) {
+            void* pm = *(void**)((char*)SP::PlanetModel() + 0x24);
             ((void(__thiscall*)(void*, void*, int))((void**)*(void***)pm)[0x58 / 4])(pm, mpFootprint12c, 0);
             mpFootprint12c = 0;
         }
     }
     Vec3 surfPos;
-    sp->SetPosition(((PlanetModelSurface*)PlanetModel())->DirectionToSurfacePosition(&surfPos, &pos));
+    sp->SetPosition(((PlanetModelSurface*)SP::PlanetModel())->DirectionToSurfacePosition(&surfPos, &pos));
     Quat orient;
-    ((PlanetModelSurface*)PlanetModel())->BuildSurfaceOrientation(&orient, sp->GetPosition());
+    ((PlanetModelSurface*)SP::PlanetModel())->BuildSurfaceOrientation(&orient, sp->GetPosition());
     sp->SetOrientation(&orient);
     mbShowPlacement = 1;
 }
@@ -1506,9 +1502,9 @@ void SP::cNest_s00c6_a550::AddFootprint()
     void* o = mp0d0;
     if (!o || !*(void**)((char*)o + 0x90))
         return;
-    void* planet = PlanetModel();
+    void* planet = SP::PlanetModel();
     if (*(void**)((char*)planet + 0x24)) {
-        void* pm = *(void**)((char*)PlanetModel() + 0x24);
+        void* pm = *(void**)((char*)SP::PlanetModel() + 0x24);
         void* arg = *(void**)((char*)mp0d0 + 0x90);
         int f = (*(int(__thiscall**)(void*, void*, void*))(*(char**)pm + 0x54))(pm, (char*)mp0d0 + 8, arg);
         mpFootprint12c = (void*)f;
@@ -1730,14 +1726,14 @@ void SP::cEgg_s00c6_a550::Update(int dt)
     FUN_00b530e0((char*)this + 0x34, 0);
 
     if (mpToHatch) {
-        void* planet = PlanetModel();
+        void* planet = SP::PlanetModel();
         ISpatial* sp = Spatial();
         const Vec3* pos = sp->GetPosition();
         Vec3 v;
         v.x = pos->x;
         v.y = pos->y;
         v.z = pos->z;
-        void* app = FUN_0067dd10();
+        void* app = SP::App();
         void* mgr = (*(void*(__thiscall**)(void*))(*(char**)app + 0x50))(app);
         void* viewer = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0x1c))(mgr);
         Vec3 cam;
@@ -1803,7 +1799,7 @@ namespace SP {
 void* SP::cNest_s00c6_a550::AsInterface(int id)
 {
     if (id == 0x40ce1b1) {
-        void* avatar = ((void*(__thiscall*)(void*))FUN_00b1fdb0)(NounManager());
+        void* avatar = ((void*(__thiscall*)(void*))FUN_00b1fdb0)(SP::NounManager());
         if (avatar) {
             int mine = mpOwner128 ? (int)((cHerd_s00c6_a550*)mpOwner128)->mSpeciesKey : 0;
             if (mine == (int)((void*(__thiscall*)(void*))FUN_00c0bbd0)(avatar))
@@ -1896,7 +1892,7 @@ void SP::cHerd_s00c6_a550::SpawnAnimalsIfUnderfilled()
 namespace SP {
 void SP::cHerd_s00c6_a550::FindWateringHole()
 {
-    void* planet = PlanetModel();
+    void* planet = SP::PlanetModel();
     Vec3 out;
     out.x = gViewerOrigin[0];
     out.y = gViewerOrigin[1];
@@ -2229,7 +2225,7 @@ extern "C" double __cdecl FUN_00d2e800(void* avatar);               // 0x00d2e80
 // @ 0x00c6cf10
 void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
 {
-    NounManagerStub_s00c6_cf10* mgr = (NounManagerStub_s00c6_cf10*)SP_NounManager();
+    NounManagerStub_s00c6_cf10* mgr = (NounManagerStub_s00c6_cf10*)SP::NounManager();
     mbEggLayerChanged = 1;
     mbEggStatusChanged = 1;
     SP::cEgg_s00c6_a550* egg = (SP::cEgg_s00c6_a550*)mgr->CreateNoun(0x2a034cd);
@@ -2287,7 +2283,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
 void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
 {
   char* p = (char*)self;
-  void* mgr = SP_NounManager();
+  void* mgr = SP::NounManager();
   s32 cur = (s32)(*(u32**)(p + 0x58) - *(u32**)(p + 0x54)) >> 2;
   u32 i = count;
   (void)cur;
@@ -2415,7 +2411,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
   local[0] = dir[0];
   local[1] = dir[1];
   local[2] = dir[2];
-  void* pm = FUN_00b3d350();
+  void* pm = SP::PlanetModel();
   float radius = FUN_00b7ef70(pm, local);
   local[0] = local[0] * radius;
   local[1] = local[1] * radius;
@@ -2438,7 +2434,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
     *(u32*)(p + 0xf4) = *(u32*)(k + 0xc);
     *(u32*)(p + 0x15c) = *(u32*)(k + 0x10);
     if (*(u32*)(k + 0x14) == 0 && defv != 0) {
-      void* nm = FUN_00b3d300();
+      void* nm = SP::NounManager();
       void* dbg = FUN_00b20e40(nm, defv, local);
       FUN_00b5f950(p + 0x160, dbg);
     }

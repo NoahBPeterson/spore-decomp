@@ -1,6 +1,7 @@
 // src/game/Spui/SPUIPopupMenu.cpp
 // Object file: Spui/SPUIPopupMenu.obj.
 
+#include "SP/Accessor.h"
 #include <intrin.h>
 #include <wchar.h>
 #include "game/types.h"
@@ -54,7 +55,6 @@ extern void Mark2();
 extern void Mark3();
 
 extern float SnapPopupWidth(float);             // 0x0083ce70
-extern void* GetPropertyManager();
 extern void UpdateMouseFocus(int);
 extern void EndModalWindow(void*, int, int); // 0x00809c50
 
@@ -1021,7 +1021,7 @@ void cSPUIPopupMenuWin::OnAttach() {
       parentMenu->mNumItemChildren++;
     }
   }
-  IPropertyMgrOps* pm = static_cast<IPropertyMgrOps*>(GetPropertyManager());
+  IPropertyMgrOps* pm = static_cast<IPropertyMgrOps*>(SP::PropertyManager());
   if (mpPropList != 0) {
     IRefCounted* old = mpPropList;
     mpPropList = 0;

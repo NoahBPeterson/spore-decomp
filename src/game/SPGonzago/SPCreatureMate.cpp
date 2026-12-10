@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPCreatureMate.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -12,17 +14,12 @@
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern void*        __cdecl   FUN_00b3d300();                                   // 0xb3d300 SP::NounManager
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
 extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
-extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
-extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
-extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
-extern void* __cdecl GetNounSimulator(); // 0x00b3d310
 
 // ---- items of slice s00d6ca50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vtbl { void* mSlots[0x120 / 4]; };
@@ -39,14 +36,10 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
-extern void*        __cdecl   FUN_00b3d300();                                   // 0xb3d300 SP::NounManager
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
 extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
-extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
-extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
-extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
@@ -184,7 +177,7 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
     (void)p2; (void)p3; (void)p4; (void)p5;
     Creature* cr = (Creature*)c;
     MatingCallState* st = (MatingCallState*)state;
-    if (((Creature*)((Engine*)FUN_00b3d300())->FUN_00b1fdb0())->mDead != 0)
+    if (((Creature*)((Engine*)SP::NounManager())->FUN_00b1fdb0())->mDead != 0)
         return 0;
 
     switch (st->mMode) {
@@ -217,7 +210,7 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
 char __cdecl FUN_00d6cbc0(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
 {
     (void)p2; (void)p3; (void)p4; (void)p5; (void)state; (void)dt;
-    void* avatar = ((Engine*)FUN_00b3d300())->FUN_00b1fdb0();
+    void* avatar = ((Engine*)SP::NounManager())->FUN_00b1fdb0();
     if (avatar != 0)
         ((VFn_viii)VSLOT(c, 0x84))(c, (int)((char*)avatar + 0x5a8), 1, 0);
     ((Creature*)c)->FUN_00c1d460(0x9005e011, 0x9005e011);
@@ -376,7 +369,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 st->mEgg = ((Engine*)cr->FUN_00c04590())->FUN_00c6cf10(
                     (float*)((VFn_p)VSLOT(loco, 0x2c))(loco), v, 0);
 
-                void* mm = FUN_0067dd80();
+                void* mm = SP::ModelManager();
                 void* res = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
                 if (res != 0)
                     ((VFn_v)VSLOT(res, 0))(res);
@@ -384,9 +377,9 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 ((StateNode*)st->mEgg.mpObj)->mFlags84 |= 8;
                 void* nodeSub = (char*)st->mEgg.mpObj + 0x34;
                 ((VFn_vi)VSLOT(nodeSub, 0xa0))(nodeSub, (int)res);
-                ((Engine*)FUN_00b3d310())->FUN_00b48770(st->mEgg.mpObj, 1);
+                ((Engine*)SP::GonzagoPhysics())->FUN_00b48770(st->mEgg.mpObj, 1);
                 void* sub34 = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
-                ((Engine*)FUN_00b3d310())->FUN_00b45410(sub34);
+                ((Engine*)SP::GonzagoPhysics())->FUN_00b45410(sub34);
 
                 short b9b = cr->mFlags.mBit9;
                 if (b9b) {
@@ -395,7 +388,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                     ActionTarget* pat = target_.FUN_00ad7a30(actSub);
                     ((Engine*)FUN_00b3d4d0())->FUN_00ae09b0(0x28930a2c, pat, 0);
                     target_.FUN_00ad7ad0();
-                    void* ms = FUN_0067dcc0();
+                    void* ms = SP::MessageServer();
                     ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);
                 }
 
@@ -431,7 +424,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
     if (b4 == 0)
         return 0;
 
-    Creature* avatar = (Creature*)((Engine*)FUN_00b3d300())->FUN_00b1fdb0();
+    Creature* avatar = (Creature*)((Engine*)SP::NounManager())->FUN_00b1fdb0();
     if (avatar->mDead != 0)
         return 0;
 
@@ -501,7 +494,7 @@ char __cdecl FUN_00d6d3c0(void* c, int p2, int p3, int p4, int p5, void* state, 
     cr->FUN_00c1ad10(0);
     short b9 = cr->mFlags.mBit9;
     if (b9) {
-        Container* list = (Container*)((Engine*)FUN_00b3d300())->FUN_00b1f9c0();
+        Container* list = (Container*)((Engine*)SP::NounManager())->FUN_00b1f9c0();
         uint32_t* it = list->mBegin;
         uint32_t* end = list->mEnd;
         for (; it != end; ++it)
@@ -561,7 +554,7 @@ void __cdecl FUN_00d6d530(void* c, int p2, int p3, int p4, int p5, void* state, 
         _ReadWriteBarrier();
         ((StateNode*)st->mEgg.mpObj)->mFlagA5 = 0;
         void* sub = st->mEgg.mpObj ? (char*)st->mEgg.mpObj + 0x34 : 0;
-        ((Engine*)GetNounSimulator())->FUN_00b453a0(sub);
+        ((Engine*)SP::GonzagoPhysics())->FUN_00b453a0(sub);
     }
     cr->FUN_00c0d240();
     ((VFn_viii)VSLOT(c, 0x84))(c, 0, 0, 0);

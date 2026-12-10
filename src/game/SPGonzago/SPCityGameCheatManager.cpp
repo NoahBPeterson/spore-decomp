@@ -8,6 +8,8 @@ extern "C" char g_14781bc[];
 extern "C" char g_14781d4[];
 extern "C" char g_14781ec[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
@@ -16,9 +18,7 @@ extern "C" char g_14781ec[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  FUN_00e94a00();  // 0x00e94a00  cVehicleView::ToggleShowPaths
 extern "C" void  FUN_00cac1a0();  // 0x00cac1a0  cVehicle::DebugChangeWeapons (cdecl 1)
-extern "C" void *FUN_0067de20();  // 0x0067de20  SP::CheatManager
 extern "C" void *FUN_0083c800();  // 0x0083c800  cCommandBase::cCommandBase (ecx)
-extern "C" void *FUN_00b3d300();  // 0x00b3d300  SP::NounManager
 extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVector (ecx, 5)
 extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
@@ -108,7 +108,7 @@ void cCommandSetVehicleWeapons::Execute(void *args)
 // @ 0x00cee060
 cCityGameCheatManager::~cCityGameCheatManager()
 {
-    CheatManagerObj *cm = (CheatManagerObj *)FUN_0067de20();
+    CheatManagerObj *cm = (CheatManagerObj *)SP::CheatManager();
     ((void(__thiscall *)(void *, void *))cm->m_vtbl00[0x1c / 4])(cm, g_cmdMakeTradeRoutes);
     ((void(__thiscall *)(void *, void *))cm->m_vtbl00[0x1c / 4])(cm, g_cmdToggleShowPaths);
     ((void(__thiscall *)(void *, void *))cm->m_vtbl00[0x1c / 4])(cm, g_cmdSetVehicleWeapons);
@@ -119,7 +119,7 @@ Simulator::cCivModeStrategy::cCivModeStrategy()
 {
     CommandObj *c;
 
-    FUN_0067de20();
+    SP::CheatManager();
 
     c = (CommandObj *)operator new[](kCommandSize, g_13f09b4, 0, 0, 0, 0);
     if (c) {
@@ -173,13 +173,13 @@ struct TradeNounManager {
 // @ 0x00cee1c0
 void cCommandMakeTradeRoutes::Execute(void *args)
 {
-    TradeNounManager *nouns = (TradeNounManager *)FUN_00b3d300();
+    TradeNounManager *nouns = (TradeNounManager *)SP::NounManager();
     TradeDataVector &v = nouns->FUN_00b21340(
         (void *)FUN_00cd7d10, (void *)FUN_00d3d420,
         (void *)FUN_00acdff0, (void *)FUN_00b1e500,
         &g_dat018c43e8)->mData;
 
-    TradeRouteMgr *mgr = ((TradeNounManager *)FUN_00b3d300())->FUN_00b25c30();
+    TradeRouteMgr *mgr = ((TradeNounManager *)SP::NounManager())->FUN_00b25c30();
     if (mgr) {
         int count = (int)(v.mpEnd - v.mpBegin);
         for (int i = 0; i < count; ++i) {

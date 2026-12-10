@@ -2,6 +2,8 @@
 // Object file: SPGonzago/_at_00d90000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -262,7 +264,6 @@ void* CastCreature(void* obj);                         // 0x00ae66f0
 struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
 void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
 void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
-cObstacleManager* FUN_00b3d3c0();                     // 0x00b3d3c0 (obstacle manager getter)
 void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
@@ -563,7 +564,6 @@ struct SocialValues {
     void  StartFillLeft(float rate, float d);                      // 0x00d9b0d0
     void  Update(int a0, int a1, Creature* c0, Creature* c1);     // 0x00d9ba60 (thiscall, ret 0x10)
 };
-void*  SP_MessageServer();                                // 0x0067dcc0 (returns [0x015fd890], the message server)
 int    FUN_00d998d0(int handle, uint key);                // 0x00d998d0
 int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
@@ -1811,7 +1811,7 @@ void FUN_00d9aa20(void* self)
     void** candEnd   = candStore;
 
     // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    FUN_00b3d3c0()->Query(centre, &nearList, 0x1f, tag, 0, 0);
+    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
     void* sorter = FUN_00b3d240();
     // The query fills the sorted candidate vector using the interaction predicate
@@ -1993,7 +1993,7 @@ int FUN_00d9b4e0(Creature** a, Creature** b)
 void FUN_00d9b510(Creature* self, int a, int b, int c2, int d, void* flag)
 {
     if (self->IsLeader() && *(char*)((char*)flag + 8) == 0) {
-        int* ms = (int*)SP_MessageServer();
+        int* ms = (int*)SP::MessageServer();
         typedef void (__thiscall *MsgFn)(int*, uint, int, int);
         ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
     }
@@ -2007,7 +2007,7 @@ bool FUN_00d9b560(Creature* self, int a, int b, int c2, int d, void* flag)
     if (self->IsAnimFinished(*(void**)((char*)flag + 4))) {
         if (self->IsLeader()) {
             *(char*)((char*)flag + 8) = 1;
-            int* ms = (int*)SP_MessageServer();
+            int* ms = (int*)SP::MessageServer();
             typedef void (__thiscall *MsgFn)(int*, uint, int, int);
             ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
         }

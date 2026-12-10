@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIFeedListItem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "EA/UTFWin/IWindow.h"
@@ -170,7 +171,6 @@ void* __cdecl SP_AssetBrowser();                              // 0x00401030
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 void  __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
-void* __cdecl SP_MessageServer();                             // 0x0067dcc0
 struct WString {
     void assign(const void* b, const void* e);   // 0x00423650
     void assignPair(void** p);                   // 0x00667c40
@@ -350,7 +350,6 @@ extern int g_014002a8;         // Query object vtable
 extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
 int __cdecl WStr_Format(wchar_t* dst, const wchar_t* fmt, ...);   // 0x0041e050
-void* __cdecl EA_GetManager();                                    // 0x0067dcd0
 extern "C" void* __cdecl FUN_011e0744(void* dst, void* src, int nbytes); // memcpy
 struct Vec {
     void* begin; void* end; void* cap;
@@ -590,9 +589,7 @@ void __cdecl GetPropertyAsKeyInstance(void* pl, unsigned key, unsigned* out);  /
 void __cdecl GetPropertyAsKey(void* pl, unsigned key, unsigned* out);     // 0x006a1250
 void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
 void __cdecl GetBoolProp(void* pl, unsigned key, bool* out);              // 0x00407190
-void* PropertyManager();                    // 0x0067de30
 void* ConfigManager();                      // 0x0067dd30
-void* MessageServer();                      // 0x0067dcc0
 void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
@@ -846,7 +843,7 @@ bool CB::Action(int* p)
   bool b = false;
   if (p[1] == 0xb1b104 && p[2] == m18) {
     void* prop = 0;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     bool ok = ((FnVb2i)((VObj*)pm)->vt[11])(pm, (int)p[0], p[2], &prop);
     if (ok) {
       GetBoolProperty(prop, 0x71efa6c, &b);
@@ -965,7 +962,7 @@ void FeedItem::FUN_006673a0(bool sel)
         return;
     }
 
-    void* ms = SP_MessageServer();
+    void* ms = SP::MessageServer();
     void* sub = *(void**)((char*)ms + 0x58);
     unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
     EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
@@ -1163,7 +1160,7 @@ void FeedItem::FUN_00667b00()
         at2->Commit();
     }
 
-    IMsgServerFI* ms = (IMsgServerFI*)SP_MessageServer();
+    IMsgServerFI* ms = (IMsgServerFI*)SP::MessageServer();
     FeedItemMessage buf;
     buf.mReserved08 = 0;
     buf.mpVtbl0 = vtFeedMsg0;
@@ -1243,7 +1240,7 @@ void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
         int next = idx;
         bool use = (key[0] == 0);
         if (!use) {
-            void* mgr = EA_GetManager();
+            void* mgr = SP::ResourceManager();
             char ok = ((char(__thiscall*)(void*, void*, int, int, int, int, int))VT(mgr)[3])
                           (mgr, key, 0, 0, 0, 0, 0);
             use = ok != 0;
@@ -1429,7 +1426,7 @@ __declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
     q.vc = 0;
     q.m18 = (void*)mQueryID148;
 
-    void* mgr = EA_GetManager();
+    void* mgr = SP::ResourceManager();
     ((void(__thiscall*)(void*, Vec*, QueryObj*, int))VT(mgr)[0x38 / 4])(mgr, &local, &q, 0);
 
     int n = (int)((char*)local.end - (char*)local.begin) / 12;
@@ -1711,7 +1708,7 @@ bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
             flag = (int)pData[1] > 0;
         }
         LocaleMsg msg((IRefFI*)item, &key3, flag);
-        ((IMsgServerFI*)SP_MessageServer())->PostMessage(0x3b60b3ad, &msg, 0);
+        ((IMsgServerFI*)SP::MessageServer())->PostMessage(0x3b60b3ad, &msg, 0);
         if (msg.owner) msg.owner->Release();
     }
     return false;
@@ -1748,7 +1745,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
     }
   }
   b14 = true;
-  void* pm = PropertyManager();
+  void* pm = SP::PropertyManager();
   if (propList != 0) {
     void* old = propList;
     propList = 0;
@@ -1884,7 +1881,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
   ReloadCallback(this, layout94, 1);
   void* handler = sub4;
-  void* srv = MessageServer();
+  void* srv = SP::MessageServer();
   ahServer = srv;
   ahHandler = handler;
   ahIds = g_MsgIds;

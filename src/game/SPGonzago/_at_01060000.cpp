@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_01060000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -41,7 +42,6 @@ void __fastcall FUN_01063f70(void* self, void* /*edx*/);  // 0x01063f70 (stays i
 
 // ---- items of slice s01064990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void memcpy_11e0744(void*, const void*, unsigned int);
-void*  FUN_00b3d3d0();
 class cString12;
 class CLayout
 {
@@ -377,7 +377,7 @@ void cEmpire::PopulateFeed_010655a0()
     if (list == 0)
         return;
 
-    FUN_00b3d3d0();
+    SP::SpaceTrading();
     unsigned count = mpFeedList->FUN_00664600();
     for (unsigned i = 0; i < count; ++i)
     {

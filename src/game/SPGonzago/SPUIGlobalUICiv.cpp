@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPUIGlobalUICiv.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -87,7 +89,6 @@ struct KeyVec {
     u32 mWords[5];  // 0x14 bytes
     KeyVec& operator=(const KeyVec& o);
 };
-void* __cdecl SP_PropertyManager();                                 // 0x0067de30
 void  __cdecl FUN_00bf2c60(void* self);                             // 0x00bf2c60
 void  __cdecl FUN_00bf4a60(u32 key, void* value);                   // 0x00bf4a60
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
@@ -366,7 +367,6 @@ public:
     IGameObject* mpOwner;       // +0x040
 };
 void __cdecl operator_delete(void* pBlock);                             // 0x00f47380
-cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 IGameObject* __cdecl SaveLoadManager();                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
 float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
@@ -587,7 +587,6 @@ void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                           
 void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);             // 0x00571db0
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                               // 0x00f473a0
-void* __cdecl MessageServer();                                                       // 0x0067dcc0
 void* __cdecl NounManagerInstance();                                                 // 0x00b3d300
 int   __cdecl GameTime();                                                            // 0x011e0810
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
@@ -1199,7 +1198,7 @@ cSortTriple* PartitionTriples(cSortTriple* pFirst, cSortTriple* pLast, cSortTrip
 void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
 {
     u8* p = (u8*)this;
-    void* mgr = SP_PropertyManager();
+    void* mgr = SP::PropertyManager();
     mgr = mgr;                             // PropertyManager() result kept for the vtbl call
     (*(void(__thiscall*)(void*, u32, u32))((void**)*(void**)mgr)[0x2c / 4])(mgr, 0x280852f1u, 0x2ae0c7eu);
 
@@ -2034,7 +2033,7 @@ void cStarManager::Shutdown()
     };
     ((Vec*)&mppAgents)->Erase(mppAgents, mppAgentsEnd);
 
-    NounManager()->RemoveNounsOfType(0x18eb9d2);
+    SP::NounManager()->RemoveNounsOfType(0x18eb9d2);
     gCheatStarCount = 0;
 }
 
@@ -2516,7 +2515,7 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
     }
 
     // Register the async message holder and its three handlers.
-    void* holder = MessageServer();
+    void* holder = SP::MessageServer();
     mpField74 = holder;
     mpField78 = this;
     mpField7C = (void*)0x15a4884;

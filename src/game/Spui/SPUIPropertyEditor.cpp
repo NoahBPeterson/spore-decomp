@@ -1,6 +1,7 @@
 // src/game/Spui/SPUIPropertyEditor.cpp
 // Object file: Spui/SPUIPropertyEditor.obj.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cSPUIPropertyEditor.h"
@@ -44,7 +45,6 @@ inline EA::UTFWin::IWinProc::~IWinProc() {}
 
 // Retail runtime externs and helpers (addresses in comments)
 namespace SP {
-  EA::Messaging::Server* MessageServer();   // 0x0067dcc0
   cPropertyManager* PropertyManager();      // 0x0067de30
 }
 namespace EA {

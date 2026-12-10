@@ -6,6 +6,7 @@
 extern "C" void FUN_00ac8980();
 extern "C" void FUN_00c29ab0();
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cActionCircle.h"
 #include "SP/cCommunity.h"
@@ -187,7 +188,6 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
-cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 class cTribe {
 public:
     void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
@@ -202,7 +202,6 @@ class cOtherMgr {
 public:
     void FUN_00bc97f0(u32 a, u32 b, f32 c, void* d);   // 0x00bc97f0
 };
-void* __cdecl FUN_00b3d310();                   // 0x00b3d310
 void* __cdecl GetCurrentGameMode();             // 0x00b5b800
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
@@ -1161,7 +1160,7 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
     if (bUseModel != 0) {
-        PlanetModel()->FUN_00b7e430(p5, 1);
+        SP::PlanetModel()->FUN_00b7e430(p5, 1);
 
         f32 dx = p5[0] - p1[0];
         f32 dy = p5[1] - p1[1];
@@ -1203,7 +1202,7 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, fl
     }
 
     Vec3 local;
-    PlanetModel()->FUN_00b816f0(&local, p5);
+    SP::PlanetModel()->FUN_00b816f0(&local, p5);
     p6[0] = local.x;
     p6[1] = local.y;
     p6[2] = local.z;
@@ -1232,7 +1231,7 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
     if (!bFlag) {
         if (b137 == 0)
             return;
-        void* pMgr = FUN_00b3d310();
+        void* pMgr = SP::GonzagoPhysics();
         if (*(i32*)((u8*)pMgr + 0x20) != 0)
             return;
     }
@@ -1347,7 +1346,7 @@ void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, 
         return;
 
     f32 fDiff = fA - fB;
-    void* pMgr = FUN_00b3d310();
+    void* pMgr = SP::GonzagoPhysics();
     if (*(char*)((u8*)pMgr + 0x31) != 0) {
         f32 fT = fDiff / *(f32*)((u8*)self + 0x10);
         if (*pOut > fT)

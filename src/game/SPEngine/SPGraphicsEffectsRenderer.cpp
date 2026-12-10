@@ -7,6 +7,7 @@
 
 extern "C" char g_13ef094[];
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <math.h>
 #include <algorithm>
@@ -80,8 +81,6 @@ typedef void(__thiscall* VirtualFn3)(void*, int, int, int);
 extern "C" void* SP_GraphicsSystem();                 // 0x0067dd40
 extern "C" void* FUN_0067ddf0();                 // 0x0067ddf0
 extern "C" void* FUN_0067dda0();                 // 0x0067dda0
-extern "C" void* SP_MaterialManager();                 // 0x0067dd70
-extern "C" void* SP_MessageServer();                 // 0x0067dcc0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
 extern "C" void  SP_PushShaderDataNull();                 // 0x00777bf0 pushShaderDataNull
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
@@ -357,7 +356,6 @@ typedef void  (__thiscall* VFnP)(void*, void*, unsigned);  // message register
 
 // ---- items of slice s006e80d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  F_67dd50();
-extern void*  F_67dd70();   // SP::MaterialManager
 extern void*  F_67dd40();
 extern void*  F_67ddb0();
 extern void   F_777ae0(int, void*, int);
@@ -2159,7 +2157,6 @@ extern "C" void   FUN_006ebf10(Elem70* first, Elem70* last, Elem70* dst);   // m
 
 // ---- items of slice s006f1770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00a7bca0(int, int);
-extern "C" void* FUN_0067dcd0();   // 0x0067dcd0 GetManager
 extern "C" void* FUN_0067dd60();   // 0x0067dd60
 extern unsigned gTypeTable[];      // 0x0140b568
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
@@ -2773,10 +2770,10 @@ char Host3::Method7450(unsigned char flags)
     m258 = FUN_0067dda0();
     m25c = SP_GraphicsSystem();
 
-    void* mm = SP_MaterialManager();
+    void* mm = SP::MaterialManager();
     VFnM makeMat = (VFnM)((void**)*(void**)mm)[11];
     makeMat(mm, 0x10, 0x1618f88, &m84);
-    mm = SP_MaterialManager();
+    mm = SP::MaterialManager();
     makeMat = (VFnM)((void**)*(void**)mm)[11];
     makeMat(mm, 0x10, 0x1618fc8, &mc4);
 
@@ -2857,7 +2854,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         VFnP reg = (VFnP)((void**)*(void**)ms)[8];
         reg(ms, &m14, 0x6694879);
     }
@@ -3190,7 +3187,7 @@ void CCreature::m80d0(int idx, int a, int b)
         mSingleBegin[idx].mMaterialInfo = *(uint*)((char*)r + 4);
         return;
     }
-    void* mm = F_67dd70();
+    void* mm = SP::MaterialManager();
     SingleModelEntry* base = &mSingleBegin[idx];
     int v = ((int(__thiscall*)(void*, int))VFN(mm, 0x28))(mm, a);
     base->mMaterial = (uint)v;
@@ -5742,9 +5739,9 @@ void cEffectsModel::UpdateFromResource(int* res)
             arena->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&out);
             if (out.mType == 0x2001a) {
                 float* d = (float*)out.mpData;
-                void* mm = SP_MaterialManager();
+                void* mm = SP::MaterialManager();
                 void* v = ((TFp_pp)VTSLOT(mm, 0x40))(mm, *(void**)&d[2], obj);
-                void* mm2 = SP_MaterialManager();
+                void* mm2 = SP::MaterialManager();
                 void* p = ((TFp_p)VTSLOT(mm2, 0x28))(mm2, v);
                 DispatchData dd;
                 dd.p0 = *(void**)&d[0];
@@ -6920,9 +6917,9 @@ void __stdcall Forward1840(int a, int b)
 // @ 0x006f1860
 bool cEffectsResources::ResourceInfoInit()
 {
-    mpManager = (ResMgr*)FUN_0067dcd0();
+    mpManager = (ResMgr*)SP::ResourceManager();
     mpField54 = FUN_0067dd60();
-    mpMaterial = (MaterialVt*)SP_MaterialManager();
+    mpMaterial = (MaterialVt*)SP::MaterialManager();
     if (!mpManager)
         return true;
     if (mpManager->GetSwarmType(0xea5118b0, -1))

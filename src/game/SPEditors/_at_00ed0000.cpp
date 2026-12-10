@@ -2,6 +2,8 @@
 // Object file: SPEditors/_at_00ed0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPalette.h"
@@ -849,9 +851,7 @@ struct Obj8610 {
     RefArr3_ed8610 m1c;                      // +0x1c
     void f();
 };
-void* __cdecl FUN_00b3d300(void);                 // SP::NounManager
 void* __cdecl FUN_00b1f9b0(void*);                // cGameNounManager::GetAllNouns
-void* __cdecl SP_EffectsManager(void);            // 0x67ddd0
 int   __cdecl FUN_006c0200(void*);                // 0x6c0200
 typedef void  (__thiscall *FVf_v)(void*);
 typedef void* (__thiscall *FVf_p)(void*);
@@ -866,7 +866,7 @@ struct S_c8a200 { void f(int, float); };
 struct Obj8780 { void f(unsigned char b); };
 static void grab(int id, int* field)
 {
-    int* em = (int*)SP_EffectsManager();
+    int* em = (int*)SP::EffectsManager();
     int* old = *(int**)field;
     if (old != 0) {
         *(int**)field = 0;
@@ -917,19 +917,15 @@ char  __cdecl FUN_00efcd90(void);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
-void* __cdecl SP_App(void);                    // 0x67dd10
 int   __cdecl FUN_008d2fb0(int);               // 0x8d2fb0
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
 void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
-void* __cdecl FUN_00b3d230(void);              // 0xb3d230
 char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
-void* __cdecl FUN_00b3d240(void);              // 0xb3d240
 void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
 char  __cdecl FUN_00e09ad0(void*);             // 0xe09ad0
 void* __fastcall FUN_00f3e8a0(void*, int, int);     // 0xf3e8a0 (edx = dummy)
 char  __fastcall FUN_00f25530(void*, int);     // 0xf25530 (edx = dummy)
-void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9150 end
 
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -937,7 +933,6 @@ extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
-extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 extern "C" bool  IsModifierKeyDown(int);              // 0x008d2fb0
@@ -2601,7 +2596,7 @@ void Obj8610::f()
 // 0x00ed8690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed8690/s00ed8690.cpp
 void FUN_00ed8690(void)
 {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     int* v = (int*)FUN_00b1f9b0(nm);
     int* end = (int*)((char*)v - 0xc);
     int* it = (*v == 0) ? 0 : (int*)((char*)*v - 0xc);
@@ -2785,7 +2780,7 @@ void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
         if (b)
             ((FV_i_s00ed_9150)(*(void***)cur)[0xc / 4])(cur, 1);
         void* old = *(void**)out;
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         if (old != 0) {
             *(void**)out = 0;
             ((FV_v_s00ed_9150)(*(void***)old)[4 / 4])(old);
@@ -2931,11 +2926,11 @@ bool __stdcall FUN_00ed9cd0(int unused)
     if (t == 1 || t == 2)
         return false;
 
-    void* q = FUN_00b3d230();
+    void* q = SP::GonzagoSystem();
     if (FUN_00b5ca60(q, 0) == 1)
         return false;
 
-    void* s = FUN_00b3d240();
+    void* s = SP::GameViewManager();
     void* obj = ((FV_p_s00ed_9150)(*(void***)s)[0x30 / 4])(s);
     void* edi = 0;
     if (obj != 0)
@@ -3021,7 +3016,7 @@ bool __stdcall FUN_00ed9e60(char a)
             return false;
     }
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* viewer = ((FV_p_s00ed_9150)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((FV_p_s00ed_9150)(*(void***)viewer)[0x38 / 4])(viewer);
     if (obj == 0)
@@ -3104,9 +3099,9 @@ void InputStrategy::FUN_00eda130()
 {
     char* self = (char*)this;
     char* si = (self != 0) ? (self + 0x3c) : (char*)0;
-    void** in = (void**)FUN_00b3d230();
+    void** in = (void**)SP::GonzagoSystem();
     ((FnII)(*(void***)in)[0x38 / 4])(in, (int)si, 1);
-    void** gim = (void**)GameInputManager();
+    void** gim = (void**)SP::GameInputManager();
     ((FnPIII)(*(void***)gim)[0x10 / 4])(gim, (int)"TriggerConfigScenarioEdit", 0, 1);
     void* fr = ((FnPI)(*(void***)gim)[0x14 / 4])(gim, 0x13f9b6c);   // L"fr-fr"
     void* found = Hashtable_DoFindNode(fr, (const void*)0x13f9b6c);
@@ -3134,7 +3129,7 @@ void InputStrategy::FUN_00eda130()
             ((FnII)(*(void***)srv)[0x24 / 4])(srv, (int)handler, (int)g_msgTable[off / 4]);
     }
 
-    void** b = (void**)FUN_00b3d240();
+    void** b = (void**)SP::GameViewManager();
     uint32_t local[3] = {0, 0, 0};
     ((FnII)(*(void***)b)[0x2c / 4])(b, (int)local, 1);
     if (local[0] != 0 && *(uint32_t*)(local[0] - 4) != 0)
@@ -3153,7 +3148,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         if (IsModifierKeyDown(1000) || IsModifierKeyDown(0x3ea) || IsModifierKeyDown(0x3e9)) {
             allow = false;
         } else {
-            void** app = (void**)SP_App();
+            void** app = (void**)SP::App();
             void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
             void* sub = ((FnP)(*(void***)cam)[0x38 / 4])(cam);
             if (sub) {

@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPSpaceGfx.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cMWModel.h"
 #include "SP/cViewer.h"
@@ -209,11 +211,9 @@ public:
 };
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-void* GetSpaceGfx();                                   // 0x00b3d470  SP::cSPSpaceGfx::Get()
 void* GetSpaceGfx2();                                  // 0x00b3d240
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* SpaceApp();                                      // 0x0067dd10  SP::App
-void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
 void* RBTreeIncrement(void* pNode);                    // 0x00921580
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
@@ -1080,7 +1080,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
     key.mType = 0x3e421ed;
     key.mOwner = 0;
     void* pRes = 0;
-    ResourceManager* pMgr = (ResourceManager*)GetResourceManager();
+    ResourceManager* pMgr = (ResourceManager*)SP::ResourceManager();
     if (pRes != 0) {
         pRes = 0;
         ((EA::Swarm::cIVisualEffect_s0103_6830*)0)->Release();
@@ -1117,7 +1117,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
 // @ 0x01036af0
 void FUN_01036af0()
 {
-    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
     if (pGfx->mpEffectB8 == 0)
         return;
 
@@ -1182,7 +1182,7 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
             }
         }
         cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame;
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
         void** ppSlot = &pGfx->mpPlanetBackgroundEffect;   // singleton +0x7c
 
         if (context == 0) {
@@ -1526,7 +1526,7 @@ void cSPSpaceGfx::ShutdownForGame()
     }
 
     {
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
         RBNode* pNode = (RBNode*)pGfx->mColonyModelMap.mpBegin;
         while (pNode != (RBNode*)&pGfx->mColonyModelMap.mpHead) {
             ((cEffectFull*)pNode->mpValue)->_v16c(0);
@@ -1588,21 +1588,21 @@ void AllianceGraphUpdate(uint32_t param)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {
-        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(0);
+        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(0);
         return;
     }
-    ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(1);
-    if (((cSPSpaceGfx*)GetSpaceGfx())->mbColonyMapIsDirty)
-        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphCreate();
+    ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(1);
+    if (((cSPSpaceGfx*)SP::SpaceGfx())->mbColonyMapIsDirty)
+        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphCreate();
 
-    ColonyMap* pMap = &((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap;
+    ColonyMap* pMap = &((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap;
     RBNode* pNode = (RBNode*)pMap->mpBegin;
-    if (pNode == (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead)
+    if (pNode == (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead)
         return;
     do {
         ((cModelNodeValue*)pNode->mpValue)->mf58 = t;
         pNode = (RBNode*)RBTreeIncrement(pNode);
-    } while (pNode != (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead);
+    } while (pNode != (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead);
 }
 
 // 0x010377f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010377f0/s010377f0_lifted.cpp

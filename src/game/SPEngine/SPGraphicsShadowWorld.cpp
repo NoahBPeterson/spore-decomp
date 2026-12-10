@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsShadowWorld.cpp
 // Object file: SPEngine/SPGraphicsShadowWorld.obj.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -320,7 +321,6 @@ struct BoolFlagHolder {
 extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
 void* Graphics_67dda0();
-void* EffectsManager();
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
 
@@ -382,7 +382,7 @@ void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
     mCounter = old + 1;
     int idx = old % mNumShadowMaps;
 
-    void* em = EffectsManager();
+    void* em = SP::EffectsManager();
     ShaderObj* sh = (ShaderObj*)((void*(__thiscall*)(void*))((void**)(*(void**)em))[0x28])(em);
 
     ShadowMat44 M44;

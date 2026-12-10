@@ -8,6 +8,7 @@ extern "C" char g_1494cd4[];
 extern "C" char g_1494d04[];
 extern "C" char g_1494d08[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "cSPVector3.h"
@@ -255,7 +256,6 @@ virtual void v18();
 // ---- items of slice s00ff21d0 end
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d2a0();               // SP::StarManager() -> global singleton
 struct Vector3 { u32 x, y, z; };            // 0xc-byte map value / vector element
 struct CubeSample { float u, v; int face; };// argument block for SampleBilinear
 extern u32  _sStoredModelKeys[16];          // 0x015b4df8 .. 0x015b4e38
@@ -383,7 +383,6 @@ struct cColonySimulator {
     void __thiscall DoGrowthSim(void* city);                   // 0x00ff5720
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
 };
-void* __cdecl NounManager();                      // 0x00b3d300  SP::NounManager
 struct CNounManagerC {
     void __thiscall RemoveNoun(void* noun);                       // 0x00b225d0
     void* __thiscall GetCurrentTerrainSphere();                   // 0x00f67d90
@@ -677,7 +676,7 @@ CitySummary* __fastcall FUN_00ff3440(CitySummary* ecx_this)
         off += 0xc;
     } while (off < 0xc0);
 
-    ecx_this->mId = ((StarMgr*)FUN_00b3d2a0())->GetTerrainSphere(0);
+    ecx_this->mId = ((StarMgr*)SP::StarManager())->GetTerrainSphere(0);
     return ecx_this;
 }
 
@@ -706,7 +705,7 @@ CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx, float rad
         off += 0xc;
     } while (off < 0xc0);
 
-    ecx_this->mId = ((StarMgr*)FUN_00b3d2a0())->GetTerrainSphere(0);
+    ecx_this->mId = ((StarMgr*)SP::StarManager())->GetTerrainSphere(0);
     return ecx_this;
 }
 
@@ -899,10 +898,10 @@ cColonySimulator* __thiscall cColonySimulator::ctor()
 // @ 0x00ff5a10
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
-    ((CNounManagerC*)NounManager())->RemoveNoun(param_1);
+    ((CNounManagerC*)SP::NounManager())->RemoveNoun(param_1);
     ((CObjB8E7D0*)param_2)->FUN_00b8e7d0(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
-        ((CTerrainSphere*)((CNounManagerC*)NounManager())->GetCurrentTerrainSphere())
+        ((CTerrainSphere*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())
             ->RemoveEmbassyFromPlanet(param_2);
     }
     CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();

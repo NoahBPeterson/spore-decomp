@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kFMConstraintTolerance = 1e-5f;
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedEdit.h"
@@ -412,7 +413,6 @@ struct TexTable {
 // ---- items of slice s00660dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_00d0c930(void* p);
 extern "C" void __stdcall FUN_00646d70(void* first, void* last);   // 0x00646d70
-extern "C" void* SP_PropertyManager(); // 0x0067de30
 struct FlagKeyStub {
     void* Set(unsigned char v, int n);   // 0x0066a5e0
 };
@@ -1595,7 +1595,7 @@ void* cSPUIFeedFilter::ctor()
 char FUN_00661180(void* vec, void* key)
 {
     ((Vec12Stub*)vec)->erase(*(void**)((char*)vec + 0), *(void**)((char*)vec + 4));
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     void* local = 0;
     (*(void(__thiscall*)(void*, int, void**))Vslot(pm, 0x2c))(pm, 0xcc489c6f, &local);
     char r = 0;
@@ -1745,7 +1745,7 @@ char FUN_00661740(unsigned key, KeyVecE* out)
 {
     out->erase(out->mpBegin, out->mpEnd);
     PropRef_s0066_0dd0 list;
-    PropertyMgr* mgr = (PropertyMgr*)SP_PropertyManager();
+    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
     mgr->GetPropertyList(key, 0xcc489c6f, list.Out());
     if (!list.p)
         return 0;
@@ -1772,7 +1772,7 @@ char FUN_00661740(unsigned key, KeyVecE* out)
 void FUN_00661900(unsigned key, Vec34* out)
 {
     PropRef_s0066_0dd0 list;
-    PropertyMgr* mgr = (PropertyMgr*)SP_PropertyManager();
+    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
     mgr->GetPropertyList(key, 0xcc489c6f, list.Out());
     if (list.p) {
         {
@@ -1827,7 +1827,7 @@ bool cSPUIFeedFilter::HasAnyAsset(unsigned key)
 bool cSPUIFeedFilter::AllHaveAssets(unsigned key)
 {
     PropRef_s0066_0dd0 list;
-    PropertyMgr* mgr = (PropertyMgr*)SP_PropertyManager();
+    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
     mgr->GetPropertyList(key, 0xcc489c6f, list.Out());
     if (!list.p)
         return false;
@@ -1852,7 +1852,7 @@ bool cSPUIFeedFilter::MatchRecursive(unsigned key, int* pCount)
     if (key == (unsigned)mpWinParent)
         return true;
     PropRef_s0066_0dd0 list;
-    PropertyMgr* mgr = (PropertyMgr*)SP_PropertyManager();
+    PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
     mgr->GetPropertyList(key, 0xcc489c6f, list.Out());
     if (!list.p)
         return false;

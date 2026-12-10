@@ -8,6 +8,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
 extern "C" char g_140116c[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
@@ -29,7 +30,6 @@ using SP::cVarListSerializer;
 struct VObj { void** vt; };
 typedef void   (__thiscall *FnV3ipi)(void*, void*, int, void*);
 typedef void*  (__thiscall *FnVp0)(void*);
-void* __cdecl PropertyManager();          // 0x0067de30
 void WriteIntVal(int* io, int v) {
     int* o = (int*)((FnVp0)((VObj*)io)->vt[0x20 / 4])(io);
     void* w = (void*)((FnVp0)((VObj*)o)->vt[0x18 / 4])(o);
@@ -45,7 +45,6 @@ struct CVarList {
 
 // ---- items of slice s00679630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void   (__thiscall *FnV3pii)(void*, void*, int, int);
-void* __cdecl MessageServer();        // 0x0067dcc0
 void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
@@ -183,7 +182,6 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl ConfigManager();     // FUN_0067dd30
 extern "C" void* __cdecl GetManager();        // FUN_00957f30
 extern "C" void* __cdecl FUN_0067caf0();
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
@@ -537,7 +535,7 @@ void __fastcall FUN_008e2b20(char* p);
 // @ 0x006751a0
 void __stdcall FUN_006751a0(void* a, void* b)
 {
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     ((FnV3ipi)((VObj*)pm)->vt[0x2c / 4])(pm, a, 0x5befd27, b);
 }
 
@@ -1082,7 +1080,7 @@ void Container::Shutdown()
 {
     char* thisp = (char*)this;
     void* set = thisp ? thisp + 0xc : 0;
-    void* srv = MessageServer();
+    void* srv = SP::MessageServer();
     ((FnV3pii)((VObj*)srv)->vt[0x2c / 4])(srv, set, 0x670eccd, -0x270f);
     FUN_00929c60(thisp + 0x1b4);
     FUN_00929c60(thisp + 0x1d8);
@@ -1211,7 +1209,7 @@ char Container::Update(Elem* elem)
 void HM590::possibly(char a, char b)
 {
     (void)a;
-    void* cm = ConfigManager();
+    void* cm = SP::ConfigManager();
     if (((int (__thiscall*)(void*, int))VT(cm)[0x30 / 4])(cm, 0x4ea96cb) == 0)
         Start();
     if (b) {
@@ -1249,7 +1247,7 @@ bool C_a6a0::handle(int msg, void* data)
 {
     (void)data;
     if (msg == 0x670eccd) {
-        void* cm = ConfigManager();
+        void* cm = SP::ConfigManager();
         if (((int (__thiscall*)(void*, int))VT(cm)[0x30 / 4])(cm, 0x4ea96cb) == 0)
             ((C_a120_h*)((char*)this - 0xc))->f_67a120();
         return true;

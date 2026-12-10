@@ -13,6 +13,8 @@ extern "C" char g_16925c0[];
 extern "C" char g_16925c4[];
 extern "C" char g_16925c8[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
@@ -227,7 +229,6 @@ public:
 };
 }
 namespace SP {
-cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
 }
 namespace SP {
 struct IRefCounted {
@@ -582,7 +583,6 @@ virtual void v06();
 virtual void v07();
   virtual void Notify(void* sub, void* tag);         // vtable slot 0x20
 };
-void* __cdecl MessageServer();                       // 0x0067dcc0
 struct SPVecU32 {
   u32* begin; u32* end; u32* cap;
   void DoInsertValue(u32* pos, const u32* val);      // 0x004558a0
@@ -770,8 +770,8 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
 {
     WString text;
     GetText(0x25594ea8, &text);
-    uint32_t eventID = EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    EventLog()->ModifyEventText(eventID, text.mpBegin);
+    uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    SP::EventLog()->ModifyEventText(eventID, text.mpBegin);
 
     cPlanet_s00c5_62b0* pPlanet = GetTargetPlanet();
     pPlanet->mPendingEventCount--;
@@ -1060,7 +1060,7 @@ cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
     self->f238 = 0;
     self->f23c = 0;
     self->f240 = 0;
-    ((cMsgServerVt*)MessageServer())->Notify(sub, (void*)0x01622184);
+    ((cMsgServerVt*)SP::MessageServer())->Notify(sub, (void*)0x01622184);
   }
   return self;
 }

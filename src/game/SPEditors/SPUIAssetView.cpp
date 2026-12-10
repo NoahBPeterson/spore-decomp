@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -17,11 +18,8 @@ using SP::cPropertyList;
 extern "C" void __cdecl SPUIHelpers_UpdateMouseFocus(int v);
 int __cdecl GetSetting3();   // 0x00401030
 static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
-extern "C" void* __cdecl SP_ConfigManager();
 extern "C" void* __cdecl SP_AuthManager();
-extern "C" void* __cdecl SP_PropertyManager();
-void* __cdecl MessageServer();   // 0x0067dcc0
-static inline void* SP_MessageServer() { return MessageServer(); }
+static inline void* SP_MessageServer() { return SP::MessageServer(); }
 extern "C" bool __fastcall FUN_006418e0(void* p);
 extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 extern "C" void FUN_00654e20();
@@ -681,7 +679,7 @@ void cSPUIAssetView::m57460(bool b)
             f1 = FUN_006418e0(res) != 0;
             f2 = ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
         }
-        void* cfg = SP_ConfigManager();
+        void* cfg = SP::ConfigManager();
         bool cfgv = (vcr1(cfg, 0x30, 0x5de7b4a) != 0);
         bool authv = vcr0(SP_AuthManager(), 0x24) != 0;
         bool en;
@@ -739,7 +737,7 @@ void cSPUIAssetView::m57640(void* a1, void* a2, void* a3, void* a4, void* a5, vo
     void* x = 0;
     void* y = 0;
     if (a4) {
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         if (v) AssignWin(&v, 0);
         ((void(__thiscall*)(void*, void*, void*, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(pm, a4, a6, &v);
         vec_reserve(v, 0x4aa3838, &x, &y);
@@ -930,7 +928,6 @@ struct UIEvent_s0065_7bc0 {
         void* mpTarget;             // +0x18 (window the message concerns)
     };
 };
-extern "C" void* __cdecl WindowManager();                       // 0x0067caa0
 extern "C" char  __cdecl IsModifierKeyDown(int key);            // 0x008d2fb0
 extern "C" char  __cdecl Contains(void* a, void* b);            // 0x00805150
 
@@ -961,7 +958,7 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
         if (ev->mSub != 1)
             return 0;
         if (fF6) {
-            void* wm = WindowManager();
+            void* wm = SP::WindowManager();
             void* top = vcp1(wm, 0x48, 1);
             char inside = Contains(mWinShine, top);
             if (!inside) {
@@ -985,7 +982,7 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
     }
     case 9: {
         void* w = mWinShine;
-        void* wm = WindowManager();
+        void* wm = SP::WindowManager();
         void* r = ((void*(__thiscall*)(void*, void*))(*(void**)((char*)*(void**)w + 0x10)))(w, ev);
         ((void(__thiscall*)(void*, void*, void*))(*(void**)((char*)*(void**)wm + 0x18)))(wm, w, r);
         return 0;
@@ -1393,7 +1390,6 @@ void FUN_006596b0(void* pSelf)
 bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
 extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
 extern "C" int __cdecl RemapTypeId(int id);                                   // 0x00432f10
-extern "C" void* __cdecl FUN_0067de30();                                      // 0x0067de30 (property manager)
 extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
 extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* win, char flag);   // 0x00808d20
 extern int g_15263ec;                                                         // 0x015263ec
@@ -1436,7 +1432,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
         }
         int id = RemapTypeId((int)typeKey);
         void* props = 0;
-        void* pm = FUN_0067de30();
+        void* pm = SP::PropertyManager();
         ((void(__thiscall*)(void*, int, int, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(
             pm, id, g_15263ec, ((PPTypeParam_av*)&props)->AsPPTypeParam());
         if (props) {

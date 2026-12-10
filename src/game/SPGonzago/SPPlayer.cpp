@@ -13,6 +13,8 @@ extern "C" void FUN_00ae3490();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c76300();
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -270,9 +272,7 @@ uint32_t __cdecl FUN_00c227e0();                                               /
 void   __cdecl FUN_00c227d0(uint32_t nMode);                                   // 0x00c227d0 set the ban-pick mode
 void   __cdecl FUN_00ba5bc0(void* pEmpire, uint32_t nArg);                     // 0x00ba5bc0
 void*  __cdecl SP_GetCurrentGameMode();                                         // 0x00b5b800
-void*  __cdecl SP_NounManager();                                                // 0x00b3d300
 void*  __cdecl SP_SpaceGameGet();                                               // 0x01002bd0
-void*  __cdecl SP_MessageServer();                                              // 0x0067dcc0
 uint32_t __cdecl SP_GetPlayerEmpireOrMinus1();                                  // 0x00b1f9d0
 uint32_t __cdecl SP_GetPlayerEmpireID();                                        // 0x01021090
 void*  __cdecl EA_ConvertToString16(void* pOut, const char* pStr, int32_t nLen);  // 0x0093c5a0
@@ -374,9 +374,7 @@ void  __cdecl FUN_00b6f140(float x, float y, float z);                          
 void  __cdecl ReadInt32(void* io, void* dst, int count, int ver);                                       // 0x0093a780
 void  __cdecl FUN_0091ff50(void* p);                                                                     // 0x0091ff50
 void* __cdecl FUN_00c72540(void* first, void* last, void* key, int flag);                                // 0x00c72540
-void* __cdecl PropertyManager();                                          // 0x0067de30
 void* __cdecl ObjectTemplateDB();                                         // 0x0067cb40
-void* __cdecl MessageServer();                                            // 0x0067dcc0
 class cRefObj {
 public:
     virtual void v00();                     // +0x00  (AutoRefCount AddRef)
@@ -1005,7 +1003,6 @@ PropDesc gPropEnemyStarsCaptured;
 
 // ---- items of slice s00ba2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl operator_delete__(void*);                    // 0xf47380
-void* __cdecl SP_PropertyManager();                        // 0x67de30
 void  __cdecl EA_IO_WriteUint32(void*, void*, int, int);   // 0x93aa70
 struct VecHdr {
   int pad0; void* data; unsigned size; int fieldC;
@@ -1388,7 +1385,6 @@ void*   __cdecl GetCurrentGameMode();                                           
 void*   __cdecl SpaceGameGet();                                                 // 0x01002bd0
 void*   __cdecl GetPlayerTribe(void* pGame);                                    // 0x00bfc5f0
 void    __cdecl TribeCheatDisable(uint32_t nA, uint32_t nB);                    // 0x00fe5430
-void*   __cdecl EffectsManager();                                               // 0x0067ddd0
 void*   __cdecl GetSolarSystem(void* pStar);                                    // 0x00c8b770
 void    __cdecl ActivateSolarSystemGraphics(void* pSolarSystem);                // 0x00c86c70
 void*   __cdecl GetActiveStar();                                                // 0x01021230
@@ -2082,7 +2078,7 @@ static void* GetIOStream_s00c7_aef0(ISerializerReadStream_s00c7_aef0* pStream)
 void __cdecl FUN_00ba2af0()
 {
   void* local = 0;
-  void* pm = SP_PropertyManager();
+  void* pm = SP::PropertyManager();
   (*(bool(__thiscall*)(void*, int, int, void**))((*(void***)pm)[0x2c / 4]))(pm, 0x48f5d7cd, 0xad56080c, &local);
   if (local) Release(local);
 }
@@ -3317,7 +3313,7 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
 
     if (nCommand == 0x06524498) {
         void* pEffect = 0;
-        void* pMgr = EffectsManager();
+        void* pMgr = SP::EffectsManager();
         if (pEffect != 0) {
             pEffect = 0;
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pEffect + 0x04))(pEffect, 0);
@@ -3344,7 +3340,7 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
     }
 
     if (nCommand == 0x05e902d3) {
-        void* pServer = MessageServer();
+        void* pServer = SP::MessageServer();
         (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint8_t**)pServer + 0x14))(
             pServer, 0x0445f729, 0, 0);
         return true;
@@ -3380,7 +3376,7 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
 
     if (nCommand == 0x06527231) {
         void* pOut = 0;
-        void* pMgr = EffectsManager();
+        void* pMgr = SP::EffectsManager();
         (*(void(__thiscall**)(void*, uint32_t, uint32_t, void**))(*(uint8_t**)pMgr + 0x2c))(
             pMgr, 0xaf4031ad, 0, &pOut);
         if (pOut != 0) {
@@ -4008,7 +4004,7 @@ void cPlayer::SetBanModePickPriorities(uint32_t nMode, tUintVec* pVec)
     uint32_t* pEnd = pVec->mpEnd;
 
     if (SP_GetCurrentGameMode() == (void*)&g_gameModeEntry) {
-        cNounMgr* pNM = (cNounMgr*)SP_NounManager();
+        cNounMgr* pNM = (cNounMgr*)SP::NounManager();
         cTribe* pTribe = (cTribe*)pNM->GetPlayerTribe();
         if (pTribe != 0) {
             tUintVec* pList = ((tUintVec*(__thiscall*)(void*))pTribe->mpVtbl00[0x90 / 4])(pTribe);
@@ -4121,7 +4117,7 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
     }
 
     if ((uint32_t)(pObj->AddRef() - 1) <= 2) {
-        cMessageServer* pMS = (cMessageServer*)SP_MessageServer();
+        cMessageServer* pMS = (cMessageServer*)SP::MessageServer();
         pMS->v14(0xf46092d8, 0, 0);
     }
 
@@ -4131,7 +4127,7 @@ void cPlayer::FUN_00c79fa0(cPlayerInner* pObj)
         cEmpire_s00c7_93e0* pEmpire = (cEmpire_s00c7_93e0*)pSM->GetEmpireByID();
         if (pEmpire != 0) {
             uint32_t n84 = pEmpire->mn84;
-            SP_NounManager();
+            SP::NounManager();
             uint32_t nCur = SP_GetPlayerEmpireOrMinus1();
             if (n84 != nCur)
                 FUN_00ba5bc0(pEmpire, 0);
@@ -4637,7 +4633,7 @@ void cPlayer_s00c7_c0c0::RemoveOwner()
         0x6667038, 0x6666683, 0x6527231, 0x6527eaf, 0x1a0219e
     };
     for (int i = 0; i < 10; ++i) {
-        cMessageServerObj* ms = (cMessageServerObj*)MessageServer();
+        cMessageServerObj* ms = (cMessageServerObj*)SP::MessageServer();
         ms->Broadcast((char*)this + 0x34, kIds[i], -9999);
     }
 }
@@ -4717,7 +4713,7 @@ void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
         ((cCollectableItems*)mpRef10E8)->Configure(0xad56080c, 0x4a5c4493, g_0150d6dc);
     mField10EC = 0;
     FUN_00c751e0();
-    cPropertyManager* pm = (cPropertyManager*)PropertyManager();
+    cPropertyManager* pm = (cPropertyManager*)SP::PropertyManager();
     if (mpRef11F4 != 0) {
         cRefObj* p = mpRef11F4;
         mpRef11F4 = 0;
@@ -4768,7 +4764,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
             db->SetTheme(reinterpret_cast<uint32_t>(mp1244));
     }
 
-    cPropertyManager* pm = (cPropertyManager*)PropertyManager();
+    cPropertyManager* pm = (cPropertyManager*)SP::PropertyManager();
     if (mpRef11F4 != 0) {
         cRefObj* p = mpRef11F4;
         mpRef11F4 = 0;

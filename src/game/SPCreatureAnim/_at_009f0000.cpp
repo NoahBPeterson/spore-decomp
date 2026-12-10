@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/_at_009f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 
 // data this file defines (initial values are retail's)
@@ -177,8 +178,6 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
-extern void*  SP_AudioSystem();                       // 0x0067cb00
-extern void*  SP_EffectsManager();                    // 0x0067ddd0
 extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
 extern float  g_166c978;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
@@ -1098,8 +1097,8 @@ void AudioQueryB(int x)
 float AudioQueryC(int x)
 {
     float r;
-    if (SP_AudioSystem()) {
-        void* s = SP_AudioSystem();
+    if (SP::AudioSystem()) {
+        void* s = SP::AudioSystem();
         r = ((vt_f_i)VT(s, 0x44))(s, x);
     } else r = 0.0f;
     return r;
@@ -1152,14 +1151,14 @@ bool EffectsSpawn(void* a, int b, void* c, int d, int e, void** out)
     void* local = 0;
     if (!out)
         out = &local;
-    if (!SP_EffectsManager()) {
+    if (!SP::EffectsManager()) {
         *out = 0;
         return false;
     }
     {
         void* mgr = a;
         if (!mgr) {
-            void* sys = SP_EffectsManager();
+            void* sys = SP::EffectsManager();
             mgr = ((vt_p0)VT(sys, 0x5c))(sys);
         }
         if (b)

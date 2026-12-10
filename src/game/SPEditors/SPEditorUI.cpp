@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorUI.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/CustomWindow.h"
@@ -1387,7 +1388,6 @@ struct cStarManager {
     void LoadStarDatabase();                                             // 0x00bb8b20
     void RefreshState();                                                 // 0x00bb7620
 };
-cStarManager* StarManager();                                             // 0x00b3d2a0
 struct cPollenEntry { uint32_t pad[0xb8 / 4]; struct cPollenItem* mpItem; };  // 0xbc bytes
 struct cPollenItem { void Refresh(); };                                  // 0x00df6740
 template <typename T> struct sp_vector {
@@ -3056,10 +3056,10 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x625d27c:
-        StarManager()->SaveState();
-        StarManager()->LoadStarDatabase();
+        SP::StarManager()->SaveState();
+        SP::StarManager()->LoadStarDatabase();
         PollenManager()->Refresh();
-        StarManager()->RefreshState();
+        SP::StarManager()->RefreshState();
         break;
 
     case 0x625d27d:

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUITCCCursorStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cBuilding.h"
 #include "SP/cCity.h"
@@ -407,10 +408,8 @@ struct cGameNounManager {
     void* GetCurrentCityInfo();                  // 0x00B25C30
     cCivilization* GetPlayerCivilization();      // 0x00B25FB0
 };
-cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
 struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
-cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
 class cSPUITCCCursorStrategy {
@@ -565,7 +564,6 @@ struct cSwatchStripService : cSwatchStripBase, PaintSystem {
 
 // ---- items of slice s00e352c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __fastcall FUN_00b25c30(void* self);         // 0x00b25c30 cast helper
-extern "C" void* __cdecl    FUN_00b3d300();                   // 0x00b3d300 object getter
 extern "C" char  __fastcall FUN_00cf0e10(void* self);         // 0x00cf0e10 paused query
 extern "C" void* __cdecl    FUN_00cf74c0();                   // 0x00cf74c0 selector getter
 extern "C" void* __fastcall FUN_00cf74f0(void* self);         // 0x00cf74f0 +0xe8 handle
@@ -710,7 +708,7 @@ void __fastcall FUN_00e352c0(PauseOwner* self)
             if (FUN_00cf0e10(handle) == 0) {
                 self->mbUnpaused = 0;
 
-                void* object = FUN_00b3d300();
+                void* object = SP::NounManager();
                 void* cast = FUN_00b25c30(object);
                 if (cast != 0)
                     ((CastTarget*)cast)->FUN_00bdc4a0(1);
@@ -835,7 +833,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 cCity* city = (cCity*)cityHall->GetOwner();
                 if (city) {
                     if (!mpCityRollover->mbVisible) {
-                        cCityInfo* info = (cCityInfo*)NounManager()->GetCurrentCityInfo();
+                        cCityInfo* info = (cCityInfo*)SP::NounManager()->GetCurrentCityInfo();
                         if (info)
                             mbCityHallArrowWasHidden = info->IsArrowHidden(0);
                     }
@@ -878,7 +876,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     Vector3 pos = commodity->mSpatial.GetPosition();
                     int nodeOwner = commodity->GetPoliticalID();
                     int playerID = -1;
-                    cCivilization* civ = NounManager()->GetPlayerCivilization();
+                    cCivilization* civ = SP::NounManager()->GetPlayerCivilization();
                     if (civ)
                         playerID = civ->GetPoliticalID();
                     bool unclaimed = nodeOwner == -1;
@@ -974,7 +972,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     }
                     GameView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
                     if (!Vector3Equal(pos, gInvalidScreenPos) && !building && !turret && !commodity) {
-                        PlanetModel()->UpdateTerrainPoint(&pos);
+                        SP::PlanetModel()->UpdateTerrainPoint(&pos);
                         bool canReach = false;
                         static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);

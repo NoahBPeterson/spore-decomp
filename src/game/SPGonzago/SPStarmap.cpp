@@ -7,6 +7,8 @@ namespace SP { struct cDataSerializerGeneric; }
 extern "C" SP::cDataSerializerGeneric g_15b85a0;
 extern "C" char g_16e0688[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cStarRecord.h"
@@ -312,7 +314,6 @@ void*  __cdecl FUN_005c65e0(void* a);                                 // 0x005c6
 void*  __cdecl FUN_00b3d2a0(void* a);                                 // 0x00b3d2a0
 void*  __cdecl FUN_00bb1080(void* a);                                 // 0x00bb1080
 bool   __cdecl FUN_01044bf0(void* a, void* b);                        // 0x01044bf0
-void*  __cdecl FUN_0067ddd0();                                        // 0x0067ddd0
 void*  __cdecl FUN_01045200(void* a, void* b, void* c);               // 0x01045200
 void   __cdecl FUN_01045490(void* a, void* b, void* c, void* d);      // 0x01045490
 void*  __cdecl FUN_00feb0f0(void* a);                                 // 0x00feb0f0
@@ -328,7 +329,6 @@ void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455
 void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
 bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0
-void*  __cdecl FUN_00b3d300();                                        // 0x00b3d300
 void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
 void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
@@ -476,7 +476,7 @@ void cPropView::Bind(void* candv, uint32_t key, uint32_t propKey)
     }
 
     h.mField10 |= 2;
-    void* d = FUN_0067ddd0();
+    void* d = SP::EffectsManager();
     if (h.mpObj != 0) {
         void* p = h.mpObj;
         h.mpObj = 0;
@@ -2053,7 +2053,7 @@ void cPropView::Pump_01046160(uint32_t key)
 
     keep:
         h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
+        void* d = SP::EffectsManager();
         if (h.mpObj != 0) {
             void* p = h.mpObj;
             h.mpObj = 0;
@@ -2160,7 +2160,7 @@ void cPropView::Pump_010463b0(uint32_t key)
         }
 
         h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
+        void* d = SP::EffectsManager();
         if (h.mpObj != 0) {
             void* p = h.mpObj;
             h.mpObj = 0;
@@ -2262,7 +2262,7 @@ void cPropView::Pump_010468f0(uint32_t key)
     void* a = FUN_00feb9f0();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
         void* ctx = SP_RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
         void* e2  = FUN_01021090();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
                         (((void*(__cdecl*)())FUN_01021240)());

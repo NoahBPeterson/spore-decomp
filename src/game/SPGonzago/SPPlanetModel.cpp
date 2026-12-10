@@ -6,6 +6,8 @@
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -132,7 +134,6 @@ extern "C" void *FUN_0067dd50();                    // 0x0067dd50
 extern "C" void *FUN_00761cf0(int n);               // 0x00761cf0
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
-extern "C" void *SP_PlanetModel();                  // 0x00b3d350
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -562,7 +563,6 @@ struct CityOps {
 struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
-void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
 void FUN_00cd7d10(void);   // 0x00cd7d10
 void FUN_00d3d420(void);   // 0x00d3d420
 void FUN_00acdff0(void);   // 0x00acdff0
@@ -1471,8 +1471,6 @@ struct cPlanetModel_s00b8_32d0 {
 cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0();                    // 0x00b3d350, cdecl
 void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x698180, cdecl
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
-void* PropertyManager();                        // 0x67de30, cdecl
-void* MessageServer();                          // 0x67dcc0, cdecl
 extern const Vec3POD kQuatRef;                  // 0x01688278
 struct HashTableA {
     char pad0[4];
@@ -2588,7 +2586,7 @@ void Mode::Submit()
     int n = (int)(m_idEnd - m_idBegin);
     if (n > 0) {
         do {
-            PlanetModel_s00b8_0630 *pModel = (PlanetModel_s00b8_0630 *)SP_PlanetModel();
+            PlanetModel_s00b8_0630 *pModel = (PlanetModel_s00b8_0630 *)SP::PlanetModel();
             u32 id = m_idBegin[i];
             PlanetRecord *pRec = &pModel->m_records[id];
             if (pRec->m_flag11 != 0) {
@@ -3092,7 +3090,7 @@ float FUN_00b836b0(uint param_1, uint param_2)
 // @ 0x00b83870
 uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 {
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     int listA = 0, listB = 0;
     // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
     uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
@@ -3171,7 +3169,7 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
             local_40.vftable = 0;
             local_40.mFieldC = 0;
             local_40.mField10 = value;
-            void** piVar1 = (void**)MessageServer();
+            void** piVar1 = (void**)SP::MessageServer();
             ((void (__thiscall*)(void*, int, void*, int))(*(void***)piVar1)[0x14 / 4])(piVar1, 0x66603cd, &local_40, 0);
         }
         int iVar2 = mBegin + index * 0x18;
@@ -4097,7 +4095,7 @@ int32_t cCellGrid::CellFromDirection(float* dir)
 
     int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
     if (result == 0) {
-        void* nounMgr = FUN_00b3d300();
+        void* nounMgr = SP::NounManager();
         GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);

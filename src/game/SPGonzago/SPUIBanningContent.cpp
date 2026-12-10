@@ -11,6 +11,8 @@ extern "C" char g_147f5c8[];
 extern "C" char g_147f5d8[];
 extern "C" char g_147f5f4[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
@@ -34,7 +36,6 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
 struct SomeMessage {
     char pad00[0xc];
     uint32_t mType_0c;                                  // +0x0c
@@ -415,7 +416,6 @@ public:
 };
 }
 namespace SP {
-cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380
 }
 namespace SP {
 void* __cdecl GetPlayerEmpire();                        // 0x01021300
@@ -561,10 +561,8 @@ extern uint32_t     g_SpyglassMode;                          // 0x015a4bd0
 extern uint32_t     g_SpyglassTextTarget;                    // 0x015a4bac
 #define PV(n) virtual void pv##n();
 namespace SP {
-    void* GameTimeManager_s00e0_94f0();                                // 0x00b3d380
 }
 namespace SP {
-    void* App();                                            // 0x0067dd10
 }
 void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
 void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  operator new
@@ -682,7 +680,7 @@ bool __stdcall SomeObj_DoMessage(void* pUnused, SomeMessage* pMsg)
     (void)pUnused;
     if (pMsg->mType_0c != 0x452c168u)
         return false;
-    void* pServer = GetMessageServer67dcc0();
+    void* pServer = SP::MessageServer();
     ((void(__thiscall*)(void*, uint32_t, int, int))((void**)*(void**)pServer)[5])(pServer, 0x452e0cau, 0, 0);
     return true;
 }
@@ -889,7 +887,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
-    cGameTimeManager* pGameTime = GameTimeManager();
+    cGameTimeManager* pGameTime = SP::GameTimeManager();
     pGameTime->IncPauseGate(0x4bf38a7);
 }
 }  // namespace SP
@@ -903,7 +901,7 @@ void cUIBanningContent::EndBanMode(bool playSound)
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
-    cGameTimeManager* pGameTime = GameTimeManager();
+    cGameTimeManager* pGameTime = SP::GameTimeManager();
     pGameTime->DecPauseGate(0x4bf38a7);
     gbBanModeActive = false;
     MessageServer()->Send(0x5d1536c, 0, 0);
@@ -1203,7 +1201,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
     if (g_pSpyglassTextWindow != 0) {
         g_pSpyglassTextWindow->SetFlag(1, 1);
     }
-    cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
+    cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager();
     timeManager->IncPauseGate(0x04bf38a7);
     GetMessageServer()->v5(0x0691a1c3, 0, 0);
 }
@@ -1220,7 +1218,7 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
     if (g_pSpyglassTextWindow != 0) {
         g_pSpyglassTextWindow->SetFlag(1, 0);
     }
-    cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
+    cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager();
     timeManager->DecPauseGate(0x04bf38a7);
     g_bSpyglassActive = false;
     GetMessageServer()->v5(0x06202731, 0, 0);

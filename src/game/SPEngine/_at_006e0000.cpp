@@ -3,6 +3,7 @@
 // Graphics debug helpers: walk the vertex and index buffer lists, and register the buffer dump cheats.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cICommand.h"
@@ -17,7 +18,6 @@ extern void* PTR_FUN_0140a92c;   // 0x0140a92c: vtable for the vertex buffer che
 extern void* PTR_FUN_0140a9a8;   // 0x0140a9a8: vtable for the index buffer cheat object
 
 extern "C" void* operator_new(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void* SP_CheatManager();     // 0x0067de20 (equiv t2)
 
 // Local stand-ins for the command classes. CreateBufferCheats is still non-matching and uses these shapes, so they stay.
 // TODO(rewrite): replace with EA::ArgScript::cICommand / cCommandBase once CreateBufferCheats matches.
@@ -61,9 +61,9 @@ void VisitIndexBuffers()
 // @ 0x006e1010
 void RegisterBufferCheats()
 {
-    cCommandBase* p = (cCommandBase*)SP_CheatManager();
+    cCommandBase* p = (cCommandBase*)SP::CheatManager();
     (*(void(__thiscall**)(void*, void*))(*(int*)p + 0x1c))(p, PTR_DAT_01532db0);
-    p = (cCommandBase*)SP_CheatManager();
+    p = (cCommandBase*)SP::CheatManager();
     (*(void(__thiscall**)(void*, void*))(*(int*)p + 0x1c))(p, PTR_DAT_01532dac);
 }
 
@@ -85,7 +85,7 @@ void __stdcall CommandDumpIndex(EA::ArgScript::cArguments* args)
 void CreateBufferCheats()
 {
     new ("Graphics/VertexBufferCheat", 0, 0, 0, 0) VertexBufferCheat;
-    SP_CheatManager();
+    SP::CheatManager();
     new ("Graphics/IndexBufferCheat", 0, 0, 0, 0) IndexBufferCheat;
-    SP_CheatManager();
+    SP::CheatManager();
 }

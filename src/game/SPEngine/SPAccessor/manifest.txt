@@ -1,3 +1,18 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAccessor.cpp  ?ResourceManager@@YAXI@Z  004da3a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?FUN_0080d710@@YGXPAXHE@Z  0080d710  /Od /Ob1 /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?WindowManager@SP@@YAPAVIWindowMgr@UTFWin@EA@@XZ  0067caa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?AudioSystem@SP@@YAPAVcISystem@Audio@1@XZ  0067cb00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?MovieSystem@SP@@YAPAVcIMovieSystem@1@XZ  0067cb10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?MessageServer@SP@@YAPAVServer@Messaging@EA@@XZ  0067dcc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?ResourceManager@SP@@YAPAVManager@ResourceMan@EA@@XZ  0067dcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?AppSystem@SP@@YAPAVcIAppSystem@1@XZ  0067dd00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?App@SP@@YAPAVcIApp@1@XZ  0067dd10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?StateManager@SP@@YAPAVcIAppStateManager@1@XZ  0067dd20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?ConfigManager@SP@@YAPAVcIConfigManager@1@XZ  0067dd30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?MaterialManager@SP@@YAPAVcIMaterialManager@1@XZ  0067dd70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?ModelManager@SP@@YAPAVcIModelManager@1@XZ  0067dd80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?LightingManager@SP@@YAPAVcILightingManager@1@XZ  0067dd90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?EffectsManager@SP@@YAPAVcIEffectsManager@Swarm@EA@@XZ  0067ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?CheatManager@SP@@YAPAVcICheatManager@1@XZ  0067de20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  ?PropertyManager@SP@@YAPAVcIPropertyManager@1@XZ  0067de30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

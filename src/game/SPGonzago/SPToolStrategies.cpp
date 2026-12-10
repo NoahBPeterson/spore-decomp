@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -291,7 +292,6 @@ namespace SP {
 }
 extern void*  SP_SpaceGameGet(void);                  // 0x1002bd0
 extern void*  SP_GetUniverseContext(void);            // 0x1021080
-extern void*  SP_NounManager(void);                   // 0xb3d300
 extern void   FUN_00bebb10(void);                     // 0xbebb10
 extern void*  SP_GetGameTerrainCursor(void);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
@@ -623,7 +623,6 @@ public:
 };
 bool __stdcall StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget,
                          void* pParam);                             // 0x010568b0
-cGameNounManager* __cdecl NounManager_s0105_6f40();                            // 0x00b3d300
 cEffectsManager_s0105_6f40* __cdecl EffectsManagerPtr_s0105_6f40();                       // 0x0067ddd0
 void __stdcall LaunchProjectile(cSPToolStrategy_s0105_6f40* pSelf, void* pProjectile,
                                 const Vector3* pOrigin,
@@ -1153,7 +1152,6 @@ void* __cdecl FUN_00ae6760(void* pObject);                        // 0x00ae6760
 void* __cdecl FUN_00b67720(void* pObject);                        // 0x00b67720
 void* __cdecl FUN_00b67740(void* pObject);                        // 0x00b67740
 void* __cdecl FUN_00bd8460(void* pObject);                        // 0x00bd8460
-void* __cdecl FUN_00b3d3b0();                                     // 0x00b3d3b0
 void* __cdecl FUN_00b3d390();                                     // 0x00b3d390
 void* __cdecl FUN_01030e60(void* pObject);                        // 0x01030e60
 cMessageServer* __cdecl MessageServer();                          // 0x0067dcc0
@@ -3212,7 +3210,7 @@ char PlaceColonyTool::DeactivateTool(int param_1)
         return 0;
     ((GameObj*)game)->f50d0(1);
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x244fb08u);
     Obj* obj;
     if (!noun) {
@@ -3259,7 +3257,7 @@ char __stdcall FUN_010541f0(int param_1)
         obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP_NounManager();
+            Obj* nounMgr = (Obj*)SP::NounManager();
             ((NounMgr*)nounMgr)->RemoveNoun(obj);
         }
     }
@@ -3292,7 +3290,7 @@ char __stdcall FUN_010542a0(int param_1)
         obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP_NounManager();
+            Obj* nounMgr = (Obj*)SP::NounManager();
             ((NounMgr*)nounMgr)->RemoveNoun(obj);
         }
     }
@@ -3386,7 +3384,7 @@ char __stdcall FUN_01054ec0(void* param_1, void* param_2)
     if (!deed)
         return 0;
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x24630d7u);
     Obj* proj;
     if (!noun) {
@@ -3443,7 +3441,7 @@ char __stdcall FUN_01055040(void* param_1, void* param_2)
     if (!deed)
         return 0;
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x4167186u);
     Obj* area;
     if (!noun) {
@@ -3989,7 +3987,7 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     if (fDX * fDX + fDY * fDY + fDZ * fDZ < gProjectileMinDistance2)
         return false;
 
-    cSPNoun* pProjectile = NounManager_s0105_6f40()->CreateNoun(0x24270c5);
+    cSPNoun* pProjectile = SP::NounManager()->CreateNoun(0x24270c5);
     void* pNoun = (pProjectile != nullptr) ? pProjectile->Slot0c(0x24270c4) : nullptr;
     LaunchProjectile(pSelf, pNoun, &position, pTarget);
 
@@ -4076,7 +4074,7 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
     origin.y += velocity.y;
     origin.z += velocity.z;
 
-    cSPNoun* pMissile = NounManager_s0105_6f40()->CreateNoun(0x244d3c8);
+    cSPNoun* pMissile = SP::NounManager()->CreateNoun(0x244d3c8);
     cSPNoun* pObject = (pMissile != nullptr) ? (cSPNoun*)pMissile->Slot0c(0x244d3c0)
                                              : nullptr;
 
@@ -4200,7 +4198,7 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
     shot.y = aim.y * fRatio;
     shot.z = aim.z * fRatio;
 
-    cSPNoun* pShell = NounManager_s0105_6f40()->CreateNoun(0x240e3bf);
+    cSPNoun* pShell = SP::NounManager()->CreateNoun(0x240e3bf);
     cSPNoun* pObject = (pShell != nullptr) ? (cSPNoun*)pShell->Slot0c(0x240e3b7)
                                            : nullptr;
 
@@ -4848,7 +4846,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
                         pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
                         ((AutoRefCountIWinText*)((uint8_t*)pTool + 0x128))->operator=(pSub->v20());
-                        ((cGlobalManager*)FUN_00b3d3b0())->FUN_00b2c980(pCreature, 1);
+                        ((cGlobalManager*)SP::GamePlantManager())->FUN_00b2c980(pCreature, 1);
                     }
                 }
                 break;

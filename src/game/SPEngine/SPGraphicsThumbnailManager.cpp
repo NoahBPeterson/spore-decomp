@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsThumbnailManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
@@ -56,7 +57,6 @@ UintArray* UintArray::Self()
 // ---- items of slice s00572580 end
 
 // ---- items of slice s007b19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_0067dcc0();                       // 0x0067DCC0 MessageServer()
 struct IMsg {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4();
@@ -4187,7 +4187,7 @@ void __stdcall FUN_007b2970(P2970* p)
 {
     Node2900* node = p->mNode;
     void* arg = p->mArg;
-    IMsg* s = (IMsg*)FUN_0067dcc0();
+    IMsg* s = (IMsg*)SP::MessageServer();
     s->v5(arg, 0, 0);
     if (node->mFlag)
         node->mFlag = 0;
@@ -7303,7 +7303,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
                        static_cast<int>(reinterpret_cast<size_t>(c)),
                        static_cast<int>(reinterpret_cast<size_t>(stats)));
     if (mpMessage) {
-        void* server = FUN_0067dcc0();
+        void* server = SP::MessageServer();
         typedef void (__thiscall *MsgFn)(void*, int, void*, int, int);
         MsgFn fn = reinterpret_cast<MsgFn>((*static_cast<void***>(server))[0x18 / 4]);
         fn(server, 0x1c91270, mpMessage, 0, 0);

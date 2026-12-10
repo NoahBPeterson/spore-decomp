@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_156ad88[];
 
+#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
@@ -173,7 +174,6 @@ public:
     float x, y, z;
 };
 class cPlanetModel;
-cPlanetModel* PlanetModel();                                  // 0x00b3d350
 class cWorldOwner
 {
 public:
@@ -592,7 +592,6 @@ public:
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d,
                                        const char* pszName);   // 0x00b21340
 };
-cGameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00cc4fa0 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1117,7 +1116,6 @@ void* FUN_00cd3440();                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
 int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def);   // 0x004e1c30
 int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
-void* GameTimeManager();                                // 0x00b3d380
 class cCreature
 {
 public:
@@ -1253,10 +1251,10 @@ cEventTimerValue::cEventTimerValue(const cEventTimerValue& x)
 // @ 0x00cc5290
 void __declspec(noinline) cWorldMapReset()
 {
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = SP::PlanetModel();
     if (pModel)
     {
-        cWorldOwner* pOwner = PlanetModel()->mpWorldOwner;
+        cWorldOwner* pOwner = SP::PlanetModel()->mpWorldOwner;
         if (pOwner)
         {
             for (cWorldNode* pNode = gWorldMap.mpNodeRight;
@@ -1370,7 +1368,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
     if (pTribe->mHerdSphere.IsTracking())
         return;
 
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = SP::PlanetModel();
     cWorldOwner* pOwner = pModel->mpWorldOwner;
     if (!pOwner)
         return;
@@ -1568,9 +1566,9 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
 // @ 0x00cc5f80
 void __declspec(noinline) ValidateAllTribes()
 {
-    NounManager()->SetGameDataOwner2();
+    SP::NounManager()->SetGameDataOwner2();
 
-    cGameDataVector* pVector = NounManager()->GetGameDataVector(
+    cGameDataVector* pVector = SP::NounManager()->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accbb0,
         (void*)0x00b1e500, (const char*)0x018c6d19);
 
@@ -1853,7 +1851,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
             return;
     }
     {
-        char* gt = (char*)GameTimeManager();
+        char* gt = (char*)SP::GameTimeManager();
         if ((*(unsigned char*)(gt + 0x48) & 1) != 0)
             return;
     }

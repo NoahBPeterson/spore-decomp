@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" wchar_t g_13f01bc[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "eastl/string.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -288,8 +289,6 @@ struct cPollinator {
 // ---- items of slice s00c4ef00 end
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();                        // SP_NounManager
-extern "C" void* __cdecl FUN_00b3d3e0();                        // SP::EventLog getter
 extern "C" void  __cdecl FUN_00aca360(void* p);
 extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
@@ -981,17 +980,17 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             st32(ecx_this, 0x210, c);
             if (c < ld32(ecx_this, 0x20c)) {
                 int id = ld32(ecx_this, 0x21c);
-                char ok = ((EventLog*)FUN_00b3d3e0())->RegisterCallback(id);
+                char ok = ((EventLog*)SP::EventLog())->RegisterCallback(id);
                 if (!ok)
                     st32(ecx_this, 0x21c, -1);
                 if (ld32(ecx_this, 0x21c) == -1) {
                     gEmptyA = (void*)0x1667bac;
                     gEmptyB = (void*)0x1667bae;
                     self->GetText(0xed4727a9, &gEmptyA);
-                    int eid = ((EventLog*)FUN_00b3d3e0())->AddEvent(
+                    int eid = ((EventLog*)SP::EventLog())->AddEvent(
                         0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     st32(ecx_this, 0x21c, eid);
-                    ((EventLog*)FUN_00b3d3e0())->ModifyEventText(eid, gEmptyA);
+                    ((EventLog*)SP::EventLog())->ModifyEventText(eid, gEmptyA);
                     self->Unk48e50(eid);
                     FUN_00933960(&gEmptyA);
                     self->UnkFfa();
@@ -1045,7 +1044,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             gEmptyB = (void*)0x1667bae;
             self->GetText(0xed4727a9, &gEmptyA);
             int id = ld32(ecx_this, 0x21c);
-            ((EventLog*)FUN_00b3d3e0())->ModifyEventText(id, gEmptyA);
+            ((EventLog*)SP::EventLog())->ModifyEventText(id, gEmptyA);
             self->UnkFfa();
             return;
         }
@@ -1194,7 +1193,7 @@ struct Herd {
 // @ 0x00c504a0
 void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
 {
-    FUN_00b3d300();
+    SP::NounManager();
     int eff;
     if (mp180) {
         Key key = {0, 0, 0};
@@ -1234,12 +1233,12 @@ void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
         self->DestroyHerds();
     int id = ld32(ecx_this, 0x218);
     if (id != -1) {
-        ((EventLog*)FUN_00b3d3e0())->RemoveEvent(id, 0);
+        ((EventLog*)SP::EventLog())->RemoveEvent(id, 0);
         st32(ecx_this, 0x218, -1);
     }
     int id2 = ld32(ecx_this, 0x21c);
     if (id2 != -1) {
-        ((EventLog*)FUN_00b3d3e0())->RemoveEvent(id2, 0);
+        ((EventLog*)SP::EventLog())->RemoveEvent(id2, 0);
         st32(ecx_this, 0x21c, -1);
     }
 }
@@ -1251,7 +1250,7 @@ void __fastcall FUN_00c50600(void* ecx_this, void* edx)
     Mob* self = (Mob*)ecx_this;
     int owner = ld32(ecx_this, 0x1f0);
     if (owner == 0x1e8763) {
-        void* mgr = FUN_00b3d300();
+        void* mgr = SP::NounManager();
         void* vec = (void*)FUN_00b21340(mgr, (void*)0xcd7d10, (void*)0xd3d420,
                                         (void*)0xacdff0, (void*)0xb1e500, (void*)0x18c43e8);
         int cnt = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);

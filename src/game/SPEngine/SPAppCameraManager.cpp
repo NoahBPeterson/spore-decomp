@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPAppCameraManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cCameraManager.h"
@@ -104,8 +105,6 @@ struct ICheatManager {              // 0x67de20 result; slot 7 (offset 0x1c) tak
     virtual void c4(); virtual void c5(); virtual void c6();
     virtual void Unregister(char* name);
 };
-void* SP_CheatManager();            // 0x0067de20
-void* SP_MessageServer();           // 0x0067dcc0
 
 struct cCameraManager_s007c_6750 {
     void* vftable;                  // +0x00
@@ -574,10 +573,10 @@ bool cCameraManager_s007c_6750::Shutdown()
 {
     if (!mInitialized) return true;
     mInitialized = false;
-    IMessageServer* ms = (IMessageServer*)SP_MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms != 0)
         ms->m11(this, 0xf62def, 0xffffd8f1u);
-    ICheatManager* cheat = (ICheatManager*)SP_CheatManager();
+    ICheatManager* cheat = (ICheatManager*)SP::CheatManager();
     if (cheat != 0 && mCheatBegin != mCheatEnd)
         cheat->Unregister(mCheatBegin);
     if (mCheatBegin != mCheatEnd) { *mCheatBegin = 0; mCheatEnd = mCheatBegin; }

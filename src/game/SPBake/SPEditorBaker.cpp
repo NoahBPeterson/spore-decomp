@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorBaker.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/SlotMessage.h"
@@ -5444,7 +5445,6 @@ void  __cdecl FUN_007387f0(int key);                                 // 0x007387
 bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
 void  __cdecl FUN_00401990(void* ability);                            // 0x00401990
 int   __cdecl FUN_0071ddc0(void* ability, int a, int b, int c, int d); // 0x0071ddc0
-void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
 uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 (FNVHash)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
@@ -8223,7 +8223,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
             streamA.Init((char*)ability + 8 + streamIdxA * 0x20 + 0x10);
             streamB.Init((char*)ability + 8 + streamIdxB * 0x20 + 0x10);
 
-            MaterialManager* materialMgr = (MaterialManager*)FUN_0067dd70();
+            MaterialManager* materialMgr = (MaterialManager*)SP::MaterialManager();
             PairMap* pairMap = (PairMap*)((char*)mEntries.mpEnd - 0x18);
 
             for (int i = 0; i < (int)streamA.mCount; i++) {

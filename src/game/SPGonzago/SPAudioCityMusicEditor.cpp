@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPAudioCityMusicEditor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 
@@ -164,10 +166,8 @@ void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  operator_delete_array(void* p);
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
-extern "C" void* MessageServer();                                             // 0x0067dcc0
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 0x00806230
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
-extern "C" void* NounManager();                                               // 0x00b3d300
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
 extern char vtbl_CityMusicEditor_08[];   // 0x014871e0
@@ -1202,7 +1202,7 @@ char cCityMusicHandler::HandleMessage(int id, Message* msg)
 // @ 0x00ea17b0
 char cCityMusicEditor_s00ea_0910::Init()
 {
-    cGameNounManager* nouns = (cGameNounManager*)NounManager();
+    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
     cPlayerCivilization* civ = (cPlayerCivilization*)nouns->GetPlayerCivilization();
     if (!civ->mpMusic)
         return 0;
@@ -1217,7 +1217,7 @@ char cCityMusicEditor_s00ea_0910::Init()
         return 0;
     FUN_00e9ffb0(music);
     mpLayout->SetVisibility(0);
-    mHandler.Init(MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
+    mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
     mpLayout->SetReloadCallback(FUN_00ea1200, this);
     FUN_00ea1570(this);
     return 1;

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1525ba4[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIAssetComments.h"
@@ -15,7 +16,6 @@ extern "C" char g_1525ba4[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
-extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern "C" void  __cdecl FUN_809db0(void*, void*);           // FUN_00809db0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -45,7 +45,6 @@ struct PBase2 {
 };
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
-extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern "C" void  __cdecl FUN_809db0(void*, void*);           // FUN_00809db0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
@@ -148,7 +147,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
                 wchar_t* rest = (wchar_t*)(*pp + g_sporeprofileLen * 2);
                 if (rest) {
                     int64_t parsed = StrtoU6416(rest, 0, 10);
-                    void* ms = MessageServer();
+                    void* ms = SP::MessageServer();
                     ((void(__thiscall*)(void*, uint32_t, int64_t*, int))VT(ms)[0x14 / 4])(ms, 0x6299932, &parsed, 0);
                 }
             } else {
@@ -203,7 +202,7 @@ bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
     PollenGetURL(0x53f0df9, buf);
     int64_t val = *(int64_t*)(buf + 4);
     FUN_4e0850(buf + 2, L"%I64u", val);
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     (void)ms;
     return false;
 }

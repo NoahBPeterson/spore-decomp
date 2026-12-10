@@ -1,6 +1,7 @@
 // src/game/Spui/SPUIMainWin.cpp -- Spore UI main window and initialization
 // Object file: Spui/SPUIMainWin.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArguments.h"
@@ -71,7 +72,6 @@ void __cdecl SetManager(WindowMgr* mgr);                                    // 0
 }  // namespace UTFWin
 }  // namespace EA
 
-extern "C" EA::Messaging::Server* SP_MessageServer();                       // 0x0067dcc0
 extern "C" EA::UTFWin::WindowMgr* SP_WindowManager();                       // 0x0067caa0
 extern "C" EA::Allocator::ICoreAllocator* ChooseUIAllocator(int mode);      // 0x00805510
 
@@ -716,7 +716,7 @@ void SPUIMainWin::OnMouse(bool active)
     if (active) {
         if (mbMouseEntered) return;
         mbMouseEntered = 1;
-        EA::Messaging::Server* srv = SP_MessageServer();
+        EA::Messaging::Server* srv = SP::MessageServer();
         srv->MessagePost(0x61205e6, 0, 0, 0);
         return;
     }
@@ -1565,7 +1565,7 @@ bool SPUIMainWin::Init()
         }
     }
 
-    IMsgServerRetail* ms = reinterpret_cast<IMsgServerRetail*>(SP_MessageServer());
+    IMsgServerRetail* ms = reinterpret_cast<IMsgServerRetail*>(SP::MessageServer());
     void* handler = const_cast<void*>(static_cast<const volatile void*>(&mHandlerVtbl));
     ms->AddHandler(handler, 0xf62def);
     ms->AddHandler(handler, 0x1ee1001);

@@ -7,6 +7,7 @@ extern "C" char g_1455648[];
 extern "C" char g_1486a80[];
 extern "C" char g_1486b1c[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
@@ -30,7 +31,6 @@ uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
-void* __cdecl FUN_0067de30();                                       // 0x0067de30
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -211,7 +211,7 @@ bool cViewA::GetFlag0()
 V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = FUN_0067de30();
+    void* obj = SP::PropertyManager();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 
@@ -250,7 +250,7 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = FUN_0067de30();
+    void* obj = SP::PropertyManager();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 

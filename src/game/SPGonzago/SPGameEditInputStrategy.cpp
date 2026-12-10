@@ -7,6 +7,7 @@ extern "C" char g_14771e0[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -282,7 +283,6 @@ struct cTerraformingManager {
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 void* __cdecl SP_GetGameTerrainCursor_s00d1_4460();                    // 0x00b30d70
 void* __cdecl SP_TerraformingManager();                     // 0x00b3d430
-void* __cdecl SP_CheatManager();                            // 0x0067de20
 void* __cdecl SP_ResourceManager();                         // 0x0067dcd0
 int32_t __cdecl SP_OpenRecordAsStream(const void* pKey, int32_t* pOut);   // 0x00686490
 void  __cdecl SP_EraseEntry(int32_t nRecord);               // 0x006861d0
@@ -2447,7 +2447,7 @@ void __stdcall FUN_00d15160(const cVec3* pAlpha, int32_t nUnused)
         else
             pTemplate = 0;
         pParser->v014((void*)kTemplateName, pTemplate);
-        cParser* pCheat = (cParser*)SP_CheatManager();
+        cParser* pCheat = (cParser*)SP::CheatManager();
         cParser* pWindow = (cParser*)pCheat->v038();
         pParser->v0bc((const wchar_t*)pWindow->v0c4());
         pParser->v03c(&nHandle);

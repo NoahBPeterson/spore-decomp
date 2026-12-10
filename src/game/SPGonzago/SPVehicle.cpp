@@ -2,6 +2,8 @@
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include <string.h>
 #include <float.h>
 #pragma intrinsic(strlen)
@@ -86,7 +88,6 @@ void* __stdcall SP_PlanetModel0();                     // 0x00b3d350 no-arg
 void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
 void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
-void* __cdecl   SP_ToolManager();                      // 0x00b3d390 ?ToolManager@@YAPAVcSPToolManager@@XZ (no args)
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
@@ -692,8 +693,6 @@ struct cGameNounManager {
     cCivilization* GetPlayerCivilization(); // 0x00b25fb0
     cCivilization* Func00b25f40(int id);    // 0x00b25f40
 };
-cGameNounManager* NounManager();            // 0x00b3d300
-cPlanetModel* PlanetModel();                // 0x00b3d350
 cConfigManager* ConfigManager();            // 0x0067dd30
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
@@ -706,7 +705,6 @@ extern "C" void* __cdecl SP_GetCurrentGameMode();                   // 0x00b5b80
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
 extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
-extern "C" void* __cdecl SP_PropertyManager();                      // 0x0067de30
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -3157,7 +3155,7 @@ bool cLoco::IsLocalPlayer()
     const uint8_t* pMode = (const uint8_t*)GetCurrentGameMode();
     if (pMode == &gModeTen)
         return false;
-    int empire = NounManager()->GetPlayerEmpireOrMinus1();
+    int empire = SP::NounManager()->GetPlayerEmpireOrMinus1();
     // mLoco sits at +0x34 of the complete vehicle object.
     cVehicle* pOwner = (cVehicle*)((char*)this - 0x34);
     return pOwner->Slot4c() == empire;
@@ -3180,7 +3178,7 @@ void cVehicle::UpdateDamageState()
         return;
     if (kModeScaleA >= mCombatant.GetValue()) {
         if (mCombatant.GetValue() > 0.0f)
-            NounManager()->GetPlayerCivilization()->mField430 = 1;
+            SP::NounManager()->GetPlayerCivilization()->mField430 = 1;
     }
 }
 
@@ -3207,7 +3205,7 @@ float cVehicle::GetHealthFraction()
     float value = mCombatant.mValue;
     float ratio = value / mCombatant.GetFraction();
     ratio = SseClamp(ratio, 0.0f, 1.0f);
-    cCivilization* civilization = NounManager()->Func00b25f40(Slot4c());
+    cCivilization* civilization = SP::NounManager()->Func00b25f40(Slot4c());
     return civilization->Func00bf2170(mFieldB20, mFieldB1c) * (ratio * 0.5f);
 }
 
@@ -3222,7 +3220,7 @@ void cVehicle::GetC3C(Float3* out, float* a, float* b)
 // @ 0x00c9e8e0
 bool TerrainFlagForType(int type, int data)
 {
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = SP::PlanetModel();
     switch (type) {
     case 0:
         return (int)(pModel->GetAverageRadius(data) & 0x98000000) == 0;
@@ -3241,7 +3239,7 @@ bool cVehicle::CanOccupyTerrain(int data)
         return false;
     if (mFieldB1c == 2)
         return true;
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = SP::PlanetModel();
     int continent = pModel->GetContinent(mLoco.Slot2c());
     return continent == pModel->GetContinent(data);
 }
@@ -3523,14 +3521,14 @@ int CStub_s00c9_ef20::FUN_00c9f250()
         int cnt = n;
         do {
             if (ToolSlot_00c9f250(self, off)->FUN_0104bd50())
-                ((ToolManagerStub*)SP_ToolManager())->FUN_0104fa90(ToolSlot_00c9f250(self, off));
+                ((ToolManagerStub*)SP::ToolManager())->FUN_0104fa90(ToolSlot_00c9f250(self, off));
             off += 0x10;
             --cnt;
         } while (cnt != 0);
     }
     if (*(RefStub**)(self + 0xb60) != 0 &&
         (*(RefStub**)(self + 0xb60))->FUN_0104bd50())
-        ((ToolManagerStub*)SP_ToolManager())->FUN_0104fa90(ExtraSlotTool_00c9f250(self));
+        ((ToolManagerStub*)SP::ToolManager())->FUN_0104fa90(ExtraSlotTool_00c9f250(self));
     return n;
 }
 
@@ -4481,7 +4479,7 @@ float* __cdecl FUN_00ca10a0()
 {
     if (g_0157c908 == g_13eb1bc) {
         void* local = 0;
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
         if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, &g_0157c908);
@@ -4495,7 +4493,7 @@ float* __cdecl FUN_00ca1130()
 {
     if (g_0157c914 == g_13eb1bc) {
         void* local = 0;
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
         if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, &g_0157c914);

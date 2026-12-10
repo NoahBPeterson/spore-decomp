@@ -6,6 +6,7 @@
 extern "C" char g_1453948[];
 extern "C" char g_1675ff0[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
@@ -617,7 +618,6 @@ extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(_InterlockedExchange)
 typedef void* HMODULE;
 extern RandomLinearCongruential g_sRandom;   // 0x016778dc (EA::Swarm::sRandom)
-void* SP_ConfigManager();                    // 0x0067dd30
 struct IConfigManager {
 virtual void v00();
 virtual void v01();
@@ -762,7 +762,7 @@ struct ManifestSource2 {
 };
 void ManifestSource2::Load()
 {
-    IConfigManager2* cm = (IConfigManager2*)SP_ConfigManager();
+    IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
     if (!cm)
         return;
     int* entry = (int*)mNext();
@@ -804,7 +804,7 @@ struct CmdMsg {
 };
 void AutomateRunner::ListCommands2()
 {
-    IConfigManager2* cm = (IConfigManager2*)SP_ConfigManager();
+    IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
     if (!cm)
         return;
     SimVecU v;
@@ -1725,7 +1725,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
 // @ 0x007db060
 void ManifestSource::Load()
 {
-    IConfigManager* cm = (IConfigManager*)SP_ConfigManager();
+    IConfigManager* cm = (IConfigManager*)SP::ConfigManager();
     if (!cm)
         return;
     int* entry = (int*)mNext();
@@ -1740,7 +1740,7 @@ void ManifestSource::Load()
 // @ 0x007db1b0
 void AutomateRunner::ListCommands()
 {
-    IConfigManager2* cm = (IConfigManager2*)SP_ConfigManager();
+    IConfigManager2* cm = (IConfigManager2*)SP::ConfigManager();
     if (!cm)
         return;
     SimVecU v;

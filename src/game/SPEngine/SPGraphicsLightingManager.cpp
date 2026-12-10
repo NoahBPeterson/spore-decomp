@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsLightingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -1579,7 +1580,6 @@ typedef char LWOffset_mLocalLightGrid[offsetof(cRetailLightingWorld, mLocalLight
 typedef char LWOffset_mLocalLightCells[offsetof(cRetailLightingWorld, mLocalLightCells) == 0x63c ? 1 : -1];
 
 // ---- items of slice s0070de90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl PropertyManager(void);        // 0x0067de30
 typedef SP::cRetailLightingConfig LConfig;
 struct LConfigVec_s0070_de90 {
     LConfig* mpBegin; LConfig* mpEnd; LConfig* mpCap;
@@ -4567,7 +4567,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
         if (found == 0)
         {
             HandleMsgPropHold prop;
-            void* pm = PropertyManager();
+            void* pm = SP::PropertyManager();
             prop.Release();
             if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(state, key, (PropValue**)&prop.mpProp))
             {
@@ -4636,7 +4636,7 @@ struct ReloadPropHold {
 void LightingMgr::Reload()
 {
     PropSpan span;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     ((PropertyList_s0070_de90*)pm)->EnumKeys(gLightingConfigGroupId, (void*)&span);
     ReloadPropHold prop;
     mConfigs.Resize((unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2));

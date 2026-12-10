@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "Spui/SPUIHelpers.h"
@@ -159,7 +160,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
-void* MessageServer();
 uint32_t GetCurrentGameMode();
 void SetGlobalProperty(uint32_t key, uint32_t valueBits);
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
@@ -1136,11 +1136,11 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
 // @ 0x00e300f0
 void cSPUIAssetDiscoveryManager::Shutdown()
 {
-    cMessageServer* pServer = (cMessageServer*)MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xf62defu, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xd33b6aa2u, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0x533b6aa4u, 0xffffd8f1);
 
     if (mpSelectedCard != nullptr) {

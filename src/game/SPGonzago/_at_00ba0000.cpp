@@ -10,6 +10,8 @@ extern "C" char g_1465d70[];
 extern "C" char g_1465d78[];
 extern "C" char g_1465dc8[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
@@ -261,11 +263,8 @@ struct cPlanetModel
     bool  FindClosestWater(float* pos, float radius, void* out);   // 0x00b8bb70
     void  BuildSurfaceOrientation2(float* rotation, float* quat, float* scale); // 0x00b7f250
 };
-cPlanetModel* __cdecl SP_PlanetModel();              // 0x00b3d350
-void*         __cdecl SP_NounManager();              // 0x00b3d300
 void*         __cdecl SP_TerraformingManager();      // 0x00b3d430
 void*         __cdecl SP_StarManager(unsigned id);   // 0x00b3d2a0
-void*         __cdecl SP_PropertyManager();          // 0x0067de30
 void*         __cdecl SP_LivingUniverse_GetPlayerEmpire();   // 0x01021300
 struct GameData
 {
@@ -1114,7 +1113,6 @@ struct HashTableCtl {
 
     HashTableCtl* Reset();      // 0x00ba7bd0
 };
-void* EA_ResourceMan_GetManager();          // 0x0067dcd0
 void* SP_IDGenerator();                     // 0x0067de60
 void* SP_PropertyList_ctor(void* p);        // 0x006a1c40
 void  SP_PropertyList_SetParent(void* self, void* parent); // 0x006a1710
@@ -1557,9 +1555,9 @@ struct cTripleVector {
 // @ 0x00ba0080
 void FUN_00ba0080(SimCtx* ctx)
 {
-    if (SP_NounManager() == 0)
+    if (SP::NounManager() == 0)
         return;
-    cPlanetModel* planet = SP_PlanetModel();
+    cPlanetModel* planet = SP::PlanetModel();
     if (planet == 0)
         return;
 
@@ -1600,7 +1598,7 @@ void FUN_00ba0080(SimCtx* ctx)
 
     FUN_00b9fa40();
 
-    cGameNounManager* nouns = (cGameNounManager*)SP_NounManager();
+    cGameNounManager* nouns = (cGameNounManager*)SP::NounManager();
     GameData* game = nouns->GetGameDataVector(0xcd7d10, 0xd3d420, 0xace070,
                                              0xb1e500, 0x36be27e);
     StarRec** pp = game->mpBegin;
@@ -1673,7 +1671,7 @@ void FUN_00ba0080(SimCtx* ctx)
         place.mStep++;
 
         void* prop = 0;
-        cPropertyManager* props = (cPropertyManager*)SP_PropertyManager();
+        cPropertyManager* props = (cPropertyManager*)SP::PropertyManager();
         if (prop != 0)
         {
             void* dead = prop;
@@ -2790,7 +2788,7 @@ void __cdecl FUN_00ba4600(void* obj)
     ((void(__cdecl*)(int, int, int, int))0x00b97600)(
         *(int*)(cm + 0x8c), *(int*)(cm + 0x88), *(int*)(cm + 0xf0),
         *(int*)((char*)obj + 0xb20));
-    void* nm = SP_NounManager();
+    void* nm = SP::NounManager();
     AnimCtx* vec = (AnimCtx*)FUN_00b21340(nm, 0xcd7d10, 0xd3d420, 0xaccc30, 0xb1e500, 0x1be418e);
     char** end = (char**)((char*)vec + 8);
     for (char** v = (char**)*(void**)((char*)vec + 4); v != end; ++v) {
@@ -2828,7 +2826,7 @@ void __cdecl FUN_00ba46f0(void* obj, int flag)
     if ((char)flag != 0 && SP_GetCurrentGameMode() == &DAT_01654c01)
         ((ContObj*)SP_AchievementsController())->AutoTest(0x19d844e6, 1);
     NounElem_ba46f0* cm = o->Get();
-    NounMgr_ba46f0* nm = (NounMgr_ba46f0*)SP_NounManager();
+    NounMgr_ba46f0* nm = (NounMgr_ba46f0*)SP::NounManager();
     NounVec_ba46f0* vec = nm->GetGameDataVector(
         FUN_00cd7d10, FUN_00d3d420, FUN_00accc30, FUN_00b1e500, 0x1be418e);
     NounList_ba46f0& list = vec->mList;
@@ -2847,7 +2845,7 @@ void CModeObj::Update(int* key)
     StateBlock* sb = (StateBlock*)((char*)self + 0x20);
     int* st = sb->Get(key);
     *(int*)((char*)st + 8) = 0;
-    void* mgr = SP_NounManager();
+    void* mgr = SP::NounManager();
     Vec4i* vec = (Vec4i*)FUN_00b21340();
     int* base = (int*)vec->a;
     FUN_00b93c60();
@@ -2975,7 +2973,7 @@ int __cdecl FUN_00ba4f30(int* obj)
         return 0;
     char c = (char)((int(__thiscall*)(void*))((void**)*(void**)((char*)obj + 0xc0))[0x16])((char*)obj + 0xc0);
     int st = FUN_00ba3f90((int)obj, obj, 0);
-    void* terr = SP_GetTerrainSphere(SP_NounManager());
+    void* terr = SP_GetTerrainSphere(SP::NounManager());
     ((GoalVec*)&st)->FindOrAdd((uint*)&terr);
     void* p2 = FUN_00c0bc00();
     char* f = (char*)FUN_00ba4520(p2);
@@ -3756,7 +3754,7 @@ HashTableCtl* HashTableCtl::Reset()
 // @ 0x00ba7c20
 void LoadAndRegisterPropertyList(void* self, uint param2)
 {
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     // resource handle triple { param2, 0x366a930d, g_0156c5f4 }
     struct Key { uint a, b, c; } key;
     key.a = param2;
@@ -3779,10 +3777,10 @@ void LoadAndRegisterPropertyList(void* self, uint param2)
             ((void(*)(void*, uint*, uint, uint, uint, uint))(*(void***)idg)[1])
                 (idg, &id3, 0xb1b104, 0x84, 0, 0xa0);
             (void)id3;
-            void* pm = SP_PropertyManager();
+            void* pm = SP::PropertyManager();
             ((void(*)(void*, void*, uint, uint, uint, uint))(*(void***)pm)[0x34/4])(pm, pl, 0, 0, 0, 0);
             void* sub = (char*)table + 0x18;
-            void* pm2 = SP_PropertyManager();
+            void* pm2 = SP::PropertyManager();
             FUN_006a3dd0(sub);
             (void)pm2;
             ((void(*)(void*, void*))(*(void***)pl)[0x2c/4])(pl, sub);
@@ -3819,7 +3817,7 @@ void ModelWorldCheatExecute(char* self)
          n = RBTreeIncrement(n))
         FUN_00c33580(*(void**)((char*)n + 0x14));
 
-    void* nm = SP_NounManager();
+    void* nm = SP::NounManager();
     char* sphere = (char*)SP_NounManager_GetCurrentTerrainSphere(nm);
     FUN_00ba6cf0(self);
 
@@ -3887,7 +3885,7 @@ void* GetPropertyTriple(void* self, void* out, uint key, void* propId)
     (void)self;
     uint a = 0, b = 0, c = 0;
     void* prop = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     bool found = ((bool(*)(void*, void*, uint, uint, uint, uint))(*(void***)pm)[0x2c/4])
         (pm, propId, 0xe38475d9, 0, 0, 0);
     (void)found;

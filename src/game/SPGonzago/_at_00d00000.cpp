@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_15820f8[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -71,7 +72,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 int   __cdecl FUN_009399c0(void*, void*, ...);     // 0x009399c0  Sprintf16 (cdecl varargs)
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
-void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
     void* NounLookup();                            // 0x00b25f40
@@ -140,7 +140,6 @@ struct C103 {
 // ---- items of slice s00d07770 end
 
 // ---- items of slice s00d084d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_PropertyManager();                       // 0x0067de30
 typedef int            s32;
 typedef void  (__thiscall* FnV)(void*);
 typedef char  (__thiscall* FnC2)(void*, u32, u32);
@@ -499,7 +498,7 @@ int C103::CanAffordEmpire(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)FUN_0067de30();
+    Ext* pm = (Ext*)SP::PropertyManager();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -613,7 +612,7 @@ ret1:
 u8 C103::TribeHasTool(int* desc)
 {
     int s = 0;
-    Ext* pm = (Ext*)FUN_0067de30();
+    Ext* pm = (Ext*)SP::PropertyManager();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
     if (s == 0) return 0;
@@ -636,7 +635,7 @@ int C103::CanAffordTribe(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)FUN_0067de30();
+    Ext* pm = (Ext*)SP::PropertyManager();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -705,7 +704,7 @@ int Obj84D0::Do(Request84D0* req, Props84D0* out)
 {
     void* self = (void*)this;
     void* prop = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (prop != 0) {
         void* old = prop;
         prop = 0;

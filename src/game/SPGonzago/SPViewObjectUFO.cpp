@@ -2,6 +2,8 @@
 // Object file: SPGonzago/SPViewObjectUFO.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cEffectInfo.h"
@@ -619,7 +621,6 @@ extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
-void*   SP_App();                                                  // @0x67dd10
 void*   SP_PlanetModel(void* in);                                  // @0xb3d350
 void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
@@ -1148,7 +1149,6 @@ virtual void v24();
 cModelManager* ModelManager();                                           // 0x0067dd80
 class cEmpire { public: void GetColor(Vector3_s00e9_a7c0* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
-cStarManager* StarManager();                                             // 0x00b3d2a0
 uint32_t GetCurrentGameMode();                                           // 0x00b5b800
 int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
@@ -2770,7 +2770,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
         return;
     }
 
-    void* app     = SP_App();
+    void* app     = SP::App();
     void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
     cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
 
@@ -3254,9 +3254,9 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
                 oldEffect->Release();
         }
 
-        if (StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
+        if (SP::StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
             Vector3_s00e9_a7c0 colour;
-            StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
+            SP::StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
             mColor = colour;
             model->mFlags |= 4;
             model->mColor = mColor;

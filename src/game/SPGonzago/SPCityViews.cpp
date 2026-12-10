@@ -5,6 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14862c4[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoTimer.h"
@@ -137,7 +139,6 @@ extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
 extern "C" void* GetCurrentGameMode();                    // 0x00b5b800
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 extern "C" void* GonzagoModelWorld();                      // 0x00b3d520
-extern "C" void* PropertyManager();                       // 0x0067de30
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
 typedef unsigned short u16;
 struct cSpatialObjectView_s00e8_8c30 {
@@ -316,7 +317,6 @@ extern float   g_f_16c4bc4;      // 0x016c4bc4  unit vector z
 extern void* vtbl_citywalls[];   // 0x01486290
 extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
-extern void*         EffectsManagerPtr();     // 0x0067ddd0
 extern void*         GetSystemAT();           // 0x00a206f0
 extern "C" double fabs(double);
 extern "C" double ceil(double);
@@ -784,7 +784,6 @@ struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
 int            GetCurrentGameMode_s00e8_a510();                  // 0x00b5b800
 cHolder*       GetHolder();                           // 0x00cf74c0
 cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
-void*          EffectsManager();                      // 0x0067ddd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
@@ -1034,7 +1033,6 @@ struct cSPSimulatorSpaceGame {
 u32 __cdecl GetCurrentGameMode_s00e8_7cf0();                                              // 0x00b5b800
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cSPSpaceColonyTuning* __cdecl GetSpaceColonyTuning();                          // 0x01029790
-cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* from, const Vector3* to);   // 0x00698180
 class cCityTerritoryView {
 public:
@@ -1467,7 +1465,6 @@ extern float g_1486370;           // 0x01486370
 typedef int            i32;
 u32  GetCurrentGameMode_s00e8_b7a0();                                             // 0x00b5b800
 void FUN_00572020(u32 handle, u32 b);                                  // 0x00572020
-void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager
 void* FUN_00a206f0();                                                  // 0x00a206f0 GetSystemAT
 void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
 void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
@@ -1852,7 +1849,7 @@ void cCityTerritoryView::UpdateSelection()
     const int numFloats = count * 3 + 3;
     Quaternion q;
     QuaternionFromDirections(&q, &dir, &mCenter);
-    cPlanetModel* planet = PlanetModel();
+    cPlanetModel* planet = SP::PlanetModel();
     const float step = g_ringAngleRange / (float)count;
 
     float innerRing[1503];
@@ -2228,7 +2225,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
     }
 
     void* prop = 0;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (VC2(char, pm, 0x30, u32, 0xb6a5c63d, void**, &prop) != 0) {
         if (kind == 0xecade42 || kind == 0xff10521) {
             if (prop != 0) {
@@ -2262,7 +2259,7 @@ void cEffectView_00e893a0::Update()
         void* owner = VC0(void*, obj, 0x84);
         if (ship == owner) {
         if (this->mpEffect == 0) {
-            void* mgr = EffectsManager();
+            void* mgr = SP::EffectsManager();
             if (this->mpEffect != 0) {
                 void* old = this->mpEffect;
                 this->mpEffect = 0;
@@ -2418,25 +2415,25 @@ void SP::cCitySoundLoopView_s00e8_99b0::HandleSimulationUpdate(u32, u32)
     if (ref->mp == 0) {
         switch (fx->v5C()) {
         case 1:
-            ((IObj*)EffectsManagerPtr())->v2C(0xf78fa47a, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xf78fa47a, 0, ref->AsPPTypeParam());
             break;
         case 2:
-            ((IObj*)EffectsManagerPtr())->v2C(0xced4a9a6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xced4a9a6, 0, ref->AsPPTypeParam());
             break;
         case 3:
-            ((IObj*)EffectsManagerPtr())->v2C(0xf1910322, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xf1910322, 0, ref->AsPPTypeParam());
             break;
         case 4:
-            ((IObj*)EffectsManagerPtr())->v2C(0xbd61f72b, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xbd61f72b, 0, ref->AsPPTypeParam());
             break;
         case 6:
-            ((IObj*)EffectsManagerPtr())->v2C(0xef2700b6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0xef2700b6, 0, ref->AsPPTypeParam());
             break;
         case 7:
-            ((IObj*)EffectsManagerPtr())->v2C(0x62019f3a, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0x62019f3a, 0, ref->AsPPTypeParam());
             break;
         case 5:
-            ((IObj*)EffectsManagerPtr())->v2C(0x60d7cad6, 0, ref->AsPPTypeParam());
+            ((IObj*)SP::EffectsManager())->v2C(0x60d7cad6, 0, ref->AsPPTypeParam());
             break;
         }
 
@@ -2736,7 +2733,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 FU32(R, 0x54) = 0x3ecccccd;
                 bool sticky = ((cCombatantQI*)C)->sub_c3f540();
                 if (!sticky && mEffect == 0 && key[0] != 0 && (key[2] & 0xff00) != 0x7e00) {
-                    void* em = EffectsManager();
+                    void* em = SP::EffectsManager();
                     VC3(void, em, 0x2c, int, 0xee9148d8, int, 0, void**, AsPPTypeParam(&mEffect, 0));
                     if (mEffect) {
                         u32 buf[2];
@@ -3143,7 +3140,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     mpObject->FUN_00c8b220(0x23e2af64, 0x4c9bd57, bFile2, 0);
     u32 v1 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;
     if (mpObject->FUN_00c8b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
-        cPtrVec* pVec = (cPtrVec*)((cNounMgr*)FUN_00b3d300())->FUN_00b21340(
+        cPtrVec* pVec = (cPtrVec*)((cNounMgr*)SP::NounManager())->FUN_00b21340(
             (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ae72d0,
             (void*)&FUN_00b1e500, (void*)0x018c6de8u);
         int n = (int)(pVec->mpEnd - pVec->mpBegin);
@@ -3152,7 +3149,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
             cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0(pItem, 0);
             if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
                 u32 id = vint0(pItem, 0x4c);
-                cNoun* pNoun = (cNoun*)((cNounMgr*)FUN_00b3d300())->FUN_00b25f40(id);
+                cNoun* pNoun = (cNoun*)((cNounMgr*)SP::NounManager())->FUN_00b25f40(id);
                 if (pNoun != 0)
                     mpObject->FUN_00c88a30(0x4acb33c, (char*)pNoun + 0xc4);
             }

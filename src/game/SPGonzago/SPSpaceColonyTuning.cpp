@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPSpaceColonyTuning.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cGameNounManager.h"
@@ -29,7 +30,6 @@ virtual void m09();
 virtual void m10();
     virtual void Unregister(uint a, uint b, IUnk** slot);   // +0x2c
 };
-void* PropertyManager();                                    // 0x0067de30
 struct C010297e0 {
     char pad[8];
     IUnk* mRef;
@@ -40,7 +40,7 @@ struct C010297e0 {
 // @ 0x010297e0
 void C010297e0::f()
 {
-    PropertyMgr* pm = (PropertyMgr*)PropertyManager();
+    PropertyMgr* pm = (PropertyMgr*)SP::PropertyManager();
     IUnk* old = mRef;
     if (old) {
         mRef = 0;

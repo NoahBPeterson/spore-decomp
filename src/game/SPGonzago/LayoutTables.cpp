@@ -8,13 +8,13 @@
 extern "C" char g_145c1bc[];
 extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
-extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
 extern "C" extern const float g_zero;           // 0x01485378
 extern "C" extern const float g_one;            // 0x01485720
 extern "C" extern const float g_two;            // 0x01470f1c
@@ -210,7 +210,6 @@ extern "C" Node* __cdecl RBTreeInc(Node* node);                                 
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
-extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
 extern "C" bool __cdecl FindProperty(void* rec, u32 key, int* count, int* data);            // 0x6a0990
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
@@ -412,7 +411,7 @@ void __thiscall LayoutTableManager::BuildTables()
     if (mbInit)
         return;
     mbInit = 1;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     SrcEntry src[2] = { { 0xbc20ed3a, &t1 }, { 0xcfc92e4b, &t2 } };
     PropEntry map[7] = {
         { 0x44d93bf0, 2 }, { 0x737e2d79, 0 }, { 0x43c23e71, 1 },

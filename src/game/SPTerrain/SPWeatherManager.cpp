@@ -2,6 +2,7 @@
 // Object file: SPTerrain/SPWeatherManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -209,9 +210,6 @@ struct ImageModifier : cIMap, EA::RefCountTemplate<int> {
 namespace SP {
 class cTerrainEditor;
 class cTerrainStateMgr;
-void* CheatManager();                                                // 0x0067de20
-void* ModelManager();                                                // 0x0067dd80
-void* MessageServer();                                               // 0x0067dcc0
 cTerrainEditor* TerrainEditor();                                     // 0x00f48a70
 bool __fastcall IsCapturingImpostor(cTerrainEditor* editor);         // 0x00f678a0
 float __fastcall GetStateTemperature(cTerrainStateMgr* mgr);         // 0x00fb8a00
@@ -726,12 +724,12 @@ bool cWeatherManager::Shutdown()
         mEffectsManager.mpObject, static_cast<int>(gKeyPresA), static_cast<int>(gKeyPresB), 0);
     SetAudioWeatherState(6, 0);
     SetCloudGlobal(3, 0);
-    void* cheat = CheatManager();
+    void* cheat = SP::CheatManager();
     if (cheat != 0) {
         reinterpret_cast<WFn1C>(WVT(cheat)[0x1c / 4])(cheat, "weather");
         gWeatherCheatRegistered = 0;
     }
-    void* model = ModelManager();
+    void* model = SP::ModelManager();
     reinterpret_cast<WFn1>(WVT(model)[0x18 / 4])(model, 0x611c912);
     reinterpret_cast<WFn1>(WVT(mEffectsRenderer2.mpObject)[0x134 / 4])(mEffectsRenderer2.mpObject, 0);
     if (mEffectsRenderer2.mpObject != 0) {
@@ -763,7 +761,7 @@ bool cWeatherManager::Shutdown()
     }
     EA::Messaging::IHandlerRC* handler = this;
     _ReadWriteBarrier();
-    void* server = MessageServer();
+    void* server = SP::MessageServer();
     reinterpret_cast<WFnPA>(WVT(server)[0x2c / 4])(
         server, handler, 0xf62def, static_cast<int>(0xffffd8f1));
     return true;

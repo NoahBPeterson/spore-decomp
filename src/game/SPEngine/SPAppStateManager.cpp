@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPAppStateManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cAppStateManager.h"
 #include "SP/cAppStateCheat.h"
@@ -158,9 +159,7 @@ struct ICheatMgr {
 ICheatMgr* CheatManager();                                                     // 0x0067de20
 struct cMessageServer;
 cMessageServer* MessageServer();                                               // 0x0067dcc0
-void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
-void* SP_CheatManager();
 uint32_t __cdecl HashString(const char* s, uint32_t seed, int n);              // 0x00932e80
 void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
@@ -897,7 +896,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         }
     }
-    void* em = EffectsManager();
+    void* em = SP::EffectsManager();
     if (em) {
         for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
@@ -1568,7 +1567,7 @@ void* cAppStateManagerC_ctor(cAppStateManager* self)
 void cAppStateManagerInit(void* self)
 {
     (void)self;
-    (void)SP_CheatManager();
+    (void)SP::CheatManager();
 }
 
 // @ 0x007e5830 ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z

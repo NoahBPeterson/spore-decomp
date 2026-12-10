@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_00610000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
@@ -434,7 +435,6 @@ struct PollinatorRequest {
   uint32_t mRefCount;   // +0x08
   char     mPayload[0x214 - 0x0c];  // +0x0c
 };
-void* __cdecl MessageServer_s0061_ecf0();                                                      // 0x67dcc0
 static inline void** Vt(void* p) { return *(void***)p; }
 typedef bool (__thiscall *FBool_V)(void*);
 typedef bool (__thiscall *FBool_VI)(void*, int);
@@ -1599,8 +1599,8 @@ void cFeedManager::Init()
 {
   mFlag69 = 1;
   EA::Messaging::IHandler_s0061_ecf0* h = this;
-  MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
-  MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
+  MsgListener(SP::MessageServer(), h, 0x44db12e, -9999);
+  MsgListener(SP::MessageServer(), h, 0x685f4af, -9999);
   if (CheckA()) DoB();
   StartJob();
 }

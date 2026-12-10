@@ -1,6 +1,7 @@
 // src/game/Spui/SPUILayers.cpp -- Spore UI layer manager, layered objects, and 3D model/effects renderer
 // Object file: Spui/SPUILayers.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -102,7 +103,6 @@ struct IModelMgr {
 };
 
 extern EA::UTFWin::WindowMgr* __cdecl EA_UTFWin_GetManager();               // 0x00957f30
-extern EA::Messaging::Server* __cdecl SP_MessageServer();                   // 0x0067dcc0
 extern IModelMgr* __cdecl SP_ModelManager();                                // 0x0067dd80
 
 struct IRefSlot12 {
@@ -951,7 +951,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
     else
         msg->layer = 0;
     msg->flag = 1;
-    SP_MessageServer()->MessageSend(0x24e5e7f, msg, 0);
+    SP::MessageServer()->MessageSend(0x24e5e7f, msg, 0);
     int n = lm->mObjects.mpEnd - lm->mObjects.mpBegin;
     for (int i = 0; i < n; ++i) {
         LayeredObject* o = lm->mObjects.mpBegin[i];
@@ -969,7 +969,7 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
     }
     uint8_t* endFlag = reinterpret_cast<uint8_t*>(&d);
     *endFlag = 0;
-    SP_MessageServer()->MessageSend(0x24e5e7f, endFlag, 0);
+    SP::MessageServer()->MessageSend(0x24e5e7f, endFlag, 0);
     mCurrentDrawLayerId = -1;
     SetLayerDrawStateA(0);
 }
@@ -1406,8 +1406,8 @@ void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer*
     if (mCurrentFrameNumber == 0) {
         mCurrentFrameNumber = 1;
     } else if (mCurrentFrameNumber == 1) {
-        if (SP_MessageServer())
-            SP_MessageServer()->MessageSend(0x0366b9aa, 0, 0);
+        if (SP::MessageServer())
+            SP::MessageServer()->MessageSend(0x0366b9aa, 0, 0);
         mCurrentFrameNumber++;
     }
     LayeredObjectVec& rem = mRemovedObjects;

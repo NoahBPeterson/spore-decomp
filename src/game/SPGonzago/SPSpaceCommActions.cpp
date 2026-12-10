@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fa1d4[];
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
@@ -73,7 +74,6 @@ struct cSpaceGameSub {
     void StopStory();
     void PauseStory();
 };
-void* NounManager();
 void* SpaceGameGet();
 void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
@@ -543,7 +543,6 @@ struct cStarRecordRef {
 struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
 };
-extern "C" cStarManager* __cdecl StarManager_s0102_daa0();        // 0x00b3d2a0
 extern "C" void*        __cdecl GetUFOSimulator_s0102_daa0();     // 0x00ffbe50
 struct tStarSearchCriteria {
     uint  mFlags;       // +0x00 = 0x1fff
@@ -584,7 +583,7 @@ static void Release(void* p)
 // @ 0x0102c980
 void ClearTradeRoute(void* pRoute)
 {
-    int nDelta = ((cNounManager*)NounManager())->GetTradeRouteManager()->RemoveTradeRoute(pRoute);
+    int nDelta = ((cNounManager*)SP::StarManager())->GetTradeRouteManager()->RemoveTradeRoute(pRoute);
     if (nDelta > 0) {
         ((cPlayer*)SpaceGameGet())->GetTribe()->RemoveTradeRouteReward(0x19, -nDelta);
     }
@@ -593,7 +592,7 @@ void ClearTradeRoute(void* pRoute)
 // @ 0x0102c9e0
 void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
 {
-    void* pCount = ((cSpaceGamePart*)NounManager())->ResolvePlanetPart(pPlanet);
+    void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
 
     cMissionKey* pKey = pMissionData->mpMissionKey;
     cMission* pMission;
@@ -1078,7 +1077,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
     float maxDistance = ((cUFOSimulator*)GetUFOSimulator_s0102_daa0())->GetMaxTravelDistance();
     criteria.mMaxDistance = maxDistance;
 
-    cStarManager* starMgr = StarManager_s0102_daa0();
+    cStarManager* starMgr = SP::StarManager();
     starMgr->GetStarRecords(cities, &criteria, &star);
 
     // ---- Phase 2: pick the closest civilization per avatar.

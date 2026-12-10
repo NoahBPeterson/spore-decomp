@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreatureAbility.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
@@ -142,7 +143,6 @@ struct AvatarProfile {
     uint32_t* mpIds;                                   // +0x6d4
 };
 void* __cdecl SP_GetCurrentGameMode();              // 0x00b5b800
-void* __cdecl SP_NounManager();                     // 0x00b3d300
 void* __cdecl FUN_00d51660();                       // 0x00d51660
 SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
 void* __cdecl GetSetting9();                        // 0x00401090
@@ -344,7 +344,6 @@ void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
 int    FUN_00d1e5c0(void* a, void* b);       // 0x00d1e5c0 cdecl
 void*  GetCurrentGameMode();                 // 0x00b5b800
-void*  NounManager();                        // 0x00b3d300
 void*  GetGameTerrainCursor();               // 0x00b30d70
 unsigned char AbilityIsBeingTaughtToBaby(int a); // 0x00d1e6c0 cdecl
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
@@ -407,10 +406,10 @@ void* __cdecl FUN_00d1e610(void)
     switch ((uintptr_t)SP_GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c10:
-        result = static_cast<NounMgr*>(SP_NounManager())->GetAvatar();
+        result = static_cast<NounMgr*>(SP::NounManager())->GetAvatar();
         break;
     case 0x1654c02: {
-        void* community = static_cast<NounMgr*>(SP_NounManager())->GetPlayerTribe();
+        void* community = static_cast<NounMgr*>(SP::NounManager())->GetPlayerTribe();
         if (community)
             result = static_cast<Community*>(community)->GetLeader();
         break;
@@ -422,7 +421,7 @@ void* __cdecl FUN_00d1e610(void)
 // @ 0x00d1e670
 void __cdecl FUN_00d1e670(void)
 {
-    Sphere* s = (Sphere*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+    Sphere* s = (Sphere*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     if (s) {
         s->FUN_00c77320(0x5ff7927);
         s->FUN_00c77320(0x5ff7928);
@@ -569,13 +568,13 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x50: {
         if (self->FUN_00c0c120() != 0) {
             self->SetSprinting(0);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(0);
         } else {
             self->FUN_00c196a0(index, 0, 1);
             self->SetSprinting(1);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(1);
         }
@@ -587,7 +586,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x52: {
         if (self->FUN_00c0c130() != 0) {
             self->SetStealthed(0, 0);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetStealthed(0, 0);
             return;
@@ -595,7 +594,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         if (self->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
             break;
         self->SetStealthed(1, 0);
-        cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+        cCreatureList* list = ((cGameNounManager*)SP::NounManager())->GetItemID();
         for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
             (*it)->SetStealthed(1, 0);
         return;
@@ -606,7 +605,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         sphere->HasFlagOrInsert(0x52da1fa);
         return;
     }
@@ -688,7 +687,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         sphere->HasFlagOrInsert(0x52da1fe);
         if (self->FUN_00c0ee60() == 0)
             break;
@@ -847,7 +846,7 @@ unsigned int F_d1f650(AbilityCreature* self, int abilityId)
             return 10;
         {
             AbilityCreature* leader = (AbilityCreature*)
-                ((cCommunity*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe())->GetLeader();
+                ((cCommunity*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe())->GetLeader();
             if (leader == 0 || leader->mByteB5E != 0
                 || (leader->mpModelBC->mAnim.mMask1 & 0x10000) != 0)
                 return 0xb;

@@ -31,6 +31,8 @@ extern "C" char g_146a34c[];
 extern "C" char g_1475114[];
 extern "C" char g_1578618[];
 
+#include "SP/GonzagoAccessor.h"
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -235,7 +237,6 @@ public:
     void GetUITitle(wstring* pOut);                     // 0x00c61070
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c61300
 };
-cGameNounManager* __cdecl NounManager();                // 0x00b3d300
 int  __cdecl GetUniverseContext();                      // 0x01021080
 void* __cdecl GetActivePlanetRecord();                  // 0x010212a0
 int  __cdecl IsArchivedMission();                       // 0x01021240
@@ -326,9 +327,7 @@ struct Mission {
 void* FUN_01021260();
 void* FUN_01021080();
 void* FUN_01021090();
-void* FUN_00b3d300();
 void* FUN_00b3d2a0();
-void* FUN_00b3d3e0();
 void* FUN_00b3d4a0();
 void* FUN_01002bd0();
 char  FUN_006a1250(void* obj, int key, void* out);
@@ -760,7 +759,6 @@ float CopyPairF(void* a, void* b)
 // ---- items of slice s00c63a60 end
 
 // ---- items of slice s00c649b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl SP_ModelManager();                        // 0x67dd80
 void  __fastcall FUN_00c8a420(void* self);              // 0xc8a420 (thiscall)
 void  __fastcall FUN_00b184c0(void* self);              // 0xb184c0 (thiscall)
 void  __cdecl FUN_00c640e0();                           // 0xc640e0
@@ -1374,8 +1372,6 @@ struct IQuery {
     int QL(int id);   // 0xbfc380
     int QM(int id);   // 0xabf740
 };
-void* __cdecl FUN_0067ddd0();                     // SP::EffectsManager
-void* __cdecl FUN_00b3d260();                     // SP::BehaviorManager
 struct cGameNounManager_s00c6_8280 {
     int* CreateNoun(int tag);                     // 0x00b20c60
     void RemoveNoun(int* noun);                   // 0x00b225d0
@@ -1404,7 +1400,6 @@ extern float DAT_01693eac;   // 2*pi / segment
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
 void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
 float __cdecl FUN_00b7f250(void* self, void* out, void* dir, void* up); // 0x00b7f250 BuildSurfaceOrientation2
 float __cdecl FUN_00b7f190(void* self, void* out, void* pos); // 0x00b7f190 BuildSurfaceOrientation
@@ -1639,7 +1634,7 @@ void cSPMissionTerraform::OnTerraformSphereChange(int param)
             return;
         if (GetTargetPlanet() != GetActivePlanet())
             return;
-        cTerrainSphere* pSphere = NounManager()->GetCurrentTerrainSphere();
+        cTerrainSphere* pSphere = SP::NounManager()->GetCurrentTerrainSphere();
         if (pSphere == 0)
             return;
         if (pSphere->FUN_00c772c0(0x6626789))
@@ -1765,7 +1760,7 @@ void Mission::FUN_00c61390(int arg)
     if (FUN_01021080() != 0)
         return;
 
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     void* vec = ((Mission*)nm)->FUN_00b21340(
         (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00acdff0, (int)&FUN_00b1e500, 0x018c43e8);
     int local[5];
@@ -1968,7 +1963,7 @@ void Mission::FUN_00c62100()
     this->FUN_00c472e0();
     this->FUN_00c471c0();
     if (*(int*)((char*)this + 0x78) == (int)0xdec64aa7) {
-        ((Mission*)FUN_00b3d3e0())->FUN_00dd8640(
+        ((Mission*)SP::EventLog())->FUN_00dd8640(
             0xe737105a, 0x131a9f54, 0, 0, 1, 0);
     }
 }
@@ -2876,7 +2871,7 @@ void __thiscall A::EnableFlag(char b)
 {
   *(char*)((char*)this + 0x115) = b;
   if (*(int*)((char*)this + 0xd0) != 0) {
-    void* mm = SP_ModelManager();
+    void* mm = SP::ModelManager();
     int base = *(int*)((char*)this + 0xd0);
     char c = *(char*)((char*)this + 0x115);
     unsigned idx = (*(unsigned(__thiscall*)(void*, int, int))((*(void***)mm)[0x28 / 4]))(mm, 0x7aa969b, 0);
@@ -3889,7 +3884,7 @@ void COrn::Update()
             char c = ((TFc_v)VTSLOT(mVec134, 0x10))(mVec134);
             if (c != 0)
                 ((TFv_i)VTSLOT(mVec134, 0x0c))(mVec134, 1);
-            void* eff = FUN_0067ddd0();
+            void* eff = SP::EffectsManager();
             int* old = mVec134;
             if (old != 0) {
                 mVec134 = 0;
@@ -3942,7 +3937,7 @@ void __cdecl ClearVector(Vec* v)
     for (int i = 0; i < (int)(v->end - v->begin); ++i) {
         int* noun = v->begin[i];
         ((TFv_i)VTSLOT(noun, 0x54))(noun, 0);
-        ((cGameNounManager_s00c6_8280*)FUN_00b3d300())->RemoveNoun(v->begin[i]);
+        ((cGameNounManager_s00c6_8280*)SP::NounManager())->RemoveNoun(v->begin[i]);
     }
     v->erase(v->begin, v->end);
 }
@@ -4072,7 +4067,7 @@ void COrn::Eb40(int key)
         }
     }
     mKey128 = key;
-    void* eff = FUN_0067ddd0();
+    void* eff = SP::EffectsManager();
     int* old = mVec134;
     if (old != 0) {
         mVec134 = 0;
@@ -4094,7 +4089,7 @@ void COrn::Ebd0(float v)
 // @ 0x00c68c00
 COrn* __cdecl FUN_00c68c00(Vec* refVec, Vector3_s00c6_8280* pos, int index)
 {
-    cGameNounManager_s00c6_8280* mgr = (cGameNounManager_s00c6_8280*)FUN_00b3d300();
+    cGameNounManager_s00c6_8280* mgr = (cGameNounManager_s00c6_8280*)SP::NounManager();
     COrn* noun = (COrn*)mgr->CreateNoun(0x76f6e64);
     if (noun != 0)
         noun = (COrn*)((TFp_i)VTSLOT(noun, 0x0c))(noun, 0x76c67df);
@@ -4195,13 +4190,13 @@ void COrn::F090()
         o = 0;
     }
     mSpatial.F_00c421b0(o);
-    if (FUN_00b3d260() != 0) {
+    if (SP::BehaviorManager() != 0) {
         struct BehaviorMgr {
             void Add(void* p) {
                 ((TFv_p)VTSLOT(this, 0x38))(this, p);
             }
         };
-        ((BehaviorMgr*)FUN_00b3d260())->Add(this ? (void*)&mTail.mVt : 0);
+        ((BehaviorMgr*)SP::BehaviorManager())->Add(this ? (void*)&mTail.mVt : 0);
     }}
 
 // @ 0x00c69150
@@ -4274,7 +4269,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   char* p = (char*)self;
   float* bp = pos;
   if (visible == *(u8*)(p + 0x198)) return;
-  SP_NounManager();
+  SP::NounManager();
   *(u8*)(p + 0x198) = visible;
   *(u8*)(p + 0xfc) = 1;
   if (*(u8*)(p + 0x84) == 0) {
@@ -4546,7 +4541,7 @@ void SimOrnament::SetStyleModel(int style, void* a, int model)
 bool SimSpatial::IsPlayerOwnedOrnament()
 {
     SimOrnament* p = (SimOrnament*)((uchar*)this - 0x70);
-    void* pMgr = FUN_00b3d300();
+    void* pMgr = SP::NounManager();
     int id = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(pMgr);
     int mine = ((int (__thiscall*)(SimOrnament*))((void**)*(void**)p)[0x4c / 4])(p);
     return mine == id;
@@ -4627,7 +4622,7 @@ bool SimSpatial::LoadModelOrnament(void* pModel)
             float m = a > b ? a : b;
             void* pPlanetModel = ((void* (__thiscall*)(void*, float, int, int))vc(this, 0x2c))(this, m, 0x10000000, 0);
             FUN_00b83c40(FUN_00b3d350(pPlanetModel), m, 0x10000000, 0);
-            void* pVec = FUN_00b21340(FUN_00b3d300(), (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+            void* pVec = FUN_00b21340(SP::NounManager(), (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
             void* pk = ((void* (__thiscall*)(void*))vc(this, 0x2c))(this);
             void* found = FUN_00ac9310((uchar*)pVec + 4, pk, 0);
             if (found) FUN_00bd9710(found);
