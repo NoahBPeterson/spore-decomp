@@ -380,7 +380,8 @@ void __fastcall FUN_00cacbe0(CVehicle *v)
             void *self = &v->m_steering;
             ((void (__thiscall *)(void *, float, int))vtbl[0xc4 / 4])(self,
                     ((float (__thiscall *)(CVehicle *))FUN_00c9f380)(v), 0);
-            ((AStarT*)(((void *(__cdecl *)(void))FUN_00b3d290)()))->FUN_00ac4ef0(&v->m_subObject108);
+            void *sub108 = &v->m_subObject108;
+            ((AStarT *)((void *(__cdecl *)(void))FUN_00b3d290)())->FUN_00ac4ef0(sub108);
         }
     }
 }
