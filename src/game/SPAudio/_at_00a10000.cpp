@@ -207,11 +207,28 @@ void* gFreeNodeList;
 extern const float kFloat16;    // 16.0f
 extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
-void  FUN_00a22220(void* self, u32 n);
-void  FUN_00a240b0(void* self, void* a, void* b, void* c, void* d, void* e, void* f);
-u32   FUN_00921340(u32 n);
-u32   FUN_009213c0(void* self, u32 v);
-void  FUN_00921260(void* pool, void* begin, u32 n, u32 size, u32 align, u32 flags);
+u32   __cdecl FUN_00921340(u32 n);
+// retail's fixed-pool descriptor the table constructor builds on its stack (+0 is the node memory init() aligns)
+struct HT28Pool {
+    u32 head;                  // +0x00
+    u32 pad04;
+    u32 begin;                 // +0x08
+    u32 end;                   // +0x0c
+    u32 nodeSize;              // +0x10
+    u32 buckets;               // +0x14
+    void Init(void* mem, u32 size, u32 nodeSz, u32 align, u32 offset);   // 0x00921260
+};
+struct HT28Policy {
+    float maxLoad;
+    float growth;
+    u32   next;
+    u32   GetBucketCount(u32 n);                                         // 0x009213c0
+};
+struct HT28Base {
+    void Ctor(u32 buckets, void* a, void* b, void* c, void* d, void* e, HT28Pool* pool);   // 0x00a240b0
+};
+extern "C" const float g_13f0620;
+extern "C" const float g_1470f1c;
 struct SoundList {
     unsigned* mpBegin;      // +0x00
     unsigned* mpEnd;        // +0x04
@@ -331,6 +348,7 @@ struct HTable28 {
     char    mPad[0x438 - sizeof(PHTable)];
     HTable28() {}
     __declspec(noinline) HTable28(unsigned& a, unsigned& b);
+    void Rehash(u32 n);                                                  // 0x00a22220
 };
 struct MixableBase {
     void* mVtbl;
@@ -610,28 +628,42 @@ Group::~Group()
 // @ 0x00a144c0
 HTable28::HTable28(unsigned& a, unsigned& b)
 {
-    char* pool = (char*)this + 0x104;
-    FUN_00921260((char*)this + 0x0c, pool, 600, 0xc, 4, 0);
-    mTable.m10 = 0x461c4000;      // 10000.0f
-    mTable.m14 = 0x40000000;      // 2.0f
-    mTable.m18 = 0;
+    HT28Pool pool;
+    pool.head = 0;
+    pool.Init((char*)this + 0x104, 600, 0xc, 4, 0);
+    pool.begin = (u32)((char*)this + 0x104);
+    pool.end = pool.begin + 600;
+    pool.nodeSize = 0xc;
+    pool.buckets = (u32)((char*)this + 0x34);
     u32 h = FUN_00921340(0x33);
-    FUN_00a240b0(this, &a, &b, &a, &b, &a, &b);
-    (void)h;
-    u32 cap = FUN_009213c0(this, mTable.m10);
-    if (mTable.mnBucketCount < cap)
-        FUN_00a22220(this, cap);
+    ((HT28Base*)this)->Ctor(h, &a, &b, &a, &b, &b, &pool);
+    float maxLoad = g_13f0620;
+    float growth = g_1470f1c;
+    *(float*)&mTable.m10 = maxLoad;
+    *(float*)&mTable.m14 = growth;
+    mTable.m18 = 0;
+    HT28Policy pp;
+    pp.maxLoad = maxLoad;
+    pp.growth = growth;
+    pp.next = 0;
+    u32 cap = pp.GetBucketCount(mTable.mnElementCount);
+    if (cap > mTable.mnBucketCount)
+        Rehash(cap);
 }
+
+extern "C" char g_13ef094[];
+extern "C" char g_1449454[];
+extern "C" char g_1449450[];
 
 // @ 0x00a145c0
 Group::Group(u32 id)
 {
-    mRefVtbl = (void*)0x13ef094;
+    mRefVtbl = (void*)g_13ef094;
     mRefCount = 0;
     mId = id;
     mPauseCount = 0;
-    mVtbl = (void*)0x1449454;
-    mRefVtbl = (void*)0x1449450;
+    mVtbl = (void*)g_1449454;
+    mRefVtbl = (void*)g_1449450;
     new (&mMixees) FHT1(id, id);
     new (&mRegisters) HTable28(id, id);
     new (&mAggregates) HTable28(id, id);

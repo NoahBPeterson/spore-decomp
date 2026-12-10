@@ -44,7 +44,8 @@ bool ReadByteStream(EA::IO::IStream* reader, void* dst);                        
 bool ReadWordStream(EA::IO::IStream* reader, void* dst, int z);                                          // 0x00692720
 bool ReadDwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692740
 bool ReadQwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692760
-void __stdcall ResizePropertyMapVector(void* vec, unsigned n);                                           // 0x006a2b80
+struct PropertyMapVectorOps { void Resize(unsigned n); };                                                // 0x006a2b80 (this in ecx, ret 4)
+inline void ResizePropertyMapVector(void* vec, unsigned n) { ((PropertyMapVectorOps*)vec)->Resize(n); }
 EA::ResourceMan::Manager* GetResourceManager();                                                          // 0x008de1a0
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
 void* __fastcall VariantGetElements(const EA::Variant* v);                                               // 0x00446ff0
@@ -1346,7 +1347,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
                 if (!ok3 || !ReadQwordStream(reader, p, 0)) ok3 = false;
                 break;
             case EA::Variant::kTypeVoid:
-                if (!ok3 || !reader->Read(p, 0)) ok3 = false;
+                if (!ok3 || !reader->Read(p, stride)) ok3 = false;
                 break;
             case EA::Variant::kTypeIUnknown32:
                 v.mFlags = 0;
@@ -1375,7 +1376,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
                 break;
             }
             default:
-                if (!ok3 || !reader->Read(p, 0x10)) ok3 = false;
+                if (!ok3 || !reader->Read(p, stride)) ok3 = false;
                 v.mFlags &= 0xfffe;
                 break;
             }
@@ -1423,7 +1424,6 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
             static_cast<EA::ResourceMan::Resource**>(static_cast<void*>(&mParent.mpObject));
         if (!mgr->GetResource(parentKey, parentOut, 0, 0, 0, 0))
             return false;
-        header = parentKey.mInstance;
     }
 
     unsigned n = header & 0x7fffffff;

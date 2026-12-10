@@ -348,7 +348,7 @@ void* StringPool::Intern(const char* s)
     uint32 len = 0;
     do {
         ++len;
-    } while (s[len - 1] != '\0');
+    } while (s[len] != '\0');
     void* lock = mpLock;
     if (lock != 0) {
         EnterCriticalSection((LPCRITICAL_SECTION)lock);
@@ -386,12 +386,12 @@ void* StringPool::Intern(const char* s)
         p->mHash = hash;
         char* str = (char*)p + 0xc;
         p->mpStr = str;
-        FUN_011e0744(str, s, len);
+        FUN_011e0744(str, s, len + 1);
         p->mpNext = *slot;
         *slot = p;
-        found = (StrNode*)str;
+        found = p;
     }
-    void* result = (void*)found;
+    void* result = (void*)found->mpStr;
     if (lock != 0) {
         ((uint32*)lock)[6] -= 1;
         LeaveCriticalSection((LPCRITICAL_SECTION)lock);
