@@ -297,7 +297,7 @@ struct cGameTimeManager {
 };
 
 struct cStarManager {
-    void* GetEmpireByID();                                 // 0x00ba9370
+    void* GetEmpireByID(uint32_t empireID);                // 0x00ba9370 (thiscall, ret 4)
 };
 
 struct cHomePlanet {
@@ -309,7 +309,7 @@ cLivingUniverse* GetLivingUniverse();                      // 0x01021300
 cLivingUniverse* GetHomeUniverse();                        // 0x01021370
 cVectorAllocator* GetVectorAllocator();                    // 0x0067de90
 cGameTimeManager* GameTimeManager();                       // 0x00b3d380
-void* __stdcall StarManagerForEmpire(uint32_t empireID);   // 0x00b3d2a0
+cStarManager* __cdecl StarManagerForEmpire();             // 0x00b3d2a0 (returns the global star manager; no arguments)
 float RandomFloatRange(float lo, float hi);                // 0x00572a10
 void FUN_00e39450(IntVector* pVector, const void* pOrigin, const void* pPosition); // 0x00e39450
 
@@ -376,10 +376,10 @@ IntVector* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPosition, uint32_
         pResult->mpData[0x19] = (uint32_t)planetID;
         pResult->mpData[0x1a] = terrainKey;
 
-        void* pEmpire1 = ((cStarManager*)StarManagerForEmpire(playerEmpireID))->GetEmpireByID();
+        void* pEmpire1 = StarManagerForEmpire()->GetEmpireByID(playerEmpireID);
         if (pEmpire1 != 0)
             pResult->mpData[0x0b] = *(uint32_t*)((char*)pEmpire1 + 0x10);
-        void* pEmpire2 = ((cStarManager*)StarManagerForEmpire(ownerEmpireID))->GetEmpireByID();
+        void* pEmpire2 = StarManagerForEmpire()->GetEmpireByID(ownerEmpireID);
         uint32_t empire2ID = 0x53dbcf2;
         if (pEmpire2 != 0)
             empire2ID = *(uint32_t*)((char*)pEmpire2 + 0x10);
