@@ -1,0 +1,1 @@
+slices/s00813c60/s00813c60.cpp  ?FUN_00813c60@@YA_NPAG@Z  00813c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
