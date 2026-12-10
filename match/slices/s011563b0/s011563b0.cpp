@@ -73,4 +73,3 @@ extern "C" void __cdecl FUN_011563b0(void)
     *(unsigned short*)g_016e7cc6 = (unsigned short)((unsigned short)(t1017));
     return;
 }
-
