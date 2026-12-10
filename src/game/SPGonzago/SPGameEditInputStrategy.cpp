@@ -329,8 +329,6 @@ struct cCommandGameplayMarkerTemplate : cCommandGameplayMarker_s00d1_4460 {
 
 // ---- items of slice s00d15440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" wchar_t kLevelEditorTuningSetName[] = L"LevelEditor"; // 0x01479b30  tuning set name
-extern "C" void* SP_cPlanetModel_DirectionToSurfacePosition(void* pModel, void* pOut, void* pDir);
-extern "C" void* SP_cPlanetModel_BuildSurfaceOrientation(void* pModel, void* pOut, void* pPos);
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -385,9 +383,9 @@ void  __cdecl EA_Messaging_RemoveHandler(void*, void*, void*, void*, void*); // 
 void* __cdecl FUN_009512c0();                         // 0x009512c0
 void* __cdecl FUN_009512d0(int size, int align, const char* name, void* pPool); // 0x009512d0
 Obj*  __cdecl WinText_CreateDefault(int a, u32 b);    // 0x00989130  WinText::CreateDefault
-Obj*  __cdecl ComboBoxDrawable_ctor(Obj* pThis);      // 0x00969000  UI::ComboBoxDrawable::c
-Obj*  __cdecl ScrollbarDrawable_ctor(Obj* pThis);     // 0x009838a0  UI::ScrollbarDrawable::c
-Obj*  __cdecl WinComboBox_ctor(Obj* pThis);           // 0x00969450  WinComboBox::c
+Obj*  __fastcall ComboBoxDrawable_ctor(Obj* pThis);   // 0x00969000 (this in ecx)  UI::ComboBoxDrawable::c
+Obj*  __fastcall ScrollbarDrawable_ctor(Obj* pThis);  // 0x009838a0 (this in ecx)  UI::ScrollbarDrawable::c
+Obj*  __fastcall WinComboBox_ctor(Obj* pThis);        // 0x00969450 (this in ecx)  WinComboBox::c
 namespace SP {
 struct cGameEditInputStrategy_s00d1_5440 {
     u8    mPad00[0x40];
@@ -1382,8 +1380,8 @@ struct AutoRefCount_s00d1_78a0 {
 };
 class cPlanetModel {
 public:
-    Vector3*    DirectionToSurfacePosition(Vector3* out, const Vector3* direction);   // 0xb815a0
-    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* position);   // 0xb7f190
+    Vector3*    DirectionToSurfacePosition(Vector3* out, const Vector3* direction);   // 0x00b815a0
+    Quaternion* BuildOrientationAt(Quaternion* out, const Vector3* position);   // 0x00b7f190
     Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Vector3* position,
                                          const Vector3* up);                         // 0xb7f250
     Vector3*    GetNormalAt(Vector3* out, const Vector3* position);                  // 0xb7e3b0
@@ -2865,12 +2863,12 @@ extern "C" void __cdecl FUN_00d15c00(char bForward)
                           + (r2 * r3 + r0 * r1) * DAT_01470f1c * p->y
                           + (1.0f - (r1 * r1 + r2 * r2) * DAT_01470f1c) * p->z;
 
-                    void* surf = SP_cPlanetModel_DirectionToSurfacePosition(
-                        SP_PlanetModel(), &out, &avg);
+                    Vec3 surfTmp;
+                    void* surf = PlanetModel_s00d1_78a0()->DirectionToSurfacePosition((Vector3*)&surfTmp, (const Vector3*)&out);
                     ((Fn_v_pp)VTSLOT(sub, 0x38))(sub, surf);
 
-                    void* orient = SP_cPlanetModel_BuildSurfaceOrientation(
-                        SP_PlanetModel(), &avg, sub->m_position());
+                    Quaternion orientTmp;
+                    void* orient = PlanetModel_s00d1_78a0()->BuildOrientationAt(&orientTmp, (const Vector3*)sub->m_position());
                     ((Fn_v_pp)VTSLOT(sub, 0x3c))(sub, orient);
                 }
             }
@@ -3276,7 +3274,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
             Vector3* position = pm->DirectionToSurfacePosition(&placed, &target);
             sub->v38(position);
             Quaternion orient;
-            Quaternion* rotation = pm->BuildSurfaceOrientation(&orient, (Vector3*)sub->v2c());
+            Quaternion* rotation = pm->BuildOrientationAt(&orient, (Vector3*)sub->v2c());
             sub->v3c(rotation);
 
             if (mode != 0x29b || info->mpField1a4 == 0)
@@ -3335,7 +3333,7 @@ void cGameEditInputStrategy_s00d1_78a0::DoObjectManipulation(uint32_t action, cU
                     Vector3 home;
                     creature->mSpatial.v38(pm->DirectionToSurfacePosition(&home, &spot));
                     Quaternion creatureFrame;
-                    creature->mSpatial.v3c(pm->BuildSurfaceOrientation(
+                    creature->mSpatial.v3c(pm->BuildOrientationAt(
                         &creatureFrame, (Vector3*)creature->mSpatial.v2c()));
                     creature->v6c(100);
                     ++index;
