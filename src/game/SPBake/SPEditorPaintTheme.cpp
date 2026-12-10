@@ -55,6 +55,7 @@ extern "C" void AssignRbTreeIterator(void* treeNode);                           
 extern "C" void* __cdecl MemoryMove(void* dst, const void* src, uint32_t n);                        // 0x011e0744 (CRT memmove)
 void __cdecl EASTL_allocator_deallocate(void* p);                                                   // 0x00f47380
 void* operator new(size_t, const char*, int, int, int, int);                                        // 0x00f473a0
+void* __cdecl EAAllocate(unsigned int n, const char* tag, int a, int b, int c, int d);                // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 
@@ -1272,17 +1273,31 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld*
 }
 
 // ---- 0x004b33e0 / 0x004b3660 types ----
+struct PaintBits { uint32_t w[7]; };                                        // a tSPEditorPaint copied the way retail copies it (rep movsd, 7 dwords)
+struct PaintVec3 {
+    float x, y, z;
+    PaintVec3(const PaintVec3& v);                                          // 0x004098a0
+};
+struct PaintScratch {                                                       // a tSPEditorPaint built the way retail builds one
+    uint32_t mPaint;
+    PaintVec3 mColor1;
+    PaintVec3 mColor2;
+    PaintScratch();                                                         // 0x00440f60
+    PaintScratch(const PaintVec3& c) : mPaint(0), mColor1(c), mColor2(c) {}
+    SP::tSPEditorPaint* Paint() { return reinterpret_cast<SP::tSPEditorPaint*>(this); }
+    void Set(const SP::tSPEditorPaint* src) { *reinterpret_cast<PaintBits*>(this) = *reinterpret_cast<const PaintBits*>(src); }
+    void CopyTo(SP::tSPEditorPaint* dst) const { *reinterpret_cast<PaintBits*>(dst) = *reinterpret_cast<const PaintBits*>(this); }
+};
 struct PaintCountPair {
-    SP::tSPEditorPaint mPaint;
+    PaintBits mPaint;
     int mCount;
 };
 struct PaintCountIter {
     eastl::rbtree_node_base* mpNode;
     PaintCountIter(eastl::rbtree_node_base* node);                          // 0x00566c50
-    PaintCountPair* operator->();                                           // 0x00564f50
-    PaintCountIter& operator++();                                           // 0x00422c50
+    PaintCountPair* Get();                                                  // 0x00564f50
+    PaintCountIter& Next();                                                 // 0x00422c50
 };
-inline bool operator!=(const PaintCountIter& a, const PaintCountIter& b) { return a.mpNode != b.mpNode; }
 struct PaintCountTree : public PaintRbTreeBase {
     eastl::allocator mAllocator;
     PaintCountTree(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());  // 0x004b5980
@@ -1290,22 +1305,8 @@ struct PaintCountTree : public PaintRbTreeBase {
     void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
     PaintCountIter begin() { return PaintCountIter(mAnchor.mpNodeLeft); }
     PaintCountIter end() { return PaintCountIter(&mAnchor); }
-    PaintCountIter* find(PaintCountIter* out, const SP::tSPEditorPaint& key);   // 0x00564b50
-    int& operator[](const SP::tSPEditorPaint& key);                         // 0x004b5160
-};
-struct PaintScratch : public SP::tSPEditorPaint {                           // a tSPEditorPaint built the way retail builds one
-    PaintScratch();                                                         // 0x00440f60
-    PaintScratch(uint32_t paint, const cSPColorRGB& c1, const cSPColorRGB& c2)
-    {
-        mPaint = paint;
-        mColor1 = c1;
-        mColor2 = c2;
-    }
-    PaintScratch& operator=(const SP::tSPEditorPaint& src)
-    {
-        static_cast<SP::tSPEditorPaint&>(*this) = src;
-        return *this;
-    }
+    PaintCountIter* find(PaintCountIter* out, const PaintScratch& key);     // 0x00564b50
+    int& Count(const PaintScratch& key);                                    // 0x004b5160
 };
 
 // @ 0x004b33e0
@@ -1313,7 +1314,8 @@ int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditor
 {
     if (out == 0)
         return 0;
-    PaintScratch paint(0, gDefaultSkinResetColor, gDefaultSkinResetColor);
+    const PaintVec3& reset = reinterpret_cast<const PaintVec3&>(gDefaultSkinResetColor);
+    PaintScratch paint(reset);
     PaintCountTree counts;
     int n = (int)(mapList->mpEnd - mapList->mpBegin);
     for (int i = 0; i < n; i++) {
@@ -1322,29 +1324,29 @@ int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditor
         table->Find(found, &regionKey);
         PaintMapEntry* node = (found[0] != found[1]) ? found[0] : table->mEntries.mpEnd;
         if (node != table->mEntries.mpEnd) {
-            paint = *table->Insert(&regionKey);
+            paint.Set(table->Insert(&regionKey));
             PaintCountIter end = counts.end();
             PaintCountIter tmp(0);
             if (counts.find(&tmp, paint)->mpNode != end.mpNode)
-                ++counts[paint];
+                ++counts.Count(paint);
             else
-                counts[paint] = 1;
+                counts.Count(paint) = 1;
         }
     }
     if (counts.mnSize == 0)
         return 0;
     int bestCount = 0;
-    PaintScratch best(0, gDefaultSkinResetColor, gDefaultSkinResetColor);
+    PaintScratch best(reset);
     PaintCountIter it = counts.begin();
     PaintCountIter end = counts.end();
-    while (it != end) {
-        if (it->mCount > bestCount) {
-            bestCount = it->mCount;
-            best = it->mPaint;
+    while (it.mpNode != end.mpNode) {
+        if (it.Get()->mCount > bestCount) {
+            bestCount = it.Get()->mCount;
+            best.Set(reinterpret_cast<const SP::tSPEditorPaint*>(it.Get()));
         }
-        ++it;
+        it.Next();
     }
-    *out = best;
+    best.CopyTo(out);
     return bestCount;
 }
 
@@ -1355,22 +1357,20 @@ bool SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintForRegion(SP::tSPEditorP
         return false;
     int bestCount = 0;
     PaintScratch best;
-    PaintRbIter it;
-    it.Assign(mModelTheme.mAnchor.mpNodeLeft);
-    PaintRbIter end;
-    end.Assign(&mModelTheme.mAnchor);
+    PaintCountIter it(mModelTheme.mAnchor.mpNodeLeft);
+    PaintCountIter end(&mModelTheme.mAnchor);
     while (it.mpNode != end.mpNode) {
-        PaintMapVector* list = (PaintMapVector*)(it.Value() + 1);
+        PaintMapVector* list = (PaintMapVector*)(reinterpret_cast<uint32_t*>(it.Get()) + 1);
         PaintScratch candidate;
-        int n = GetMostFrequentPaintFromMapList(&candidate, list, regionKey);
+        int n = GetMostFrequentPaintFromMapList(candidate.Paint(), list, regionKey);
         if (n > bestCount) {
-            best = candidate;
+            best.Set(candidate.Paint());
             bestCount = n;
         }
         it.Next();
     }
     if (bestCount > 0) {
-        *out = best;
+        best.CopyTo(out);
         return true;
     }
     return false;
@@ -1726,7 +1726,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
     EA::Random::RandomLinearCongruential rng(0xffffffffu);
     rng.SetSeed(seed);
     SkinEffectKeyVec sets[3];
-    PaletteCursorRef cursor(new(kEditorAllocName, 0, 0, 0, 0) PaletteCursor());
+    PaletteCursorRef cursor(new(EAAllocate(0x20, kEditorAllocName, 0, 0, 0, 0)) PaletteCursor());
     if (!cursor.mp)
         return false;
 
@@ -1734,7 +1734,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
     cursor.mp->SetPalette(palette);
     SP::cSPPaletteItem* item = cursor->First(0, 0, 0, 0);
     while (item) {
-        if (item->GetItemType() == SP::cSPPaletteItem::kBlockPaint) {
+        if (item->GetItemType() == SP::cSPPaletteItem::kSkinPaintTheme) {
             EA::ResourceMan::Key key = item->mItemKey;
             PropertyListRef list((SP::cPropertyList*)0);
             if (SP_PropertyManager()->GetPropertyList(key.mInstance, gPropListType, list.AsOutParam())) {
@@ -2149,7 +2149,7 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
             pTemp->Release();
         }
         if (mgr->GetResource(key, &stream, 0, 0, 0, 0)) {
-            LoadedEditorModel* model = new (kEditorAllocName, 0, 0, 0, 0) LoadedEditorModel;
+            LoadedEditorModel* model = new(EAAllocate(0xe0, kEditorAllocName, 0, 0, 0, 0)) LoadedEditorModel;
             if (model)
                 model->mRefCount.AddRef();
             if (model->LoadFromBinary(stream)) {
