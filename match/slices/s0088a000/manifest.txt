@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s0088a000/s0088a000.cpp  ?SetOption@GlyphCache@Text@EA@@QAEXHH@Z  0088a000  /O2 /MD /Gy /TP /arch:SSE /fp:fast

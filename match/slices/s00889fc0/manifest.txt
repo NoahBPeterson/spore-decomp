@@ -1,3 +1,0 @@
-# source  symbol  va  flags
-slices/s00889fc0/s00889fc0.cpp  ?AddRef@RefCountedStream@IO@EA@@QAEHXZ  00889fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00889fc0/s00889fc0.cpp  ?Release@RefCountedStream@IO@EA@@QAEHXZ  00889fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+slices/s00889f10/s00889f10.cpp  ?Release@TextureInfo@Text@EA@@QAEHXZ  00889fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00889f10/s00889f10.cpp  ??0TextureInfo@Text@EA@@QAE@XZ  00889f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00889f10/s00889f10.cpp  ?AddRef@TextureInfo@Text@EA@@QAEHXZ  00889fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
