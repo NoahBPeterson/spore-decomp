@@ -4,6 +4,7 @@
 #define GAME_EA_AUDIO_ENVELOPE_H
 #include "game/types.h"
 #include "game/typedefs.h"
+#include <memory.h>
 
 namespace EA {
 namespace Audio {
@@ -32,12 +33,7 @@ class Envelope {
     mbStarted = false;
     mDecayStart = 0.0f;
     mReleaseStart = 0.0f;
-    mEnvelope[0] = 0.0f;
-    mEnvelope[1] = 0.0f;
-    mEnvelope[2] = 0.0f;
-    mEnvelope[3] = 0.0f;
-    mEnvelope[4] = 0.0f;
-    mEnvelope[5] = 0.0f;
+    memset(mEnvelope, 0, sizeof(mEnvelope));
     mSustainLevel = 1.0f;
     mLevel = 0.0f;
     mPhase = kPhaseNone;
