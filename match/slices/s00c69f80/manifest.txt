@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00c69f80/s00c69f80.cpp  ?GetValue@cSpeciesRef@@QAEMXZ  00c69f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
