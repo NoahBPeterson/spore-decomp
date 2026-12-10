@@ -846,6 +846,7 @@ struct cLocomotiveObject_s00cb_b020 {
     void  m_c43f90();                        // 0x00c43f90  Shutdown
     void  m_c421b0(void* p);                 // 0x00c421b0
     void  Write(IStream* s);                 // 0x00c448a0
+    void  Read(IStream* s);                  // 0x00c43c10
 };
 }
 namespace Simulator {
@@ -886,6 +887,8 @@ struct cGameData_s00cb_b020 {
     void SetTool(cSPSpaceTool* pTool, int a, int b, float c, int d, float e);   // 0x00cb4d40
     Vec3* GetDirection(Vec3* pOut);          // 0x00cb5140
     bool WriteState(IStream* s);             // 0x00cb5330
+    bool ReadState(IStream* s);              // 0x00cb7ce0
+    void ReadBaseGameData(IStream* s);       // 0x00b18600  SP::cGameData::Read
     void WriteBaseGameData(IStream* s);      // 0x00b18590  SP::cGameData::Write
     void FUN_00cbb6f0();                     // 0x00cbb6f0  teardown
     void RemoveOwner();                      // 0x00cbb790
@@ -4968,8 +4971,49 @@ void FlakProjectile::SetStraightLine(const uint32_t* src, char flag)
 }
 
 // @ 0x00cb7ce0
-void __cdecl Read()
+bool ReadBool8(IStream* s, bool* p);   // 0x0093ac80  EA::IO::ReadBool
+extern char g_1475500;   // [0x01475500]  cPathFollowingLocomotion vtable
+extern char g_14754f0;   // [0x014754f0]  cPathFollowingLocomotion refcount vtable
+extern char g_1475710;   // [0x01475710]  "Simulator/cPathFollowingLocomotion"
+bool Simulator::cGameData_s00cb_b020::ReadState(IStream* s)
 {
+    uint32_t id;
+    EA_IO_ReadInt32(WriterValue(StreamWriter(s)), &id, 1, 0);
+    ReadBaseGameData(s);
+    mLoco.Read(s);
+    cVarListSerializer ser(this, &g_157d890, 0x1a80d26);
+    bool ok = ser.SerializeRead(s);
+    if (((uint32_t(__thiscall*)(void*))((VObj*)s)->vt[0x3c / 4])(s) > 0x1f0000) {
+        bool present;
+        ReadBool8((IStream*)WriterValue(StreamWriter(s)), &present);
+        if (present) {
+            Simulator::cPathFollowingLocomotion_s00cb_a050* loco =
+                (Simulator::cPathFollowingLocomotion_s00cb_a050*)operator_new(0x50, &g_1475710, 0, 0, 0, 0);
+            if (loco) {
+                loco->mField0c = 0;
+                loco->mpVftable8 = g_13ec458;
+                _ReadWriteBarrier();
+                loco->mpVftable0 = &g_1475500;
+                loco->mpVftable8 = &g_14754f0;
+                loco->mPath.mpBegin = 0;
+                loco->mPath.mpEnd = 0;
+                loco->mPath.mpCapacity = 0;
+            }
+            cPathFollowingLocomotion* prev = mpLocomotion;
+            if ((cPathFollowingLocomotion*)loco != prev) {
+                if (loco)
+                    ((RefCounted*)loco)->r00();
+                mpLocomotion = (cPathFollowingLocomotion*)loco;
+                if (prev)
+                    ((RefCounted*)prev)->r04();
+            }
+            cVarListSerializer pathSer(mpLocomotion, &g_157d540, 0x1a80d26);
+            pathSer.SerializeRead(s);
+            mLoco.m_c421b0(mpLocomotion);
+        }
+    }
+    mTimer.Start();
+    return ok;
 }
 
 // @ 0x00cb7e50
