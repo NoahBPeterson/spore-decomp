@@ -10,14 +10,8 @@ void* FUN_0050f8b0(void* first, void* last, void* dst);
 void FUN_00457450(void* dst, int bytes, void* value, void* unused);
 void FUN_00512050(void* a, void* b, void* c, void* unused);
 void* FUN_004554f0(void* first, void* last, void* dst);
-void* FUN_00569980();
-void* FUN_005699f0(void* src, void* dst);
-void* FUN_00569b80(void* key);
 void* FUN_00569b10(void* key);
 void FUN_00566c50(void* node);
-void FUN_00566900(void* node);
-void FUN_00566900_();
-void FUN_004e1780(void* p);
 void FUN_005156b0(void* p);
 void RBTreeInsert(void* node, void* where, void* anchor, char flag);   // 0x009216a0 (equiv t2)
 void RBTreeErase(void* node, void* anchor);
@@ -31,6 +25,9 @@ struct VecRangeStub { void RangeCtor(int* first, int* last, int flag); };
 struct RBTreeOps {
     void* FUN_005699f0(void* src, void* dst);   // 0x5699f0
     void* FUN_00569b10(void* key);              // 0x569b10
+    void* DoCreateNode(const void* key);        // 0x569980
+    void* DoCopySubtreeF(void* src, void* dst); // 0x569b80
+    void  DoNukeSubtree(void* node);            // 0x566900
 };
 struct NodeSlot {
     void FUN_00566c50(void* node);              // 0x566c50
@@ -71,7 +68,7 @@ void Vec12Stub::DoInsertValue(void* pos, int n, void* value) {
         FUN_00457450(mid, n * 0xc, pos, value);
         char* end2 = (char*)FUN_0050f8b0(mid + n * 0xc, *(void**)(self + 4), *(void**)(self + 4));
         if (*(void**)(self + 0) != 0)
-            FUN_004e1780(*(void**)(self));
+            EASTL_allocator_deallocate(*(void**)(self));
         *(void**)(self + 0) = mem;
         *(void**)(self + 4) = end2;
         *(void**)(self + 8) = mem + grow * 0xc;
@@ -146,7 +143,7 @@ void Vec8Stub::InsertOne(void* pos, void* value) {
         }
         char* end2 = (char*)FUN_004554f0(pos, *(void**)(self + 4), (char*)p + 8);
         if (*(void**)(self) != 0)
-            FUN_004e1780(*(void**)(self));
+            EASTL_allocator_deallocate(*(void**)(self));
         *(void**)(self) = mem;
         *(void**)(self + 4) = end2;
         *(void**)(self + 8) = mem + (grow << 3);
@@ -251,10 +248,10 @@ int FUN_005681f0(void* this_, int retval, void* pos, int* key, char flag) {
         local = 1;
     else
         local = 0;
-    void* node = FUN_00569980();
-    (void)node;
-    RBTreeInsert(0, pos, (char*)this_ + 4, (char)local);
+    void* node = ((RBTreeOps*)this_)->DoCreateNode(key);
+    RBTreeInsert(node, pos, (char*)this_ + 4, (char)local);
     *(int*)((char*)this_ + 0x14) += 1;
+    ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
 }
 
@@ -272,7 +269,7 @@ int RBTreeFloatStub::CopyCtor(void* src) {
     *(char*)((char*)this_ + 0x10) = 0;
     *(int*)((char*)this_ + 0x14) = 0;
     if (*(int*)((char*)src + 0xc) != 0) {
-        void* u = FUN_005699f0(*(void**)((char*)src + 0xc), (char*)this_ + 4);
+        void* u = ((RBTreeOps*)this_)->DoCopySubtreeF(*(void**)((char*)src + 0xc), (char*)this_ + 4);
         *(void**)((char*)this_ + 0xc) = u;
         int* local_8;
         for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
@@ -304,7 +301,8 @@ int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
 
 // @ 0x005684b0
 void FUN_005684b0(void* p) {
-    FUN_00566900(*(void**)((char*)p + 0x20));
+    char* t = (char*)p + 0x14;
+    ((RBTreeOps*)t)->DoNukeSubtree(*(void**)(t + 0xc));
     EASTL_allocator_deallocate(p);
 }
 
