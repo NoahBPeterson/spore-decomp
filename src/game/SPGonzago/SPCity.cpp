@@ -67,6 +67,7 @@ extern "C" char g_168bd4c[];
 #include "rw/math/vpu/Vector4.h"
 using rw::math::vpu::Vector4;
 using SP::cGonzagoTimer;
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
@@ -93,7 +94,6 @@ extern float g_13f1cac;         // 0x013f1cac  (50.0f)
 extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
 extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
 extern const float kPlanetProbeRange = 70.0f;
-extern void* g_1601760;         // 0x01601760  (math random state)
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00bd8140 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -150,14 +150,12 @@ char  __fastcall FUN_00b183f0(void* ecx_this, void* edx, void* a);  // 0x00b183f
 void  __fastcall FUN_00bebdd0(void* ecx_this, void* edx, void* a);  // 0x00bebdd0
 char  __fastcall FUN_00ac8d60(void* ecx_this, void* edx, void* a);  // 0x00ac8d60
 void  __fastcall FUN_00bd7d90(void* ecx_this, void* edx);           // 0x00bd7d90
-u32   __fastcall RandomUint32Uniform(void* ecx_this, void* edx, u32 n);     // 0x00a68fb0
 char  __fastcall FUN_00c004c0(void* ecx_this, void* edx, int a);     // 0x00c004c0
 extern u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
 extern float g_13f1cac;         // 0x013f1cac  (50.0f)
 extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
 extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
-extern void* g_1601760;         // 0x01601760  (math random state)
 struct cSPTimer
 {
     virtual ~cSPTimer();
@@ -2747,9 +2745,6 @@ void* __cdecl RelationshipManager();                     // 0x00b3d2c0
 struct RelationshipMgr {
     float __thiscall RecordEvent(int a, int b, u32 ev, float amount); // 0x00d06240
 };
-struct RandomGlobal {
-    double __thiscall RandomDouble();        // 0x009360d0
-};
 // ---- items of slice s00bdc350 end
 
 // ---- items of slice s00bdde70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3121,10 +3116,8 @@ struct CityKind {                        // result of FUN_00ca71d0
     char   pad04[0x10 - 0x4];
     int    kind;                         // +0x10
 };
-struct RandomLCG { unsigned RandomUint32Uniform(unsigned n); };   // 0x00a68fb0
 struct cTerrainSphereStub { int FUN_00c75420(); };                // 0x00c75420
 struct cTerrainEditor { cTerrainSphereStub* GetCurrentTerrainSphere(); };       // 0x00f67d90
-extern RandomLCG  gMathRandom;             // 0x01601760
 bool   __cdecl Vector3_NotEqual(const float* a, const float* b);         // 0x0041dd30
 uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 // ---- items of slice s00bdde70 end
@@ -4132,12 +4125,7 @@ virtual void d17();
 virtual void d18();
     virtual void* Vfn4c();                                   // +0x4c
 };
-struct cRandomGlobal {
-    double RandomDouble();                                   // 0x009360d0
-    unsigned int RandomUint32Uniform(unsigned int n);        // 0x00a68fb0
-};
 extern cDirectPropertyList* g_15fd918;                       // 0x015fd918  sAppProperties
-extern cRandomGlobal      g_1601760_s00be_6310;                         // 0x01601760
 struct cGlobalThing {
     void FUN_00ac8d40(void* p);                               // 0x00ac8d40  (ret 4)
 };
@@ -4866,10 +4854,6 @@ struct cCivModeStrategy_s00be_9850 {
     void FUN00cf9040(void* a, unsigned b, unsigned c, void* d, int e, int f, int g);   // 0x00cf9040 ret 0x1c
 };
 cCivModeStrategy_s00be_9850* GetCivModeStrategy();     // 0x00cf74c0
-struct RandomLCG_s00be_9850 {
-    double RandomDoubleUniform();           // 0x009360d0
-};
-extern RandomLCG_s00be_9850 _sMathRandom;              // 0x01601760
 struct Obj {
     char  pad0[0x38];
     int   f38;                              // +0x38
@@ -5715,7 +5699,7 @@ void __fastcall FUN_00bd8bd0(cCity* ecx_this, void* edx)
             if (ecx_this->f304 == g_13ec4d0) {
                 thresh += 10;
             }
-            u32 r = RandomUint32Uniform(&g_1601760, 0, 200);
+            u32 r = sMathRandom.RandomUint32Uniform(200);
             if ((int)r < thresh) {
                 FUN_00bd7d90(ecx_this, 0);
             } else {
@@ -5737,7 +5721,7 @@ void __fastcall FUN_00bd8bd0(cCity* ecx_this, void* edx)
         u32 lo = (u32)t;
         if (hi != 0 || lo > 5000) {
             int thresh = (int)(g_13f1cac - ecx_this->f304);
-            u32 r = RandomUint32Uniform(&g_1601760, 0, 200);
+            u32 r = sMathRandom.RandomUint32Uniform(200);
             if ((int)r < thresh) {
                 ecx_this->b6c0 = 1;
                 ecx_this->mTimer6c8.Restart();
@@ -7248,7 +7232,7 @@ void __thiscall SelfB::FUN_00bdc8a0(u64 delta)
              (*(void***)obj)[0x60 / 4])(obj, 0x2df3697, value);
         }
         if (self->m2cc == 1) {
-            double r = ((RandomGlobal*)0x01601760)->RandomDouble();
+            double r = sMathRandom.RandomDoubleUniform();
             if (r < *(float*)0x01471064)
                 ++self->m2d0;
         }
@@ -7734,10 +7718,10 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
     cTerrainEditor* te = (cTerrainEditor*)NounManager_s00bd_de70();
     int tkind = te->GetCurrentTerrainSphere()->FUN_00c75420();
     if (tkind == 0) {
-        if (gMathRandom.RandomUint32Uniform(100) != 0)
+        if (sMathRandom.RandomUint32Uniform(100) != 0)
             return 0;
     } else if (tkind == 1) {
-        if (gMathRandom.RandomUint32Uniform(10) != 0)
+        if (sMathRandom.RandomUint32Uniform(10) != 0)
             return 0;
     }
 
@@ -7746,7 +7730,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         n = 0x3c;
     else
         n = 0x14;
-    if (gMathRandom.RandomUint32Uniform(n) != 0)
+    if (sMathRandom.RandomUint32Uniform(n) != 0)
         return 0;
 
     // scan the civilization's city list for the viewer city
@@ -7783,7 +7767,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
     float bestScore = 0.0f;
     if (flag2 && !flag16) {
         if (Vector3_NotEqual(&mPosX, kEmpty3) &&
-            gMathRandom.RandomUint32Uniform(3) == 0)
+            sMathRandom.RandomUint32Uniform(3) == 0)
             flag2 = false;
     }
 
@@ -8548,7 +8532,7 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
         base.y = pEntityPosition->y;
         base.z = pEntityPosition->z;
         uint32_t n = (uint32_t)(candidates.mpEnd - candidates.mpBegin);
-        uint32_t idx = g_1601760_s00be_6310.RandomUint32Uniform(n);
+        uint32_t idx = sMathRandom.RandomUint32Uniform(n);
         cNoun* pChosen = (cNoun*)candidates.mpBegin[idx];
         cVec3* q = pChosen->mSpatial.GetPosition();
         float dx = q->x - base.x;
@@ -9400,7 +9384,7 @@ bool cAgentAction::SpawnAgent(cNoun* pNoun, bool bNotify)
     } else {
         if (mField7f4 == 2) {
             mComponent120.v05c(&first);
-            g_1601760_s00be_6310.RandomDouble();
+            sMathRandom.RandomDoubleUniform();
             SP_NormalizedSafe(&second, &position);
             PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &position, &first);
         }
@@ -10011,7 +9995,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mB80c = 0;                                                // +0x80c
 
     mI810 = 0;                                                // +0x810
-    mI544 = (int)g_1601760_s00be_6310.RandomUint32Uniform(3);            // +0x544  random specialty
+    mI544 = (int)sMathRandom.RandomUint32Uniform(3);            // +0x544  random specialty
 
     mTimer5f8.Start();
     mTimer6a0.Start();
@@ -10045,7 +10029,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     }
 
     mB648 = 0;                                                // +0x648
-    mI7f4 = (int)g_1601760_s00be_6310.RandomUint32Uniform(3);            // +0x7f4
+    mI7f4 = (int)sMathRandom.RandomUint32Uniform(3);            // +0x7f4
 }
 
 // @ 0x00be6900
@@ -10599,7 +10583,7 @@ void FUN_00be9b20(Obj* a1, Sim* sim, Obj* alt, int a4, float a5, int a6, int a7)
         return;
     if (GetCurrentGameMode() == (void*)&DAT_01654c05 && sim != 0 && iv == GetPlayerEmpireID_s00be_9850()) {
         float r = GetForeignCityMood(a1);
-        if (r > 0.0f && (float)_sMathRandom.RandomDoubleUniform() < r)
+        if (r > 0.0f && (float)sMathRandom.RandomDoubleUniform() < r)
             SpaceGameGet()->GetAvatar()->FUN00ffa900(sim, iv);
     }
     FUN_00c8d060(a1->FUN00b8de30());
