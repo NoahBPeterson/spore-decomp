@@ -190,7 +190,7 @@ Elem28::Elem28(const Elem28& o) {
     m18 = o.m18;
 }
 struct Pair8 { uint32_t val; float key; };
-struct cOccluder6 { uint32_t d[6]; };
+struct cOccluder6 { float a, b, c, d, e, f; };
 struct ResInfo { char pad[8]; uint32_t field8; uint32_t fieldC; uint32_t field10; };
 struct ResHolder { ResInfo* Get(); };
 // ---- items of slice s00743b20 end
@@ -406,18 +406,10 @@ struct Vec6 {
     Vec6(const Vec6& o) { a = o.a; b = o.b; c = o.c; d = o.d; e = o.e; f = o.f; }
 };
 struct P6 { float a, b, c, d, e, f; };
-struct cOccluder_s0074_5ac0 {
-    float a, b, c, d, e, f;
-};
-typedef bool (__cdecl *cOccluderCompare)(const cOccluder_s0074_5ac0&, const cOccluder_s0074_5ac0&);
-struct FloatKeyPair {
-    float x, y;
-    FloatKeyPair() {}
-    // (no user copy constructor: retail copies the pair as two dwords)
-    const float& operator[](int i) const { return (&x)[i]; }
-};
-struct FloatKeyLess { bool operator()(const FloatKeyPair& a, const FloatKeyPair& b) const { return a[1] < b[1]; } };
-struct FloatKeyGreater { bool operator()(const FloatKeyPair& a, const FloatKeyPair& b) const { return a[1] > b[1]; } };
+typedef bool (__cdecl *cOccluderCompare)(const cOccluder6&, const cOccluder6&);
+// (no user copy constructor: retail copies the pair as two dwords)
+struct FloatKeyLess { bool operator()(const Pair8& a, const Pair8& b) const { return a.key < b.key; } };
+struct FloatKeyGreater { bool operator()(const Pair8& a, const Pair8& b) const { return a.key > b.key; } };
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int align,
                                        const char* file, int line);   // 0x00f473a0
 extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x0162eb0c
@@ -823,7 +815,6 @@ struct cSPTransform_s0074_9370 {
 int   FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out);
 int   FUN_0073e080(const void* a, const void* b, const void* xf, void* out);
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
-int   FUN_00743fb0(const void* p, float r, const void* box);
 int   cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b);
 struct CMWModel {
     unsigned char pad0[0x04];
@@ -2603,8 +2594,6 @@ struct cSPTransform_s0074_7920 {
     Vec3 mTranslation; float mScale; float mRotation[9];
 };
 void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
-void  FUN_007457a0(int a, int b);
-void* FUN_00743fb0(void* p, float f, void* box);
 struct CullModel_s0074_7920 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
@@ -3241,7 +3230,7 @@ void PromoteF00(Pair8* first, int top, int pos, Pair8 value)
 }
 
 // @ 0x00743f60
-void PromoteF60(Pair8* first, int top, int pos, Pair8 value)
+void PromoteF60(Pair8* first, int top, int pos, Pair8 value, FloatKeyLess)
 {
     for (int parent = (pos - 1) >> 1;
          (pos > top) && (value.key > first[parent].key);
@@ -4284,10 +4273,8 @@ Vec6* UninitCopy24(Vec6* first, Vec6* last, Vec6* dest)
 // @ 0x00745cf0
 // eastl::adjust_heap<cOccluder*, int, cOccluder, Compare>.  The final sift-up half
 // lives in a separate out-of-line function (0x00743e50).
-void FUN_00743e50(cOccluder_s0074_5ac0* first, int topPosition, int position,
-                  cOccluder_s0074_5ac0 value, cOccluderCompare compare); // 0x00743e50
-void PromoteOccluder(cOccluder_s0074_5ac0* first, int topPosition, int heapSize, int position,
-                     cOccluder_s0074_5ac0 value, cOccluderCompare compare)
+void PromoteOccluder(cOccluder6* first, int topPosition, int heapSize, int position,
+                     cOccluder6 value, cOccluderCompare compare)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
@@ -4300,14 +4287,13 @@ void PromoteOccluder(cOccluder_s0074_5ac0* first, int topPosition, int heapSize,
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    FUN_00743e50(first, topPosition, position, value, compare);
+    PromoteCocc(first, topPosition, position, value, compare);
 }
 
 // 0x00745e00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00745e00/s00745e00.cpp
 // adjust_heap for the 8-byte pair with the greater comparator.
-void FUN_00743f00(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value); // 0x00743f00
-void PromotePairGt(FloatKeyPair* first, int topPosition, int heapSize, int position,
-                   FloatKeyPair value)
+void PromotePairGt(Pair8* first, int topPosition, int heapSize, int position,
+                   Pair8 value)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
@@ -4320,15 +4306,14 @@ void PromotePairGt(FloatKeyPair* first, int topPosition, int heapSize, int posit
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    FUN_00743f00(first, topPosition, position, value);
+    PromoteF00(first, topPosition, position, value);
 }
 
 // @ 0x00745e80
 // adjust_heap for the 8-byte pair with the less comparator.
 // promote_heap: the comparator is passed by value too (a 4-byte argument)
-void FUN_00743f60(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare); // 0x00743f60
-void PromotePairLt(FloatKeyPair* first, int topPosition, int heapSize, int position,
-                   FloatKeyPair value, FloatKeyLess compare)
+void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
+                   Pair8 value, FloatKeyLess compare)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
@@ -4341,7 +4326,7 @@ void PromotePairLt(FloatKeyPair* first, int topPosition, int heapSize, int posit
         first[position] = first[childPosition - 1];
         position = childPosition - 1;
     }
-    FUN_00743f60(first, topPosition, position, value, compare);
+    PromoteF60(first, topPosition, position, value, compare);
 }
 
 // @ 0x00745f90
@@ -5209,7 +5194,7 @@ void FUN_00747980(int* d, int* entry)
     RCObj* o = (RCObj*)entry[1];
     if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
     if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        FUN_007457a0(1, 1);
+        DequeInsert(d, 1, 1);
     void* blk = operator_new(0xe0, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(d[9] + 4) = blk;
@@ -5545,7 +5530,7 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
     float reach = model->mRadius * local.mScale;
     if (dx * dx + dy * dy + dz * dz < reach * reach) {
         if (b != 0 && model->mBoxMinX <= model->mBoxMaxX)
-            return FUN_00743fb0(pos, 0.0f, &model->mBoxMinX) == 0;
+            return BoxDistSq(pos, 0.0f, &model->mBoxMinX) == 0;
     }
     return 1;
 }
@@ -5760,7 +5745,7 @@ int PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
     if ((b < 3 || model->mInst1 == 0) || *(int*)((char*)model->mInst1 + 0xcc) == 0) {
         if (b != 0 &&
             (model->mBoxMinX < model->mBoxMaxX || model->mBoxMinX == model->mBoxMaxX) &&
-            FUN_00743fb0(pos, radius, &model->mBoxMinX) == 0)
+            BoxDistSq(pos, radius, &model->mBoxMinX) == 0)
             return 0;
     } else {
         char tmp[56];

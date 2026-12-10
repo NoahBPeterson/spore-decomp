@@ -949,7 +949,6 @@ struct cSPPlayModeSubModeMovie_s0063_caf0 : cSubModeBase {
     __declspec(noinline) void FUN_0063cd30();
     void ConstructYouTubeVideoUploadXMLRequest(eastl::string_s0063_caf0* out);   // 0x0063D050
     static bool ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out);   // 0x0063D170
-    void FUN_0063d2f0();
     void FUN_0063b760();  // 0x0063b760 (cSPPlayModeSubModeMovie::FUN_0063b760)
     void ToggleRecordingIndicator(char b);          // 0x0063D910
     void LoadYouTubeCredentials();     // 0x0063C7F0
@@ -2267,7 +2266,6 @@ void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00809db0(MovieHandler* obj, u32 msg);       // 0x00809db0 UI::CalloutMessageBox
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
 void* __cdecl FUN_00607a60();                                 // 0x00607a60 AuthManager
-void  __cdecl FUN_0063bc70();                                 // 0x0063bc70 CreateConnectingDialog
 void  __cdecl FUN_0063c750(void* p);                          // 0x0063c750 ~cEditorYouTubeVideoUploadMessage
 u8    __cdecl OpenBrowser_s00f0_5ee0(const wchar_t* url, int flag);      // 0x00935fb0
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
@@ -2362,8 +2360,6 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
     // callees in this module (declared only)
     void FUN_00f05c40();                              // 0x00f05c40
     void FUN_00f05dc0(void* msg);                     // 0x00f05dc0
-    void FUN_00f05d00();                              // 0x00f05d00 LoginToYouTube
-    void FUN_00f055c0();                              // 0x00f055c0
     void FUN_00f05790();                              // 0x00f05790
     void FUN_00f03de0();                              // 0x00f03de0
     void FUN_00f03e40();                              // 0x00f03e40
@@ -4498,7 +4494,7 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
                 return;
             }
             if (!GetYTPrompt()) {
-                FUN_0063bc70();
+                CreateConnectingDialog();
                 o->FUN_00f05c40();
                 return;
             }
@@ -4593,7 +4589,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::ShowUploadProgressDialog()
     w = ((SP::cSPUILayout*) mUI)->FindWindowByID(0x5650500, 1);
     s = (*(FnR0*) ((char*) (*(void**) w) + 0x3c))(w);
     sprintfA((char*) this + 0x9c, "%ls", s);
-    FUN_0063bc70();
+    CreateConnectingDialog();
     FUN_00f05c40();
 }
 
