@@ -476,6 +476,7 @@ virtual void da8();
 };
 struct RelMgr {                                                  // FUN_00b3d2c0 result
     int FUN_d00a70(u32 a, u32 b, u32 c);                         // 0x00d00a70 ClampClassify (ret 12)
+    int Classify(float rel);                                     // 0x00d00780 (ret 4)
 };
 struct cAgentOrderManager {
     int FindSlot(int a, int b, int c, int d);                    // 0x00bca0c0
@@ -13568,8 +13569,6 @@ float FUN_00dba2f0(Creature_s00da_a530* owner, void* unused2, void* unused3, voi
 // @ 0x00dba580
 // ---- items of slice s00dbab60 begin (local stubs)
 extern uint8_t  DAT_01581374;
-extern int      FUN_00d00780(float v);
-extern void     FUN_00b3d2c0(float v);
 extern float    SP_normalized_safe(float* a, float* b, float lo, float hi);
 extern void cSPCreatureBase_PlayAnimation(void* self, uint32_t clip);
 extern void cSPCreatureBase_InterruptAnimation(void* self, uint32_t clip);
@@ -13605,8 +13604,6 @@ cHealOther* cHealOther::Assign(const cHealOther* other)
 
 // ---- items of slice s00dbab60 begin (local stubs)
 extern uint8_t  DAT_01581374;
-extern int      FUN_00d00780(float v);
-extern void     FUN_00b3d2c0(float v);
 extern float    SP_normalized_safe(float* a, float* b, float lo, float hi);
 extern void cSPCreatureBase_PlayAnimation(void* self, uint32_t clip);
 extern void cSPCreatureBase_InterruptAnimation(void* self, uint32_t clip);
@@ -13670,8 +13667,7 @@ uint32_t FUN_00dbab60(void* param_1, void* arg0, void* arg1, void* arg2, void* a
     bool bActive = FUN_00d998d0_s00db_ab60(arg0, 0x4f396a66) != 0;
 
     if (!bActive && (*(int*)arg1 < 4 || DAT_01581374 != 0)) {
-        FUN_00b3d2c0(0.0f);
-        int n = (int)FUN_00d00780(0.0f);
+        int n = FUN_00b3d2c0()->Classify(0.0f);
         bActive = n > 1;
     }
     // distance/score test against the blackboard target (squared distance
