@@ -2289,18 +2289,80 @@ void __thiscall W::Run_00ba3310()
 }
 
 // @ 0x00ba3350
+// walks the set of objects at +0x40 and removes every one that is gone (virtual +0x2c) or flagged (+0xb5e)
+struct SweepNode { void* mpObj; int pad04; SweepNode* mpNext; };       // 12-byte node
+struct SweepSet { int pad00; SweepNode** mpBuckets; unsigned mBucketCount; int mCount; };
+struct SweepIter { SweepNode* mpNode; SweepNode** mpBucket; };
 void __thiscall W::Run_00ba3350()
-{ }
+{
+  SweepSet* set = (SweepSet*)((char*)this + 0x40);
+  SweepNode** bucket = set->mpBuckets;
+  SweepNode* node = *bucket;
+  while (node == 0) {
+    ++bucket;
+    node = *bucket;
+  }
+  while (node != set->mpBuckets[set->mBucketCount]) {
+    void* obj = node->mpObj;
+    if ((*(char (__thiscall**)(void*))((char*)*(void**)obj + 0x2c))(obj) || *((char*)obj + 0xb5e) != 0) {
+      SweepIter next;
+      ((W*)set)->Run_00ba31d0(&next, node, (void**)bucket);
+      node = next.mpNode;
+      bucket = next.mpBucket;
+    } else {
+      node = node->mpNext;
+      if (node == 0) {
+        do {
+          node = bucket[1];
+          ++bucket;
+        } while (node == 0);
+      }
+    }
+  }
+}
 
 // @ 0x00ba33e0
+// reads the serialized set of entries (key triple + five-word value) into the hash set p2
+extern "C" SP::cDataSerializerGeneric g_156c208[];   // 0x156c208 serializer table of one entry value
+void __cdecl FUN_00ae2ed0(void* stream, void* rec);  // 0x00ae2ed0
+struct EntryInsertResult { HashNode_s00ba_2590* mpNode; void* mpBucket; char mbInserted; };
 void __cdecl FUN_00ba33e0(SP::cIObjectDatabaseIStream* p1, void* p2)
 {
-  FUN_00ba2980(*(int*)((char*)p2 + 4), *(int*)((char*)p2 + 8));
-  *(int*)((char*)p2 + 0xc) = 0;
+  VecHdr* hdr = (VecHdr*)p2;
+  hdr->FreeInts((int*)hdr->data, hdr->size);
+  hdr->fieldC = 0;
   int32_t count = 0;
   EA::ResourceMan::Record* io = p1->GetRecord();
   EA::IO::IStream* rd = io->GetStream();
   EA::IO::ReadInt32(rd, &count, 1, 0);
+  for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+    uint32_t id[3] = { 0, 0, 0 };
+    uint32_t value[5] = { 0, 0, 0, 0, 0xffffffff };
+    FUN_00ae2ed0(p1, id);
+    p1->IsGood();
+    SP::cVarListSerializer ser(value, g_156c208, 0x1a80d26);
+    ser.Serialize(*p1);
+    p1->IsGood();
+    uint32_t key[8];
+    key[0] = id[0];
+    key[1] = id[1];
+    key[2] = id[2];
+    key[3] = value[0];
+    key[4] = value[1];
+    key[5] = value[2];
+    key[6] = value[3];
+    key[7] = value[4];
+    EntryInsertResult res;
+    ((W*)p2)->Run_00ba30c0(&res, key, 0);
+    if (!res.mbInserted) {
+      res.mpNode->key[3] = value[0];
+      res.mpNode->key[4] = value[1];
+      res.mpNode->key[5] = value[2];
+      res.mpNode->key[6] = value[3];
+      res.mpNode->key[7] = value[4];
+    }
+  }
+  p1->IsGood();
 }
 
 // @ 0x00ba3550
@@ -3756,41 +3818,45 @@ HashTableCtl* HashTableCtl::Reset()
 }
 
 // @ 0x00ba7c20
+// loads the property list resource named by key, builds a property list from its table and registers it
+extern "C" unsigned g_156c5f4;                                                    // 0x0156c5f4
+struct NewPropList { void* Construct(); };                                         // 0x006a1c40 cPropertyList ctor
+struct PropListParent { void SetParent(void* parent); };                           // 0x006a1710
+struct PropManagerHelper { void FUN_006a3dd0(void* arg); };                        // 0x006a3dd0
+struct PlanetKeyTarget { void RegisterKey(void* key, int x); };                    // 0x00b8dde0
+struct PropListKey { uint a, b, c; };
 void LoadAndRegisterPropertyList(void* self, uint param2)
 {
-    void* mgr = EA_ResourceMan_GetManager();
-    // resource handle triple { param2, 0x366a930d, g_0156c5f4 }
-    struct Key { uint a, b, c; } key;
+    PropListKey key;
+    void* handle = 0;
     key.a = param2;
     key.b = 0x366a930d;
-    key.c = *(uint*)0x0156c5f4;
-
-    void* res = 0;
-    ((void(*)(void*, void*, void*, void*, void*, void*, void*))(*(void***)mgr)[3])
-        (mgr, &key, &key, 0, 0, 0, 0);
-    void* handle = 0;
-    (void)res;
-    if (handle) {
-        void* table = ((void*(*)(void*, uint))(*(void***)handle)[3])(handle, 0xe742574a);
-        if (table) {
-            void* pl = operator_new(0x38, "Simulator", 0, 0, 0, 0);
-            if (pl)
-                pl = SP_PropertyList_ctor(pl);
+    key.c = g_156c5f4;
+    void* mgr = EA_ResourceMan_GetManager();
+    if (handle != 0) {
+        void* old = handle;
+        handle = 0;
+        ((void(__thiscall*)(void*))((*(void***)old)[1]))(old);
+    }
+    ((void(__thiscall*)(void*, void*, void**, int, int, int, int))((*(void***)mgr)[0xc / 4]))(mgr, &key, &handle, 0, 0, 0, 0);
+    if (handle != 0) {
+        void* table = ((void*(__thiscall*)(void*, uint))((*(void***)handle)[0xc / 4]))(handle, 0xe742574a);
+        if (table != 0) {
+            void* mem = operator_new(0x38, "Simulator", 0, 0, 0, 0);
+            void* list = mem ? ((NewPropList*)mem)->Construct() : 0;
+            PropListKey newKey = { 0, 0, 0 };
             void* idg = SP_IDGenerator();
-            uint id3 = 0;
-            ((void(*)(void*, uint*, uint, uint, uint, uint))(*(void***)idg)[1])
-                (idg, &id3, 0xb1b104, 0x84, 0, 0xa0);
-            (void)id3;
+            ((void(__thiscall*)(void*, PropListKey*, uint, uint, uint, uint, uint))((*(void***)idg)[1]))(idg, &newKey, 0xb1b104, 0x84, 0, 0xa0, 0);
             void* pm = SP_PropertyManager();
-            ((void(*)(void*, void*, uint, uint, uint, uint))(*(void***)pm)[0x34/4])(pm, pl, 0, 0, 0, 0);
+            ((void(__thiscall*)(void*, void*, uint, uint))((*(void***)pm)[0x34 / 4]))(pm, list, newKey.a, newKey.c);
             void* sub = (char*)table + 0x18;
-            void* pm2 = SP_PropertyManager();
-            FUN_006a3dd0(sub);
-            (void)pm2;
-            ((void(*)(void*, void*))(*(void***)pl)[0x2c/4])(pl, sub);
-            SP_PropertyList_SetParent(pl, *(void**)((char*)table + 0x48));
-            FUN_00b8dde0(&key, 0);
+            ((PropManagerHelper*)SP_PropertyManager())->FUN_006a3dd0(sub);
+            ((void(__thiscall*)(void*, void*))((*(void***)list)[0x2c / 4]))(list, sub);
+            ((PropListParent*)list)->SetParent(*(void**)((char*)table + 0x48));
+            ((PlanetKeyTarget*)self)->RegisterKey(&newKey, 0);
         }
+        if (handle != 0)
+            ((void(__thiscall*)(void*))((*(void***)handle)[1]))(handle);
     }
 }
 

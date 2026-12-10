@@ -586,6 +586,7 @@ struct BehaviorObj {
   void   FUN_00ca7250(const char* msg);         // 0x00ca7250
   void   FUN_00caa900();                        // 0x00caa900
   void   FUN_00ca80e0(int id);                  // 0x00ca80e0
+  void*  FUN_006c0200();                        // 0x006c0200
 };
 struct CombatCtx {
   void* mpTarget;             // +0x00
@@ -626,6 +627,19 @@ float  FUN_00bfc400();                                  // 0x00bfc400
 int    __fastcall GetDamageState(void* combatant);      // SP::cCombatant
 char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
 NounManagerObj* NounManager(uint32_t noun);             // 0x00b3d300
+struct CityRefList { void** mpBegin; void** mpEnd; void** mpCap; uint32_t mAlloc; };      // vector<AutoRefCount<cCity>>
+struct CityRefVec {
+  void** mpBegin;             // +0x00
+  void** mpEnd;               // +0x04
+  void** mpCap;               // +0x08
+  uint32_t mAlloc;            // +0x0c
+  void ctor(uint32_t n, const void* alloc);   // 0x00b93c60
+  void Destroy();                             // 0x00ae6970
+};
+struct CivObj { CityRefList* GetCities(); };                 // 0x00bef6c0
+struct CityObj { int GetVehicleSpecialty(); };               // 0x00bd81d0
+void   __cdecl UninitCopyCityRefs(void*** out, void** first, void** last, void** dest, void* junk);   // 0x00829110
+void   FUN_00dc3170(void** first, void** last, rw::math::fpu::Vector3Template<float, 0> pos);   // 0x00dc3170
 void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc440
 uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
@@ -1304,10 +1318,15 @@ class cStarCollector {
 public:
   void Collect(int32_t id, cStarRecordVector* pOut);     // 0x00f40d00 thiscall, ret 8
 };
+struct cIndexHolder {
+  uint8_t pad00[0xb8];
+  int mIndex;                // 0xb8
+};
 class cStarSource {
 public:
   uint8_t pad00[0x74];
   cStarCollector* mp74;      // 0x74
+  cIndexHolder* mp78;        // 0x78
 };
 struct cVehicleTreeState {
   uint8_t pad00[0x4b8];
@@ -3989,20 +4008,56 @@ void BehaviorObj::AddFeedback(void* event)
 }
 
 // @ 0x00dcc440
+// copies the empire's city list, sorts it by distance from the vehicle and returns the first city that
+// is usable for the vehicle and has the wanted specialty (any usable city when specialty is -1; otherwise
+// the nearest usable one of another specialty)
 __declspec(noinline) void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
 {
-  if (self->mpObj508 == 0)
-    return 0;
+  void* fallback = 0;
+  typedef char (__thiscall* FnCityBool)(void*);
+  typedef void (__thiscall* FnCityVoid)(void*);
 
-  int handle = CallV(self->mpObj508, 0x10);
-  NounManagerObj* nm = NounManager((uint32_t)handle);
-  if (nm == 0)
-    return 0;
+  int empireId = CallV(&self->mpObj508, 0x10);
+  CivObj* civ = (CivObj*)NounManager()->GetEmpire((uint32_t)empireId);
+  if (civ != 0) {
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    planet->GetContinent(CallVPos(&self->mLoco, 0x2c));
 
-  void* first = 0;
-  (void)specialty;
-  (void)exclude;
-  return first;
+    CityRefList* cities = civ->GetCities();
+    CityRefVec cityVec;
+    cityVec.ctor((uint32_t)(cities->mpEnd - cities->mpBegin), &cities->mAlloc);
+    void** first = cityVec.mpBegin;
+    void** copyEnd;
+    UninitCopyCityRefs(&copyEnd, cities->mpBegin, cities->mpEnd, first, self);
+    void** last = copyEnd;
+    cityVec.mpEnd = last;
+
+    FUN_00dc3170(first, last, *(rw::math::fpu::Vector3Template<float, 0>*)CallVPos(&self->mLoco, 0x2c));
+
+    for (void** it = first; it != last; ++it) {
+      void* city = *it;
+      if (city == exclude)
+        continue;
+      if ((*(FnCityBool*)((char*)*(void**)city + 0x2c))(city))
+        continue;
+      if (!FUN_00dc4d40((Obj*)self, (Obj*)city))
+        continue;
+      if (specialty == -1 || ((CityObj*)city)->GetVehicleSpecialty() == specialty) {
+        cityVec.Destroy();
+        return city;
+      }
+      if (fallback == 0)
+        fallback = city;
+    }
+
+    for (void** it = first; it < last; ++it) {
+      if (*it != 0)
+        (*(FnCityVoid*)((char*)*(void**)*it + 4))(*it);
+    }
+    if (first != 0 && ((uint32_t*)first)[-1] != 0)
+      operator delete(first);
+  }
+  return fallback;
 }
 
 // @ 0x00dcc5c0
@@ -4293,11 +4348,98 @@ bool __cdecl FUN_00dcd180(BehaviorObj* self, int, int, int, int, float* out)
 }
 }  // namespace SP
 
-// @ 0x00dcd220
 namespace SP {
-void __fastcall FUN_00dcd220(void* this_, int unused)
+struct OrderTarget {
+  uint8_t pad00[4];                 // +0x00
+  Vector3 mPos;                     // +0x04
+  uint8_t pad10[0x18];              // +0x10
+  char*   mpTable;                  // +0x28
+};
+struct OrderRouteEntry {            // 0x34 bytes
+  uint8_t pad00[0x1c];              // +0x00
+  void*   mpRouteBegin;             // +0x1c
+  void*   mpRouteEnd;               // +0x20
+  uint8_t pad24[0x0c];              // +0x24
+  int     mKind;                    // +0x30
+};
+struct OrderWaypoints {             // SpVector<Vector3>
+  Vector3* mpBegin;                 // +0x00
+  Vector3* mpEnd;                   // +0x04
+  Vector3* mpCap;                   // +0x08
+  void DoInsertValue(Vector3* pos, const Vector3* v);                     // 0x004b5ad0
+  void InsertRoute(Vector3* pos, void* first, void* last, void* owner);   // 0x00510350
+  void PushBack(const Vector3& v)
+  {
+    if (mpEnd < mpCap) {
+      Vector3* slot = mpEnd;
+      mpEnd = slot + 1;
+      if (slot != 0)
+        new (slot) Vector3(v);
+    } else {
+      DoInsertValue(mpEnd, &v);
+    }
+  }
+};
+struct VehicleOrderCtx {
+  int            mField0;           // +0x00
+  float          mField4;           // +0x04
+  OrderWaypoints mWaypoints;        // +0x08
+  uint8_t        pad14[8];          // +0x14
+  int            mMode;             // +0x1c
+  uint8_t        mFlag20;           // +0x20
+  uint8_t        mFlag21;           // +0x21
+};
+extern float DAT_0140f334;          // 0x0140f334 how far ahead of the vehicle the spot is
+}  // namespace SP
+
+// @ 0x00dcd220
+// prepares a vehicle order's waypoint list: the target's position (or, without a target, the spot ahead of
+// the vehicle on the planet's surface), the target's route and the order's state
+namespace SP {
+bool __cdecl FUN_00dcd220(BehaviorObj* self, int unused1, int unused2, VehicleOrderCtx* ctx)
 {
-    (void)this_;
+  if (ctx != 0) {
+    ctx->mField0 = 0;
+    ctx->mField4 = 0.0f;
+    ctx->mWaypoints.mpBegin = 0;
+    ctx->mWaypoints.mpEnd = 0;
+    ctx->mWaypoints.mpCap = 0;
+    ctx->mFlag21 = 0;
+  }
+  OrderTarget* target = (OrderTarget*)self->FUN_006c0200();
+  OrderWaypoints* waypoints = &ctx->mWaypoints;
+  if (target != 0) {
+    waypoints->PushBack(target->mPos);
+    OrderRouteEntry* route = (OrderRouteEntry*)(target->mpTable + g_16c7aa4->mp78->mIndex * 0x34);
+    waypoints->InsertRoute(waypoints->mpEnd, route->mpRouteBegin, route->mpRouteEnd, self);
+    int state = ((cVehicleTree_s00dc_77d0*)self)->GetState()->m4b8;
+    if (state == 4)
+      ctx->mMode = (route->mKind == 2) ? 2 : 0;
+    else if (state == 6)
+      ctx->mMode = 1;
+    else
+      ctx->mMode = 0;
+  } else {
+    waypoints->PushBack(((OrderTarget*)0)->mPos);
+    float scratch[3];
+    float* step = ((float* (__thiscall*)(void*, float*))(*(void***)&self->mLoco)[0x5c / 4])(&self->mLoco, scratch);
+    Vector3 ahead;
+    ahead.x = step[0] * DAT_0140f334;
+    ahead.y = step[1] * DAT_0140f334;
+    ahead.z = step[2] * DAT_0140f334;
+    float* here = CallVPos(&self->mLoco, 0x2c);
+    float spot[3];
+    spot[0] = here[0] + ahead.x;
+    spot[1] = here[1] + ahead.y;
+    spot[2] = here[2] + ahead.z;
+    float onSurface[3];
+    float* result = ((PlanetModel*)SP_PlanetModel())->DirectionToSurfacePosition(onSurface, spot);
+    waypoints->PushBack(*(Vector3*)result);
+    ctx->mMode = 0;
+  }
+  ctx->mFlag20 = 1;
+  ((void (__thiscall*)(void*))(*(void***)&self->mLoco)[0xec / 4])(&self->mLoco);
+  return true;
 }
 }  // namespace SP
 

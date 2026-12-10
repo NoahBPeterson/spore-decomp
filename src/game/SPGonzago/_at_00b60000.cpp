@@ -77,9 +77,27 @@ struct Obj63BD0 {
 extern void* gVtbl63BD0;   // 0x0145e9a8
 extern void* gMapEmpty;    // 0x0154df28
 struct Obj63B60 { void F(); };
-struct Obj63A20 { uchar F(void* p); };                      // 0x00b63a20
-struct Obj63C70 { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63c70
-struct Obj63D50 { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63d50
+struct BtnMapIter { void* mpNode; void* mpBucket; };
+struct BtnMap {                                              // hash map of control id -> window handle (0x20 bytes)
+    uint  pad00;
+    uint* mpBuckets;                                         // +0x04
+    uint  mBucketCount;                                      // +0x08
+    uint  pad0c[5];
+    BtnMapIter* find(BtnMapIter* out, const uint* key);      // 0x00645ed0
+    void** InsertGet(const uint* key);                       // 0x00b474c0
+};
+struct BtnWndBase {
+    void*   vt;                                              // +0x00
+    void*   mhWnd;                                           // +0x04
+    uint8_t pad08[0x1104 - 0x08];
+    int     mRect[4];                                        // +0x1104 .. +0x1113
+    uint8_t pad1114[4];
+    BtnMap  mapA;                                            // +0x1118
+    BtnMap  mapB;                                            // +0x1138
+};
+struct Obj63A20 : BtnWndBase { uchar F(void* p); };                      // 0x00b63a20
+struct Obj63C70 : BtnWndBase { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63c70
+struct Obj63D50 : BtnWndBase { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63d50
 // ---- items of slice s00b634d0 end
 
 // ---- items of slice s00b64470 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2225,8 +2243,50 @@ void __thiscall WndObj::FGet(int id, uchar* out)
 }
 
 // @ 0x00b63a20
+// reads the window's rectangle from its property list (looked up by the string) and moves the window there
+struct PropVec4 { float x, y, z, w; };
+struct PropVariantObj { PropVec4* GetVector4(); };              // 0x006a0fa0
+struct PropListObj {
+    PV_s00b6_4470
+    virtual void Release();                                     // +0x04
+    PV8
+    virtual PropVariantObj* GetProperty(uint id);               // +0x28
+};
+struct PropManagerObj {
+    PV8 PV2 PV_s00b6_4470
+    virtual bool GetPropertyList(uint instance, uint group, PropListObj** out);   // +0x2c
+};
+PropManagerObj* __cdecl FUN_0067de30();                          // 0x0067de30
+uint __cdecl FNV1_String16(const void* s, uint seed, int lower); // 0x00932f30
+extern "C" __declspec(dllimport) int __stdcall MoveWindow(void* hwnd, int x, int y, int w, int h, int repaint);
 uchar __thiscall Obj63A20::F(void* p)
-{ (void)p; return 0; }
+{
+    PropManagerObj* pm = FUN_0067de30();
+    if (pm == 0 || p == 0)
+        return 0;
+    PropListObj* props = 0;
+    uint hash = FNV1_String16(p, 0x811c9dc5, 1);
+    if (props != 0) {
+        PropListObj* old = props;
+        props = 0;
+        old->Release();
+    }
+    if (pm->GetPropertyList(hash, 0x11ac192, &props)) {
+        PropVec4 r = *props->GetProperty(0x2e6fbe5)->GetVector4();
+        mRect[0] = SseRoundToInt(r.x);
+        mRect[1] = SseRoundToInt(r.y);
+        mRect[2] = SseRoundToInt(r.z);
+        mRect[3] = SseRoundToInt(r.w);
+        if (mhWnd != 0)
+            MoveWindow(mhWnd, mRect[0], mRect[1], mRect[2] - mRect[0], mRect[3] - mRect[1], 1);
+        if (props != 0)
+            props->Release();
+        return 1;
+    }
+    if (props != 0)
+        props->Release();
+    return 0;
+}
 
 // @ 0x00b63b60
 void Obj63B60::F()
@@ -2266,16 +2326,72 @@ Obj63BD0* __thiscall Obj63BD0::Init()
 }
 
 // @ 0x00b63c70
+// adds a push button (BUTTON class, style 0x50000000) for the control id when it is not in the map yet
+struct BtnStr16 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint mAllocator; };
+BtnStr16* __cdecl ConvertToString16Btn(BtnStr16* out, const char* s, int n);   // 0x0093c5a0
+extern "C" __declspec(dllimport) long __stdcall GetWindowLongA(void* hwnd, int index);
+extern "C" __declspec(dllimport) void* __stdcall CreateWindowExW(unsigned exStyle, const wchar_t* cls, const wchar_t* name, unsigned style, int x, int y, int w, int h, void* parent, void* menu, void* inst, void* param);
+extern "C" __declspec(dllimport) int __stdcall SetWindowPos(void* hwnd, void* after, int x, int y, int cx, int cy, unsigned flags);
 void __thiscall Obj63C70::F(void* menu, int x, int y, int w, int h, void* text)
-{ (void)menu; (void)x; (void)y; (void)w; (void)h; (void)text; }
+{
+    BtnMap* map = &mapA;
+    void** end = (void**)map->mpBuckets[map->mBucketCount];
+    BtnMapIter it;
+    if (map->find(&it, (const uint*)&menu)->mpNode != end)
+        return;
+    BtnStr16 name;
+    ConvertToString16Btn(&name, (const char*)text, -1);
+    void* inst = (void*)GetWindowLongA(mhWnd, -6);
+    void* hwnd = CreateWindowExW(0x200, L"BUTTON", name.mpBegin, 0x50000000, x, y, w, y, mhWnd, menu, inst, 0);
+    *map->InsertGet((const uint*)&menu) = hwnd;
+    SetWindowPos(hwnd, (void*)-1, x, y, w, h, 0x14);
+    if ((((char*)name.mpCap - (char*)name.mpBegin) & ~1) > 2 && name.mpBegin != 0)
+        operator_delete__(name.mpBegin);
+}
 
 // @ 0x00b63d50
 void __thiscall Obj63D50::F(void* menu, int x, int y, int w, int h, void* text)
-{ (void)menu; (void)x; (void)y; (void)w; (void)h; (void)text; }
+{
+    BtnMap* map = &mapB;
+    void** end = (void**)map->mpBuckets[map->mBucketCount];
+    BtnMapIter it;
+    if (map->find(&it, (const uint*)&menu)->mpNode != end)
+        return;
+    BtnStr16 name;
+    ConvertToString16Btn(&name, (const char*)text, -1);
+    void* inst = (void*)GetWindowLongA(mhWnd, -6);
+    void* hwnd = CreateWindowExW(0x200, L"BUTTON", name.mpBegin, 0x50000003, x, y, w, y, mhWnd, menu, inst, 0);
+    *map->InsertGet((const uint*)&menu) = hwnd;
+    SetWindowPos(hwnd, (void*)-1, x, y, w, h, 0x14);
+    if ((((char*)name.mpCap - (char*)name.mpBegin) & ~1) > 2 && name.mpBegin != 0)
+        operator_delete__(name.mpBegin);
+}
 
 // @ 0x00b63e30
+// builds a box shape from a source: half extents (the source's +0x10 vector scaled), convex radius at +0x0c
+struct hkBoxShapeObj {
+    void*    mpVtbl;                                                              // +0x00
+    uint16_t mMemSizeAndFlags;                                                    // +0x04
+    uint8_t  mPad06[0x20 - 0x06];
+    hkBoxShapeObj* Construct(const hkVector4_s00b6_5b10& halfExtents, float radius);   // 0x010c05d0
+};
 void* __cdecl FUN_00b63e30(void* a, float s)
-{ (void)a; (void)s; return 0; }
+{
+    const float* src = (const float*)a;
+    hkVector4_s00b6_5b10 halfExtents;
+    float ex = src[4], ey = src[5], ez = src[6], ew = src[7];
+    ex *= s;
+    ey *= s;
+    ez *= s;
+    ew *= s;
+    halfExtents.x = ex;
+    halfExtents.y = ey;
+    halfExtents.z = ez;
+    halfExtents.w = ew;
+    hkBoxShapeObj* shape = (hkBoxShapeObj*)g_hkMemoryInstance->alloc(0x20, 0x24);
+    shape->mMemSizeAndFlags = 0x20;
+    return shape->Construct(halfExtents, src[3]);
+}
 
 // @ 0x00b63f70
 int __cdecl FUN_00b63f70(int base, int n)
@@ -2290,16 +2406,70 @@ int __cdecl FUN_00b63f70(int base, int n)
 }
 
 // @ 0x00b63fb0
+// the first shape of the object's list (looked up by the shape type id) whose class derives from the base class
+struct ShapeTypeId { int Get(); };                                  // 0x00fc8380
+struct ShapeList { char* mpData; int mSize; };
+struct hkClassObj { char* isSuperClass(char* out, void* other); };   // 0x01080300
+extern "C" ShapeTypeId g_16e603c;
+extern "C" hkClassObj  g_16e5454;
 int __cdecl FUN_00b63fb0(void* a)
-{ (void)a; return 0; }
+{
+    typedef ShapeList* (__thiscall* FnGetShapes)(void*, int);
+    ShapeList* list = ((FnGetShapes)(*(void***)a)[0x10 / 4])(a, g_16e603c.Get());
+    if (list) {
+        int n = list->mSize;
+        for (int i = 0; i < n; ++i) {
+            void** slot = (void**)(list->mpData + i * 12 + 4);
+            void* cls = g_hkCollisionWorld->GetContainer()->MakeShapeKey(*slot);
+            if (cls) {
+                char isDerived;
+                if (*g_16e5454.isSuperClass(&isDerived, cls)) {
+                    void* shape = *slot;
+                    if (shape)
+                        return (int)shape;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 // @ 0x00b64040
 void __cdecl FUN_00b64040()
 {}
 
 // @ 0x00b64390
+// counts the vertices and triangles of a mesh
 void __cdecl FUN_00b64390(void* a, int* b, int* c)
-{ (void)a; *b = 0; *c = 0; }
+{
+    Mesh* m = (Mesh*)a;
+    *b = 0;
+    *c = 0;
+    int e = FindVertexIndex(m, 1, 0xffffffff, 3, 0xe);
+    if (e < 0)
+        return;
+    *b += m->mpVert[e].mCount;
+    IntVec3 prims;
+    prims.mpBegin = 0;
+    prims.mpEnd = 0;
+    prims.mpCap = 0;
+    FindPrimitives(m, &prims, -1, 4, -1);
+    int nPrims = (int)(prims.mpEnd - prims.mpBegin);
+    for (int k = 0; k < nPrims; k++) {
+        Prim14* pr = &m->mpPrimBegin[prims.mpBegin[k]];
+        int t = pr->mType;
+        int cnt = 0;
+        if (t > 0) {
+            if (t < 10) {
+                if (t == 9)
+                    cnt = 1;
+                else
+                    cnt = (g_PrimTab84[t] - pr->mStart + pr->mEnd) / g_PrimTab90[t];
+            }
+        }
+        *c += cnt;
+    }
+}
 
 // @ 0x00b647e0
 hkShapeBuilderMap* GetShapeBuilderMap()

@@ -7673,17 +7673,147 @@ uint8_t cSpatialObjectView::UpdateState()
     return 1;
 }
 
+// the attribute tables the serializer reads: each static initializer below fills one slot per member
+struct AttrSlot { uint32_t d[15]; };
+extern "C" void FUN_00572810();
+extern "C" void FUN_00572840();
+extern "C" void FUN_0057ce00();
+extern "C" void FUN_00595a70();
+extern "C" void FUN_00675ca0();
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00692fd0();
+extern "C" void FUN_00693090();
+extern "C" void FUN_006930b0();
+extern "C" void FUN_006930f0();
+extern "C" void FUN_00693120();
+extern "C" void FUN_00694ec0();
+extern "C" void FUN_00694f00();
+extern "C" void FUN_00694fa0();
+extern "C" void FUN_00694fc0();
+extern "C" void FUN_00695010();
+extern "C" void FUN_00695040();
+extern "C" void FUN_00ac8050();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac88c0();
+extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00aca060();
+extern "C" void FUN_00acbb80();
+extern "C" void FUN_00acbba0();
+extern "C" void FUN_00ae3310();
+extern "C" void FUN_00ae33d0();
+extern "C" void FUN_00ae3400();
+extern "C" void FUN_00ae3470();
+extern "C" void FUN_00ae3490();
+extern "C" void FUN_00ae5700();
+extern "C" void FUN_00aff840();
+extern "C" void FUN_00aff870();
+extern "C" void FUN_00b1fbf0();
+extern "C" void FUN_00b6e3a0();
+extern "C" void FUN_00b6f550();
+extern "C" void FUN_00bca960();
+extern "C" void FUN_00bcd450();
+extern "C" void FUN_00bceb00();
+extern "C" void FUN_00bd0d50();
+extern "C" void FUN_00bd1780();
+extern "C" void FUN_00bd17b0();
+extern "C" void FUN_00bfeca0();
+extern "C" void FUN_00c2e4e0();
+extern "C" void FUN_00c40e80();
+extern "C" void FUN_00c41210();
+extern "C" void FUN_00c41b00();
+extern "C" void FUN_00c87090();
+extern "C" AttrSlot g_0157ddb8[23];
+extern "C" AttrSlot g_0157e358[8];
+extern "C" AttrSlot g_0157e578[7];
+struct Attribute
+{
+    // Offset is written last, after every callback slot -- matches the binary.
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              void* pRead, void* pWrite, void* pReadText, void* pWriteText, void* pValidate, void* pToXml)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = 0;
+        offsetFunction = (void*)FUN_00692ca0;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;   // not initialized by the constructor
+    /* 10h */ int field_10;   // not initialized by the constructor
+    /* 14h */ int field_14;   // not initialized by the constructor
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ void* setDefaultFunction;
+    /* 20h */ void* offsetFunction;
+    /* 24h */ void* readFunction;
+    /* 28h */ void* writeFunction;
+    /* 2Ch */ void* readTextFunction;
+    /* 30h */ void* writeTextFunction;
+    /* 34h */ void* validateFunction;
+    /* 38h */ void* toXmlFunction;
+};
+#define ADD_ATTR(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&TABLE[IDX] = a; }
+
 // @ 0x0135ae10
 void E422()
 {
+    ADD_ATTR(g_0157ddb8, 0, "mpSource", 0x03212483, 0x138, (void*)FUN_00bd0d50, (void*)FUN_00bd17b0, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00bcd450, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157ddb8, 1, "mTargetPosition", 0x03212484, 0x13c, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157ddb8, 2, "mHitPosition", 0x03212485, 0x148, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157ddb8, 3, "mbStopBeam", 0x03212486, 0x155, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157ddb8, 4, "mMaxBeamLength", 0x03212487, 0x158, (void*)FUN_00572810, (void*)FUN_00ac88f0, (void*)FUN_006930b0, (void*)FUN_00694fc0, (void*)FUN_00b1fbf0, (void*)FUN_00acbb80);
+    ADD_ATTR(g_0157ddb8, 5, "mBeamDirection", 0x03212488, 0x160, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157ddb8, 6, "mbHittingGround", 0x03212489, 0x16c, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157ddb8, 7, "mbHittingWater", 0x0321248a, 0x16d, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157ddb8, 8, "mDamageRadius", 0x0321248b, 0x170, (void*)FUN_00572810, (void*)FUN_00ac88f0, (void*)FUN_006930b0, (void*)FUN_00694fc0, (void*)FUN_00b1fbf0, (void*)FUN_00acbb80);
+    ADD_ATTR(g_0157ddb8, 9, "mBeamTurnRate", 0x0321248c, 0x174, (void*)FUN_00572810, (void*)FUN_00ac88f0, (void*)FUN_006930b0, (void*)FUN_00694fc0, (void*)FUN_00b1fbf0, (void*)FUN_00acbb80);
+    ADD_ATTR(g_0157ddb8, 10, "mOrientsToTerrain", 0x0321248d, 0x16e, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157ddb8, 11, "mbPassesThroughToTerrain", 0x0321248e, 0x16f, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157ddb8, 12, "mMsPerDamagePoint", 0x0321248f, 0x178, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157ddb8, 13, "mLifeTimer", 0x0418f319, 0x1c0, (void*)FUN_00ae3470, (void*)FUN_00ae3490, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00ae3310, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157ddb8, 14, "mAccumulatedTime", 0x03212490, 0x180, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157ddb8, 15, "mLastUpdate", 0x03212491, 0x188, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157ddb8, 16, "mNextAimTime", 0x03212492, 0x190, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157ddb8, 17, "mTargetAimOffset", 0x03212493, 0x198, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157ddb8, 18, "mCurrentOffset", 0x03212494, 0x1a4, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157ddb8, 19, "mGroundHitOrientation", 0x03212495, 0x1b0, (void*)FUN_00ae33d0, (void*)FUN_00ae3400, (void*)FUN_00693120, (void*)FUN_00695040, (void*)FUN_00b1fbf0, (void*)FUN_00ae5700);
+    ADD_ATTR(g_0157ddb8, 20, "mTargetedCombatant", 0x03212496, 0x1e0, (void*)FUN_00aca060, (void*)FUN_00bca960, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00b6f550, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157ddb8, 21, "mTool", 0x03212497, 0x134, (void*)FUN_00bceb00, (void*)FUN_00bd1780, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00c87090, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157ddb8, 22, "mPath", 0x03212498, 0x1e4, (void*)FUN_00c41210, (void*)FUN_00c40e80, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00b1fbf0, (void*)FUN_00c41b00);
 }
 
 // @ 0x0135b6f0
 void E426()
 {
+    ADD_ATTR(g_0157e358, 0, "mpTool", 0x04179f65, 0x11c, (void*)FUN_00bceb00, (void*)FUN_00bd1780, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00c87090, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e358, 1, "mSourceOffset", 0x0417a784, 0x120, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157e358, 2, "mDamageRadius", 0x041686ea, 0x12c, (void*)FUN_00572810, (void*)FUN_00ac88f0, (void*)FUN_006930b0, (void*)FUN_00694fc0, (void*)FUN_00b1fbf0, (void*)FUN_00acbb80);
+    ADD_ATTR(g_0157e358, 3, "mbStopArea", 0x0418f318, 0x130, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157e358, 4, "mLifeTimer", 0x0418f319, 0x138, (void*)FUN_00ae3470, (void*)FUN_00ae3490, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00ae3310, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e358, 5, "mAccumulatedTime", 0x0418f31a, 0x158, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157e358, 6, "mCulturalProjectileTime", 0x0418f31c, 0x160, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
+    ADD_ATTR(g_0157e358, 7, "mLastUpdate", 0x0418f31b, 0x168, (void*)FUN_00aff840, (void*)FUN_00aff870, (void*)FUN_00692fd0, (void*)FUN_00694ec0, (void*)FUN_00b1fbf0, (void*)FUN_00595a70);
 }
 
 // @ 0x0135ba30
 void E431()
 {
+    ADD_ATTR(g_0157e578, 0, "mpVehicle", 0x04fd0320, 0x51c, (void*)FUN_00bfeca0, (void*)FUN_00bca960, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00b6f550, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e578, 1, "mpTarget", 0x04fd0321, 0x520, (void*)FUN_00bd0d50, (void*)FUN_00bd17b0, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00bcd450, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e578, 2, "mTargetPos", 0x04f90c02, 0x52c, (void*)FUN_00b6e3a0, (void*)FUN_00ac88c0, (void*)FUN_006930f0, (void*)FUN_00695010, (void*)FUN_00b1fbf0, (void*)FUN_00acbba0);
+    ADD_ATTR(g_0157e578, 3, "mbSpin", 0x04f90c03, 0x539, (void*)FUN_00ac8750, (void*)FUN_00ac8780, (void*)FUN_00693090, (void*)FUN_00694fa0, (void*)FUN_00b1fbf0, (void*)FUN_0057ce00);
+    ADD_ATTR(g_0157e578, 4, "mLifeTimer", 0x04f90c04, 0x540, (void*)FUN_00ae3470, (void*)FUN_00ae3490, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00ae3310, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e578, 5, "mpTool", 0x04fd0322, 0x524, (void*)FUN_00bceb00, (void*)FUN_00bd1780, (void*)FUN_00c2e4e0, (void*)FUN_00692fb0, (void*)FUN_00c87090, (void*)FUN_00ac8050);
+    ADD_ATTR(g_0157e578, 6, "mOwner", 0x05777340, 0x560, (void*)FUN_00572810, (void*)FUN_00572840, (void*)FUN_00693090, (void*)FUN_00694f00, (void*)FUN_00b1fbf0, (void*)FUN_00675ca0);
 }
