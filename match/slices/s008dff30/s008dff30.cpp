@@ -115,6 +115,7 @@ struct HashTable {    uint32 mUnk0;               // +0x00
     void** findString(void** ppOut, const uint32* pKey);  // 0x00A3B2C0
     void** findFixed(void** ppOut, const uint32* pKey);   // 0x00645ED0
     void** findKey(void** ppOut, const void* pKey);       // 0x008DB3D0
+    void** find3(void** ppOut, const void* pKey);          // 0x00C77680 (writes the iterator through ppOut)
     void  doRehash(uint32 n);                             // 0x008DE740
     void  doRehash2(uint32 n);                            // 0x008DE5E0
     void  doRehash3(uint32 n);                            // 0x008DE690
@@ -336,7 +337,6 @@ using namespace EA::ResourceMan;
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
                                     const char* pFile, int nLine);        // 0x00F473A0
-extern "C" void  __cdecl FnC77680(void* pOut, const void* pIn);           // 0x00C77680
 extern "C" void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last,
                                   AutoRefObj* dest, void* pAlloc);        // 0x008DE840
 
@@ -874,9 +874,9 @@ int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
         int nElems = (int)((local.mpEnd - local.mpBegin) / 3);
         for (int i = 0; i < nElems; ++i) {
             Key* pElem = &local.mpBegin[i];
-            int kind;
-            FnC77680(&kind, pElem);
-            if (kind == 1) {
+            void* found[2];
+            tbl.find3(found, pElem);
+            if (found[0] == tbl.mpBucketArray[tbl.mnBucketCount]) {
                 if (pKeys) {
                     Key* pEnd = pKeys->mpEnd;
                     if (pEnd < pKeys->mpCap) {

@@ -247,7 +247,7 @@ class Manager { public:
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
                                     const char* pFile, int nLine);                                     // 0x00F473A0
-extern "C" void* __cdecl MakeTypeParam(int a, int b, int c, int d);                                // 0x00C463D0
+extern "C" void** __fastcall ReleaseRefMember(void** ppRef);                                      // 0x00C463D0: releases and clears *ppRef, returns ppRef (AutoRefCount::AsPPObject)
 extern "C" void* __cdecl AutoRefAsPPTypeParam(void* pThis, int a, int b);                          // 0x00A16F40
 extern "C" int   __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);                             // msvcr90
 
@@ -330,7 +330,7 @@ char Manager::GetResourceInternal(char bFlag, Key* pKey, void* p3, int a4,
         pFound = pFactory ? (Factory*)pFactory
                           : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, pOutKey->mType);
         if (!pFound) goto cleanup;
-        bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
+        bOk = pFac->Init(&key, ReleaseRefMember(&pRef), 1, 3, 1, 0);
     } else {
         void* pNode;
         mTypeToFactoriesMap.find(&pNode, &pKey->mType);
@@ -338,7 +338,7 @@ char Manager::GetResourceInternal(char bFlag, Key* pKey, void* p3, int a4,
             pFound = pFactory ? (Factory*)pFactory
                               : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, key.mType);
             if (!pFound) goto cleanup;
-            bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
+            bOk = pFac->Init(&key, ReleaseRefMember(&pRef), 1, 3, 1, 0);
         } else {
             AutoRefObj* pBegin = *(AutoRefObj**)((uint32*)pNode + 1);
             AutoRefObj* pEnd = *(AutoRefObj**)((uint32*)pNode + 2);
@@ -348,7 +348,7 @@ char Manager::GetResourceInternal(char bFlag, Key* pKey, void* p3, int a4,
                                   : (Factory*)((FnVf48)(*(void***)this)[0x48 / 4])(this, nType, pKey->mType);
                 if (!pFound) continue;
                 if (pRef) { void* t = pRef; pRef = 0; ((IRefCounted*)t)->Release(); }
-                bOk = pFac->Init(&key, MakeTypeParam(1, 3, 1, 0), 0, 0, 0, 0);
+                bOk = pFac->Init(&key, ReleaseRefMember(&pRef), 1, 3, 1, 0);
                 if (bOk) break;
             }
         }
@@ -427,8 +427,8 @@ char Manager::GetResourceAsync(Key* pKey, void** ppOut, void* p3, int a4, void* 
                 mTypeToFactoriesMap.find(&pNode, &pKey->mType);
                 if (pNode == mTypeToFactoriesMap.mpBucketArray[mTypeToFactoriesMap.mnBucketCount]) {
                     if (a5 || (a5 = ((FnVf48)(*(void***)this)[0x48 / 4])(this, key.mType, key.mType), a5 != 0)) {
-                        void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
-                        bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                        void* pTypeParam = ReleaseRefMember(&pCache);
+                        bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 1, 3, 1, 0);
                     }
                 } else {
                     AutoRefObj* pBegin = *(AutoRefObj**)((uint32*)pNode + 1);
@@ -436,8 +436,8 @@ char Manager::GetResourceAsync(Key* pKey, void** ppOut, void* p3, int a4, void* 
                     for (; pBegin != pEnd; ++pBegin) {
                         uint32 nType = (uint32)pBegin->mpObject;
                         if (a5 || (a5 = ((FnVf48)(*(void***)this)[0x48 / 4])(this, nType, pKey->mType), a5 != 0)) {
-                            void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
-                            bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                            void* pTypeParam = ReleaseRefMember(&pCache);
+                            bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 1, 3, 1, 0);
                             if (bOk) break;
                         }
                     }
@@ -445,8 +445,8 @@ char Manager::GetResourceAsync(Key* pKey, void** ppOut, void* p3, int a4, void* 
             } else {
                 if (!a5 && (a5 = ((FnVf48)(*(void***)this)[0x48 / 4])(this, pOutKey->mType, -1), a5 == 0))
                     goto unlock;
-                void* pTypeParam = MakeTypeParam(1, 3, 1, 0);
-                bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 0, 0, 0, 0);
+                void* pTypeParam = ReleaseRefMember(&pCache);
+                bOk = ((FnVf34)(*(void***)pFac)[0x34 / 4])(pFac, &key, pTypeParam, 1, 3, 1, 0);
             }
             if (bOk) {
                 void* pSrc = ChangeGetSource();
