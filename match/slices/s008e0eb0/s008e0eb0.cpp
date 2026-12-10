@@ -94,8 +94,8 @@ struct HashTable {
     int    eraseKey(const uint32* pKey);                    // 0x008E0630
     void*  refKey(const uint32* pKey);                     // 0x008E0E10
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
-    void   eraseNode20(void* pOut, const void* pKey);       // 0x008E0FE0
-    void   eraseNode1c(void* pOut, const void* pKey);       // 0x008E0F50
+    void   eraseNode20(void* pOut, void* pNode, void* pBucketSlot);   // 0x008E0FE0 erase(iterator): sret + iterator by value
+    void   eraseNode1c(void* pOut, void* pNode, void* pBucketSlot);   // 0x008E0F50 erase(iterator): sret + iterator by value
     WString* KeyNameOperatorIndex(Key* pKey);               // 0x008E0EB0 (hash_map::operator[])
 
     void** endIterator() { return mpBucketArray + mnBucketCount; }
@@ -208,15 +208,15 @@ extern "C" void  __cdecl Fn8de840(AutoRefObj* first, AutoRefObj* last,
                                   AutoRefObj* dest, void* pAlloc);         // 0x008DE840
 extern "C" AutoRefObj* __cdecl Fn8de890(AutoRefObj* first, AutoRefObj* last, void* dest); // 0x008DE890
 extern "C" void  __cdecl Fn7e18d0(void* a, void* b, void* c);              // 0x007E18D0
-extern "C" void  __cdecl Fn8dede0(void* a, void* b);                        // 0x008DEDE0
+extern "C" void  __stdcall Fn8dede0(void* a, void* b);                       // 0x008DEDE0
 extern "C" void  __cdecl Fn7e1b00(FactorySlot* first, FactorySlot* last, FactorySlot* dest); // 0x007E1B00
 extern "C" void  __cdecl Fn5f8700(void* pOut, void* pKey, void* pStr);      // 0x005F8700
-extern "C" void  __cdecl Fn8decb0();                                       // 0x008DECB0
+extern "C" void  __fastcall Fn8decb0(void* pVec);                          // 0x008DECB0
 extern "C" bool  __cdecl Fn6ab760(void* pDst, const wchar_t* pSrc);         // 0x006AB760
-extern "C" void  __cdecl ClearAutoRefVec(void* pVec, uint32 nBytes);        // 0x008E1200
+extern "C" void  __fastcall ClearAutoRefVec(void* pVec, int, void* pBuckets, uint32 nBuckets);   // 0x008E1200
 extern "C" void  __cdecl NodeMapEraseAll(void* pMap);                       // 0x008E1930 parameter path
-extern "C" void  __cdecl InsertU32Slot(void* pOut, uint32* pKey, uint32 flags); // 0x008DED00
-extern "C" void  __cdecl Fn8e0250(void* pKey, void* pOut);                 // 0x008E0250
+extern "C" void  __fastcall InsertU32Slot(void* pTable, int, void* pOut, uint32* pKey, uint32 flags); // 0x008DED00
+extern "C" void  __fastcall Fn8e0250(void* pOwner, int, void* pKey, void* pOut);   // 0x008E0250
 extern "C" void  __cdecl FreeString16IfHeap(void* pBegin, void* pEnd);      // inline-reproduced below
 
 extern const wchar_t gEmptyString16[];   // 0x01667BAC
@@ -230,10 +230,10 @@ static void FreeWStringBuffer(void* pBegin, void* pEnd)
 }
 
 // AutoRefObj copy-assign (0x008DEE30): store the pointer, bump its refcount, copy the value.
-extern "C" AutoRefObj* __cdecl CopyAutoRefImpl(AutoRefObj* pDst, const AutoRefObj* pSrc); // 0x008DEE30
+extern "C" AutoRefObj* __fastcall CopyAutoRefImpl(AutoRefObj* pDst, int, const AutoRefObj* pSrc); // 0x008DEE30
 static void CopyAutoRef(AutoRefObj* pDst, const AutoRefObj* pSrc)
 {
-    (void)CopyAutoRefImpl(pDst, pSrc);
+    (void)CopyAutoRefImpl(pDst, 0, pSrc);
 }
 
 // Release one intrusive vector node (0x00DEE30-style free of the vector it heads).
@@ -310,33 +310,32 @@ WString* HashTable::KeyNameOperatorIndex(Key* pKey)
 // ===========================================================================
 // @ 0x008E0F50
 // ===========================================================================
-void HashTable::eraseNode1c(void* pOut, const void* pKey)
+void HashTable::eraseNode1c(void* pOut, void* pNodeIn, void* pBucketSlotIn)
 {
-    uint8* pNode = *reinterpret_cast<uint8**>(const_cast<void*>(pKey));
+    uint8* pNode = reinterpret_cast<uint8*>(pNodeIn);
+    uint8** pBucketSlot = reinterpret_cast<uint8**>(pBucketSlotIn);
     uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x14);
 
     *reinterpret_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8**>(reinterpret_cast<uint8*>(pOut) + 4) =
-        *reinterpret_cast<uint8**>(const_cast<void*>(pKey));
+    *reinterpret_cast<uint8***>(reinterpret_cast<uint8*>(pOut) + 4) = pBucketSlot;
 
     if (pNext == 0)
     {
-        uint8** pSlot = reinterpret_cast<uint8**>(reinterpret_cast<uint8*>(pOut) + 4);
+        uint8*** pSlot = reinterpret_cast<uint8***>(reinterpret_cast<uint8*>(pOut) + 4);
         do
         {
-            *pSlot = *pSlot + 4;
-            pNext = **reinterpret_cast<uint8***>(pSlot);
+            *pSlot = *pSlot + 1;
+            pNext = **pSlot;
         }
         while (pNext == 0);
         *reinterpret_cast<void**>(pOut) = pNext;
     }
 
-    // Unlink pNode from its bucket chain (single-link, +0x14 next).
-    uint8* pBucket = *reinterpret_cast<uint8**>(*reinterpret_cast<uint8**>(const_cast<void*>(pKey)));
+    // Unlink pNode from its bucket chain (single-link).
+    uint8* pBucket = *pBucketSlot;
     if (pBucket == pNode)
     {
-        *reinterpret_cast<uint8**>(*reinterpret_cast<uint8**>(const_cast<void*>(pKey))) =
-            *reinterpret_cast<uint8**>(pNode + 0x14);
+        *pBucketSlot = *reinterpret_cast<uint8**>(pNode + 0x14);
     }
     else
     {
@@ -361,32 +360,32 @@ void HashTable::eraseNode1c(void* pOut, const void* pKey)
 // ===========================================================================
 // @ 0x008E0FE0
 // ===========================================================================
-void HashTable::eraseNode20(void* pOut, const void* pKey)
+void HashTable::eraseNode20(void* pOut, void* pNodeIn, void* pBucketSlotIn)
 {
-    uint8* pNode = *reinterpret_cast<uint8**>(const_cast<void*>(pKey));
+    uint8* pNode = reinterpret_cast<uint8*>(pNodeIn);
+    uint8** pBucketSlot = reinterpret_cast<uint8**>(pBucketSlotIn);
     uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x18);
 
     *reinterpret_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8**>(reinterpret_cast<uint8*>(pOut) + 4) =
-        *reinterpret_cast<uint8**>(const_cast<void*>(pKey));
+    *reinterpret_cast<uint8***>(reinterpret_cast<uint8*>(pOut) + 4) = pBucketSlot;
 
     if (pNext == 0)
     {
-        uint8** pSlot = reinterpret_cast<uint8**>(reinterpret_cast<uint8*>(pOut) + 4);
+        uint8*** pSlot = reinterpret_cast<uint8***>(reinterpret_cast<uint8*>(pOut) + 4);
         do
         {
-            *pSlot = *pSlot + 4;
-            pNext = **reinterpret_cast<uint8***>(pSlot);
+            *pSlot = *pSlot + 1;
+            pNext = **pSlot;
         }
         while (pNext == 0);
         *reinterpret_cast<void**>(pOut) = pNext;
     }
 
-    uint8* pBucket = *reinterpret_cast<uint8**>(*reinterpret_cast<uint8**>(const_cast<void*>(pKey)));
+    // Unlink pNode from its bucket chain (single-link).
+    uint8* pBucket = *pBucketSlot;
     if (pBucket == pNode)
     {
-        *reinterpret_cast<uint8**>(*reinterpret_cast<uint8**>(const_cast<void*>(pKey))) =
-            *reinterpret_cast<uint8**>(pNode + 0x18);
+        *pBucketSlot = *reinterpret_cast<uint8**>(pNode + 0x18);
     }
     else
     {
@@ -540,12 +539,15 @@ bool Manager::ForgetKeyName(Key* pKey)
 {
     mNameMutex.Lock(reinterpret_cast<const char*>(0x1436AB8));
 
-    void* pFound = 0;
-    mKeyNameMap.findKey(&pFound, pKey);
+    void* pFound[2];
+    mKeyNameMap.findKey(pFound, pKey);
 
-    bool bFound = (pFound != *mKeyNameMap.endIterator());
+    bool bFound = (pFound[0] != *mKeyNameMap.endIterator());
     if (bFound)
-        mKeyNameMap.eraseNode20(&pFound, pKey);
+    {
+        void* pNext[2];
+        mKeyNameMap.eraseNode20(pNext, pFound[0], pFound[1]);
+    }
 
     mNameMutex.Unlock();
     return bFound;
@@ -590,7 +592,8 @@ bool Manager::ResetTypename(uint32 nType, const wchar_t* pName)
 
     if (pFound[0] != *mTypenameMap.endIterator())
     {
-        mTypenameMap.eraseNode1c(pFound, &nType);
+        void* pNext[2];
+        mTypenameMap.eraseNode1c(pNext, pFound[0], pFound[1]);
         mNameMutex.Unlock();
         return true;
     }
@@ -651,7 +654,7 @@ int Manager::Shutdown()
 
     // Empty the type->factories map freeing the per-type factory vectors.
     ClearFactoryMap(&mTypeToFactoriesMap);
-    ClearAutoRefVec(&mTypeToFactoriesMap, 0);
+    ClearAutoRefVec(&mTypeToFactoriesMap, 0, mTypeToFactoriesMap.mpBucketArray, mTypeToFactoriesMap.mnBucketCount);
 
     FreeChangeList(mDatabaseListHead);
     return 1;
@@ -667,8 +670,8 @@ void Manager::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
     for (uint32 i = 0; i < nCount; ++i)
     {
         uint32 key = pIds[i];
-        uint32 slot = 0;
-        InsertU32Slot(&slot, &key, 0);
+        uint32 slot[3] = { 0, 0, 0 };
+        InsertU32Slot(reinterpret_cast<uint8*>(this) + 0x78, 0, slot, &key, 0);
     }
 }
 
@@ -727,10 +730,10 @@ int Manager::RegisterFactory(char bAdd, Factory* pFactory)
         mTypeToFactoriesMap.findU32(&pEntry, &pIds[i]);
         if (pEntry == *mTypeToFactoriesMap.endIterator())
         {
-            uint8 vec[0x14];
-            Fn8decb0();
-            (void)vec;
-            Fn8e0250(&pIds[i], vec);
+            uint8 vec[0x14] = { 0 };
+            uint8 owner[0x14] = { 0 };
+            Fn8e0250(owner, 0, &pIds[i], vec);
+            Fn8decb0(vec);
         }
     }
     (void)pIds;

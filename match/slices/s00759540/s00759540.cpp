@@ -52,7 +52,7 @@ extern "C" void  __cdecl FUN_00758b20(void* first, void* last, void* destEnd);  
 extern "C" void  __cdecl FUN_00758f40(void* first, void* last, void* src);              // fill
 
 // Elem50 (stride 0x50) primitives
-extern "C" void* __fastcall FUN_00758b60(void* self, void* src);          // copy-ctor
+extern "C" void* __fastcall FUN_00758b60(void* self, int, void* src);          // copy-ctor
 extern "C" void  __cdecl FUN_00758c90(void** out, void* first, void* last, void* dest); // uninit copy
 extern "C" void  __cdecl FUN_00758d10(void* dst, unsigned n, void* src);  // uninit fill_n
 extern "C" void  __cdecl FUN_00758d90(void* first, void* last, void* out);// uninit copy
@@ -64,8 +64,8 @@ extern "C" void  __fastcall FUN_00759420(void* self);                     // dto
 
 // vector / container services
 extern "C" void  __fastcall FUN_00758ee0(void* self, int n);              // int-vector resize
-extern "C" void  __fastcall FUN_004cd3c0(void* self, int n);              // int-vector resize
-extern "C" void  __fastcall FUN_0041ee90(void* self, int n);              // ptr-vector resize
+extern "C" void  __fastcall FUN_004cd3c0(void* self, int, int n);              // int-vector resize
+extern "C" void  __fastcall FUN_0041ee90(void* self, int, int n);              // ptr-vector resize
 extern "C" void* __fastcall FUN_00733070(void* self, int n, void* alloc); // ptr-vector init
 extern "C" void  __cdecl FUN_00762d70(int n, void* p);                    // free range
 extern "C" void  __cdecl FUN_0047c800(void** out, void* first, void* last, void* dest, void* tag);
@@ -222,7 +222,7 @@ void Elem50Vec::InsertN(Elem50* pos, unsigned n, Elem50* val) {
         mCap = nb + newcap;
     } else if (n) {
         Elem50 temp;
-        FUN_00758b60(&temp, val);
+        FUN_00758b60(&temp, 0, val);
         Elem50* oldEnd = mEnd;
         unsigned after = (unsigned)((char*)oldEnd - (char*)pos) / 0x50;
         if (n < after) {
@@ -276,10 +276,10 @@ void* __fastcall FUN_00759c80(void* self, int, int* src) {
     p->v34.mBegin = 0; p->v34.mEnd = 0; p->v34.mCap = 0;
     p->v48.mBegin = 0; p->v48.mEnd = 0; p->v48.mCap = 0;
     p->v5c.mBegin = 0; p->v5c.mEnd = 0; p->v5c.mCap = 0;
-    FUN_0041ee90(&p->mBegin, n);
+    FUN_0041ee90(&p->mBegin, 0, n);
     p->v34.ResizeN(n);
     p->v48.ResizeN(n);
-    FUN_004cd3c0(&p->v5c, n);
+    FUN_004cd3c0(&p->v5c, 0, n);
     for (int i = 0; i < n; ++i) {
         Node58* node = (Node58*)FUN_00f473a0(0x58, g_Tag, 0, 0, 0, 0);
         if (node) {
@@ -387,7 +387,7 @@ void __fastcall FUN_0075a140(Elem50* self, int, void* arg) {
         FUN_00758ee0(&self->e[0], 0);
         FUN_00758ee0(&self->e[2], 0);
         FUN_00758ee0(&self->e[1], 0);
-        FUN_004cd3c0(&self->e[3], 0);
+        FUN_004cd3c0(&self->e[3], 0, 0);
     }
     FUN_0072b630(arg, 0, &self->e[0], &self->e[1], 0, 0, 0, 0, -1);
     int n = (int)(self->e[0].end - self->e[0].begin);
@@ -453,7 +453,7 @@ void __fastcall FUN_0075a260(C59e80* self, int, int* a1, int* a2, int a3) {
                 FUN_00758ee0(&q->e[0], 0);
                 FUN_00758ee0(&q->e[2], 0);
                 FUN_00758ee0(&q->e[1], 0);
-                FUN_004cd3c0(&q->e[3], 0);
+                FUN_004cd3c0(&q->e[3], 0, 0);
             }
             self->v5c.mBegin[i] = 0;
         }

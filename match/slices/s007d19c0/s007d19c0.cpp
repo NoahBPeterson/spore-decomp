@@ -194,8 +194,8 @@ struct SVec {
 };
 
 int  FindModelKernel(const char* name, int type);        // 0xa6ebd0
-void EffectCommandInit(void* self, void* a, void* b);    // 0x83c780
-void SetUserData(void* self, void* p);                   // 0xfd9450
+void __fastcall EffectCommandInit(void* self, int, void* a, void* b);    // 0x83c780
+void __fastcall SetUserData(void* self, int, void* p);                   // 0xfd9450
 struct cError {
     cError(const char* fmt, ...);                            // 0x52df30 (cdecl ctor)
 };
@@ -353,8 +353,8 @@ void* operator new(size_t size, const char* pName, int a, int b, int c, int d); 
 // @ 0x007d1f20
 void cGameModelEffectCommand::OnRegister(void* parser, void* childState) {
     field30 = childState ? (uint32_t)((char*)childState - 0xc) : 0;
-    EffectCommandInit(this, childState, childState);
-    SetUserData(this, &mGameModelState);
+    EffectCommandInit(this, 0, parser, childState);
+    SetUserData(this, 0, &mGameModelState);
     AddCommand(g_cmdName,     new ("ArgScript/GameModelName",     0,0,0,0) cGameModelNameCommand());
     AddCommand(g_cmdSize,     new ("ArgScript/GameModelSize",     0,0,0,0) cGameModelSizeCommand());
     AddCommand(g_cmdColor,    new ("ArgScript/GameModelColor",    0,0,0,0) cGameModelColorCommand());

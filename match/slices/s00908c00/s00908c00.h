@@ -404,7 +404,7 @@ NAMED * FASTCALL hashTableIterNext(HASH_TABLE_ITER *);
 
 void FASTCALL
 poolInit(STRING_POOL *, const XML_Memory_Handling_Suite *ms);
-void FASTCALL poolClear(STRING_POOL *);   // 0x009040f0 (equiv t2)
+void __fastcall poolClear(STRING_POOL *);   // 0x009040f0 (equiv t2); retail passes the pool in ecx
 void FASTCALL poolDestroy(STRING_POOL *);
 XML_Char *
 poolAppend(STRING_POOL *pool, const ENCODING *enc,
