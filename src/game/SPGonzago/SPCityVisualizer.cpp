@@ -2998,14 +2998,19 @@ template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cT
     }
 }
 
+extern "C" char g_13eb394[];    // 0x013eb394 IHandler vtable
+extern "C" char g_145a1c8[];    // 0x0145a1c8
+extern "C" char g_145a1c4[];    // 0x0145a1c4
+extern "C" char g_145a1bc[];    // 0x0145a1bc
+
 // @ 0x00acf230
 cCastingManager* cCastingManager::Construct()
 {
     ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
-    mpVtbl1c = (void*)0x13eb394;
-    mpVtbl0  = (void*)0x145a1c8;
-    mpVtbl4  = (void*)0x145a1c4;
-    mpVtbl1c = (void*)0x145a1bc;
+    *(void* volatile*)&mpVtbl1c = (void*)g_13eb394;
+    mpVtbl0  = (void*)g_145a1c8;
+    mpVtbl4  = (void*)g_145a1c4;
+    mpVtbl1c = (void*)g_145a1bc;
 
     mField34 = 0;
     mpInlineBegin = mInline;

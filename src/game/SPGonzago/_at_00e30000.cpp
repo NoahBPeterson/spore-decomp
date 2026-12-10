@@ -116,6 +116,7 @@ public:
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
 
+    uint8_t mPad04[0x10];               // 0x04
     uint8_t mPad14[0x0c];               // 0x14
     void* mpMessageTarget;              // 0x20
     uint8_t mPad24[0x08];               // 0x24
@@ -124,6 +125,7 @@ public:
     cSPUIAssetDiscoveryCard** mpCardsEnd;     // 0x34
     cSPUIAssetDiscoveryCard** mpCardsCap;     // 0x38
     cSPUIAssetDiscoveryCard* mpCurrentCard;   // 0x3c
+    uint8_t mPad40[0x10];               // 0x40
     cSPUIAssetDiscoveryCard* mpSelectedCard;  // 0x50
     int mnPaused;                       // 0x54
     int mnAnimationState;               // 0x58
@@ -1313,35 +1315,39 @@ void cSPUIAssetDiscoveryManager::Update(uint nMilliseconds)
     mpAnimator->Update();
 }
 
+struct cAssetCardPanel { void Reset(); };   // 0x00e2f1c0 (thiscall; cRelationshipPanel::FUN_00e2f1c0)
+
 // @ 0x00e30680
 void cSPUIAssetDiscoveryManager::Reset()
 {
     if (mpSelectedCard != nullptr) {
-        ((IRefCounted*)mpSelectedCard)->Release();
-        ResetCardState();
+        mpSelectedCard->mpTextWindow->v28(0);
+        ((cAssetCardPanel*)mpSelectedCard)->Reset();
         cSPUIAssetDiscoveryCard* pOldCard = mpSelectedCard;
         if (pOldCard != nullptr) {
             mpSelectedCard = nullptr;
-            ((IRefCounted*)pOldCard)->Release();
+            ((IRefCounted*)pOldCard)->v08();      // vtable +0x08: Release of this interface
         }
     }
 
-    while (mpCardsBegin != mpCardsEnd) {
-        ResetCardState();
+    // The card queue is a deque: mpCardsBegin (cursor), mpCardsCur (block start), mpCardsEnd (block end),
+    // mpCardsCap (block map entry); it is empty when the cursor equals the end cursor at +0x3c.
+    while ((void*)mpCardsBegin != (void*)mpCurrentCard) {
+        ((cAssetCardPanel*)*mpCardsBegin)->Reset();
         cSPUIAssetDiscoveryCard** ppCurrent = mpCardsBegin;
         if (ppCurrent + 1 == mpCardsEnd) {
             if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
+                ((IRefCounted*)*ppCurrent)->v08();
             if (mpCardsCur != nullptr)
                 operator_delete__(mpCardsCur);
-            mpCardsCap = mpCardsEnd + 1;
-            mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*mpCardsCap;
-            mpCardsCur = mpCardsEnd;
+            mpCardsCap = mpCardsCap + 1;
+            mpCardsCur = (cSPUIAssetDiscoveryCard**)*mpCardsCap;
+            mpCardsEnd = mpCardsCur + 0x40;
             mpCardsBegin = mpCardsCur;
         } else {
             mpCardsBegin = ppCurrent + 1;
             if (*ppCurrent != nullptr)
-                (*ppCurrent)->Release();
+                ((IRefCounted*)*ppCurrent)->v08();
         }
     }
 
