@@ -1,5 +1,5 @@
 // Slice s00a7f2e0 -- EA::Swarm collision/effect template helpers.
-// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+// Flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 #include "types.h"
 
 // ---------------------------------------------------------------------------
@@ -23,6 +23,7 @@ extern float DAT_01677654;
 extern const float DAT_016776f8[];    // 9-float matrix source
 extern unsigned int DAT_01564c98;
 extern const float DAT_01485720;      // 1.0f
+extern const float DAT_01485378;      // 0.0f
 extern unsigned char DAT_016778dc[];  // RandomLinearCongruential instance
 
 // ---------------------------------------------------------------------------
@@ -128,7 +129,7 @@ struct IObjC {
 };
 
 struct RandomLCG {
-    float FUN_009360d0();        // RandomDoubleUniform (thiscall)
+    double FUN_009360d0();       // RandomDoubleUniform (thiscall)
 };
 
 // Matrix33::Assign (thiscall) at 0x0041cb40
@@ -269,12 +270,12 @@ char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec* pvec, int param_4,
                         }
                     } else {
                         char cVar2 = ((IObjB*)p->obj)->v08(
-                            (float)(*(unsigned int*)(p->par + 0x18)) * param_5,
+                            *(float*)(p->par + 0x18) * param_5,
                             param_6, param_7, vec, iVar4, 0);
                         if (cVar2 != 0) {
                             float fVar7 = *(float*)(p->par + 0x1c);
-                            if (fVar7 != 0.0f &&
-                                (fVar7 == 1.0f ||
+                            if (fVar7 != DAT_01485378 &&
+                                (fVar7 == DAT_01485720 ||
                                  ((RandomLCG*)DAT_016778dc)->FUN_009360d0() <= fVar7)) {
                                 if (-1 < *(int*)(p->par + 0x3c))
                                     FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory*)param_2,
@@ -287,8 +288,8 @@ char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec* pvec, int param_4,
 
                             float fSlide = param_8[2] * vec[2] + param_8[1] * vec[1] + *param_8 * vec[0];
                             float fStack_10 = vec[2] * fSlide;
-                            float fVar9 = *(float*)(p->par + 0x10) + 1.0f;
-                            float fVar8 = 1.0f - *(float*)(p->par + 0x14);
+                            float fVar9 = *(float*)(p->par + 0x10) + DAT_01485720;
+                            float fVar8 = DAT_01485720 - *(float*)(p->par + 0x14);
                             param_8[0] = param_8[0] - ((vec[0] * fSlide) * fVar9 + (*param_8 - vec[0] * fSlide) * fVar8);
                             param_8[1] = param_8[1] - ((vec[1] * fSlide) * fVar9 + (param_8[1] - vec[1] * fSlide) * fVar8);
                             param_8[2] = param_8[2] - (fStack_10 * fVar9 + (param_8[2] - fStack_10) * fVar8);
@@ -301,7 +302,7 @@ char __cdecl FUN_00a7f5a0(int param_1, int param_2, ElemVec* pvec, int param_4,
                 char cVar2 = ((IObjB*)p->obj)->v10(param_7, param_7, vec, 0, iVar4, 0);
                 if (cVar2 != 0) {
                     float fVar7 = -((param_8[2] * vec[2] + param_8[1] * vec[1]) + *param_8 * vec[0]);
-                    if (0.0f < fVar7) {
+                    if (DAT_01485378 < fVar7) {
                         param_8[0] = param_8[0] + vec[0] * fVar7;
                         param_8[1] = param_8[1] + vec[1] * fVar7;
                         param_8[2] = param_8[2] + vec[2] * fVar7;
@@ -396,7 +397,8 @@ void __cdecl FUN_00a7fc10(IObjC* param_1, Src58** param_2, Vec24* param_3,
                           int* param_4, int* param_5, char* param_6)
 {
     IObjC* cur = 0;
-    IObjC* local18 = 0;
+    Elem6 rec;
+    rec.obj = 0;
     if (param_6 != 0)
         *param_6 = 0;
 
@@ -405,23 +407,27 @@ void __cdecl FUN_00a7fc10(IObjC* param_1, Src58** param_2, Vec24* param_3,
         do {
             IObjC* nw = param_1->v7c(p->k8, p->kc);
             if (nw != cur) {
+                IObjC* old = cur;
                 if (nw != 0)
                     nw->c04();
-                local18 = nw;
-                if (cur != 0)
-                    cur->c00();
                 cur = nw;
+                rec.obj = nw;
+                if (old != 0)
+                    old->c00();
             }
             if (cur != 0) {
                 if (param_6 != 0 && (DAT_01564c98 & *(unsigned int*)p) != 0)
                     *param_6 = 1;
 
+                rec.par = (char*)p;
                 int iVar3 = cur->v1c();
-                int iStack_c = *param_4;
+                rec.b = *param_4;
+                rec.a = iVar3;
                 int iVar4 = cur->v28();
-                int iStack_4 = *param_5;
+                rec.d = *param_5;
                 *param_4 = *param_4 + iVar3;
                 *param_5 = *param_5 + iVar4;
+                rec.c = iVar4;
 
                 char* e = param_3->end;
                 if (e < param_3->cap) {
@@ -430,21 +436,14 @@ void __cdecl FUN_00a7fc10(IObjC* param_1, Src58** param_2, Vec24* param_3,
                         *(IObjC**)e = cur;
                         cur->c04();
                         *(void**)(e + 4) = p;
-                        *(int*)(e + 8) = iVar3;
-                        *(int*)(e + 0xc) = iStack_c;
-                        *(int*)(e + 0x10) = iVar4;
-                        *(int*)(e + 0x14) = iStack_4;
+                        *(int*)(e + 8) = rec.a;
+                        *(int*)(e + 0xc) = rec.b;
+                        *(int*)(e + 0x10) = rec.c;
+                        *(int*)(e + 0x14) = rec.d;
                     }
                 } else {
-                    Elem6 rec;
-                    rec.obj = cur;
-                    rec.par = (char*)p;
-                    rec.a = iVar3;
-                    rec.b = iStack_c;
-                    rec.c = iVar4;
-                    rec.d = iStack_4;
                     param_3->FUN_00a7f2e0(e, (char*)&rec);
-                    cur = local18;
+                    cur = (IObjC*)rec.obj;
                 }
             }
             p = (Src58*)((char*)p + 0x58);
