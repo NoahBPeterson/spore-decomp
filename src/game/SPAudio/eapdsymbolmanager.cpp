@@ -268,7 +268,8 @@ struct RehashResult {
 
 struct RehashPolicy {
     float    mfMaxLoadFactor;            // +0x00
-    uint32_t mnGrowthFactor;             // +0x04
+    float    mfGrowthFactor;             // +0x04
+    uint32_t GetBucketCount(uint32_t n) const; // 0x009213c0
     uint32_t mnNextResize;               // +0x08
 
     RehashResult NeedRehash(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount); // 0x921440
@@ -289,6 +290,7 @@ public:
     HashRange EqualRange(const uint32_t& key);                        // 0x9a6dd0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
+    HashNode** AllocateBuckets(uint32_t n);                           // 0xa66ac0
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
     HashIter* DoInsertValue(HashIter* sret, const KeyValue* value, const uint32_t* key); // 0xa67370
 };
@@ -361,7 +363,6 @@ extern EA::Audio::Eapd::t_symbol gListSymbol;                               // 0
 extern EA::Audio::Eapd::t_symbol gAnythingSymbol;                           // 0x016758cc
 extern EA::Audio::Eapd::t_symbol gHashXSymbol;                              // 0x016758bc
 extern EA::Audio::Eapd::t_symbol gHashNSymbol;                              // 0x016758a4
-uint32_t EapdRoundUpSize(uint32_t n);                                       // 0x009213c0
 char     CheckCreatureCondition(const void* staticData, uint32_t condA, uint32_t condB); // 0x0099c710
 AnimEventTrackSpan* GetAnimEventTrack(AnimTrackHeader* header, int idx, int fallback);   // 0x0099d2b0
 void     pd_list(EA::Audio::Eapd::t_pd* x, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);      // 0x00a495b0
@@ -1112,7 +1113,7 @@ bool FixedHashtableAllocator::InitTables(uint32_t a, uint32_t b, uint32_t c)
 // @ 0x00a66b40
 void Hashtable::Rehash(uint32_t n)
 {
-    HashNode** arr = reinterpret_cast<HashNode**>(EapdPrimeBelow(n));
+    HashNode** arr = AllocateBuckets(n);
     const uint32_t& ic = n;
     for (uint32_t i = 0; i < mnBucketCount; ++i) {
         HashNode* node = mpBucketArray[i];
@@ -1486,7 +1487,7 @@ HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const 
     if (rr.mNeed)
         Rehash(rr.mNewCount);
 
-    uint32_t h = *key;
+    uint32_t h = value->mKey;   // retail never reads the key argument
     uint32_t bc = mnBucketCount;
     HashNode* node = static_cast<HashNode*>(mAlloc.mpHead);
     if (node)
@@ -1533,9 +1534,10 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     if (r) {
         Rehash(mAlloc.mnBucketCount - 1);
         mRehashPolicy.mfMaxLoadFactor = 10000.0f;
-        mRehashPolicy.mnGrowthFactor = 2;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
         mRehashPolicy.mnNextResize = 0;
-        uint32_t n = EapdRoundUpSize(mnElementCount);
+        RehashPolicy policy = mRehashPolicy;
+        uint32_t n = policy.GetBucketCount(mnElementCount);
         if (n > mnBucketCount)
             Rehash(n);
     }
