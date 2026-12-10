@@ -171,7 +171,9 @@ struct PagePartDef {
 void* SPUIHelpers_GetMainWindowArea(void* outVec4);   // 0x00805ea0
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
-void* PagePartAlloc(unsigned n);                                        // 0x00f473a0
+extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+void* PagePartAlloc(unsigned n, const char* name, int flags, unsigned align, int allocName, int line);  // 0x00f473a0
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
 // ---- items of slice s005c85d0 end
 
@@ -373,10 +375,16 @@ cSPPalettePageUI_s005c_9070* cSPPalettePageUI_s005c_9070::ScalarDeletingDestruct
 }
 }  // namespace SP
 
+// retail passes the vector in ecx (a member function) and pops pos and value (ret 8)
+class cPaletteItemVector : public eastl::sp_vector<AutoRefCount_s005c_85d0<cSPPaletteItem> > {
+ public:
+  void InsertAux(void* pos, void* value);  // 0x005c90d0 (eastl::vector<AutoRefPtr>::DoInsertValue)
+};
+
 // @ 0x005c90d0
-void cVectorInsertBig(void* vec, void* pos, void* value)
+void cPaletteItemVector::InsertAux(void* pos, void* value)
 {
-  uint32_t* v = (uint32_t*)vec;      // [0]=begin [4]=end [8]=capacity
+  uint32_t* v = (uint32_t*)this;      // [0]=begin [4]=end [8]=capacity
   uint32_t* vpos = (uint32_t*)pos;
   uint32_t* vval = (uint32_t*)value;
 
@@ -416,16 +424,9 @@ void cVectorInsertBig(void* vec, void* pos, void* value)
   }
 
   // ---- full: grow to max(1, 2*size) and rebuild ----
-  uint32_t count = (v[1] - v[0]) >> 2;
-  uint32_t newCap;
-  uint32_t* buf;
-  if (count == 0) {
-    newCap = 1;
-    buf = (uint32_t*)PagePartAlloc(newCap * 4);
-  } else {
-    newCap = count * 2;
-    buf = newCap ? (uint32_t*)PagePartAlloc(newCap * 4) : 0;
-  }
+  int count = (int)(v[1] - v[0]) >> 2;
+  uint32_t newCap = count > 0 ? (uint32_t)count * 2 : 1;
+  uint32_t* buf = newCap ? (uint32_t*)PagePartAlloc(newCap * 4, kEditorAllocName, 0, 0, (int)g_13ebb38, 0xd1) : 0;
 
   uint32_t* begin = (uint32_t*)v[0];
   uint32_t* p = (uint32_t*)vpos;
