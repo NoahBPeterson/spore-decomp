@@ -215,6 +215,7 @@ cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::Effect
 void* SpaceApp();                                      // 0x0067dd10  SP::App
 void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
 void* RBTreeIncrement(void* pNode);                    // 0x00921580
+void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 class cGonzagoTimer {
@@ -1281,7 +1282,7 @@ int FUN_01036e20()
                 void* pObj = pFound->FindName(0x3275872);
                 if (pObj != 0 && FUN_00c6ff90(pObj) == 2) {
                     if (pBegin != 0 && pBegin != pCap)
-                        operator delete[](pBegin);
+                        operator_delete_array(pBegin);
                     return (int)pObj;
                 }
             }
@@ -1290,7 +1291,7 @@ int FUN_01036e20()
     }
 
     if (pBegin != 0 && pBegin != pCap)
-        operator delete[](pBegin);
+        operator_delete_array(pBegin);
     return 0;
 }
 
@@ -1339,7 +1340,7 @@ void ColonyMap::DoNukeSubtree(RBNode* pNode)
                 pValue->mWorld->DestroyModel((cMWModel*)pValue, ((pValue->mFlags >> 31) & 1) != 0);
             }
         }
-        operator delete[](pNode);
+        operator_delete_array(pNode);
         pNode = pRight;
     }
 }

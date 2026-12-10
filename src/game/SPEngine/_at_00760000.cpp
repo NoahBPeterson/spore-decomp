@@ -151,6 +151,8 @@ struct Hash262b00 {
 // ---- items of slice s00761dc0 end
 
 // ---- items of slice s00762d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, int c, int d); // 0x0f473a0
+extern "C" void  __cdecl EA_Delete(void* p);                                                  // 0x0f47380
 extern unsigned char g_flags1630180;   // 0x01630180
 extern "C" void __fastcall F_11f3130(void* vtable);   // 0x011f3130 add-ref vtable
 extern "C" void __fastcall F_11f3580(void* item);     // 0x011f3580 release
@@ -170,7 +172,7 @@ struct FixedPtrVec {
     void* mReserved;
     void* mBuf[32];
     FixedPtrVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
-    ~FixedPtrVec() { if (mpBegin && mpBegin != mBuf) operator delete[](mpBegin); }
+    ~FixedPtrVec() { if (mpBegin && mpBegin != mBuf) EA_Delete(mpBegin); }
     void DoInsertValue(void** pos, void* const& value);   // 0x006c1570
 };
 struct LockMap { void read64(); void store(int, int); };             // 0x068c140 / 0x068c1b0
@@ -179,6 +181,7 @@ struct Obj762f30 { int a4, a8; };
 // ---- items of slice s00762d70 end
 
 // ---- items of slice s00767ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl Dealloc(void* p);                                             // 0xf47380
 void __cdecl UnionDestroy(void* p, int type);          // 0x7668c0
 void __fastcall FUN_007642c0(void* self);              // 0x7642c0
 struct AtomicInt {
@@ -275,7 +278,7 @@ struct VecB {
     ~VecB()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            Dealloc(mpBegin);
     }
 };
 class C68370 : public BakeLayer, public BakeRef {
@@ -412,13 +415,13 @@ struct KeyVec {
     uint hdr;                       // 0 header before the local buffer: never freed
     Key buf[32];
     KeyVec() { hdr = 0; b = buf; e = b; cap = buf + 32; }
-    ~KeyVec() { if (b && ((uint*)b)[-1] != 0) operator delete[](b); }
+    ~KeyVec() { if (b && ((uint*)b)[-1] != 0) Dealloc(b); }
     void GrowAndAppend(Key* pos, const Key& v);                 // 0x004e3e10
     void push_back(const Key& v) {
         if (e < cap) { Key* p = e++; if (p) *p = v; }
         else GrowAndAppend(e, v);
     }
-    static void operator delete[](void* p);                               // 0x00f47380
+    static void Dealloc(void* p);                               // 0x00f47380
 };
 struct BitVec {
     struct FixedAlloc {
@@ -470,6 +473,7 @@ typedef SP::cGraphicsResourceFactory_s0076_89a0 Factory;
 // ---- items of slice s007689a0 end
 
 // ---- items of slice s0076acd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl Alloc6(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
 extern "C" void* __cdecl MessageServer();                                             // 0x67dcc0
 extern "C" void* __cdecl App6750();                                                   // 0x67dd50
 extern "C" void* __cdecl App6740();                                                   // 0x67dd40
@@ -569,7 +573,7 @@ struct Daf : B1af, B2af {
     Daf();
     virtual ~Daf();
 };
-Daf::~Daf() { if (m11c) operator delete[]((void*)m11c); }
+Daf::~Daf() { if (m11c) Dealloc((void*)m11c); }
 struct E28 {
     int a0, a4;
     float f8, fc, f10, f14;
@@ -671,9 +675,10 @@ virtual void v2();
 // ---- items of slice s0076acd0 end
 
 // ---- items of slice s0076bc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 extern char gEmptySpVec;   // 0x01667bac shared empty buffer
 extern "C" void* __cdecl App(void);                                               // 0x67dd10
-static inline void Deallocate(void* p) { operator delete[](p); }
+static inline void Deallocate(void* p) { EASTL_allocator_deallocate(p); }
 struct RefCountV { virtual ~RefCountV(); int mRefCount; };
 struct SpVec {
     void* mBegin;
@@ -806,6 +811,7 @@ cRTTCapture::~cRTTCapture()
 // ---- items of slice s0076bc50 end
 
 // ---- items of slice s0076cc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*  EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line); // 0x00f473a0
 extern void __cdecl FUN_0075d870();                                                     // 0x0075d870
 extern char g_emptyStr;                                                                 // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
@@ -1355,7 +1361,7 @@ void __cdecl ReleaseViaSlot8(IObj* p)
 // @ 0x00762f30
 void* __stdcall MakeObj762f30(const int* src)
 {
-    Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
+    Obj762f30* p = (Obj762f30*)EA_New(0x10, "App", 0, 0, 0, 0);
     if (src != 0) {
         if (p != 0) {
             p->a4 = src[0];
@@ -1532,19 +1538,19 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
         for (int i = 0; i < 9; i++)
             ((void(__thiscall**)(void*, void*, int))*(void***)ms)[8](ms, base, tags[i]);
     }
-    void* a = operator new[](0x174, "Graphics", 0, 0, 0, 0);
+    void* a = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
     void* obj = a ? NewPhys(a, 0) : 0;
     self->mPhysMain = obj;
     InitPhysics(obj, 0, 0);
     for (int i = 0; i < 6; i++) {
-        void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
+        void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
         void* o = q ? NewPhys(q, 0) : 0;
         self->mPhysA[i] = o;
         InitPhysics(o, 0, 0);
         ((PhysViewer76*)o)->SetViewAngleY(90.0f);
     }
     for (int i = 0; i < 6; i++) {
-        void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
+        void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
         void* o = q ? NewPhys(q, 0) : 0;
         self->mPhysB[i] = o;
         InitPhysics(o, 0, 1);
@@ -1575,7 +1581,7 @@ static void FreePhysWorld(void*& slot)
     void* p = slot;
     if (p) {
         PhysDel(p, 0);
-        operator delete[](p);
+        Dealloc(p);
     }
 }
 
@@ -1644,7 +1650,7 @@ D350Obj::~D350Obj()
 void __fastcall Ctor76b460(Viewer76* self, int unused, int* block, void* res0c, void* res10, void* res14, int a6, int a7, const char* name, int a9, unsigned char a10, int a11, unsigned char a12)
 {
     (void)unused;
-    void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
+    void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
     void* o = q ? NewPhys(q, 0) : 0;
     self->mPhys18 = o;
     InitPhysics(o, 0, 0);
@@ -1678,7 +1684,7 @@ void __fastcall ResetRefs76bs(void* self)
     if (*(void**)(s + 0x18)) {
         ((void(__thiscall*)(void*))PhysFini)(*(void**)(s + 0x18));
         void* p = *(void**)(s + 0x18);
-        if (p) { ((void(__thiscall*)(void*))PhysDel)(p); operator delete[](p); }
+        if (p) { ((void(__thiscall*)(void*))PhysDel)(p); Dealloc(p); }
     }
     if (*(void**)(s + 0xc)) { void* p = *(void**)(s + 0xc); *(void**)(s + 0xc) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
     if (*(void**)(s + 0x10)) { void* p = *(void**)(s + 0x10); *(void**)(s + 0x10) = 0; ((void(__thiscall**)(void*))*(void***)p)[1](p); }
@@ -1707,7 +1713,7 @@ void __fastcall Ctor76b720(void* self, int, int a2, int a3, int* a4, void* a5, c
     char* s = (char*)self;
     volatile int pad[4];
     pad[0] = 0;
-    void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
+    void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
     void* o = q ? ((void*(__thiscall*)(void*))NewPhys)(q) : 0;
     *(void**)(s + 0x10) = o;
     ((void(__thiscall*)(void*, int))InitPhysics)(o, 0);
@@ -1732,7 +1738,7 @@ void __fastcall ReleaseViewer76b8(void* self)
     if (p) {
         ((void(__thiscall*)(void*))PhysFini)(p);
         void* q = *(void**)(s + 0x10);
-        if (q) { ((void(__thiscall*)(void*))PhysDel)(q); operator delete[](q); }
+        if (q) { ((void(__thiscall*)(void*))PhysDel)(q); Dealloc(q); }
     }
     ViewerResourceRef& resource = *reinterpret_cast<ViewerResourceRef*>(s + 0xc);
     if (resource.object)
@@ -1842,7 +1848,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
 
     // Replace the stored temp-snapshot raster (0x140-byte D350 object).
     {
-        void* raw = operator new[](0x140, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x140, "Graphics", 0, 0, 0, 0);
         void* nw = raw ? Ctor76b350(raw, 0) : 0;
         void* old = mTempSnapZRaster;
         if (nw != old) {
@@ -1906,21 +1912,21 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
     // Three helper objects dispatched by scene-view item type.
     void* o1;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         o1 = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (o1)
         ((FnP0)(*(void***)o1)[0])(o1);
     void* o2;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         o2 = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (o2)
         ((FnP0)(*(void***)o2)[0])(o2);
     void* o3;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         o3 = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (o3)
@@ -1959,7 +1965,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
     // Completion job object posted with the message below.
     void* job = 0;
     {
-        void* raw = operator new[](0x18, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x18, "Graphics", 0, 0, 0, 0);
         if (raw) {
             DriveObj* j = (DriveObj*)raw;
             j->mField10 = 0;
@@ -2012,7 +2018,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     // One-shot capture raster (0x140-byte D350 object).
     void* raster;
     {
-        void* raw = operator new[](0x140, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x140, "Graphics", 0, 0, 0, 0);
         raster = raw ? Ctor76b350(raw, 0) : 0;
     }
     if (raster)
@@ -2029,7 +2035,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     void* mgr = App6750();
 
     // Completion job object (vtable + refcount set up inline).
-    DriveObj* job = (DriveObj*)operator new[](0x20, "Graphics", 0, 0, 0, 0);
+    DriveObj* job = (DriveObj*)Alloc6(0x20, "Graphics", 0, 0, 0, 0);
     if (job) {
         job->mField18 = 0;
         job->mVtbl = (void*)0x13eb90c;
@@ -2043,21 +2049,21 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     // Three helper objects dispatched by scene-view item type.
     void* oA;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         oA = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (oA)
         ((FnP0)(*(void***)oA)[0])(oA);
     void* oB;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         oB = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (oB)
         ((FnP0)(*(void***)oB)[0])(oB);
     void* oC;
     {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
+        void* raw = Alloc6(0x20, "Graphics", 0, 0, 0, 0);
         oC = raw ? Ctor760c00(raw, 0) : 0;
     }
     if (oC)
@@ -2140,14 +2146,14 @@ void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
         newCap = 1;
     E28_s0076_cc00* newData = 0;
     if (newCap)
-        newData = (E28_s0076_cc00*)operator new[](newCap * sizeof(E28_s0076_cc00), "Graphics", 0, 0,
+        newData = (E28_s0076_cc00*)EASTL_allocator_allocate(newCap * sizeof(E28_s0076_cc00), "Graphics", 0, 0,
                                                  kAllocatorFile, 0xd1);
     E28_s0076_cc00* newEnd = FUN_0076b9a0(mBegin, position, newData);
     if (newEnd)
         ((AssignThunk*)newEnd)->FUN_0076b1f0(value);
     E28_s0076_cc00* after = FUN_0076b9a0(position, mEnd, newEnd + 1);
     if (mBegin && *(int*)((char*)mBegin - 4) != 0)
-        operator delete[](mBegin);
+        EASTL_allocator_deallocate(mBegin);
     mBegin = newData;
     mEnd = after;
     mCap = newData + newCap;

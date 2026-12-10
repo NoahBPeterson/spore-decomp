@@ -32,6 +32,7 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
+extern "C" void __cdecl EAFree(void* p);        // 0x00f47380
 
 typedef unsigned int uint32;
 typedef unsigned short uint16;
@@ -189,7 +190,7 @@ struct WString16 {
     ~WString16() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
-            operator delete[](mpBegin);
+            EAFree(mpBegin);
     }
     void assign(const wchar_t* first, const wchar_t* last);
 };
@@ -254,7 +255,7 @@ struct IndexReadBuffer {
     __declspec(noalias) IndexReadBuffer(uint32 size, const AllocTag& tag); // 0x00686430
     ~IndexReadBuffer() {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            EAFree(mpBegin);
     }
 };
 
@@ -1180,7 +1181,7 @@ struct WString16Ctor {
     ~WString16Ctor() {
         int nChars = mpCapacity - mpBegin;
         if (nChars > 1 && mpBegin != 0)
-            operator delete[](mpBegin);
+            EAFree(mpBegin);
     }
     void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
 };

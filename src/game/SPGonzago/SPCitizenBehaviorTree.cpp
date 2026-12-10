@@ -1048,13 +1048,14 @@ struct Waypoint {                        // 0x3c bytes
     Waypoint(float x, float y, float z) { pos.x = x; pos.y = y; pos.z = z; speed = 1.0f; i10 = 0; flag = 0; }
     Waypoint(const Waypoint& o);          // 0x00ac1ff0
 };
+void EaFree(void*);                       // 0x00f47380 operator delete[]
 inline void* operator new(unsigned int, void* p) { return p; }
 struct WaypointVector {                   // sp_vector<Waypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
     Waypoint* mpCapacity;
     WaypointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
     void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
     void push_back(const Waypoint& v)
     {
@@ -1068,7 +1069,7 @@ struct PathRequest {                      // 0x74 bytes; first word is the waypo
     Waypoint* mpBegin;
     uint32_t  rest[28];
     PathRequest(const WaypointVector& v);   // 0x00c1bad0
-    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
 };
 struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)

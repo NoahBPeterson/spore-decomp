@@ -10,6 +10,7 @@
 #include "EA/IO/IStream.h"
 
 namespace EA { namespace ResourceMan { class KeyFilter; } }
+extern "C" void __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 
 namespace EA { namespace ResourceMan {
 // The retail key vector: begin, end, capacity (the allocator slot is empty).
@@ -113,7 +114,7 @@ unsigned int CopyDatabaseRecords(Database * self, Database * other, KeyFilter * 
     other->Lock(false);
     self->Lock(false);
     if (keys.mpBegin != 0 && reinterpret_cast<int*>(keys.mpBegin)[-1] != 0)
-        operator delete[](keys.mpBegin);
+        FUN_00f47380(keys.mpBegin);
     return copied;
 }
 }

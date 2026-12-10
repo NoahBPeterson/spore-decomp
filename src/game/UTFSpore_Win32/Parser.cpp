@@ -1,7 +1,6 @@
 // src/game/UTFSpore_Win32/Parser.cpp -- EA::ArgScript::cParser and built-in commands/functions.
 // Object file: UTFSpore_Win32/Parser.obj.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
@@ -72,6 +71,9 @@ void     __cdecl Output(void* pOut, const char* fmt, ...);                      
 bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
 void     __cdecl ConstructError(void* pBuf, const char* fmt, ...);                   // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
+void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
+                            const char* pFile, int line);                            // 0x00f473a0
+void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
 unsigned __cdecl ReadLine(EA::IO::IStream* pStream, char* pBuf, unsigned n);         // 0x0093a8b0
 void*    __cdecl LogAppend(void* pDst, const char* pSrc);                            // 0x0061dea0
 bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
@@ -144,7 +146,7 @@ struct cString8 : public basic_string<char, allocator> {
             n = static_cast<unsigned>(e - b);
         }
         if (n + 1 > 1) {
-            p = static_cast<char*>(operator new[](n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            p = static_cast<char*>(EAAllocate(n + 1, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = p + n + 1;
             mpBegin = p;
         } else {
@@ -187,7 +189,7 @@ struct cString8 : public basic_string<char, allocator> {
     __forceinline void AllocateSelfInline(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -258,7 +260,7 @@ struct cString8 : public basic_string<char, allocator> {
     void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = static_cast<char*>(operator new[](n, "ArgScript", 0, 0, kAllocFile, 0xd1));
+            mpBegin = static_cast<char*>(EAAllocate(n, "ArgScript", 0, 0, kAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyStr;
@@ -508,7 +510,7 @@ struct cHashtableBase {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1)
-            operator delete[](mpBucketArray);
+            PoolFree(mpBucketArray);
     }
 
     void DoFreeNodes(void** pBucketArray, unsigned nBucketCount);
@@ -1886,7 +1888,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
     }
     cString8 streamName;
     {
-        char* pBuf = static_cast<char*>(operator new[](7, "ArgScript", 0, 0, kAllocFile, 0xd1));
+        char* pBuf = static_cast<char*>(EAAllocate(7, "ArgScript", 0, 0, kAllocFile, 0xd1));
         streamName.mpBegin = pBuf;
         streamName.mpCapacity = pBuf + 7;
         pBuf[0] = 's'; pBuf[1] = 't'; pBuf[2] = 'r';
@@ -2202,7 +2204,7 @@ void eastl::cPtrVector::DoInsertValue(void** pos, void* const& value)
     unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
     unsigned nNew = nPrev > 0 ? nPrev * 2 : 1;
     void** pNew = nNew != 0
-        ? static_cast<void**>(operator new[](nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<void**>(EAAllocate(nNew * sizeof(void*), "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     void** pNewEnd = eastl::uninitialized_copy_trivial(mpBegin, pos, pNew);
     ::new (static_cast<void*>(pNewEnd)) (void*)(value);
@@ -2234,7 +2236,7 @@ void eastl::cFixedBoolVector::DoInsertValue(bool* pPosition, const bool* pValue)
     unsigned nPrev = static_cast<unsigned>(pEnd - mpBegin);
     unsigned nNew = nPrev != 0 ? nPrev * 2 : 1;
     bool* pNew = nNew != 0
-        ? static_cast<bool*>(operator new[](nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
+        ? static_cast<bool*>(EAAllocate(nNew, "ArgScript", 0, 0, kAllocFile, 0xd1))
         : 0;
     unsigned nHead = static_cast<unsigned>(pPosition - mpBegin);
     bool* pMid = static_cast<bool*>(ByteCopy(pNew, mpBegin, nHead));
@@ -2936,7 +2938,7 @@ void MacroHashtable::DoFreeNodes(MacroHashNode** pBucketArray, unsigned nBucketC
             MacroHashNode* pTemp = pNode;
             pNode = pNode->mpNext;
             pTemp->mValue.~MacroPair();
-            operator delete[](pTemp);
+            PoolFree(pTemp);
         }
         pBucketArray[i] = 0;
     }
@@ -3084,7 +3086,7 @@ MacroHashIterator MacroHashtable::erase(MacroHashIterator i)
         pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
     pNode->mValue.~MacroPair();
-    operator delete[](pNode);
+    PoolFree(pNode);
     --mnElementCount;
     return iNext;
 }

@@ -50,6 +50,7 @@ static inline unsigned DXT_Expand565(unsigned c)
 }
 void* __cdecl operator new(size_t size, const char* tag, int, int, int, int);   // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
+void __cdecl operator_delete_array(void* p);                                    // 0x00f47380
 struct IStream_ {                         // EA::IO::FileStream
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5();
@@ -101,7 +102,7 @@ static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id val
 struct StrBuf {                           // eastl::basic_string<char> in place
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void sprintf(const char* fmt, ...);   // 0x00472fe0
-    ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator_delete_array(mpBegin); }
 };
 struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; short type; };
 struct IPropList {
@@ -473,9 +474,9 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                 for (int n = 10; n != 0; --n)
                     gif.WriteFrame(&info, frameBuf, info.width);
             }
-            operator delete[](full);
-            operator delete[](reduced);
-            operator delete[](frameBuf);
+            operator_delete_array(full);
+            operator_delete_array(reduced);
+            operator_delete_array(frameBuf);
             gif.Finish();
             stream->Close();
             if (sendMsg) {

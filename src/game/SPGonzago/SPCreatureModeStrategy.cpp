@@ -1242,6 +1242,7 @@ int  __stdcall PropMask(uint32_t key, uint32_t key2);               // 0x00d3a71
 void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
 void* AllocSimulatorNode(void* size, const char* name, int flags, int align,
                          const char* file, int line);               // 0x00f473a0
+void  operator_delete_array(void* p);                               // 0x00f47380
 class RefObj
 {
 public:
@@ -1421,6 +1422,7 @@ struct cGonzagoSubsystemBase { void* mpVtable; void* mpRefCountVtable; void ctor
 struct cGonzagoTimerBase     { void ctor(); void dtor(); };   // 0x00b63890 / 0x00b638b0
 struct cStopwatchBase        { void ctor(int a, bool b); };   // 0x0093a560
 struct cVectorBase           { void dtor(); };                // 0x005c7f10
+void  __cdecl   FUN_00f47380(void* p);             // 0x00f47380 (operator_delete_array)
 void  __cdecl   FUN_00571db0(int a, void* b, void* c, void* d, u32 e);  // 0x00571db0
 void* __cdecl   FUN_009215c0(void* node);          // 0x009215c0 (eastl::RBTreeDecrement)
 static cCreatureModeGlobals& gModes = *(cCreatureModeGlobals*)0x0169e2a8;
@@ -1789,6 +1791,8 @@ extern "C" float       __cdecl FUN_00d2e480(float);     // 0x00d2e480
 extern "C" void        __cdecl FUN_00d2e720();          // 0x00d2e720
 extern "C" float       __cdecl FUN_00d2e800(int);       // 0x00d2e800
 int GetTierForTerrain();  // 0x00d2e830
+extern "C" void* __cdecl op_new(unsigned, const char*, int, int, const char*, int);
+extern "C" void  __cdecl op_delete_array(void*);
 extern "C" void* __cdecl FUN_00b96900(void* first, void* last, void* dst); // 0x00b96900
 extern "C" void  __cdecl FUN_00b93d80(void* first, void* last, void* dst); // 0x00b93d80
 extern "C" void  __cdecl FUN_00b97500(void* first, void* last, void* dst); // 0x00b97500
@@ -2462,6 +2466,7 @@ struct cAppInterface {
 void*       SP_App();                           // 0x0067dd10
 void*       GetMessagingServer();               // 0x00883860
 void        FUN_00d2a600();                     // 0x00d2a600 message handler
+void*       operator_new(u32 size, const char* tag, i32 a, i32 b, i32 c, i32 d); // 0x00f473a0
 struct cCreatureModeStrategy_s00d4_7630 {
     u8   pad_00[0x200];                         // layout opaque in this slice
     u32 Init();                                                         // 0x00d47960
@@ -5052,7 +5057,7 @@ void RbtreeMap::DoNukeSubtree(RbtNode* node)
         }
         else
         {
-            operator delete[](node);
+            operator_delete_array(node);
         }
         node = right;
     } while (node != 0);
@@ -5134,10 +5139,10 @@ void* cContentValidationSummarizer::ScalarDeletingDestructor(unsigned int flags)
     *(void* volatile*)this = (void*)&vtbl_cContentValidationSummarizer_0147abec;
     _ReadWriteBarrier();
     if (mpArray != 0 && mpArray[-1] != 0)
-        operator delete[](mpArray);
+        operator_delete_array(mpArray);
     *(void* volatile*)this = (void*)&vtbl_cContentValidationSummarizer_013ec458;
     if (flags & 1)
-        operator delete[](this);
+        operator_delete_array(this);
     return this;
 }
 
@@ -5212,7 +5217,7 @@ void cMaskMap::RemoveByMask(unsigned int mask)
             MapErase((uint32_t)p->mpObject, high);
     }
     if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-        operator delete[](vec.mpBegin);
+        operator_delete_array(vec.mpBegin);
 }
 
 // @ 0x00d3b7c0
@@ -6166,12 +6171,12 @@ void NodePool::FreeLists(Node** arr, unsigned count)
                 NodeBuf* buf = &cur->mBuf;
                 buf->Reset(buf->mpData, buf->miCount);
                 if (buf->mpData != 0 && *(int*)((char*)buf->mpData - 4) != 0)
-                    operator delete[](buf->mpData);
+                    op_delete_array(buf->mpData);
                 if (cur->mpRef != 0)
                     ((TFnV)VT(cur->mpRef, 4))(cur->mpRef);
                 if (cur != this->mpSentinel) {
                     if (cur < this->mpPoolBegin || cur >= this->mpPoolEnd)
-                        operator delete[](cur);
+                        op_delete_array(cur);
                     else {
                         *(Node**)cur = this->mpFreeList;
                         this->mpFreeList = cur;
@@ -6197,7 +6202,7 @@ void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
             want = cap;
         Vec18* buf = 0;
         if (want != 0)
-            buf = (Vec18*)operator new[](want * 0x18, "Simulator", 0, 0, (const char*)0x013ebb38, 0xd1);
+            buf = (Vec18*)op_new(want * 0x18, "Simulator", 0, 0, (const char*)0x013ebb38, 0xd1);
         Vec18* dst = (Vec18*)FUN_00b96900(this->mpBegin, pos, buf);
         FUN_00b93d80(this->mpBegin, pos, buf);
         FUN_00d3b970(dst, n, val, dst);
@@ -6206,7 +6211,7 @@ void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
         void* newEnd = FUN_00b96900(pos, oldEnd, tailDst);
         FUN_00b93d80(pos, oldEnd, tailDst);
         if (this->mpBegin != 0 && *(int*)((char*)this->mpBegin - 4) != 0)
-            operator delete[](this->mpBegin);
+            op_delete_array(this->mpBegin);
         this->mpBegin = buf;
         this->mpEnd = (Vec18*)newEnd;
         this->mpCap = buf + want;
@@ -6242,7 +6247,7 @@ void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
         }
     }
     if (tmp.mVectors.mBegin != 0 && *(int*)(tmp.mVectors.mBegin - 4) != 0)
-        operator delete[]((void*)tmp.mVectors.mBegin);
+        op_delete_array((void*)tmp.mVectors.mBegin);
 }
 
 // @ 0x00d3fcf0
@@ -7654,12 +7659,12 @@ u32 cCreatureModeStrategy_s00d4_7630::Init()
     (void)GetMessagingServer();
 
     // six possible scenarios pushed into mPossibleScenarios (sizes and vtables)
-    operator new[](0x38,   "Simulator", 0, 0, 0, 0);
-    operator new[](8,      "Simulator", 0, 0, 0, 0);
-    operator new[](0x65cc, "Simulator", 0, 0, 0, 0);
-    operator new[](0x18,   "Simulator", 0, 0, 0, 0);
-    operator new[](8,      "Simulator", 0, 0, 0, 0);
-    operator new[](8,      "Simulator", 0, 0, 0, 0);
+    operator_new(0x38,   "Simulator", 0, 0, 0, 0);
+    operator_new(8,      "Simulator", 0, 0, 0, 0);
+    operator_new(0x65cc, "Simulator", 0, 0, 0, 0);
+    operator_new(0x18,   "Simulator", 0, 0, 0, 0);
+    operator_new(8,      "Simulator", 0, 0, 0, 0);
+    operator_new(8,      "Simulator", 0, 0, 0, 0);
 
     // AppProperties (0x015fd918) slot 0x24 with property 0x64a44a8, followed by
     // cProperty::GetBool (0x0041e920) and GetPropertyAsKeyArray().
@@ -7719,7 +7724,7 @@ done:
             *(void**)p = obj.mPool.mpFreeHead;
             return result;
         }
-        operator delete[](p);
+        FUN_00f47380(p);
     }
     return result;
 }

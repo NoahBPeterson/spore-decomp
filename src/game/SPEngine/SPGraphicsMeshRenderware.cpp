@@ -1,7 +1,6 @@
 // src/game/SPEngine/SPGraphicsMeshRenderware.cpp -- retail SPGraphicsMeshRenderware.obj
 // Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
 #include <intrin.h>
@@ -52,11 +51,13 @@ extern int gActivePrimType;                                                     
 extern unsigned gSoftStateUpdated;                                              // @ 0x016f9110
 extern void* g_bspNodeFreeList;                                                 // @ 0x0162b1f0
 
+extern "C" void* __cdecl EA_New(unsigned size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
+void __cdecl EA_Free(void* p);                                                  // @ 0x00f47380
 void __cdecl EA_FreeNoThrow(void* p) throw();                                   // @ 0x00f47380
 void operator delete[](void* p);                                                // @ 0x00f47380
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
-    return operator new[]((unsigned)size, pName, flags, (int)dbg, file, line);
+    return EA_New((unsigned)size, pName, flags, (int)dbg, file, line);
 }
 void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
 
@@ -1476,14 +1477,14 @@ void __fastcall ReleaseSmallVector(int* self)
 {
     int* p = (int*)self[0];
     if (p != 0 && p != (int*)self[4])
-        operator delete[](p);
+        EA_Free(p);
 }
 
 // @ 0x0072a1a0
 SpanAlloc* SpanAlloc::Init(int n, int* other)
 {
     stride = other[1];
-    int* p = n ? (int*)operator new[](n * 4, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* p = n ? (int*)EA_New(n * 4, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
     mpBegin = p;
     mpEnd = p;
     mpCap = p + n;
@@ -1602,7 +1603,7 @@ EAArray* EAArray::Init(int n, int reserved)
 {
     (void)reserved;
     Scratch48 scratch;
-    void* buf = n ? operator new[](n * 0x30, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    void* buf = n ? EA_New(n * 0x30, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
     mpCap = (char*)buf + n * 0x30;
     mpBegin = buf;
     mpEnd = buf;
@@ -1634,7 +1635,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
 
     int count = (int)(mpEnd - mpBegin);
     int newCap = count ? count * 2 : 1;
-    int* buf = newCap ? (int*)operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+    int* buf = newCap ? (int*)EA_New((unsigned)(newCap * 4), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
 
     int* out = buf;
     for (int* p = mpBegin; p != pos; ++p) {
@@ -1648,7 +1649,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
         if (writePos) *writePos = *rd;
     }
     if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
+        EA_Free(mpBegin);
     mpBegin = buf;
     mpEnd = writePos;
     mpCap = buf + newCap;

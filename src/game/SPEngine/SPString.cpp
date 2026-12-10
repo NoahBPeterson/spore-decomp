@@ -33,6 +33,7 @@ struct WStr {
     void erase(int pos, int n);                                         // 0x004228E0
     int size() const { return (int)(mpEnd - mpBegin); }
 };
+void EASTL_deallocate(void* p);                                         // 0x00F47380
 namespace SPUIHelpers {
 void AutoSizeWindowForText(IWindow* w, bool a, bool b);                 // 0x00806E40
 }
@@ -61,6 +62,7 @@ public:
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool g_ColorLocalized;
+void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
 void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
 namespace SP {
@@ -210,7 +212,7 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     wa->SetPhysicalArea(sa);
     EA::RectT<float> sb = {rb2.mLeft - shift, rb2.mTop, (rb2.mRight - rb2.mLeft) + (rb2.mLeft - shift), (rb2.mBottom - rb2.mTop) + rb2.mTop};
     wb->SetPhysicalArea(sb);
-    if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) operator delete[](text.mpBegin);
+    if (((text.mpCapacity - text.mpBegin) & ~1) > 2 && text.mpBegin) EASTL_deallocate(text.mpBegin);
     (void)marker; (void)before;
 }
 
@@ -280,8 +282,8 @@ cString::~cString()
         eastl::string16* s = mpLocalString;
         wchar_t* p = s->mpBegin;
         if ((((int)(size_t)s->mpCapacity - (int)(size_t)p) & -2) > 2 && p != 0)
-            operator delete[](p);
-        operator delete[](s);
+            EA_Free(p);
+        EA_Free(s);
         mpLocalString = 0;
     }
     if (mPlaceholderId != 0) {
@@ -333,8 +335,8 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
         wchar_t* p = mpLocalString->mpBegin;
         int n = ((int)(size_t)mpLocalString->mpCapacity - (int)(size_t)p) & 0xfffffffe;
         if (n > 2 && p != 0)
-            operator delete[](p);
-        operator delete[](mpLocalString);
+            EA_Free(p);
+        EA_Free(mpLocalString);
     }
     EA::ResourceMan::Resource* t = mpTableResource.mpObject;
     mpLocalString = 0;

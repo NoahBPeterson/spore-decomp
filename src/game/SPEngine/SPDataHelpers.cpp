@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPDataHelpers.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -12,6 +11,7 @@ using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
+extern "C" void* EASTL_alloc6(uint32_t, void*, uint32_t, uint32_t, const char*, uint32_t); // 0x0f473a0
 extern "C" char  g_allocTag[];                    // 0x013ebc58 "App"
 extern "C" char  g_fileEASTL[];                   // 0x013ebb38
 extern "C" void __cdecl ReadInt32(void*, void*, int, int);        // 0x093a780
@@ -54,6 +54,7 @@ struct Hashtable {
 };
 
 // ---- items of slice s006860e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  EASTL_dealloc(void*);                            // 0x0f47380
 extern "C" bool __cdecl ReadByte2(void*, void*, int, int);        // 0x093a700
 extern const wchar_t kSlash[];   // 0x013fa030 L"/"
 static inline void** VT(void* p) { return *(void***)p; }
@@ -107,7 +108,7 @@ struct VecBuf {
     int* b; int* e; int* c;
     uint32_t padc, pad10;                    // allocator (0x14-byte object)
     int* Init(uint32_t n, void* tag);
-    ~VecBuf() { if (b && b[-1]) operator delete[](b); }
+    ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
 void* __cdecl FUN_01179f50();                                                      // 0x01179f50 (RSA_new)
@@ -156,7 +157,7 @@ struct KeyFilter {
     }
     ~KeyFilter() {
         vtbl = (void*)0x013eb394;
-        if (begin && begin[-1]) operator delete[](begin);
+        if (begin && begin[-1]) EASTL_dealloc(begin);
     }
 };
 struct WStrL : WStr {
@@ -297,7 +298,7 @@ struct RefGuard {
 struct WPath {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WPath(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInitialize(s); }
-    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
+    ~WPath() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
     void RangeInitialize(const wchar_t* s);                                     // 0x00579a90
     void Append(const wchar_t* first, const wchar_t* last);                     // 0x00429580
     WPath& operator+=(const wchar_t* s) {
@@ -311,7 +312,7 @@ struct WPath {
 struct WEmpty {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
+    ~WEmpty() { if ((int)(((char*)mpCap - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 void __cdecl SPNameFromKeyW(const ResKey* key, void* outStr, const wchar_t* sfx);   // 0x0068d0d0
 bool ReadPropRecords(void* src, int dflt);   // 0x006866f0
@@ -395,7 +396,7 @@ struct WideFixedBuf {
     }
     ~WideFixedBuf() {
         if ((int)(((unsigned)mCapacity - (unsigned)mBegin) & ~1u) > 2 && mBegin && mBegin != mFixed)
-            operator delete[](mBegin);
+            EASTL_dealloc(mBegin);
     }
     WideFixedBuf& assign(const wchar_t* p) {
         if (mBegin != p) {
@@ -442,7 +443,7 @@ struct WStrT {
     WStrT& Append(const wchar_t* pBegin, const wchar_t* pEnd);     // 0x00429580
     ~WStrT() {
         if ((int)(((unsigned)mCap - (unsigned)mBegin) & ~1u) > 2 && mBegin)
-            operator delete[](mBegin);
+            EASTL_dealloc(mBegin);
     }
 };
 struct VecWStrT {
@@ -455,7 +456,7 @@ struct VecWStrT {
     ~VecWStrT() {
         DoDestroyValues(mBegin, mEnd);
         if (mBegin && *(uint32_t*)((char*)mBegin - 4) != 0)
-            operator delete[](mBegin);
+            EASTL_dealloc(mBegin);
     }
     void push_back(const WStrT* v);                                // 0x00553f10
     void DoDestroyValues(WStrT* first, WStrT* last);               // 0x0084aad0
@@ -488,7 +489,7 @@ struct WStrRes {
     WStrRes() { mBegin = g_emptyW; mEnd = g_emptyW; mCap = g_emptyW + 1; }
     ~WStrRes() {
         if ((int)(((unsigned)mCap - (unsigned)mBegin) & ~1u) > 2 && mBegin)
-            operator delete[](mBegin);
+            EASTL_dealloc(mBegin);
     }
 };
 struct ElemRes {
@@ -533,7 +534,7 @@ WFixed* WFixed::Append(const wchar_t* s)
 int* VecBuf::Init(uint32_t n, void* tag)
 {
     (void)tag;
-    void* p = n ? operator new[](n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+    void* p = n ? EASTL_alloc6(n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
     b = (int*)p;
     e = (int*)p;
     c = (int*)((char*)p + n);
@@ -661,7 +662,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             const uint32_t nPrevSize = (uint32_t)(e - b);
             const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
             const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+            Elem28* pNewData = nNewSize ? (Elem28*)EASTL_alloc6(nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
             Elem28* pNewEnd = UninitReloc28(b, position, pNewData);
             DestroyRange28(b, position, pNewData);
             UninitFillN28(pNewEnd, n, value);
@@ -669,7 +670,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             pNewEnd = UninitReloc28(position, e, pNewEnd);
             DestroyRange28(position, e, pNewEnd);
             if (b && ((int*)b)[-1] != 0)
-                operator delete[](b);
+                EASTL_dealloc(b);
             b = pNewData;
             e = pNewEnd;
             c = pNewData + nNewSize;

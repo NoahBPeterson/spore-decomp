@@ -141,6 +141,7 @@ extern char cBuildingScenario_vtable5[];         // 0x01467aac
 extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
 extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
+void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
 void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
@@ -508,6 +509,7 @@ extern char  gVarTable_B[];        // 0x0156df10
 typedef unsigned int   uint;
 typedef unsigned short ushort;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
+void  __cdecl operator_delete__(void* p);                    // 0x00f47380
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
@@ -753,7 +755,7 @@ void* cBuildingIndustry::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingIndustry_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        operator delete[](this);
+        FreeObj(this);
     return this;
 }
 
@@ -790,7 +792,7 @@ void* cBuildingEntertainment::Delete(u8 flags)
     mpVtblPlaceable = (void*)&cBuildingEntertainment_vtable5;
     dtor_cBuilding(this);
     if ((flags & 1) != 0)
-        operator delete[](this);
+        FreeObj(this);
     return this;
 }
 
@@ -1077,7 +1079,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cPair* pBegin = vec.mpBegin;
     if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        operator delete[](pBegin);
+        FreeObj(pBegin);
 }
 
 // @ 0x00bd2600
@@ -1163,7 +1165,7 @@ void __fastcall cCelestialBody_Dtor(cCelestialBody_s00bd_5ea0* self)
   char* nameBegin = (char*)self->mNameBegin;
   int diff = (int)((char*)self->mNameCap - nameBegin);
   if (((diff & ~1) > 2) && nameBegin)
-    operator delete[](nameBegin);
+    operator_delete__(nameBegin);
   self->DtorBody();
 }
 

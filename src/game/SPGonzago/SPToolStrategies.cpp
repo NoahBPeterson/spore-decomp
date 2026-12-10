@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -1169,6 +1168,7 @@ void __cdecl FUN_00ac0cb0(void* pList, void* pSpecies, int a, int b);  // 0x00ac
 void* __cdecl FUN_00acd2d0(void* pObject, void* pArg);            // 0x00acd2d0
 void* __cdecl FUN_00b90410(void* pManager, void* pSpecies);       // 0x00b90410
 void* __cdecl FUN_0061df40(void* pList, void* pItem);             // 0x0061df40
+void* __cdecl operator_new(uint32_t size, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl FUN_01015df0();                                     // 0x01015df0
 bool __cdecl FUN_01016470(void* pPlant);                          // 0x01016470
 void* __cdecl FUN_01015fa0(void* pPlant);                         // 0x01015fa0
@@ -1256,9 +1256,10 @@ cPlanetModel_s0105_b960* PlanetModel_s0105_b960();                              
 class cGameTerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
 cEffectsManager* EffectsManagerPtr();                                 // 0x0067ddd0
 uint32_t GetPlayerEmpireID();                                         // 0x01021090
+void* __cdecl EAOperatorNew(size_t size, const char* name, int flags, int debugFlags, int file, int line);
 inline void* operator new(size_t n, const char* name, int flags, int debugFlags, int file, int line)
 {
-    return operator new[](n, name, flags, debugFlags, file, line);
+    return EAOperatorNew(n, name, flags, debugFlags, file, line);
 }
 void FUN_00fdc340(const Vector3_s0105_b960& position, float radius);             // 0x00fdc340
 void FUN_010527f0(cSpaceToolData_s0105_b960* pTool, uint32_t errorID, int show);  // 0x010527f0
@@ -4886,7 +4887,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 break;
             }
             case 4: {
-                cSPSpaceInventoryItem_s0105_a110* pItem = (cSPSpaceInventoryItem_s0105_a110*)operator new[](0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
+                cSPSpaceInventoryItem_s0105_a110* pItem = (cSPSpaceInventoryItem_s0105_a110*)operator_new(0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
                 if (pItem)
                     pItem->Construct();
                 FUN_0061df40(0, pItem);

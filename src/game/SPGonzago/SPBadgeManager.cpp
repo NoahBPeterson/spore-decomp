@@ -30,6 +30,7 @@ static inline size_t WStrLen(const wchar_t* pszText)
         ++pszEnd;
     return (size_t)(pszEnd - pszText);
 }
+void        __cdecl FUN_00f47380(void* pBlock);            // 0x00f47380 operator delete[]
 void        __cdecl FUN_0093c5a0(void* pOut, const char* pszText, int nLength); // 0x0093c5a0
 struct cWStringCopy_0056e2d0 {
     void ctor(const void* pOther);                           // 0x0056e2d0 (thiscall, ret 4)
@@ -144,7 +145,7 @@ public:
         FUN_01068400((void**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1)
-            operator delete[](mpBucketArray);
+            FUN_00f47380(mpBucketArray);
     }
 };
 class cVarListSerializer {
@@ -1088,12 +1089,12 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
             text.RangeInitialize(0);
         cWString name;
         ((cWStringCopy_0056e2d0*)&name)->ctor(&text);
-        operator delete[](text.mpBegin);
+        FUN_00f47380(text.mpBegin);
         pStream->v01();
         for (tPairNode* p = pMap->begin(); p != pMap->end(); p = (tPairNode*)RBTreeIncrement(&p->mBase))
             bOk = bOk;
         pStream->v02();
-        operator delete[](name.mpBegin);
+        FUN_00f47380(name.mpBegin);
     }
     return bOk;
 }

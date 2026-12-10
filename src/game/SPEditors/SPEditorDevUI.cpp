@@ -73,6 +73,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
 // ---- items of slice s00f015b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void __cdecl FUN_00f47380(void* pMemory);      // 0x00f47380 operator delete
 struct V3 { float x, y, z; };
 struct Ent {
   char pad0[4];
@@ -218,7 +219,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)
-      operator delete[](grid.mpBegin);
+      FUN_00f47380(grid.mpBegin);
     return false;
   }
   V3 first;

@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPAppStateManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAppStateManager.h"
 #include "SP/cAppStateCheat.h"
@@ -39,6 +38,7 @@ using EA::Messaging::MessageRC;
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
 extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
@@ -482,12 +482,12 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     }
 };
 static inline BehaviorMessageV* NewBehaviorMessageV(int msgid) {
-    BehaviorMessageV* m = ::new (operator new[](sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
+    BehaviorMessageV* m = ::new (FUN_00f473a0(sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
     m->field30 = msgid;
     return m;
 }
 static inline BehaviorMessage* NewBehaviorMessage(int msgid) {
-    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = msgid;
     return m;
 }
@@ -1287,7 +1287,7 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
-    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     args->MainArguments(0);
     cRetailArgScriptParser* parser = (cRetailArgScriptParser*)self->mParser;
     const char* const* opt = args->OptionArguments("id", 1);
@@ -1316,7 +1316,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
     const char* const* av = args->MainArguments(1);
-    BehaviorMessage* m = ::new (operator new[](sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = 0xcef220dd;
     m->field30 += args->HasFlag("noStop") ? 1 : 0;
     SetMessageString8(m, 0, av[0]);
@@ -1613,7 +1613,7 @@ void cActionsVecErase::DoInsert(cActionsLocal* pos, const cActionsLocal& value)
     unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
     unsigned int newCap = oldSize ? oldSize * 2 : 1;
     cActionsLocal* newData = newCap
-        ? (cActionsLocal*)operator new[](newCap * sizeof(cActionsLocal), "App", 0, 0,
+        ? (cActionsLocal*)FUN_00f473a0(newCap * sizeof(cActionsLocal), "App", 0, 0,
             (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     cActionsLocal* newPos = FUN_007e2c10(mpBegin, pos, newData);
     FUN_007e2ca0(mpBegin, pos, newData);

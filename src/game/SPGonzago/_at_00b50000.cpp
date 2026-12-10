@@ -449,6 +449,7 @@ struct RehashPolicy {
     void GetRehashRequired(RehashResult* out, u32 buckets, u32 count, u32 add);   // 0x921440
 };
 void* __cdecl operator_new_a(unsigned n, unsigned align, int a, const char* name, int b, int c, const char* file, int line);   // 0xf473d0
+void* __cdecl operator_new_b(unsigned n, const char* name, int a, int b, const char* file, int line);   // 0xf473a0
 struct TblA {
     char pad0[4];
     NodeA** buckets;                                            // 4
@@ -611,6 +612,7 @@ extern "C" void FUN_00b4d8e0(void*, int);
 extern "C" void FUN_00b4e1d0(void*, int);
 extern "C" void FUN_00b658c0(void*, void*);
 extern "C" void   FUN_00b55680(void*, void*, int);
+extern "C" void operator_delete(void*);
 extern "C" int  gEmptyString16;
 extern "C" int  eastl_sprintf(void* s, const char* fmt, ...);
 extern int* g_1569c9c;
@@ -1037,6 +1039,9 @@ struct HkPtrConverter {
     virtual void v14(void** out, int count, HkPtrPair* pair);
     void Convert(HkPtrPair* pair);
 };
+void* __cdecl opnew_f473a0(void* allocator, const char* name, int a, int b,
+                           const char* file, unsigned size);  // 0x00f473a0
+void __cdecl opdel_f47380(void* p);                          // 0x00f47380
 struct HkNodeData {
     uint32_t m_a;   // +0x0
     uint32_t m_b;   // +0x4
@@ -1085,7 +1090,7 @@ void AllocVec::Clear()
             *(void**)p = m_freeList;
             m_freeList = p;
         } else {
-            operator delete[](p);
+            opdel_f47380(p);
         }
     }
 }
@@ -1850,6 +1855,8 @@ struct ObjLike {
     void dtorA();           // 0x00aef2f0
     void dtorB();           // 0x00aefae0
 };
+void __cdecl FreeMem(void* p);                                           // 0x00f47380
+void* __cdecl AllocMem(int size, const char* name, int a, int b, const char* file, int line);
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
 void __cdecl RBTreeInsert(void* node, void* parent, void* header, int right);   // 0x009216a0
 struct HKThreadMemory {
@@ -2424,7 +2431,7 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     if (!p) {
         RehashResult rr;
         policy.GetRehashRequired(&rr, bucketCount, count, 1);
-        NodeB* nn = (NodeB*)operator new[](0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
+        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
         if (nn) {
             nn->key[0] = key[0];
             nn->key[1] = key[1];
@@ -3178,7 +3185,7 @@ void UnregisterCell(void* key, int kind)
             if (v) {
                 ((ObjLike*)v)->dtorA();
                 ((ObjLike*)v)->dtorB();
-                operator delete[](v);
+                FreeMem(v);
             }
         }
     }
@@ -3255,7 +3262,7 @@ void Vec12::Insert(Item12* pos, const Item12* value)
 
     int cnt = (int)((char*)end - (char*)mpBegin) / 0xc;
     int m = (cnt == 0) ? 1 : cnt * 2;
-    Item12* mem = m ? (Item12*)operator new[](m * 0xc, "Simulator", 0, 0,
+    Item12* mem = m ? (Item12*)AllocMem(m * 0xc, "Simulator", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                  0xd1) : 0;
     Item12* at = Copy12((Item12*)mpBegin, pos, mem);
@@ -3264,7 +3271,7 @@ void Vec12::Insert(Item12* pos, const Item12* value)
     Item12* newEnd = Copy12(pos, (Item12*)mpEnd, at + 1);
     void* old = mpBegin;
     if (old != 0 && *(int*)((char*)old - 4) != 0)
-        operator delete[](old);
+        FreeMem(old);
     mpBegin = mem;
     mpEnd = newEnd;
     mpCap = (char*)mem + m * 0xc;
@@ -3280,7 +3287,7 @@ void** RBTree::InsertNode(void** __restrict out, void* parent, const u32* key, u
         *(void**)((char*)this + 0x18) = *(void**)node;
     else {
         int size = *(int*)((char*)this + 0x28);
-        node = operator new[](size, "Simulator", 0, 0,
+        node = AllocMem(size, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                         0xd1);
     }
@@ -3396,7 +3403,7 @@ extern "C" void FUN_00b53b20(void)
         buf[2] = (char*)0x01667bad;
         FUN_00b53aa0((int*)(v + 0x10), buf);
         if (1 < buf[2] - buf[0] && buf[0] != 0)
-            operator delete[](buf[0]);
+            operator_delete(buf[0]);
         v = *(int*)(v + 0x90);
         while (v == 0) { it++; v = *it; }
     }
@@ -4001,7 +4008,7 @@ void HkNodePool::AddNode(const HkNodeData* data)
         m_freeList = node->m_next;
     else {
         void* allocator = m_allocator;
-        node = (HkPoolNode*)operator new[](allocator, "Simulator", 0, 0,
+        node = (HkPoolNode*)opnew_f473a0(allocator, "Simulator", 0, 0,
                                          (const char*)g_13ebb38, 0xd1);
     }
     if (node != 0) {

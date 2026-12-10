@@ -549,6 +549,7 @@ extern unsigned g_1527824;                  // 0x01527824
 extern unsigned g_140041c;                  // 0x0140041c
 extern unsigned g_Keys24[24];               // 0x01400480
 extern unsigned g_MsgIds[2];                // 0x014003a0
+void __cdecl operator_delete_array(void* p);  // 0x00f47380
 void* __cdecl operator_new_tag(unsigned size, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
 struct FStr {                               // eastl::basic_string<wchar_t> (16 bytes)
   wchar_t* mb;
@@ -1858,7 +1859,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   GetAssetList(&av);
   int cnt = (int)(av.e - av.b) >> 4;
   if (av.b != 0 && *(int*)(av.b - 4) != 0)
-    operator delete[](av.b);
+    operator_delete_array(av.b);
   count60 = cnt;
   LayoutObj* lay;
   void* mem = operator_new_tag(0x18, "Sporepedia", 0, 0, 0, 0);

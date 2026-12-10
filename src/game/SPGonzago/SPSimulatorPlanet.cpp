@@ -508,6 +508,7 @@ extern void quick_sort_impl(int a, int b, int depth);   // 0x00ff8260
 extern void FUN_00ff5ba0(int a, int b);                 // 0x00ff5ba0
 extern void FUN_00ff5be0(int a, int b);                 // 0x00ff5be0
 extern void* __cdecl SP_NounManager();                     // 0x00b3d300
+extern void op_delete_array(void* p);   // operator_delete_array 0x00f47380
 extern void __fastcall BaseGonzagoSim_ctor(void* self);   // 0x00b5b6c0
 extern void* __cdecl operator_new(unsigned size, const char* desc,
                                   int a, int b, int c, int d);   // 0x00f473a0
@@ -1692,6 +1693,7 @@ public:
 
 // ---- items of slice s00ff6a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
+extern "C" void __cdecl operator_delete_arr(void* p);              // 0x00f47380 (operator delete[])
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned short char16;
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -1717,7 +1719,7 @@ struct string16 {
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator delete[](mpBegin);
+                operator_delete_arr(mpBegin);
         }
     }
     bool empty() const { return mpBegin == mpEnd; }
@@ -2940,7 +2942,7 @@ cSPSimPlanetHighLOD_s00ff_8460::~cSPSimPlanetHighLOD_s00ff_8460()
     if (mpFx1bc) mpFx1bc->v04();
     if (mpFx1b0) mpFx1b0->v08();
     if (mpArray19c && mpArray19c[-1] != 0)
-        operator delete[](mpArray19c);
+        op_delete_array(mpArray19c);
     mTimer170.Destroy();
     mPool34.Destroy();
     if (mpFx30) mpFx30->v04();

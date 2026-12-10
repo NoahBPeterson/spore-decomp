@@ -19,6 +19,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void* operator new(size_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
+void ea_free(void* p); // 0x00f47380
 inline void operator delete(void* p, const char*, int, unsigned, const char*, int)
 { operator delete[](p); }
 
@@ -162,14 +163,14 @@ struct InfoE {                          // size 0x18
         mName.mpCapacity = gEmptyString + 1;
     }
     __forceinline ~InfoE() {
-        if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) operator delete[](mName.mpBegin);
+        if ((int)(mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0) ea_free(mName.mpBegin);
         if (mpMode) mpMode->Release();
     }
 };
 
 inline bool ModeInfoFreeName(SP::cAppModeInfo* e) {
     if ((int)(e->mName.mpCapacity - e->mName.mpBegin) > 1 && e->mName.mpBegin != 0) {
-        operator delete[](e->mName.mpBegin);
+        ea_free(e->mName.mpBegin);
         return true;
     }
     return false;
@@ -191,7 +192,7 @@ struct StrD {
     char* mpCapacity;
     int   mAlloc;
     StrD() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
+    ~StrD() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) ea_free(mpBegin); }
     void RangeInitialize(unsigned n);   // @ 0x00475ab0 (thiscall)
 };
 
@@ -478,7 +479,7 @@ void __fastcall VectorOwnerDestroy(InfoE* self)
     char* begin = self->mName.mpBegin;
     char* cap = self->mName.mpCapacity;
     if (cap - begin > 1 && begin != 0)
-        operator delete[](begin);
+        ea_free(begin);
     if (self->mpMode != 0)
         self->mpMode->Release();
 }
@@ -713,7 +714,7 @@ void AppModeVec::InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInf
         cAppModeInfo* end = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(position, mpEnd, mid + 1));
         cAppModeInfoDestroyMove(position, mpEnd, mid + 1);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            ea_free(mpBegin);
         mpBegin = newBuf;
         mpEnd = end;
         mpCapacity = newBuf + newCap;

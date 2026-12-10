@@ -1,7 +1,6 @@
 // src/game/SPAudio/AudioSound.cpp -- migrated from slice(s) s00a1f2b0, s00a1d400, s00a1b480, s00a1a590, s00a36d60, s00a20060, s00a1e320, s00a1c460 by tools/migrate/rewrite.py
 // Object file: SPAudio/AudioSound.obj.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/Envelope.h"
 #include "EA/Audio/IMixable.h"
@@ -28,6 +27,7 @@ using EA::Audio::tInstrumentZone;
 typedef rw::math::fpu::Vector3Template<float, 0> AudioVec3;
 
 // External runtime and container helpers used by AudioSound.
+void* EastlAlloc(void* alloc, const char* name, int flags, int align, const char* file, int line);
 void  EastlFree(void* ptr) throw();                                                      // 0x00f47380
 void* MemCopyBytes(void* dst, const void* src, unsigned bytes);                          // 0x011e0744
 uint32_t FixedPoolAllocBuckets(uint32_t count);                                          // 0x00921340
@@ -1353,7 +1353,7 @@ void FixedHashHeader::AllocateNode(const HashNodePair* value)
         mpFreeList = node->mpNextFree;
     } else {
         void* alloc = mpAlloc;
-        node = (HashNodeChunk*)operator new[](
+        node = (HashNodeChunk*)EastlAlloc(
             alloc, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);

@@ -1509,6 +1509,7 @@ void  __cdecl FUN_00d5aae0(void* pContainer, void** ppOut, void* pArg);   // 0x0
 void  __cdecl FUN_009360d0();                               // 0x009360d0
 void* __cdecl operator_new(uint32_t nSize, const char* pFile, int32_t a, int32_t b,
                            const char* pAlloc, int32_t nLine);      // 0x00f473a0
+void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void  __cdecl eastl_copy_impl(void** pFirst, void** pLast, void** pDest);   // 0x006782c0
 void  __cdecl SP_SetKeyKind(ResourceKey* pKey, uint32_t nKind, uint32_t nAux);   // 0x0068c6d0
 cPlanetModel_s00be_30e0* __cdecl PlanetModel_s00be_30e0();   // 0x00b3d350
@@ -3130,6 +3131,7 @@ uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 
 // ---- items of slice s00bdee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator_new(uint32_t size);                              // 0x00f473a0
+void  operator_delete2(void* p);                                // 0x00f47380
 void* FUN_00bdaa40(void* a, void* b, void* c, void* d, void* e); // range move
 void* FUN_00ad8220(void* a, void* b, void* c);
 void* FUN_00c8ee40(void* a, void* b, void* c);
@@ -4748,6 +4750,8 @@ struct InfoRec_s00be_6f90 {                                     // 0x20 bytes
 InfoRec_s00be_6f90* __cdecl CopyInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);     // 0x00be0dd0
 InfoRec_s00be_6f90* __cdecl CopyInfoRecsBwd(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);  // 0x00be0ed0
 void* __cdecl MoveInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);        // 0x00bda890
+void* __cdecl EAAllocate(u32 n, const char* tag, int a, int b, int file, int line);  // 0x00f473a0
+void  __cdecl EFree(void* p);                                                    // 0x00f47380
 extern char kEastlFile_s00be_6f90[];                            // 0x013ebb38 "...EASTL/allocator.h"
 struct InfoRecVec {
     InfoRec_s00be_6f90* mpBegin;                                // +0
@@ -8021,7 +8025,7 @@ void ElevVec::insert(ElevRecord* pos, const ElevRecord& value)
         ElevRecord* newEnd = CopyBucket28(pos, mpEnd, mid + 1);
         ElevRecord* old = mpBegin;
         if (old != 0 && old != mpSentinel)
-            operator delete[](old);
+            operator_delete2(old);
         mpBegin = buf;
         mpEnd = newEnd;
         mpCapacity = (ElevRecord*)((char*)buf + (uint32_t)newCap * sizeof(ElevRecord));
@@ -8073,7 +8077,7 @@ void WordVec::insert(uint32_t* pos, uint32_t* first, uint32_t* last)
                pos, (uint32_t)((char*)end - (char*)pos));
         uint32_t* old = mpBegin;
         if (old != 0 && old[-1] != 0)
-            operator delete[](old);
+            operator_delete2(old);
         *this = WordVec();
         mpBegin = buf;
         mpCapacity = buf + newCap;
@@ -8270,7 +8274,7 @@ void LogReporterVec::do_assign(void** first, void** last, false_type)
         void** buf = DoAllocateAndCopy((int)n, first, last);
         DoDestroyElements(mpBegin, mpEnd);
         if (mpBegin != 0 && mpBegin != mpInline)
-            operator delete[](mpBegin);
+            operator_delete2(mpBegin);
         mpBegin = buf;
         mpEnd = buf + n;
         mpCapacity = buf + n;
@@ -8560,7 +8564,7 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
         bResult = true;
     }
     if (candidates.mpBegin != 0 && candidates.mpBegin != slotBuf)
-        operator delete[](candidates.mpBegin);
+        operator_delete2(candidates.mpBegin);
     return bResult;
 }
 
@@ -9227,7 +9231,7 @@ void cSlotVector::Insert(CElement* pPos, const CElement* pValue)
         CElement* pResult = (CElement*)SlotCopyRange(pPos, mpEnd, pSplit + 1);
         SlotDestroyRange(pPos, mpEnd, pSplit + 1);
         if (pBegin && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+            operator_delete_array(pBegin);
         mpBegin = pNew;
         mpEnd = pResult;
         mpCap = pNew + nNewCount;
@@ -9444,7 +9448,7 @@ void cAgentAction::AgentCommand(uint32_t nAction, uint32_t nA, uint32_t nB, uint
             ((cNoun*)*it)->v004();
     }
     if (list.mpBegin && ((int32_t*)list.mpBegin)[-1] != 0)
-        operator delete[](list.mpBegin);
+        operator_delete_array(list.mpBegin);
 }
 
 // @ 0x00be3850
@@ -10231,7 +10235,7 @@ void __thiscall City::Fn6f90()
 
     if (GetCurrentGameMode() == (void*)gAppNameTag_s00be_6f90) {
         if (gSimSingleton == 0) {
-            void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+            void* mem = EAAllocate(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
             gSimSingleton = mem ? SimSingleton::Create(mem) : 0;
         }
         gSimSingleton->f0a8 = 1;
@@ -10291,7 +10295,7 @@ void __thiscall City::Fn6f90()
                 if (j == m)
                     noun->Fn38(&target);
                 if (slots.mpBegin != 0 && ((int*)slots.mpBegin)[-1] != 0)
-                    operator delete[](slots.mpBegin);
+                    EFree(slots.mpBegin);
             }
         }
 
@@ -10308,7 +10312,7 @@ void __thiscall City::Fn6f90()
             (*p)->FnC0();
     }
     if (candidates.mpBegin != 0 && ((int*)candidates.mpBegin)[-1] != 0)
-        operator delete[](candidates.mpBegin);
+        EFree(candidates.mpBegin);
 }
 
 // @ 0x00be7370
@@ -10474,7 +10478,7 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
         n = 1;
     InfoRec_s00be_6f90* nd = 0;
     if (n != 0)
-        nd = (InfoRec_s00be_6f90*)operator new[](n << 5, kSimulatorTag, 0, 0, (int)kEastlFile_s00be_6f90, 0xd1);
+        nd = (InfoRec_s00be_6f90*)EAAllocate(n << 5, kSimulatorTag, 0, 0, (int)kEastlFile_s00be_6f90, 0xd1);
     else
         nd = 0;
     InfoRec_s00be_6f90* first = mpBegin;
@@ -10488,7 +10492,7 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
     MoveInfoRecs(pos, last, dst);
     InfoRec_s00be_6f90* old = mpBegin;
     if (old != 0 && ((int*)old)[-1] != 0)
-        operator delete[](old);
+        EFree(old);
     mpBegin = nd;
     mpEnd = ni;
     mpCap = (InfoRec_s00be_6f90*)((char*)nd + (n << 5));

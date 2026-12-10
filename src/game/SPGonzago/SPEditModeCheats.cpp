@@ -218,6 +218,7 @@ struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
 };
+void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x00932e80
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
@@ -517,7 +518,7 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
     mArgSpec.Done();
     ((cMetaCommandBase*)this)->Done();
     if (nFlags & 1)
-        operator delete[](this);
+        operator_delete_array(this);
     return this;
 }
 

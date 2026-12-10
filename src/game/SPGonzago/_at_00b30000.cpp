@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00b30000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cPropertyList.h"
@@ -141,8 +140,9 @@ struct Listed : RefObj {
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
 };
+void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
-    return operator new[](n, name, a, b, c, d);
+    return operator_new(n, name, a, b, c, d);
 }
 World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
 SceneB*      __cdecl GetSceneB();                        // 0xb3d320
@@ -181,6 +181,8 @@ extern Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
+extern "C" void  operator_delete(void* p);                                                    // 0xf47380
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
@@ -1460,7 +1462,7 @@ int MapErase::Erase(void* key)
         --count;
         RbtreeIncrement(node);
         RBTreeErase(node, &header);
-        operator delete[](node);
+        operator_delete(node);
         return 1;
     }
     return 0;
@@ -1475,7 +1477,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     else
         side = 0;
 
-    char* node = (char*)operator new[](0x14, g_str_Simulator, 0, 0, 0, 0);
+    char* node = (char*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
     RBTreeInsert(node, parent, &header, side);
@@ -1866,7 +1868,7 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
     }
     bool result = (out->mpBegin != out->mpEnd);
     if (world != 0) world->Unlock();
-    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator delete[](hits.mpBegin);
+    if (hits.mpBegin != 0 && hits.mpBegin != buffer) operator_delete(hits.mpBegin);
     return result;
 }
 

@@ -287,6 +287,7 @@ extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
 void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
+void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain cdecl)
 bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
 bool ReadUInt16(void* s, void* p, unsigned n, int endian);   // 0x93a700
 bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
@@ -395,7 +396,7 @@ struct ParamVec {
     MaterialParam* mpBegin;
     MaterialParam* mpEnd;
     MaterialParam* mpCapacity;
-    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
     void erase(MaterialParam* first, MaterialParam* last) {
         MaterialParam* dst = first;
         for (MaterialParam* src = last; src != mpEnd; ++src, ++dst) *dst = *src;
@@ -1706,7 +1707,7 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
         MaterialParam* pNewEnd = UninitCopy(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
         pNewEnd = UninitCopy(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -1754,7 +1755,7 @@ void MaterialDescription::Clear()
     int count = (int)(mParams.mpEnd - mParams.mpBegin);
     for (int i = 0; i < count; ++i) {
         MaterialParam* p = mParams.mpBegin + i;
-        if (p->mCount != 0) operator delete[](p->mValue.p);
+        if (p->mCount != 0) operator_delete__(p->mValue.p);
     }
     mIdB[0] = 0xffffffff; mIdB[1] = 0xffffffff;
     mParams.erase(mParams.mpBegin, mParams.mpEnd);

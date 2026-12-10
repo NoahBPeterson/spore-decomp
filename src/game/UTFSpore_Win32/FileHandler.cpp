@@ -2,7 +2,6 @@
 // Object file: UTFSpore_Win32/FileHandler.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 
@@ -16,9 +15,10 @@ extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 
 // ---- items of slice s008fc670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl operator_delete__(void*);
+void* __cdecl operator_new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
-    return operator new[](size, name, a, b, c, d);
+    return operator_new(size, name, a, b, c, d);
 }
 typedef unsigned int size_type;
 typedef int ptrdiff_t_;

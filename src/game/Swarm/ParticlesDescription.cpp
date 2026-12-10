@@ -17,6 +17,8 @@
 
 static inline float FastSqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
 
+extern "C" void operator_delete__(void* p);             // 0x00f47380, global operator delete
+extern "C" void __cdecl operator_delete_arr(void* p);   // 0x00f47380, global operator delete[]
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);         // 0x00f473a0
@@ -216,7 +218,7 @@ struct SimpleVectorF {
 SimpleVectorF::~SimpleVectorF()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
+        operator_delete__(mpBegin);
 }
 
 void SimpleVectorF::push_back(float value)
@@ -248,7 +250,7 @@ struct SimpleVectorV3 {
 SimpleVectorV3::~SimpleVectorV3()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
+        operator_delete__(mpBegin);
 }
 
 void SimpleVectorV3::push_back(const Vec3& value)
@@ -274,7 +276,7 @@ struct SimpleVectorW : ::cElemVec {
 SimpleVectorW::~SimpleVectorW()
 {
     if (m_begin && reinterpret_cast<int*>(m_begin)[-1] != 0)
-        operator delete[](m_begin);
+        operator_delete__(m_begin);
 }
 
 struct cSurfaceVector {
@@ -306,7 +308,7 @@ cSurfaceVector::~cSurfaceVector()
 {
     FreeRange(mpBegin, mpEnd);
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
+        operator_delete__(mpBegin);
 }
 
 struct SimpleVectorTail {
@@ -323,7 +325,7 @@ struct SimpleVectorTail {
 SimpleVectorTail::~SimpleVectorTail()
 {
     if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
+        operator_delete__(mpBegin);
 }
 
 struct GmeRefCount {
@@ -813,7 +815,7 @@ static inline void FreeCounted(void* p)
 {
     if (p) {
         if (reinterpret_cast<int*>(p)[-1] != 0)
-            operator delete[](p);
+            operator_delete_arr(p);
     }
 }
 
@@ -2285,7 +2287,7 @@ void cParticlePhysicsCommand::Execute(EA::ArgScript::cArguments& args)
     mState->mDesc.mFlags |= 0x1000u;
 
     if (opts.offsetX != 0 && opts.offsetX[-1] != 0)
-        operator delete[](opts.offsetX);
+        operator_delete__(opts.offsetX);
 }
 
 // @ 0x00aa7a80

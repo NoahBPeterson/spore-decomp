@@ -19,6 +19,7 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 typedef unsigned int u32;
 void* operator_new(unsigned int size, const char* name, int a, int b,
                    const char* file, int line);                 // 0xf473a0
+void operator_delete_array(void* p);                            // 0xf47380
 namespace EA {
 class IRefCounted {
  public:
@@ -209,6 +210,7 @@ struct tFloat4 {
 void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   // 0x00afb0d0
 void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                              const char* pFile, int32_t nLine);                 // 0x00f473a0
+void    __cdecl operator_delete_(void* pBlock);                                 // 0x00f47380
 void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
 void*   __cdecl FUN_00afa430(void* pFirst, void* pLast, void* pOut);            // 0x00afa430
 void*   __cdecl FUN_00afa380(void* pFirst, void* pLast, void* pOut);            // 0x00afa380
@@ -1082,7 +1084,7 @@ int HashTable::erase(const u32& key)
       HashNode* del = *link;
       if (key != del->mKey) break;
       *link = del->mpNext;
-      operator delete[](del);
+      operator_delete_array(del);
       mCount--;
     }
   }
@@ -1529,7 +1531,7 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
 
     tSlot* pOldBegin = mpBegin;
     if (pOldBegin != 0 && *(int32_t*)((char*)pOldBegin - 4) != 0)
-        operator delete[](pOldBegin);
+        operator_delete_(pOldBegin);
 
     mpEnd = pNewEnd;
     mpBegin = pNew;

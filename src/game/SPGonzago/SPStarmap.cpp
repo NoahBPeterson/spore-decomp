@@ -26,6 +26,7 @@ extern "C" char g_16e0688[];
 
 // unnamed retail callees and globals (address in the comment)
 // still called as FUN_ from the two goto functions (0x01046160, 0x010463b0), which may not be edited
+extern "C" void  __cdecl FUN_00f47380(void* p);
 
 // ---- items of slice s00995b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define EA_DELETE_ARRAY(p) operator delete[](p)
@@ -250,6 +251,9 @@ void*  cStarManager_GetOrActivatePlanet(void* mgr, cStarRecord* rec); // 0x00bb5
 void*  BioProtectorSort_op(void* x);                      // 0x00b8de30
 void   Matrix3_Assign(void* dst, const void* src);        // 0x0041cb40
 void   FUN_01044f80(Deque64<cStarRecord*>* d, int a, int b);// 0x01044f80
+void*  operator_new(uint32_t size, const char* name, int a, int b,
+                    const char* file, int line);          // 0x00f473a0
+void   operator_delete__(void* p);                        // 0x00f47380
 void   RBTreeInsert(void* node, RBNode* parent, RBNode** anchor, int side); // 0x009216a0
 RBNode* RBTreeIncrement(RBNode* node);                    // 0x00921580
 void   RBTreeErase(RBNode* node, RBNode** anchor);        // 0x00921880
@@ -266,7 +270,7 @@ class EmpireContext {
 };
 static cStarRecord** DequeAllocBlock()
 {
-  return (cStarRecord**)operator new[](0x100, "Simulator", 0, 0, kAllocatorFile, 0xd1);
+  return (cStarRecord**)operator_new(0x100, "Simulator", 0, 0, kAllocatorFile, 0xd1);
 }
 static void DequeClear(Deque64<cStarRecord*>* d)
 {
@@ -590,6 +594,8 @@ struct CSingleton {
   IEffectInst* FUN_01045120(uint32_t key, int id);   // 0x1045120
 };
 extern CSingleton* g_Singleton;      // 0x16e00d4
+void* __cdecl operator_new6(size_t n, const char* tag, int a, int b, int c, int d);   // 0xf473a0
+void  __cdecl operator_delete_arr(void* p);        // 0xf47380
 void* __cdecl RBTreeIncrement(void* n);            // 0x921580
 CStarManager* __cdecl StarManager();               // 0xb3d2a0
 IEffectsManager* __cdecl EffectsManager();         // 0x67ddd0
@@ -660,7 +666,7 @@ static inline int RoundToInt(float f) {
 static CSingleton* GetSingleton()
 {
   if (!g_Singleton) {
-    void* mem = operator new[](0x78, "Simulator", 0, 0, 0, 0);
+    void* mem = operator_new6(0x78, "Simulator", 0, 0, 0, 0);
     CSingleton* s;
     if (mem) {
       char* c = (char*)mem;
@@ -1621,7 +1627,7 @@ RBTree::iterator RBTree::MultiMapErase(RBNode* node)
   VEffect* obj = node->mValue.mpObject;
   if (obj != 0)
     obj->Release();
-  operator delete[](node);
+  operator_delete__(node);
   return iterator(next);}
 
 // @ 0x010455e0
@@ -1760,7 +1766,7 @@ void cStarMap::RemoveVisual(VEffect* object, bool destroy)
       RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
       if (node->mValue.mpObject != 0)
         node->mValue.mpObject->Release();
-      operator delete[](node);
+      operator_delete__(node);
       node = next;
     } else {
       node = RBTreeIncrement(node);
@@ -1791,7 +1797,7 @@ void cStarMap::RemoveVisual(uint32_t mapKey, uint32_t keyLo, uint32_t keyHi, boo
     RBTreeErase(node, (RBNode**)&this->mObjectVisuals.mpAnchorLeft);
     if (node->mValue.mpObject != 0)
       node->mValue.mpObject->Release();
-    operator delete[](node);
+    operator_delete__(node);
     node = next;
   }
 }
@@ -1986,7 +1992,7 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
       rec->Release();
   }
   if (visited.mpBegin != 0 && ((uint32_t*)visited.mpBegin)[-1] != 0)
-    operator delete[](visited.mpBegin);
+    operator_delete__(visited.mpBegin);
 }
 
 // @ 0x01046160
@@ -2092,7 +2098,7 @@ done:
             ++b;
         }
         if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            operator delete[](vec.mFirst);
+            FUN_00f47380(vec.mFirst);
     }
 }
 
@@ -2225,7 +2231,7 @@ void cPropView::Pump_010463b0(uint32_t key)
             int nverts = (int)(tmp.mFirst - (float*)tmp.mFirst) + 4;
             ((void(__thiscall*)(void*, float*, int, int))VF(h.mpObj, 0x44))
                 (h.mpObj, (float*)tmp.mFirst, nverts, 0);
-            operator delete[]((float*)tmp.mFirst);
+            FUN_00f47380((float*)tmp.mFirst);
         }
 
         if (h.mpObj != 0) {
@@ -2245,7 +2251,7 @@ done:
             ++b;
         }
         if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            operator delete[](vec.mFirst);
+            FUN_00f47380(vec.mFirst);
     }
 }
 
@@ -2344,7 +2350,7 @@ void cPropView::Pump_010468f0(uint32_t key)
             ++b;
         }
         if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            operator delete[](vec.mFirst);
+            FUN_00f47380(vec.mFirst);
     }
 }
 
@@ -2560,7 +2566,7 @@ void CStarMap::FilterHelperEmpires(int mode)
             }
             inst2->SetVertices(0xd, verts.b, cnt * 3);
           }
-          if (verts.b && ((int*)verts.b)[-1] != 0) operator delete[](verts.b);
+          if (verts.b && ((int*)verts.b)[-1] != 0) operator_delete_arr(verts.b);
         }
         tn = RBTreeIncrement(tn);
       } while (tn != tend);

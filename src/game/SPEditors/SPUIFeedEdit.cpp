@@ -22,7 +22,6 @@ extern "C" char g_1489e64[];
 extern "C" char g_1489e54[];
 extern "C" char g_13eb90c[];
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedEditAssetView.h"
 #include "SP/cSPUIFeedEdit.h"
@@ -205,6 +204,8 @@ virtual void fb26();
 // ---- items of slice s0065bf20 end
 
 // ---- items of slice s0065d050 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** end, int base);
 uint32_t kFeedLayoutGroupID = 0x41464100;     // group of the feed layout resource keys
 extern wchar_t g_01667bac;
@@ -386,7 +387,7 @@ struct FEHashTab {  // eastl::hashtable<uint64> after the allocator word
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
-      operator delete[](mpBucketArray);
+      EASTL_allocator_deallocate(mpBucketArray);
   }
 };
 struct FEI { virtual void a0(); virtual void Release(); };
@@ -432,7 +433,7 @@ struct FEStr {
   }
   ~FEStr() {
     if (((char*)c - (char*)b) > 1 && b)
-      operator delete[](b);
+      EASTL_allocator_deallocate(b);
   }
 };
 struct FEFrameSet {
@@ -521,7 +522,7 @@ struct ReqObj : ReqI, ReqRC {
   virtual void AddRef();
   virtual void r0();
   static void* operator new(unsigned int n, const char* name, int a, int b, int c, int d) {
-    return operator new[](n, name, a, b, c, d);
+    return operator_new_ea(n, name, a, b, c, d);
   }
 };
 struct UFOCollisionEffectInfo { int a, b, c; int ref; };
@@ -533,6 +534,7 @@ struct VecUFO {
 // ---- items of slice s0065d050 end
 
 // ---- items of slice s0065df30 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  SPUIHelpers_SetWindowAreaToParent(void* win);
 extern "C" char  FUN_009979f0(void* win, uint32_t id);
 extern const wchar_t* g_kFrameName;  // 0x1526954
@@ -897,14 +899,14 @@ struct Cons {                      // SP::FunctionalMatch::Constraint, 0x24 byte
     ~Cons() {
         Cons* e = ce;
         for (Cons* c = cb; c < e; ++c) c->DestroyChild();
-        if (cb && ((int*)cb)[-1] != 0) operator delete[](cb);
+        if (cb && ((int*)cb)[-1] != 0) EASTL_allocator_deallocate(cb);
     }
 };
 struct FKey { int a, b, c; };
 struct FKeyVec {
     FKey* b; FKey* e; FKey* c;
     FKeyVec() : b(0), e(0), c(0) {}
-    ~FKeyVec() { if (b && ((int*)b)[-1] != 0) operator delete[](b); }
+    ~FKeyVec() { if (b && ((int*)b)[-1] != 0) EASTL_allocator_deallocate(b); }
 };
 struct TplDB {
 virtual void tp0();
@@ -1253,6 +1255,7 @@ struct Container {
 // ---- items of slice s00ed1880 end
 
 // ---- items of slice s00ed2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void  __cdecl operator_delete(void*);                                           // 0xf47380
 void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
 void  __cdecl RemoveHandler(void*, int, int, int, int);  // 0x00571db0
 void  __fastcall ShutdownPaletteUI(void*);                // 0x005cba90
@@ -1430,7 +1433,7 @@ void RefMap::Nuke(RBNode* node)
         void* value = node->mpValue;
         if (value)
             ((RefObj*)value)->mpVtbl->mSlot0c(value);
-        operator delete[](node);
+        operator_delete(node);
         node = next;
     }
 }
@@ -1668,6 +1671,7 @@ struct S_ed4c70 { void f(int); };
 struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
+void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
 void* __cdecl SP_CheatManager(void);                           // 0x67de20
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
@@ -2831,7 +2835,7 @@ int* HashtableU64::erase(int* out, int* node, int* bucket)
   link = *bucket;
   if (link == (int)node) {
     *bucket = *(int*)(link + 8);
-    operator delete[](node);
+    EASTL_allocator_deallocate(node);
     count = count - 1;
     return out;
   }
@@ -2841,7 +2845,7 @@ int* HashtableU64::erase(int* out, int* node, int* bucket)
     nextLink = *(int*)(nextLink + 8);
   }
   *(int*)(link + 8) = *(int*)(nextLink + 8);
-  operator delete[]((void*)node);
+  EASTL_allocator_deallocate((void*)node);
   count = count - 1;
   return out;
 }
@@ -2853,7 +2857,7 @@ bool cSPUIFeedEditAssetView_s0065_d050::Init(void* parent, unsigned int index)
   *(void**)(p + 0x10) = parent;
   if (!parent)
     return false;
-  void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+  void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
   void* nw = obj ? ((cSPUILayout_s0065_d050*)obj)->Create() : 0;
   void* old = *(void**)(p + 0x0c);
   if (nw != old) {
@@ -3004,7 +3008,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   (*(void(__thiscall*)(void*, void*, const wchar_t*, void*, void*, int, int))Vslot(rp, 4))(
       rp, res, url.b, (void*)&AssetRequestCallBack, obj, 0, 0);
   if (((int)((char*)url.c - (char*)url.b) & ~1) > 2 && url.b)
-    operator delete[](url.b);
+    EASTL_allocator_deallocate(url.b);
 }
 
 // @ 0x0065ded0
@@ -3048,7 +3052,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
     int nc = (n == 0) ? 1 : n * 2;
     AssetInfo_s0065_df30* buf = 0;
     if (nc != 0)
-        buf = (AssetInfo_s0065_df30*)operator new[]((unsigned)(nc << 4), "Editor", 0, 0,
+        buf = (AssetInfo_s0065_df30*)EASTL_allocator_allocate((unsigned)(nc << 4), "Editor", 0, 0,
                                                    (const char*)0x13ebb38, 0xd1);
     if (buf) {
         AssetInfo_s0065_df30* p = UninitCopy(begin, position, buf);
@@ -3063,7 +3067,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
         }
         AssetInfo_s0065_df30* p2 = UninitCopy(position, end, p + 1);
         AssignRange(position, end, p + 1);
-        if (begin && (begin[-1].mnAssetID != 0)) operator delete[](begin);
+        if (begin && (begin[-1].mnAssetID != 0)) EASTL_allocator_deallocate(begin);
         begin = buf;
         end = p2;
         cap = buf + nc;
@@ -3094,7 +3098,7 @@ bool cSPUIFeedEdit_s0065_df30::Populate()
     ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
 
     cSPUIFeedEditAssetView_s0065_df30* view =
-        (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
+        (cSPUIFeedEditAssetView_s0065_df30*)EASTL_allocator_allocate(0x50, "Sporepedia", 0, 0, 0, 0);
     if (view) {
         view->vt4 = &g_vt_13ec458; view->vt8 = 0;
         view->vt = &g_vt_13fff58;  view->vt4 = &g_vt_13fff48;
@@ -3133,7 +3137,7 @@ bool cSPUIFeedEdit_s0065_df30::Populate()
     for (int row = 0; row < rows; ++row) {
         for (int col = 0; col < cols; ++col) {
             cSPUIFeedEditAssetView_s0065_df30* v =
-                (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
+                (cSPUIFeedEditAssetView_s0065_df30*)EASTL_allocator_allocate(0x50, "Sporepedia", 0, 0, 0, 0);
             if (v) { v->mpImage = 0; v->mnAssetID = (uint64_t)-1; v->mnIndex = 0xffffffff; v->mTickMask = 0; v->mfBlinkStart = 0.0f; }
             if (idx != 0 && v == 0) {
                 ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
@@ -3533,7 +3537,7 @@ struct LayoutKey_s0065_f4d0 {                  // ResourceKey built in place for
 void cSPUIFeedEdit_s0065_ea00::InitLayout()
 {
     char* s = (char*)this;
-    void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
+    void* obj = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
     void* nw = obj ? ((LayoutCtor*)obj)->Create() : 0;
     cSPUILayout_s0065_ea00* old = mpLayout;
     if (nw != old) {
@@ -3770,7 +3774,7 @@ void SimPalette::Shutdown()
     if (mp44) {
         Obj44* p = mp44;
         p->Cleanup();
-        operator delete[](p);
+        operator_delete(p);
         mp44 = 0;
     }
 
@@ -4534,7 +4538,7 @@ void Obj5640::f()
     for (int i = 0; i < count; i++) {
         int pos = i < count2 ? i : -1;
         tPosseIndex_ed5640* pi = 0;
-        tPosseIndex_ed5640* mem = (tPosseIndex_ed5640*)operator new[](0xc, "Simulator/tPosseIndex", 0, 0, 0, 0);
+        tPosseIndex_ed5640* mem = (tPosseIndex_ed5640*)operator_new(0xc, "Simulator/tPosseIndex", 0, 0, 0, 0);
         if (mem != 0) {
             mem->f04 = 0;
             mem->vt = g_1489eac;

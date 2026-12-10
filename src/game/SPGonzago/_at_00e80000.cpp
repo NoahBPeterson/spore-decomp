@@ -25,6 +25,7 @@ extern int* gField_15fd918;               // 0x015fd918
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
+int   FUN_00f473a0(int sz, const char* name, int a, int b, int c, int d);  // operator new
 struct C006a17e0 { void FUN_006a17e0(int a, int b); };
 extern int* gField_15fd918;               // 0x015fd918
 // ---- items of slice s00e819b0 end
@@ -233,7 +234,7 @@ public:
 // @ 0x00e82340
 int __stdcall FUN_00e82340(int* param_1)
 {
-    int iVar2 = operator new[](0x18,
+    int iVar2 = FUN_00f473a0(0x18,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0, 0, 0, 0xd1);
     if ((int*)(iVar2 + 8) != 0) {

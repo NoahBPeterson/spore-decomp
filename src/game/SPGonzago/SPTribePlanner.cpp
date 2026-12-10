@@ -498,6 +498,7 @@ namespace SP {
 extern uint32_t g_defaultUInt;              // 0x015d1164
 extern float    g_closestWaterZero[3];      // 0x0169b3d8
 extern "C" void __cdecl memmove(void* pDst, const void* pSrc, unsigned nCount);
+extern "C" void __cdecl operator_delete_array(void* pMemory);
 struct IInterface_s00ce_2330 {                                     // EA::COM::IUnknown32-lookalike
     VSLOT(0) VSLOT(1) VSLOT(2)
     virtual void* AsInterface(uint32_t uType);          // +0x0c
@@ -1402,7 +1403,7 @@ int FUN_00ce0d90(char* pBegin, char* pEnd, char* pOut)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator delete[](pBlock);
+            operator_delete_array(pBlock);
     }
     return (int)pOut;
 }
@@ -1419,7 +1420,7 @@ void __stdcall FUN_00ce0e00(char* pBegin, char* pEnd)
         }
         void* pBlock = pData->mWorkers.mpBegin;
         if (pBlock && *(int*)((char*)pBlock - 4) != 0)
-            operator delete[](pBlock);
+            operator_delete_array(pBlock);
     }
 }
 
@@ -2158,7 +2159,7 @@ PlannerGroup* FUN_00ce2c10(PlannerGroup* pFirst, PlannerGroup* pLast, PlannerGro
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+            operator_delete_array(pBegin);
         ++pFirst;
         ++pDest;
     }
@@ -2172,7 +2173,7 @@ void __stdcall FUN_00ce2c70(PlannerGroup* pFirst, PlannerGroup* pLast)
         pFirst->mSteps.DoDestroyValues(pFirst->mSteps.mpBegin, pFirst->mSteps.mpEnd);
         cTribePlanData_s00ce_2330* pBegin = pFirst->mSteps.mpBegin;
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+            operator_delete_array(pBegin);
         ++pFirst;
     }
 }
@@ -2225,7 +2226,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
         if (pValue != 0)
             (*(void (__thiscall**)(void*))(*(int*)pValue + 4))(pValue);
         if (pArrayBegin != 0 && ((int32_t*)pArrayBegin)[-1] != 0)
-            operator delete[](pArrayBegin);
+            operator_delete_array(pArrayBegin);
     }
 
     PlanConfigNode* pNode = (PlanConfigNode*)g_planCfgBuckets[uTribeId % g_planCfgBucketCount];
@@ -2904,7 +2905,7 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     typedef void (__thiscall* DoDestroyThunk)(void* pVector, PlannerGroup* pFirst, PlannerGroup* pLast);
     if (mpBehaviorTreeData) {
         ((BtReleaseThunk)FUN_00bcae90)(mpBehaviorTreeData);
-        operator delete[](mpBehaviorTreeData);
+        operator_delete_array(mpBehaviorTreeData);
     }
     if (mpTribe) {
         ITracerBase* pTribe = (ITracerBase*)mpTribe;
@@ -2913,12 +2914,12 @@ cTribePlanner_s00ce_4e10::~cTribePlanner_s00ce_4e10()
     PlannerGroup_s00ce_4e10* pTimesBegin = (PlannerGroup_s00ce_4e10*)mTimeBetweenPlanExecutionByType.mpBegin;
     if (pTimesBegin) {
         if (((int32_t*)pTimesBegin)[-1] != 0)
-            operator delete[](pTimesBegin);
+            operator_delete_array(pTimesBegin);
     }
     ((DoDestroyThunk)FUN_00ce2c70)(&mpPlansBegin, (PlannerGroup*)mpPlansBegin, (PlannerGroup*)mpPlansEnd);
     PlannerGroup_s00ce_4e10* pPlansBegin = mpPlansBegin;
     if (pPlansBegin)
-        operator delete[](pPlansBegin);
+        operator_delete_array(pPlansBegin);
 }
 
 // @ 0x00ce5050
@@ -2938,7 +2939,7 @@ PlannerGroupVector* PlannerGroupVector::FUN_00ce5050(const PlannerGroupVector* p
         FUN_00ce0e00(pVec->mpBegin, pVec->mpEnd);
         if (pVec->mpBegin) {
             if (((int32_t*)pVec->mpBegin)[-1] != 0)
-                operator delete[](pVec->mpBegin);
+                operator_delete_array(pVec->mpBegin);
         }
         pVec->mpEnd = (PlannerGroup_s00ce_4e10*)((char*)pNew + nSource * 0x18);
         pVec->mpBegin = pNew;
@@ -3108,7 +3109,7 @@ void PlannerStepVector::FUN_00ce57e0(PlannerStepData* pPos, uint32_t nCount, con
     FUN_00ce0d90(pPos, pOldEnd, pAfterNew);
     if (pOldBegin) {
         if (((int32_t*)pOldBegin)[-1] != 0)
-            operator delete[](pOldBegin);
+            operator_delete_array(pOldBegin);
     }
     (void)pTest;
     pVec->mpEnd = (PlannerStepData*)pTail;
@@ -3182,7 +3183,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
         FUN_00ce0e00((PlannerGroup_s00ce_4e10*)value.mpStepsBegin, (void*)value.mpStepsCapacity);
         if (value.mpStepsBegin) {
             if (((int32_t*)value.mpStepsBegin)[-1] != 0)
-                operator delete[](value.mpStepsBegin);
+                operator_delete_array(value.mpStepsBegin);
         }
         return;
     }
@@ -3208,7 +3209,7 @@ void PlannerGroupVector::FUN_00ce5c40(PlannerGroup_s00ce_4e10* pPos, uint32_t nC
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pAfterNew);
     FUN_00ce2c10(pPos, pOldEnd, pAfterNew);
     if (pOldBegin)
-        operator delete[](pOldBegin);
+        operator_delete_array(pOldBegin);
     (void)pResult;
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
@@ -3258,7 +3259,7 @@ void PlannerGroupVector::FUN_00ce5e90(PlannerGroup_s00ce_4e10* pPos, PlannerGrou
     void* pTail = FUN_00ce4e10(pPos, pOldEnd, pMid + 1);
     FUN_00ce2c10(pPos, pOldEnd, pMid + 1);
     if (pVec->mpBegin)
-        operator delete[](pVec->mpBegin);
+        operator_delete_array(pVec->mpBegin);
     pVec->mpEnd = (PlannerGroup_s00ce_4e10*)pTail;
     pVec->mpBegin = pNew;
     pVec->mpCapacity = (PlannerGroup_s00ce_4e10*)((char*)pNew + nNewCapacity * 0x18);

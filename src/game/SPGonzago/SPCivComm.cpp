@@ -11,7 +11,6 @@ extern "C" char g_13ec458[];
 extern "C" char g_1478bac[];
 extern "C" char g_1478bbc[];
 
-#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cCivilization.h"
@@ -470,9 +469,10 @@ struct CommSingleton : CommSingletonBase {
         m24 = 0;
     }
 };
+void* __cdecl CommAlloc(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d)
 {
-    return operator new[](n, name, a, b, c, d);
+    return CommAlloc(n, name, a, b, c, d);
 }
 void __cdecl FUN_00cfea20()
 {

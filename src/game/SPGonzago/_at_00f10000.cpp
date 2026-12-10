@@ -399,6 +399,7 @@ struct EVeh {
   void* Init(ResourceKey key, unsigned x, unsigned y, unsigned z, bool w);  // 0x59f030
 };
 unsigned long long f_00593980_(int a, int b);                                      // 0x593980
+void EAAllocate_free(void* p);                                                     // 0xf47380
 struct Host {
   char pad00[0x04];
   void* mWnd;                    // +0x04
@@ -557,6 +558,7 @@ struct EdObj {
 
 // ---- items of slice s00f13330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
+extern "C" void  operator_delete(void*);   // 0x00f47380
 extern "C" void  EA_Messaging_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 extern "C" void* __fastcall FUN_00e0a390(void*);  // 0x00e0a390  ctor helper on obj+8 (thiscall)
 extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on obj+8 (thiscall)
@@ -799,6 +801,7 @@ Element** CopyConstructSaved(Element** result, Element* first, Element* last,
                              Element* dst);                                  // 0x00f147a0
 void     FillUninitialized(Element* dst, unsigned int n, const Element* value); // 0x00f16230
 void     FillAssigned(Element* first, Element* last, const Element* value);  // 0x00f16300
+void     FreeRawBlock(void* block);                                          // 0x00f47380
 void* operator new(unsigned int size, const char* name, int flags, int align,
                    const char* file, int line);
 inline void* AllocElementBlock(unsigned int size, int line)
@@ -957,6 +960,7 @@ cString_s00f1_5890* __cdecl FormatString(cString_s00f1_5890* out, const wchar_t*
 // ---- items of slice s00f15890 end
 
 // ---- items of slice s00f16580 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void operator_delete_array(void* p);       // 0x00f47380 (operator delete[])
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
 class allocator_s00f1_6580 { public: allocator_s00f1_6580() {} };
@@ -985,7 +989,7 @@ struct string16_s00f1_6580
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
+            operator_delete_array(mpBegin);
     }
 };
 }
@@ -1047,7 +1051,7 @@ struct fixed_vector_int64_32
     ~fixed_vector_int64_32()
     {
         if (mpBegin && mpBegin != mAllocator.mpPoolBegin)
-            operator delete[](mpBegin);
+            operator_delete_array(mpBegin);
     }
 
     int64_t* data() { return mpBegin; }
@@ -3126,7 +3130,7 @@ struct string16_s00f1_c690
     void DeallocateSelf()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
+            operator_delete_array(mpBegin);
     }
 };
 }
@@ -3985,7 +3989,7 @@ cScenarioUnlockItemUI* cScenarioUnlockItemUI::FUN_00f12b00(unsigned flags)
         mpLayout.mp->Release();
     Dtor();
     if (flags & 1)
-        operator delete[](this);
+        EAAllocate_free(this);
     return this;
 }
 
@@ -4290,7 +4294,7 @@ extern "C" ScreenListener* __fastcall FUN_00f13370(ScreenListener* self, int, ui
     self->mpVtbl04 = vtbl_13ec458;
     self->mpVtbl = vtbl_13eb938;
     if (freeFlag & 1)
-        operator delete[](self);
+        operator_delete(self);
     return self;
 }
 
@@ -4738,7 +4742,7 @@ extern "C" void* __fastcall FUN_00f140c0(void* self, int, uint8_t freeFlag)
     FUN_00e0a400(s + 8);
     *(void**)(s + 0x00) = (void*)&vtbl_13ec458;
     if (freeFlag & 1)
-        operator delete[](s);
+        operator_delete(s);
     return self;
 }
 
@@ -4782,7 +4786,7 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
         char* r = (char*)::DoInsertValue(at + 1, position, n2);
         int64_t* old = mpBegin;
         if (old != 0 && old != (int64_t*)mAllocator.mpPoolBegin)
-            operator delete[](old);
+            operator_delete(old);
         mpBegin = (int64_t*)dst;
         mpEnd = (int64_t*)(r + n2);
         mpCapacity = (int64_t*)(dst + newCap * 8);
@@ -4828,7 +4832,7 @@ void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_,
         char* r = (char*)DoInsertValue(at, pos, n2);
         uint32_t* old = *(uint32_t**)self;
         if (old != 0 && old != *(uint32_t**)(self + 0x10))
-            operator delete[](old);
+            operator_delete(old);
         *(char**)(self + 4) = r + (n2 >> 3) * 8;
         *(char**)self = dst;
         *(char**)(self + 8) = dst + grow * 8;
@@ -5425,7 +5429,7 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
     DestroyRange(position, mpEnd, p);
 
     if (mpBegin != 0 && ((BlockHeader*)mpBegin)[-1].mSize != 0)
-        operator delete[](mpBegin);
+        FreeRawBlock(mpBegin);
 
     mpBegin = newData;
     mpEnd = newEnd;
@@ -7778,12 +7782,12 @@ int cSPEditorVerbTray::FindPair(int a, int b, char c, int* out1, int* out2)
         if (*p)
             ((FnV)(*(void***)*p)[0x4 / 4])(*p);
     if (v2.mpBegin && ((int*)v2.mpBegin)[-1] != 0)
-        operator delete[](v2.mpBegin);
+        operator_delete(v2.mpBegin);
     for (void** p = v1.mpBegin; p < v1.mpEnd; ++p)
         if (*p)
             ((FnV)(*(void***)*p)[0x4 / 4])(*p);
     if (v1.mpBegin && ((int*)v1.mpBegin)[-1] != 0)
-        operator delete[](v1.mpBegin);
+        operator_delete(v1.mpBegin);
     return 0;
 }
 

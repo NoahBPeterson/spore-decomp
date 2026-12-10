@@ -103,6 +103,7 @@ struct cVarListSerializer {
 void*         FUN_00b3d400(void);                            // 0x00b3d400
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
 int           ReadInt32(void* s, void* p, int c, int f);     // 0x0093a780
+void          F_00f47380(void* p);                           // 0x00f47380
 unsigned char ToXml_00ac8050(void* s, int a, void* value);   // 0x00ac8050
 WString*      F_0093c5a0(WString* out, const char* s, int n); // 0x0093c5a0
 struct CUnk { virtual void AddRef(); virtual void Release(); };
@@ -421,11 +422,11 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
     key.F_0056e2d0(&wname);
     if (fb & 2) {
         if (((unsigned)((char*)wname.mEnd - (char*)wname.mBegin) & 0xfffffffe) > 2 && wname.mBegin != 0)
-            operator delete[](wname.mBegin);
+            F_00f47380(wname.mBegin);
     }
     if (fb & 1) {
         if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-            operator delete[](key.mBegin);
+            F_00f47380(key.mBegin);
     }
     {
         void* a = key.mBegin;
@@ -466,7 +467,7 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
         ((void(__thiscall*)(void*, void*))(*(void***)stream)[0x4 / 4])(stream, a);
     }
     if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-        operator delete[](key.mBegin);
+        F_00f47380(key.mBegin);
     return ok;
 }
 
@@ -481,7 +482,7 @@ TM::~TM()
     t->F_00961d60(t->mppBuckets, t->mnBucketCount);
     t->mnElementCount = 0;
     if (t->mnBucketCount > 1)
-        operator delete[](t->mppBuckets);
+        F_00f47380(t->mppBuckets);
     void* p = mpTribeToTribeMission;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);

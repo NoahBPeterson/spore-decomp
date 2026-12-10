@@ -426,6 +426,7 @@ static inline int         Slot2c(void* o) { return ((VFI)((*(void***)o)[0x2c / 4
 typedef unsigned char byte;
 typedef unsigned int  uint;
 struct IntVec { int* begin; int* end; int* cap; };
+void  __cdecl operator_delete(void* p);                     // 0x00f47380
 int   __cdecl WriteUint32(void* stream, const void* data, int count, int a);  // 0x0093aa70
 int   __fastcall cGameNounManager_CreateNoun(void* self, int edx, int typeKey); // 0x00b20c60
 int   __fastcall cGonzagoTimer_Write(void* self, int edx, void* stream); // 0x00b638d0
@@ -1502,12 +1503,12 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         if (*it) (*it)->Release();
     }
     if (arr != 0 && ((int*)arr)[-1] != 0)
-        operator delete[](arr);
+        operator_delete(arr);
     for (cGameData_s00bf_78d0** it = (cGameData_s00bf_78d0**)tmp1.mpBegin; it != (cGameData_s00bf_78d0**)tmp1.mpEnd; ++it) {
         if (*it) (*it)->Release();
     }
     if (tmp1.mpBegin != 0 && ((int*)tmp1.mpBegin)[-1] != 0)
-        operator delete[](tmp1.mpBegin);
+        operator_delete(tmp1.mpBegin);
 }
 
 // @ 0x00bf8140

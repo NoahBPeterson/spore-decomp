@@ -312,6 +312,7 @@ typedef unsigned char byte;
 typedef unsigned int  uint;
 struct IntVec { int* begin; int* end; int* cap; };
 void* __cdecl EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
+void  __cdecl operator_delete(void* p);                     // 0x00f47380
 void* __cdecl RBTreeIncrement(void* node);                  // 0x00921580
 void  __cdecl RBTreeInsert(void* node, void* anchor, void* header, int side); // 0x009216a0
 int   __cdecl FUN_00555e80(int begin, IntVec* vec);          // 0x00555e80
@@ -2437,7 +2438,7 @@ done:
     }
 
     if (list.begin != 0 && *(int*)((char*)list.begin - 4) != 0)
-        operator delete[](list.begin);
+        operator_delete(list.begin);
     return list.begin;
 }
 
@@ -2735,7 +2736,7 @@ int __fastcall FUN_00bf2f00(int self, int dummy, int mode)
 					if (*p != 0)
 						(*(T0*)(*(int*)*p + 4))((void*)*p);
 				if (v[0] != 0 && v[0][-1] != 0)
-					operator delete[](v[0]);
+					operator_delete(v[0]);
 			}
 			else if (mode == 1)
 			{
@@ -2966,7 +2967,7 @@ void __fastcall FUN_00bf36f0(CStub* self)
 	if (p != 0)
 	{
 		SetSerializer_or_release(p);
-		operator delete[](p);
+		operator_delete(p);
 	}
 	self->m42c = 0;
 	RefObj* q = self->m4a4;
@@ -3021,11 +3022,11 @@ void __fastcall FUN_00bf36f0(CStub* self)
 
 	char* e = self->m288;
 	if (((self->m290 - e) & ~1) > 2 && e != 0)
-		operator delete[](e);
+		operator_delete(e);
 
 	e = self->m278;
 	if (((self->m280 - e) & ~1) > 2 && e != 0)
-		operator delete[](e);
+		operator_delete(e);
 
 	if (self->m274 != 0)
 		self->m274->Release();
@@ -3180,9 +3181,9 @@ byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
 		int str[3];
 		((Eng*)str)->WstringCtor(src);
 		if (id == 0 && ((tmp[1] - tmp[0]) & 0xfffffffe) > 2 && tmp[0] != 0)
-			operator delete[]((void*)tmp[0]);
+			operator_delete((void*)tmp[0]);
 		if (id != 0 && ((tmp[2] - tmp[1]) & 0xfffffffe) > 2 && tmp[1] != 0)
-			operator delete[]((void*)tmp[1]);
+			operator_delete((void*)tmp[1]);
 
 		void* text = str[0] != str[1] ? (void*)str[0] : (void*)&DAT_013f6254;
 		(*(void (__thiscall*)(void*, void*))(*(int*)stream))((void*)stream, text);
@@ -3203,7 +3204,7 @@ byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
 		void* text2 = str[0] != str[1] ? (void*)str[0] : (void*)&DAT_013f6254;
 		(*(void (__thiscall*)(void*, void*))(*(int*)stream + 4))((void*)stream, text2);
 		if (((str[1] - str[0]) & 0xfffffffe) > 2 && str[0] != 0)
-			operator delete[]((void*)str[0]);
+			operator_delete((void*)str[0]);
 	}
 	return ok;
 }
