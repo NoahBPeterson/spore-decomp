@@ -47,7 +47,9 @@ typedef void*  (__thiscall *TFp)(void*);
 typedef void*  (__thiscall *TFpu)(void*, u32);
 void*  __cdecl FUN_00b3d350(void);   // 0x00b3d350 SP::PlanetModel
 void*  __cdecl FUN_00b3d440(void);   // 0x00b3d440
-void   __cdecl FUN_00f929c0(int a, s32 b, s32 c, s32 d, void* e, void* f); // 0x00f929c0
+struct cMapSetView {
+  void GetHeightRange(int a, s32 b, s32 c, s32 d, float* pLow, float* pHigh);   // 0x00f929c0
+};
 s32    __fastcall FUN_00b7e3e0(void* self, void* dummy, void* a); // 0x00b7e3e0 (thiscall)
 void*  __cdecl FUN_00feb9f0(void);   // 0x00feb9f0 SP::GetMissionManager
 void*  __cdecl FUN_01021260(void);   // 0x01021260
@@ -57,13 +59,12 @@ void*  __cdecl FUN_00fc1fa0(int a);  // 0x00fc1fa0 SP::GetTerraformRadius
 void   __cdecl FUN_00fc20e0(void* out, float a, float b); // 0x00fc20e0 TerraBlend
 void*  __cdecl FUN_01049a10(void);   // 0x01049a10
 void*  __cdecl FUN_00b3d430(void);   // 0x00b3d430 SP::TerraformingManager
-s32    __cdecl FUN_00bbc670(void* self, void* a); // 0x00bbc670 TerraformingManager::F670 (thiscall, returns count)
 float  __cdecl FUN_011e08f0(float base, float exp); // 0x011e08f0 _CIpow (x87 st0/st1)
-s32    __cdecl FUN_00b8dab0(void* self); // 0x00b8dab0
-void*  __cdecl FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operator()
-void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvatar
+s32    __fastcall FUN_00b8dab0(void* self); // 0x00b8dab0
+void*  __fastcall FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operator()
+void*  __fastcall FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvatar
 void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
-void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
+void*  __fastcall FUN_00885c90(void* self); // 0x00885c90
 void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
 struct FindC { void* Find(void* key); };            // FUN_00c7eaf0 (thiscall, ecx=container)
@@ -85,7 +86,10 @@ struct TuneC {
   float GetFloraBullseyeRadius();
   float GetFloraBullseyeForceScalar();
 };
-struct TerraMgrC { u8 F670(void* a); void* F870(void* out, int i, u32 key, void* planet); }; // FUN_00bbc670 / FUN_00bbc870
+struct TerraMgrC {
+  s32 FUN_00bbc670(void* a);                                           // 0x00bbc670
+  void* F870(void* out, int i, u32 key, void* planet);                 // 0x00bbc870
+};
 // ---- items of slice s00c7f060 end
 
 // ---- items of slice s00c7ff90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -179,20 +183,41 @@ public:
 // ---- items of slice s00c81ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl SP_PlanetModel();                        // 0x00b3d350 SP::PlanetModel
 void  __cdecl FUN_00b3d450();                          // 0x00b3d450
-void  __cdecl FUN_00b3d420(void* a);                   // 0x00b3d420
-void  __cdecl FUN_00b3d3b0(void* a);                   // 0x00b3d3b0 (also 0-arg overload)
-void  __cdecl FUN_00b2bbe0();                          // 0x00b2bbe0
-void* __cdecl FUN_00b90410(void* cell);                // 0x00b90410
-s32   __cdecl FUN_00b8f860();                          // 0x00b8f860
-u32   __cdecl FUN_00b2a750(u32 a);                     // 0x00b2a750
-s32   __cdecl FUN_00401090(void* key);                 // 0x00401090 GetSetting9
-void* __cdecl FUN_004df550(void* key);                 // 0x004df550 GetProfile (thiscall, ecx=key)
-void  __cdecl FUN_00c732c0(void* key);                 // 0x00c732c0
-void* __cdecl FUN_00c80110(void* p);                   // 0x00c80110
-void* __cdecl FUN_0103de50(void* p);                   // 0x0103de50
-void  __cdecl FUN_00c7ff60(void* p);                   // 0x00c7ff60 (thiscall, ecx=p)
-void  __cdecl FUN_00c805b0(void* self, void* pos, void* vec, u32 a); // 0x00c805b0 (thiscall)
-u8    __cdecl FUN_00c772c0(void* self, void* id);      // 0x00c772c0 (thiscall, bool)
+class cPlantSpecies {
+public:
+  s32 GetKindHash();                                    // 0x00b8f860
+};
+class cKindInfoView {
+public:
+  u32 FUN_00b2a750(u32 nKind);                          // 0x00b2a750
+};
+struct cSpeciesMgrView {
+  void* GetProfile(void* pKey);                         // 0x004df550
+};
+cSpeciesMgrView* __cdecl FUN_00401090();                // 0x00401090 the species manager
+struct cCubePlanetView {
+  void FUN_00c732c0(void* pKey);                        // 0x00c732c0
+};
+struct cSpeciesCountMapView {
+  u32* FUN_0103de50(void* pKey);                        // 0x0103de50
+};
+__declspec(noinline) void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p);       // 0x00c7ff60
+void  __fastcall FUN_00c805b0(void* self, void* dummy, void* pKey, void* pVec, u32 nMode);   // 0x00c805b0
+struct cTerrainSphereView {
+  u8   FUN_00c772c0(u32 nKey);                          // 0x00c772c0
+  void HasFlagOrInsert(u32 nKey);                       // 0x00c77bf0
+};
+struct cNounMgrView {
+  cTerrainSphereView* GetCurrentTerrainSphere();        // 0x00f67d90
+};
+struct cToolUIView {
+  void PushToolWindowId(u32 nId);                       // 0x0106dcd0
+};
+cToolUIView* __cdecl FUN_010666a0();                    // 0x010666a0
+struct cEventLogView {
+  u32 PostFeedbackEvent(u32 a, u32 b, const float* c, bool d, s32 e, void* f);   // 0x00dd8640
+};
+cEventLogView* __cdecl FUN_00b3d3e0();                  // 0x00b3d3e0
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
 extern EA::Random::RandomLinearCongruential gLowLODRandom[2];  // 0x01694c00: reseeded from the planet seed
 extern EA::Random::RandomLinearCongruential sMathRandom;       // 0x01601760
@@ -1205,7 +1230,7 @@ void __fastcall FUN_00c7f060(void* self)
       float* pu = (float*)((char*)self + 0x50);
       for (;;) {
         float a, b;
-        FUN_00f929c0(2, i7, i9, i8, &a, &b);
+        ((cMapSetView*)f)->GetHeightRange(2, i7, i9, i8, &a, &b);
         if (pu == 0) break;
         if (fTop <= a) {
           if (fTop <= b) pu[0] = 2.0f;
@@ -1415,7 +1440,7 @@ void* __fastcall FUN_00c7f5b0(void* self, void* dummy, void* out, void* planet, 
   float* pf = (float*)out;
   void* pm = FUN_01049a10();
   void* tm = FUN_00b3d430();
-  s32 r = FUN_00bbc670(tm, planet);
+  s32 r = ((TerraMgrC*)tm)->FUN_00bbc670(planet);
   float dx = coords[0] - *(float*)0x1471064;
   float dy = coords[1] - *(float*)0x1471064;
   float len2 = dx * dx + dy * dy;
@@ -1673,7 +1698,7 @@ void __fastcall FUN_00c7ff00(void* self, void* dummy)
 }
 
 // @ 0x00c7ff60
-void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p)
+__declspec(noinline) void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p)
 {
   (void)dummy;
   u32 next = (u32)p + 0x10;
@@ -1812,39 +1837,34 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
 
   int* dens = &arr[(local_1c + local_18 * 4) * 4 + local_20];
 
-  int* vec = 0;
-  int* vecEnd = 0;
-  u32 vecCap = 0;
-  ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 0);
-  if ((u32)((char*)vecEnd - (char*)vec) / 16 < 3) {
-    ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 1);
+  struct { int* vec; int* vecEnd; u32 vecCap; } V = { 0, 0, 0 };
+  FUN_00c805b0(p + 0x50, 0, pos, &V, 0);
+  if ((u32)((char*)V.vecEnd - (char*)V.vec) / 16 < 3) {
+    FUN_00c805b0(p + 0x50, 0, pos, &V, 1);
   }
-  if (vec != vecEnd && vec[0] == local_20 && vec[1] == local_1c &&
-      vec[2] == local_18 && (int*)vec[3] == dens) {
-    ((void(__thiscall*)(void*))FUN_00c7ff60)(vec);
+  if (V.vec != V.vecEnd && V.vec[0] == local_20 && V.vec[1] == local_1c &&
+      V.vec[2] == local_18 && (int*)V.vec[3] == dens) {
+    FUN_00c7ff60(&V, 0, V.vec);
   }
-  int* first = vec;
+  int* first = V.vec;
   FUN_00c821b0(p, 0, dens, key, 1, 0);  // SetPlantDensity
-  if (*dens < 3 && first != vecEnd) {
+  if (*dens < 3 && first != V.vecEnd) {
     int* dens2 = (int*)first[3];
-    ((void(__thiscall*)(void*))FUN_00c7ff60)(first);
+    FUN_00c7ff60(&V, 0, first);
     FUN_00c821b0(p, 0, dens2, key, 1, 0);
-    first = vec;
+    first = V.vec;
   }
 
-  FUN_00b3d3b0(0);
-  FUN_00b2bbe0();
-  FUN_00b3d420(key);
+  FUN_00b3d3b0()->SetInfoFromProps();
   u32 ret = 0;
-  char* cell = (char*)FUN_00b90410(key);
+  cPlantSpecies* cell = (cPlantSpecies*)FUN_00b3d420()->GetSpeciesFromID((tSpeciesKey*)key);
   if (cell != 0) {
     u32 kind = 0;
-    s32 k = FUN_00b8f860();
+    s32 k = cell->GetKindHash();
     if (k == 0x29c388a) kind = 2;
     else if (k == 0x3a8be428) kind = 4;
     else if (k == 0x6d60a1cc) kind = 1;
-    FUN_00b3d3b0((void*)kind);
-    ret = FUN_00b2a750(kind);
+    ret = ((cKindInfoView*)FUN_00b3d3b0())->FUN_00b2a750(kind);
   }
 
   if (flag != 0) {
@@ -1852,12 +1872,14 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
     u32 cnt = (u32)(n / 12);
     if ((u32)((hi - lo) / 12) < cnt && (cnt % 3 == 0) &&
         (*(u32*)((char*)arr + 0x2c) & 0x800) == 0) {
-      *(u32*)(p + 0x1f8) = 1;   // mExtinctionInfoMap field
-      char* nm = (char*)FUN_00b3d300();
-      void* sphere = (void*)0;
-      (void)nm; (void)sphere;
-      // UI feedback event path.
-      FUN_00c772c0(nm, (void*)0x541a716);
+      *(u8*)(p + 0x2031) = 1;
+      cTerrainSphereView* sphere = ((cNounMgrView*)FUN_00b3d300())->GetCurrentTerrainSphere();
+      if (sphere != 0 && !sphere->FUN_00c772c0(0x541a716)) {
+        sphere->HasFlagOrInsert(0x541a716);
+        FUN_010666a0()->PushToolWindowId(0xbac0df3e);
+      } else {
+        FUN_00b3d3e0()->PostFeedbackEvent(0x398341c, 0x131a9f54, 0, true, 0, 0);
+      }
     }
   }
   if (first != 0 && first[-1] != 0) {
@@ -1877,7 +1899,7 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   int n = (*(int*)((char*)arr + 0xc0) - *(int*)((char*)arr + 0xbc)) / 12;
   if (n == 0) return;
 
-  FUN_00b3d420(0);
+  FUN_00b3d420();
   u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
   u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);
@@ -1893,8 +1915,7 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
       float fv = *(float*)(*(int*)((char*)arr + 0x110) + i * 4);
       int  iv = *(int*)(*(int*)((char*)arr + 0xf8) + i * 4);
       float sc = *(float*)((char*)arr + 0x10c);
-      FUN_00b90410(cell);
-      s32 k = FUN_00b8f860();
+      s32 k = FUN_00b3d420()->GetSpeciesFromID((tSpeciesKey*)cell)->GetKindHash();
       double dv = d16; u32 rv = r7;
       if (k == 0x29c388a) { /* default */ }
       else if (k == 0x3a8be428) { dv = d17; rv = r8; }
@@ -1910,8 +1931,7 @@ void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
   int la = 0, lb = 0, lc = 0;
   for (int i = 0; i < n; ++i) {
     char* cell = (char*)(*(int*)((char*)arr + 0xbc) + i * 12);
-    FUN_00b90410(cell);
-    s32 k = FUN_00b8f860();
+    s32 k = FUN_00b3d420()->GetSpeciesFromID((tSpeciesKey*)cell)->GetKindHash();
     int hit = 0;
     if (k == 0x29c388a) { hit = (la == (int)r7); ++la; }
     else if (k == 0x3a8be428) { hit = (lb == (int)r8); ++lb; }
@@ -1940,16 +1960,14 @@ void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3, int 
     found += 3;
   }
   if (found == end && (u32)((char*)end - (char*)begin) / 12 < 9) {
-    FUN_00401090(key);
-    if (FUN_004df550(key) != 0) {
-      FUN_00c732c0(key);
-      u32* slot = (u32*)FUN_00c80110(key);
+    if (FUN_00401090()->GetProfile(key) != 0) {
+      ((cCubePlanetView*)*(void**)(p + 0x4c))->FUN_00c732c0(key);
+      u32* slot = (u32*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)key);
       *slot = 0;
     }
   }
 
-  FUN_00401090(key);
-  void* prof = FUN_004df550(key);
+  void* prof = FUN_00401090()->GetProfile(key);
   int hasProf = (prof != 0 && *(int*)((char*)prof + 0x608) != 0) ? 1 : 0;
   int off = hasProf * 0x10;
 
@@ -1960,14 +1978,14 @@ void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3, int 
   if (rec[0] != oldv0 || rec[1] != oldv1 || rec[2] != oldv2 || oldv3 != pi) {
     if (pi > 0 && (rec[0] != *(int*)0x01694bb8 || rec[1] != *(int*)0x01694bbc ||
                    rec[2] != *(int*)0x01694bc0)) {
-      int* c = (int*)FUN_00c80110(rec);
+      int* c = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)rec);
       *c = *c + 1;
     }
     if (oldv3 > 0 && (oldv0 != *(int*)0x01694bb8 || oldv1 != *(int*)0x01694bbc ||
                       oldv2 != *(int*)0x01694bc0)) {
       int tmp[3];
       tmp[0] = oldv0; tmp[1] = oldv1; tmp[2] = oldv2;
-      int* c = (int*)FUN_00c80110(tmp);
+      int* c = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)tmp);
       *c = *c - 1;
       if (*c == 0) {
         if (out != 0) {
@@ -1979,27 +1997,27 @@ void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3, int 
             if (*e > 1) {
               if (r[3] == 0) {
                 r[0] = tmp[0]; r[3] = oldv3; r[1] = oldv1; r[2] = oldv2;
-                int* c2 = (int*)FUN_00c80110(tmp);
+                int* c2 = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)tmp);
                 *c2 = *c2 + 1;
                 return;
               }
-              int* c2 = (int*)FUN_00c80110(r);
+              int* c2 = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)r);
               if (*c2 > 1) {
                 if (r[3] > 0 && (r[0] != *(int*)0x01694bb8 ||
                                  r[1] != *(int*)0x01694bbc ||
                                  r[2] != *(int*)0x01694bc0)) {
-                  int* c3 = (int*)FUN_00c80110(r);
+                  int* c3 = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)r);
                   *c3 = *c3 - 1;
                 }
                 r[0] = tmp[0]; r[3] = oldv3; r[1] = oldv1; r[2] = oldv2;
-                int* c4 = (int*)FUN_00c80110(tmp);
+                int* c4 = (int*)((SP::cSpeciesKeyTable*)(p + 0x2080))->FUN_00c80110((tSpeciesKey*)tmp);
                 *c4 = *c4 + 1;
                 return;
               }
             }
           }
         }
-        u32* t = (u32*)FUN_0103de50(tmp);
+        u32* t = ((cSpeciesCountMapView*)(p + 0x20a0))->FUN_0103de50(tmp);
         *t = 0x388deb10;
       }
     }
@@ -2068,8 +2086,7 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   if (count > 0) {
     do {
       char* key = (char*)((char*)begin + off);
-      int kk = FUN_00401090(key);
-      void* prof = FUN_004df550((void*)kk);
+      void* prof = FUN_00401090()->GetProfile(key);
       if (prof != 0) {
         int hit;
         if (*(int*)((char*)prof + 0x608) != 0) {
