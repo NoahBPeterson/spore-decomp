@@ -18,13 +18,13 @@ extern "C" void* __cdecl EastlNewArray(void* p, int fill, int size);            
 extern "C" void* __cdecl EastlNew(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EastlDelete(void* p);                                  // 0x00f47380
 extern "C" void* __cdecl RBTreeIncrement(void* node);                           // 0x00921580
-extern "C" void* __stdcall NounManager(void* noun);                             // 0x00b3d300
-extern "C" void  __stdcall FUN_00f62ea0(int a, int b);                          // 0x00f62ea0
+struct cGameNounMgr {
+  void RemoveNoun(void* noun);                                                  // 0x00b225d0 (thiscall, ret 4)
+};
+extern "C" cGameNounMgr* __cdecl NounManager(void);                             // 0x00b3d300 (no arguments)
 extern "C" void  __cdecl FUN_010210e0(void* p);                                 // 0x010210e0
 extern "C" void* __cdecl FUN_01021260(void);                                    // 0x01021260
-extern "C" void* __cdecl FUN_008414c0(void);                                    // 0x008414c0
 extern "C" void* __cdecl FUN_0067de30(void);                                    // 0x0067de30  (PropertyManager)
-extern "C" void* __cdecl FUN_00f62b70(void* out);                               // 0x00f62b70
 extern "C" void* __cdecl FUN_00f48aa0(void);                                    // 0x00f48aa0
 extern "C" void  __cdecl FUN_00b2b720(void* tree, void* out, void* parent, void* key, int b); // 0x00b2b720 (ECX=tree)
 extern "C" void* __cdecl FUN_00b2a3b0(void* dst, void* first, void* last);      // 0x00b2a3b0
@@ -40,15 +40,8 @@ extern "C" void  __cdecl FUN_00b2ada0(void* first, int, int idx);               
 extern "C" void  __cdecl FUN_00b2af00(void* a, void* b);                        // 0x00b2af00
 extern "C" void  __cdecl FUN_00b2c150(void* first, void* last, float x, float y, float z); // 0x00b2c150
 extern "C" void  __cdecl FUN_00b2c1c0(void* first, void* last, float x, float y, float z); // 0x00b2c1c0
-extern "C" void  __cdecl FUN_00b2b6d0(void* out, void* key);                    // 0x00b2b6d0
 extern "C" void  __cdecl FUN_00b2bf90(void* self, void* out, void* key, void* b); // 0x00b2bf90
-extern "C" void  __cdecl FUN_00b3d420(void* key);                               // 0x00b3d420
-extern "C" void  __cdecl FUN_00b2a460(void* elem);                              // 0x00b2a460
-extern "C" void  __cdecl FUN_00b2a110(void);                                    // 0x00b2a110
-extern "C" void  __cdecl FUN_00b2b150(void* dst, void* src);                    // 0x00b2b150
 extern "C" void  __cdecl FUN_00b2b8a0(void* first, int, int idx, int, void* val, float x, float y, float z); // 0x00b2b8a0
-extern "C" void* __cdecl FUN_00b90410(void* key);                                // 0x00b90410
-extern "C" void  __cdecl FUN_00b225d0(void* mgr, void* noun);                    // 0x00b225d0
 
 extern "C" int g_1568cf0;                     // 0x01568cf0
 extern "C" const char g_167e0a0;              // 0x0167e0a0
@@ -63,6 +56,30 @@ struct Obj {                       // refcounted object: vtable slot 0 = AddRef,
   float* pos() { return ((float*(__thiscall*)(char*))vptr[11])((char*)this + 0x34); } // vfn +0x2c
 };
 
+// the active planet object: 0x008414c0 reads one of its fields
+struct cActivePlanet {
+  void* FUN_008414c0();                           // 0x008414c0 (thiscall field getter)
+};
+// the object at S+0x40: SetInfoFromProps fills one of its 3x3 distribution slots
+struct cTerrainDistributeInfo {
+  void SetInfoFromProps(int index, void* props);  // 0x00f62ea0 (thiscall, ret 8)
+};
+// one 0x40-byte slot of the object at S+0x40
+struct DistEntry {
+  void* pObj;                                     // +0x00 refcounted
+  char  pad04[0x3c];
+  DistEntry* Init();                              // 0x00f62b70 (thiscall: default-initialises, returns this)
+  DistEntry& Assign(const DistEntry* src);        // 0x00b2b150 (thiscall, ret 4)
+};
+struct SgElement24 {
+  SgElement24* CopyConstruct(const void* src);    // 0x00b2a460 (thiscall, ret 4)
+};
+struct SgMaskOwner {
+  void FUN_00b2a110();                            // 0x00b2a110 (thiscall, no arguments)
+};
+struct KeyTree {                                  // the tree at S+0x1c8
+  void FindRange(void* out, const long long* key);   // 0x00b2b6d0 (thiscall, ret 8)
+};
 struct DistInfo;                                  // 0x00b2bbe0 target object
 struct TypeInfo;                                  // cTerrainDistributeInfo data at +0x10
 
@@ -78,7 +95,7 @@ struct Grid {                                     // cDistGrid-like, object at S
 // property-manager object returned by 0x0067de30
 struct PropMgr {
   char pad[0x2c];
-  void __thiscall call2c(void* a, unsigned b, void** out) { ((void(__thiscall*)(void*, void*, unsigned, void**))(*(void***)((char*)this + 0x2c)))((char*)this + 0x2c, a, b, out); }
+  void __thiscall call2c(unsigned a, unsigned b, void** out) { ((void(__thiscall*)(void*, unsigned, unsigned, void**))(*(void***)this)[0x2c / 4])(this, a, b, out); }   // vfn +0x2c
 };
 
 // species object returned by 0x00b90410
@@ -100,10 +117,9 @@ struct Sub {                                       // subobject at S+0x34
 };
 
 struct SpeciesMgr {                                // cPlantSpeciesManager, ECX = return of 0x00b3d420
-  Species* __thiscall GetSpeciesFromID(void* id) {
-    return ((Species*(__thiscall*)(SpeciesMgr*, void*))0x00b90410)(this, id); // 0x00b90410
-  }
+  Species* GetSpeciesFromID(void* id);             // 0x00b90410 (thiscall, ret 4)
 };
+extern "C" SpeciesMgr* __cdecl FUN_00b3d420(void);  // 0x00b3d420 (returns the global species manager, no arguments)
 
 // ---- the unnamed class -----------------------------------------------------
 struct S {
@@ -141,8 +157,8 @@ struct Big {                                       // the 0x00b2c830 object (der
   char   fa9;                                      // +0xa9
   char   pad2[0x5e];                               // +0xaa .. 0x107
   int    f108;                                     // +0x108
-  long long f110;                                  // +0x110
-  char   pad3[0x50];                               // +0x118 .. 0x167
+  int    f110;                                     // +0x110 (sign-extended where used as a 64-bit key)
+  char   pad3[0x54];                               // +0x114 .. 0x167
   void*  treeRoot;                                 // +0x1c8? (not used here)
   char   pad4[0x6c];                               // +0x1cc .. 0x237
   unsigned char f238;                              // +0x238
@@ -272,7 +288,7 @@ void S::FUN_00b2bbe0()
   void* planet = FUN_01021260();                     // cSPLivingUniverse::GetActivePlanet
   if (!planet)
     return;
-  if (!FUN_008414c0())
+  if (!((cActivePlanet*)planet)->FUN_008414c0())
     return;
   char* grid0 = *(char**)((char*)planet + 0x13c);
   unsigned int* g = (unsigned int*)grid0;
@@ -288,8 +304,7 @@ void S::FUN_00b2bbe0()
       if (off >= 0x6c)
         break;
       char* entry = (char*)(*(int*)(grid + 0xbc) + off);
-      FUN_00b3d420(entry);
-      Species* sp = (Species*)FUN_00b90410(entry);
+      Species* sp = FUN_00b3d420()->GetSpeciesFromID(entry);
       unsigned h = (unsigned)sp->id_();
       int bucket = 0;
       if (h == 0x029c388a) bucket = 1;
@@ -325,21 +340,20 @@ void S::FUN_00b2bbe0()
       if (prev) prev->addref();
       if (*(int*)info == 0) {
         int g2 = *(int*)(self + 0x40);
-        char* tmp = 0;
-        FUN_00f62b70(&tmp);
-        FUN_00b2b150((void*)(r + 0x10 + g2), tmp);
-        if (tmp) ((Obj*)tmp)->release();
+        DistEntry tmp;
+        tmp.pObj = 0;
+        ((DistEntry*)(r + 0x10 + g2))->Assign(tmp.Init());
+        if (tmp.pObj) ((Obj*)tmp.pObj)->release();
       } else {
         char* src = info;
-        FUN_00b3d420(src);
-        Species* sp = (Species*)FUN_00b90410(src);
+        Species* sp = FUN_00b3d420()->GetSpeciesFromID(src);
         void* out = 0;
         char* pm = (char*)FUN_0067de30();           // PropertyManager
         void* prop = sp->prop();
         unsigned k = *(unsigned*)((char*)prop + 8);
         void* vis = sp->prop();
-        ((PropMgr*)pm)->call2c(vis, (k & 0xffff62ffu) | 0x6200u, &out);
-        FUN_00f62ea0(filled, (int)out);
+        ((PropMgr*)pm)->call2c(*(unsigned*)vis, (k & 0xffff62ffu) | 0x6200u, &out);
+        ((cTerrainDistributeInfo*)*(void**)(self + 0x40))->SetInfoFromProps(filled + c, out);
         if (out) ((Obj*)out)->release();
       }
       *(int*)(r + 0x48 + *(int*)(self + 0x40)) = saved;
@@ -356,7 +370,7 @@ void S::FUN_00b2bbe0()
     filled += 3;
   } while (r <= 0x180);
   if (*(int*)(self + 0x40) != 0) {
-    FUN_00b2a110();
+    ((SgMaskOwner*)*(void**)(self + 0x40))->FUN_00b2a110();
     if (flag)
       *(int*)(*(int*)(self + 0x40) + 0x258) += 1;
     void* ts = FUN_00f48aa0();
@@ -526,7 +540,7 @@ void S::FUN_00b2c300(void* pos, void* val)
     char* v = (char*)val;
     if (v >= (char*)pos && v < end)
       v += 0x24;
-    if (end) FUN_00b2a460(end - 0x24);
+    if (end) ((SgElement24*)end)->CopyConstruct(end - 0x24);
     FUN_00b2a400(pos, end - 0x24, end);
     *(void**)((char*)pos + 4) = *(void**)(v + 4);
     *(void**)((char*)pos + 8) = *(void**)(v + 8);
@@ -551,7 +565,7 @@ void S::FUN_00b2c300(void* pos, void* val)
     nb = (char*)EastlNew(newCap * 0x24, "Simulator", 0, 0, ALLOC_H, 0xd1);
   char* p = FUN_00b2ad40(begin, (char*)pos, nb);
   FUN_00affd00(begin, (char*)pos, nb);
-  if (p) FUN_00b2a460(val);
+  if (p) ((SgElement24*)p)->CopyConstruct(val);
   char* q = FUN_00b2ad40((char*)pos, *(char**)((char*)this + 4), p + 0x24);
   FUN_00affd00((char*)pos, *(char**)((char*)this + 4), p + 0x24);
   if (begin && *(int*)(begin - 4) != 0)
@@ -637,13 +651,10 @@ extern "C" void __cdecl FUN_00b2c640(Obj** first, Obj** last, Obj* owner, float 
 // @ 0x00b2c830
 void S::FUN_00b2c830(void* a, int b)
 {
-  Big* self = (Big*)this;
-  long long k = self->f110;
-  Key ky;
-  ky.lo = k;
-  ky.hi = (int)(k >> 32);
+  Big* self = (Big*)a;
+  long long ky = self->f110;
   char out[8];
-  FUN_00b2b6d0(out, &ky);
+  ((KeyTree*)((char*)this + 0x1c8))->FindRange(out, &ky);
   void* it = *(void**)out;
   void* last = *(void**)(out + 4);
   int n = 0;
@@ -677,7 +688,6 @@ void S::FUN_00b2c830(void* a, int b)
       return;
     }
   } else {
-    void* nm = NounManager(self);
-    ((void(__thiscall*)(void*, void*))0x00b225d0)(nm, self);
+    NounManager()->RemoveNoun(self);
   }
 }
