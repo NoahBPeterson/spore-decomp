@@ -2,89 +2,121 @@
 // trial
 struct PA { float x, y, z; };
 struct PB { char pad[16]; float x, y, z; };
-struct V3 { float x, y, z; V3(float a, float b, float c) : x(a), y(b), z(c) {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} };
-inline V3 operator-(const V3& a, const V3& b) { return V3(a.x - b.x, a.y - b.y, a.z - b.z); }
-struct WPAA { float x, y, z; WPAA() {} WPAA(const WPAA& o) : x(o.x), y(o.y), z(o.z) {} WPAA(float a, float b, float c) : x(a), y(b), z(c) {} WPAA operator-(const WPAA& o) const { return WPAA(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAA { WPAA m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAA u = m - *(const WPAA*)&a->x; WPAA v = m - *(const WPAA*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAA>(PA**, PA**, PAA);
-struct WPAB { float x, y, z; WPAB() {} WPAB(const WPAB& o) : x(o.x), y(o.y), z(o.z) {} WPAB(float a, float b, float c) : x(a), y(b), z(c) {} WPAB operator-(const WPAB& o) const { return WPAB(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + z * z + y * y; } };
-struct PAB { WPAB m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAB u = m - *(const WPAB*)&a->x; WPAB v = m - *(const WPAB*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAB>(PA**, PA**, PAB);
-struct WPAC { float x, y, z; WPAC() {} WPAC(const WPAC& o) : x(o.x), y(o.y), z(o.z) {} WPAC(float a, float b, float c) : x(a), y(b), z(c) {} WPAC operator-(const WPAC& o) const { return WPAC(x - o.x, y - o.y, z - o.z); } float L() const { return y * y + x * x + z * z; } };
-struct PAC { WPAC m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAC u = m - *(const WPAC*)&a->x; WPAC v = m - *(const WPAC*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAC>(PA**, PA**, PAC);
-struct WPAD { float x, y, z; WPAD() {} WPAD(const WPAD& o) : x(o.x), y(o.y), z(o.z) {} WPAD(float a, float b, float c) : x(a), y(b), z(c) {} WPAD operator-(const WPAD& o) const { return WPAD(x - o.x, y - o.y, z - o.z); } float L() const { return y * y + z * z + x * x; } };
-struct PAD { WPAD m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAD u = m - *(const WPAD*)&a->x; WPAD v = m - *(const WPAD*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAD>(PA**, PA**, PAD);
-struct WPAE { float x, y, z; WPAE() {} WPAE(const WPAE& o) : x(o.x), y(o.y), z(o.z) {} WPAE(float a, float b, float c) : x(a), y(b), z(c) {} WPAE operator-(const WPAE& o) const { return WPAE(x - o.x, y - o.y, z - o.z); } float L() const { return z * z + x * x + y * y; } };
-struct PAE { WPAE m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAE u = m - *(const WPAE*)&a->x; WPAE v = m - *(const WPAE*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAE>(PA**, PA**, PAE);
-struct WPAF { float x, y, z; WPAF() {} WPAF(const WPAF& o) : x(o.x), y(o.y), z(o.z) {} WPAF(float a, float b, float c) : x(a), y(b), z(c) {} WPAF operator-(const WPAF& o) const { return WPAF(x - o.x, y - o.y, z - o.z); } float L() const { return z * z + y * y + x * x; } };
-struct PAF { WPAF m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAF u = m - *(const WPAF*)&a->x; WPAF v = m - *(const WPAF*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAF>(PA**, PA**, PAF);
-struct WPAG { float x, y, z; WPAG() {} WPAG(const WPAG& o) : x(o.x), y(o.y), z(o.z) {} WPAG(float a, float b, float c) : x(a), y(b), z(c) {} WPAG operator-(const WPAG& o) const { return WPAG(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAG { WPAG m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAG u = m - *(const WPAG*)&a->x; WPAG v = m - *(const WPAG*)&b->x; float l = u.L(); float r = v.L(); return l < r; } };
-template void eastl::sort<PA*, PAG>(PA**, PA**, PAG);
-struct WPAH { float x, y, z; WPAH() {} WPAH(const WPAH& o) : x(o.x), y(o.y), z(o.z) {} WPAH(float a, float b, float c) : x(a), y(b), z(c) {} WPAH operator-(const WPAH& o) const { return WPAH(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAH { WPAH m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAH u = m - *(const WPAH*)&a->x; float l = u.L(); WPAH v = m - *(const WPAH*)&b->x; float r = v.L(); return l < r; } };
-template void eastl::sort<PA*, PAH>(PA**, PA**, PAH);
-struct WPAI { float x, y, z; WPAI() {} WPAI(const WPAI& o) : x(o.x), y(o.y), z(o.z) {} WPAI(float a, float b, float c) : x(a), y(b), z(c) {} WPAI operator-(const WPAI& o) const { return WPAI(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAI { WPAI m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAI u = m - *(const WPAI*)&a->x; float l = u.L(); WPAI v = m - *(const WPAI*)&b->x; return l < v.L(); } };
-template void eastl::sort<PA*, PAI>(PA**, PA**, PAI);
-struct WPAJ { float x, y, z; WPAJ() {} WPAJ(const WPAJ& o) : x(o.x), y(o.y), z(o.z) {} WPAJ(float a, float b, float c) : x(a), y(b), z(c) {} WPAJ operator-(const WPAJ& o) const { return WPAJ(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAJ { WPAJ m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { return (m - *(const WPAJ*)&a->x).L() < (m - *(const WPAJ*)&b->x).L(); } };
+struct W { float x, y, z; W() {} W(const W& o) : x(o.x), y(o.y), z(o.z) {} W(float a, float b, float c) : x(a), y(b), z(c) {} W operator-(const W& o) const { return W(x - o.x, y - o.y, z - o.z); } W& operator-=(const W& o) { x -= o.x; y -= o.y; z -= o.z; return *this; } float L() const { return x * x + y * y + z * z; } };
+inline W Sub(const W& a, const W& b) { return W(a.x - b.x, a.y - b.y, a.z - b.z); }
+template <typename T, typename Compare>
+void ins_a(T* first, T* last, Compare compare) { if (first != last) { for (T* c = first + 1; c != last; ++c) { const T value(*c); T* e = c; for (; e != first && compare(value, *(e - 1)); --e) *e = *(e - 1); *e = value; } } }
+template <typename T, typename Compare>
+void ins_b(T* first, T* last, Compare compare) { if (first != last) { for (T* c = first + 1; c != last; ++c) { T value(*c); T* e = c; while (e != first) { T p = *(e - 1); if (!compare(value, p)) break; *e = p; --e; } *e = value; } } }
+template <typename T, typename Compare>
+void ins_c(T* first, T* last, Compare compare) { if (first != last) { for (T* c = first + 1; c != last; ++c) { T value(*c); T* e = c; for (T* p = c - 1; e != first && compare(value, *p); --e, --p) *e = *p; *e = value; } } }
+template <typename T, typename Compare>
+void ins_d(T* first, T* last, Compare compare) { if (first != last) { for (T* c = first + 1; c != last; ++c) { T value = *c; T* e; for (e = c; e != first && compare(value, e[-1]); --e) e[0] = e[-1]; e[0] = value; } } }
+template <typename T, typename Compare>
+void sim_a(T* first, T* last, Compare compare) { for (T* c = first; c != last; ++c) { const T value(*c); T* e = c; for (T* p = c - 1; compare(value, *p); --e, --p) *e = *p; *e = value; } }
+template <typename T, typename Compare>
+void sim_b(T* first, T* last, Compare compare) { for (T* c = first; c != last; ++c) { T value(*c); T* e = c; T* p = c; --p; while (compare(value, *p)) { *e = *p; e = p; --p; } *e = value; } }
+template <typename T, typename Compare>
+void sim_c(T* first, T* last, Compare compare) { for (T* c = first; c != last; ++c) { T value(*c); T* e = c; for (;;) { T p = *(e - 1); if (!compare(value, p)) break; *e = p; --e; } *e = value; } }
+template <typename T, typename Compare>
+void sim_d(T* first, T* last, Compare compare) { for (T* c = first; c != last; ++c) { T value(*c); T* e = c; T* p = c - 1; while (compare(value, *p)) { *e = *p; --e; --p; } *e = value; } }
+struct PAJ { W m; bool operator()(const PA* a, const PA* b) const { return (m - *(const W*)&a->x).L() < (m - *(const W*)&b->x).L(); } };
+template void ins_a<PA*, PAJ>(PA**, PA**, PAJ);
+template void ins_b<PA*, PAJ>(PA**, PA**, PAJ);
+template void ins_c<PA*, PAJ>(PA**, PA**, PAJ);
+template void ins_d<PA*, PAJ>(PA**, PA**, PAJ);
+template void sim_a<PA*, PAJ>(PA**, PA**, PAJ);
+template void sim_b<PA*, PAJ>(PA**, PA**, PAJ);
+template void sim_c<PA*, PAJ>(PA**, PA**, PAJ);
+template void sim_d<PA*, PAJ>(PA**, PA**, PAJ);
 template void eastl::sort<PA*, PAJ>(PA**, PA**, PAJ);
-struct WPAK { float x, y, z; WPAK() {} WPAK(const WPAK& o) : x(o.x), y(o.y), z(o.z) {} WPAK(float a, float b, float c) : x(a), y(b), z(c) {} WPAK operator-(const WPAK& o) const { return WPAK(x - o.x, y - o.y, z - o.z); } }; inline float Dot(const WPAK& a, const WPAK& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-struct PAK { WPAK m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAK u = m - *(const WPAK*)&a->x; WPAK v = m - *(const WPAK*)&b->x; return Dot(u, u) < Dot(v, v); } };
-template void eastl::sort<PA*, PAK>(PA**, PA**, PAK);
-struct WPAL { float x, y, z; WPAL() {} WPAL(const WPAL& o) : x(o.x), y(o.y), z(o.z) {} WPAL(float a, float b, float c) : x(a), y(b), z(c) {} WPAL operator-(const WPAL& o) const { return WPAL(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PAL { WPAL m; float d(const PA* p) const { return 0; } bool operator()(const PA* const& a, const PA* const& b) const { WPAL u = m - *(const WPAL*)&a->x; WPAL v = m - *(const WPAL*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAL>(PA**, PA**, PAL);
-struct WPAM { float x, y, z; WPAM() {} WPAM(const WPAM& o) : x(o.x), y(o.y), z(o.z) {} WPAM(float a, float b, float c) : x(a), y(b), z(c) {} WPAM& operator-=(const WPAM& o) { x -= o.x; y -= o.y; z -= o.z; return *this; } float L() const { return x * x + y * y + z * z; } };
-struct PAM { WPAM m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAM u(m); u -= *(const WPAM*)&a->x; WPAM v(m); v -= *(const WPAM*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAM>(PA**, PA**, PAM);
-struct WPAN { float x, y, z; WPAN() {} WPAN(const WPAN& o) : x(o.x), y(o.y), z(o.z) {} WPAN(float a, float b, float c) : x(a), y(b), z(c) {} float L() const { return x * x + y * y + z * z; } };
-struct PAN { WPAN m; float d(const PA* p) const { return 0; } bool operator()(const PA* a, const PA* b) const { WPAN u(m.x - a->x, m.y - a->y, m.z - a->z); WPAN v(m.x - b->x, m.y - b->y, m.z - b->z); return u.L() < v.L(); } };
-template void eastl::sort<PA*, PAN>(PA**, PA**, PAN);
-struct WPBA { float x, y, z; WPBA() {} WPBA(const WPBA& o) : x(o.x), y(o.y), z(o.z) {} WPBA(float a, float b, float c) : x(a), y(b), z(c) {} WPBA operator-(const WPBA& o) const { return WPBA(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBA { WPBA m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBA u = m - *(const WPBA*)&a->x; WPBA v = m - *(const WPBA*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBA>(PB**, PB**, PBA);
-struct WPBB { float x, y, z; WPBB() {} WPBB(const WPBB& o) : x(o.x), y(o.y), z(o.z) {} WPBB(float a, float b, float c) : x(a), y(b), z(c) {} WPBB operator-(const WPBB& o) const { return WPBB(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + z * z + y * y; } };
-struct PBB { WPBB m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBB u = m - *(const WPBB*)&a->x; WPBB v = m - *(const WPBB*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBB>(PB**, PB**, PBB);
-struct WPBC { float x, y, z; WPBC() {} WPBC(const WPBC& o) : x(o.x), y(o.y), z(o.z) {} WPBC(float a, float b, float c) : x(a), y(b), z(c) {} WPBC operator-(const WPBC& o) const { return WPBC(x - o.x, y - o.y, z - o.z); } float L() const { return y * y + x * x + z * z; } };
-struct PBC { WPBC m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBC u = m - *(const WPBC*)&a->x; WPBC v = m - *(const WPBC*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBC>(PB**, PB**, PBC);
-struct WPBD { float x, y, z; WPBD() {} WPBD(const WPBD& o) : x(o.x), y(o.y), z(o.z) {} WPBD(float a, float b, float c) : x(a), y(b), z(c) {} WPBD operator-(const WPBD& o) const { return WPBD(x - o.x, y - o.y, z - o.z); } float L() const { return y * y + z * z + x * x; } };
-struct PBD { WPBD m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBD u = m - *(const WPBD*)&a->x; WPBD v = m - *(const WPBD*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBD>(PB**, PB**, PBD);
-struct WPBE { float x, y, z; WPBE() {} WPBE(const WPBE& o) : x(o.x), y(o.y), z(o.z) {} WPBE(float a, float b, float c) : x(a), y(b), z(c) {} WPBE operator-(const WPBE& o) const { return WPBE(x - o.x, y - o.y, z - o.z); } float L() const { return z * z + x * x + y * y; } };
-struct PBE { WPBE m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBE u = m - *(const WPBE*)&a->x; WPBE v = m - *(const WPBE*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBE>(PB**, PB**, PBE);
-struct WPBF { float x, y, z; WPBF() {} WPBF(const WPBF& o) : x(o.x), y(o.y), z(o.z) {} WPBF(float a, float b, float c) : x(a), y(b), z(c) {} WPBF operator-(const WPBF& o) const { return WPBF(x - o.x, y - o.y, z - o.z); } float L() const { return z * z + y * y + x * x; } };
-struct PBF { WPBF m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBF u = m - *(const WPBF*)&a->x; WPBF v = m - *(const WPBF*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBF>(PB**, PB**, PBF);
-struct WPBG { float x, y, z; WPBG() {} WPBG(const WPBG& o) : x(o.x), y(o.y), z(o.z) {} WPBG(float a, float b, float c) : x(a), y(b), z(c) {} WPBG operator-(const WPBG& o) const { return WPBG(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBG { WPBG m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBG u = m - *(const WPBG*)&a->x; WPBG v = m - *(const WPBG*)&b->x; float l = u.L(); float r = v.L(); return l < r; } };
-template void eastl::sort<PB*, PBG>(PB**, PB**, PBG);
-struct WPBH { float x, y, z; WPBH() {} WPBH(const WPBH& o) : x(o.x), y(o.y), z(o.z) {} WPBH(float a, float b, float c) : x(a), y(b), z(c) {} WPBH operator-(const WPBH& o) const { return WPBH(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBH { WPBH m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBH u = m - *(const WPBH*)&a->x; float l = u.L(); WPBH v = m - *(const WPBH*)&b->x; float r = v.L(); return l < r; } };
-template void eastl::sort<PB*, PBH>(PB**, PB**, PBH);
-struct WPBI { float x, y, z; WPBI() {} WPBI(const WPBI& o) : x(o.x), y(o.y), z(o.z) {} WPBI(float a, float b, float c) : x(a), y(b), z(c) {} WPBI operator-(const WPBI& o) const { return WPBI(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBI { WPBI m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBI u = m - *(const WPBI*)&a->x; float l = u.L(); WPBI v = m - *(const WPBI*)&b->x; return l < v.L(); } };
-template void eastl::sort<PB*, PBI>(PB**, PB**, PBI);
-struct WPBJ { float x, y, z; WPBJ() {} WPBJ(const WPBJ& o) : x(o.x), y(o.y), z(o.z) {} WPBJ(float a, float b, float c) : x(a), y(b), z(c) {} WPBJ operator-(const WPBJ& o) const { return WPBJ(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBJ { WPBJ m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { return (m - *(const WPBJ*)&a->x).L() < (m - *(const WPBJ*)&b->x).L(); } };
+struct PAP { W m; bool operator()(const PA* a, const PA* b) const { W u = m; u -= *(const W*)&a->x; W v = m; v -= *(const W*)&b->x; return u.L() < v.L(); } };
+template void ins_a<PA*, PAP>(PA**, PA**, PAP);
+template void ins_b<PA*, PAP>(PA**, PA**, PAP);
+template void ins_c<PA*, PAP>(PA**, PA**, PAP);
+template void ins_d<PA*, PAP>(PA**, PA**, PAP);
+template void sim_a<PA*, PAP>(PA**, PA**, PAP);
+template void sim_b<PA*, PAP>(PA**, PA**, PAP);
+template void sim_c<PA*, PAP>(PA**, PA**, PAP);
+template void sim_d<PA*, PAP>(PA**, PA**, PAP);
+template void eastl::sort<PA*, PAP>(PA**, PA**, PAP);
+struct PAQ { W m; bool operator()(const PA* a, const PA* b) const { return Sub(m, *(const W*)&a->x).L() < Sub(m, *(const W*)&b->x).L(); } };
+template void ins_a<PA*, PAQ>(PA**, PA**, PAQ);
+template void ins_b<PA*, PAQ>(PA**, PA**, PAQ);
+template void ins_c<PA*, PAQ>(PA**, PA**, PAQ);
+template void ins_d<PA*, PAQ>(PA**, PA**, PAQ);
+template void sim_a<PA*, PAQ>(PA**, PA**, PAQ);
+template void sim_b<PA*, PAQ>(PA**, PA**, PAQ);
+template void sim_c<PA*, PAQ>(PA**, PA**, PAQ);
+template void sim_d<PA*, PAQ>(PA**, PA**, PAQ);
+template void eastl::sort<PA*, PAQ>(PA**, PA**, PAQ);
+struct PAR { W m; bool operator()(const PA* a, const PA* b) const { float l = (m - *(const W*)&a->x).L(); float r = (m - *(const W*)&b->x).L(); return l < r; } };
+template void ins_a<PA*, PAR>(PA**, PA**, PAR);
+template void ins_b<PA*, PAR>(PA**, PA**, PAR);
+template void ins_c<PA*, PAR>(PA**, PA**, PAR);
+template void ins_d<PA*, PAR>(PA**, PA**, PAR);
+template void sim_a<PA*, PAR>(PA**, PA**, PAR);
+template void sim_b<PA*, PAR>(PA**, PA**, PAR);
+template void sim_c<PA*, PAR>(PA**, PA**, PAR);
+template void sim_d<PA*, PAR>(PA**, PA**, PAR);
+template void eastl::sort<PA*, PAR>(PA**, PA**, PAR);
+struct PAS { W m; bool operator()(const PA* a, const PA* b) const { return (m - *(const W*)&b->x).L() > (m - *(const W*)&a->x).L(); } };
+template void ins_a<PA*, PAS>(PA**, PA**, PAS);
+template void ins_b<PA*, PAS>(PA**, PA**, PAS);
+template void ins_c<PA*, PAS>(PA**, PA**, PAS);
+template void ins_d<PA*, PAS>(PA**, PA**, PAS);
+template void sim_a<PA*, PAS>(PA**, PA**, PAS);
+template void sim_b<PA*, PAS>(PA**, PA**, PAS);
+template void sim_c<PA*, PAS>(PA**, PA**, PAS);
+template void sim_d<PA*, PAS>(PA**, PA**, PAS);
+template void eastl::sort<PA*, PAS>(PA**, PA**, PAS);
+struct PBJ { W m; bool operator()(const PB* a, const PB* b) const { return (m - *(const W*)&a->x).L() < (m - *(const W*)&b->x).L(); } };
+template void ins_a<PB*, PBJ>(PB**, PB**, PBJ);
+template void ins_b<PB*, PBJ>(PB**, PB**, PBJ);
+template void ins_c<PB*, PBJ>(PB**, PB**, PBJ);
+template void ins_d<PB*, PBJ>(PB**, PB**, PBJ);
+template void sim_a<PB*, PBJ>(PB**, PB**, PBJ);
+template void sim_b<PB*, PBJ>(PB**, PB**, PBJ);
+template void sim_c<PB*, PBJ>(PB**, PB**, PBJ);
+template void sim_d<PB*, PBJ>(PB**, PB**, PBJ);
 template void eastl::sort<PB*, PBJ>(PB**, PB**, PBJ);
-struct WPBK { float x, y, z; WPBK() {} WPBK(const WPBK& o) : x(o.x), y(o.y), z(o.z) {} WPBK(float a, float b, float c) : x(a), y(b), z(c) {} WPBK operator-(const WPBK& o) const { return WPBK(x - o.x, y - o.y, z - o.z); } }; inline float Dot(const WPBK& a, const WPBK& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-struct PBK { WPBK m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBK u = m - *(const WPBK*)&a->x; WPBK v = m - *(const WPBK*)&b->x; return Dot(u, u) < Dot(v, v); } };
-template void eastl::sort<PB*, PBK>(PB**, PB**, PBK);
-struct WPBL { float x, y, z; WPBL() {} WPBL(const WPBL& o) : x(o.x), y(o.y), z(o.z) {} WPBL(float a, float b, float c) : x(a), y(b), z(c) {} WPBL operator-(const WPBL& o) const { return WPBL(x - o.x, y - o.y, z - o.z); } float L() const { return x * x + y * y + z * z; } };
-struct PBL { WPBL m; float d(const PB* p) const { return 0; } bool operator()(const PB* const& a, const PB* const& b) const { WPBL u = m - *(const WPBL*)&a->x; WPBL v = m - *(const WPBL*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBL>(PB**, PB**, PBL);
-struct WPBM { float x, y, z; WPBM() {} WPBM(const WPBM& o) : x(o.x), y(o.y), z(o.z) {} WPBM(float a, float b, float c) : x(a), y(b), z(c) {} WPBM& operator-=(const WPBM& o) { x -= o.x; y -= o.y; z -= o.z; return *this; } float L() const { return x * x + y * y + z * z; } };
-struct PBM { WPBM m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBM u(m); u -= *(const WPBM*)&a->x; WPBM v(m); v -= *(const WPBM*)&b->x; return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBM>(PB**, PB**, PBM);
-struct WPBN { float x, y, z; WPBN() {} WPBN(const WPBN& o) : x(o.x), y(o.y), z(o.z) {} WPBN(float a, float b, float c) : x(a), y(b), z(c) {} float L() const { return x * x + y * y + z * z; } };
-struct PBN { WPBN m; float d(const PB* p) const { return 0; } bool operator()(const PB* a, const PB* b) const { WPBN u(m.x - a->x, m.y - a->y, m.z - a->z); WPBN v(m.x - b->x, m.y - b->y, m.z - b->z); return u.L() < v.L(); } };
-template void eastl::sort<PB*, PBN>(PB**, PB**, PBN);
+struct PBP { W m; bool operator()(const PB* a, const PB* b) const { W u = m; u -= *(const W*)&a->x; W v = m; v -= *(const W*)&b->x; return u.L() < v.L(); } };
+template void ins_a<PB*, PBP>(PB**, PB**, PBP);
+template void ins_b<PB*, PBP>(PB**, PB**, PBP);
+template void ins_c<PB*, PBP>(PB**, PB**, PBP);
+template void ins_d<PB*, PBP>(PB**, PB**, PBP);
+template void sim_a<PB*, PBP>(PB**, PB**, PBP);
+template void sim_b<PB*, PBP>(PB**, PB**, PBP);
+template void sim_c<PB*, PBP>(PB**, PB**, PBP);
+template void sim_d<PB*, PBP>(PB**, PB**, PBP);
+template void eastl::sort<PB*, PBP>(PB**, PB**, PBP);
+struct PBQ { W m; bool operator()(const PB* a, const PB* b) const { return Sub(m, *(const W*)&a->x).L() < Sub(m, *(const W*)&b->x).L(); } };
+template void ins_a<PB*, PBQ>(PB**, PB**, PBQ);
+template void ins_b<PB*, PBQ>(PB**, PB**, PBQ);
+template void ins_c<PB*, PBQ>(PB**, PB**, PBQ);
+template void ins_d<PB*, PBQ>(PB**, PB**, PBQ);
+template void sim_a<PB*, PBQ>(PB**, PB**, PBQ);
+template void sim_b<PB*, PBQ>(PB**, PB**, PBQ);
+template void sim_c<PB*, PBQ>(PB**, PB**, PBQ);
+template void sim_d<PB*, PBQ>(PB**, PB**, PBQ);
+template void eastl::sort<PB*, PBQ>(PB**, PB**, PBQ);
+struct PBR { W m; bool operator()(const PB* a, const PB* b) const { float l = (m - *(const W*)&a->x).L(); float r = (m - *(const W*)&b->x).L(); return l < r; } };
+template void ins_a<PB*, PBR>(PB**, PB**, PBR);
+template void ins_b<PB*, PBR>(PB**, PB**, PBR);
+template void ins_c<PB*, PBR>(PB**, PB**, PBR);
+template void ins_d<PB*, PBR>(PB**, PB**, PBR);
+template void sim_a<PB*, PBR>(PB**, PB**, PBR);
+template void sim_b<PB*, PBR>(PB**, PB**, PBR);
+template void sim_c<PB*, PBR>(PB**, PB**, PBR);
+template void sim_d<PB*, PBR>(PB**, PB**, PBR);
+template void eastl::sort<PB*, PBR>(PB**, PB**, PBR);
+struct PBS { W m; bool operator()(const PB* a, const PB* b) const { return (m - *(const W*)&b->x).L() > (m - *(const W*)&a->x).L(); } };
+template void ins_a<PB*, PBS>(PB**, PB**, PBS);
+template void ins_b<PB*, PBS>(PB**, PB**, PBS);
+template void ins_c<PB*, PBS>(PB**, PB**, PBS);
+template void ins_d<PB*, PBS>(PB**, PB**, PBS);
+template void sim_a<PB*, PBS>(PB**, PB**, PBS);
+template void sim_b<PB*, PBS>(PB**, PB**, PBS);
+template void sim_c<PB*, PBS>(PB**, PB**, PBS);
+template void sim_d<PB*, PBS>(PB**, PB**, PBS);
+template void eastl::sort<PB*, PBS>(PB**, PB**, PBS);
