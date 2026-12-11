@@ -50,8 +50,8 @@ struct KDTreeDesc {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* __cdecl FUN_011f1340(int a);                             // @ 0x11f1340
-extern "C" unsigned int g_16fa38c; extern unsigned int g_16f9218; extern unsigned int g_16f923c;  // 0x016fa38c
-extern unsigned int g_16f922c; extern unsigned int g_16f9230; extern "C" unsigned int g_16f921c; extern unsigned int g_16f9244; extern unsigned int g_16f9240;  // 0x016f921c
+extern unsigned int g_16fa38c, g_16f9218, g_16f923c;
+extern unsigned int g_16f922c, g_16f9230, g_16f921c, g_16f9244, g_16f9240;
 unsigned int g_16fa3a8 = 0;
 extern unsigned int g_16fa380;
 static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
@@ -328,8 +328,3 @@ next:
     }
     return desc;
 }
-
-// globals this file uses, with the values the game starts with
-unsigned int g_16f922c = 0;  // 0x016f922c
-unsigned int g_16f9230 = 0;  // 0x016f9230
-unsigned int g_16fa380 = 0;  // 0x016fa380

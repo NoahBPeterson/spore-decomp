@@ -21,7 +21,7 @@ extern float g_1485720;                                // 0x1485720 1.0f
 extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
-extern "C" int   g_1570840[256];                           // 0x1570840 tuning weights
+extern int   g_1570840[256];                           // 0x1570840 tuning weights
 #include <math.h>
 #include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
@@ -260,7 +260,7 @@ extern float g_1485720;                                // 0x1485720 1.0f
 extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
-extern "C" int   g_1570840[256];                           // 0x1570840 tuning weights
+extern int   g_1570840[256];                           // 0x1570840 tuning weights
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -311,7 +311,7 @@ static inline const Vec3* GetPos(SpatialSub* s) { return (const Vec3*)((VFP)((*(
 // ---- items of slice s00bf1ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int g_civStarCountScale = 0; // 0x0169cb64
 extern "C" int  g_cityHousingDiv;    // 0x0169c088
-extern "C" int  gSimSingleton_167a60c;        // 0x0167a60c  Simulator::SimSingleton*
+extern "C" int  DAT_0167a60c;        // 0x0167a60c  Simulator::SimSingleton*
 extern "C" char DAT_0145f924[] = "Simulator/SimSingleton";      // 0x0145f924  "Simulator/SimSingleton"
 extern "C" int  g_specialtyTable[];  // 0x01469298  int[?][3]
 typedef unsigned char byte;
@@ -1261,7 +1261,7 @@ struct Entity_s00bf_b020 {
     void SetJustEyeCandy(bool eyeCandy);       // 0x00c9ecb0 (ret 4)
 };
 struct Rel { float FUN_00ceee30(Entity_s00bf_b020* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
-extern "C" Rel g_Rel;                      // 0x0169c254
+extern Rel g_Rel;                      // 0x0169c254
 struct Timer_s00bf_b020 {
     uint32_t pad[8];
     unsigned long long GetElapsedTime();   // 0x00bc3190
@@ -1573,11 +1573,11 @@ float g_168cb70 = 0.0f;                                          // 0x168cb70
 float g_168cb74 = 0.0f;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 unsigned char g_168d181 = 0;                                  // 0x168d181
-extern float kFloat100;                                          // 0x13ec4d0
+extern float g_13ec4d0;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
-extern float g_scale15;                                          // 0x14007f4
-extern "C" unsigned char kEastlAllocFile;                                  // 0x13ebb38 allocator
-extern "C" char g_simulatorName_13f09b4;                                           // 0x13f09b4 "Simulator"
+extern float g_14007f4;                                          // 0x14007f4
+extern unsigned char g_13ebb38;                                  // 0x13ebb38 allocator
+extern char g_13f09b4;                                           // 0x13f09b4 "Simulator"
 extern char g_169c253;                                           // 0x169c253
 extern void* g_1570a60;                                          // 0x1570a60
 void* __cdecl Alloc(unsigned size, void* allocator, int a, int b, const char* tag, unsigned n); // 0xf473a0 EAAllocate
@@ -2421,18 +2421,18 @@ void* cGameData::func40h()
 
 done:
     int cityCount = (int)((mListEnd - mListBegin) >> 2);
-    if (gSimSingleton_167a60c == 0)
+    if (DAT_0167a60c == 0)
     {
         int obj = (int)EAAllocate(200, DAT_0145f924, 0, 0, 0, 0);
         if (obj != 0)
         {
             SimSingleton_ctor((void*)obj);
-            gSimSingleton_167a60c = obj;
+            DAT_0167a60c = obj;
         }
         else
-            gSimSingleton_167a60c = 0;
+            DAT_0167a60c = 0;
     }
-    if (cityCount == *(int*)(gSimSingleton_167a60c + 0xac))
+    if (cityCount == *(int*)(DAT_0167a60c + 0xac))
     {
         self[0x486] = 0;
         self[0x48c] = 0;
@@ -2815,21 +2815,21 @@ void __fastcall FUN_00bf3180(int* self)
 {
 	if ((*(int*)((char*)self + 0xa0) - *(int*)((char*)self + 0x9c)) & 0xfffffffc)
 	{
-		if (gSimSingleton_167a60c == 0)
+		if (DAT_0167a60c == 0)
 		{
 			int p = (int)EAAllocate(0xc8, DAT_0145f924, 0, 0, 0, 0);
 			if (p != 0)
 			{
 				SimSingleton_ctor((void*)p);
-				gSimSingleton_167a60c = p;
+				DAT_0167a60c = p;
 			}
 			else
 			{
-				gSimSingleton_167a60c = 0;
+				DAT_0167a60c = 0;
 			}
 		}
 
-		if (*(int*)(gSimSingleton_167a60c + 0xb0) <= 0)
+		if (*(int*)(DAT_0167a60c + 0xb0) <= 0)
 		{
 			int* civ = (int*)self[0x27];
 			if (civ != 0)
@@ -5519,7 +5519,7 @@ void cCommunity_s00bf_d9f0::Push(void* lo, void* hi)
     int n = (int)(end - *(char**)vec) / 0x28;
     int cap = n ? 2 * n : 1;
     char* mem = 0;
-    if (cap) mem = (char*)Alloc(0xd1, &kEastlAllocFile, 0, 0, &g_simulatorName_13f09b4, cap * 0x28);
+    if (cap) mem = (char*)Alloc(0xd1, &g_13ebb38, 0, 0, &g_13f09b4, cap * 0x28);
     char* begin = *(char**)vec;
     char* e2 = (char*)FUN_00bfd430(0, mem, begin);
     (void)FUN_00bfc6e0(0, mem, begin);
@@ -5653,8 +5653,8 @@ float cCommunity_s00bf_d9f0::GetProgress()
   double frac = (double)t / (float)(unsigned)this->m210;
   _ReadWriteBarrier();
   float lo = 0.0f;
-  float hi = kFloat100;
-  float f = (float)(frac * kFloat100);
+  float hi = g_13ec4d0;
+  float f = (float)(frac * g_13ec4d0);
   return SseClamp(f, lo, hi);
 }
 
@@ -5692,7 +5692,7 @@ unsigned char cCommunity_s00bf_d9f0::Write(SP::cIObjectDatabaseOStream* stream)
 void CStub230::FUN_00bfe230(char* a, char* b)
 {
   ((CStub899a0*)this)->FUN_00c899a0(a, b);
-  *(float*)(b + 4) = *(float*)(b + 4) - g_scale15;
+  *(float*)(b + 4) = *(float*)(b + 4) - g_14007f4;
 }
 
 // @ 0x00bfe260
@@ -6163,12 +6163,3 @@ void CommodityNode::FUN_00bff750()
     if (n->m288 != 0)
         n->m288->mState = 5;
 }
-
-// globals this file uses, with the values the game starts with
-extern "C" int g_specialtyTable[48] = { 26497002, 26497006, 26497009, 26497014, 26497018, 26497021, 26497026, 26497030, 26497032, 65832789, 65832789, 65832789, 0, 0, 0, 1078530011, 752604833, 0, 8529616, 0, 908147818, 0, 73195290, 0, -49960083, -1, -2127980539, -1, 841082713, 0, 145301278, 0, -59676012, -1, -1067353297, -1, 123130914, 0, 1249404716, 0, 8388608, 2139095039, 4391011, 7078005, 7667828, 6619250, 6619219, 116 };  // 0x01469298
-float g_146935c = 1200.0f;  // 0x0146935c
-extern "C" byte DAT_0168bd6c = 0;  // 0x0168bd6c
-char DAT_0168cb0c[56];  // 0x0168cb0c
-unsigned char g_168d12c[64];  // 0x0168d12c
-char g_169c253 = 0;  // 0x0169c253
-extern "C" int g_civAttributes_s00bf_1ba0 = 0;  // 0x0156faa8
