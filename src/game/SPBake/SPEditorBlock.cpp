@@ -34,62 +34,11 @@
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-struct Vector3;
-struct BoundsVec3;
-struct RenderObj;
-struct cSPEditorBlock_s0043_f230 {  // defined in SPBake/SmallFunctions.cpp
-    void FUN_0043f230(int);  // 0x0043f230
-};
-struct D_00454420 {  // defined in SPBake/_at_00454420.cpp
-    int FUN_00454420(int);  // 0x00454420
-};
-struct HandleStub_s0047_e680 {  // defined in SPBake/SmallFunctions.cpp
-    unsigned int GetModel();  // 0x0047e680
-};
-struct HandleStub_s0047_e6a0 {  // defined in SPBake/SmallFunctions.cpp
-    unsigned int GetOther();  // 0x0047e6a0
-};
-struct Modifier {  // defined in SPGonzago/SPFruitManager.cpp
-    void Accumulate(Modifier const&);  // 0x0040ccb0
-};
-struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
-    void Extend(BoundsVec3 const&);  // 0x0041bd50
-};
-struct RWXform {  // defined in SPBake/SPEditorValidity.cpp
-    char Attach(RenderObj*, int, char);  // 0x004e9500
-};
-struct Owner;
-struct cSPEditorBlock_s0043_eed0 {  // defined in SPBake/SmallFunctions.cpp
-    float GetAnim();  // 0x0043eed0
-};
-struct D_00440020 {  // defined in SPBake/_at_00440020.cpp
-    void FUN_00440020(float, int);  // 0x00440020
-};
-struct D_00440090 {  // defined in SPBake/_at_00440090.cpp
-    void FUN_00440090(float, int);  // 0x00440090
-};
-struct Blk_s0044_e800 {  // defined in SPBake/SmallFunctions.cpp
-    int Count();  // 0x0044e800
-};
-struct B_00453770 {  // defined in SPBake/SmallFunctions.cpp
-    void FUN_00453770();  // 0x00453770
-};
-namespace SP { struct cSPEditorBlock_s004a_5970; }
-namespace SP { namespace EditorUtils { bool IsLimbPart(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a6270
-=======
->>>>>>> link/n-round5
 struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
     int Release();  // 0x0040f360
 };
 struct FadeController {  // defined in SPGonzago/SPUISpace.cpp
     void Update(float);  // 0x00433b30
-<<<<<<< HEAD
-    void SetOwner(Owner*);  // 0x00433a80
-    void ReleaseHandle();  // 0x00433aa0
-    void Stop();  // 0x00434120
-=======
->>>>>>> link/n-round5
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -536,6 +485,7 @@ struct BlockList : vector_s0043_bbc0<AutoRefCount_s0043_bbc0<cSPEditorBlock_s004
 namespace SP {
 struct cSPFadeController {               // at +0xdd0
     bool IsActive();                     // FadeController::IsActive 0x4340c0
+    void Stop();                         // FadeController::Stop 0x434120
     void Start(uint32_t a, float t);     // 0x4342f0
 };
 }
@@ -806,6 +756,7 @@ struct Transform {
     Transform();                                   // 0x00409930
     Transform& operator=(const Transform& other);  // 0x00537dc0
     Transform* Assign(const Transform* src);       // 0x00537dc0 (the out-of-line copy)
+    void Accumulate(const Transform& other);       // 0x0040CCB0
     void AccumulateScaled(const Transform& other); // 0x0040CD80
     void SetOffset(const Vector3P& offset)
     {
@@ -1140,6 +1091,7 @@ struct cSPBoundingBox_s0043_e3f0 {
     cSPVector3_s0043_e3f0 mMin, mMax;
     cSPBoundingBox_s0043_e3f0();                                  // BoundingBox_Reset 0x409c00
     cSPBoundingBox_s0043_e3f0(const cSPBoundingBox_s0043_e3f0& o);           // 0x511140
+    void Extend(const cSPVector3_s0043_e3f0& p);                  // BoundingBox::Extend 0x41bd50
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
     void Add(const cSPBoundingBox_s0043_e3f0& o);                 // 0x43f050
     cSPVector3_s0043_e3f0 GetCorner(uint32_t mask) const;         // 0x43f290
@@ -1635,6 +1587,7 @@ struct TransMap {
     void* mpBegin; void* mpEnd;
     char* end() const { char* e = (char*)mpEnd; return e; }
     void   Find(Range* out, const uint32_t* key);  // 0x004553B0 (ret 8)
+    TransB* Index(const int* key);                 // 0x00454420 (ret 4)
 };
 }
 namespace SP {
@@ -1763,12 +1716,6 @@ struct BoundingBox {
     Vector3_s0044_1440 mMin;
     Vector3_s0044_1440 mMax;
     BoundingBox();  // 0x00409c00
-<<<<<<< HEAD
-    void Reset();  // 0x00409c00
-    Vector3& GetCenter(Vector3&) const;  // 0x00409b90
-    void SetCenterRadius(Vector3 const&, float);  // 0x00409ce0
-=======
->>>>>>> link/n-round5
 };
 Vector3_s0044_1440 operator*(const Vector3_s0044_1440& v, const float& s);           // 0x0041dca0
 Vector3_s0044_1440 operator*(const float& s, const Vector3_s0044_1440& v);           // 0x0041de40
@@ -1795,6 +1742,7 @@ struct Transform_s0044_1440 {
 
     Transform_s0044_1440();                                  // 0x00409930
     Transform_s0044_1440& operator=(const Transform_s0044_1440& other); // 0x00537dc0
+    void Accumulate(const Transform_s0044_1440& other);      // 0x0040ccb0
     void AccumulateScaled(const Transform_s0044_1440& other);// 0x0040cd80
 
     void SetOffset(const Vector3_s0044_1440& offset)
@@ -2779,12 +2727,9 @@ struct BBox {
     V3u mMin, mMax;
     BBox() {}
     BBox(const BBox&);                                     // 0x00511140
-<<<<<<< HEAD
-=======
     void Reset();                                          // 0x00409c00
     void GetCenter(V3u* out) const;                         // 0x00409b90
     void SetCenterRadius(const V3* c, float r);            // 0x00409ce0
->>>>>>> link/n-round5
     void TransformBy(const struct Xform* x);               // 0x00409dd0
     void Scale(float s);                                   // 0x0044ad00
     float MinAt(int i) const { return (&mMin.x)[i]; }
@@ -2820,6 +2765,8 @@ virtual void s4();
 virtual void s6();
 virtual void s7();
     virtual void Update(float dt);                         // +0x20
+    void* GetModel();                                      // 0x0047e680
+    void* GetOther();                                      // 0x0047e6a0
 };
 struct ModelWorldStub {
 virtual void p0();
@@ -2999,6 +2946,7 @@ struct BBox_s0044_ae00 {
     V3Q mn, mx;
     BBox_s0044_ae00();                                         // 0x00409c00
     BBox_s0044_ae00(const BBox_s0044_ae00& o);                            // 0x00511140
+    void SetCenterRadius(const V3Q* c, float r);     // 0x00409ce0
     void Transform(Xf* x);                          // 0x00409dd0
     void Scale(float s);                            // 0x0044ad00
     void Merge(const BBox_s0044_ae00& o);                      // 0x0043f050
@@ -3534,6 +3482,7 @@ struct cSPEditorBlock_s0044_f420 {
 
     int  CalculateSymmetrySign();                 // 0x0044f240
     void SetFlag(int id, int value);              // 0x00435a10
+    void FUN_0043f230(cSPEditorBlock_s0044_f420* self);      // 0x0043f230
     void FUN_004388b0(cSPEditorBlock_s0044_f420* block);     // 0x004388b0
     static bool FUN_004a7e60(cSPEditorBlock_s0044_f420* block);   // 0x004a7e60 (BlockBlocked, cdecl)
     void TrackerGetOffsetA(float* out, int one);  // 0x00438120
@@ -3761,6 +3710,7 @@ struct Tracker {
     char   pad20[0x44 - 0x20];
     int    field44;     // +0x44
 
+    void Call(void* tmp, int a, unsigned char b);   // 0x004e9500
 };
 struct Block2 {
     char     pad0[0x18];
@@ -5853,7 +5803,7 @@ void cSPEditorBlock_s0043_cad0::F3d420()
         BoneTransformVec64 bones(numBones);
         p18->GetBoneTransforms(mModel, bones.data());
         BoneTransformToTransform(bones.mpBegin + f2bc, &xf);
-        ((::Modifier*)&xf)->Accumulate((*(Modifier const*)&(mCSnapBoneTransform1)));
+        xf.Accumulate(mCSnapBoneTransform1);
         xf.AccumulateScaled(*p18->GetMeshTransform(mModel));
         xf.mScale = 1.0f;
         xf.mChangeCount++;
@@ -5885,7 +5835,7 @@ bool cSPEditorBlock_s0043_d690::SetMorphHandleWeight(int index, float weight, in
             mpModelWorld->GetBoneTransforms(mpModel, q_t20.data());
             BoneTransformToTransform(q_t20.mpBegin + mCSnapBoneIndex, &q_v36);
             ScratchSlots<17>();
-            ((::Modifier*)&q_v36)->Accumulate((*(Modifier const*)&(mCSnapBoneTransform1)));
+            q_v36.Accumulate(mCSnapBoneTransform1);
             q_v36.AccumulateScaled(*mpModelWorld->GetMeshTransform(mpModel));
             ScratchSlots<15>();
             q_v36.mScale = 1.0f;
@@ -6089,7 +6039,7 @@ void SP::cSPEditorBlock_s0043_e3f0::F_43e9c0()
 
 // @ 0x0043ea20
 void SP::cSPEditorBlock_s0043_e3f0::F_43ea20()
-{ ((::FadeController*)&mFader)->Stop(); }
+{ mFader.Stop(); }
 
 // @ 0x0043ea40
 void SP::cSPEditorBlock_s0043_e3f0::F_43ea40(int id)
@@ -6172,8 +6122,8 @@ cSPBoundingBox_s0043_e3f0 SP::cSPEditorBlock_s0043_e3f0::F_43eef0()
 {
     cSPBoundingBox_s0043_e3f0 box;
     float r = F_43f3a0();
-    ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(cSPVector3_s0043_e3f0(r, 0.0f, 0.0f))));
-    ((::BoundsBox*)&box)->Extend((*(BoundsVec3 const*)&(cSPVector3_s0043_e3f0(-r, 0.0f, 0.0f))));
+    box.Extend(cSPVector3_s0043_e3f0(r, 0.0f, 0.0f));
+    box.Extend(cSPVector3_s0043_e3f0(-r, 0.0f, 0.0f));
     if (!mFlags.test(11) && !mFlags.test(20))
         box.Add(GetBBox(true, false, false));
     return box;
@@ -6564,7 +6514,7 @@ void cSPEditorBlock_s0044_0110::F_00440c40(void* item, int flag)
     int n = found.Size();
     for (int i = 0; i < n; i++) {
         int* key = (int*)found.At(i);
-        TransB* dst = ((TransB*)((::D_00454420*)Map())->FUN_00454420((int)(key)));
+        TransB* dst = Map()->Index(key);
         dst->flag = ((TransB*)item)->flag;
         dst->a = ((TransB*)item)->a;
         dst->b = ((TransB*)item)->b;
@@ -7387,7 +7337,7 @@ bool SP::cSPEditorBlock_s0044_1440::BuildBlock(uint32_t instanceID, uint32_t gro
                 BoneTransformToTransform(&transforms[bone], &worldTransform);
                 mpModelWorld->GetPoseTransforms(mpModel, transforms.mpBegin, false);
                 BoneTransformToTransform(&transforms[bone], &poseTransform);
-                ((::Modifier*)&worldTransform)->Accumulate((*(Modifier const*)&(poseTransform)));
+                worldTransform.Accumulate(poseTransform);
                 worldTransform.AccumulateScaled(*mpModelWorld->GetMeshTransform(mpModel));
                 worldTransform.mScale = 1.0f;
                 worldTransform.mChangeCount++;
@@ -7907,7 +7857,7 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
     if (!mDeformHandles.empty()) {
         int n = mDeformHandles.size();
         for (int i = 0; i < n; ++i) {
-            if (((::HandleStub_s0047_e680*)mDeformHandles[i])->GetModel() || ((::HandleStub_s0047_e6a0*)mDeformHandles[i])->GetOther()) {
+            if (mDeformHandles[i]->GetModel() || mDeformHandles[i]->GetOther()) {
                 HandleStub* h = mDeformHandles[i];
                 h->Refresh();
             }
@@ -7972,7 +7922,7 @@ BBox Blk_s0044_9ed0::A4aaa0(int mode)
     if (mModel.get() && mModelWorld.get())
         mModelWorld->GetBounds(mModel.get(), &box);
     if (box.mMin.x > box.mMax.x || box.mMin.x == -FLT_MAX || box.mMax.x == FLT_MAX)
-        ((::BoundingBox*)&box)->SetCenterRadius((*(Vector3 const*)(&kZeroVec)), 0.01f);
+        box.SetCenterRadius(&kZeroVec, 0.01f);
     switch (mode) {
     case 1:
         box.Scale(mUniformScale);
@@ -8003,7 +7953,7 @@ BBox Blk_s0044_9ed0::A4aaa0(int mode)
 void BBox::Scale(float s)
 {
     V3u c;
-    ((::BoundingBox*)this)->GetCenter((*(Vector3*)(&c)));
+    GetCenter(&c);
     ScratchSlots_s0044_9ed0<8>();
     mMin = c + (mMin - c) * s;
     mMax = c + (mMax - c) * s;
@@ -8049,7 +7999,7 @@ BBox_s0044_ae00 Blk_s0044_ae00::GetBBox(int type, bool a, bool b)
         s->Vfn54(mInstance, mGroup, beg, cnt, &box.mn, &box.mx);
     }
     if (box.IsInverted() || box.IsInfinite())
-        ((::BoundingBox*)&box)->SetCenterRadius((*(Vector3 const*)(&g_defaultCenter)), 0.01f);
+        box.SetCenterRadius(&g_defaultCenter, 0.01f);
     switch (type) {
     case 0: {
         Xf xf;
@@ -8749,7 +8699,7 @@ cSPEditorBlock_s0044_f420* cSPEditorBlock_s0044_f420::Split(int type)
 
     cSPEditorBlock_s0044_f420* nb = BuildBlock(type, this, vA, vB);
     if (nb != 0) {
-        ((::cSPEditorBlock_s0043_f230*)nb)->FUN_0043f230((int)(this));
+        nb->FUN_0043f230(this);
         if (type == 2 || type == 3) {
             FUN_00448e90((char*)this + 0x48, 0);
             FUN_00449420((char*)this + 0xa8, 0);
@@ -9016,7 +8966,7 @@ int Block2::GetB()
 void Block2::SetF(void* a, unsigned char b)
 {
     void* tmp = mPtr33c;
-    ((::RWXform*)mTracker)->Attach((RenderObj*)tmp, (int)a, b);
+    mTracker->Call(tmp, (int)a, b);
 }
 
 // @ 0x00451280

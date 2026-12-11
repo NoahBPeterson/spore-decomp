@@ -34,13 +34,8 @@ extern "C" void FUN_008daeb0(int* first, int* last, P_008daeb0 pred) throw(...) 
 }
 
 // @ 0x008e2ae0
-<<<<<<< HEAD
-struct C_008e2ae0_008e2a10 { };
-void FUN_008e2ae0(int a, C_008e2ae0_008e2a10* p) { ((::DocumentExt*)p)->RemoveAttr((IKV*)a); }
-=======
 struct C_008e2ae0_008e2a10 { void FUN_008e2a10(int); };
 extern "C" void FUN_008e2ae0(int a, C_008e2ae0_008e2a10* p) throw(...) { p->FUN_008e2a10(a); }
->>>>>>> link/n-round5
 
 // @ 0x008feea0
 struct iface_008feea0 { virtual void v0(); virtual void v1(); virtual void rel(); };

@@ -140,26 +140,16 @@ extern "C" R00619610* FUN_00619610(R00619610* r, I00619610 first, I00619610 last
 }
 
 // @ 0x0061eca0
-<<<<<<< HEAD
-struct C_0061eca0_0061eac0 { };
-void FUN_0061eca0(int a, C_0061eca0_0061eac0* p) { ((SP::Pollen::PaintSystem*)p)->ProcessFile((SP::Pollen::FileArg*)a); }
-=======
 struct C_0061eca0_0061eac0 { void FUN_0061eac0(int); };
 extern "C" void FUN_0061eca0(int a, C_0061eca0_0061eac0* p) throw(...) { p->FUN_0061eac0(a); }
->>>>>>> link/n-round5
 
 // @ 0x0061ecb0
 struct C_0061ecb0_0061e740 { void FUN_0061e740(int); };
 extern "C" void FUN_0061ecb0(int a, C_0061ecb0_0061e740* p) throw(...) { p->FUN_0061e740(a); }
 
 // @ 0x0061fae0
-<<<<<<< HEAD
-struct C_0061fae0_0061f530 { };
-void FUN_0061fae0(int a, C_0061fae0_0061f530* p) { ((::cFeedManager*)p)->Pump((void*)(a)); }
-=======
 struct C_0061fae0_0061f530 { void FUN_0061f530(int); };
 extern "C" void FUN_0061fae0(int a, C_0061fae0_0061f530* p) throw(...) { p->FUN_0061f530(a); }
->>>>>>> link/n-round5
 
 // @ 0x00621d10
 struct I_00621d10 { virtual void v0(); virtual void v1(); };

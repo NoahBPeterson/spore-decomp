@@ -31,35 +31,6 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
-<<<<<<< HEAD
-struct Inner7c_s0077_6450 {  // defined in SPEngine/MoreSmallFunctions.cpp
-    void FF(float);  // 0x00776450
-};
-struct cVecU16 {  // defined in SPEngine/_at_006f0000.cpp
-    void push_back(unsigned short const&);  // 0x006f66a0
-};
-struct cRTTCapture {  // defined in SPEngine/_at_00760000.cpp
-    bool HandleCaptureMessage(void*);  // 0x0076c210
-};
-struct RefObj;
-struct Model98_s006e_7410 {  // defined in SPEngine/SmallFunctions.cpp
-    void LoadFrom(RefObj*);  // 0x006e7410
-};
-struct PassB_s0077_64b0 {  // defined in SPEngine/SmallFunctions.cpp
-    bool Ready();  // 0x007764b0
-};
-struct cRenderInstanceSet {  // defined in SPEngine/_at_006f0000.cpp
-    void UpdateEffects(int);  // 0x006f4280
-    bool CopyTo174(void*);  // 0x006f3ee0
-};
-struct SnapshotWrap {  // defined in SPEngine/_at_00760000.cpp
-    void Update(int);  // 0x0076cd30
-};
-struct VertexCtx {  // defined in SPEngine/_at_006f0000.cpp
-    void SubClip(float);  // 0x006ffa80
-};
-=======
->>>>>>> link/n-round5
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
@@ -177,11 +148,8 @@ struct Inner7c {
     char F7(int, int, int, int, int, int, int);       // 0x0076bc50
     void F12(int, int, int, int, int, int, int, int, // 0x0076ba30
              int, int, int, int);
-<<<<<<< HEAD
-=======
     void FF(float);                                   // 0x00776450
     void FI(int);                                     // 0x006f4280
->>>>>>> link/n-round5
     int  Fp(int, int);                                // 0x... vtable +0x10
     void Fq(int, int, float);                         // vtable +0x18/+0x1c
 };
@@ -427,6 +395,7 @@ struct Ext {
     char  r6f4170();
     void* r6f41e0(int);
     void* r6f3fe0();
+    void  r6f3ee0(int);
     void* r6f3f20(int);
     float r6f3ff0(int);
     float r6f4010(int);
@@ -1135,11 +1104,8 @@ struct Viewer250 {
     void SetA(float f);                // 0x007c4ba0
     void SetB(float f);                // 0x007c4bc0
     void SetRaster(int* pair, int flag);                   // 0x007c4be0
-<<<<<<< HEAD
-=======
     void SetClearColor(const float* rgba);                 // 0x007c3c20
     void Clear(unsigned flags);                            // 0x007c3c50
->>>>>>> link/n-round5
 };
 struct Region {
     int a, b, c, d;
@@ -1416,16 +1382,14 @@ struct E5 {
     char  mReserved3c[0xc0 - 0x3c];
     int   mBlock[16];                    // +0xc0
     ProjMatrix mProj;                    // +0x100
-<<<<<<< HEAD
-=======
     void  r7c4ad0(float, float);
     void  r7c3cb0(void*);
->>>>>>> link/n-round5
     void  r7c5350(float);
     void  r7c4ba0(float);
     void  r7c4bc0(float);
     int   r7c4010(void*);
     void  r41cb40(void*);     // rw::math::Matrix33::Assign
+    void  r76c210(int);
     void  r76ba30(int, int, int, int, int, int, int, int, int, int, int, int);
     void  r7c50b0(int, int, int);
 };
@@ -2033,6 +1997,7 @@ struct VecU16 {
     ushort* b;
     ushort* e;
     ushort* cap;
+    void FUN_006f66a0(const ushort* v);   // 0x006f66a0
 };
 // Reference-counted interface held by pointer in the 0x6ec8a0 vector (slot 0 = Destroy/AddRef, slot 1 = Release).
 struct RefIface {
@@ -3067,7 +3032,7 @@ void Host3::Method7d00(float v)
 {
     Inner7c* p = *(Inner7c**)((char*)this + 0x360);
     if (p != 0) {
-        ((::Inner7c_s0077_6450*)p)->FF(v);
+        p->FF(v);
     }
 }
 
@@ -3307,7 +3272,7 @@ void CCreature::m8360(int a)
     void* r = mpPrimaryHandler;
     if (r && a >= 0xc) {
         ((void(__thiscall*)(void*, int))VFN(r, 0x20))(r, a);
-        ((SP::cViewer*)mpViewer)->SetRaster((rw::graphics::Raster*)g15d0838);
+        mpViewer->r7c3cb0(g15d0838);
     } else if (a >= 1) {
         Ext* h = mpSecondaryHandler;
         int t = a - 1;
@@ -3355,7 +3320,7 @@ void CCreature::m8420(int a, void* b)
         mpViewer = (E5*)((int(__thiscall*)(void*))VFN(q, 0x1c))(q);
     }
     if (mpPrimaryHandler)
-        ((::cRenderInstanceSet*)mpPrimaryHandler)->CopyTo174((void*)(a));
+        mpPrimaryHandler->r6f3ee0(a);
 }
 
 // @ 0x006e8480
@@ -3720,7 +3685,7 @@ void S5::m91c0()
 {
     E5* p = mCameraManager.mpRTTCapture;
     if (p)
-        ((::cRTTCapture*)p)->HandleCaptureMessage((void*)(0x692ea61));
+        p->r76c210(0x692ea61);
 }
 
 // @ 0x006e91e0
@@ -5405,7 +5370,7 @@ void S8::md1a0(int idx, char v)
                 *p = v;
                 if (v != 0 && *(char*)(base + 0x49 + off) == 0) {
                     ushort t = (ushort)idx;
-                    ((::cVecU16*)((char*)this + 0x5c))->push_back((*(unsigned short const*)(&t)));
+                    ((VecU16*)((char*)this + 0x5c))->FUN_006f66a0(&t);
                     *(char*)(*(int*)((char*)this + 0x48) + 0x49 + off) = 1;
                 }
             }
@@ -6368,10 +6333,10 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
             m24c->SetRaster(pair, 1);
             if (mLayerFlags[k]) {
                 float c[4] = { 0.5f, 0.5f, 1.0f, 0.0f };
-                ((SP::cViewer*)m24c)->SetClearColor((*(cSPColorRGBA const*)(c)));
+                m24c->SetClearColor(c);
             } else {
                 float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-                ((SP::cViewer*)m24c)->SetClearColor((*(cSPColorRGBA const*)(c)));
+                m24c->SetClearColor(c);
             }
             m24c->Clear(1);
         }

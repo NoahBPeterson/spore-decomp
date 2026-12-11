@@ -41,14 +41,7 @@ extern "C" char g_16ac2c8[];
 #include "SPGonzago/cSPUIPosseItemBase.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-<<<<<<< HEAD
-struct S97140 {  // defined in SPGonzago/_at_00b90000.cpp
-    int fn(unsigned int*, unsigned int*);  // 0x00b97140
-};
-void HelpWFun(void*, void*);  // 0x00804ed0
-=======
 extern "C" void HelpWFun(void*, void*) throw(...);  // 0x00804ed0
->>>>>>> link/n-round5
 struct cTribeDisplayStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     char FUN_00cca090();  // 0x00cca090
     void FUN_00cca0a0();  // 0x00cca0a0
@@ -883,6 +876,7 @@ struct cControlValue {                 // value half of the map's pair<>
     uint32_t updateTick;               // +0x0c
 };
 struct ControlValueMap {
+    void* Insert(void* pHint, uint32_t* pKey);   // 0x00b97140
     void*   mpBegin;                   // +0x00
     void*   mpEnd;                     // +0x04
     void*   mpCapacity;                // +0x08
@@ -924,6 +918,7 @@ class cSPUILayout_s00e2_7310
 {
 public:
     cSPUILayout_s00e2_7310* Construct();             // 0x00810000 (cSPUILayout::cSPUILayout)
+    bool  Init(const void* key, bool a, u32 b);       // 0x008120d0
     void* FindWindowByID(u32 id, bool recurse);       // 0x008105b0
     u8    pad[0x18];
 };
@@ -3943,7 +3938,7 @@ uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t id, float value, boo
 
     void* it = FUN_00e23ee0(mControlValues.mpBegin, end, &key, mControlValues.mPoolTag);
     if (it == end || id < *(uint32_t*)it)
-        it = ((void*)((::S97140*)&mControlValues)->fn((unsigned int*)it, &key));
+        it = mControlValues.Insert(it, &key);
 
     cControlValue* cv = (cControlValue*)((char*)it + 4);
     cv->value       = value;

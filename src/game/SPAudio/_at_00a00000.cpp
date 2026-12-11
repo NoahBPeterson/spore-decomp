@@ -4,15 +4,6 @@
 #include "game/types.h"
 #include "EA/Audio/Command.h"
 #include <string.h>
-<<<<<<< HEAD
-struct cByteVec {  // defined in SPEngine/_at_006f0000.cpp
-    cByteVec& Assign(cByteVec const&);  // 0x006f6770
-};
-struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
-    void FUN_004c0410(int);  // 0x004c0410
-};
-=======
->>>>>>> link/n-round5
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -26,12 +17,8 @@ struct FVec {
     u32* mCap;
     u32 mFixedBegin, mFixedEnd;   // +0x0c: fixed-buffer bookkeeping, not touched by Swap
     FVec(const FVec& o);         // 0x473140
-<<<<<<< HEAD
-    ~FVec() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
-=======
     void assign(const FVec& o);  // 0x6f6770
     ~FVec() { if (mBegin && ((int*)mBegin)[-1] != 0) FVec_free(mBegin); }
->>>>>>> link/n-round5
     void Swap(FVec& o);
 };
 
@@ -107,8 +94,8 @@ void FVec::Swap(FVec& o)
         swap(mCap, o.mCap);
     } else {
         FVec tmp(*this);
-        ((::cByteVec*)this)->Assign((*(cByteVec const*)&(o)));
-        ((::cByteVec*)&o)->Assign((*(cByteVec const*)&(tmp)));
+        assign(o);
+        o.assign(tmp);
     }
 }
 

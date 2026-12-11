@@ -76,7 +76,7 @@ void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
 void* g_sAppProperties;
 void* g_15fd928;
-struct WString { };
+struct WString { int assign(unsigned int b, unsigned int e); };
 #define VC0(p, off)        (*(void (__thiscall**)(void*))((*(char**)(p)) + (off)))(p)
 #define VC1(p, off, a)     (*(void (__thiscall**)(void*, int))((*(char**)(p)) + (off)))(p, (a))
 #define VC2i(p, off, a, b) (*(void (__thiscall**)(void*, int, int))((*(char**)(p)) + (off)))(p, (a), (b))
@@ -152,6 +152,7 @@ struct CommandLine {
     CommandLine(const char* cmdLine) throw();
     ~CommandLine() throw();
     int FindSwitch(const wchar_t* name, int a = 0, WString_s00f4_7ed0* value = 0, int c = 0);   // 0x0092b300
+    uint32_t* GetArgs();                                                              // 0x0092b6c0
     WString_s00f4_7ed0* GetArg(int index);                                            // 0x0092b1b0
     uint32_t pad[0x38 / 4];
 };
@@ -1187,13 +1188,8 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         return false;
     server->AddListener(this, 0x153c326);
     mGonzagoSystem.mpObject->Fn14();
-<<<<<<< HEAD
-    mGonzagoSystem.mpObject->Fn5d870(*((uint32_t*)((::WStringHolder*)cmdLine)->Get()));
-    SetProfilerGlobal(new("App", 0, 0, 0, 0) cProfilerStub());
-=======
     mGonzagoSystem.mpObject->Fn5d870(*cmdLine->GetArgs());
     FUN_0067cc60(new("App", 0, 0, 0, 0) cProfilerStub());
->>>>>>> link/n-round5
     mAppSystem.mpObject->GetProfiler()->Begin("AppInit", 0, 0, 0, 0);
     app->Fn18();
     app->GetSub50()->Fn28();

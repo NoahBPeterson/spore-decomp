@@ -21,13 +21,6 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
-struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
-    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
-};
-namespace vp_e770 {
-struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
-}; }
 namespace EA { struct Variant; }
 struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
     Variant* SetChar(char const*);  // 0x00422e20
@@ -85,12 +78,9 @@ void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
                                   const EA::Variant* src);                    // 0x00542b80
 
 struct VariantSetter {
-<<<<<<< HEAD
-=======
   EA::Variant& SetBool(const bool& v);                                        // 0x00422e20
   EA::Variant& SetInt(const int& v);                                          // 0x00422eb0
   EA::Variant& SetFloat(const float& v);                                      // 0x00428060
->>>>>>> link/n-round5
 };
 
 // Variant type-conversion helpers on stack-allocated EA::Variant
@@ -362,6 +352,7 @@ struct UIntVector {
   unsigned int* mpCapacity;
   void resize(unsigned int n);                                                // 0x004cd3c0
   void DoInsertValue(unsigned int* position, const unsigned int& value);      // 0x004558a0
+  void DoInsertValues(unsigned int* position, unsigned int n, const unsigned int& value); // 0x004cea40
 };
 
 // PropertyBag / Stream / AssetCache support types
@@ -426,6 +417,7 @@ struct cStreamReader {
   bool mbOk;
   uint8_t mReserved[7];
   cStreamReader(EA::IO::IStream* pStream, bool bBigEndian);                   // 0x006b4f60
+  void Accumulate(bool bResult);                                              // 0x006b4f90
   void ReadVariant(EA::Variant* v);                                           // 0x006b4fd0
   ~cStreamReader();                                                           // 0x006b5000
 };
@@ -1434,7 +1426,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
         ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetInt(v);
       } else if (mTempDirectVariant.mTypeId == 0xd) {
         float f = ((float*)mDirectProps)[key];
-        ((::Variant_s0042_7fd0*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat((float const*)&(f));
+        ((VariantSetter*)const_cast<EA::Variant*>(&mTempDirectVariant))->SetFloat(f);
       }
     }
     return mTempDirectVariant;
@@ -1612,7 +1604,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
   unsigned int total = oldN + mapN;
   if (total > oldN) {
     unsigned int zero = 0;
-    ((vp_e770::VectorPtr*)v)->DoInsertValues((void**)(v->mpEnd), total - oldN, (*(void* const const*)&(zero)));
+    v->DoInsertValues(v->mpEnd, total - oldN, zero);
   } else {
     unsigned int* dst = v->mpBegin + total;
     PairsCopyBytes(dst, v->mpEnd, 0);

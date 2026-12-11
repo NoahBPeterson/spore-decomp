@@ -21,73 +21,6 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
-<<<<<<< HEAD
-class hkVector4_s0108_b2f0;
-struct D_00453f20 {  // defined in SPBake/_at_00453f20.cpp
-    int FUN_00453f20(int);  // 0x00453f20
-};
-struct CircXY {  // defined in SPEditors/_at_005d0000.cpp
-    int Intersect(CircXY const*, float*);  // 0x005d5250
-};
-struct hkBallSocketChainData {  // defined in Havok/_at_01080000.cpp
-    void addConstraint(hkVector4_s0108_b2f0 const&, hkVector4_s0108_b2f0 const&);  // 0x0108ba70
-};
-struct hkConstraintChainInstance {  // defined in Havok/_at_01080000.cpp
-    void addEntity(void*);  // 0x0108ac30
-};
-namespace SP { class cSPEditorBlock; }
-struct D_00440020 {  // defined in SPBake/_at_00440020.cpp
-    void FUN_00440020(float, int);  // 0x00440020
-};
-struct D_00440090 {  // defined in SPBake/_at_00440090.cpp
-    void FUN_00440090(float, int);  // 0x00440090
-};
-class IModelWorld_s0044_1440;
-class hkPhantom_s0108_2350;
-struct hkPhantom_s0108_3400;
-namespace SP { class cSPEditorBlock_s004a_c610; }
-namespace SP { struct cSPMatrix3; }
-namespace SP { struct cSPVector3; }
-namespace eastl { struct rbtree_node_base; }
-namespace SP {
-class cSPEditorBlock_s0044_1440 {  // defined in SPBake/SPEditorBlock.cpp
-public:
-    bool BuildBlock(unsigned int, unsigned int, IModelWorld_s0044_1440*, SP::cSPEditorBlock_s0044_1440*, float, bool, bool, bool);  // 0x00441440
-}; }
-namespace SP {
-struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
-    void Shutdown2();  // 0x00451400
-}; }
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-namespace SP {
-struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
-    bool DeleteBlock(SP::cSPEditorBlock_s004a_c610*, bool);  // 0x004acab0
-}; }
-namespace SP {
-struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
-    void ClearBlocks();  // 0x004ad280
-    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
-}; }
-namespace SP {
-struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
-    void Init(void*, SP::cSPVector3 const*, SP::cSPMatrix3 const*);  // 0x005a8970
-}; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
-struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
-    void deallocateChunk(void*, int, int);  // 0x0107db10
-};
-struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
-    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350*);  // 0x01083320
-};
-struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
-    void removePhantom(hkPhantom_s0108_3400*);  // 0x01083400
-};
-=======
->>>>>>> link/n-round5
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -273,12 +206,7 @@ class hkWorld_s005c_dd00 {
 };
 class cHandleish {
  public:
-<<<<<<< HEAD
-  void SetEnabled(bool);  // 0x005a8a80
-    public: void SetState(int);  // 0x005a8a60
-=======
   void SetEnabled(int enabled);  // 0x005a8a80
->>>>>>> link/n-round5
 };
 class hkGenericConstraintData {
  public:
@@ -579,6 +507,7 @@ struct FixedBlockVector_s005d_12c0 : BlockVector_s005d_12c0 {
     mpCapacity = mpBegin + 8;
     mOverflow = 0;
   }
+  FixedBlockVector_s005d_12c0& Assign(const BlockVector_s005d_12c0& src);  // 0x00453f20 (operator=)
 };
 // eastl::vector<unsigned int>.
 struct U32Vector_s005d_12c0 {
@@ -759,9 +688,11 @@ struct hkConstraintChainState : hkRefObj {
   int mSpineMinCollisionDeadZoneDistance;  // +0x18
   int mSpineUseFewerAxialConstraints;      // +0x1c
   hkConstraintChainState* Construct();                                // 0x0108bb00
+  void addConstraint(const float* a, const float* b);                 // 0x0108ba70
 };
 struct hkConstraintChainInstance : hkRefObj {
   hkConstraintChainInstance* Construct(hkConstraintChainState* data);  // 0x0108acb0
+  void addEntity(void* entity);                                       // 0x0108ac30
 };
 }
 namespace SP {
@@ -817,6 +748,7 @@ struct SpineBlockList {
     mpCapacity = mpBegin + 8;
     mOverflow = 0;
   }
+  SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
 };
 typedef __declspec(align(8)) SpineBlockList SpineBlockListAligned;   // retail aligns the frame for this local
 }
@@ -933,6 +865,7 @@ virtual void v3();
 virtual void v5();
 virtual void v6();
     virtual void Reset();
+    void SetState(RefObj* o);            // 0x005a8a60 cHandleish::SetState
 };
 struct HkRef {
     virtual void* Destroy(int flags);
@@ -1058,6 +991,7 @@ struct FixedVec8 {
             if (*p) (*p)->Release();
         if (mpBegin && mpBegin[-1]) operator delete[](mpBegin);
     }
+    void Fill(void* src);                       // 0x00453f20
 };
 struct Ob {
     void FUN_0048a4c0();
@@ -1599,6 +1533,7 @@ extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, fl
 struct Circle_s005d_53e0 {
   Vector2 mCenter;
   float mRadius;
+  int Intersect(const Circle_s005d_53e0& other, Vector2* points);  // 0x005d5250
 };
 struct Vector3 {
   float x, y, z;
@@ -2546,7 +2481,7 @@ bool cSpine76::UpdateBlockCoordinates()
   SpineBlock* block = (SpineBlock*)mFirstVertebra;
   while (block) {
     SpineBlockListAligned children;
-    ((::D_00453f20*)&children)->FUN_00453f20((int)(&block->mpChildrenBegin));
+    children.CopyFrom(&block->mpChildrenBegin);
     for (unsigned int i = 0; i < (unsigned int)(children.mpEnd - children.mpBegin); ++i) {
       SpineBlock* child = children.mpBegin[i];
       if (child)
@@ -2589,7 +2524,7 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    ((::D_00453f20*)&children)->FUN_00453f20((int)(&(block->mChildren)));
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
@@ -2647,7 +2582,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    ((::D_00453f20*)&children)->FUN_00453f20((int)(&(block->mChildren)));
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
@@ -2831,7 +2766,7 @@ void cSpine76::FUN_005d1f30()
 
     float vA[4] = {0.0f, 0.0f, 0.0f, fDown};
     float vB[4] = {fBack, 0.0f, 0.0f, 0.0f};
-    ((::hkBallSocketChainData*)chainState)->addConstraint((*(hkVector4_s0108_b2f0 const*)(vA)), (*(hkVector4_s0108_b2f0 const*)(vB)));
+    chainState->addConstraint(vA, vB);
     void* planar = nextInfo->mpPlanarConstraint;
     if (planar) {
       char dummy;
@@ -2887,7 +2822,7 @@ void cSpine76::FUN_005d1f30()
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* vi =
         (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(k);
-    ((::hkConstraintChainInstance*)chainBody)->addEntity(vi ? vi->mpRigidBody : 0);
+    chainBody->addEntity(vi ? vi->mpRigidBody : 0);
   }
 
   mpHavokWorld_14->addConstraint(chainBody);
@@ -3110,12 +3045,12 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
             nb->FUN_00438700((BlockT*)firstVertebra.mp);
             ((Cookie*)cookie)->F4abaf0(nb, 1);
             firstVertebra = (RefObj*)nb;
-            ((::cHandleish*)firstHandle.mp)->SetState((int)(firstVertebra.mp));
+            firstHandle.mp->SetState(firstVertebra.mp);
         } else {
             ((BlockT*)lastVertebra.mp)->FUN_00438700(nb);
             ((Cookie*)cookie)->F4abaf0(nb, 1);
             lastVertebra = (RefObj*)nb;
-            ((::cHandleish*)lastHandle.mp)->SetState((int)(lastVertebra.mp));
+            lastHandle.mp->SetState(lastVertebra.mp);
         }
         FUN_005d2790();
     }
@@ -3248,7 +3183,7 @@ void Spine::FUN_005d3300(BlockT* b)
             next = n;
         }
         firstVertebra = next;
-        ((::cHandleish*)firstHandle.mp)->SetState((int)(firstVertebra.mp));
+        firstHandle.mp->SetState(firstVertebra.mp);
     }
     if ((RefObj*)b == lastVertebra.mp) {
         RefObj* n2 = b->nextVertebra;
@@ -3259,7 +3194,7 @@ void Spine::FUN_005d3300(BlockT* b)
             if (old) old->Release();
         }
         lastVertebra = next;
-        ((::cHandleish*)lastHandle.mp)->SetState((int)(lastVertebra.mp));
+        lastHandle.mp->SetState(lastVertebra.mp);
     }
     if (!next) {
         RefObj* n3 = b->nextVertebra;
@@ -3269,7 +3204,7 @@ void Spine::FUN_005d3300(BlockT* b)
         }
     }
     FixedVec8 vec;
-    ((::D_00453f20*)&vec)->FUN_00453f20((int)(b->children));
+    vec.Fill(b->children);
     for (int i = (int)(vec.mpEnd - vec.mpBegin) - 1; i >= 0; i--) {
         AutoRef<BlockT> c(vec.mpBegin[i]);
         if (!((c.mp->flags >> 7) & 1))
@@ -3862,7 +3797,7 @@ void cPathShape::AddIntersection(const Vector2& position, int flags, cPathShape*
 void cPathShape::IntersectWith(cPathShape* other)
 {
   Vector2 points[2];
-  int count = ((::CircXY*)&mCircle)->Intersect((CircXY const*)&(other->mCircle), (float*)(points));
+  int count = mCircle.Intersect(other->mCircle, points);
   if (count >= 1) {
     PathIntersection entry(this, other, points[0], 0);
     mIntersections.push_back_inline(entry);

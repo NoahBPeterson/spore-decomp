@@ -94,38 +94,6 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct Ref;
-struct Elem24;
-struct Item20;
-struct Vec12;
-struct Vec24 {  // defined in SPGonzago/_at_0041e730_b.cpp
-    void push_back(Elem24 const&);  // 0x0041e770
-};
-struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
-    Variant* SetChar(char const*);  // 0x00422e20
-    Variant* SetVec12(Vec12 const*);  // 0x00422f40
-};
-struct Forwarder {  // defined in SPGonzago/_at_00475620.cpp
-    void FUN_00475620(unsigned int, unsigned int);  // 0x00475620
-};
-struct D_00548690 {  // defined in SPBake/_at_00548690.cpp
-    int FUN_00548690(int, int);  // 0x00548690
-};
-struct Vec8Thing {  // defined in SPEngine/_at_0077d800_b.cpp
-    int FUN_0077d970(unsigned int);  // 0x0077d970
-};
-struct Item20Vec {  // defined in SPGonzago/_at_00420000.cpp
-    void push_back(Item20 const&);  // 0x004227f0
-};
-struct FixedVecInt {  // defined in SPGonzago/_at_00470000.cpp
-    void push_back(int const&);  // 0x00475130
-};
-struct Vec8c {  // defined in SPGonzago/_at_00470000.cpp
-    void push_back(void*);  // 0x004754e0
-};
-struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
-    int InsertResource(unsigned int, unsigned int);  // 0x0077cb10
-};
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
 struct B_00472b40 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_00472b40();  // 0x00472b40
@@ -187,7 +155,6 @@ struct FlagObj {  // defined in SPEngine/_at_00730000.cpp
 };
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void resize(unsigned int);  // 0x0041ee90
-    void push_back(Ref const&);  // 0x0041ef20
 };
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -1200,7 +1167,8 @@ struct UploadVecPairFF : UploadVec<Vec2Copy> {
 };
 struct UploadVec16 : UploadVec<Elem16> {
     int count() const;                             // 0x004743b0
-    void clear() { ((::D_00548690*)this)->FUN_00548690((int)(mpBegin), (int)(mpEnd)); }
+    void erase(Elem16* first, Elem16* last);       // 0x00548690
+    void clear() { erase(mpBegin, mpEnd); }
 };
 struct UploadVecU32 : UploadVec<uint32_t> {
     int count() const;                             // 0x004746a0
@@ -1298,6 +1266,7 @@ struct cStreamIndex {
 struct cStreamIndexVec : UploadVec<cStreamIndex> {
     cStreamIndexVec();                             // 0x00472560
     void reserve(int n);                           // 0x00475040
+    void push_back_fixed(const cStreamIndex& v);   // 0x00475130
 };
 struct cIndexDescVec : UploadVec<cEltDesc> {
     cIndexDescVec();                               // 0x004725d0
@@ -1309,6 +1278,7 @@ struct cPrimRange {                                // 0x14 bytes (= SP::cMDPrimi
     uint32_t v[5];
 };
 struct cPrimRangeVec {
+    void push_back(const cPrimRange& r);           // 0x004227f0
 };
 
 struct __declspec(align(4)) cSectionEntry {        // 0x8c bytes (= SP::cMDSection)
@@ -1324,6 +1294,7 @@ struct __declspec(align(4)) cSectionEntry {        // 0x8c bytes (= SP::cMDSecti
     uint32_t mIndexBuffer[(0x8c - 0x58) / 4];      // +0x58..+0x8b
 };
 struct cSectionVec : UploadVec<cSectionEntry> {
+    void push_back_val(const cSectionEntry& b);    // 0x004754e0
     cSectionEntry& back() { return *(mpEnd - 1); }
 };
 
@@ -1359,6 +1330,7 @@ struct cBonePaletteObj : IObject {                 // 0x24 bytes
     uint32_t mBaseRefVtbl;                         // +0x04
     uint32_t mRefCount;                            // +0x08
     struct BoneVec : UploadVec<uint32_t> {
+        void assign(uint32_t* first, uint32_t* last); // 0x00475620
     } mBones;                                      // +0x0c
     uint32_t mUserField;                           // +0x20
 };
@@ -1487,8 +1459,10 @@ struct cPropListRef {
 };
 struct KeyTriple { uint32_t mInstance, mType, mGroup; };
 struct cKeyVariant : public EA::Variant {
-    cKeyVariant(const KeyTriple& k) { mTypeId = 0x20; mFlags = 2; ((::Variant*)this)->SetVec12((Vec12 const*)&k); }
-    cKeyVariant(const bool& v) { mTypeId = 1; mFlags = 2; ((::Variant*)this)->SetChar((char const*)&v); }
+    void SetKey(const KeyTriple* k);               // 0x00422f40
+    void SetBoolVal(const bool* v);                // 0x00422e20
+    cKeyVariant(const KeyTriple& k) { mTypeId = 0x20; mFlags = 2; SetKey(&k); }
+    cKeyVariant(const bool& v) { mTypeId = 1; mFlags = 2; SetBoolVal(&v); }
 };
 struct cPropListInit : public SP::cPropertyList {
     cPropListInit();                               // 0x006a1c40
@@ -1518,6 +1492,7 @@ struct cMeshGroupRefVec {
     cMeshGroupRefVec(const AllocTag&);             // 0x00540470
     cMeshGroupRefVec(const cMeshGroupRefVec& o);   // 0x0041eae0
     ~cMeshGroupRefVec();                           // 0x0041eb80
+    void push_back(const cMeshGroupRef& r);        // 0x0041ef20
     int size() const { return (int)(mpEnd - mpBegin); }
     cMeshGroupObj*& operator[](int i) { return mpBegin[i]; }
     cMeshGroupObj** end() const { cMeshGroupObj** e = mpEnd; return e; }
@@ -1582,14 +1557,11 @@ struct cMaterialInfoObj {
 struct cShaderResObj {
     uint32_t mWords[0x70 / 4];
     cShaderResObj();                               // 0x0040d010
-<<<<<<< HEAD
-=======
     void InsertResource(int slot, int res);        // 0x0077cb10
     void SetSlotU0(int slot, int v);               // 0x00777a60
     void SetSlotU1(int slot, int v);               // 0x00777a80
     void SetSlotV0(int slot, int v);               // 0x00777aa0
     void SetSlotV1(int slot, int v);               // 0x00777ac0
->>>>>>> link/n-round5
 };
 struct cTexResMgrRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1597,7 +1569,7 @@ struct cTexResMgrRetail {
     virtual int GetResource(unsigned key, int a, int b); // +0x20
 };
 cTexResMgrRetail* GetTexResMgr();                  // 0x0067dd60
-struct cPtrList { };       // 0x0077d970
+struct cPtrList { void PushBack(void* p); };       // 0x0077d970
 struct cShaderData218 { uint32_t mWords[3]; cShaderData218(); }; // 0x00472660
 struct cShaderData238 { uint32_t mWords[3]; cShaderData238(); }; // 0x004726d0
 int Variant_GetInt(EA::Variant* v);                // 0x0041e990
@@ -1758,32 +1730,11 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
         else
             mi->kind = 6;
     }
-    ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(mi));
+    out->PushBack(mi);
     int flag = tex0 != 0;
     if (mi->kind == 4) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
-<<<<<<< HEAD
-        ((::GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 3); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((::GfxConst*)shaderRes)->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
-        ((::GfxConst*)shaderRes)->InsertResource(2, tex2);
-        ((ShaderState*)shaderRes)->setSlotU0(2, 3); ((ShaderState*)shaderRes)->setSlotU1(2, 2); ((ShaderState*)shaderRes)->setSlotV0(2, 2); ((ShaderState*)shaderRes)->setSlotV1(2, flag);
-        ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(shaderRes));
-    } else if (mi->kind == 7 || mi->kind == 5) {
-        cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((::GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((::GfxConst*)shaderRes)->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
-        ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(shaderRes));
-    } else if (mi->kind == 6) {
-        cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((::GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(shaderRes));
-=======
         shaderRes->InsertResource(0, tex0);
         shaderRes->SetSlotU0(0, 3); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         shaderRes->InsertResource(1, tex1);
@@ -1803,12 +1754,11 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
         shaderRes->InsertResource(0, tex0);
         shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         out->PushBack(shaderRes);
->>>>>>> link/n-round5
     }
     if (id == 0x2b978c46) {
-        ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(new ("Editor", 0, 0, 0, 0) cShaderData218()));
+        out->PushBack(new ("Editor", 0, 0, 0, 0) cShaderData218());
     } else if (id == 0x3d97a8e4) {
-        ((::Vec8Thing*)out)->FUN_0077d970((unsigned int)(new ("Editor", 0, 0, 0, 0) cShaderData238()));
+        out->PushBack(new ("Editor", 0, 0, 0, 0) cShaderData238());
     }
     ScratchSlots<12>();
 }
@@ -3439,13 +3389,8 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
             mPositions->push_back_no_inline(cStreamElemCall(0x18, 0, 6, 5, cEltDesc(&mNormals->mExtra, mNormals, 0)));
         }
         cBonePaletteRef palette(new ("Editor", 0, 0, 0, 0) cBonePaletteObj());
-<<<<<<< HEAD
-        ((::Forwarder*)&palette->mBones)->FUN_00475620((unsigned int)(mVertexCounts.begin()), (unsigned int)(mVertexCounts.end()));
-        mAllocator->push_back_no_inline(cStreamIndex(((Vec32*)mPositions)->size(), -1));
-=======
         palette->mBones.assign(mVertexCounts.begin(), mVertexCounts.end());
         mAllocator->push_back_no_inline(cStreamIndex(mPositions->count(), -1));
->>>>>>> link/n-round5
         mPositions->push_back_no_inline(cStreamElemCall(0x19, 0, 6, 0xb, palette->GetDesc()));
     }
 
@@ -3455,7 +3400,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     mPositions->push_back_no_inline(cStreamElemCall(0x15, 0, 6, 8, cEltDesc(1, mNormals->mBonePalette, mNormals, 0)));
 
     for (int i = 1, n = mPartRanges.count(); i < n; i++)
-        ((::Item20Vec*)&mSlot->mRanges)->push_back((*(Item20 const*)&(cPrimRange(4, 0, mPartRanges[i - 1], mPartRanges[i], 0))));
+        mSlot->mRanges.push_back(cPrimRange(4, 0, mPartRanges[i - 1], mPartRanges[i], 0));
 
     cMeshGroupList mDesc(1, mSlot);
     JobLock mVertexCount(GetJobManagerRetail());
@@ -3596,6 +3541,7 @@ struct cThreadedJobObj {                           // 0x1c bytes
     uint32_t mTail[(0x1c - 8) / 4];
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release();                                // 0x00404f90
+    void PushBack(void* data);                     // 0x0077d970
 };
 struct cThreadedJobPtr {
     cThreadedJobObj* mp;
@@ -3922,6 +3868,8 @@ struct cBBoxVec {
     inline cBBoxVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
     void Init();                                   // 0x0041da70
+    void reserve(int n);                           // 0x0041e770
+    void push_back(const cSPBoundingBox& b);       // 0x0041e8b0
     ~cBBoxVec();                                   // 0x0041e730
 };
 struct cBuildObjRuntime : IObject {                // 0xb0 bytes
@@ -4128,7 +4076,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     int a = ((cRuntimeMakeOutput*)out)->mCreature->mBlocks.size(); // n (-0x04)
     cBBoxVec f; // boxes (-0x630)
     ((FixedVec1536*)&f)->Init();
-    ((::Vec24*)&f)->push_back((*(Elem24 const*)&(a)));
+    f.reserve(a);
     for (int i = 0; i < a; i++) {
         cSPBoundingBox x = BlockSlotAt(ed, i)->GetBBox(2, true, false); // bb (-0x69c)
         cRuntimeTransform y; // xf (-0x684)
@@ -4136,7 +4084,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
         y.SetRotationInline(z[i].mRotation);
         y.SetTranslationInline(z[i].mTranslation);
         ((cBBoxItem*)&x)->Transform(y);
-        ((::Vec24*)&f)->push_back((*(Elem24 const*)&(x)));
+        f.push_back(x);
     }
     Vec3Copy q = GetTranslationOffsetCall(&f, 0, ((cRuntimeMakeOutput*)out)->mCreature); // offset (-0x640)
 
@@ -4801,7 +4749,7 @@ void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtom
             BuildMaterialInfoCall(job.get(), id, a, b, gloss, 1);
             cBlockUvParams* uv = new (EAAllocate(sizeof(cBlockUvParams), "Editor", 0, 0, 0, 0)) cBlockUvParams();
             uv->mQuad.Set(rect->mTop, rect->mLeft, rect->mRight - rect->mLeft, rect->mBottom - rect->mTop);
-            ((::Vec8Thing*)job.get())->FUN_0077d970((unsigned int)(uv));
+            job.get()->PushBack(uv);
             AssignJobRef(ed->mBlockMaterialJobs.mpBegin[i], job.get());
         }
     }
@@ -4993,7 +4941,7 @@ void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
     GetPaintSystemZPR()->BuildMeshes(src, offset.Reset());
     ScratchSlots<2>();
     cMeshGroupRef hi(new ("App", 0, 0, 0, 0) cMeshGroupObj());
-    ((::Vec8c*)&hi->mBatches)->push_back((void*)&(cSectionEntry()));
+    hi->mBatches.push_back_val(cSectionEntry());
     ScratchSlots<3>();
     cSectionEntry* val = &hi->mBatches.back();
     ScratchSlots<12>();
@@ -5006,11 +4954,11 @@ void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
     ((Vec16*)&val->mIndexDescs)->resize(2);
     val->mIndexDescs[0] = cEltDesc(owner, offset->mVertexIndices_TV.begin(), (IObject*)0, 0);
     val->mIndexDescs[1] = cEltDesc(owner, offset->mTextureIndices_TV.begin(), (IObject*)0, 0);
-    ((::FixedVecInt*)&val->mStreamIndices)->push_back((*(int const*)&(cStreamIndex(0, 0))));
-    ((::FixedVecInt*)&val->mStreamIndices)->push_back((*(int const*)&(cStreamIndex(1, 1))));
-    ((::Item20Vec*)&hi->mRanges)->push_back((*(Item20 const*)&(cPrimRange(4, 0, 0, owner, 0))));
+    val->mStreamIndices.push_back_fixed(cStreamIndex(0, 0));
+    val->mStreamIndices.push_back_fixed(cStreamIndex(1, 1));
+    hi->mRanges.push_back(cPrimRange(4, 0, 0, owner, 0));
     cMeshGroupRefVec g((AllocTag()));
-    ((::RefVector*)&g)->push_back((*(Ref const*)&(hi)));
+    g.push_back(hi);
     DumpZPR(g, src->mDiffuseTex->GetRasterForRender(), name);
 }
 }}

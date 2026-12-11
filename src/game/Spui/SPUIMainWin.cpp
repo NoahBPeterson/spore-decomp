@@ -25,32 +25,6 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
-<<<<<<< HEAD
-struct WindowAreaLayout {  // defined in UTFSpore_Win32/Window.cpp
-    void SetArea(float*);  // 0x0095fe40
-};
-struct LayoutManagerStorage {  // defined in Spui/SPUILayout.cpp
-    LayoutManagerStorage* Construct();  // 0x00811f20
-};
-struct SerAutoUpdate {  // defined in UTFSpore_Win32/_at_00990000.cpp
-    SerAutoUpdate* ctor(void*);  // 0x00998df0
-};
-struct IWin;
-struct V2;
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
-    void Free();  // 0x008e2b20
-};
-struct WM {  // defined in UTFSpore_Win32/InputMan.cpp
-    IWin* UpdateCursorWindow(V2*, bool);  // 0x00959050
-};
-struct UIStringMan_s0099_9110 {  // defined in UTFSpore_Win32/StringTable.cpp
-    void ClearList();  // 0x00999790
-};
-=======
->>>>>>> link/n-round5
 void cSPUIImageAtlasMap_Init();  // 0x0080a700
 void RegisterLayoutCheat();  // 0x008129c0
 void FUN_00956d90();  // 0x00956d90
@@ -339,6 +313,7 @@ struct MainWinSerializableBase {
 
 struct MainWinWindowSub {
     const MainWinWindowVtbl* vtbl;                                          // +0x00 (at +0x04 of SPUIMainWin)
+    void SetAreaBase(const RectT<float>& area);                             // 0x0095fe40
     void SetAreaNotify(const RectT<float>& area);                           // 0x00813740
 };
 
@@ -886,7 +861,7 @@ bool SPUIMainWin::FocusKey4(float x, float y, int flags, int delta)
 void MainWinWindowSub::SetAreaNotify(const RectT<float>& area)
 {
     __assume(this != 0);
-    ((::WindowAreaLayout*)this)->SetArea((float*)&(area));
+    SetAreaBase(area);
     static_cast<SPUIMainWin*>(this)->UpdateMouseScale();
 }
 

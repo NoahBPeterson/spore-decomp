@@ -33,7 +33,6 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-<<<<<<< HEAD
 struct PlanetRecord;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -55,9 +54,6 @@ struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     int FUN_00bbe740(PlanetRecord*);  // 0x00bbe740
 };
 unsigned int FUN_0107bcb0();  // 0x0107bcb0
-=======
-extern "C" unsigned int FUN_0107bcb0() throw(...);  // 0x0107bcb0
->>>>>>> link/n-round5
 namespace SP { class cSPPaletteItem; }
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp

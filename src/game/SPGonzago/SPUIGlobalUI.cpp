@@ -21,17 +21,8 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-<<<<<<< HEAD
-namespace SP {
-struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetWebpageID() const;  // 0x00cf74f0
-}; }
-unsigned char FUN_00e09540();  // 0x00e09540
-unsigned char FUN_00dd1230();  // 0x00dd1230
-=======
 extern "C" unsigned char FUN_00e09540();  // 0x00e09540
 extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
->>>>>>> link/n-round5
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
@@ -241,6 +232,7 @@ public:
 };
 class cCivStrategy {
 public:
+    void* GetState();                                   // va 00cf74f0
 };
 class cTribeStrategy : public cVtblObj {
 public:
@@ -1726,7 +1718,7 @@ extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/) throw(...)
                 break;
             }
             case (uint32_t)kModeC04: {
-                void* st = ((void*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID());
+                void* st = ((cCivStrategy*)CivModeStrategy())->GetState();
                 if (((cEffectRef*)((EffectSlots*)st)->mField80)->IsActive()) {
                     cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
                     void* param = FUN_00a16f40(&keyed);
@@ -2022,7 +2014,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-extern "C" void FUN_00e02c40() throw(...)
+void FUN_00e02c40()
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);

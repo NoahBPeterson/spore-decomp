@@ -55,105 +55,6 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-<<<<<<< HEAD
-struct TrayData;
-namespace EA { namespace ResourceMan { class Key; } }
-struct Scenario9 {  // defined in SPGonzago/_at_00f455e0_b.cpp
-    void f45970();  // 0x00f45970
-    void f45a80();  // 0x00f45a80
-};
-struct cSPPaletteCategoryUI_s005c_2e50 {  // defined in SPEditors/SmallFunctions.cpp
-    int GetPageUI(int);  // 0x005c2e50
-};
-struct cSPPaletteUI_s005c_ae30 {  // defined in SPEditors/SmallFunctions.cpp
-    int GetCategory(int);  // 0x005cae30
-};
-namespace SP {
-struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
-    void AutoTest(unsigned int, int);  // 0x00676e90
-}; }
-struct IVerbTray_s00a4_2730 {  // defined in SPAudio/SmallFunctions.cpp
-    TrayData* GetData();  // 0x00a42730
-};
-namespace SP {
-namespace Pollen {
-struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
-}; } }
-namespace SP {
-namespace Pollen {
-struct AssetIdSetFreeTable {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    void DoFreeNodes(eastl::hash_node<unsigned __int64>**, unsigned int);  // 0x005687d0
-}; } }
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SP { class cSPEditorPhysicsWorld; }
-struct S_00f3bf60 {  // defined in SPGonzago/SmallFunctions.cpp
-    int get();  // 0x00f3bf60
-};
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
-struct Obj14_s005c_a900 {  // defined in SPEditors/SmallFunctions.cpp
-    void SetFlag(bool);  // 0x005ca900
-};
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
-namespace SP { namespace Pollen { class IAuthManager; } }
-namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
-struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
-    void Destruct();  // 0x00421cf0
-};
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
-struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-struct cSPPaletteUI {  // defined in SPEditors/SPEditorPaletteUI.cpp
-    int FindCategoryIndex();  // 0x005ca9c0
-};
-namespace EA {
-namespace CallbackSystem {
-struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
-    bool Cancel();  // 0x00929c60
-}; } }
-struct PlanetWatcher {  // defined in SPGonzago/_at_00b50000.cpp
-    void Update();  // 0x00b515e0
-};
-struct cSPUIGlobalOptions {  // defined in SPGonzago/SPUIGlobalUI.cpp
-    void Enable(char);  // 0x00e018c0
-};
-struct UIThing {  // defined in SPGonzago/SPUIGlobalUI.cpp
-    void FUN_00e02e80();  // 0x00e02e80
-};
-struct cSPUIPosse {  // defined in SPGonzago/SPUIPosse.cpp
-    void SetItemFlag(bool);  // 0x00e22700
-};
-struct cSPUIPosse_s00e25460 {  // defined in SPGonzago/SPUIPosse.cpp
-    void* ctor(void*, unsigned int const*);  // 0x00e25460
-};
-struct Bee {  // defined in SPEditors/_at_00ee0000.cpp
-    void F3E40(char);  // 0x00ee3e40
-};
-struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
-    void FUN_00ef13b0(int);  // 0x00ef13b0
-};
-struct CGadget {  // defined in SPEditors/_at_00ef0000.cpp
-    void Toggle(int);  // 0x00ef8550
-};
-struct CEditor_s00ef_7d90 {  // defined in SPEditors/_at_00ef0000.cpp
-    void FUN_00ef8860();  // 0x00ef8860
-};
-namespace SP {
-struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
-    void SetVisible(bool);  // 0x005cb180
-}; }
-=======
->>>>>>> link/n-round5
 void operator delete[](void*);  // 0x00f47380
 struct AssetInfo;
 AssetInfo* FUN_0065cdc0(AssetInfo*, AssetInfo*, AssetInfo*);  // 0x0065cdc0
@@ -686,7 +587,7 @@ struct AssetVec {
 };
 extern "C" AssetInfo_s0065_df30* UninitMove(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65ce10
 extern "C" void  AssignRange(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
-struct cSPUILayout_s0065_df30 { void* FindWindowByID(uint32_t id, int recursive); };
+struct cSPUILayout_s0065_df30 { };
 struct cXHTMLFrameSet_s0065_df30 {
 };
 struct TextSlot { void Assign(void* p); };
@@ -717,6 +618,7 @@ struct VecPtr {
 struct HashSet {
     char pad[0xc];
     int  count;
+    void DoFreeNodes(void* a, void* b);
 };
 struct cSPUIFeedEditAssetView_s0065_df30 {
     void* vt; void* vt4; void* vt8;      // 0x00
@@ -792,6 +694,7 @@ struct HashSet_s0065_ea00 {
     char pad[0xc];
     int count;
     uint32_t tail[4];
+    void DoFreeNodes(void*, void*);                              // 0x005687d0
     void Insert(void* outIt, uint64_t* key, TrueTag tag);        // 0x00553750
 };
 struct cSPUILayout_s0065_ea00 {
@@ -972,6 +875,7 @@ struct FilterRec {                 // 0x70 bytes
     char pad68[8];
 };
 struct IAssetDir {
+    bool GetServerId(const void* key, uint64_t* out, bool flag) const;   // 0x0054e530
 };
 struct FilterDB {
     char pad00[0x58];
@@ -1227,12 +1131,10 @@ struct cSim {                                        // *(g + 0x74)
     bool   f3b950();                                 // 0x00f3b950
     cNode* ff3f00();                                 // 0x00ff3f00
     bool   f41420(cNode* n, int a, int b, int c);    // 0x00f41420
-<<<<<<< HEAD
-=======
     void   f45970();                                 // 0x00f45970
     int    f3bf60();                                 // 0x00f3bf60
->>>>>>> link/n-round5
     void   f3bcc0(int n);                            // 0x00f3bcc0
+    void   f45a80();                                 // 0x00f45a80
     void   f427c0();                                 // 0x00f427c0
     void FUN_00f3bd90(int, char);  // 0x00f3bd90
 };
@@ -1614,6 +1516,7 @@ struct Row {                         // element of Category::rows (+0x34/+0x38 =
     char  pad[0x34];
     void** itemsBegin;
     void** itemsEnd;
+    void* GetItem(int i);            // 0x005cae30
 };
 struct RowCell { Row* row; int pad; };
 struct Category : Any {              // cSPPalette
@@ -1622,6 +1525,7 @@ struct Category : Any {              // cSPPalette
     RowCell* rowsEnd;                // +0x8c
     bool Init(const void* key, int a, int b, int c, int d, int e, int f);   // 0x005c6340 (ret 0x1c)
     void AddRowLike(int src);        // 0x005c50b0
+    Row* GetRow(int i);              // 0x005c2e50
 };
 struct PaletteUI_s00ed_37c0 : Any {             // cSPPaletteUI (0x6c)
     PaletteUI_s00ed_37c0();                     // 0x005cb3b0
@@ -1631,6 +1535,7 @@ struct PaletteUI_s00ed_37c0 : Any {             // cSPPaletteUI (0x6c)
     void Init(Category* pal, Any* mainWin, int a, Any* b);   // 0x005cb5a0 (ret 0x10)
     void SetVisible(int v);          // 0x005ca900 (ret 4)
     int  FindCategoryIndex();        // 0x005ca9c0
+    Category* GetCategory(int i);    // 0x005cae30
     uint32_t tail[12];
 };
 struct CastPanel : Any { uint32_t pad[15]; CastPanel(); };                    // 0x005c5e30 (0x40)
@@ -1727,7 +1632,7 @@ extern int   g_15da7c4;   // 0x015da7c4
 extern char* g_16c7aa4_s00ed_4730;   // 0x016c7aa4
 struct S_ef72c0 { void f(); };
 struct S_f45970 { void* f(); };
-struct S_f45a80 { };
+struct S_f45a80 { void f(); };
 struct S_644b10 {
     void f();   // 0x00644b10
 };
@@ -1748,13 +1653,8 @@ struct S_f3bf70 {
     unsigned f();   // 0x00f3bf70
 };
 struct S_f3bde0 { char f(int); };
-<<<<<<< HEAD
-struct S_f3bd90 { };
-struct S_e02e80 { };
-=======
 struct S_f3bd90 { void f(void*, unsigned char); };
 struct S_e02e80 { void f(); };
->>>>>>> link/n-round5
 struct S_e226c0 { char f(); };
 struct S_ed4c70 { void f(int); };
 struct S_5508a0 {
@@ -1894,10 +1794,12 @@ struct ObjV                            // generic view: thiscall callees as memb
     // scenario / tutorial glue
     char  FUN_00ec5a60(void*, int, int); // 0x00ec5a60
     char  FUN_00ec4320();                // 0x00ec4320
+    int   FUN_00a42730();                // 0x00a42730  GetCurrentGameMode
     void  FUN_005fdf40();                // 0x005fdf40  UI::AchievementNotifier::Update
     // geometry
     void* FUN_00b81630(void*, void*);            // 0x00b81630
     void* FUN_00b7f1f0(void*, void*, void*);     // 0x00b7f1f0  BuildSurfaceOrientation_2
+    void  FUN_0041cb40(void*);                   // 0x0041cb40  Matrix3::Assign
 };
 struct SlotMsg
 {
@@ -2212,6 +2114,8 @@ virtual void v4();
     virtual void AddHandler(void* target, void* handler);   // +0x14
 };
 struct cSim_s00ed_6720 {
+    void   f45970();                                 // 0x00f45970
+    void   f45a80();                                 // 0x00f45a80
     void   f427c0();                                 // 0x00f427c0
     void   f3bce0(int id, const void* key);          // 0x00f3bce0
     void   f40ae0(const void* key);                  // 0x00f40ae0 ScenarioNode_AppendToWorld
@@ -2255,9 +2159,6 @@ struct cPage {
     cInventory*  GetPlayerInventory();               // 0x00a1ad60
 };
 struct cSPUILayout_s00ed_6720 {
-    bool     SetVisibility(bool visible);            // 0x00810590
-    bool     IsVisible();                            // 0x00810070
-    IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
 extern "C" void* __cdecl GetManager_00957f30() throw(...);                    // 0x00957f30
 extern "C" void __cdecl RemoveWindowCallback(void* p) throw(...);   // 0x00807590
@@ -2268,7 +2169,7 @@ int  __cdecl FUN_00ed4970();                         // 0x00ed4970 (window callb
 void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
-struct cAchievements { };   // 0x00676e90
+struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
 extern "C" cAchievements* __cdecl GetController_00675250() throw(...);  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
@@ -3132,7 +3033,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
         }
         AssetInfo_s0065_df30* p2 = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)position, (AssetInfo*)end, (AssetInfo*)(p + 1));
         AssignRange(position, end, p + 1);
-        if (begin && (begin[-1].mnAssetID != 0)) EASTL_allocator_deallocate(begin);
+        if (begin && (begin[-1].mnAssetID != 0)) operator delete[](begin);
         begin = buf;
         end = p2;
         cap = buf + nc;
@@ -3289,11 +3190,11 @@ void cSPUIFeedEdit_s0065_df30::ResetPanel()
     AssetVec& list = mAssetList;
     list.erase(list.begin, list.end);
     HashSet& newAssets = mNewAssets;
-    ((SP::Pollen::AssetIdSetFreeTable*)&newAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(p + 0xdc)), (unsigned int)(*(void**)(p + 0xe0))); newAssets.count = 0;
+    newAssets.DoFreeNodes(*(void**)(p + 0xdc), *(void**)(p + 0xe0)); newAssets.count = 0;
     HashSet& delAssets = mDeleteAssets;
-    ((SP::Pollen::AssetIdSetFreeTable*)&delAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(p + 0xfc)), (unsigned int)(*(void**)(p + 0x100))); delAssets.count = 0;
+    delAssets.DoFreeNodes(*(void**)(p + 0xfc), *(void**)(p + 0x100)); delAssets.count = 0;
     HashSet& oldAssets = mExistingAssets;
-    ((SP::Pollen::AssetIdSetFreeTable*)&oldAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(p + 0x11c)), (unsigned int)(*(void**)(p + 0x120))); oldAssets.count = 0;
+    oldAssets.DoFreeNodes(*(void**)(p + 0x11c), *(void**)(p + 0x120)); oldAssets.count = 0;
 
     void** it = (void**)*(void**)(p + 0xb0);
     void** end = (void**)*(void**)(p + 0xb4);
@@ -3472,9 +3373,9 @@ void CallbackObj::Handler(int a, int b)
 bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
 {
     char* s = (char*)this;
-    ((SP::Pollen::AssetIdSetFreeTable*)&mNewAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(s + 0xdc)), (unsigned int)(*(void**)(s + 0xe0))); mNewAssets.count = 0;
-    ((SP::Pollen::AssetIdSetFreeTable*)&mDeleteAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(s + 0xfc)), (unsigned int)(*(void**)(s + 0x100))); mDeleteAssets.count = 0;
-    ((SP::Pollen::AssetIdSetFreeTable*)&mExistingAssets)->DoFreeNodes((eastl::hash_node<unsigned __int64>**)(*(void**)(s + 0x11c)), (unsigned int)(*(void**)(s + 0x120))); mExistingAssets.count = 0;
+    mNewAssets.DoFreeNodes(*(void**)(s + 0xdc), *(void**)(s + 0xe0)); mNewAssets.count = 0;
+    mDeleteAssets.DoFreeNodes(*(void**)(s + 0xfc), *(void**)(s + 0x100)); mDeleteAssets.count = 0;
+    mExistingAssets.DoFreeNodes(*(void**)(s + 0x11c), *(void**)(s + 0x120)); mExistingAssets.count = 0;
     mAssetList.erase(mAssetList.begin, mAssetList.end);
 
     FilterDB* db = Pollinator_0067cb30();
@@ -3494,7 +3395,7 @@ bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
         FKey* kEnd = keys.e;
         for (FKey* k = keys.b; k != kEnd; ++k) {
             uint64_t id;
-            if (((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpDir)->GetServerId((*(EA::ResourceMan::Key const*)(k)), &id, false)) {
+            if (Pollinator_0067cb30()->mpDir->GetServerId(k, &id, false)) {
                 void* img = GetImageFromTexture(k->a, k->c, -1, -1);
                 if (img) {
                     AssetInfo_s0065_ea00* pEnd = mAssetList.end;
@@ -3908,7 +3809,7 @@ bool Scn::Setup()
 
     PaletteUI_s00ed_37c0* ui2 = paletteUI ? VCall1<3, PaletteUI_s00ed_37c0*>(paletteUI, 0x52deed23) : 0;
     for (int i = 0; i < (ui2->catEnd - ui2->catBegin); ++i) {
-        Category* cat = ((Category*)((::cSPPaletteUI_s005c_ae30*)ui2)->GetCategory(i));
+        Category* cat = ui2->GetCategory(i);
         PalVec* vec;
         int limit;
         if (i < 7) {
@@ -3933,9 +3834,9 @@ bool Scn::Setup()
             }
         }
         for (int r = 0; r < (cat->rowsEnd - cat->rowsBegin); ++r) {
-            Row* row = ((Row*)((::cSPPaletteCategoryUI_s005c_2e50*)cat)->GetPageUI(r));
+            Row* row = cat->GetRow(r);
             for (int j = 0; j < (row->itemsEnd - row->itemsBegin); ++j) {
-                void* it = ((void*)((::cSPPaletteUI_s005c_ae30*)row)->GetCategory(j));
+                void* it = row->GetItem(j);
                 Any* data = it ? VCall1<3, Any*>((char*)it + 0xc, 0x0722de52) : 0;
                 ItemUI* iu = new ("UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0) ItemUI(data);
                 ((void(__thiscall*)(void*, int))(*(void***)iu)[9])(iu, i);
@@ -3951,11 +3852,7 @@ bool Scn::Setup()
         }
     }
 
-<<<<<<< HEAD
-    ((SimPalette*)this)->UpdateCategory((CategoryUI*)(((Category*)((::cSPPaletteUI_s005c_ae30*)ui2)->GetCategory(((cSPPaletteUI*)ui2)->FindCategoryIndex()))), 1);
-=======
     SelectCategory(ui2->GetCategory(ui2->FindCategoryIndex()), 1);
->>>>>>> link/n-round5
 
     callback = new ("Simulator/Scenario/CastPanel", 0, 0, 0, 0) ScnCallback(this);
 
@@ -4197,8 +4094,8 @@ bool Obj4f90::f(int a, int b)
         int* r = q ? (int*)((FV_ip)(*(void***)q)[0xc / 4])(q, 0x774c96f) : 0;
         int v = *(int*)((char*)r + 8);
         char c = ((S_e226c0*)s)->f();
-        ((::cSim*)(*(int*)(g_16c7aa4_s00ed_4730 + 0x74)))->FUN_00f3bd90((int)((void*)v), (unsigned char)c);
-        ((::Scenario9*)(*(int*)(g_16c7aa4_s00ed_4730 + 0x74)))->f45a80();
+        ((S_f3bd90*)(*(int*)(g_16c7aa4_s00ed_4730 + 0x74)))->f((void*)v, (unsigned char)c);
+        ((S_f45a80*)(*(int*)(g_16c7aa4_s00ed_4730 + 0x74)))->f();
         return true;
     }
     return ((PosseItemBase_ed4f90*)this)->FUN_00e247f0(a, b);
@@ -4721,7 +4618,7 @@ void __fastcall ShowCallout(Panel_s00ed_57e0* self)
     {
         if (owner->FUN_00ec4320() != 0)
             return;
-        if (((int)((::IVerbTray_s00a4_2730*)owner)->GetData()) == 2)
+        if (owner->FUN_00a42730() == 2)
         {
             ((ObjV*)self)->FUN_00ed5330(0x7eaf738);
             return;
@@ -5271,18 +5168,13 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
             return false;
         int id = r[2];
         void* args = pb + 0x18;
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45970();
+        g_16c7aa4_s00ed_6720->sim->f45970();
         if (id == -1)
             g_16c7aa4_s00ed_6720->sim->f40ae0(args);
         else
             g_16c7aa4_s00ed_6720->sim->f3bce0(id, args);
-<<<<<<< HEAD
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45a80();
-        ((Obj5640*)p)->f();
-=======
         g_16c7aa4_s00ed_6720->sim->f45a80();
         p->Refresh();
->>>>>>> link/n-round5
         g_16c7aa4_s00ed_6720->sim->f427c0();
         return false;
     }
@@ -5335,19 +5227,14 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         uint32_t w1 = *(uint32_t*)(pb + 0x18);
         uint32_t w2 = *(uint32_t*)(pb + 0x20);
         uint32_t args[3];
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45970();
+        g_16c7aa4_s00ed_6720->sim->f45970();
         args[0] = w0; args[1] = w1; args[2] = w2;
         if (id == -1)
             g_16c7aa4_s00ed_6720->sim->f40ae0(args);
         else
             g_16c7aa4_s00ed_6720->sim->f3bce0(id, args);
-<<<<<<< HEAD
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45a80();
-        ((Obj5640*)p)->f();
-=======
         g_16c7aa4_s00ed_6720->sim->f45a80();
         p->Refresh();
->>>>>>> link/n-round5
         g_16c7aa4_s00ed_6720->sim->f427c0();
         return false;
     }
@@ -5381,7 +5268,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
 
     if (key == 0x14051500) {
         int* r = (int*)*(void**)(pb + 8);
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45970();
+        g_16c7aa4_s00ed_6720->sim->f45970();
         if (r[2] == -1) {
             int n = g_16c7aa4_s00ed_6720->sim->f3bf60();
             g_16c7aa4_s00ed_6720->sim->f3bcc0(n - 1);
@@ -5389,13 +5276,8 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         else {
             g_16c7aa4_s00ed_6720->sim->f3e810(r[2]);
         }
-<<<<<<< HEAD
-        ((::Scenario9*)g_16c7aa4_s00ed_6720->sim)->f45a80();
-        ((Obj5640*)p)->f();
-=======
         g_16c7aa4_s00ed_6720->sim->f45a80();
         p->Refresh();
->>>>>>> link/n-round5
         g_16c7aa4_s00ed_6720->sim->f427c0();
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
@@ -5435,9 +5317,9 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
 void Panel_s00ed_6720::BadgeAutoTest()
 {
     cAchievements* c;
-    c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x48cdfa34, 1);
-    c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xabc8af1a, 1);
-    c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xec310ad9, 1);
+    c = GetController_00675250(); c->AutoTest(0x48cdfa34, 1);
+    c = GetController_00675250(); c->AutoTest(0xabc8af1a, 1);
+    c = GetController_00675250(); c->AutoTest(0xec310ad9, 1);
 
     uint32_t* pRecordStore = *(uint32_t**)((char*)g_16c7aa4_s00ed_6720->sim + 0x10);
     if (pRecordStore != 0)
@@ -5526,31 +5408,31 @@ void Panel_s00ed_6720::BadgeAutoTest()
     }
 
     if (numKindA == 0) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xe55af32f, 1);
+        c = GetController_00675250(); c->AutoTest(0xe55af32f, 1);
     }
-    if (0 < numSubKindA)  { c = GetController_00675250();  ((SP::cAchievementsController*)c)->AutoTest(0x62d8b529, numSubKindA); }
-    if (0 < numSubKindB) { c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xeec38869, numSubKindB); }
-    if (0 < numSubKindC) { c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xaeda120e, numSubKindC); }
-    if (0 < numSubKindD) { c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x5191a2e3, numSubKindD); }
+    if (0 < numSubKindA)  { c = GetController_00675250();  c->AutoTest(0x62d8b529, numSubKindA); }
+    if (0 < numSubKindB) { c = GetController_00675250(); c->AutoTest(0xeec38869, numSubKindB); }
+    if (0 < numSubKindC) { c = GetController_00675250(); c->AutoTest(0xaeda120e, numSubKindC); }
+    if (0 < numSubKindD) { c = GetController_00675250(); c->AutoTest(0x5191a2e3, numSubKindD); }
     if (0 < numSubKindB && 0 < numSubKindC && 0 < numSubKindD) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xa9d241a5, 1);
+        c = GetController_00675250(); c->AutoTest(0xa9d241a5, 1);
     }
-    if (0 < numKindB) { c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x60aec253, numKindB); }
-    if (0 < numKindC) { c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x836a79ce, numKindC); }
+    if (0 < numKindB) { c = GetController_00675250(); c->AutoTest(0x60aec253, numKindB); }
+    if (0 < numKindC) { c = GetController_00675250(); c->AutoTest(0x836a79ce, numKindC); }
     if (noneFlagged && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x280d4a31, 1);
+        c = GetController_00675250(); c->AutoTest(0x280d4a31, 1);
     }
     if (allMatch && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x5c324dc2, 1);
+        c = GetController_00675250(); c->AutoTest(0x5c324dc2, 1);
     }
     if (99 < numKindC + numKindB + numKindA) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x88b15773, 1);
+        c = GetController_00675250(); c->AutoTest(0x88b15773, 1);
     }
     if (allSingleState && (0 < numKindB || 0 < numKindA)) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0x3b23cfa9, 1);
+        c = GetController_00675250(); c->AutoTest(0x3b23cfa9, 1);
     }
     if (g_16c7aa4_s00ed_6720->sim->f327f0()) {
-        c = GetController_00675250(); ((SP::cAchievementsController*)c)->AutoTest(0xe5e6d992, 1);
+        c = GetController_00675250(); c->AutoTest(0xe5e6d992, 1);
     }
 
     if (pRecordStore != 0)
@@ -5871,15 +5753,10 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return false;
 
     case 0x774b060: {
-        ((::Scenario9*)g_16c7aa4->sim)->f45970();
+        g_16c7aa4->sim->f45970();
         cSim* sim = g_16c7aa4->sim;
-<<<<<<< HEAD
-        sim->f3bcc0(((S_00f3bf60*)sim)->get() + 1);
-        ((::Scenario9*)g_16c7aa4->sim)->f45a80();
-=======
         sim->f3bcc0(sim->f3bf60() + 1);
         g_16c7aa4->sim->f45a80();
->>>>>>> link/n-round5
         RecordEvent2(0xcec93ef5, GetRecorderState());
         panel()->FUN_00ed5640();
         g_16c7aa4->sim->f427c0();

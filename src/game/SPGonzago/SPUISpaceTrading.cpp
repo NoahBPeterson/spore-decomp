@@ -23,7 +23,6 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-<<<<<<< HEAD
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -35,9 +34,6 @@ struct T540 {  // defined in SPGonzago/SPSpaceTrading.cpp
     unsigned int scan(void*);  // 0x0103a540
 };
 void* FUN_00dd1ca0();  // 0x00dd1ca0
-=======
-extern "C" void* FUN_00dd1ca0();  // 0x00dd1ca0
->>>>>>> link/n-round5
 struct cSPPlayerInventory;
 namespace SP { class cTerrainSphere; }
 struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
@@ -683,7 +679,7 @@ struct cSPUISpaceTrading_s0107_6540 {
     void AddNPCItems();                                       // 0x01076a00
     void AddUserItems();                                      // 0x01076a60
 };
-extern "C" char FUN_00807690(void* p, int v) throw(...);                                  // 0x00807690
+char FUN_00807690(void* p, int v);                                  // 0x00807690
 struct LayoutVec_s0107_6540 {                                      // eastl::vector<cSPUILayout*> (begin, end, cap)
     cSPUILayout_s0107_6540** mpBegin;
     cSPUILayout_s0107_6540** mpEnd;
@@ -789,7 +785,7 @@ struct TradeCtl {
 };
 struct TradeId  { u32 a, b, c; };
 struct TradePos { float x, y, z; };
-void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag); // 0x00807600
+extern "C" void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag) throw(...); // 0x00807600
 bool  __cdecl FUN_00807690_s0107_7470(void* p, int flag);                         // 0x00807690
 Obj*  __cdecl SP_GetActivePlanet();                                    // 0x01021260
 extern "C" void* __stdcall CursorManager_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d) throw(...); // 0x0067caf0

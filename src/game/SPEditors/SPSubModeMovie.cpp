@@ -238,11 +238,8 @@ public:
     void SetUIGroupVisible(uint32_t id, bool visible);                  // 0x00635760
     void SetEnabled(uint32_t id, bool enabled);                         // 0x00634EF0
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
-<<<<<<< HEAD
-=======
     void FUN_00634af0();                                                // 0x00634AF0
     void FUN_00635350(bool v, int a);                                   // 0x00635350
->>>>>>> link/n-round5
     void FUN_00636320(bool v);                                          // 0x00636320
     void FUN_006353e0(bool v);                                          // 0x006353E0
     void FUN_00635380();                                                // 0x00635380

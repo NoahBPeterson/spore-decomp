@@ -35,74 +35,6 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-#include "SP/GonzagoSystems.h"
-struct Modifier;
-namespace SP { struct cRenderTargetRectID; }
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-int* FUN_00e52910(void*);  // 0x00e52910
-struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
-    void goExit();  // 0x00ad7df0
-};
-struct Screen {  // defined in SPGonzago/_at_00ad79d0.cpp
-    void setModal(int);  // 0x00ad7e40
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int SPIDFromName(char const*);  // 0x00571cf0
-void FUN_00e84150(unsigned char*, int, unsigned short*);  // 0x00e84150
-namespace SP { struct cLayoutOwner; }
-namespace SP { bool FUN_00e83380(SP::cLayoutOwner*, unsigned int, float*); }  // 0x00e83380
-void FUN_00e826e0(int);  // 0x00e826e0
-void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
-int FUN_00e82970();  // 0x00e82970
-void FUN_00e7d800(int, int, int, char, float);  // 0x00e7d800
-void FUN_00e794f0(int, int, float, char);  // 0x00e794f0
-void FUN_00e780a0(int, char, int, int);  // 0x00e780a0
-char FUN_00e68630(int);  // 0x00e68630
-float FUN_00e563e0(void*);  // 0x00e563e0
-void FUN_00e4f550();  // 0x00e4f550
-namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
-float SseClamp01(float);  // 0x005a6e00
-namespace eastl { struct rbtree_node_base; }
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Shutdown();  // 0x007c3ba0
-    void Clear(unsigned int) const;  // 0x007c3c50
-    bool Init(bool);  // 0x007c4dd0
-    void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
-}; }
-struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
-    void Invert();  // 0x0040efa0
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void Update();  // 0x0067c960
-};
-struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
-    void DestroyRange(void**, void**);  // 0x0070f520
-};
-struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
-    void clear();  // 0x007b1950
-};
-namespace SP {
-struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
-    void SetDataSize(int);  // 0x007eb820
-}; }
-struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
-    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
-};
-struct CursorProvider {  // defined in SPGonzago/_at_00ba0000.cpp
-    char* FindFirst24(unsigned int, int, int, int);  // 0x00ba54f0
-};
-struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
-    void Refresh();  // 0x00e17df0
-};
-struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
-    void Activate(char, void const*, char);  // 0x00e3e350
-};
-=======
->>>>>>> link/n-round5
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
@@ -138,7 +70,7 @@ extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
-struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); };
+struct cTriggerMgr { void FUN_00ad7e40(void* v); };
 extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
 extern int   g_166c004, g_1550a84, g_1550ad8;
 extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
@@ -1410,6 +1342,7 @@ struct IntVec {
     void* begin;
     void* end;
     void* cap;
+    void DoInsertValue(void* where, void** value);   // 0x004558a0
 };
 // ---- items of slice s00e6b370 end
 
@@ -1610,7 +1543,6 @@ struct TransformMsg {
 };
 struct Modifier {
     void AccumulateScaled(const TransformMsg* pMsg);   // 0x0040cd80
-    void Accumulate(Modifier const&);  // 0x0040ccb0
 };
 struct IShape {
 virtual void v00();
@@ -2461,11 +2393,8 @@ struct cSPTransform_s00e7_6880 {                 // 0x38 bytes, embedded at cell
     float  mTranslation[3];
     float  mScale;
     float  mRotation[9];
-<<<<<<< HEAD
-=======
     void Invert();                                          // 0x0040efa0 (thiscall, no args)
     void Accumulate(const cSPTransform_s00e7_6880& other);  // 0x0040ccb0 (thiscall, ret 4)
->>>>>>> link/n-round5
     cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
     void BackTransformPoint(float* pt) const;               // 0x004ff6d0 (thiscall, ret 4)
 };
@@ -2615,11 +2544,8 @@ inline int GetStageLevel(int stage)
 // this slice's getter returns its own trigger-manager stub (the TU's `cTriggerMgr` from slice s00e4e8d0 differs).  The stub is
 // defined here with the slice's exact text so the prototype dedupe takes this declaration and ret_clash cannot rename the calls.
 struct cTriggerMgr_s00e7_94f0 {
-<<<<<<< HEAD
-=======
     void goExit();                                                  // 0x00ad7df0 Sim::goExit
     void PostTrigger(const char* name, int a, int b, int c, int d, int e); // 0x00ae0930
->>>>>>> link/n-round5
 };
 cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 // the TU's other spellings of 0x00e5eb20 take/return void* (line 1191) or Vector3* (line 2426), so an overload set hides the
@@ -3117,11 +3043,7 @@ void FUN_00e4f550()
 // @ 0x00e4f660
 void FUN_00e4f660(int v)
 {
-<<<<<<< HEAD
-    ((::Screen*)SP::TribeRelationshipManager())->setModal((int)((void*)v));
-=======
     ((cTriggerMgr*)FUN_00b3d4d0())->FUN_00ad7e40((void*)v);
->>>>>>> link/n-round5
     *(char*)((char*)gCellUI + 0x936) = (char)v;
 }
 
@@ -3385,12 +3307,9 @@ static void FUN_00e52060(cCellStats* self, int count, const cPart* parts, bool s
 // @ 0x00e54b80
 struct Raster_e54b80 { int x, y; };
 struct Viewer_e54b80 {
-<<<<<<< HEAD
-=======
     void FUN_007c4be0(Raster_e54b80* r, bool b);   // cViewer::SetRaster
     void FUN_007c3c50(unsigned flags) const;       // cViewer::Clear
     void FUN_007c3ba0();                           // 0x007c3ba0 (thiscall, no args)
->>>>>>> link/n-round5
 };
 struct Tri_e54b80 { int a, b, c; };
 struct Src_e54b80 { int f0; Tri_e54b80 t; };
@@ -3418,7 +3337,7 @@ void __stdcall FUN_00e54b80(int id, int unused, Src_e54b80* src, void* ctx)
     r.x = -1;
     r.y = -1;
     ((IRender_e54b80*)FUN_0067dd40())->SetRaster(0, &r, 0);
-    ((SP::cViewer*)gEditorViewer)->SetRenderTarget((*(SP::cRenderTargetRectID const*)(&r)), true);
+    ((Viewer_e54b80*)gEditorViewer)->FUN_007c4be0(&r, true);
     Msg_e54b80 m;
     m.viewer = (Viewer_e54b80*)gEditorViewer;
     m.t = src->t;
@@ -7369,7 +7288,7 @@ void sUpdateChargingEffect(void* world, IntVec* vec, uint32* key, void* a4, void
                                 added = true;
                             }
                         } else {
-                            ((::SpUIntVector*)vec)->DoInsertValue((unsigned int*)(vec->end), (*(unsigned int const*)((void**)&fx)));
+                            vec->DoInsertValue(vec->end, (void**)&fx);
                         }
                         if (!added)
                             fx->AddRef();
@@ -9026,13 +8945,8 @@ int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5)
     parent.mScale = F(obj, 0x58);
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
-<<<<<<< HEAD
-    ((PartTransform*)&parent)->Invert();
-    ((::Modifier*)&parent)->Accumulate((*(Modifier const*)&(xf)));
-=======
     parent.Invert();
     parent.Accumulate(xf);
->>>>>>> link/n-round5
 
     float quat[4];
     QuaternionFromFacingAndUp(quat, facing, gUp_015a7c40);
@@ -9118,13 +9032,8 @@ int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int 
     parent.mScale = F(obj, 0x58);
     Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
 
-<<<<<<< HEAD
-    ((PartTransform*)&parent)->Invert();
-    ((::Modifier*)&parent)->Accumulate((*(Modifier const*)&(xf)));
-=======
     parent.Invert();
     parent.Accumulate(xf);
->>>>>>> link/n-round5
 
     sAttach(I(obj, 0), -1, created, &parent, 1);
     return created;
@@ -9533,7 +9442,7 @@ void sCinematicGoldy_Start()
 
     *(int*)(gCellGame + 0x5194) = slot;
     *(int*)(gCellGame + 0x5198) = slot;
-    ((::cTriggerMgr*)GetTriggerMgr())->PostTrigger((int)("goldies_demise"), 0, 0, 0, 0, 0);
+    GetTriggerMgr()->PostTrigger("goldies_demise", 0, 0, 0, 0, 0);
 }
 }  // namespace SP
 

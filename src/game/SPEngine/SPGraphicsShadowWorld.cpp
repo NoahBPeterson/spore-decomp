@@ -11,15 +11,6 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
-<<<<<<< HEAD
-struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
-    void SetB(int, int);  // 0x006bac90
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
-float SseClamp01(float);  // 0x005a6e00
-=======
->>>>>>> link/n-round5
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewOffsetArgs(float, float);  // 0x007c4ad0
     void SetViewWindowArgs(float, float);  // 0x007c4b00
@@ -170,7 +161,9 @@ struct Element174 {
     void F_7c4000();                 // 0x007c4000
     void F_7c3ba0();                 // 0x007c3ba0
     void F_7c4dd0(int a);            // 0x007c4dd0
+    void F_7c4a60(void* v);          // 0x007c4a60
     void F_7c3ce0(int a, int b);     // 0x007c3ce0
+    void F_7c3c20(void* p);          // 0x007c3c20
     void F_7c4b00(float a, float b); // 0x007c4b00
     void F_7c4be0(void* p, int a);   // 0x007c4be0
     void F_7c3cc0(void* p);          // 0x007c3cc0
@@ -637,6 +630,7 @@ struct cShadowXform {
     Mat33 mRotation;                                          // +0x14
     uint32_t m38[2];
     __forceinline cShadowXform(const Vec3& t, const Mat33& r) : mFlags(0), mModCount(0), mTranslation(t), mScale(1.0f), mRotation(r) {}
+    void LookAlong(const Vec3& up, const Vec3& dir);          // 0x006bac90
 };
 
 struct cShadowXformLocal {
@@ -1496,7 +1490,7 @@ void cShadowUpdater::UpdateShadows()
         float invFocus = 1.0f / mFocus;
 
         cShadowXformLocal xform(g_CameraBase, g_IdentityRot);
-        ((::XForm2*)&xform)->SetB((int)(&(g_AxisUp)), (int)(&(ShadowNegated(mShadowDirection, (int)mRenderShadow))));
+        ((cShadowXform*)&xform)->LookAlong(g_AxisUp, ShadowNegated(mShadowDirection, (int)mRenderShadow));
         xform.mFlags |= 4;
         xform.mModCount++;
         xform.mTranslation.x = xform.mTranslation.x;

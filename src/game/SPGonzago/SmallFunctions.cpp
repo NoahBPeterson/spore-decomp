@@ -386,7 +386,7 @@ struct W3 { int x, y, z; };
 
 extern void __cdecl EASTL_allocator_deallocate(void*);
 
-struct Obj { };
+struct Obj { void Reg(void* p, const void* g, const wchar_t* name); };
 
 struct RefObj3 {
     virtual int v0() = 0;
@@ -1711,11 +1711,7 @@ void ObjVec_s00ad_92d0::Destroy() {
 
 // @ 0x00ae3310
 extern char g_0156ad88;
-<<<<<<< HEAD
-bool FUN_00ae3310(Obj* self, void* p) { if (p) ((::ProfileParent*)self)->AddChild((unsigned int)(p), &g_0156ad88, L"n00ae3310"); return true; }
-=======
 extern "C" bool FUN_00ae3310_00ae3310(Obj* self, void* p) throw(...) { if (p) self->Reg(p, &g_0156ad88, L"n00ae3310"); return true; }
->>>>>>> link/n-round5
 
 // @ 0x00ae3350
 extern "C" void* FUN_00ae3350(VObj* p) throw(...) {
@@ -1863,6 +1859,7 @@ int* Owner_s00ae_f400::GetPending() { return &field; }
 // @ 0x00af0d40
 struct T_00af0d40 {
   int pad; Anc2 a; unsigned size;
+  N* Copy(N* n, Anc2* p);
   T_00af0d40(const T_00af0d40& o);
 };
 T_00af0d40::T_00af0d40(const T_00af0d40& o) : a() {
@@ -2510,7 +2507,7 @@ struct CColonyEntry_s00bd_9e30 { char pad[0x328]; void* field; void* GetCity(); 
 void* CColonyEntry_s00bd_9e30::GetCity() { return field; }
 
 // @ 0x00bd9e40
-struct M_00bd9e40_00bef950 { };
+struct M_00bd9e40_00bef950 { void FUN_00bef950(); };
 struct City_s00bd_9e40 { char pad[1424]; M_00bd9e40_00bef950* p; void FUN_00bd9e40(); };
 void City_s00bd_9e40::FUN_00bd9e40() { ((SP::cCivilization_s00be_eb70*)p)->GetSpeciesProfile(); }
 
@@ -2925,7 +2922,7 @@ struct SpaceGame_s00c3_7170 { char pad[0x77c]; bool field; bool testA(); };
 bool SpaceGame_s00c3_7170::testA() { return field; }
 
 // @ 0x00c372b0
-struct M_00c372b0_00feba90 { };
+struct M_00c372b0_00feba90 { void FUN_00feba90(); };
 struct SpaceGame_s00c3_72b0 { char pad[1976]; M_00c372b0_00feba90 m; void testB(); };
 void SpaceGame_s00c3_72b0::testB() { ((SP::cSPTimer*)&m)->IsRunning(); }
 
@@ -3419,7 +3416,7 @@ struct cSpaceLocation_s00c8_b360 { char pad[72]; M_00c8b360_005c65e0* p; void Ge
 void cSpaceLocation_s00c8_b360::GetPosition() { p->FUN_005c65e0(); }
 
 // @ 0x00c8b370
-struct M_00c8b370_00989360 { };
+struct M_00c8b370_00989360 { void FUN_00989360(); };
 struct EditObj_s00c8_b370 { char pad[72]; M_00c8b370_00989360* p; void Active(); };
 void EditObj_s00c8_b370::Active() { ((SP::cStarRecord*)p)->GetStarterWorldID(); }
 
@@ -3429,13 +3426,13 @@ struct cGameData_s00c8_b540 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName
 void cGameData_s00c8_b540::GetName() { p->FUN_00bb9de0(); }
 
 // @ 0x00c8b550
-struct M_00c8b550_00801920 { };
+struct M_00c8b550_00801920 { void FUN_00801920(); };
 struct cStar_s00c8_b550 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
-void cStar_s00c8_b550::GetType() { ((::C_00801920*)p)->Get(); }
+void cStar_s00c8_b550::GetType() { p->FUN_00801920(); }
 
 // @ 0x00c8b770
-struct S_00c8b770 { char pad[64]; int v; int Get(); };
-int S_00c8b770::Get() { if (v == 0) ((::Owner40*)this)->sub_b700(); return v; }
+struct S_00c8b770 { char pad[64]; int v; void Init(); int Get(); };
+int S_00c8b770::Get() { if (v == 0) Init(); return v; }
 
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };
@@ -4058,9 +4055,9 @@ extern "C" void* FUN_00e34f10(VObj* p) throw(...) {
 }
 
 // @ 0x00e352b0
-struct M_00e352b0_00e2a6c0 { };
+struct M_00e352b0_00e2a6c0 { void FUN_00e2a6c0(); };
 struct cAssetView_s00e3_52b0 { char pad[24]; M_00e352b0_00e2a6c0* p; void HideRelationship(); };
-void cAssetView_s00e3_52b0::HideRelationship() { ((::cSPUIRolloverRelationship*)p)->HideRelationshipRollover(); }
+void cAssetView_s00e3_52b0::HideRelationship() { p->FUN_00e2a6c0(); }
 
 // @ 0x00e36dd0
 struct cSelf_s00e3_6dd0 { char pad[0x454]; bool field; bool FUN_00e36dd0(); };
@@ -4154,7 +4151,7 @@ extern "C" void* FUN_00f20240(VObj* const& p) throw(...) {
 
 // @ 0x00f25b60
 extern char g_015aff90;
-bool FUN_00f25b60(Obj* self, void* p) { if (p) ((::ProfileParent*)self)->AddChild((unsigned int)(p), &g_015aff90, L"n00f25b60"); return true; }
+bool FUN_00f25b60(Obj* self, void* p) { if (p) self->Reg(p, &g_015aff90, L"n00f25b60"); return true; }
 
 // @ 0x00f31e40
 #pragma pack(push, 1)

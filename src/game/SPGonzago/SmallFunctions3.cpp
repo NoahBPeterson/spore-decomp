@@ -247,13 +247,8 @@ void __stdcall FUN_00b73070(node_00b73070** p, size_t n) {
 }
 
 // @ 0x00b8db30
-<<<<<<< HEAD
-struct C_00b8db30_00fe8880 { };
-bool FUN_00b8db30(int a, C_00b8db30_00fe8880* p) { ((::Brush_s00fe_8630*)p)->ReadBrush((void*)(a)); return true; }
-=======
 struct C_00b8db30_00fe8880 { void FUN_00fe8880(int); };
 extern "C" bool FUN_00b8db30(int a, C_00b8db30_00fe8880* p) throw(...) { p->FUN_00fe8880(a); return true; }
->>>>>>> link/n-round5
 
 // @ 0x00b8db50
 struct C_00b8db50_00fe8220 { void FUN_00fe8220(int); };

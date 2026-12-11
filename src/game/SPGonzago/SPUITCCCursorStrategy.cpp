@@ -160,10 +160,12 @@ struct cTurret : cGameObject {
     ISpatial mSpatial;                           // +0x34
     uint32_t pad38[(0x588 - 0x38) / 4];
     cCombatant mCombatant;                       // +0x588
+    cGameObject* GetTarget();                    // 0x00BCE5C0
 };
 struct cCity : cGameObject {                     // owner of a city hall
     uint32_t pad04[(0x120 - 4) / 4];
     ISpatial mSpatial;                           // +0x120
+    void ShowRollover(struct cRolloverCityHall* rollover);   // 0x00BDDE70
 };
 struct cTarget {
     const Vector3& GetPosition();                // 0x00FA0E00
@@ -173,6 +175,7 @@ struct cVehicleInfo {                            // FUN_00bd8440 result
     uint8_t pad[0xb1c];
     int mLocomotion;                             // +0xb1c
     int mPurpose;                                // +0xb20
+    bool CanOccupyTerrain(const Vector3& pos);   // 0x00C9E960
 };
 struct cHoverVehicle : cGameObject {             // FUN_00e34ef0 result
     uint32_t pad04[(0x100 - 4) / 4];
@@ -310,6 +313,10 @@ template <class T> struct AutoRefCount {
     operator T*() const { return mpObject; }
 };
 struct cCursorManager {
+    void SetLocalCursor(uint32_t id);            // 0x00801BB0
+    void SetWindow(IWindow* window);             // 0x008017F0
+    bool IsDefaultCursor();                      // 0x00801400
+    void* GetAttachment();                       // 0x00801920
 };
 cCursorManager* __cdecl CursorManager();                          // 0x0067CAB0
 struct cRolloverCityHall {
@@ -329,6 +336,7 @@ virtual void _v24();
     uint32_t pad48[(0xa8 - 0x48) / 4];
     cGameObject* mpCity;                         // +0xa8
     void Update();                               // 0x00E2B9D0
+    IWindow* GetRootWindow();                    // 0x00828100 (cSPUIPropertyLayout)
 };
 struct cRolloverVehicle {
     uint32_t pad[0x78 / 4];
@@ -344,6 +352,7 @@ virtual void _v14();
 virtual void _v18();
     /* 1ch */ virtual void Show();
     /* 20h */ virtual void Hide();
+    void SetObject(cGameObject* obj);            // 0x00E077D0
 };
 struct ITerrainCursor {
 PAD_VIRT(00);
@@ -429,9 +438,12 @@ struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE
 struct cCivModeStrategy {
     uint8_t pad[0x148];
     bool mbFlag148;
+    cCivToolInfo* GetToolInfo();                 // 0x00CF74F0
 };
 extern "C" cCivModeStrategy* __cdecl CivModeStrategy() throw(...);                      // 0x00CF74C0
 struct cGameNounManager {
+    void* GetCurrentCityInfo();                  // 0x00B25C30
+    cCivilization* GetPlayerCivilization();      // 0x00B25FB0
 };
 cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
@@ -655,7 +667,7 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 
 // @ 0x00e34e00
 bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
-extern "C" bool __cdecl FUN_00b7c780() throw(...);                // 0x00b7c780
+bool __cdecl FUN_00b7c780();                // 0x00b7c780
 bool __cdecl FUN_00b188b0(void* pObject);   // 0x00b188b0 KindIsActive
 bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
 extern "C" bool __cdecl FUN_00b18760(void* pObject) throw(...);   // 0x00b18760 creature tag
@@ -774,16 +786,16 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0xf6879190);
                 return true;
             }
-            ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x5ecbdffd);
+            cursorMgr->SetLocalCursor(0x5ecbdffd);
             return true;
         }
         if (FUN_00dd1230()) {
             cGameObject* selectable = FUN_00c9f060(obj);
             if (selectable && CanBan(selectable)) {
-                ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0xf212a38b);
+                cursorMgr->SetLocalCursor(0xf212a38b);
                 return true;
             }
-            ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x5ecbdffd);
+            cursorMgr->SetLocalCursor(0x5ecbdffd);
             return true;
         }
 
@@ -803,8 +815,8 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 ShowObjectRollover(selectable);
 
             bool isCiv = GetCurrentGameMode() == kGameCiv;
-            if (isCiv && ((cCivToolInfo*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->IsToolActive()) {
-                ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x600cd69);
+            if (isCiv && CivModeStrategy()->GetToolInfo()->IsToolActive()) {
+                cursorMgr->SetLocalCursor(0x600cd69);
                 return true;
             }
             if (!cursorMgr || !mpCityRollover || !mpVehicleRollover)
@@ -847,9 +859,9 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 hoverVehicle->UpdateHover();
                 if (selectionMode == 1 && anyMilitary && !hoverVehicle->mSpatial.IsPlayerOwned()) {
                     if (moving)
-                        ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x3a204b0);
+                        cursorMgr->SetLocalCursor(0x3a204b0);
                     else
-                        ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x3570021);
+                        cursorMgr->SetLocalCursor(0x3570021);
                 }
             }
 
@@ -955,11 +967,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 Vector3 pos = ufo->mSpatial.GetPosition();
                 bool canReach = false;
                 for (ObjectRef* it = selection.begin(); it != selection.end(); ++it)
-<<<<<<< HEAD
-                    canReach = ((::cVehicle*)GetVehicle(it))->CanOccupyTerrain((int)(&(pos)));
-=======
                     canReach = FUN_00bd8440(it)->CanOccupyTerrain(pos);
->>>>>>> link/n-round5
                 if (canReach && !ufo->GetEmpire()->mbFlag557)
                     ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x56e3a22);
                 else
@@ -1008,13 +1016,8 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                         static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);
                         for (int i = 0; i < sVehicles.size() && !canReach; i++) {
-<<<<<<< HEAD
-                            cVehicleInfo* vehicle = GetVehicle(&sVehicles[i]);
-                            if (vehicle && ((::cVehicle*)vehicle)->CanOccupyTerrain((int)(&(pos))))
-=======
                             cVehicleInfo* vehicle = FUN_00bd8440(&sVehicles[i]);
                             if (vehicle && vehicle->CanOccupyTerrain(pos))
->>>>>>> link/n-round5
                                 canReach = true;
                         }
                         sVehicles.erase(sVehicles.mpBegin, sVehicles.mpEnd);
@@ -1064,10 +1067,10 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
         if (!cursorMgr)
             return false;
         if (canMine) {
-            ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x648fbf1);
+            cursorMgr->SetLocalCursor(0x648fbf1);
             return false;
         }
-        ((::cSPUICursorManager*)cursorMgr)->SetLocalCursor(0x1002);
+        cursorMgr->SetLocalCursor(0x1002);
         return false;
     }
 

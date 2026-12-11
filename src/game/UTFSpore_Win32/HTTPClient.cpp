@@ -7,41 +7,6 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
-<<<<<<< HEAD
-struct RefObj;
-struct RetailHTTPRequest_s0061_5bd0 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    void SetRequestBodyStream(RefObj*);  // 0x00615bd0
-};
-struct RetailHTTPRequest_s0061_5c10 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    void SetResponseBodyStream(RefObj*);  // 0x00615c10
-};
-struct C22c20 {  // defined in UTFSpore_Win32/_at_00922500_b.cpp
-    C22c20* Copy(void**);  // 0x00922c20
-};
-unsigned int FUN_00922920();  // 0x00922920
-struct Str;
-namespace EA { namespace SSL { class IStreamSSLSocket; } }
-namespace EA {
-namespace Internet {
-struct HTTPHeaders {  // defined in UTFSpore_Win32/_at_00943f60.cpp
-    bool AddHeaderEntryFieldV(int, char const*);  // 0x00944db0
-    bool RemoveHeaderEntry(int, int);  // 0x00944a30
-}; } }
-namespace EA {
-namespace SSL {
-struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
-    EA::SSL::IStreamSSLSocket* CreateStreamSSLSocket();  // 0x0094f030
-}; } }
-struct DecalCell;
-struct URL {  // defined in UTFSpore_Win32/URL.cpp
-    int Fn94baa0();  // 0x0094baa0
-    Str* GetPart(int);  // 0x0094baf0
-};
-struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
-    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
-};
-=======
->>>>>>> link/n-round5
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Internet {
 struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
@@ -425,11 +390,8 @@ struct HeaderVector {
     bool FindHeader(const char* name, void* out, int index);        // 0x00942050
     bool FindHeaderByField(int field, void* out, int index);        // 0x009420e0
     void AddHeaderPtr(int field, const void* v);                    // 0x00944d50
-<<<<<<< HEAD
-=======
     void AddHeaderStr(int field, const char* v);                    // 0x00944db0
     void SetHeaderId(const char* field, int id);                    // 0x00944a30
->>>>>>> link/n-round5
     void AddNode();                                                 // 0x00944af0
 };
 
@@ -485,6 +447,8 @@ struct RetailHTTPRequest {
     void* ctor();                                   // 0x009442e0
     void SetMethod(int method);                     // 0x009438c0
     void SetURL(const char* url);                   // 0x00942f70
+    void SetResponseBodyStream(EA::IO::IStream* s); // 0x00615c10
+    void SetRequestBodyStream(EA::IO::IStream* s);  // 0x00615bd0
     static bool CreateHTTPPostRequest(const char* url, void* body, EA::IO::IStream* outStream, RetailHTTPRequest** out); // 0x00945b20
 };
 
@@ -665,17 +629,15 @@ struct CellHolder {
 
 struct RetailMutex {
     unsigned int mData[12];
-<<<<<<< HEAD
-=======
     int Lock(const unsigned* timeout);              // 0x009221b0
     int Unlock();                                   // 0x00922270
->>>>>>> link/n-round5
 };
 
 struct RetailWorkerThreadInfo;
 struct RetailThread {
     void* mpData;
     RetailThread* Init();                           // 0x00743b50
+    void CopyFrom(const RetailThread* o);           // 0x00922c20
     void Release();                                 // 0x00922e10
     int WaitForEnd(const unsigned* timeout, int* status); // 0x00922940
     void Begin(unsigned (*fn)(RetailWorkerThreadInfo*), RetailWorkerThreadInfo* arg, int, int prio); // 0x00922f30
@@ -1575,7 +1537,7 @@ void RetailHTTPRequest::SetMethod(int method)
 bool HTTPClientImpl::CancelJob(unsigned id)
 {
     RetailMutex* mutex = MutexPtr();
-    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    mutex->Lock(&kTimeoutForever);
     JobNode* head = JobListHead();
     for (JobNode* n = head->mpNext; n != head; n = n->mpNext) {
         RetailJob* job = &n->mData;
@@ -1609,9 +1571,9 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     thread.Init();
     bool haveThread = false;
     RetailMutex* mutex = MutexPtr();
-    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    mutex->Lock(&kTimeoutForever);
     if (bWait && mpWorkerThreadInfo) {
-        ((::C22c20*)&thread)->Copy((void**)(&WorkerInfo()->mThread));
+        thread.CopyFrom(&WorkerInfo()->mThread);
         haveThread = true;
     }
     JobNode* head = JobListHead();
@@ -1630,7 +1592,7 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     ListDestroy(head);
     head->mpNext = head;
     head->mpPrev = head;
-    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    mutex->Lock(&kTimeoutForever);
     RetailWorkerThreadInfo* wti = WorkerInfo();
     if (wti) {
         wti->mbCancelCurrent = true;
@@ -1763,7 +1725,7 @@ bool HTTPClientImpl::Shutdown()
 {
     if (mbInitialized) {
         RetailMutex* mutex = reinterpret_cast<RetailMutex*>(&mMutex);
-        ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+        mutex->Lock(&kTimeoutForever);
         if (mpNotificationTarget) {
             reinterpret_cast<NotifyCallback>(mpNotificationTarget)(
                 mpNotificationTargetContext, this, 0x700af201, 0, 0);
@@ -1839,7 +1801,7 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 
     if ((msProxyServerAddress.mpEnd - msProxyServerAddress.mpBegin) != 0) {
         const char* proxyId = HeaderFieldToFieldString(0xe);
-        ((EA::Internet::HTTPHeaders*)hdr)->RemoveHeaderEntry((int)(proxyId), 0);
+        hdr->SetHeaderId(proxyId, 0);
         s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
         s.append(part->mpBegin, StrEnd(part->mpBegin));
@@ -2041,7 +2003,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
                     job->mnTryCount = 1;
                     job->mPercentComplete = 0;
                     job->mResult = 1;
-                    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+                    mutex->Lock(&kTimeoutForever);
                     JobListPtr()->insertAtNext(*job);
                     mutex->Unlock();
                     return true;
@@ -2111,8 +2073,8 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
 
     req->SetMethod(4);
     req->SetURL(url);
-    ((::RetailHTTPRequest_s0061_5c10*)req)->SetResponseBodyStream((RefObj*)outStream);
-    ((::RetailHTTPRequest_s0061_5bd0*)req)->SetRequestBodyStream((RefObj*)(static_cast<EA::IO::IStream*>(body)));
+    req->SetResponseBodyStream(outStream);
+    req->SetRequestBodyStream(static_cast<EA::IO::IStream*>(body));
 
     int n = bodyStream->GetRemaining();
     if (n == -1) {
@@ -2219,14 +2181,14 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     unsigned* pmin;
     info->mbServerIsV11 = true;
     RetailMutex* pMutex = reinterpret_cast<RetailMutex*>(&mMutex);
-    ((EA::Thread::Mutex*)pMutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    pMutex->Lock(&kTimeoutForever);
 
     while (!info->mbShouldQuit) {
         pMutex->Unlock();
         if (info->mnShouldPauseCount > 0) {
             ThreadSleep(&kSleepTime);
         } else {
-        ((EA::Thread::Mutex*)pMutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+        pMutex->Lock(&kTimeoutForever);
         JobNode* head = reinterpret_cast<JobNode*>(&mJobList);
         if (head->mpNext == head)
             break;
@@ -2460,7 +2422,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
         }
         }
         }
-        ((EA::Thread::Mutex*)pMutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+        pMutex->Lock(&kTimeoutForever);
     }
 
     mpWorkerThreadInfo = 0;
@@ -2494,7 +2456,7 @@ unsigned HTTPClientImpl::StaticWorkerThreadFunction(RetailWorkerThreadInfo* info
 void HTTPClientImpl::CreateWorkerThreadIfNeeded()
 {
     RetailMutex* mutex = MutexPtr();
-    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    mutex->Lock(&kTimeoutForever);
     if (mpWorkerThreadInfo == 0) {
         RetailWorkerThreadInfo* p = new("UTFInternet/WorkerThreadInfo", 0, 0, 0, 0) RetailWorkerThreadInfo;
         WorkerInfoRef() = p;
@@ -2554,7 +2516,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     job.mnDownloadBodySize = 0;
     job.mnUploadBodySize = 0;
     RetailMutex* mutex = MutexPtr();
-    ((EA::Thread::Mutex*)mutex)->Lock((*(unsigned int const*)(&kTimeoutForever)));
+    mutex->Lock(&kTimeoutForever);
     ++mnLastJobId;
     unsigned id = mnLastJobId;
     job.mId = id;
