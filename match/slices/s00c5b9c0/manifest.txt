@@ -3,3 +3,4 @@ slices/s00c5b9c0/s00c5b9c0.cpp  ?FUN_00c5bd00@@YIPAXPAUcRaidPlunderEvent@@PAXI@Z
 slices/s00c5b9c0/s00c5b9c0.cpp  ?FUN_00c5bea0@@YIPAXPAUcRaidEvent@@PAXI@Z  00c5bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c5b9c0/s00c5b9c0.cpp  ?FUN_00c5c240@@YIXPAUElemVec@@PAX@Z  00c5c240  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c5b9c0/s00c5b9c0.cpp  ?FUN_00c5c410@@YIEPAUcRaidEvent@@PAXI1@Z  00c5c410  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c5b9c0/s00c5b9c0_lift.cpp  @FUN_00c5b9c0@8  00c5b9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

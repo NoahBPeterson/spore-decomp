@@ -10,6 +10,10 @@
 #include "SP/cSPEditorHandleDeform.h"
 #include "rw/math/vpu/Vector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPEditorBlock;
+struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
+    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);  // 0x0047db30
+};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 
@@ -33,14 +37,12 @@ struct RotationBall {
     void Destroy();
     void* AsInterface(uint32_t id);
     void UpdateOffset();
-    void CalculateBallOffset();
     void Init(void* o, void* block, float x, float y, float z, bool flag);
     Vector3* GetTuningOffset(Vector3* out);
 
     // base-class entry points (defined in other slices; masked relocations)
     void BaseConstruct();                               // @ 0x0047d6a0
     void BaseDestroy();                                 // @ 0x0047d870
-    void BaseInit(void*, bool, uint32_t, uint32_t);     // @ 0x0047db30
     void BallCleanup();                                 // @ 0x00483d10
 };
 struct Vec3 {
@@ -75,11 +77,11 @@ void SP::cSPEditorHandleRotationBall::CalculateBallOffset()
 // @ 0x00483350
 void RotationBall::Init(void* o, void* block, float x, float y, float z, bool flag)
 {
-    this->BaseInit(block, flag, 0, 0);
+    ((cSPEditorHandle*)this)->Init((cSPEditorBlock*)block, flag, 0, 0);
     this->mOffset.x = x;
     this->mOffset.y = y;
     this->mOffset.z = z;
-    this->CalculateBallOffset();
+    ((SP::cSPEditorHandleRotationBall*)this)->CalculateBallOffset();
     this->mExists = true;
     this->mIsHidden = false;
     void* b = this->mBlock;

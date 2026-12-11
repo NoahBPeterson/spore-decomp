@@ -10,6 +10,18 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+void operator delete[](void*);  // 0x00f47380
+struct WString;
+struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
+    WString* Erase(WString*);  // 0x0092b700
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
+namespace eastl { class allocator; }
+eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // unnamed retail relocations and globals (address in the comment)
 extern "C" char g_13fa72c[];                // 0x013fa72c
@@ -17,7 +29,7 @@ extern "C" char g_vtbl_ResourceAsync[];     // 0x013fa72c
 extern "C" char g_vtbl_ComboBoxDrawable2[]; // 0x01441670
 extern "C" char g_vtbl_ComboBoxDrawable1[]; // 0x01441688
 extern "C" char g_vtbl_ComboBoxDrawable0[]; // 0x014416a0
-extern "C" char g_154eea0[];                // 0x0154eea0
+extern "C" char kSerTypeTable[];                // 0x0154eea0
 extern uint8_t g_vtbl_WinComboBox0[];       // 0x01441890
 extern uint8_t g_vtbl_WinComboBox1[];       // 0x01441770
 extern uint8_t g_vtbl_WinComboBox2[];       // 0x01440fe8
@@ -25,19 +37,17 @@ extern uint8_t g_vtbl_WinComboBox3[];       // 0x01441700
 extern uint8_t g_vtbl_WinComboBox4[];       // 0x014416f4
 extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
-extern float g_kTwoThirds;                  // 0x01470f1c
+float g_kTwoThirds = 2.0f;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
-extern float g_kOne;                        // 0x01485720
-extern float g_kOneThird;                   // 0x013f26dc (1/3)
-extern float g_kOneQuarter;                 // 0x013eb8a0
+extern "C" float DAT_01485720;                        // 0x01485720
+float g_kOneThird = 0.33333334f;                   // 0x013f26dc (1/3)
+float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl UTFWin_GetManager();                                             // 0x00957f30
-extern void* GetUTFWinAllocator();                                                        // 0x009512c0
-extern void* operator new(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
-extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
-extern "C" void* FactoryAlloc(int size, int align, const char* name, void* ctx);          // 0x009512d0
+extern "C" void* __cdecl GetManager_00957f30() throw(...);                                             // 0x00957f30
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                        // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
@@ -50,7 +60,6 @@ extern "C" void  LineLayout_dtor(void* self);                                   
 extern "C" void  Typesetter_dtor(void* self);                                             // 0x0089c540
 extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, void* f, int g); // 0x0096e740
 extern "C" void  VecDoDestroyValues(void* begin, void* end);                              // 0x0084aad0
-extern "C" void* CopyWStrings(void* dst, void* begin, void* end);                         // 0x0084ab40
 extern "C" void  CustomWindow_Dtor(void* self);                                           // 0x00962740
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
@@ -272,7 +281,6 @@ struct WStringVectorLayout {
 
     uint32_t size() const { return static_cast<uint32_t>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
-    void* erase(void* pos);                                   // 0x0092b700
     void* insert(void* pos, void* val);                       // 0x0092b750
     void* DoInsertValue(void* pos, void* val);                // 0x00554c30
     void  DoDestroyValues(void* begin, void* end);            // 0x0084aad0
@@ -360,7 +368,6 @@ struct WinComboBox {
     void AddValue(const wchar_t* s);                                // 0x00969950
     bool InsertValue(unsigned idx, const wchar_t* s);               // 0x009699d0
     void RemoveAllValues();                                         // 0x00969a60
-    void SerUpdate();                                               // 0x009614a0
     bool BaseShutdown();                                            // 0x00961e80
 };
 
@@ -441,7 +448,7 @@ extern "C" uint8_t __cdecl WinComboBox_GetValuesProp(uint32_t* pOut, uint32_t pT
         pOut[1] = reinterpret_cast<uint32_t>(arr);
 
         uint32_t kind = (*reinterpret_cast<uint16_t*>(pInfo + 0xc)) & 0xfff;
-        pOut[0] = reinterpret_cast<uint32_t*>(g_154eea0)[kind];
+        pOut[0] = reinterpret_cast<uint32_t*>(kSerTypeTable)[kind];
 
         if (arr != 0) {
             uint32_t* dst = arr;
@@ -460,20 +467,20 @@ void WinComboBox::InvalidateAll()
     DropShadowDesc* ds = reinterpret_cast<DropShadowDesc*>(&this->mDropShadow);
     ds->SetMode1(this->mDropShadow.mSize);
     ds->SetMode(this->mDropShadow.mStrength);
-    this->SerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
 }
 
 // @ 0x009679c0
 bool WinComboBox::ShutdownCombo()
 {
-    void* mgr = UTFWin_GetManager();
+    void* mgr = GetManager_00957f30();
     if (mgr != 0) {
-        void* m2 = UTFWin_GetManager();
+        void* m2 = GetManager_00957f30();
         void* combo = reinterpret_cast<void*>(VCALL0R(m2, 0x84));
         if (combo != 0) {
             if (VCALL1R(combo, 0x0c, 0xaf1ee902)) {
                 if (VCALL0R(combo, 0x1c) == reinterpret_cast<uint32_t>(this)) {
-                    void* m3 = UTFWin_GetManager();
+                    void* m3 = GetManager_00957f30();
                     ((void (__thiscall*)(void*, void*, int))
                         (*reinterpret_cast<void***>(m3))[0x78 / 4])(m3, combo, 0);
                 }
@@ -779,7 +786,7 @@ void WinComboBox::Refresh()
 
     VCALL1(this, 0x8c, 0);
 
-    float fPad = (this->mComboFlags & 1) ? g_kOne : 0.0f;
+    float fPad = (this->mComboFlags & 1) ? DAT_01485720 : 0.0f;
 
     float aSize[3][2];
     for (int i = 0; i < 3; ++i) {
@@ -834,7 +841,7 @@ void WinComboBox::ShowListBox()
     if (!VCALL0R(this->mpWinMgr, 4))
         return;
 
-    void* grid = operator new(0xa90, 8, "UTFWin/WinGrid", GetUTFWinAllocator());
+    void* grid = AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     if (grid)
         grid = WinGrid_Ctor(grid);
     void* gridIface = grid ? reinterpret_cast<char*>(grid) + 0x20c : 0;
@@ -1024,8 +1031,8 @@ void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
 {
     (void)unused;
     if (ctx == 0)
-        ctx = FactoryAllocCtx();
-    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(FactoryAlloc(sizeof(ComboBoxDrawable), 4, g_szComboBoxDrawable, ctx));
+        ctx = GetDefaultAllocator_009512c0();
+    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, (char const*)g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
     if (p) {
         p->mpSerializableTable = g_vtbl_ResourceAsync;
         p->mnRefCount = 0;
@@ -1269,7 +1276,7 @@ bool WinComboBox::RemoveValue(unsigned idx)
     WStringVectorLayout* v = &this->mAltValues;
     if (idx < v->size()) {
         _ReadWriteBarrier();
-        v->erase(&v->mpBegin[idx]);
+        ((WStringVector*)v)->Erase((WString*)&v->mpBegin[idx]);
         return true;
     }
     return false;

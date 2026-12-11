@@ -8,13 +8,36 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_00758ee0(unsigned int);  // 0x00758ee0
+};
+struct cCellList {  // defined in SPEngine/_at_00700000.cpp
+    cCellList* Construct();  // 0x007004d0
+};
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
+void operator delete[](void*);  // 0x00f47380
+struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
+    void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
+};
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
+struct Model {  // defined in SPEngine/SPGraphicsMeshData.cpp
+    int sumSection();  // 0x0071dcc0
+};
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 
 static const char g_EASTLAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
 static const char g_GraphicsTag[] = "Graphics";      // 0x013eb8a4
 static const float g_fltMax = 3.4028234663852886e+38f;                  // 0x0140da1c
-extern float g_negFltMax;               // 0x013f51ac
+static const float g_negFltMax = -3.402823466e+38f;               // 0x013f51ac
 float g_morphDefaultX = 0.0f;           // 0x0162f028
 float g_morphDefaultY = 0.0f;           // 0x0162f02c
 float g_morphDefaultZ = 0.0f;           // 0x0162f030
@@ -26,8 +49,8 @@ extern char g_vtbl_cCreatureAbility[];  // 0x013ef094
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 __declspec(dllimport) void __cdecl memmove(void*, const void*, unsigned);
-void* __cdecl operator new(unsigned size, const char* name, int, int, int, int);
-void __cdecl operator delete(void* p, const char* name, int, int, int, int);
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // ---- Shared graphics & morph model types ----
 
@@ -103,8 +126,8 @@ struct Ctor7ff0 {
   virtual void Slot0();
   char storage[0x24];
   Ctor7ff0(MorphBuilder* a2, At6* a3);  // 0x00757ff0
-  static void* operator new(size_t n, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 struct Holder841 {
@@ -191,10 +214,8 @@ struct Elem14 {
   int* cap;
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
-  void Clear(int);                                 // 0x00758ee0
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   Elem14* OpAssign(Elem14* o);                     // 0x00758a10
-  void DoInsertValue(int* pos, const int* value);  // 0x006ec4a0
 };
 
 struct Elem14d {
@@ -205,7 +226,6 @@ struct Elem14d {
   void Init(int n, void* src);                     // 0x00733070
   Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
   void Resize(unsigned n);                         // 0x004cd3c0
-  void DoInsertValue(int* pos, const int* value);  // 0x004558a0
 };
 
 struct Elem50 {
@@ -270,7 +290,6 @@ struct Elem7cVec {
 };
 
 struct Obj140b {
-  int* Ctor();                    // 0x007004d0
 };
 
 struct RefVec5 {
@@ -358,13 +377,11 @@ struct MatMgr {
 };
 
 struct WeightObj {
-  int Weight();
 };
 
 struct MorphDrawParams;
 struct MorphShaderParams;
 struct AppPropertyList {
-  bool HasProperty(unsigned int id) const;               // 0x006a25a0
 };
 extern AppPropertyList* g_AppProperties;                 // 0x015fd918
 
@@ -458,8 +475,8 @@ struct MorphDrawOwner {
 struct MorphObj70 {
   MorphObj70(void* owner);  // 0x00759c80
   char d[0x70];
-  static void* operator new(size_t n, const char* name, int a, int b, int c, int d);    // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);    // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 // ---- External callees ----
@@ -467,10 +484,10 @@ struct MorphObj70 {
 extern "C" {
   bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
   void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
-  void __cdecl AccumulateMeshBounds(void* self, void* out, void* flag); // 0x00729c60
+  extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
-  void __cdecl CollectMeshParts(void* in, void* out);                   // 0x0072fff0
+  extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
@@ -626,7 +643,7 @@ bool BoundsUpdater::Update(float* bounds, float* w)
     *w = 0.0f;
   int n = (int)(mEnd - mBegin);
   for (int i = 0; i < n; ++i)
-    AccumulateMeshBounds((void*)mBegin[i], bounds, w);
+    ComputeMeshBounds((void*)mBegin[i], bounds, w);
   return true;
 }
 
@@ -785,7 +802,6 @@ void __cdecl FillElem50Range(Elem50* first, Elem50* last, Elem50* value)
 }
 
 struct FloatVecRaw {
-    void DoInsertValues(float* pos, unsigned n, const float* value);   // 0x004b0a10
 };
 // @ 0x00758fc0
 bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
@@ -820,7 +836,7 @@ bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
     // the inlined SpVector<float>::resize(n): grow with 0.0f, or erase the tail
     if ((unsigned)n > (unsigned)have) {
       float zero = 0.0f;
-      ((FloatVecRaw*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
+      ((FloatVector*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
     } else {
       volatile unsigned zero = 0;
       memcpy(dst->mBegin + n, dst->mEnd, zero);
@@ -871,10 +887,10 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   rv.mb = 0;
   rv.me = 0;
   rv.mc = 0;
-  CollectMeshParts(param, &rv);
+  FUN_0072fff0(param, &rv);
   int* obj = (int*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
   if (obj)
-    obj = ((Obj140b*)obj)->Ctor();
+    obj = ((int*)((cCellList*)obj)->Construct());
   void* holder = CreateMorphDynamicDraw((int*)&rv);
   void* old = *(void**)((char*)obj + 0x138);
   if (holder != old) {
@@ -912,9 +928,9 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
 {
   if (self->a.begin != self->a.end) {
     TeardownLightArrays((int)(self->a.end - self->a.begin), self->a.begin);
-    self->a.Clear(0);
-    self->c.Clear(0);
-    self->b.Clear(0);
+    ((V_00758ee0*)&self->a)->FUN_00758ee0(0);
+    ((V_00758ee0*)&self->c)->FUN_00758ee0(0);
+    ((V_00758ee0*)&self->b)->FUN_00758ee0(0);
     self->d.clear(0);
   }
   if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
@@ -933,7 +949,7 @@ int MorphWeightList::Sum()
   int n = (int)(mEnd - mBegin);
   int total = 0;
   for (int i = 0; i < n; ++i)
-    total += mBegin[i]->Weight();
+    total += ((Model*)mBegin[i])->sumSection();
   return total;
 }
 
@@ -1021,7 +1037,7 @@ struct MorphMeshInfo {
   int* mpValue;              // +0x24
 };
 
-void __cdecl BuildMeshStreams(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e) throw(...);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
 // @ 0x0075a140
@@ -1029,12 +1045,12 @@ void Elem50::Rebuild(void* source)
 {
   if (a.begin != a.end) {
     TeardownLightArrays((int)(a.end - a.begin), a.begin);
-    a.Clear(0);
-    c.Clear(0);
-    b.Clear(0);
+    ((V_00758ee0*)&a)->FUN_00758ee0(0);
+    ((V_00758ee0*)&c)->FUN_00758ee0(0);
+    ((V_00758ee0*)&b)->FUN_00758ee0(0);
     d.Resize(0);
   }
-  BuildMeshStreams(source, 0, &a, &b, 0, 0, 0, 0, -1);
+  BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
   int n = (int)(a.end - a.begin);
   for (int i = 0; i < n; ++i) {
     MorphShaderHolder* holder = (MorphShaderHolder*)b.begin[i];
@@ -1051,7 +1067,7 @@ void Elem50::Rebuild(void* source)
       if (slot)
         *slot = value;
     } else {
-      c.DoInsertValue(c.end, &value);
+      ((S8*)&c)->m4a0(c.end, &value);
     }
     if (d.end < d.cap) {
       int* slot = d.end;
@@ -1059,7 +1075,7 @@ void Elem50::Rebuild(void* source)
       if (slot)
         *slot = flag;
     } else {
-      d.DoInsertValue(d.end, &flag);
+      ((::SpUIntVector*)&d)->DoInsertValue((unsigned int*)(d.end), (*(unsigned int const*)(&flag)));
     }
   }
 }
@@ -1067,7 +1083,7 @@ void Elem50::Rebuild(void* source)
 // @ 0x0075a260
 void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream)
 {
-  if (!g_AppProperties->HasProperty(0x26edb8f))
+  if (!((SP::cDirectPropertyList*)g_AppProperties)->BoolProp(0x26edb8f))
     return;
   pushShaderDataNull();
   void* shaderData = shader->mpShaderData;
@@ -1095,9 +1111,9 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
       Elem50* entry = &mpCacheBegin[i];
       if (entry->a.begin != entry->a.end) {
         TeardownLightArrays((int)(entry->a.end - entry->a.begin), entry->a.begin);
-        entry->a.Clear(0);
-        entry->c.Clear(0);
-        entry->b.Clear(0);
+        ((V_00758ee0*)&entry->a)->FUN_00758ee0(0);
+        ((V_00758ee0*)&entry->c)->FUN_00758ee0(0);
+        ((V_00758ee0*)&entry->b)->FUN_00758ee0(0);
         entry->d.Resize(0);
       }
       mpFrameCounts[i] = 0;
@@ -1124,7 +1140,7 @@ bool MorphWeightList::Bounds(unsigned* bounds, unsigned* flag)
   Iterate();
   int n = (int)(mEnd - mBegin);
   for (int i = 0; i < n; ++i)
-    AccumulateMeshBounds((void*)mBegin[i], bounds, flag);
+    ComputeMeshBounds((void*)mBegin[i], bounds, flag);
   return true;
 }
 
@@ -1155,3 +1171,6 @@ void* MorphDrawOwner::New70()
 {
   return new (g_GraphicsTag, 0, 0, 0, 0) MorphObj70(&vec0);
 }
+
+// globals this file uses, with the values the game starts with
+M3 g_m3MorphIdentity;  // 0x0162f16c

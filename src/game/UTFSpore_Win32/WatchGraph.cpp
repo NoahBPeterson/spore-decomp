@@ -9,6 +9,10 @@
 #include <stddef.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+};
 
 // ---- items of slice s00992480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -45,7 +49,6 @@ namespace EA {
 namespace UTFWin {
 struct Batch2D;
 struct RenderCtx {
-    void End2D();                                    // 0x0095bb20
     Batch2D* Begin2D_batch(void* mode);              // 0x0095bc10
 };
 }
@@ -297,7 +300,7 @@ bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
             }
         }
     }
-    pCtx->End2D();
+    ((RenderCtx*)pCtx)->End2D();
     return true;
 }
 

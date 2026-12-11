@@ -6,6 +6,11 @@
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
 #include "EA/XHTML/Style/Stylesheet.h"
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 
 // ---- items of slice s008f9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -15,14 +20,13 @@ public:
     StackAllocator_s008f_9220() {}
     StackAllocator_s008f_9220(int, int, int, int, int);    // 0x00928cd0
     ~StackAllocator_s008f_9220() { Reset(); }
-    bool AllocateNewBlock(unsigned int nSize);   // 0x00928ba0
     void Init(int, int, int, int, int);          // 0x00928b00
     void Reset();                                // 0x00928dc0
     void* Allocate(unsigned int size)
     {
         size = (size + 7) & ~7u;
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin - size) < 0) {
-            if (!AllocateNewBlock(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -42,7 +46,7 @@ public:
 inline void* operator new(unsigned int nSize, EA::Allocator::StackAllocator_s008f_9220* a) {
     nSize = (nSize + 7) & ~7u;
     if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin - nSize) < 0) {
-        if (!a->AllocateNewBlock(nSize))
+        if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(nSize))
             return 0;
     }
     char* p = a->mpCurrentObjectBegin;

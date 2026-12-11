@@ -5,6 +5,12 @@
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 #include <string.h>
+namespace rw {
+namespace audio {
+namespace core {
+struct EALayer3Header {  // defined in ealayer30/_at_0115a5b0.cpp
+    int GetFrameLength();  // 0x0115b440
+}; } } }
 #pragma function(memset)
 #pragma function(memcpy)
 #pragma function(memmove)
@@ -119,7 +125,6 @@ struct EALayer3FrameHdr {
     int field1C;      // +0x1c  framing mode
 
     unsigned int Parse(const unsigned char* p);  // 0x0115b470
-    int CalcSize();                              // 0x0115b440
 };
 }
 }
@@ -272,7 +277,7 @@ int Decoder::GetCurrentRequestDesc(char* param_2, int* param_3, int param_4, uns
             }
         }
     } else {
-        *param_5 = (unsigned int)hdr.CalcSize();
+        *param_5 = (unsigned int)((rw::audio::core::EALayer3Header*)&hdr)->GetFrameLength();
         if (hdr.field1C == 0)
             local_30 = hdr.field18;
         else if (hdr.field1C == 2)

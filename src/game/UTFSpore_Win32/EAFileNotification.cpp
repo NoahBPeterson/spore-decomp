@@ -30,3 +30,7 @@ void init_1668f1c()
         gFileNotificationProc = 0;
     atexit(&FUN_013c0f40);
 }
+
+// globals this file uses, with the values the game starts with
+void* gFileNotificationLibrary = 0;  // 0x01668f1c
+void* gFileNotificationProc = 0;  // 0x01668f20

@@ -1,0 +1,13 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/SmallFunctions.cpp  ?FUN_00f48af0@@YAXI@Z  00f48af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?Set@C_00f67890@@QAEX_N@Z  00f67890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?Reset@cEditorObj_s00f6_78a0@@QAE_NXZ  00f678a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?Set@C_00f678b0@@QAEX_N@Z  00f678b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?IsModeB@cTerrainEditor_s00f6_78c0@@QAE_NXZ  00f678c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?SetActiveObject@cTerrainEditor_s00f6_7a60@@QAEXPAURefObj@@@Z  00f67a60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?GetLocation@cCity_s00fa_0e00@@QAEPAHXZ  00fa0e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?GetA@cBiomeSub_s00fb_7ba0@@QAEMXZ  00fb7ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?GetMinB@cGridBounds_s00fb_7bb0@@QAEHXZ  00fb7bb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?GetMinC@cGridBounds_s00fb_7bc0@@QAEHXZ  00fb7bc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?HasWaterSettings@cTerrainStateMgr_s00fb_89f0@@QAE_NXZ  00fb89f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions.cpp  ?GetF@StateObj_s00fb_8a00@@QAEMXZ  00fb8a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

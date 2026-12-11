@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00898b20.cpp  ?erase@RectSet@@QAE?AURectIter@@U2@@Z  00898b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

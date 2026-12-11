@@ -151,7 +151,7 @@ extern "C" void png_free(png_structp, png_voidp);            // 0x0086d850
 extern "C" void png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr, png_free_ptr);      // 0x0086d7a0
 extern "C" void png_set_error_fn(png_structp, png_voidp, png_error_ptr, png_error_ptr);    // 0x0086b230
 extern "C" void png_set_write_fn(png_structp, png_voidp, png_rw_ptr, png_flush_ptr);       // 0x008773d0
-extern "C" const char* png_get_libpng_ver(png_voidp);        // 0x0086aec0
+extern "C" const char* FUN_0086aec0(png_voidp) throw(...);        // 0x0086aec0
 __declspec(noinline) png_voidp png_create_struct_2(int type, png_malloc_ptr malloc_fn, png_voidp mem_ptr);
 __declspec(noinline) void png_destroy_struct(png_voidp struct_ptr);
 
@@ -309,15 +309,15 @@ png_structp png_create_write_struct_2(const char* user_png_ver, png_voidp error_
       i = 0;
       do
       {
-         if (user_png_ver[i] != png_get_libpng_ver(0)[i])
+         if (user_png_ver[i] != FUN_0086aec0(0)[i])
             png_ptr->flags |= kFlagVersionMismatch;
-      } while (png_get_libpng_ver(0)[i++]);
+      } while (FUN_0086aec0(0)[i++]);
    }
 
    if (png_ptr->flags & kFlagVersionMismatch)
    {
-      if (user_png_ver == 0 || user_png_ver[0] != png_get_libpng_ver(0)[0] ||
-          (user_png_ver[0] == '1' && user_png_ver[2] != png_get_libpng_ver(0)[2]) ||
+      if (user_png_ver == 0 || user_png_ver[0] != FUN_0086aec0(0)[0] ||
+          (user_png_ver[0] == '1' && user_png_ver[2] != FUN_0086aec0(0)[2]) ||
           (user_png_ver[0] == '0' && user_png_ver[2] < '9'))
       {
          char msg[80];
@@ -330,7 +330,7 @@ png_structp png_create_write_struct_2(const char* user_png_ver, png_voidp error_
          }
          _snprintf(msg, 80,
             "Application  is  running with png.c from libpng-%.20s",
-            png_get_libpng_ver(0));
+            FUN_0086aec0(0));
          png_warning(png_ptr, msg);
          png_ptr->flags = 0;
          png_error(png_ptr,

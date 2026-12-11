@@ -49,8 +49,8 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?ReleaseTribeReservation@@YAXPAUCreature@@IIIIPAUTribeReservationState@@@Z  00da7dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da82a0@@YAPAUElem250@@PAU1@00@Z  00da82a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da82f0@@YAMPAUCreature@@H@Z  00da82f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8370@@YA_NPAUCreature@@HPAX@Z  00da8370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TribeMemberStateFraction@@YAMPAUCreature@@H@Z  00da83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _FUN_00da8370  00da8370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  _TribeMemberStateFraction  00da83b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00da8960@@YAOPAUcSPCreatureCitizen@@HHHPAUbehavior_stimuli@@PAD@Z  00da8960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?f00da9330@@YAOPAUCreature_s00da_a530@@HHHPAUbehavior_stimuli_s00da_a530@@PAD@Z  00da9330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?f00da9360@@YAOPAUCreature_s00da_a530@@HHHPAUbehavior_stimuli_s00da_a530@@PAD@Z  00da9360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

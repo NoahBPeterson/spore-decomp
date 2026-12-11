@@ -17,6 +17,35 @@ using EA::UTFWinControls::IWinText;
 using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
+#include "SP/GonzagoSystems.h"
+struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
+    bool IsActive();  // 0x00a98020
+};
+namespace SP { class cGameData; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+    void RemoveNoun(SP::cGameData*);  // 0x00b225d0
+}; }
+namespace SP {
+struct cCreatureModeInputStrategy_s00d3_2330 {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
+    void Update(unsigned int);  // 0x00d32fb0
+}; }
+class cSPSpaceToolData_s0104_e060;
+struct Key;
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void* f5180(int);  // 0x01005180
+}; }
+struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
+    bool CreateToolFromToolID(Key const*, cSPSpaceToolData_s0104_e060**);  // 0x0104e340
+};
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s0107c1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -106,7 +135,6 @@ struct CIntVector
     /* 000h */ uint8_t   mPad_000[0x0c];
     /* 00ch */ uint32_t* mpData;
 
-    void resize(uint32_t nCount);       // 0x007eb820
 };
 struct CToolRef
 {
@@ -115,12 +143,10 @@ struct CToolRef
 };
 struct CToolManager
 {
-    bool CreateToolFromToolID(const Vec3* pPos, CToolRef* pOut);   // 0x0104e340 (thiscall, ret 8)
     void CollectSpicePile(int nA, CNoun* pNoun);                   // 0x0103fe90 (thiscall, ret 8)
 };
 struct CNounManager
 {
-    void RemoveNoun(CNoun* pNoun);      // 0x00b225d0
 };
 struct CPlanet
 {
@@ -129,7 +155,6 @@ struct CPlanet
 };
 struct SimGame
 {
-    void*       f5180(int nArg);        // 0x01005180
     CInventory* GetPlayerInventory();   // 0x00a1ad60
 };
 struct CSpaceTokenTranslator
@@ -149,17 +174,15 @@ struct cWalkAroundInputStrategy
     /* 11ch */ CNoun*  mField_11c;      // the noun currently tracked
 
     void HandleSimulationUpdate(int nDelta);
-    void FUN_00d32fb0(int nDelta);      // 0x00d32fb0 (thiscall, ret 4)
 };
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
-SimGame*       SpaceGameGet();                          // 0x01002bd0
+extern "C" SimGame*       SpaceGameGet() throw(...);                          // 0x01002bd0
 CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
 CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
-void FUN_00c878d0(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
-CToolManager* FUN_00b3d390();                           // 0x00b3d390
+extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
@@ -363,16 +386,14 @@ public:
 };
 class cUniverseContext {
 public:
-    bool IsAvailable();          // 0x00a98020
 };
-cUniverseContext* GetUniverseContext(); // 0x01015df0
+extern "C" cUniverseContext* GetHud() throw(...); // 0x01015df0
 // ---- items of slice s0107b260 end
 
 // ---- items of slice s0107d6a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl __debugbreak(void);
 #pragma intrinsic(__debugbreak)
 #define VFN(p, slot) (((void**)*(void**)p)[(slot)/4])
-void EA_Messaging_RemoveHandler(int, int, int, int, int);
 void FUN_00b1b830(void*);
 void FUN_00e4b990(void*);
 struct cInputList {
@@ -404,7 +425,7 @@ public:
 // @ 0x0107bf40
 bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (!GetUniverseContext()->IsAvailable())
+    if (!((cHud_s00a9_8020*)GetHud())->IsActive())
         return false;
 
     cMissionCard* pCard = 0;
@@ -464,7 +485,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     {
                         Vec3  pos;
                         Vec3* pPos = pNoun->FUN_00ad2620(&pos);
-                        FUN_00c878d0(*pPos, tool.FUN_00c463d0());
+                        CreateMultiDeliveryObject(*pPos, tool.FUN_00c463d0());
                         if (tool.mpTool != 0)
                             SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
                         if (tool.mpTool != 0)
@@ -474,14 +495,14 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     {
                         Vec3 pos;
                         CToolRef* pToolOut = tool.FUN_00c463d0();
-                        if (FUN_00b3d390()->CreateToolFromToolID(pNoun->FUN_00ad2620(&pos), pToolOut))
+                        if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)(pNoun->FUN_00ad2620(&pos)), (cSPSpaceToolData_s0104_e060**)pToolOut))
                         {
                             CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
                             SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
 
-                            CIntVector* pInts = (CIntVector*)SpaceGameGet()->f5180(0xf);
-                            pInts->resize(9);
+                            CIntVector* pInts = (CIntVector*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
+                            ((SP::cTelemetryItem*)pInts)->SetDataSize(9);
                             pInts->mpData[7] = *pTool->vfn06();
                             pInts->mpData[8] = 5;
 
@@ -502,7 +523,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 RemoveArtifact(pPlanet->mField_13c, pos, mField_11c->mField_638);
             }
 
-            GetNounManager()->RemoveNoun(mField_11c);
+            ((SP::cGameNounManager*)GetNounManager())->RemoveNoun((SP::cGameData*)mField_11c);
 
             CNoun* pOld = mField_11c;
             if (pOld != 0)
@@ -513,7 +534,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
         }
     }
 
-    FUN_00d32fb0(nDelta);
+    ((SP::cCreatureModeInputStrategy_s00d3_2330*)this)->Update(nDelta);
 }
 
 // @ 0x0107c4b0
@@ -587,7 +608,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
     if (mHandlerId != 0) {
         int id = mHandlerId;
         mHandlerId = 0;
-        EA_Messaging_RemoveHandler(id, mHandlerArg0, mHandlerArg1, mHandlerArg2, mHandlerArg3);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)id, (EA::Messaging::IHandler*)mHandlerArg0, (unsigned int const*)mHandlerArg1, mHandlerArg2, mHandlerArg3);
     }
     cInputList* l = &mHooks;
     ((void(__thiscall*)(cInputList*, int))FUN_00b1b830)(l, l->mSize);
@@ -609,3 +630,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
         ((void(__thiscall*)(void*))VFN(obj, 4))(obj);
     }
 }
+
+// globals this file uses, with the values the game starts with
+char g_BoolVecDefault[4];  // 0x013ec47c
+char g_ConnName[248] = { -5, -82, 125, 1, 104, -52, 45, -48, -13, -36, -98, 1, 116, 81, -99, 1, -14, 1, -33, 2, 5, 55, -91, 1, 63, -85, 125, 1, 44, -21, -13, 3, -38, -65, -60, 2, -34, -65, -60, 2, -95, 29, -60, 1, 61, 118, 50, -77, 69, 118, 50, -13, -101, -109, 57, 6, -36, 99, 38, 6, -35, 99, 38, 6, -109, -86, 78, 4, -54, -32, 82, 4, 43, 34, 32, 6, 28, 39, 32, 6, 124, -124, 116, 2, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 105, 110, 115, 112, 101, 99, 116, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 98, 97, 110, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 109, 111, 117, 115, 101, 32, 109, 111, 118, 105, 110, 103, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 110, 101, 117, 116, 114, 97, 108, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, 127, 127, 0, 0, 64, 75 };  // 0x0149c750

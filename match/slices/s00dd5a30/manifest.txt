@@ -8,3 +8,4 @@ slices/s00dd5a30/s00dd5a30.cpp  ?GetEventText@cSPUIEventLog@@QAEPAXH@Z  00dd68e0
 slices/s00dd5a30/s00dd5a30.cpp  ?ModifyData@cSPUIEventLog@@QAE_NII@Z  00dd6930  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00dd5a30/s00dd5a30.cpp  ?ModifyUserData@cSPUIEventLog@@QAE_NIPAUIUnknown32@@@Z  00dd6980  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00dd5a30/s00dd5a30.cpp  ?GetEventData@cSPUIEventLog@@QAE_NIPAI00PAPAUIUnknown32@@@Z  00dd69f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00dd5a30/s00dd5a30_lift.cpp  @FUN_00dd5a30@16  00dd5a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

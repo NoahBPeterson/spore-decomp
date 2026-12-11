@@ -1,1 +1,0 @@
-008e5930 0 regalloc: same code as retail; retail keeps data in edi and loads mpDocument before it, ours loads data first into edx (4 tries: wcslen forms)

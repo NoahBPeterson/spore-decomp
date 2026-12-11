@@ -18,6 +18,9 @@ extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+struct Vec28 {  // defined in SPEngine/SPDataHelpers.cpp
+    void Reserve(unsigned int);  // 0x00687ab0
+};
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
@@ -25,8 +28,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
 extern int g_maxAddonID;                              // 0x152b348
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 extern "C" wchar_t* eastl_search(const wchar_t* f1, const wchar_t* l1, const wchar_t* f2, const wchar_t* l2);  // 0x5e8ff0
 extern "C" int FUN_006abc90(unsigned root, const wchar_t* subkey, struct WStrVec* out);   // 0x6abc90
 extern "C" unsigned char FUN_006ab6c0(unsigned root, const wchar_t* path, const wchar_t* name, unsigned* out);  // 0x6ab6c0
@@ -110,7 +112,6 @@ struct EntryVec {                                // 0x15fea00
   Entry40* mpBegin;
   Entry40* mpEnd;
   void* mpCap;
-  void Grow(int n);                              // 0x687ab0
 };
 extern EntryVec g_entryVec;                      // 0x15fea00
 // ---- items of slice s00687c20 end
@@ -242,7 +243,7 @@ void ProfEnableAffinityMasks()
               int capped = (int)id;
               int bad = -1;
               if ((int)g_maxAddonID < (int)id) {
-                g_entryVec.Grow((int)id + 1);
+                ((Vec28*)&g_entryVec)->Reserve((int)id + 1);
                 g_maxAddonID = capped;
               }
               Entry40* eb = g_entryVec.mpBegin;

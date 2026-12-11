@@ -6,6 +6,12 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+namespace SP { void* VignetteManager(); }  // 0x00b3d4f0
+void operator delete[](void*);  // 0x00f47380
+struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
+    WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
+};
+void __fastcall FUN_00b7cc60(int*, int, int*, int);  // 0x00b7cc60
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cGonzagoSystem; }
@@ -15,11 +21,10 @@ namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
+extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...);             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
 void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
-void  __fastcall FUN_00b7cc60(void* self, void* edx, void* a, int b);// 0x00b7cc60
 u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
@@ -29,28 +34,27 @@ u8    __fastcall FUN_00bf19c0(void* self, void* edx, void* a);     // 0x00bf19c0
 u8    __fastcall FUN_00bdb200(void* self, void* edx, s32 a);       // 0x00bdb200
 u8    __fastcall FUN_00bd7fc0(void* self, void* edx, s32 a);       // 0x00bd7fc0
 s32   __fastcall FUN_00bf01f0(void* self, void* edx, s32 a, s32 b);// 0x00bf01f0 count_specialty_cities
-u8    __fastcall FUN_00bd7e20(void* self, void* edx);              // 0x00bd7e20
+extern "C" u8    __fastcall FUN_00bd7f30_00bd7e20(void* self, void* edx) throw(...);              // 0x00bd7e20
 s32   __fastcall FUN_00bdb280(void* self, void* edx, s32 a);       // 0x00bdb280
 u8    __fastcall FUN_00ca8340(void* self, void* edx, void* a);     // 0x00ca8340
 void* __fastcall FUN_00fa0e00(void* self, void* edx);              // 0x00fa0e00 cCity::GetPositionPtr
-u8    __fastcall FUN_00c9fe40(void* self, void* edx, void* a);     // 0x00c9fe40
+u8    __fastcall CanTargetCity(void* self, void* edx, void* a);     // 0x00c9fe40
 u8    __fastcall FUN_00c74550(void* self, void* edx, void* a);     // 0x00c74550
 u8    __fastcall FUN_00c73f10(void* self, void* edx, void* a);     // 0x00c73f10 cPlanet::IsSpeciesScanned
 void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlanet
 void* __fastcall FUN_00ce6950(void* self, void* edx);              // 0x00ce6950 cStarRecordRef::GetCommContext
-void* __cdecl FUN_00b3d4f0();              // 0x00b3d4f0
 void* __fastcall FUN_00e30d20(void* self, void* edx, void* a);              // 0x00e30d20
 void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
-void* __cdecl FUN_00a206f0();                        // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0 vector dtor
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
 extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
-extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects
 void  __fastcall FUN_00ce8160(void* self, void* edx);
@@ -68,8 +72,6 @@ struct WStr {
     int   f10;       // +0x10
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
-    void  assign(const void* begin, const void* end);           // 0x00423650
-    WStr* copy(const WStr* src);                                // 0x00b7cfa0
 };
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
@@ -91,7 +93,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     while (*p != 0)
         p++;
     int len = (int)(p - name);
-    local.assign(name, name + len);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&local)->assign((wchar_t const*)name, (wchar_t const*)(name + len));
     local.f10 = a3;
     local.f14 = a4;
     WStrVec* vec = (WStrVec*)self;
@@ -99,7 +101,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     if (endp < vec->mpCap) {
         vec->mpEnd = endp + 1;
         if (endp)
-            endp->copy(&local);
+            ((WStr_s00b7_cc60*)endp)->copy((WStr_s00b7_cc60 const*)&local);
     } else {
         vec->FUN_00b7d180(endp, &local);
     }
@@ -258,7 +260,7 @@ u8 __fastcall FUN_00ce8370(void* self, void* /*edx*/, void* arg)
       u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
       FUN_00b7c890(*(void**)(p + 0x5c), 0, 0x37e95ba, (u32)FUN_00458a40(rgb));
     } else {
-      u8 c = FUN_00bd7e20(city, 0);
+      u8 c = FUN_00bd7f30_00bd7e20(city, 0);
       if (c == 0) {
         SP::cString cs(0xbeb528cb, 0x6776ca9, (const wchar_t*)0x01477c90);
         FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)cs.c_str(), 0x37e95ba, 0);
@@ -325,7 +327,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     if (sp != 0) {
       noun = (char*)((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0x137e8e0);
     }
-    u8 c = FUN_00c9fe40(noun, 0, *(void**)(p + 0x11c));
+    u8 c = CanTargetCity(noun, 0, *(void**)(p + 0x11c));
     if (c != 0) {
       counts[*(s32*)(noun + 0xb20)]++;
     }
@@ -351,7 +353,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       wchar_t out[0x40];
       out[0] = 0;
       u32 fmtArg = 0;
-      FUN_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
+      SetMoneyString_008822e0((double)price, out, 0x40, (int)g_13ec5a0, (int)&fmtArg);
       u32 fmtd[3];
       fmtd[0] = 0x01667bac;
       fmtd[1] = 0x01667bac;
@@ -411,7 +413,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
         *slot = 1;
         void* x = FUN_00ba57a0(veh, 1);
-        ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))FUN_00b3d4f0)(x));
+        ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))SP::VignetteManager)(x));
       }
       s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
       void* planet2 = FUN_01021260();
@@ -448,7 +450,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
         return 0;
       }
     }
-    void* audio = FUN_00a206f0();
+    void* audio = GetSystemAT();
     void* s = 0;
     if (audio != 0) {
       s = (void*)((void*(__thiscall*)(void*))(*(void***)audio)[0x20 / 4])(audio);

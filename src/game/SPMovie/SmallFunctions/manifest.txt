@@ -1,0 +1,13 @@
+# source  symbol  va  flags
+../src/game/SPMovie/SmallFunctions.cpp  ?set@S_00fc91b0@@QAEXH@Z  00fc91b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?set@S_00fc91c0@@QAEXH@Z  00fc91c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?set@S_00fc91d0@@QAEXH@Z  00fc91d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?set@S_00fc91e0@@QAEXH@Z  00fc91e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?FUN_00fcb470@@YIHPAX@Z  00fcb470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?set@S_00fcbce0@@QAEXH@Z  00fcbce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?SetCallback@MovieTimer_s00fc_c140@@QAEXH@Z  00fcc140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?SetField18@cSList_s00fc_c200@@QAEXH@Z  00fcc200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?GetType@cEapdMessage_s00fc_c210@@QAEHXZ  00fcc210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?SetKey@RetailFxPrimitive_s00fc_cdd0@@QAEXH@Z  00fccdd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?Read@DepthCtx_s00fd_9400@@QAEMXZ  00fd9400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPMovie/SmallFunctions.cpp  ?GetWealth@cCivData_s00fd_9410@@QAEMXZ  00fd9410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

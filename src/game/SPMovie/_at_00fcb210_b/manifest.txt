@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPMovie/_at_00fcb210_b.cpp  ?Destroy@MovieTimer@movie@rw@@QAEXXZ  00fcc100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/_at_00fcb210_b.cpp  ?Update@MovieTimer@movie@rw@@QAEXXZ  00fcc150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

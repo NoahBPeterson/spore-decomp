@@ -14,14 +14,35 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
-void* ReadIntVector(void*, void*);  // 0x007d27d0
+struct P;
+struct W00a7f430 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a7f430(P const&);  // 0x00a7f430
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
+struct Particle_s00a9_ef80;
+namespace EA { namespace Swarm { class cVisualEffect; } }
+namespace EA { namespace Swarm { struct cEffectParams; } }
+struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
+    EA::Swarm::cVisualEffect* CreateInternalEffectByIndex(unsigned int, int, EA::Swarm::cEffectParams const*);  // 0x00a71410
+};
+struct Emitter {  // defined in Swarm/_at_00a90000.cpp
+    void FUN_00a9ef80(Particle_s00a9_ef80*);  // 0x00a9ef80
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -32,10 +53,10 @@ extern "C" const float  g_axis_y[3];      // 0x1678f48
 static const float g_one = 1.0f;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
-extern "C" const float  g_minf;           // 0x13f0620
-extern "C" const float  g_maxf;           // 0x1418f90
+static const float g_minf = 10000.0f;           // 0x13f0620
+static const float g_maxf = -10000.0f;           // 0x1418f90
 extern "C" const float  g_half;           // 0x1565420
-extern "C" const double g_neg_one;        // 0x1454410
+static const double g_neg_one = -1.0;        // 0x1454410
 
 // ---- items of slice s00aa0030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
@@ -52,21 +73,20 @@ struct RefNode {
 struct Vec250   { void destroy(); void erase(void* a, void* b); };  // 0x4b5440 / 0x533500
 struct SpVec    { void destroy(); void clear(int a, int b); };       // 0xa8c440 / 0xa8d020
 struct ListHead { void destroy(); };                                 // 0x620230
-struct BoolVec  { void resize(int n); };                             // 0x4c0410
+struct BoolVec  { };                             // 0x4c0410
 struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
-struct EffVec   { void push(void* p); };                             // 0xa7f430
+struct EffVec   { };                             // 0xa7f430
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
                                      void* p1fc, void* p214);              // 0x00a7fc10
-struct TextSvc { void* find(int a, int b, int c); };      // FUN_00a71410
+struct TextSvc { };      // FUN_00a71410
 struct TextRef { int* assign(void* p); };                 // FUN_00b5f950
-struct MsgSelf { void notify(void* m); };                 // FUN_00a9ef80
+struct MsgSelf { };                 // FUN_00a9ef80
 void* __cdecl QuaternionToMatrix(void* dst, const void* q);   // 0x004a9b40 (SP::QuaternionToMatrix)
-struct IntVec { void insert(void* pos, void* val); };     // FUN_004558a0
+struct IntVec { };     // FUN_004558a0
 struct XformMsg {                                         // ctor 0x434040, 0x40 bytes
     ushort flags;        // 0x00
     ushort seq;          // 0x02
@@ -81,11 +101,11 @@ extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
-extern "C" const float  g_minf;           // 0x13f0620
-extern "C" const float  g_maxf;           // 0x1418f90
+// 0x13f0620
+// 0x1418f90
 extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 extern "C" const float  g_half;           // 0x1565420
-extern "C" const double g_neg_one;        // 0x1454410
+// 0x1454410
 struct GObj {
     // 0x000 vtable ptr
     // 0x004 vtable ptr (second base)
@@ -114,7 +134,7 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_eastlName[] = "EASTL";                                                 // 0x013f2150 "EASTL"
-extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
+extern "C" const char kEastlAllocFile[];                                                 // 0x013ebb38 allocator.h
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -183,15 +203,15 @@ struct cAnimationCurve {                                   // size 0x28
     }
 };
 cAnimationCurve* __cdecl uninit_copy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);  // 0x00aa1d70
-cAnimationCurve* __cdecl destroy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);      // 0x00aa1bf0
+extern "C" cAnimationCurve* __cdecl FUN_00aa1bf0(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest) throw(...);      // 0x00aa1bf0
 void __cdecl uninit_fill_n_curves(cAnimationCurve* first, uint32_t n, const cAnimationCurve* value);               // 0x00aa1ec0
 cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd); // 0x00aa1e60
 void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value);             // 0x00aa1e10
-cAnimationCurve** __cdecl uninit_copy_it_curves(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra); // 0x00aa1d30
+extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra) throw(...); // 0x00aa1d30
 inline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
 {
     cAnimationCurve* d = uninit_copy_curves(first, last, dest);
-    destroy_curves(first, last, dest);
+    FUN_00aa1bf0(first, last, dest);
     return d;
 }
 struct IOStream {
@@ -211,7 +231,6 @@ virtual void s11();
 };
 bool __cdecl ReadInt32(IOStream* is, void* dst, int count, int flag);   // 0x0093a780
 bool __cdecl ReadInt64(IOStream* is, void* dst, int count, int flag);   // 0x0093a800
-bool __cdecl ReadByte(IOStream* is, void* dst, int count);              // 0x0093a6c0
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -369,16 +388,16 @@ void GObj::dtor()
         ((VFn)((void**)*(void**)p)[4 / 4])(p);
     p = at<void*>(this, 0x218);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x200);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x1e8);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     p = at<void*>(this, 0x1d4);
     if (p != 0 && at<int>(p, -4) != 0)
-        operator_delete(p);
+        operator delete[](p);
     ((SpVec*)op(this, 0x1bc))->destroy();
     p = at<void*>(this, 0x19c);
     if (p != 0)
@@ -435,7 +454,7 @@ void GObj::on_msg(void* msg)
         uint fl = *(uint*)(at<int>(this, 0xc) + 0xc);
         if ((fl >> 6 & 1) != 0 ||
             (uint)(fl >> 7 & 1) != (uint)(at<float>(m, 8) >= at<float>(m, 0xc))) {
-            ((MsgSelf*)this)->notify(m);
+            ((Emitter*)this)->FUN_00a9ef80((Particle_s00a9_ef80*)m);
             notified = true;
         }
     }
@@ -449,7 +468,7 @@ void GObj::on_msg(void* msg)
                     void* tmp = (void*)((int*)sp - 1);
                     if (tmp != 0)
                         ((VFn)((void**)*(void**)tmp)[0 / 4])(tmp);
-                    ((EffVec*)op(this, 0x250))->push(&tmp);
+                    ((::W00a7f430*)op(this, 0x250))->FUN_00a7f430((*(P const*)(&tmp)));
                     if (tmp != 0)
                         ((VFn)((void**)*(void**)tmp)[4 / 4])(tmp);
                 }
@@ -466,8 +485,8 @@ void GObj::on_msg(void* msg)
         int local = 0;
         int idx = *(int*)(at<int>(this, 0xc) + 0x130);
         if (idx >= 0 && at<int>(this, 0x128) == 0 && at<uchar>(this, 0x22) != 0) {
-            void* txt = ((TextSvc*)at<void*>(this, 0x14))->find(idx, at<int>(this, 0x10),
-                                                               at<int>(this, 0x1c));
+            void* txt = ((cEffectsWorld*)at<void*>(this, 0x14))->CreateInternalEffectByIndex(idx, at<int>(this, 0x10),
+                                                               (EA::Swarm::cEffectParams const*)(at<int>(this, 0x1c)));
             int* arc = ((TextRef*)&local)->assign(txt);
             if (arc[0] != 0) {
                 XformMsg xf;
@@ -499,7 +518,7 @@ void GObj::on_msg(void* msg)
                      ((void**)*(void**)txtobj)[0x4c / 4])(txtobj, 0, at<int>(this, 0x230));
                 ((VFnI)((void**)*(void**)txtobj)[0x30 / 4])(txtobj, at<uchar>(this, 0x22) == 0);
                 ((VFnI)((void**)*(void**)txtobj)[8 / 4])(txtobj, 0);
-                ((EffVec*)op(this, 0x250))->push(&local);
+                ((::W00a7f430*)op(this, 0x250))->FUN_00a7f430((*(P const*)(&local)));
             }
         }
 
@@ -519,7 +538,7 @@ void GObj::on_msg(void* msg)
                 if (dst != 0)
                     *dst = at<int>(m, 0x24);
             } else {
-                ((IntVec*)op(this, 0x200))->insert(dst, (char*)m + 0x90);
+                ((::SpUIntVector*)op(this, 0x200))->DoInsertValue((unsigned int*)(dst), (*(unsigned int const*)((char*)m + 0x90)));
             }
         }
         m[0] = *(int*)&g_free_list;
@@ -556,7 +575,7 @@ void* GObj::pool_alloc()
             return obj;
         }
         at<int>(obj, 0x90) = (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) / at<int>(this, 0x1fc);
-        ((BoolVec*)op(this, 0x1e8))->resize(
+        ((D_004c0410*)op(this, 0x1e8))->FUN_004c0410(
             (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) + at<int>(this, 0x1fc));
     }
     return obj;
@@ -697,7 +716,7 @@ void GObj::bind_cfg(void* mgr)
         build_tables(mgr, op(cfg, 0x1b0), op(this, 0x1bc), &n,
                      op(this, 0x1fc), op(this, 0x214));
         at<uchar>(this, 0x1d0) = 0;
-        ((BoolVec*)op(this, 0x1d4))->resize(*(int*)&n);
+        ((D_004c0410*)op(this, 0x1d4))->FUN_004c0410(*(int*)&n);
     }
 }
 
@@ -719,7 +738,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
             cAnimationCurve* const pEnd = mpEnd;
             if (n < nExtra) {
                 cAnimationCurve* newEnd;
-                uninit_copy_it_curves(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
+                FUN_00aa1d30(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
                 mpEnd += n;
                 copy_backward_curves(position, pEnd - n, pEnd);
                 fill_curves(position, position + n, &temp);
@@ -735,12 +754,12 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, g_eastlFile, 0xd1);
+        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, kEastlAllocFile, 0xd1);
         cAnimationCurve* pNewEnd = uninitialized_move_curves(mpBegin, position, pNewData);
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);
         if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -754,7 +773,7 @@ void cAnimationCurveVector::resize(uint32_t n)
         cAnimationCurve temp;
         DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), temp);
         if (temp.mCurve.mpBegin != 0 && *(int*)((char*)temp.mCurve.mpBegin - 4) != 0)
-            operator_delete(temp.mCurve.mpBegin);
+            operator delete[](temp.mCurve.mpBegin);
     } else {
         Erase(mpBegin + n, mpEnd);
     }
@@ -772,8 +791,8 @@ IOStream* __cdecl ReadAnimationCurves(IOStream* is, cAnimationCurveVector* curve
         ReadIntVector(is, &c->mCurve);
         ReadInt32(is, &c->mCurveVary, 1, 0);
         ReadInt32(is, &c->mSpeedScale, 1, 0);
-        ReadByte(is, &c->mChannel, 1);
-        ReadByte(is, &c->mMode, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mChannel, 1);
+        EA::IO::ReadBytes((EA::IO::IStream*)is, &c->mMode, 1);
     }
     return is;
 }
@@ -790,7 +809,7 @@ void __cdecl ReadModelDescription(IOStream* is, int unused, cModelDescription* d
     ReadInt32(is, &desc->mAlpha, 1, 0);
     ReadAnimationCurves(is, &desc->mAnimationCurves);
     ReadInt64(is, &desc->mMaterialIDLo, 1, 0);
-    ReadByte(is, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)is, &desc->mOverrideSet, 1);
 }
 
 // @ 0x00aa2340
@@ -823,3 +842,7 @@ void SetKeywordName(int index, const char* name)
 {
     ((const char**)g_1565550)[index * 2] = name;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { uchar g_alloc_pool[64]; }  // 0x01678fc8
+extern "C" void* g_free_list = 0;  // 0x01678fd8

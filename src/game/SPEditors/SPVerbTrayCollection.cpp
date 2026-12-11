@@ -22,7 +22,7 @@
 
 // ---- items of slice s00605870 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) { return p; }
 struct ResourceKey {

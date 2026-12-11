@@ -403,8 +403,7 @@ void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e);  // 0x00c7e530 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_ColonyReason[];                                // 0x01694bac
 bool g_TerraformDisabled = false;                             // 0x016e06dc
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);                                   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
 struct Property {
     uint32_t pad00[4];

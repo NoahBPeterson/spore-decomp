@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 00f2d680  326  complete: 0x4e0-element ctor fully modelled (fixed-vector/string/float stores + resize/cString calls). The saved fail input's wrong 500.0f default is fixed to 50.0f (0x42480000), so replay has no first difference. equiv PASS 2000/2000 valid (seed 3), 100% coverage. Remaining diff is scheduling: our build hoists absolute lea bases and g_emptyW loads; original keeps ecx-relative stores and loads float constants one at a time. size 368 vs 342
-00f2df80  278  complete: Vec4e0::Insert fully modelled as inlined generic insert (capacity check, copy-construct at end, MoveBackward4e0 0x00f2cf60, Assign 0x00dfcce0, DestroyRange4e0 0x00f2bc70, growth path doubling + set_capacity). size 320 vs 337
-00f2e5d0  326  complete: Vec238::Insert fully modelled (copy-construct from mpEnd[-1], MoveBackward238 0x00f2d640, Assign 0x00dfe170, DestroyRange238 0x00f2bbd0, growth via Insert 0x00f2e0e0). size 314 vs 383

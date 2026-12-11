@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00617130.cpp  ?Resize0@string8@@QAEXI@Z  006174e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

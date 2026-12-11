@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00b0d2a0.cpp  ?GetActiveValue@cKeySlotList@@QAEIXZ  00b0d350  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

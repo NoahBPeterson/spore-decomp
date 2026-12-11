@@ -6,6 +6,14 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
+struct Rec12;
+struct Rec12Vector {  // defined in SPAudio/AudioSystem.cpp
+    void DoInsertValue(Rec12*, Rec12 const*);  // 0x00a27910
+};
 double iat_floor(double);  // 0x011e0906
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -80,9 +88,7 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 struct StyleOps {
-    void __thiscall Assign(int v);                             // 0x0089b360
     void __thiscall AddTextRun(const wchar_t* s, unsigned n);   // 0x0089b1e0
-    int  __thiscall ContentSize();                             // 0x00897690
 };
 }
 }
@@ -91,7 +97,6 @@ namespace EA {
 namespace XHTML {
 namespace Layout {
 struct VectorOps {
-    void __thiscall Grow(void* oldEnd, void* tmp);             // 0x00a27910
 };
 }
 }
@@ -438,14 +443,14 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
     } else {
         EA::XHTML::Layout::TranslationEntry tmp =
             EA::XHTML::Layout::TranslationEntry();
-        ((EA::XHTML::Layout::VectorOps*)vec)->Grow(vec->mpEnd, &tmp);
+        ((Rec12Vector*)vec)->DoInsertValue((Rec12*)vec->mpEnd, (Rec12 const*)&tmp);
     }
     void* pItem = item;
     mVecEnd568[-1].mValue = mVal540;
     mVecEnd568[-1].mIndex = *(int*)((char*)pItem + 0x14);
     EA::XHTML::Layout::TranslationEntry* e = mVecEnd568 - 1;
-    e->mExtra = ((EA::XHTML::Layout::StyleOps*)this)->ContentSize();
-    ((EA::XHTML::Layout::StyleOps*)this)->Assign(a);
+    e->mExtra = ((SP::cSPEditorBlock*)this)->GetBlockComplexity();
+    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)a);
     ((EA::XHTML::Layout::StyleOps*)this)->AddTextRun(
         (const wchar_t*)*(int*)((char*)pItem + 0x18),
         *(unsigned int*)((char*)pItem + 0x1c));

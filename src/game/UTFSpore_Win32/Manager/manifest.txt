@@ -18,7 +18,7 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8de890@@YAPAUAutoRefObj@@PAU1@00@Z  008de890  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8def80@@YAPAUAutoRefObj@@PAU1@00@Z  008def80  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8defe0@@YAPAUAutoRefObj@@PAU1@00@Z  008defe0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/Manager.cpp  ?AutoRefMoveBackward@@YAPAUAutoRefObj@@PAU1@00@Z  008df050  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  _AutoRefMoveBackward  008df050  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoRehash1@HashTable@@QAEXI@Z  008de530  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoRehash2@HashTable@@QAEXI@Z  008de5e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoRehash3@HashTable@@QAEXI@Z  008de690  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
@@ -26,3 +26,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?AssignRange@AutoRefVecOwner@@QAEPAU1@RAU1@@Z  008dfed0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?FindDatabase@ManagerImpl@@QAEPAXH@Z  008de310  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8de840@@YA?AUIter_008de840@@U1@00PAX@Z  008de840  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?GetManager@ResourceMan@EA@@YAPAVManager@12@XZ  008de1a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

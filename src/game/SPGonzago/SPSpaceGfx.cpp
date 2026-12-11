@@ -21,6 +21,19 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+void operator delete[](void*);  // 0x00f47380
+namespace SP { unsigned int GetActiveStarID(); }  // 0x01021230
+struct TimerOwner {  // defined in SPGonzago/_at_00af0000.cpp
+    void Dtor();  // 0x00af1430
+    TimerOwner* Ctor();  // 0x00af14b0
+};
+void NoOp();  // 0x00c2e4e0
 namespace SP { class cSPSpaceGfx; }
 namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
 namespace SP { class cGameViewManager; }
@@ -36,18 +49,17 @@ struct RBNode;
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 static const float kOne = 1.0f;              // 0x01485720  1.0f
 static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
-extern const float kThresh144;     // 0x014998fc  144.0f
-extern const float kThresh500;     // 0x01465544  500.0f
+static const float kThresh144 = 144.0f;     // 0x014998fc  144.0f
+static const float kThresh500 = 500.0f;     // 0x01465544  500.0f
 extern const float kPickA;  // 0x016df344
 extern const float kPickB;  // 0x016df348
 extern const float kPickC;  // 0x016df34c
-extern const float kViewAngle;                         // 0x014998d4
+static const float kViewAngle = 50.0f;                         // 0x014998d4
 
 // ---- items of slice s01036830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -167,7 +179,7 @@ public:
     void SetEffectTransform(const Vec3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
-    void AllianceGraphSetVisible(int flag);            // 0x010367e0
+    void FUN_010367e0(char);            // 0x010367e0
 
     // AutoRefCount<EA::Swarm::cIVisualEffect> galaxy effects
     void* mpGalaxyCrossfadeEffect;                     // +0x1c
@@ -219,27 +231,23 @@ public:
     uint8_t pad12c[0x10];                              // +0x12c
     void* mp13c;                                       // +0x13c
 };
-extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
-void* SpaceApp();                                      // 0x0067dd10  SP::App
-void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 class cGonzagoTimer {
 public:
-    void __thiscall Destroy();                         // 0x00af1430  ?Dtor@TimerOwner
 };
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
 int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
-extern const float kThresh144;     // 0x014998fc  144.0f
-extern const float kThresh500;     // 0x01465544  500.0f
+// 0x014998fc  144.0f
+// 0x01465544  500.0f
 extern const float kPickA;  // 0x016df344
 extern const float kPickB;  // 0x016df348
 extern const float kPickC;  // 0x016df34c
@@ -445,7 +453,7 @@ struct cModelNodeValue {
     uint8_t pad00[0x58];
     float   mf58;                                      // +0x58
 };
-extern const float kViewAngle;                         // 0x014998d4
+// 0x014998d4
 struct cSubSys {
     PV4 PV2
     virtual void* GetViewer();                         // +0x1c
@@ -454,7 +462,7 @@ struct cSubSys {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gSpaceFadeDelay = 525.0f;           // 0x0149996c
@@ -467,16 +475,13 @@ public:
 };
 class cPlanetSubsystem {
 public:
-    cSpaceTimerOwner* GetTimerOwner();                          // 0x008414c0
 };
 class cTimerOwner {
 public:
-    void* Construct();                                          // 0x00af14b0
     uint8_t mData[0x38];                                        // 0x00
 };
 int cSPLivingUniverse_GetUniverseContext();                     // 0x01021080
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
-void SpaceGfx_UpdateAudio0();                                   // 0x00c2e4e0
 void SpaceGfx_UpdateAudioN(int nMode, uint32_t nA, uint32_t nB); // 0x00c2e4e0
 void SpaceGfx_UpdateGroup2();                                   // 0x01037760
 void SpaceGfx_UpdateGroup3(void* pThis, int nArg);              // 0x01034d40
@@ -757,7 +762,6 @@ struct Vec3_s0103_5900 {
 struct Property {
   char pad[0x12];
   int16_t type;                           // +0x12
-  uint32_t* GetUInt();                    // 0x0041ea00
 };
 struct PropertyList {
   virtual int AddRef();
@@ -780,16 +784,13 @@ struct AppT {
   virtual void* GetViewB();               // 0x58
 };
 struct PhysWorld {
-  void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
-EffectsManagerT* EffectsManager();        // 0x0067ddd0
-AppT* App();                              // 0x0067dd10
-World* NewWorld();                        // 0x006eea10
-void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
-extern PhysWorld g_PhysWorldA;            // 0x015b7844
-extern PhysWorld g_PhysWorldB;            // 0x015b79b8
-extern PhysWorld g_PhysWorldC;            // 0x015b7b2c
+extern "C" World* FUN_006eea10() throw(...);                        // 0x006eea10
+extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out) throw(...);   // 0x006a1110
+extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
+extern "C" { PhysWorld g_15b79b8; }            // 0x015b79b8
+extern "C" { PhysWorld g_15b7b2c; }            // 0x015b7b2c
 class cSPSpaceGfx_s0103_5900 {
 public:
   void InitForGame();                     // 0x01035900
@@ -936,24 +937,24 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
-  g_PhysWorldA.Init(false);
-  g_PhysWorldB.Init(false);
-  g_PhysWorldC.Init(false);
+  ((SP::cViewer*)&g_15b7844)->Init(false);
+  ((SP::cViewer*)&g_15b79b8)->Init(false);
+  ((SP::cViewer*)&g_15b7b2c)->Init(false);
   g_SpaceCullNear = 50000.0f;
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
 
-  mTrailEffectsWorld = EffectsManager()->Create(0x17f40c7, 0);
+  mTrailEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c7, 0);
   mTrailEffectsWorld->SetState(2);
-  mMoneyEffect = EffectsManager()->Create(0x17f40c9, 0);
+  mMoneyEffect = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c9, 0);
   mMoneyEffect->SetState(2);
-  mPtolemaicEffectsWorld = EffectsManager()->Create(0x17f40c8, 0);
+  mPtolemaicEffectsWorld = ((EffectsManagerT*)SP::EffectsManager())->Create(0x17f40c8, 0);
   mPtolemaicEffectsWorld->SetState(2);
-  mPtolemaicEffectsRenderer = EffectsManager()->Create(0x26f8fcb, 0);
+  mPtolemaicEffectsRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x26f8fcb, 0);
 
-  mSolarBackgroundEffectsWorld = NewWorld();
+  mSolarBackgroundEffectsWorld = FUN_006eea10();
   mSolarBackgroundEffectsWorld->SetMode(7);
-  mSolarBackgroundEffectsWorld->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mSolarBackgroundEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mPtolemaicEffectsRenderer->Attach(mSolarBackgroundEffectsWorld);
   {
     World* r = mPtolemaicEffectsRenderer;
@@ -964,17 +965,17 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     r->Create(0x3ebf4b5, 0, mpMeaningOfLifeEffect.AsPPTypeParam());
   }
 
-  mMoneyEffectPlanet = EffectsManager()->Create(0x67247e6, 0);
+  mMoneyEffectPlanet = ((EffectsManagerT*)SP::EffectsManager())->Create(0x67247e6, 0);
   mMoneyEffectPlanet->SetState(2);
-  mMoneyEffectUFO = NewWorld();
+  mMoneyEffectUFO = FUN_006eea10();
   mMoneyEffectUFO->SetMode(0);
-  mMoneyEffectUFO->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mMoneyEffectUFO->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mMoneyEffectPlanet->Attach(mMoneyEffectUFO);
 
-  mSolarBackgroundRenderer = EffectsManager()->Create(0x284e479, 0);
-  mGalaxyEffectsWorld = NewWorld();
+  mSolarBackgroundRenderer = ((EffectsManagerT*)SP::EffectsManager())->Create(0x284e479, 0);
+  mGalaxyEffectsWorld = FUN_006eea10();
   mGalaxyEffectsWorld->SetMode(4);
-  mGalaxyEffectsWorld->SetView((int)App()->GetViewB(), (int)App()->GetViewA());
+  mGalaxyEffectsWorld->SetView((int)((AppT*)SP::App())->GetViewB(), (int)((AppT*)SP::App())->GetViewA());
   mSolarBackgroundRenderer->Attach(mGalaxyEffectsWorld);
   {
     World* r = mSolarBackgroundRenderer;
@@ -1036,7 +1037,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   {
     Property* prop;
     if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
-      mTravelLineValue = *prop->GetUInt();
+      mTravelLineValue = *((EA::Variant*)prop)->GetUint32();
   }
   GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
   SP::ModelManager();
@@ -1060,9 +1061,9 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mPosition.y = kGalaxyOffsetB;
         xform.mPosition.z = kGalaxyOffsetC;
         xform.mfScale = kOne;
-        xform.mOrientation.Assign(kIdentityMatrix);
+        xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
-        Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
+        Vec3* pPos = ((PositionOwner_s0103_6830*)SP::GetActiveStarID())->FUN_00c8b360();
         xform.mPosition = *pPos;
         xform.mFlags |= 4;
         xform.mnChangeCount++;
@@ -1149,7 +1150,7 @@ void FUN_01036af0()
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
@@ -1243,7 +1244,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     xform.mPosition = position;
     xform.mFlags |= 4;
@@ -1252,7 +1253,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 }
 
 // @ 0x01036e20
-int FUN_01036e20()
+extern "C" int FUN_01036e20() throw(...)
 {
     cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
     Vec3 probe;
@@ -1288,7 +1289,7 @@ int FUN_01036e20()
                 void* pObj = pFound->FindName(0x3275872);
                 if (pObj != 0 && FUN_00c6ff90(pObj) == 2) {
                     if (pBegin != 0 && pBegin != pCap)
-                        operator_delete_array(pBegin);
+                        operator delete[](pBegin);
                     return (int)pObj;
                 }
             }
@@ -1297,7 +1298,7 @@ int FUN_01036e20()
     }
 
     if (pBegin != 0 && pBegin != pCap)
-        operator_delete_array(pBegin);
+        operator delete[](pBegin);
     return 0;
 }
 
@@ -1346,7 +1347,7 @@ void ColonyMap::DoNukeSubtree(RBNode* pNode)
                 pValue->mWorld->DestroyModel((cMWModel*)pValue, ((pValue->mFlags >> 31) & 1) != 0);
             }
         }
-        operator_delete_array(pNode);
+        operator delete[](pNode);
         pNode = pRight;
     }
 }
@@ -1357,7 +1358,7 @@ cSPSpaceGfx::~cSPSpaceGfx()
     _ReadWriteBarrier();
     if (mp13c != 0)
         ((cEffectByName*)mp13c)->_v04release();
-    ((cGonzagoTimer*)mTimerC8)->Destroy();
+    ((TimerOwner*)mTimerC8)->Dtor();
     if (mpEffectC4 != 0) ((cEffectByName*)mpEffectC4)->_v04release();
     if (mpEffectC0 != 0) ((cEffectByName*)mpEffectC0)->_v04release();
     if (mpEffectB8 != 0) ((cEffectByName*)mpEffectB8)->_v04release();
@@ -1550,8 +1551,8 @@ void cSPSpaceGfx::ShutdownForGame()
         mColonyModelMap.mpHead = pHead;
     }
 
-    if (SpaceApp() != 0) {
-        cApp* pApp = (cApp*)SpaceApp();
+    if ((AppT*)SP::App() != 0) {
+        cApp* pApp = (cApp*)SP::App();
         cSubSys* pSub = (cSubSys*)pApp->GetSubSystem();
         ((cViewer*)pSub->GetViewer())->SetViewAngle(kViewAngle);
     }
@@ -1590,14 +1591,14 @@ void cSPSpaceGfx::AllianceGraphCreate()
 }
 
 // @ 0x01037760
-void AllianceGraphUpdate(uint32_t param)
+extern "C" void AllianceGraphUpdate(uint32_t param) throw(...)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {
-        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(0);
+        ((cSPSpaceGfx*)SP::SpaceGfx())->FUN_010367e0(0);
         return;
     }
-    ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(1);
+    ((cSPSpaceGfx*)SP::SpaceGfx())->FUN_010367e0(1);
     if (((cSPSpaceGfx*)SP::SpaceGfx())->mbColonyMapIsDirty)
         ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphCreate();
 
@@ -1627,7 +1628,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
             cPlanetSubsystem* pPlanet = (cPlanetSubsystem*)cSPLivingUniverse_GetActivePlanet();
             if (pPlanet == 0)
                 return;
-            cSpaceTimerOwner* pTimerOwner = pPlanet->GetTimerOwner();
+            cSpaceTimerOwner* pTimerOwner = ((cSpaceTimerOwner*)((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem());
             if (pTimerOwner == 0)
                 return;
             pTimerOwner->AddTimer(gSpaceGfxTimerId, gImpostorTimer, gSpaceFadeDelay, 0);
@@ -1636,7 +1637,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
 
     if (gSpaceAudioEnabled1 != 0) {
         if (cSPLivingUniverse_GetUniverseContext() == 0)
-            SpaceGfx_UpdateAudio0();
+            NoOp();
     }
     if (gSpaceAudioEnabled2 != 0) {
         if (cSPLivingUniverse_GetUniverseContext() == 0)
@@ -1709,7 +1710,7 @@ cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
     mUnkC0 = 0;
     mUnkC4 = 0;
 
-    mTimer.Construct();
+    ((TimerOwner*)&mTimer)->Ctor();
 
     mUnk100 = 0;
     mUnk13c = 0;

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/ealayer30/SmallFunctions.cpp  ?FUN_0116bda0@@YAPAXPAD@Z  0116bda0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

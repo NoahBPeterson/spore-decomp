@@ -12,13 +12,17 @@ extern void* rwArenaSectionsInitialize(void* arr, int count, void* data, int a, 
 extern void  __stdcall ehVectorCtor(void* p, int elemSize, int count, void* ctorFn, void* dtorFn);   // 0x011e0b85
 extern void  __stdcall ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);                 // 0x011e0b22
 extern void  FUN_006c0fa0();                                                            // 0x006c0fa0 element constructor
-extern void  FUN_00c2e4e0();                                                            // 0x00c2e4e0 element destructor
-extern void  sub_f47380(void* p);                                                       // 0x00f47380
 #include <string.h>
 #include <new>
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cString.h"
+void NoOp();  // 0x00c2e4e0
+void operator delete[](void*);  // 0x00f47380
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using rw::core::arena::Arena;
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -27,7 +31,6 @@ typedef unsigned char  u8;
 extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void* g_lightManager;                                  // 0x16c8b44
 struct LightMgr {
-    void Destroy(u32 p);
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
 };
 extern void  sub_11fb220(u32);                                // free
@@ -93,8 +96,6 @@ extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
-extern void* sub_f473a0(u32 size, const char* name, int a, int b, int c, int d);        // 0x00f473a0
-extern void  sub_f47380(void* p);                                                       // 0x00f47380
 struct ArenaManager {
     void Finalize(void* arena);   // 0x011e3ed0
 };
@@ -124,10 +125,9 @@ extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
-extern void* sub_f473a0(u32 size, const char* name, int a, int b, int c, int d);        // 0x00f473a0
 
 // @ 0x006c2060
-void CreateRenderObjects(u32* out, u32* in, const char* name)
+extern "C" void CreateRenderObjects(u32* out, u32* in, const char* name) throw(...)
 {    for (u32 i = 0; i < 4; ++i) {
         u32 a = in[i * 2];
         u32 b = in[i * 2 + 1];
@@ -139,25 +139,25 @@ void CreateRenderObjects(u32* out, u32* in, const char* name)
     }}
 
 // @ 0x006c20b0
-void DestroyRenderObjects(u32* arr)
+extern "C" void DestroyRenderObjects(u32* arr) throw(...)
 {
     for (u32 i = 0; i < 4; ++i) {
         u32 p = arr[i];
         if (p != 0) {
-            ((LightMgr*)g_lightManager)->Destroy(p);
+            ((MemPool*)g_lightManager)->Release(p);
             arr[i] = 0;
         }
     }
 }
 
 // @ 0x006c20e0
-void DestroySomeRenderObjects(u32* arr)
+extern "C" void DestroySomeRenderObjects(u32* arr) throw(...)
 {
     for (u32 i = 0; i < 4; ++i) {
         if (i == 1 || i == 3) {
             u32 p = arr[i];
             if (p != 0) {
-                ((LightMgr*)g_lightManager)->Destroy(p);
+                ((MemPool*)g_lightManager)->Release(p);
                 arr[i] = 0;
             }
         }
@@ -208,7 +208,7 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     field20 = (u32)sections;
 
     u32 descArgs[8];
-    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
+    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)&NoOp);
     descArgs[0] = 0;
     descArgs[1] = 1;
 
@@ -219,9 +219,9 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     f18 = (u32)arena;
     mgr->Finalize(arena);
 
-    ehVectorDtor(descBuffer, 8, 4, (void*)FUN_00c2e4e0);
-    ehVectorDtor(descArgs, 8, 4, (void*)FUN_00c2e4e0);
-    ehVectorDtor(secBuffer, 8, 4, (void*)FUN_00c2e4e0);
+    ehVectorDtor(descBuffer, 8, 4, (void*)&NoOp);
+    ehVectorDtor(descArgs, 8, 4, (void*)&NoOp);
+    ehVectorDtor(secBuffer, 8, 4, (void*)&NoOp);
     return this;
 }
 
@@ -268,7 +268,7 @@ u32 sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* n
     }
 
     BakedArenaResource* res = 0;
-    void* mem = sub_f473a0(0x44, "Graphics", 0, 0, 0, 0);
+    void* mem = operator new[](0x44, "Graphics", 0, 0, 0, 0);
     if (mem != 0)
         res = ((BakedArenaResource*)mem)->Construct(b, count, frameArg, unique, name);
 
@@ -278,14 +278,14 @@ u32 sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* n
         u8 buf[0x38];
         memcpy(buf, &recs[i], 0x38);
         ((ArenaAddObjectFn)0x011e3300)(arena, buf + 8, *(u32*)buf, buf + 0x18);
-        ehVectorDtor(buf + 0x18, 8, 4, (void*)FUN_00c2e4e0);
+        ehVectorDtor(buf + 0x18, 8, 4, (void*)&NoOp);
     }
 
     *(BakedArenaResource**)a = res;
     ((void(__thiscall*)(void*))(*(void***)res)[0])(res);
 
     if (frames.begin != 0 && frames.begin != frames.buffer)
-        sub_f47380(frames.begin);
+        operator delete[](frames.begin);
 
     return 0;
 }

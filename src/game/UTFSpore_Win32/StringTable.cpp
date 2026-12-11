@@ -10,18 +10,18 @@ extern "C" char g_1446b40[];
 #include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 #include <intrin.h>
 #include <string.h>
 #include <new>
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+void operator delete[](void*);  // 0x00f47380
 using EA::ResourceMan::KeyFilter;
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(size_t, const char*, int, int, int, int);
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef unsigned int uint;
 struct Key { uint mInstance; uint mType; uint mGroup; };
 struct ResourceBase {
@@ -88,7 +88,7 @@ struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   __forceinline ~HashSetU32() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
-    if (mnBucketCount > 1) operator_delete(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 struct StringTableFilter : KeyFilter {
@@ -147,7 +147,7 @@ UIStringMan* UIStringMan::ScalarDtor(unsigned flags)
   mList.Destroy();
   mpVtbl = (void**)g_13ef094;
   if (flags & 1)
-    operator_delete(this);
+    operator delete[](this);
   return this;
 }
 

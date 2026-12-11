@@ -4,6 +4,13 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Reset();  // 0x00409c00
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtblSimCreatureAbility;   // 0x013ef094
@@ -14,7 +21,6 @@ extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0051d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* Memset32(void* dst, int value, int count);                   // 0x0092cb00; returns dst
 extern void* g_vtblSimCreatureAbility;   // 0x013ef094
 extern void* g_vtblF1c6c;                // 0x013f1c6c
 extern void* g_vtblBca4;                 // 0x013ebca4
@@ -22,7 +28,7 @@ extern void* g_vtblBcb8;                 // 0x013ebcb8
 struct AtomicRefCounted {
     int vtbl;
     int mCount;
-    void Release();              // 0x00402420 (thiscall)
+    int Release();              // 0x00402420 (thiscall)
 };
 struct ThreadedObject {
     void Release();              // 0x00404f90 Resource::ThreadedObject::Release (thiscall)
@@ -79,12 +85,11 @@ Singleton* GetSingleton();                                           // 0x004010
 struct Filler { void Fill(S6* out, float t, int a, int b, int id); };// 0x00515710
 struct ItemVec {
     RC** mBegin; RC** mEnd;
-    bool Probe();                                                     // 0x00526430
 };
 float Frac(float v, float* whole);                                    // 0x004fa520 (cdecl)
-Vec3f HSVtoRGB(Vec3f hsv);                                            // 0x0052a030 (cdecl)
-extern S6 g_default6;                                                 // 0x013f1c20
-extern Vec3f g_palette[];                                             // 0x015df204
+extern "C" Vec3f HSVtoRGB(Vec3f hsv) throw(...);                                            // 0x0052a030 (cdecl)
+extern "C" S6 g_default6;                                                 // 0x013f1c20
+extern "C" Vec3f g_palette[];                                             // 0x015df204
 static inline float WrapHue(float h)
 {
     float d;
@@ -145,8 +150,7 @@ struct ThreadedResObj : SimBase {                                        // fina
 };
 template <int N> inline void ScratchSlots() { unsigned s[N]; }
 struct BBox {
-    void Reset();                                         // 0x00409c00
-    __forceinline BBox() { ScratchSlots<6>(); Reset(); }
+    __forceinline BBox() { ScratchSlots<6>(); ((BoundingBox*)this)->Reset(); }
 };
 struct Tag { Tag() {} };
 struct AllocFixed {
@@ -204,8 +208,8 @@ struct ThreadedResBase51 {
 // ---- items of slice s0051d300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern S6 g_default6;                                                 // 0x013f1c20
-extern Vec3f g_palette[];                                             // 0x015df204
+extern "C" S6 g_default6;                                                 // 0x013f1c20
+extern "C" Vec3f g_palette[];                                             // 0x015df204
 extern Vec3z g_default12;                                                // 0x015de460
 
 // @ 0x0051d690
@@ -217,7 +221,7 @@ Bitmap::Bitmap(int w, int h, int fill)
     void* buf = operator new[]((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
     *(void**)((char*)this + 0x28) = buf;
     *(int*)((char*)this + 0x24) = 2;
-    Memset32(*(void**)((char*)this + 0x28), fill, w * h);
+    Memset32((unsigned int*)(*(void**)((char*)this + 0x28)), fill, w * h);
     ScratchSlots<3>(); // Preserve the original three unused /Od inline slots.
 }
 
@@ -226,7 +230,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 {
     unsigned local_20 = a->flags;
     int local_1c = a->f28;
-    if (!mItems.Probe()) {
+    if (!((VectorU32*)&mItems)->empty()) {
         if (mItems.mBegin == mItems.mEnd - 1) {
             p7->f0 = *mItems.mBegin;
         } else {
@@ -329,3 +333,6 @@ int RefHolder::AddRef()
     AtomicRefCounted& r = mRef;
     return r.mCount++ + 1;
 }
+
+// globals this file uses, with the values the game starts with
+Vec3z g_default12;  // 0x015de460

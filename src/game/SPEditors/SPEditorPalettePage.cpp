@@ -18,12 +18,18 @@
 #include "SP/cSPPalettePageUI.h"
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+struct IPropertyMap;
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 using SP::cSPPalettePage;
 
 // ---- items of slice s005c7500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pEditor;  // 0x015fd918
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -115,8 +121,7 @@ class wstring {
   wchar_t* mpCapacity;
   wstring()
       : mpBegin(&gEmptyWString), mpEnd(&gEmptyWString), mpCapacity(&gEmptyWString + 1) {}
-  ~wstring() { DeallocateSelf(); }
-  void DeallocateSelf();  // 0x00933960
+  ~wstring() { ((WideStr*)this)->DeallocateSelf(); }
 };
 }
 namespace EA {
@@ -152,10 +157,8 @@ class IPropertyManager {
   virtual void GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s005c_7500*& out);  // +0x2c
 };
 IPropertyManager* PropertyManager();  // 0x0067de30
-bool GetPropertyAsKeyInstance(void* list, uint32_t id, uint32_t* out);              // 0x006a12a0
 bool GetPropertyAsKeyArray(void* list, uint32_t id, uint32_t* count, void** data);  // 0x006a0ae0
 bool GetPropertyAsIntArray(void* list, uint32_t id, uint32_t* count, void** data);  // 0x006a07d0
-bool GetPropertyAsInt(void* list, uint32_t id, int* out);                           // 0x00410370
 using EA::AutoRefCount_s005c_7500;
 namespace SP {
 class cSPPalettePage_s005c_7500;
@@ -244,7 +247,7 @@ class cSPPalettePage_s005c_7500 : public cSPPalettePageBase_s005c_7500 {
 };
 }
 namespace SP {
-extern float g_one;  // 0x01485720
+static const float g_one = 1.0f;  // 0x01485720
 }
 namespace SP {
 struct SwatchInfo {
@@ -291,6 +294,21 @@ cSPPalettePage_s005c_7500::cSPPalettePage_s005c_7500() : mItems(eastl::NoInit_s0
 }
 }  // namespace SP
 
+void operator delete[](void*);  // 0x00f47380
+// @ 0x005c7f10
+struct V_005c7f10 { virtual void v0(); virtual void v1(); virtual void f(); };
+struct E_005c7f10 { V_005c7f10* p; };
+struct C_005c7f10 { E_005c7f10* b; E_005c7f10* e; void Run(); };
+void C_005c7f10::Run()
+{
+    E_005c7f10* last = e;
+    for (E_005c7f10* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
+}
+
 // @ 0x005c7ff0
 namespace SP {
 void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName, const EA::ResourceMan::Key_s005c_7500& moduleName, uint32_t thumbnailGroupID)
@@ -302,7 +320,7 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
     return;
 
   uint32_t keyInst;
-  if (!GetPropertyAsKeyInstance(propList.mpObject, 0x1f7d3cf3, &keyInst)) {
+  if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList.mpObject, 0x1f7d3cf3, &keyInst)) {
     eastl::wstring name;
     EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
   }
@@ -321,7 +339,7 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
   GetPropertyAsIntArray(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
   GetPropertyAsIntArray(propList.mpObject, 0x22c47931, &colCount, &colData);
   if (*(int*)(*(char**)(g_pEditor + 0x3c) + 0x118) != 0)
-    GetPropertyAsInt(propList.mpObject, 0x5383435, &propInt);
+    TryGetUIntProperty((IPropertyMap*)propList.mpObject, 0x5383435, (unsigned int*)&propInt);
 
   if (keyCount != rowCount) {
     eastl::wstring name;

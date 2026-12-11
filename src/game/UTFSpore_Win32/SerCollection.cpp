@@ -4,6 +4,18 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+struct PtrVec {  // defined in Spui/SPUILayout.cpp
+    void swap(PtrVec&);  // 0x00811a20
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void operator delete[](void*);  // 0x00f47380
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+void __fastcall FUN_00999050(char*);  // 0x00999050
+void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -15,7 +27,6 @@ extern const wchar_t g_emptyWString[] = L"***";        // 0x13fe144
 
 struct WString16b {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void FUN_00579a90(const wchar_t* s);      // basic_string<wchar_t>::RangeInitialize, thiscall
 };
 struct SerRehashPolicy {                       // eastl::prime_rehash_policy
     float    mfMaxLoadFactor;
@@ -43,7 +54,7 @@ struct SerPtrVector {                         // eastl::vector<T*> (0x10 bytes)
     SerPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 struct SerWString : WString16b {
-    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(g_emptyWString); }
+    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(g_emptyWString); }
 };
 struct SerKey {
     unsigned mInstance, mType, mGroup;
@@ -62,11 +73,8 @@ struct SerCollection {
     SerWString   mName;                       // +0x70
     SerCollection();
 };
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 extern void* FUN_008de1a0();                                             // service-manager singleton accessor
 extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
-extern void __fastcall FUN_00999050_(char*) throw();       // SerCollection::ClearObjects helper (0x999050)
-extern void __fastcall FUN_00999000_(char*) throw();       // SerCollection::RemoveAll (0x999000)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
@@ -85,7 +93,7 @@ struct SSBinderVec {        // vector of binders; buffer freed only when its hea
   char   mAlloc[8];
   SSBinderVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
   ~SSBinderVec() {
-    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete(mpBegin);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
   }
 };
 struct SerializationService {
@@ -103,7 +111,6 @@ struct SerializationService {
 };
 struct SpVec {                       // eastl::vector<T*, sp_vector_allocator>
   void** b; void** e; void** c; char alloc[4];
-  void __thiscall swap(SpVec* o);                        // 0x811a20
 };
 struct SerScope {                 // eastl::hashtable member (alloc, buckets, count, elems, policy)
   char  alloc[4];
@@ -117,7 +124,7 @@ struct SerScope {                 // eastl::hashtable member (alloc, buckets, co
   void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
   void destroy() {
     clear();
-    if (mnBucketCount > 1) operator_delete(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 struct WStrRaw { wchar_t* b; wchar_t* e; wchar_t* c; };
@@ -133,7 +140,6 @@ struct SpVecDtor {
   void __thiscall Destroy();   // 0x007a41a0
 };
 struct WStrOps {
-  void __thiscall DeallocateSelf();     // 0x933960
   void __thiscall Assign(void* other);  // 0x57cb60
 };
 struct ISvcAutoUpdate {
@@ -234,11 +240,11 @@ SerCollection_s0099_9110::~SerCollection_s0099_9110()
     mAutoUpdate = 0;
   }
   ((IClearSlot*)(void*)this)->Clear();
-  FUN_00999000_((char*)this);
+  SerCollection_RemoveAll((char*)this);
   if (((int)((char*)mName.c - (char*)mName.b) & -2) > 2 && mName.b != 0)
-    operator_delete(mName.b);
+    operator delete[](mName.b);
   if (mObjects.b != 0 && ((int*)mObjects.b)[-1] != 0)
-    operator_delete(mObjects.b);
+    operator delete[](mObjects.b);
   mExports.destroy();
   mImports.destroy();
   *(void**)this = g_14613b8;   // IListener base dtor: back to the base vftable
@@ -252,7 +258,7 @@ void SerCollection_s0099_9110::Shutdown()
     mAutoUpdate = 0;
   }
   ((IListener*)(void*)this)->ClearObjects();
-  FUN_00999000_((char*)this);
+  SerCollection_RemoveAll((char*)this);
   mImports.clear();
   mExports.clear();
 }
@@ -263,7 +269,7 @@ bool SerCollection_s0099_9110::Reload()
   if (mService != 0) {
     SpVec vec;
     vec.b = 0; vec.e = 0; vec.c = 0;
-    mObjects.swap(&vec);
+    ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
     void* mgr = FUN_008de1a0();
     if (mgr == 0)
       mService->Callback(0x4fbd0001);
@@ -291,22 +297,22 @@ bool SerCollection_s0099_9110::Reload()
           int r = VF(mService, 0x18, int(__thiscall*)(void*, void*, wchar_t*, void*, uint))(mService, reader, mName.b, this, mSerFlags);
           if (r == 0) {
             VF(stream, 0x24, void(__thiscall*)(void*))(stream);
-            mObjects.swap(&vec);
-            FUN_00999050_((char*)this);
-            mObjects.swap(&vec);
+            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
+            FUN_00999050((char*)this);
+            ((::PtrVec*)&mObjects)->swap((*(PtrVec*)(&vec)));
             OnReload();
             if (mSerFlags & 1) {
               mAutoUpdate = VF(mService, 0x10, ISvcAutoUpdate*(__thiscall*)(void*, uint))(mService, 0x2fbf2058);
               if (mAutoUpdate != 0)
                 mAutoUpdate->Register(&mKey, this);
             }
-            ((WStrOps*)&str)->DeallocateSelf();
+            ((WideStr*)&str)->DeallocateSelf();
             if (stream != 0)
               VF(stream, 8, void(__thiscall*)(void*))(stream);
             ((SpVecDtor*)&vec)->Destroy();
             return true;
           }
-          ((WStrOps*)&str)->DeallocateSelf();
+          ((WideStr*)&str)->DeallocateSelf();
           VF(stream, 0x24, void(__thiscall*)(void*))(stream);
         }
         if (stream != 0)
@@ -314,7 +320,7 @@ bool SerCollection_s0099_9110::Reload()
       }
     }
     if (vec.b != 0 && ((int*)vec.b)[-1] != 0)
-      operator_delete(vec.b);
+      operator delete[](vec.b);
   }
   return false;
 }

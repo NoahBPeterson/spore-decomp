@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae4fd0_b.cpp  ?RemoveEnabledEntries@SimSingleton@@QAEXXZ  00ae59a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

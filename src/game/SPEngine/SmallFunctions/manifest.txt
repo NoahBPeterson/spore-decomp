@@ -1,0 +1,53 @@
+# source  symbol  va  flags
+../src/game/SPEngine/SmallFunctions.cpp  ??0FV_004b62a0@@QAE@ABU0@@Z  004b62a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0067cb90@@YAXI@Z  0067cb90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0067cc00@@YAXI@Z  0067cc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0067cc10@@YAXI@Z  0067cc10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067cc60  0067cc60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067dce0  0067dce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067de10  0067de10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067de70  0067de70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0067df00@@YAXI@Z  0067df00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0067df30@@YAXI@Z  0067df30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_0067e090  0067e090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_0068fb70@pool_0068fb70@@QAEXPAPAUnode_0068fb70@@I@Z  0068fb70  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_00692ea0@C3_s0069_2ea0@@QAEHXZ  00692ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?OnMouseWheel@CInputState_s0069_7b20@@QAEXMMM@Z  00697b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0760  006a0760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0a00  006a0a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0a70  006a0a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0b50  006a0b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0c30  006a0c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?AsInterface@cResourceBase_s006a_be20@@QBEPAXI@Z  006abe20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006abf00  006abf00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_006b42c0@C_006b42c0@@QAEXABUV3_@@@Z  006b42c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Cast@C_006b4310@@QBEPAXI@Z  006b4310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_006bb600  006bb600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?GetCaptured@cInputManager_s006c_10e0@@QAEPAXXZ  006c10e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?IsCapturing@cInputManager_s006c_1100@@QAE_NXZ  006c1100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?f@S_006e54c0@@QAEHXZ  006e54c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?GetPos@cGameData_s006e_64f0@@QAEPAMXZ  006e64f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?LoadFrom@Model98_s006e_7410@@QAEXPAURefObj@@@Z  006e7410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_006e87e0@cOwnerObject_s006e_87e0@@QAEPAVcSpatialObject@@XZ  006e87e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  @FUN_006eea10@4  006eea10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_006f2f20@@YG_NHHHH@Z  006f2f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Count@S_0073aba0@@QBEHXZ  0073aba0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007445a0@C_007445a0@@QAEXXZ  007445a0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007455d0@Rec18Dtor_s0074_55d0@@QAEXXZ  007455d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_00758ee0@V_00758ee0@@QAEXI@Z  00758ee0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?clear_0075f3f0@list_0075f3f0@@QAEXXZ  0075f3f0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?AddRef@C_00768530@@QAEHXZ  00768530  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_00776440@@YIXPAD@Z  00776440  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007764a0@@YIXPAD@Z  007764a0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Ready@PassB_s0077_64b0@@QAE_NXZ  007764b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?SetMode@IMainWin_s0077_f010@@QAEXH@Z  0077f010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  _FUN_00794e60  00794e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007a4c80@ColorStore_s007a_4c80@@QAEX_N@Z  007a4c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007a6ac0@W007a6ac0@@QAEXABUP@@@Z  007a6ac0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Rel@TemplateRef_af30_s007a_9610@@QAEXXZ  007a9610  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007c3a90@@YIPAHPAUM@@HABH@Z  007c3a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?get@S_007c3cd0@@QAEHXZ  007c3cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?SetColor1@Viewer_s007c_3d00@@QAEXABUV4_@@@Z  007c3d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?FUN_007c79e0@@YAXXZ  007c79e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?assign@P_007d4590@@QAEAAU1@PAUO_007d4590@@@Z  007d4590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?Configure@cTelemetry_s007e_af20@@QAEX_N@Z  007eaf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

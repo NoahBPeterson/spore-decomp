@@ -7,6 +7,15 @@
 #include "EA/ArgScript/cArguments.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -15,12 +24,10 @@ struct CommandBase {
   void* vtable;
 };
 void CommandBaseCtor(CommandBase*);
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
-                     const char* file, int line);
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t, void* p) throw() { return p; }
-void operator delete(void*, const char*, int, unsigned, const char*, int); // 0x00f473a0 matching delete
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0 matching delete
 namespace EA {
 namespace IO {
 void ReadInt32(void* r, void* d, int n, int f);
@@ -119,13 +126,13 @@ struct DescInstaller { void Install(void*, int, void*); };  // 0x00a6f9c0
 struct VolumeRegistrar {
   void Register(char flag);
 };
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007ee060 end
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  cErrorCtor(void* buf, const char* msg);   // 0x0052df30
+extern "C" void  ErrorStringCtor(void* buf, const char* msg) throw(...);   // 0x0052df30
 extern void __stdcall CxxThrow(void* obj, void* info);   // 0x011e0912 (jumps to _CxxThrowException, which pops both arguments)
-extern char  TypeInfo_cError;                          // 0x014f9174
+extern "C" char  g_TI_cError;                          // 0x014f9174
 extern char VtblVolumeEffect;    // 0x01414744
 extern char VtblGroupVolume;     // 0x0141472c
 extern char Data1667bac;         // 0x01667bac
@@ -163,10 +170,10 @@ struct cVolumeEffectCommand : cBlockCommandBase {
   virtual void Execute(void* args);
 };
 struct ArgErrBuf { void* m[4]; };
-#define ARG_THROW(msg) do { ArgErrBuf _eb; cErrorCtor(&_eb, (msg)); CxxThrow(&_eb, (void*)&TypeInfo_cError); } while (0)
+#define ARG_THROW(msg) do { ArgErrBuf _eb; ErrorStringCtor(&_eb, (msg)); CxxThrow(&_eb, (void*)&g_TI_cError); } while (0)
 namespace EA {
 namespace ArgScript {
-  int ParseEnum(void* s, const char* name);                      // 0x00840bb0
+  extern "C" int ParseEnum(void* s, const char* name) throw(...);                      // 0x00840bb0
 }
 }
 namespace EA {
@@ -186,7 +193,6 @@ namespace ArgScript {
 namespace EA {
 namespace Swarm {
   class cEffectsParser { public:
-    void* GetInheritedDescription(void* args, int n, int size);  // 0x00a6f090
   };
 }
 }
@@ -197,7 +203,6 @@ namespace SP {
   };
 }
 struct EStringLite {
-  void assign(const char* first, const char* last);              // 0x00454cb0
 };
 struct AppPropsFields {
   AppPropsFields();                                              // 0x0083cdd0
@@ -437,12 +442,12 @@ void cVolumeEffectCommand::Execute(void* args)
   const char* s = a[0];
   const char* e = s;
   while (*e != 0) ++e;
-  ((EStringLite*)((char*)this + 0x130))->assign(s, e);
+  ((BasicString*)((char*)this + 0x130))->assign(s, e);
   SP::cVolumeDescription_s007e_ed10 tmp;
   void* t = &tmp;
   mVolumeState.InitDesc(t);
   if (count > 1) {
-    void* inh = ((EA::Swarm::cEffectsParser*)(*(void**)((char*)this + 0x30)))->GetInheritedDescription(a, count, 0x28);
+    void* inh = ((void*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)(*(void**)((char*)this + 0x30)))->GetInheritedA((int)(a), count, (void*)(0x28)));
     if (inh) mVolumeState.InitDesc(inh);
   }
   void* mgr = *(void**)((char*)this + 4);
@@ -477,3 +482,4 @@ void ForceVolumeEffect(cVolumeEffectCommand* p)
 {
   delete p;
 }
+extern "C" char g_TI_cError = 0;  // 0x014f9174

@@ -23,6 +23,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWin/IDrawable.h"
+void operator delete[](void*);  // 0x00f47380
 typedef EA::UTFWinControls::IWinGrid::CellCoordinates CellCoordinates;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -480,7 +481,7 @@ struct VObj_s0097_7e50 {
 };
 #define VCALL0_s0097_7e50(R, p, off)          (((VObj_s0097_7e50*)(p))->s##off())
 #define VCALL2_s0097_7e50(R, p, off, a, b)    (((VObj_s0097_7e50*)(p))->s##off(a, b))
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define NEW_G(T) new ("UTFWin/Grid", 0, 0, 0, 0) T
 #define NEW_G2(T, a) new ("UTFWin/Grid", 0, 0, 0, 0) T(a)
 struct Iter_s0097_7e50 { void* mat; int* node; RBNode* cur; };
@@ -3617,7 +3618,7 @@ struct SparseMatrix_s0097_9bc0 {           // header is 0x30 bytes
     bool RemoveCell(int col, int row, void** out);                   // 0x9768e0, ret 0xc
 };
 void  __cdecl EAOperatorDelete(void* p);                                      // 0xf47380
-void* operator new[](size_t size, const char* name, int, int, int, int);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define NEW_GA(n) new ("UTFWin/Grid", 0, 0, 0, 0) char[(n)]
 struct WinGrid_s0097_9bc0 {
     char   pad0[0x250];
@@ -3935,7 +3936,7 @@ inline void*    Window_s0097_b110(WinGridIface_s0097_b110* p) { return (char*)p 
 
 // ---- items of slice s0097bfb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CellEntry { int col; int row; void* cell; };                                        // 12 bytes
-void* operator new[](unsigned size, const char* name, int a, int b, int c, int d) throw(); // 0xf473a0
+void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw(); // 0xf473a0
 namespace Gr {
 struct CellData_s0097_bfb0 {                 // 0x1c bytes, "UTFWin/Grid"
     int      mType;               // +0x00

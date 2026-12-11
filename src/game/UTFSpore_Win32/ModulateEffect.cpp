@@ -8,10 +8,11 @@ extern "C" char g_1443d90[];
 extern "C" char g_1443e5c[];
 
 #include "game/types.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // unnamed retail callees (address in the comment)
-void* GetDefaultAllocator();                                     // 0x009512c0
-void* AllocObject(int size, int align, const char* name, void* allocator);  // 0x009512d0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                     // 0x009512c0
 uint32_t WinColor_Lerp(uint32_t a, uint32_t b, float t);         // 0x007f5eb0
 
 namespace EA {
@@ -78,9 +79,9 @@ void PairHolder::Get(uint32_t* a, uint32_t* b)
 void* BasicFactory_ModulateEffect::CreateInstance(void* ctx, void* allocator)
 {
     if (!allocator)
-        allocator = GetDefaultAllocator();
-    ModulateEffect* p = (ModulateEffect*)AllocObject(
-        0x70, 8, "UTFWin/EA::UTFWinControls::ModulateEffect", allocator);
+        allocator = GetDefaultAllocator_009512c0();
+    ModulateEffect* p = (ModulateEffect*)AllocAligned(
+        0x70, 8, "UTFWin/EA::UTFWinControls::ModulateEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (p) {
         p->Ctor();
         p->m60 = (void*)g_14426a0;

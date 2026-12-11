@@ -199,6 +199,13 @@ memorystream* memorystream::Init(char* pData, size_type nSize)
     return self;
 }
 
+// @ 0x0093ba70
+#pragma pack(push, 1)
+struct D_0093ba70 { char pad[0x10]; int field; };
+struct C_0093ba70 { char pad[0x4]; D_0093ba70* p; int Get(); };
+#pragma pack(pop)
+int C_0093ba70::Get() { return p ? p->field : 0; }
+
 // @ 0x0093ba90
 int __fastcall FUN_0093ba90(char* self)
 {

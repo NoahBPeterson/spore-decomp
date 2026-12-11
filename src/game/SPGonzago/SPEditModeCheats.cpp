@@ -17,6 +17,16 @@ extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
+#include "SP/GonzagoSystems.h"
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+void operator delete[](void*);  // 0x00f47380
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    void FUN_00b10760(float, float, float);  // 0x00b10760
+};
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13fc890[];
@@ -98,7 +108,6 @@ struct cGameNounManager {
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void  RemoveNoun(cNoun* pNoun);                         // 0x00b225d0
     void* CreateNoun(uint32_t nType);                       // 0x00b22640
 };
 struct cParser;
@@ -107,7 +116,6 @@ struct cArgumentSpec {
     uint8_t mPad00[0xc8];                                   // +0x00 .. +0xc7
 
     void  Init(bool bFlag);                                 // 0x0083a9f0
-    void  Parse(cArguments* pArguments, cParser* pParser);   // 0x0083b9d0
     void  Done();                                           // 0x00405050
     const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
 };
@@ -206,11 +214,9 @@ struct cCameraCtl {
 
     void  GetForward(cVec3* pForward);                      // 0x00b13a10
     void  BlendTo(const cVec3* pPosition, const cVec4* pOrientation, int32_t nFlag);   // 0x00b12dd0
-    void  LookAt(float x, float y, float z);                // 0x00b10760
 };
 namespace SP {
 struct cPlanetModel_s00d1_4a60 {
-    void* BuildSurfaceOrientation(void* pOut, const void* pDir);         // 0x00b7f190
     void* DirectionToSurfacePosition(void* pOut, const void* pDir);      // 0x00b815a0
 };
 }
@@ -218,13 +224,10 @@ struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
 };
-void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x00932e80
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
-SP::cPlanetModel_s00d1_4a60* __cdecl SP_PlanetModel();                     // 0x00b3d350
 cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
-cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
 extern cVec3      gDefaultPosition;                         // 0x0169d620
 extern cVec4      gDefaultOrientation;                      // 0x0169d62c
@@ -280,7 +283,7 @@ const char* cCommandGameplayMarker::Description(int32_t nFlags)
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 {
     void** pArgs = (void**)pArguments->MainArguments(3);
-    cCameraCtl* pCamera = GetCameraCtl();
+    cCameraCtl* pCamera = (cCameraCtl*)SP::ActiveGameCamera();
     if (!pCamera)
         return;
 
@@ -292,7 +295,7 @@ void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
     pCamera->BlendTo(&vPosition, &vBlend, 1);
 
     cVec3 vLookAt = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[2]);
-    pCamera->LookAt(vLookAt.x, vLookAt.y, vLookAt.z);
+    ((cTerrainCameraController_s00b1_0200*)pCamera)->FUN_00b10760(vLookAt.x, vLookAt.y, vLookAt.z);
 }
 
 // @ 0x00d14600
@@ -311,7 +314,7 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        SP_GetNounManager()->RemoveNoun(mpGameplayMarker);
+        ((SP::cGameNounManager*)SP_GetNounManager())->RemoveNoun((SP::cGameData*)mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;
@@ -379,7 +382,7 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
     mDefinitionID = 0;
     mGroupID = 0;
 
-    mArgSpec.Parse(pArguments, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
     cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
     if (pNoun)
@@ -425,7 +428,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     mAlpha = 0.0f;
     mBeta = 0.0f;
 
-    mArgSpec.Parse(pArguments, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
     cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
     if (pNoun)
@@ -449,7 +452,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
         mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
         pMarker->mSpatial.SetPosition(&mAlphaVector);
         cVec3 vSurface;
-        pMarker->mSpatial.SetOrientation(SP_PlanetModel()->BuildSurfaceOrientation(&vSurface, &mAlphaVector));
+        pMarker->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vSurface, (Vec3 const*)&mAlphaVector));
         return;
     }
 
@@ -482,11 +485,11 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
                   mBeta * vBeta.z;
 
     cVec3 vSurface;
-    pMarker->mSpatial.SetPosition(SP_PlanetModel()->DirectionToSurfacePosition(&vSurface, &vPosition));
+    pMarker->mSpatial.SetPosition(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->DirectionToSurfacePosition(&vSurface, &vPosition));
 
     cVec3 vOrientation;
     pMarker->mSpatial.SetOrientation(
-        SP_PlanetModel()->BuildSurfaceOrientation(&vOrientation, pMarker->mSpatial.GetPosition()));
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vOrientation, (Vec3 const*)(pMarker->mSpatial.GetPosition())));
 }
 
 // @ 0x00d14e50
@@ -518,7 +521,7 @@ void* cCommandGameplayMarker::Destroy(uint8_t nFlags)
     mArgSpec.Done();
     ((cMetaCommandBase*)this)->Done();
     if (nFlags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -543,3 +546,9 @@ void* cCommandGameplayMarkerTemplate::Init(const cVec3* pAlpha, const cVec3* pBe
                             0);
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13fc890[500] = { 105, 100, 0, 0, 115, 105, 110, 99, 101, 0, 0, 0, 112, 97, 103, 101, 0, 0, 0, 0, 97, 115, 115, 101, 116, 46, 102, 117, 110, 99, 116, 105, 111, 110, 0, 0, 37, 117, 0, 0, 97, 115, 115, 101, 116, 0, 0, 0, 115, 99, 78, 97, 109, 101, 0, 0, 115, 99, 82, 101, 109, 111, 118, 101, 0, 0, 0, 0, 115, 99, 65, 100, 100, 0, 0, 0, 115, 99, 73, 100, 0, 0, 0, 0, 115, 99, 68, 101, 115, 99, 0, 0, 69, 118, 101, 110, 116, 83, 121, 115, 116, 101, 109, 0, 83, 0, 80, 0, 42, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 46, 0, 101, 0, 118, 0, 116, 0, 0, 0, 0, 0, 83, 0, 80, 0, 0, 0, 0, 0, 60, 47, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 60, 101, 118, 101, 110, 116, 115, 62, 10, 0, 0, 0, 60, 47, 115, 116, 114, 105, 110, 103, 62, 10, 0, 0, 32, 32, 32, 32, 32, 32, 60, 115, 116, 114, 105, 110, 103, 62, 0, 0, 60, 47, 98, 111, 111, 108, 62, 10, 0, 0, 0, 0, 32, 32, 32, 32, 32, 32, 60, 98, 111, 111, 108, 62, 0, 0, 0, 0, 60, 47, 97, 114, 103, 62, 10, 0, 32, 32, 32, 32, 32, 32, 60, 97, 114, 103, 62, 0, 32, 32, 32, 60, 47, 101, 118, 101, 110, 116, 62, 10, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 97, 115, 115, 101, 116, 105, 100, 61, 34, 48, 120, 37, 48, 49, 54, 73, 54, 52, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, 0, 32, 32, 32, 60, 101, 118, 101, 110, 116, 32, 118, 101, 114, 98, 61, 34, 48, 120, 37, 48, 56, 120, 34, 32, 116, 105, 109, 101, 115, 116, 97, 109, 112, 61, 34, 37, 52, 117, 45, 37, 48, 50, 117, 45, 37, 48, 50, 117, 84, 37, 48, 50, 117, 58, 37, 48, 50, 117, 58, 37, 48, 50, 117, 90, 34, 62, 10, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013fc890
+extern "C" char g_1479aac[] = "beta";  // 0x01479aac
+cVec3 gDefaultPosition;  // 0x0167889c
+cVec4 gDefaultOrientation;  // 0x0169d62c

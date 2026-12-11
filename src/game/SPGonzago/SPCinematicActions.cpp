@@ -7,7 +7,7 @@
 // retail vtables (address in the comment)
 extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
 extern char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
-extern char vtbl_SlotMessage[];                  // 0x013eb844
+extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 
 // Reserves N dwords of stack so the frame matches retail (the original inlined temporaries that left these slots).
 template <int N> inline void ReserveStackSlots() { uint32_t slots[N]; }

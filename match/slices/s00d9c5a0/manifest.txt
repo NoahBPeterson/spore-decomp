@@ -1,0 +1,1 @@
+slices/s00d9c5a0/s00d9c5a0.cpp  ?FUN_00d9c5a0@@YAMPAUCreature@@@Z  00d9c5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

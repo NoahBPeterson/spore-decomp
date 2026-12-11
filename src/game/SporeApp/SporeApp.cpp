@@ -13,6 +13,43 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+struct WString;
+struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
+    WString* Get();  // 0x0092b6c0
+};
+struct IMainWin_s0077_f010 {  // defined in SPEngine/SmallFunctions.cpp
+    void SetMode(int);  // 0x0077f010
+};
+namespace EA { namespace Thread { struct MutexParameters; } }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct MainWin {  // defined in Spui/_at_00810000.cpp
+    void Teardown(int);  // 0x00812d30
+};
+namespace EA {
+namespace Thread {
+struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
+}; } }
+struct IFocusTarget;
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+    wchar_t* SetPath(wchar_t const*);  // 0x00930f60
+}; } }
+struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
+    void SetFocusObj(IFocusTarget*);  // 0x00813260
+};
+struct Holder {  // defined in UTFSpore_Win32/ExceptionHandler.cpp
+    void Set(int, int);  // 0x0091e020
+};
+struct ExceptionHandler_s0091_e650 {  // defined in UTFSpore_Win32/ExceptionHandler.cpp
+    void SetBuildDescription(char const*);  // 0x0091e650
+};
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+struct WStrRange;
+void EntrySet(int, unsigned char, int, WStrRange const*, WStrRange const*);  // 0x006884f0
 void RegisterE300();  // 0x0082e470
 unsigned __int64 GetStopwatchCycle();  // 0x00571e60
 void RegList_Resolve();  // 0x00692ee0
@@ -27,17 +64,16 @@ struct Timer { char pad[0x10]; long long last; float freq; int Elapsed(); };
 // ---- items of slice s00f46560 end
 
 // ---- items of slice s00f47680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  SteamAPI_Shutdown();
+extern "C" void  FUN_006b4f30() throw(...);
 void* FUN_0067cc10(int);
 void* FUN_0067cc00(int);
 void* FUN_0067cc60(int);
 void* FUN_0067cb90(int);
-void* FUN_0067cb60();
-void* FUN_0067e0c0(int);
+extern "C" void* FUN_0067cb60() throw(...);
+extern "C" void* FUN_0067e0c0(int) throw(...);
 void RegList_Release();  // 0x00692f20
 void* FUN_009200a0(int);
 void ShutdownAlloc();  // 0x00808780
-unsigned int FNV1_String16(void*, unsigned int, int);
 void* g_sAppProperties;
 void* g_15fd928;
 struct WString { int assign(unsigned int b, unsigned int e); };
@@ -83,7 +119,6 @@ struct cSporeApp : IHandlerBase, RefCountBase {
     virtual ~cSporeApp();
     bool Shutdown();
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);
-    int ElapsedMS();                   // 0x00f475b0 (matched as Timer::Elapsed)
     char UpdateCheck(void* s, void* out);
     void Update();
 };
@@ -106,11 +141,11 @@ class cSporeAppTokenTranslator : public SP::cStringTokenTranslator {
 extern const char gSinclude[];                                            // 0x0148d858 "sinclude \""
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
 extern "C" void* memcpy(void* d, const void* s, unsigned n);
-extern char gUnk148d7c8;                                            // 0x0148d7c8
-extern char gUnk148d7e0;                                            // 0x0148d7e0
-extern char gUnk15b0834;                                            // 0x015b0834
-extern float gF1000;                                                // 0x013ec5b4
-extern float gF0001;                                                // 0x013f9428
+extern "C" char gUnk148d7c8;                                            // 0x0148d7c8
+extern "C" char gUnk148d7e0;                                            // 0x0148d7e0
+extern "C" char gUnk15b0834;                                            // 0x015b0834
+extern float g_13ec5b4;                                                // 0x013ec5b4
+extern float gk_13f9428;                                                // 0x013f9428
 #pragma intrinsic(memcpy)
 struct WString_s00f4_7ed0;
 struct CommandLine {
@@ -138,10 +173,9 @@ struct WString_s00f4_7ed0 {                                                    /
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(p);
+        ((cWString*)this)->RangeInitialize(p);
     }
     ~WString_s00f4_7ed0() { DeallocateSelf(); }
-    void RangeInitialize(const wchar_t* p);                         // 0x00579a90
     int sprintf(const wchar_t* format, ...);                        // 0x0041e050
     void operator+=(const wchar_t* p);                              // 0x00599bb0
     void DeallocateSelf()
@@ -181,11 +215,10 @@ struct Variant {                                                    // EA::Varia
     unsigned short flags;
     unsigned short pad;
     Variant(const WString_s00f4_7ed0* s);                                      // 0x005a74a0
-    void Destruct(int a);                                           // 0x0093db80
     ~Variant()
     {
         if (flags & 4)
-            Destruct(0);
+            ((EA::Variant*)this)->Destruct(0);
     }
 };
 template <class T>
@@ -443,9 +476,6 @@ struct ICheatManager {
     virtual void RunScript(const char* text);  // +0x20
 };
 struct IMainWin {
-    void Update(int ms);                               // 0x00812d30
-    void SetMode(int m);                               // 0x0077f010
-    void SetFocusObj(IAppObj* a);                      // 0x00813260
     virtual void s00();
     virtual void s04();
     virtual void s08();
@@ -482,7 +512,6 @@ struct MainWinRef {
 };
 struct cDirectPropertyList {
     void SetBoolProperty(unsigned id, bool value);                  // 0x006a17e0
-    bool GetBool(unsigned id) const;                                // 0x006a25a0
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void SetProperty(unsigned id, Variant* v);              // +0x14
     char mPad4[0x38];
@@ -508,39 +537,36 @@ struct cProfilerStub {
     cProfilerStub();                                                // 0x006249b0
     char pad[4];
 };
-bool SteamAPI_Init();                                               // 0x006b4f20 (import thunk)
+extern "C" bool FUN_006b4f20() throw(...);                                               // 0x006b4f20 (import thunk)
 void NoOp();                                                        // 0x00c2e4e0 (empty)
-bool __cdecl RegisterAppCallback(void (*fn)(), void* ctx);          // 0x0081d470
-void __cdecl SetFactoryRegistry(FactoryRegistry* r);                // 0x009200a0
+extern "C" bool __cdecl FUN_0081d470(void (*fn)(), void* ctx) throw(...);          // 0x0081d470
+extern "C" void __cdecl FUN_009200a0(FactoryRegistry* r) throw(...);                // 0x009200a0
 void __cdecl SetFactoryRegistry2(FactoryRegistry* r);               // 0x0067cb90
-void __cdecl Fn687a00(int a, const void* b);                        // 0x00687a00
+extern "C" void __cdecl Thunk_687a00(int a, const void* b) throw(...);                        // 0x00687a00
 void ProfEnableAffinityMasks();                                     // 0x00687c20
 IAppSystem* GetAppSystem();                                         // 0x007e8950
 void __cdecl GetRegistryString(const wchar_t* key, WString_s00f4_7ed0* out);   // 0x006aba80
 void Fn685540();                                                    // 0x00685540
-void __cdecl IteratePackages(void* mgr);                            // 0x006875b0
-IAudioSystem* __cdecl CreateAudioSystem(CommandLine* cmd);          // 0x00a45f30
-ITerrainSystem* CreateTerrainSystem();                              // 0x00fc1e10
-IGonzago* CreateGonzago();                                          // 0x00b5e020
-IGonzago** GetGonzagoGlobal();                                      // 0x00b3d220
+extern "C" void __cdecl IteratePackages(void* mgr) throw(...);                            // 0x006875b0
+extern "C" IAudioSystem* __cdecl AudioSystem_Create(CommandLine* cmd) throw(...);          // 0x00a45f30
+extern "C" ITerrainSystem* FUN_00fc1e10() throw(...);                              // 0x00fc1e10
+extern "C" IGonzago* FUN_00b5e020() throw(...);                                          // 0x00b5e020
+extern "C" IGonzago** FUN_00b3d220() throw(...);                                      // 0x00b3d220
 IAppObj* App();                                                     // 0x0067dd10
 ICanvas* Canvas();                                                  // 0x0067dcf0
-IConfigManager* ConfigManager();                                    // 0x0067dd30
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
-IMaterialManager* MaterialManager();                                // 0x0067dd70
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
-IMovie* GetMovieSystem();                                             // 0x00fd8140
+extern "C" IMovie* FUN_00fd8140() throw(...);                                             // 0x00fd8140
 void __cdecl SetMovieGlobal(IMovie* a);                               // 0x0067cc10
-void* GetAllocator();                                               // 0x009512c0
-void __cdecl SetProfilerGlobal(cProfilerStub* p);                   // 0x0067cc60
-IObj67dde0* Fn67dde0();                                             // 0x0067dde0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                               // 0x009512c0
+extern "C" void __cdecl FUN_0067cc60(cProfilerStub* p) throw(...);                   // 0x0067cc60
+extern "C" IObj67dde0* FUN_0067dde0() throw(...);                                             // 0x0067dde0
 IObj67dd20* Fn67dd20();                                             // 0x0067dd20
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
-ICheatManager* CheatManager();                                      // 0x0067de20
-void __cdecl GetFolderPath(unsigned id, WString_s00f4_7ed0* out, int a);       // 0x00688830
+extern "C" void __cdecl GetDirString(unsigned id, WString_s00f4_7ed0* out, int a) throw(...);       // 0x00688830
 struct DemoFlag { bool v; };
 void __cdecl BuildStringTokenTranslator(DemoFlag demo, WString_s00f4_7ed0* out);    // 0x00f47ca0
-void CreateMouseCameraController();                                 // 0x007da790
+extern "C" void SP_CreateMouseCameraController() throw(...);                                 // 0x007da790
 void CreateSmoothCameraController();                                // 0x007df710
 extern cDirectPropertyList* sAppProperties;                         // 0x015fd918
 extern CommandLine* gCommandLine;                                   // 0x015fd920
@@ -585,7 +611,6 @@ struct cSporeApp_s00f4_7ed0 : IAppMessageHandler, AppRefCount {
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);
     bool Init(CommandLine* cmdLine);  // 0x00f47ed0 (cSporeApp::Init)
     void Run();
-    void Shutdown();                        // 0x00f47700
     void SetupShipDirsFromCommandLine();    // 0x00f47d80
     void Fn47550();                         // 0x00f47550
 };
@@ -599,7 +624,6 @@ class Mutex {
  public:
   Mutex(const MutexParameters* params, bool defaultParameters);     // 0x009222a0
   ~Mutex();                                                         // 0x00922130
-  bool Init(const MutexParameters* params);                         // 0x00922150
   int Lock(const unsigned& timeout);                                // 0x009221b0
   int Unlock();                                                     // 0x00922270
   char mData[0x30];
@@ -610,16 +634,12 @@ static const unsigned kTimeoutImmediate = 0;
 struct ExceptionHandler {
     ExceptionHandler();                                             // 0x0091e810
     ~ExceptionHandler();                                            // 0x0091e8d0
-    void SetBuildDescription(const char* text);                     // 0x0091e650
     void SetReportDirectory(wchar_t* dir);                          // 0x0091e040
-    void Set(int a, int b);                                         // 0x0091e020
     char mData[0x24c];
 };
 namespace EA {
 namespace IO {
 struct FilePath {
-    wchar_t* SetPath(const wchar_t* path);                          // 0x00930f60
-    unsigned GetDriveAndDirectory(wchar_t* buffer, unsigned size);  // 0x00930d20
     wchar_t mPath[0x208];
 };
 }  // namespace IO
@@ -702,7 +722,7 @@ bool cSporeApp::Shutdown()
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x2c))(ms, (int)(void*)this, 0x1ee100a, -9999);
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x2c))(ms, (int)(void*)this, 0x1ee1003, -9999);
     (*(void (__thiscall**)(void*, int, int, int))(*(char**)ms + 0x2c))(ms, (int)(void*)this, 0x44edd9c, -9999);
-    SteamAPI_Shutdown();
+    FUN_006b4f30();
     (*(void (__thiscall**)(void*))(*(char**)ms + 0x38))(ms);
 
     VC0(mEditorSystem, 0x18);
@@ -828,7 +848,7 @@ void cSporeApp::Update()
                 frameMS = elapsed + 3;
             if (elapsed < frameMS - 1) {
                 mAppSystem->Idle(frameMS - elapsed - 1);
-                elapsed = ElapsedMS();
+                elapsed = ((Timer*)this)->Elapsed();
             }
         }
         int sleepMS = frameMS - elapsed;
@@ -836,7 +856,7 @@ void cSporeApp::Update()
             ThreadTime wait;
             wait.mMS = sleepMS;
             ThreadSleep(wait);
-            elapsed = ElapsedMS();
+            elapsed = ((Timer*)this)->Elapsed();
         }
     }
 
@@ -848,7 +868,7 @@ void cSporeApp::Update()
     MessageServer_s00f4_7ed0()->Dispatch();
 
     if (mUIMainWin)
-        mUIMainWin->Update(elapsed);
+        ((MainWin*)mUIMainWin)->Teardown(elapsed);
     if (mEditorSystem)
         mEditorSystem->Update(elapsed);
     if (mTerrainSystem)
@@ -929,7 +949,7 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
     switch (messageID) {
     case 0x1ee1003: {
         WindowMessage* msg = (WindowMessage*)pMessage;
-        if (msg->mpEvent->mType == 0x22 && sAppProperties->GetBool(0x153c178)) {
+        if (msg->mpEvent->mType == 0x22 && ((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0x153c178)) {
             WindowEvent* e = msg->mpEvent;
             int height = e->mBottom - e->mTop;
             int width = e->mRight - e->mLeft;
@@ -952,7 +972,7 @@ bool cSporeApp::HandleMessage(uint32_t messageID, void* pMessage)
         return true;
     case 0x44edd9c:
     {
-        float elapsed = (float)ElapsedMS();
+        float elapsed = (float)((Timer*)this)->Elapsed();
         float cyclesPerMS = mCyclesPerMS;
         float cycles = cyclesPerMS * elapsed;
         mReferenceCycle += X87RoundToInt64(cycles);
@@ -974,13 +994,13 @@ static inline unsigned int WStrLen(const unsigned short* s)
 char cSporeApp::UpdateCheck(void* s, void* out)
 {
     char result = 1;
-    if (FNV1_String16(s, 0x811c9dc5, 1) != 0x81041658) {
+    if (EA::Hash::FNV1_String16((wchar_t const*)s, 0x811c9dc5, 1) != 0x81041658) {
         result = 0;
     } else if (*(char*)((char*)this + 8)) {
         const unsigned short* p = (const unsigned short*)L" Demo";
-        ((WString*)out)->assign((unsigned int)p, (unsigned int)(p + WStrLen(p)));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)p), (wchar_t const*)((unsigned int)(p + WStrLen(p))));
     } else {
-        ((WString*)out)->assign((unsigned int)g_13ec468, (unsigned int)g_13ec468);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((wchar_t const*)((unsigned int)g_13ec468), (wchar_t const*)((unsigned int)g_13ec468));
     }
     return result;
 }
@@ -1021,11 +1041,9 @@ void BuildStringTokenTranslator(bool demo, eastl::basic_string<wchar_t, eastl::a
 }
 
 namespace EA { namespace IO {
-wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* path, const wchar_t* base, int flags);   // 0x009309b0
+extern "C" wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* path, const wchar_t* base, int flags) throw(...);   // 0x009309b0
 } }
-namespace SP { const wchar_t* GetDataDir(); }                                                   // 0x00688cb0
-void __cdecl EntrySet(int index, unsigned char enable, int id, const WString_s00f4_7ed0* dir,
-                      const WString_s00f4_7ed0* alt);                                          // 0x006884f0
+namespace SP { extern "C" const wchar_t* GetDataDir() throw(...); }                                                   // 0x00688cb0
 
 // @ 0x00f47d80
 void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
@@ -1039,18 +1057,18 @@ void cSporeApp_s00f4_7ed0::SetupShipDirsFromCommandLine()
         EA::IO::FUN_009309b0(path, rel, SP::GetDataDir(), 4);
         WString_s00f4_7ed0 dir(path);
         WString_s00f4_7ed0 none;
-        EntrySet(1, 1, 0x6f4b5d1, &dir, &none);
+        EntrySet(1, 1, 0x6f4b5d1, (WStrRange const*)&dir, (WStrRange const*)&none);
     }
 }
 
 // @ 0x00f47ed0
 bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
 {
-    if (!SteamAPI_Init()) {
+    if (!FUN_006b4f20()) {
         NoOp();
         return false;
     }
-    if (!RegisterAppCallback(NoOp, this))
+    if (!FUN_0081d470(NoOp, this))
         return false;
     mFlag0d = true;
     DemoFlag demo;
@@ -1058,10 +1076,10 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     InitAlloc();
     FactoryRegistry* registry = new("App", 0, 0, 0, 0) FactoryRegistry();
     mFactoryRegistry = registry;
-    SetFactoryRegistry(registry);
+    FUN_009200a0(registry);
     SetFactoryRegistry2(mFactoryRegistry);
     RegList_Resolve();
-    Fn687a00(5, &gUnk148d7e0);
+    Thunk_687a00(5, &gUnk148d7e0);
 
     bool noDevDirs = true;
     if (cmdLine->FindSwitch(L"devDirs", 0, 0, 0) != -1)
@@ -1088,7 +1106,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     if (gCommandLine->FindSwitch(L"baseGame", 0, 0, 0) != -1)
         Fn685540();
     IteratePackages(SP::ResourceManager());
-    mAudioSystem = CreateAudioSystem(cmdLine);
+    mAudioSystem = AudioSystem_Create(cmdLine);
     if (!mAudioSystem.mpObject->Init0(cmdLine)) {
         IAudioSystem* old = mAudioSystem.mpObject;
         if (old) {
@@ -1099,14 +1117,14 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     mEditorSystem = new("Editor", 0, 0, 0, 0) cEditorSystem();
     if (!mEditorSystem.mpObject->Init10(cmdLine))
         return false;
-    mTerrainSystem = CreateTerrainSystem();
+    mTerrainSystem = FUN_00fc1e10();
     if (!mTerrainSystem.mpObject->Init0c(cmdLine))
         return false;
     mAppSystem.mpObject->Init18(cmdLine);
     Fn47550();
-    mGonzagoSystem = CreateGonzago();
+    mGonzagoSystem = FUN_00b5e020();
     IGonzago* gonzago = mGonzagoSystem.mpObject;
-    *GetGonzagoGlobal() = gonzago;
+    *FUN_00b3d220() = gonzago;
     mGonzagoSystem.mpObject->Fn10();
     mGonzagoSystem.mpObject->Fn24();
     App()->Fn14();
@@ -1118,9 +1136,9 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     BuildStringTokenTranslator(demo, &tokens);
     canvas->Fn30(tokens.mpBegin);
     if (cmdLine->FindSwitch(L"automation", 0, 0, 0) == -1)
-        ConfigManager()->Fn20(1);
+        ((IConfigManager*)SP::ConfigManager())->Fn20(1);
     if (!mAppSystem.mpObject->Init1c(cmdLine)) {
-        Shutdown();
+        ((cSporeApp*)this)->Shutdown();
         return false;
     }
     IMessageServer* server = MessageServer_s00f4_7ed0();
@@ -1128,11 +1146,11 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     server->AddListener(this, 0x1ee1003);
     server->AddListener(this, 0x44edd9c);
     if (!mAppSystem.mpObject->Init20(cmdLine, 0)) {
-        Shutdown();
+        ((cSporeApp*)this)->Shutdown();
         return false;
     }
     RegisterE300();
-    if (!MaterialManager()->Fn1c())
+    if (!((IMaterialManager*)SP::MaterialManager())->Fn1c())
         return false;
 
     IAppObj* app = App();
@@ -1141,7 +1159,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         cMouseCameraController* mouse = new("App", 0, 0, 0, 0) cMouseCameraController(0);
         cameras->RegisterController(0xa2f095, mouse, L"mouse");
         cameras->Fn34(0xa2f095);
-        cameras->RegisterFactory(0xedd3bb, CreateMouseCameraController);
+        cameras->RegisterFactory(0xedd3bb, SP_CreateMouseCameraController);
         cameras->RegisterFactory(0xf47a49, CreateSmoothCameraController);
     }
     if (mAudioSystem.mpObject) {
@@ -1154,15 +1172,15 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
             audio->Release();
         }
     }
-    mMovieSystem = GetMovieSystem();
+    mMovieSystem = FUN_00fd8140();
     if (mMovieSystem) {
         mMovieSystem->Fn04();
         SetMovieGlobal(mMovieSystem);
     }
-    mUIMainWin = new(8, "UI/MainWin", GetAllocator()) cSPUIMainWin();
-    mUIMainWin.mpObject->SetMode(3);
+    mUIMainWin = new(8, "UI/MainWin", GetDefaultAllocator_009512c0()) cSPUIMainWin();
+    ((IMainWin_s0077_f010*)mUIMainWin.mpObject)->SetMode(3);
     mUIMainWin.mpObject->Fn18();
-    mUIMainWin.mpObject->SetFocusObj(app);
+    ((SPUIMainWin*)mUIMainWin.mpObject)->SetFocusObj((IFocusTarget*)app);
     Canvas()->Fn84();
     if (!mEditorSystem.mpObject->Init14(cmdLine))
         return false;
@@ -1171,11 +1189,11 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     server->AddListener(this, 0x153c326);
     mGonzagoSystem.mpObject->Fn14();
     mGonzagoSystem.mpObject->Fn5d870(*cmdLine->GetArgs());
-    SetProfilerGlobal(new("App", 0, 0, 0, 0) cProfilerStub());
+    FUN_0067cc60(new("App", 0, 0, 0, 0) cProfilerStub());
     mAppSystem.mpObject->GetProfiler()->Begin("AppInit", 0, 0, 0, 0);
     app->Fn18();
     app->GetSub50()->Fn28();
-    IObj67dde0* o = Fn67dde0();
+    IObj67dde0* o = FUN_0067dde0();
     if (o)
         o->Fn20();
     mGonzagoSystem.mpObject->Fn18();
@@ -1184,9 +1202,9 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     props->SetBoolProperty(0x2a, false);
     mReferenceCycle = GetStopwatchCycle();
     double freq1 = (double)GetStopwatchFrequency();
-    mMSPerCycle = (float)(gF1000 / freq1);
+    mMSPerCycle = (float)(g_13ec5b4 / freq1);
     double freq2 = (double)GetStopwatchFrequency();
-    mCyclesPerMS = (float)(freq2 * gF0001);
+    mCyclesPerMS = (float)(freq2 * gk_13f9428);
 
     WString_s00f4_7ed0 hostIP;
     WString_s00f4_7ed0 clientIP;
@@ -1205,10 +1223,10 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     if (cmdLine->FindSwitch(L"isHost", 0, 0, 0) != -1)
         props->SetBoolProperty(0x3d, true);
 
-    ICheatManager* cheats = CheatManager();
+    ICheatManager* cheats = (ICheatManager*)SP::CheatManager();
     if (cheats) {
         WString_s00f4_7ed0 cheatFile;
-        GetFolderPath(0xa0214f, &cheatFile, 0);
+        GetDirString(0xa0214f, &cheatFile, 0);
         cheatFile += L"localCheats.txt";
         NString script;
         script.mpBegin = 0;
@@ -1235,7 +1253,7 @@ int EAMain(CommandLine* cmdLine) throw()
     EA::Thread::Mutex mutex(0, true);
     if (!multipleInstances) {
         EA::Thread::MutexParameters params(false, "Global\\SporeEditorOrGame");
-        mutex.Init(&params);
+        ((EA::Thread::Mutex_s0092_15c0*)&mutex)->Init(&params);
         if (mutex.Lock(EA::Thread::kTimeoutImmediate) == -2) {
             SP::SporeAlert("Another instance of the game is already running", 1000, 2);
             return -1;
@@ -1243,20 +1261,20 @@ int EAMain(CommandLine* cmdLine) throw()
     }
 
     ExceptionHandler handler;
-    handler.SetBuildDescription("Spore");
+    ((ExceptionHandler_s0091_e650*)&handler)->SetBuildDescription("Spore");
     wchar_t reportDirectory[0x104];
     EA::IO::FilePath exePath;
-    exePath.SetPath(cmdLine->GetArg(0)->mpBegin);
-    exePath.GetDriveAndDirectory(reportDirectory, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->SetPath(cmdLine->GetArg(0)->mpBegin);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(reportDirectory, 0x104);
     handler.SetReportDirectory(reportDirectory);
-    handler.Set(2, -1);
+    ((Holder*)&handler)->Set(2, -1);
 
     cSporeApp_s00f4_7ed0* app = new("App", 0, 0, 0, 0) cSporeApp_s00f4_7ed0();
     if (app)
         app->AddRef();
     if (app->Init(cmdLine)) {
         app->Run();
-        app->Shutdown();
+        ((cSporeApp*)app)->Shutdown();
     }
     int exitCode = app->mExitCode;
     app->Release();
@@ -1264,3 +1282,9 @@ int EAMain(CommandLine* cmdLine) throw()
         mutex.Unlock();
     return exitCode;
 }
+
+// globals this file uses, with the values the game starts with
+CommandLine* gCommandLine = 0;  // 0x015fd920
+extern "C" char gUnk148d7c8 = -106;  // 0x0148d7c8
+extern "C" char gUnk148d7e0 = -26;  // 0x0148d7e0
+extern "C" char gUnk15b0834 = 0;  // 0x015b0834

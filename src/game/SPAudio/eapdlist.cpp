@@ -5,6 +5,13 @@
 #include "game/types.h"
 #include <malloc.h>
 #include <windows.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void outlet_anything(EA::Audio::Eapd::t_outlet*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*) throw(...); } } }  // 0x00a49eb0
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a5c460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -135,7 +142,7 @@ byte class_addlist(t_class* cls, void* fn);                            // 0x00a4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-byte class_addanything(t_class* cls, void* fn);                        // 0x00a47f90
+extern "C" byte FUN_00a47f90(t_class* cls, void* fn) throw(...);                        // 0x00a47f90
 }
 }
 }
@@ -149,7 +156,7 @@ void class_sethelpsymbol(t_class* cls, t_symbol name);                 // 0x00a4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* cls);                                           // 0x00a49390
+extern "C" void* pd_new(t_class* cls) throw(...);                                           // 0x00a49390
 }
 }
 }
@@ -163,42 +170,40 @@ void* outlet_new(void* obj, t_symbol sel);                            // 0x00a49
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49e40
+extern "C" void outlet_list(void* outlet, t_symbol sel, int argc, t_atom* argv) throw(...); // 0x00a49e40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void outlet_anything(void* outlet, t_symbol sel, int argc, t_atom* argv); // 0x00a49eb0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b);      // 0x00a49740
+extern "C" void* inlet_new(void* obj, void* target, t_symbol a, t_symbol b) throw(...);      // 0x00a49740
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* floatinlet_new(void* obj, float* p);                            // 0x00a49a00
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* symbolinlet_new(void* obj, t_symbol* p);                        // 0x00a49ab0
+extern "C" void* symbolinlet_new(void* obj, t_symbol* p) throw(...);                        // 0x00a49ab0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int size, const char* name);                           // 0x00a49610
+extern "C" void* getbytes(int size, const char* name) throw(...);                           // 0x00a49610
 }
 }
 }
@@ -366,7 +371,7 @@ byte alist_setup()
     spAlistClass = class_new(*s, 0, 0, 0xc, 0, 0);
     byte ok = (spAlistClass != 0) & 1;
     ok = ok & class_addlist(spAlistClass, (void*)alist_list);
-    ok = ok & class_addanything(spAlistClass, (void*)alist_anything);
+    ok = ok & FUN_00a47f90(spAlistClass, (void*)alist_anything);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -443,7 +448,7 @@ byte list_append_setup()
                                   0x34, 0, 9, 0);
     byte ok = (list_append_class != 0) & 1;
     ok = ok & class_addlist(list_append_class, (void*)list_append_list);
-    ok = ok & class_addanything(list_append_class, (void*)list_append_anything);
+    ok = ok & FUN_00a47f90(list_append_class, (void*)list_append_anything);
     class_sethelpsymbol(list_append_class, gListSymbol);
     return ok;
 }
@@ -530,7 +535,7 @@ byte list_prepend_setup()
                                    0x34, 0, 9, 0);
     byte ok = (list_prepend_class != 0) & 1;
     ok = ok & class_addlist(list_prepend_class, (void*)list_prepend_list);
-    ok = ok & class_addanything(list_prepend_class, (void*)list_prepend_anything);
+    ok = ok & FUN_00a47f90(list_prepend_class, (void*)list_prepend_anything);
     class_sethelpsymbol(list_prepend_class, gListSymbol);
     return ok;
 }
@@ -545,7 +550,7 @@ t_list_split* list_split_new(float split)
         x->outlet1 = outlet_new(x, gListSymbol);
         x->outlet2 = outlet_new(x, gListSymbol);
         x->outlet3 = outlet_new(x, gListSymbol);
-        floatinlet_new(x, &x->split);
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, &x->split);
         x->split = split;
     }
     return x;
@@ -600,7 +605,7 @@ byte list_split_setup()
     list_split_class = class_new(*s, (void*)list_split_new, 0, 0x38, 0, 5, 0);
     byte ok = (list_split_class != 0) & 1;
     ok = ok & class_addlist(list_split_class, (void*)list_split_list);
-    ok = ok & class_addanything(list_split_class, (void*)list_split_anything);
+    ok = ok & FUN_00a47f90(list_split_class, (void*)list_split_anything);
     class_sethelpsymbol(list_split_class, gListSymbol);
     return ok;
 }
@@ -626,7 +631,7 @@ byte list_trim_setup()
     list_trim_class = class_new(*s, (void*)list_trim_new, 0, 0x28, 0, 0);
     byte ok = (list_trim_class != 0) & 1;
     ok = ok & class_addlist(list_trim_class, (void*)list_trim_list);
-    ok = ok & class_addanything(list_trim_class, (void*)vinlet_anything);
+    ok = ok & FUN_00a47f90(list_trim_class, (void*)vinlet_anything);
     class_sethelpsymbol(list_trim_class, gListSymbol);
     return ok;
 }
@@ -651,9 +656,9 @@ namespace EA { namespace Audio { namespace Eapd {
 void list_message_list(t_list_message* self, t_symbol sel, int argc, t_atom* argv)
 {
     if (gEmptySymbol.a != self->sel.a) {
-        outlet_anything(self->outlet, self->sel, argc, argv);
+        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, self->sel, argc, argv);
     } else if (argc > 0 && argv[0].a_type == 2) {
-        outlet_anything(self->outlet, argv[0].s, argc - 1, argv + 1);
+        EA::Audio::Eapd::outlet_anything((EA::Audio::Eapd::t_outlet*)self->outlet, argv[0].s, argc - 1, argv + 1);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -734,3 +739,7 @@ bool x_list_setup()
 }
 }
 }  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymbol; } } }  // 0x016758ac
+namespace EA { namespace Audio { namespace Eapd { t_symbol gAnythingSymbol; } } }  // 0x016758cc

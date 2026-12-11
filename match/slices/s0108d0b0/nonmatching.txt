@@ -1,8 +1,5 @@
 0108d0b0 265 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (192 valid, 100% cov, no mismatches); chk 255 vs 265 (219 diff): x87 fistp emulated with integer ops so xmm0 stays untouched; schedule/size differ
 0108d1c0 605 havok-equivalent
 0108d590 700 havok-equivalent
-0108d900 155 havok-equivalent
-0108db50 82 havok-equivalent
-0108dbb0 112 havok-equivalent
 0108dc50 227 havok-equivalent
 0108de70 104 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (336 valid, 100% cov); chk 105 vs 104 (74 diff): hkBool by-value temp built in a local slot and pushed; retail pushes a scratch register and writes the byte in place

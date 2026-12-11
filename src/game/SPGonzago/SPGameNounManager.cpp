@@ -43,6 +43,7 @@ extern "C" char g_145ef78[];
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cStarManager; }
@@ -56,7 +57,7 @@ extern void* gVtblPressureB;
 extern void* gVtblPressureC;
 
 // ---- items of slice s00b1d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int GetPlayerEmpireID();    // 0x1021090
 struct cGenericPressureEvent { void ctor(); };
 bool __stdcall CheckGonzagoSubsystemInitState(int mode);   // 0x00b5b840 (ecx = the listener)
@@ -4316,16 +4317,6 @@ void InitFruitManagerAttributes()
     ADD_FRUIT(7, "mRemovedFruitGroupMultiMap", 0x4bda14a, 0x165a0, MULTIMAP_ATTR)
     ADD_FRUIT(8, "mTreePickTypes", 0x5ac78a8, 0x1659c, SHORT_ATTR)
     ADD_FRUIT(9, "mTreeClumpDataMap", 0x626e1fc, 0x1e5f0, CLUMP_ATTR)
-}
-
-// @ 0x013194a0
-void InitGameDataAttributes()
-{
-    ADD_GAMEDATA(0, "mpGameDataOwner", 0x240e421, 0x2c, OWNER_ATTR)
-    ADD_GAMEDATA(1, "mIsDestroyed", 0x240e422, 0x21, BOOL_ATTR)
-    ADD_GAMEDATA(2, "mPoliticalID", 0x240e423, 0x30, SHORT_ATTR)
-    ADD_GAMEDATA(3, "mDefinitionID", 0x2e9efd3, 0x28, SHORT_ATTR)
-    ADD_GAMEDATA(4, "mID", 0x3cdd54b, 0x24, SHORT_ATTR)
 }
 
 // @ 0x0131aac0

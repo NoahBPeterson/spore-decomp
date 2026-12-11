@@ -10,7 +10,20 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+struct E_00c72d00;
+struct V_00c72d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    E_00c72d00* ins(E_00c72d00*, E_00c72d00 const&);  // 0x00c72d00
+};
+struct cMixModeDispatch_s00ea_8ec0 {  // defined in SPAudio/SmallFunctions.cpp
+    bool IsRunning();  // 0x00ea8ec0
+};
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 #pragma warning(disable: 4100)
 
 using EA::Messaging::AutoHandler;
@@ -18,7 +31,7 @@ using EA::Messaging::Server;
 using EA::ResourceMan::Key;
 
 void operator delete[](void* pBlock);
-void* operator new(size_t sz, const char* name, int a, int b, int c, int d); // 0x00f473a0
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 namespace EA {
 namespace Messaging {
@@ -135,7 +148,6 @@ struct KeyModeMap {
 
     uint32_t* operator[](const uint32_t& nKey);
     uint32_t& at(uint32_t nKey) { return *(*this)[nKey]; }
-    KeyModePair* InsertAt(KeyModePair* pPosition, const KeyModePair* pValue); // 0x00c72d00
     KeyModePair* find(const uint32_t& key) const;                            // 0x00ea9bb0
     KeyModePair* end() const { return mpEnd; }
 };
@@ -163,9 +175,9 @@ struct cGameState {
     int mValueD0;
 };
 
-extern KeyModeMap sMessageModes1;        // 0x016c7144
-extern KeyModeMap sMessageModes2;        // 0x016c715c
-extern KeyModeMap sMessageModes3;        // 0x016c7174
+KeyModeMap sMessageModes1;        // 0x016c7144
+KeyModeMap sMessageModes2;        // 0x016c715c
+KeyModeMap sMessageModes3;        // 0x016c7174
 extern cGameState* gGameState;           // 0x016c7aa4
 extern const uint32_t kHandlerIds[0x35]; // 0x01488108
 
@@ -270,8 +282,7 @@ struct IResourceManager {
 };
 
 IResourceManager* GetManager();     // 0x0067dcd0
-SystemAT*         GetSystemAT();    // 0x00a206f0
-Server*           GetServer();      // 0x00883860
+extern "C" SystemAT*         GetSystemAT() throw(...);    // 0x00a206f0
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
 extern "C" char g_014880b0[];   // the mix-mode factory's vtable
@@ -296,7 +307,6 @@ struct MixModeRbtree {
     uint8_t m00[0x0c];
     void*   mpRoot;
     uint8_t m10[0x0c];
-    void    DoNukeSubtree(void* node); // 0x009a9600
 };
 
 class cFactoryMixModeImpl {
@@ -347,7 +357,6 @@ public:
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
-    bool IsRunning();         // 0x00ea8ec0
 };
 inline bool MixMode_Start(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->Start();
@@ -356,7 +365,7 @@ inline bool MixMode_Stop(cMixMode* mode, bool flag) {
     return ((cMixModeDispatch*)mode)->Stop(flag);
 }
 inline bool MixMode_IsRunning(cMixMode* mode) {
-    return ((cMixModeDispatch*)mode)->IsRunning();
+    return ((cMixModeDispatch_s00ea_8ec0*)mode)->IsRunning();
 }
 
 // Retail allocates 0x74 bytes for a cMixMode (Init pushes 0x74 at 0x00eab12e; the constructor 0x00ea9320 writes up
@@ -423,7 +432,7 @@ void* cFactoryMixModeImpl::scalar_deleting_destructor(unsigned char flags)
     if ((int)(e - b) > 1 && b != 0)
         operator delete(b);
     MixModeRbtree* tree = &mTree;
-    tree->DoNukeSubtree(tree->mpRoot);
+    ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree->mpRoot);
     mMutex.~Mutex();
     mVtbl = (void*)g_vtblBackgroundLoading;
     if (flags & 1)
@@ -790,7 +799,7 @@ uint32_t* KeyModeMap::operator[](const uint32_t& nKey)
         else
             pIt = LowerBound(pIt, pEnd, &pair.first, mbFlag14);
         if (pIt == pEnd || nKeyValue < pIt->first)
-            pIt = InsertAt(pIt, &pair);
+            pIt = ((KeyModePair*)((::V_00c72d00*)this)->ins((E_00c72d00*)(pIt), (*(E_00c72d00 const*)(&pair))));
     }
     return &pIt->second;
 }
@@ -862,7 +871,7 @@ bool cMixModeManagerImpl::Init()
     sMessageModes3.at(0xa56567f7) = 0x9e189fb8;
     sMessageModes3.at(0x96b24187) = 0x9e189fb8;
 
-    Server* server = GetServer();
+    Server* server = EA::Messaging::GetServer();
     mAutoHandler.mpServer = server;
     mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
     mAutoHandler.mpIdArray = (unsigned int*)kHandlerIds;

@@ -7,7 +7,20 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
-void FUN_00799320(float*, float*);  // 0x00799320
+struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
+    FixedIdVector6* Assign(FixedIdVector6 const&);  // 0x00719170
+};
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
+struct AutoRefObj;
+AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
+struct PairVec;
+struct SubmeshRef;
+void CompileSplitModelElement(PairVec*, SubmeshRef*);  // 0x0079b6b0
+struct Obj15;
+void Obj15_copyAssign(Obj15 const*, Obj15*);  // 0x007201d0
+extern "C" void FUN_00799320(float*, float*) throw(...);  // 0x00799320
 
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
@@ -15,14 +28,13 @@ typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern "C" void operator_delete__(void* p);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
                               const char* allocatorPath, int line);                              // 0x00f473a0
-extern "C" const char g_allocatorFile[];                                                         // 0x013ebb38
+extern "C" const char kEastlAllocFile[];                                                         // 0x013ebb38
 extern "C" void* memmove_thunk_11e0744(void* dst, const void* src, unsigned n);                  // 0x011e0744
 extern unsigned g_sizeMask[];                                                                    // 0x0140f544
 extern int g_streamTable[];                                                                      // 0x0153b208
-void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*) throw();
 void operator delete(void* p);                                                                   // 0x00f47380
 
@@ -121,7 +133,6 @@ struct RefVec {
     void DestroyRange(RefElem* first, RefElem* last);                  // 0x008dede0
 };
 
-extern "C" RefElem* FUN_008defe0(RefElem* first, RefElem* last, RefElem* dst);
 extern "C" void FUN_00799290(RefElem** out, RefElem* a, RefElem* b, RefElem* c, const RefVec* hint);
 
 struct Elem20 {
@@ -210,12 +221,12 @@ struct Tc {
 
 void  FUN_0079a800(int a, int b, int c, int d, int e);
 void  FUN_0079a8f0(int a, int b, int c);
-void  FUN_0079aaa0(int a, int b, int c);
+extern "C" void  FUN_0079aaa0(int a, int b, int c) throw(...);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
-void  FUN_0079b1c0(int a, int b, int c, int d, int e);
-void  FUN_0079b2a0(int a, int b, int c, int d);
+extern "C" void  UninitCopyRecs2(int a, int b, int c, int d, int e) throw(...);
+extern "C" void  UninitFillRecs(int a, int b, int c, int d) throw(...);
 void  FUN_0079b470(int a, int b, int c);
 void  FUN_0079f770(int a, int b, int c);
 void  FUN_0079fcc0(int a, int b, int c);
@@ -223,7 +234,6 @@ void  FUN_0799dc0(int a, int b, int c);
 void* FUN_011e0744(void* dst, const void* src, unsigned int n);       // 0x011e0744
 void __fastcall FUN_0079fef0(void* self);
 void FUN_0079f7b0(void* elem);
-void FUN_0079b6b0(int elem, int sub);
 
 static inline int count14(void* beg, void* end) {
     return (int)((char*)end - (char*)beg) / 0x14;
@@ -233,7 +243,7 @@ static inline int count8(void* beg, void* end) {
     return (int)((char*)end - (char*)beg) >> 3;
 }
 
-void Tc::m_0079fa20(int first, int last) {
+inline void Tc::m_0079fa20(int first, int last) {
     VecBase* v = (VecBase*)this;
     char* res = (char*)FUN_0079ab00(last, (int)v->mpEnd, first);
     ((Tc*)this)->m_01023030((int)res, (int)v->mpEnd);
@@ -305,7 +315,6 @@ struct SplitStreamDesc {                    // 0x8c bytes
 };
 
 struct FixedIdVec6 {
-    void Assign(const void* src);           // 0x00719170
 };
 
 struct StreamIdVec {
@@ -325,10 +334,8 @@ struct RangeInfo {
     ~RangeInfo() { if (r) r->Release(); }
 };
 
-void BuildStream(RangeInfo* r, void* dst);                                  // 0x007201d0
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
 struct HandleRaw {
-    void Assign(const void* src);   // 0x00424f70
 };
 void BlendCopy(int a, int b, float f, int v1, int v2, void* out);           // 0x00799e70
 
@@ -535,14 +542,12 @@ struct OutVec {
 
 struct Arg23c0 {
     OutVec* vecs;
-    void Resize(uint32_t n);                          // 0x007a1100
 };
 
 struct SrcVec {
     SrcRange* b;
     SrcRange* e;
     SrcRange* cap;
-    void Fill(Arg23c0* a);                            // 0x007a0b90
     void Destroy(SrcRange* f, SrcRange* l);           // 0x0079b0d0
     ~SrcVec() {
         Destroy(b, e);
@@ -560,7 +565,6 @@ extern "C" void __fastcall FUN_007a1a80(void* self, int, void* source, void* out
 extern "C" void __fastcall FUN_007a1bc0(void* self, int, void* source, void* out);
 extern "C" void __fastcall FUN_007a1d00(void* self, int, void* source, void* outA, void* outB);
 extern "C" void __fastcall FUN_0079b0d0(void* self, int, void* begin, void* end);
-extern "C" void __cdecl FUN_f47380(void* block);
 
 struct SplitPair {
     void* object;   // +0x00
@@ -651,7 +655,7 @@ static void DestroyGroupVector(SplitGroupVec* v)
 {
     FUN_0079b0d0(v, 0, v->begin, v->end);
     if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        FUN_f47380(v->begin);
+        operator delete[](v->begin);
 }
 
 struct SplitEntry {
@@ -694,18 +698,16 @@ struct KeyTagVecVec {
     KeyTagVec* mpBegin;
     KeyTagVec* mpEnd;
     KeyTagVec* mpCapacity;
-    void Fill(void* src);                                // 0x007a0b90
     void DestroyRange(KeyTagVec* b, KeyTagVec* e);       // 0x0079b0d0
     ~KeyTagVecVec() {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
 struct SplitEntryVecVec {
     SplitEntryVec* mpBegin;
-    void resize(int n);                                  // 0x007a1100
 };
 
 struct GatherResult {
@@ -742,11 +744,11 @@ struct MeshBuilder {
     __forceinline void Build(SplitEntryVecVec* out) {
         KeyTagVecVec src;
         src.mpBegin = src.mpEnd = src.mpCapacity = 0;
-        src.Fill(out);
+        ((::V12*)&src)->Swap((*(V12*)(out)));
         GatherResult r1;
         GatherResult r2;
         int n = (int)(src.mpEnd - src.mpBegin);
-        out->resize(n * 2);
+        ((VecV20*)out)->Resize(n * 2);
         KeyTagVec* sv = src.mpBegin;
         int off = 0;
         for (int i = 0; i < n; ++i, ++sv, off += 2) {
@@ -1076,7 +1078,7 @@ RefVec& RefVec::Assign(const RefVec& rhs)
             RefElem* np = DoAllocateCopy(n, rb, re);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1])
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpCap = np + n;
             mpEnd = np + n;
             mpBegin = np;
@@ -1084,13 +1086,13 @@ RefVec& RefVec::Assign(const RefVec& rhs)
         }
         uint size = (uint)(mpEnd - mpBegin);
         if (n > size) {
-            FUN_008defe0(rb, rb + size, mpBegin);
+            Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)(rb + size), (AutoRefObj*)mpBegin);
             RefElem* out;
             FUN_00799290(&out, rhs.mpBegin + (mpEnd - mpBegin), rhs.mpEnd, mpEnd, &rhs);
             mpEnd = mpBegin + n;
             return *this;
         }
-        RefElem* p = FUN_008defe0(rb, re, mpBegin);
+        RefElem* p = (RefElem*)Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)re, (AutoRefObj*)mpBegin);
         DestroyRange(p, mpEnd);
         mpEnd = mpBegin + n;
     }
@@ -1109,7 +1111,7 @@ void Tc::m_0079f8d0(int firstArg, int lastArg)
         int cap = (units == 0) ? 1 : (units * 2);
         SplitInstanceSlot* nb = 0;
         if (cap != 0)
-            nb = (SplitInstanceSlot*)operator_new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+            nb = (SplitInstanceSlot*)operator_new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         FUN_0799dc0((int)v->mpBegin, (int)first, (int)nb);
         SplitInstanceSlot* dst = nb + (first - (SplitInstanceSlot*)v->mpBegin);
         if (dst != 0) {
@@ -1150,7 +1152,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
         uint grow = (uint)size + (uint)n;
         uint newCap = grow > cap ? grow : cap;
         if (newCap == 0) newCap = 1;
-        Elem14* nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+        Elem14* nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         int pre = (int)(p - begin);
         FUN_0799dc0((int)begin, (int)p, (int)nb);
         Elem14* dst = nb + pre;
@@ -1182,7 +1184,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
 }
 
 // @ 0x0079fd20
-void FUN_0079fd20(VecBase* v, VecBase* src)
+extern "C" void FUN_0079fd20(VecBase* v, VecBase* src) throw(...)
 {
     v->mpBegin = 0; v->mpEnd = 0; v->mpCapacity = 0;
     SplitRefObject** srcBegin = (SplitRefObject**)src->mpBegin;
@@ -1310,10 +1312,10 @@ void Tc::m_007a0110(void* pos, int n, void* value)
         uint newCap = grow < cap ? cap : grow;
         Elem14* nb = 0;
         if (newCap != 0)
-            nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+            nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         uint preBytes = (uint)((char*)p - (char*)begin);
         Elem14* dst = (Elem14*)FUN_011e0744(nb, begin, preBytes) + (preBytes / sizeof(Elem14));
-        FUN_0079b2a0((int)dst, n, (int)value, (int)p);
+        UninitFillRecs((int)dst, n, (int)value, (int)p);
         uint tailBytes = (uint)((char*)end - (char*)p);
         Elem14* moved = (Elem14*)FUN_011e0744(dst + n, p, tailBytes);
         if (spNeedsDelete(begin)) operator delete[](begin);
@@ -1327,14 +1329,14 @@ void Tc::m_007a0110(void* pos, int n, void* value)
         uint num = (uint)n;
         if (num < tail) {
             Elem14* hole = end - num;
-            FUN_0079b1c0((int)&value, (int)hole, (int)end, (int)end, (int)p);
+            UninitCopyRecs2((int)&value, (int)hole, (int)end, (int)end, (int)p);
             v->mpEnd = end + num;
             FUN_0079b470((int)p, (int)hole, (int)end);
             FUN_0079fcc0((int)p, (int)(p + num), (int)&tmp);
         } else {
-            FUN_0079b2a0((int)end, (int)(num - tail), (int)&tmp, (int)p);
+            UninitFillRecs((int)end, (int)(num - tail), (int)&tmp, (int)p);
             v->mpEnd = end + (num - tail);
-            FUN_0079b1c0((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
+            UninitCopyRecs2((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
             v->mpEnd = v->mpEnd + tail;
             FUN_0079fcc0((int)p, (int)end, (int)&tmp);
         }
@@ -1342,7 +1344,7 @@ void Tc::m_007a0110(void* pos, int n, void* value)
 }
 
 // @ 0x007a0360
-void FUN_007a0360(void* p1, void* p2)
+void CompileSplitModels(void* p1, void* p2)
 {
     VecBase* v1 = (VecBase*)p1;
     VecBase* v2 = (VecBase*)p2;
@@ -1354,7 +1356,7 @@ void FUN_007a0360(void* p1, void* p2)
         FUN_0079f7b0(trans);
         int c = (int)(elem->mpEnd - elem->mpBegin);
         for (int j = 0; j < c; j++)
-            FUN_0079b6b0((int)trans, (int)(elem->mpBegin + j));
+            CompileSplitModelElement((PairVec*)((int)trans), (SubmeshRef*)((int)(elem->mpBegin + j)));
     }
 }
 
@@ -1387,7 +1389,7 @@ void Tc::m_007a0600(void* pos, void* value)
     int units = (int)(end - begin);
     int cap = (units == 0) ? 1 : (units * 2);
     Elem14* nb = 0;
-    if (cap != 0) nb = (Elem14*)operator_new(cap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+    if (cap != 0) nb = (Elem14*)operator_new(cap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     uint preBytes = (uint)((char*)p - (char*)begin);
     Elem14* dst = (Elem14*)FUN_011e0744(nb, begin, preBytes) + (preBytes / sizeof(Elem14));
     if (dst != 0) ((Tc*)dst)->m_0079a4a0((int)val);
@@ -1464,10 +1466,10 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
     for (int i = 0; i < nLists; ++i) {
         SplitStreamDesc* dstStream = mDst->streams + i;
         dstStream->mCount = (int)(mpE - mpB);
-        ((FixedIdVec6*)dstStream->mIdVec)->Assign(src->streamBegin[i].mIdVec);
+        ((::FixedIdVector6*)dstStream->mIdVec)->Assign((*(FixedIdVector6 const*)((Handle const*)(src->streamBegin[i].mIdVec))));
         ElemList* el = mListsB + i;
         RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
-        BuildStream(&ri, dstStream);
+        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
     }
     ((ElemVec*)&mDst->elems)->Resize((int)(src->se - src->sb));
     unsigned nSrc = (unsigned)(src->se - src->sb);
@@ -1498,7 +1500,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
                 }
             }
         } else if (kind == 8) {
-            ((HandleRaw*)&d->data)->Assign(&e->data);
+            ((Handle*)&d->data)->Assign((Handle const*)&e->data);
         }
     }
     return mDst;
@@ -1508,9 +1510,9 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
 void Builder::F23c0(Arg23c0* arg)
 {
     SrcVec v = {0, 0, 0};
-    v.Fill(arg);
+    ((::V12*)&v)->Swap((*(V12*)(arg)));
     uint32_t n = (uint32_t)(v.e - v.b);
-    arg->Resize(n);
+    ((VecV20*)arg)->Resize(n);
     B tmp;
     if (n != 0) {
         for (uint32_t i = 0; i < n; ++i) {
@@ -1636,3 +1638,6 @@ void MeshBuilder::BuildPairListsA(SplitEntryVecVec* out)
 // @ 0x007a37a0
 void MeshBuilder::BuildPairListsB(SplitEntryVecVec* out)
 { Build<&MeshBuilder::GatherB>(out); }
+
+// globals this file uses, with the values the game starts with
+unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

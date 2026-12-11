@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00abdbb0 806 effect sample/emit: curve sampling, floor, table lerp and attenuation scheduling all differ; equiv FAIL (5/5 mismatch, first call arg) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00abe2f0 45 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid, fake-call faults); constructor field-store order

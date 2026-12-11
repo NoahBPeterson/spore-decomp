@@ -11,10 +11,12 @@
 #include "SP/cString.h"
 #include "cSPColorRGB.h"
 #include "cSPColorRGBA.h"
+namespace SP { class cString; }
+namespace SP { struct ResourceKey; }
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
 
 namespace SP {
 // Retail helper that copies a text value into a cString (not yet decompiled).
-void cStringSet(const void* src, cString* out);
 }
 
 // Variant type ids (names are guesses from usage).
@@ -34,7 +36,7 @@ const unsigned int kFlagArray = 0x10;
 
 // @ 0x006a0920
 namespace SP {
-bool GetPropertyAsVector2Array(cPropertyList const * list, unsigned int id, int * count, cSPVector2 ** data)
+extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList const * list, unsigned int id, int * count, cSPVector2 ** data) throw(...)
 {
     EA::Variant const * p;
     if (list && list->GetProperty(id, &p) && p->mTypeId == 0x30 && (p->mFlags & kFlagArray)) {
@@ -49,7 +51,7 @@ bool GetPropertyAsVector2Array(cPropertyList const * list, unsigned int id, int 
 
 // @ 0x006a10c0
 namespace SP {
-bool GetPropertyAsVector2(cPropertyList const * list, unsigned int id, cSPVector2 * dst)
+extern "C" bool GetPropertyAsVector2(cPropertyList const * list, unsigned int id, cSPVector2 * dst) throw(...)
 {
     EA::Variant const * p;
     if (list && list->GetProperty(id, &p) && p->mTypeId == kTypeVector2) {
@@ -63,7 +65,7 @@ bool GetPropertyAsVector2(cPropertyList const * list, unsigned int id, cSPVector
 
 // @ 0x006a1110
 namespace SP {
-bool GetPropertyAsVector3(cPropertyList const * list, unsigned int id, cSPVector3 * dst)
+extern "C" bool GetPropertyAsVector3(cPropertyList const * list, unsigned int id, cSPVector3 * dst) throw(...)
 {
     EA::Variant const * p;
     if (list && list->GetProperty(id, &p) && p->mTypeId == kTypeVector3) {
@@ -91,7 +93,7 @@ bool GetPropertyAsVector4(cPropertyList const * list, unsigned int id, cSPVector
 
 // @ 0x006a11b0
 namespace SP {
-bool GetPropertyAsColorRGB(cPropertyList const * list, unsigned int key, cSPColorRGB * out)
+extern "C" bool GetPropertyAsColorRGB(cPropertyList const * list, unsigned int key, cSPColorRGB * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
@@ -106,7 +108,7 @@ bool GetPropertyAsColorRGB(cPropertyList const * list, unsigned int key, cSPColo
 
 // @ 0x006a1200
 namespace SP {
-bool GetPropertyAsColorRGBA(cPropertyList const * list, unsigned int key, cSPColorRGBA * out)
+extern "C" bool GetPropertyAsColorRGBA(cPropertyList const * list, unsigned int key, cSPColorRGBA * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
@@ -121,7 +123,7 @@ bool GetPropertyAsColorRGBA(cPropertyList const * list, unsigned int key, cSPCol
 
 // @ 0x006a1250
 namespace SP {
-bool GetPropertyAsKey(cPropertyList const * list, unsigned int key, EA::ResourceMan::Key * out)
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const * list, unsigned int key, EA::ResourceMan::Key * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
@@ -151,7 +153,7 @@ bool GetPropertyAsKeyInstance(cPropertyList const * list, unsigned int key, unsi
 
 // @ 0x006a12e0
 namespace SP {
-bool GetPropertyAsKeyGroup(cPropertyList const * list, unsigned int key, unsigned int * out)
+extern "C" bool GetPropertyAsKeyGroup(cPropertyList const * list, unsigned int key, unsigned int * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
@@ -181,13 +183,13 @@ bool GetPropertyAsKeyType(cPropertyList const * list, unsigned int key, unsigned
 
 // @ 0x006a1360
 namespace SP {
-bool GetPropertyAsText(cPropertyList const * list, unsigned int key, cString * out)
+extern "C" bool GetPropertyAsText(cPropertyList const * list, unsigned int key, cString * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
   if (!list->GetProperty(key, &prop)) return false;
   if (prop->mTypeId == kTypeText) {
-    cStringSet(prop->GetText(), out);
+    FUN_006b56d0((SP::ResourceKey*)(prop->GetText()), out);
     return true;
   }
   return false;
@@ -214,7 +216,7 @@ bool GetPropertyAsString8(cPropertyList const * list, unsigned int key, eastl::b
 
 // @ 0x006a1400
 namespace SP {
-bool GetPropertyAsString16(cPropertyList const * list, unsigned int key, eastl::basic_string<wchar_t, eastl::allocator> * out)
+extern "C" bool GetPropertyAsString16(cPropertyList const * list, unsigned int key, eastl::basic_string<wchar_t, eastl::allocator> * out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;
@@ -232,7 +234,7 @@ bool GetPropertyAsString16(cPropertyList const * list, unsigned int key, eastl::
 
 // @ 0x006a1450
 namespace SP {
-bool GetPropertyAsChar8Ptr(cPropertyList const * list, unsigned int key, char const ** out)
+extern "C" bool GetPropertyAsChar8Ptr(cPropertyList const * list, unsigned int key, char const ** out) throw(...)
 {
   if (!list) return false;
   EA::Variant const * prop;

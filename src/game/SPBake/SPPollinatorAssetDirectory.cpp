@@ -35,7 +35,7 @@
 #include "eastl/vector_map.h"
 void FUN_006b8f40(void*);  // 0x006b8f40
 
-void* operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // Inline definitions for canonical base constructors/methods that retail inlines.
 inline EA::Allocator::ZoneObject::ZoneObject() {}
@@ -1314,6 +1314,10 @@ void* SP::Pollen::cAssetMetadata::AsInterface(EA::COM::InterfaceId interfaceId)
     }
     return 0;
 }
+
+// @ 0x005507a0
+struct S_005507a0 { char pad[24]; char m; void* f(); };
+void* S_005507a0::f() { return &m; }
 
 // @ 0x005508a0
 int64_t SP::Pollen::PollinatorAssetMetadata::GetAuthorServerID()

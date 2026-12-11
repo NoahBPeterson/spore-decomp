@@ -14,6 +14,7 @@
 #include "EA/ArgScript/cEnumSpec.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl strlen(const char*);
@@ -99,6 +100,11 @@ struct AppPropsFields {
     AppPropsFields* VectorDtor(unsigned char flags); // 0x0083ce20
 };
 // ---- items of slice s0083c900 end
+
+// @ 0x0083c750
+extern char g_0141b5ac[];
+struct S_0083c750 { int v; void f(); };
+void S_0083c750::f() { v = (int)g_0141b5ac; }
 
 // @ 0x0083c760
 int cCommandBase::Release()

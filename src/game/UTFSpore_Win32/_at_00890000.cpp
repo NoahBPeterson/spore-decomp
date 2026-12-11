@@ -50,7 +50,7 @@ struct CharCategoryLess
         { return a.mCode < b.mCode; }
 };
 
-extern CharCategoryInfo gCharCategoryTable[779];   // 0x0154a1a0 .. 0x0154b9f8
+extern "C" CharCategoryInfo gCharCategoryTable[779];   // 0x0154a1a0 .. 0x0154b9f8
 
 template <typename RandomAccessIterator, typename T, typename Compare>
 RandomAccessIterator upper_bound(RandomAccessIterator first, RandomAccessIterator last,

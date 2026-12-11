@@ -18,6 +18,16 @@
 #include "cSPVector3.h"
 #include <intrin.h>
 #include <math.h>
+#include "SP/Accessor.h"
+namespace SP {
+class cSPEditorLimbJoint_s0048_4e40 {  // defined in SPBake/_at_00480000.cpp
+public:
+    SP::cSPEditorLimbJoint_s0048_4e40* GetUpperUpperJoint();  // 0x00485900
+}; }
+namespace SP {
+struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
+    float Length2();  // 0x0043a500
+}; }
 
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -61,7 +71,7 @@ namespace SP {
 struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, float c) : x(a), y(b), z(c) {} cSPVector3(const cSPVector3& c) : x(c.x), y(c.y), z(c.z) {} };
 }
 namespace SP {
-class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; float GetMaxLimbLength(); float GetMinLimbLength(); };  // 0x0043a500 / 0x0043a460
+class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; };  // 0x0043a500 / 0x0043a460
 }
 namespace SP {
 class cSPEditorLimbJoint_s005a_7d00 {
@@ -71,11 +81,10 @@ public:
     cSPVector3 mOriginalPosition;  // +0x34
     void GetUpperDirection(cSPVector3* out, int n);  // 0x00487e90
     void GetLowerDirection(cSPVector3* out, int n);  // 0x004878e0
-    cSPEditorLimbJoint_s005a_7d00* GetOtherJoint();             // 0x00485900
 };
 }
 namespace SP {
-extern cSPVector3 gSymmetryPlaneNormal;  // 0x015e7a68
+cSPVector3 gSymmetryPlaneNormal;  // 0x015e7a68
 }
 namespace SP {
 class cISPEditorBadnessCalculator {
@@ -132,8 +141,8 @@ cSPEditorGeneralBadnessCalculator::~cSPEditorGeneralBadnessCalculator()
 }  // namespace SP
 
 uint32_t g_151042c = 0x40606500;   // property group id of the editor tuning lists
-extern float g_15d1168;      // float returned for a property that is missing or of another type
-extern bool g_15d115d;       // bool returned for a property that is missing or of another type
+extern "C" float kDefaultFloatValue;      // float returned for a property that is missing or of another type 0x015d1168
+extern bool gDefaultBoolValue;       // bool returned for a property that is missing or of another type  // 0x015d115d
 namespace SP {
 struct Property_s005a_7930 {   // one value of a property list; the value is inline unless the array/pointer flags are set
     char mInline[0x10];                        // +0x00 (the first dword holds the pointer when mFlags & 0x30)
@@ -141,8 +150,8 @@ struct Property_s005a_7930 {   // one value of a property list; the value is inl
     char pad11;
     unsigned short mType;                      // +0x12
     void* ValueAddress() { return (mFlags & 0x30) ? *(void**)this : (mType ? (void*)this : 0); }
-    float GetFloat() { return (mType == 0xd || mType == 0x10) ? *(float*)ValueAddress() : g_15d1168; }
-    bool GetBool() { return (mType == 1 || mType == 0x10) ? *(bool*)ValueAddress() : g_15d115d; }
+    float GetFloat() { return (mType == 0xd || mType == 0x10) ? *(float*)ValueAddress() : kDefaultFloatValue; }
+    bool GetBool() { return (mType == 1 || mType == 0x10) ? *(bool*)ValueAddress() : gDefaultBoolValue; }
 };
 struct cTuningList_s005a_7930 {
     virtual int AddRef();
@@ -154,14 +163,13 @@ struct cTuningManager_s005a_7930 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cTuningList_s005a_7930** out);   // +0x2c
 };
-cTuningManager_s005a_7930* __cdecl TuningPropertyManager();   // 0x0067de30
 }  // namespace SP
 
 // @ 0x005a7930
 void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propListInstanceID)
 {
     EA::AutoRefCount<cTuningList_s005a_7930> list;
-    cTuningManager_s005a_7930* manager = TuningPropertyManager();
+    cTuningManager_s005a_7930* manager = (cTuningManager_s005a_7930*)SP::PropertyManager();
     if (manager->GetPropertyList(propListInstanceID, g_151042c, list.AsPPTypeParam())) {
         mDistanceFromOriginalPositionTuning = list->GetProperty(0x241149f)->GetFloat();
         mChangeInUpperLimbTuning = list->GetProperty(0x241204b)->GetFloat();
@@ -192,8 +200,8 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     mLowerLimbLength = sqrtf((a.x - L.x) * (a.x - L.x) + (a.y - L.y) * (a.y - L.y) + (a.z - L.z) * (a.z - L.z));
     cSPVector3 d1(j->mOriginalPosition.x - U.x, j->mOriginalPosition.y - U.y, j->mOriginalPosition.z - U.z);
     cSPVector3 d2(j->mOriginalPosition.x - L.x, j->mOriginalPosition.y - L.y, j->mOriginalPosition.z - L.z);
-    float maxLen = j->mJointBlock->GetMaxLimbLength();
-    float minLen = j->mJointBlock->GetMinLimbLength();
+    float maxLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
+    float minLen = ((SP::cSPEditorBlock_s0043_a460*)j->mJointBlock)->Length2();
     float dx = a.x - j->mOriginalPosition.x, dy = a.y - j->mOriginalPosition.y, dz = a.z - j->mOriginalPosition.z;
     float up = mUpperLimbLength;
     mInvalidLength = 0.0f;
@@ -204,7 +212,7 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     if (maxLen < up || maxLen < lo || up < minLen || lo < minLen)
         mInvalidLength = fabsf(lo * 10.0f + up);
     cSPVector3 P(j->mOriginalPosition.x, j->mOriginalPosition.y, j->mOriginalPosition.z);
-    cSPEditorLimbJoint_s005a_7d00* j2 = j->GetOtherJoint();
+    cSPEditorLimbJoint_s005a_7d00* j2 = ((cSPEditorLimbJoint_s005a_7d00*)((SP::cSPEditorLimbJoint_s0048_4e40*)j)->GetUpperUpperJoint());
     float nx = -c.x, ny = -c.y, nz = -c.z;
     float d = -((U.y * ny + nx * U.x) + nz * U.z);
     float cp = ((nx * a.x + nz * a.z) + ny * a.y) + d;

@@ -3,6 +3,8 @@
 // `FilterRCluster` drops from `dst` every key present in `src`.
 
 #include "game/types.h"
+struct Vertex3D;
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -34,7 +36,6 @@ struct ReservedPair {
 struct Map100;
 struct Map121;
 ReservedPair* LowerBound(ReservedPair* first, ReservedPair* last, const u32* key, bool compare); // 0x00612db0
-void CopyVertex3D(void* first, void* last, void* result);                                         // 0x00720250
 
 // Backing store of a `spstl::fixed_vector_map<unsigned int, cReservedSpot, N, 1>`: an inline
 // array of pairs with a comparator flag. Map100 holds 100 entries, Map121 holds 121.
@@ -92,14 +93,14 @@ ReservedPair* Map121::find(const u32& key) {
 // Shift the tail down over `it` and shrink the map by one.
 void Map121::erase(ReservedPair* it) {
     if (it + 1 < mpEnd)
-        CopyVertex3D(it + 1, mpEnd, it);
+        CopyVertex3D((Vertex3D*)(it + 1), (Vertex3D*)mpEnd, (Vertex3D*)it);
     mpEnd -= 1;
 }
 // Drop every live entry.
 void Map121::clear() {
     ReservedPair* first = mpBegin;
     ReservedPair* last = mpEnd;
-    CopyVertex3D(last, mpEnd, first);
+    CopyVertex3D((Vertex3D*)last, (Vertex3D*)mpEnd, (Vertex3D*)first);
     mpEnd -= last - first;
 }
 

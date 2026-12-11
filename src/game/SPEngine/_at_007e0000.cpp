@@ -10,6 +10,13 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Swarm { struct cSurfaceRec; } }
+namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec* UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*); } }  // 0x00a88250
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 // unnamed retail callees and globals (address in the comment)
@@ -17,7 +24,7 @@ extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -64,7 +71,6 @@ extern const float gOne;             // 0x01485720
 extern const Matrix33 gIdentity33;   // 0x01639100
 typedef void (__thiscall* PreTransformFn)(void* self, void* p);
 typedef void (__thiscall* PropagateFn)(void* self, void* p);
-void* FUN_0099efa0(void* begin, void* end, void* dst);   // 0x0099efa0
 struct MyVector8 {
     void* mpBegin;
     void* mpEnd;
@@ -81,7 +87,7 @@ virtual void v4();
 virtual void v5();
     virtual void v6(int a, int b);   // +0x18
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007e06b0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -90,9 +96,8 @@ extern const Matrix33 gIdentity33;   // 0x01639100
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_v2c, g_v30, g_v38, g_v3c, g_v40;
 extern const float g_mat3[9];
-extern void* UninitCopy24(void* first, void* last, void* dst);   // 0x00a88250
 extern void  CopyBack24(void* first, void* last, void* dst);     // 0x00cc8b50
-extern float g_v15407b4;         // 0x015407b4  FLT_MAX
+float g_v15407b4 = 3.402823466e+38f;         // 0x015407b4  FLT_MAX
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 struct KeyFrame {
   char pad0[8];
@@ -172,7 +177,7 @@ struct VolState : MidBase, VBaseC {
   ~VolState() throw();
   void UpdateFromFrame(int a, void* frame);
 };
-extern void* operator new(unsigned size, const char* name, int, int, const char*, int);  // 0x00f473a0
+extern void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct SPTLite {
   void PreTransformBy(int a);                                    // 0x00537f40
   void AssignFrom(const void* src);                              // 0x00537dc0
@@ -259,12 +264,11 @@ struct UIntVector {          // eastl::vector<unsigned int, sp_vector_allocator>
   unsigned* mpBegin;
   unsigned* mpEnd;
   unsigned* mpCapacity;
-  void DoInsertValue(unsigned* position, const unsigned& value);   // 0x004558a0
   void push_back(const unsigned& value) {
     if (mpEnd < mpCapacity)
       new (mpEnd++) unsigned(value);
     else
-      DoInsertValue(mpEnd, value);
+      ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
   }
 };
 struct Edge {
@@ -367,7 +371,7 @@ void MyVector8::resize(unsigned n)
         char* p = n ? (char*)operator new(n * 8, "App", 0, 0,
                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                     : 0;
-        FUN_0099efa0(mpBegin, mpEnd, p);
+        FUN_0099efa0((char*)mpBegin, (char*)mpEnd, (char*)p);
         if (mpBegin && *(int*)((char*)mpBegin - 4))
             operator delete[](mpBegin);
         int count = ((int)mpEnd - (int)mpBegin) >> 3;
@@ -580,7 +584,7 @@ void Vec24::insert(char* pos, const char* value)
     int n = (int)((e - begin) / 0x18);
     n = (n == 0) ? 1 : n * 2;
     char* nb = (char*)operator new(n * 0x18, "App", 0, 0, 0, 0);
-    char* p = (char*)UninitCopy24(begin, pos, nb);
+    char* p = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)begin, (EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)nb);
     if (p) {
       *(void**)(p + 0) = *(void**)(value + 0);
       *(void**)(p + 4) = *(void**)(value + 4);
@@ -589,7 +593,7 @@ void Vec24::insert(char* pos, const char* value)
       *(void**)(p + 0x10) = *(void**)(value + 0x10);
       *(void**)(p + 0x14) = *(void**)(value + 0x14);
     }
-    char* p2 = (char*)UninitCopy24(pos, e, p + 0x18);
+    char* p2 = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)e, (EA::Swarm::cSurfaceRec*)(p + 0x18));
     if (begin) operator delete[](begin);
     begin = nb;
     end = p2;

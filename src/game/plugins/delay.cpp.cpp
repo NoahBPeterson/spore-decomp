@@ -10,6 +10,15 @@ extern uint8_t* g_sys;                      // 0x16e61a8  rw::audio::core::Syste
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+public:
+    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+}; } } }
+namespace rw { namespace audio { namespace core {
+struct DelayLine {  // defined in cmn/delayline.cpp.cpp
+    bool Init(int, int, int);  // 0x0114d7b0
+}; } } }
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  g_vtbl_014c258c[];          // 0x14c258c  Delay vtable
@@ -23,7 +32,6 @@ struct Ctx {
 
     // callees (other TUs) — declared, mapped by address
     void     PlugInInit16();                 // 0x114f4f0  PlugIn::Initialize<Pan3D>
-    void     InitSndPlayer1();               // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0
     void     RemoveTimer(void*);             // 0x112dad0
@@ -38,7 +46,6 @@ struct Ctx {
     void     Ctor11547b0();                  // 0x11547b0
     void     D770();                         // 0x114d770
     void     D730();                         // 0x114d730
-    bool     DelayLineInit(int, int, uint32_t); // 0x114d7b0
     void     D840(int);                      // 0x114d840
     void     C1154ee0();                     // 0x1154ee0
     void     C1154ca0(void*);                // 0x1154ca0
@@ -68,7 +75,7 @@ bool FUN_0113cbf0(uint8_t* p, float* params)
         P(p, 0) = g_vtbl_014c258c;
         ((Ctx*)(p + 0x44))->Ctor11546f0();
         ((Ctx*)(p + 0x5c))->D730();
-        ((Ctx*)(p + 0x98))->InitSndPlayer1();
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x98))->Initialize_SndPlayer1();
     }
     F(p, 0x28) = 0.0f;
     W(p, 0xc) = (uint32_t)(p + 0x28);
@@ -80,7 +87,7 @@ bool FUN_0113cbf0(uint8_t* p, float* params)
     if (params != 0)
         F(p, 0x40) = F(params, 0);
     uint32_t delaySamples = (uint32_t)_mm_cvtt_ss2si(_mm_set_ss(F(p, 0x40) * F(p, 0x3c)));
-    bool ok = ((Ctx*)(p + 0x5c))->DelayLineInit(B(p, 0x20), (int)delaySamples, W(p, 0x4c));
+    bool ok = ((rw::audio::core::DelayLine*)(p + 0x5c))->Init(B(p, 0x20), (int)delaySamples, W(p, 0x4c));
     if (ok) {
         bool r = ((Ctx*)((char*)P(p, 4) + 0x60))->AddTimer((void*)(p + 0x98), (void*)&FUN_0113cb50,
                                                             p, "Delay", 1, 1);

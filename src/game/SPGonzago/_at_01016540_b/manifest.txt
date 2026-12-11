@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_01016540_b.cpp  ?FUN_01017030@@YAMH@Z  01017030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01016540_b.cpp  ?FUN_01017070@@YAMH@Z  01017070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01016540_b.cpp  ?FUN_01017170@cSPCameraControllerSolarSystem@@QAEXM@Z  01017170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01016540_b.cpp  ?FUN_010171b0@cSPCameraControllerSolarSystem@@QAEXM@Z  010171b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

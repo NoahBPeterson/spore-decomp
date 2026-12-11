@@ -20,7 +20,13 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
-void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void DestroyVertexBufferEntry(void*);  // 0x00762a00
+void operator delete[](void*);  // 0x00f47380
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
+extern "C" void* FUN_00762b70(int, int, int, void*) throw(...);  // 0x00762b70
 int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
@@ -66,14 +72,11 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 // ---- items of slice s007a41c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EXT_6de350(...);
 struct PtrVecRaw {
-    void PushBackSlow(void* pos, const void* val);   // 0x006ec4a0
 };
-extern "C" void* EXT_720200(...);
-extern "C" void  EXT_762a00(...);
-extern "C" void  EXT_762a30(...);
+extern "C" void* Obj15_20200(...) throw(...);
+extern "C" void  DestroyIndexBufferEntry(...) throw(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
-extern "C" void* EXT_f473a0(...);
 
 struct VertexBufferRaw {
     void Unlock();   // 0x011f36a0 (thiscall)
@@ -133,7 +136,6 @@ struct cStaticBuffer : cStaticBufferRefCount {
   u32         mUnk48;             // +0x48
 
   cStaticBuffer(u32 param_1, u32 param_2);         // 0x007a4380
-  void SetVertexFormat(int fmt);                   // 0x007a3ce0
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
   u32  GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride);  // 0x007a47c0
@@ -174,14 +176,14 @@ cStaticBuffer::~cStaticBuffer()
   int nVertex = (int)(mVertexBuffers.mpEnd - mVertexBuffers.mpBegin);
   for (int i = 0; i < nVertex; ++i) {
     if (mVertexBuffers.mpBegin[i].v0 != 0) {
-      EXT_762a00((void*)mVertexBuffers.mpBegin[i].v0);
+      DestroyVertexBufferEntry((void*)mVertexBuffers.mpBegin[i].v0);
     }
     mVertexBuffers.mpBegin[i].v0 = 0;
   }
   int nIndex = (int)(mDrawVector.mpBegin - mVertexBuffers.mpBegin);
   for (int i = 0; i < nIndex; ++i) {
     if (mDrawVector.mpBegin[i].v0 != 0) {
-      EXT_762a30((void*)mDrawVector.mpBegin[i].v0);
+      DestroyIndexBufferEntry((void*)mDrawVector.mpBegin[i].v0);
     }
     mDrawVector.mpBegin[i].v0 = 0;
   }
@@ -216,7 +218,7 @@ cStaticBuffer::cStaticBuffer(u32 param_1, u32 param_2)
 {
   mUnk44 = 0;
   mUnk48 = param_1;
-  SetVertexFormat((int)param_2);
+  ((cStaticBufferDraw*)this)->SetVertexFormat((int)param_2);
 }
 
 // @ 0x007a4420
@@ -224,7 +226,7 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
 {
   buffer.mUnk04 = (u32)(((int)count < 1) ? 0 : count);
   cStaticBuffer* p =
-      (cStaticBuffer*)EXT_f473a0(0x4c, "Graphics/StaticBufferDraw", 0, 0, 0, 0);
+      (cStaticBuffer*)operator new[](0x4c, "Graphics/StaticBufferDraw", 0, 0, 0, 0);
   if (p != 0) {
     new (p) cStaticBuffer(param_2, param_3);
   }
@@ -269,9 +271,9 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
     }
   }
   MeshElement* const fresh =
-      (MeshElement*)EXT_f473a0(count * 0x18, "Graphics", 0, 0,
+      (MeshElement*)operator new[](count * 0x18, "Graphics", 0, 0,
                                "EASTL/allocator.h", 0xd1);
-  MeshElement* ins = (MeshElement*)EXT_720200(fresh, at, mpEnd);
+  MeshElement* ins = (MeshElement*)Obj15_20200(fresh, at, mpEnd);
   if (ins != 0) {
     ins->v0 = src->v0;
     ins->v1 = src->v1;
@@ -280,7 +282,7 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
     ins->v4 = src->v4;
     ins->v5 = src->v5;
   }
-  MeshElement* const newEnd = (MeshElement*)EXT_720200(at, mpEnd, ins + 6);
+  MeshElement* const newEnd = (MeshElement*)Obj15_20200(at, mpEnd, ins + 6);
   if (mpBegin != 0) {
     operator delete[](mpBegin);
   }
@@ -366,7 +368,7 @@ void cStaticBuffer::Flush()
       *(u32*)mVertexBuffers.mpEnd = mVecA.mUnk0c;
       mVertexBuffers.mpEnd = (MeshElement*)((char*)mVertexBuffers.mpEnd + 4);
     } else {
-      ((PtrVecRaw*)&mVertexBuffers)->PushBackSlow(mVertexBuffers.mpEnd, &mVecA.mUnk0c);
+      ((S8*)&mVertexBuffers)->m4a0((int*)mVertexBuffers.mpEnd, (int*)&mVecA.mUnk0c);
     }
     mVecA.mUnk0c = 0;
     mVecA.mUnk14 = 0;
@@ -379,7 +381,7 @@ void cStaticBuffer::Flush()
       *(u32*)mDrawVector.mpBegin = mUnk28;
       mDrawVector.mpBegin = (MeshElement*)((char*)mDrawVector.mpBegin + 4);
     } else {
-      ((PtrVecRaw*)&mDrawVector)->PushBackSlow(mDrawVector.mpBegin, &mUnk28);
+      ((S8*)&mDrawVector)->m4a0((int*)mDrawVector.mpBegin, (int*)&mUnk28);
     }
     mUnk28 = 0;
     mDrawVector.mpEnd = 0;
@@ -448,3 +450,7 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
   s->mUnk40 = 1;
   return want;
 }
+
+// globals this file uses, with the values the game starts with
+char gVertexFormatsDirty = 1;  // 0x0153b690
+int gVertexFormats[12];  // 0x01634770

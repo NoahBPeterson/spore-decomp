@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall SetWindowTextW(void* hwnd, const wchar_t* text);
@@ -70,10 +71,6 @@ struct Canvas {
     uint32_t mWin32Style;         // +0x88
     int      m8c, m90, m94;       // +0x8c
 
-    void Show();                  // 0x008490d0
-    void Shutdown();              // 0x00848020
-    void TrackClientRect();       // 0x008484f0
-    void SendCanvasEvent(CanvasEvent* ev);   // 0x00847e70
 
     Canvas();                              // @ 0x00849a40
     void OnInput(int, int, int);           // @ 0x008491a0
@@ -401,8 +398,6 @@ virtual void v38();
     void OnActivate(int, int);  // 0x00848d40 (Canvas::OnActivate)
     void SetFullscreen(char, int, int);  // 0x00848fe0 (Canvas::SetFullscreen)
     void Show();  // 0x008490d0 (Canvas::Show)
-    void SendCanvasEvent(CanvasEvent_s0084_8210*);  // 0x00847e70 (Canvas::SendCanvasEvent)
-    void OnMouseEnter(HWND);  // 0x00847bb0 (Canvas::OnMouseEnter)
     void FUN_00848bb0(unsigned, int*);  // 0x00848bb0 (Canvas::FUN_00848bb0)
     void FUN_00848d70(int, int, int, int);  // 0x00848d70 (Canvas::FUN_00848d70)
     void FUN_00848de0(int, int, int);  // 0x00848de0 (Canvas::FUN_00848de0)
@@ -809,7 +804,7 @@ char Canvas_s0084_8210::Tick()
             ev.mType = 0x1ee100b;
             ev.mpSender = this;
             ev.mpData = &payload;
-            SendCanvasEvent(&ev);
+            ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
             if (!payload.mbHandled) {
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
@@ -850,7 +845,7 @@ void Canvas_s0084_8210::OnPaint(HWND hwnd)
         ev.mType = 0x1ee100a;
         ev.mpSender = this;
         ev.mpData = 0;
-        SendCanvasEvent(&ev);
+        ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
     }
     EndPaint(hwnd, &ps);
 }
@@ -908,7 +903,7 @@ void Canvas_s0084_8210::OnKeyDown(HWND hwnd, unsigned vk, unsigned scan, unsigne
     data.mExtra = (extra & 0x4000) ? 2 : 1;
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848620
@@ -929,7 +924,7 @@ void Canvas_s0084_8210::OnKeyUp(HWND hwnd, unsigned vk, unsigned scan, unsigned 
     data.mExtra = 1;
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x008486f0
@@ -944,13 +939,13 @@ void Canvas_s0084_8210::OnWChar(HWND hwnd, unsigned short ch, unsigned short fla
     data.mSub = 2;
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848750
 void Canvas_s0084_8210::OnMouseMove(HWND hwnd, int x, int y, unsigned flags)
 {
-    OnMouseEnter(hwnd);
+    ((Canvas_s0084_7200*)this)->OnMouseEnter(hwnd);
     MousePayload data;
     data.mKind = 2;
     data.mSub = 7;
@@ -964,7 +959,7 @@ void Canvas_s0084_8210::OnMouseMove(HWND hwnd, int x, int y, unsigned flags)
     mnLastMouseY = y;
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x008487f0
@@ -981,13 +976,13 @@ void Canvas_s0084_8210::OnMouseLeave(HWND hwnd)
     ev.mType = 0x1ee1002;
     ev.mpSender = this;
     ev.mpData = 0;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848870
 void Canvas_s0084_8210::OnMouseWheel(HWND hwnd, unsigned wParam, int lParam)
 {
-    OnMouseEnter(hwnd);
+    ((Canvas_s0084_7200*)this)->OnMouseEnter(hwnd);
     POINT pt;
     pt.x = (short)lParam;
     pt.y = (short)((unsigned)lParam >> 16);
@@ -1010,7 +1005,7 @@ void Canvas_s0084_8210::OnMouseWheel(HWND hwnd, unsigned wParam, int lParam)
     data.m1c.b = (unsigned char)FUN_00847f90((unsigned char)(wParam & 0xffff));
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848960
@@ -1027,13 +1022,13 @@ void Canvas_s0084_8210::OnMouseButtonChange(int code, unsigned char button, unsi
     data.m1c.b = (unsigned char)FUN_00847f90((unsigned char)flags);
     CanvasEvent_s0084_8210 ev = { 0x1ee1001, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x008489e0
 void Canvas_s0084_8210::OnLButtonDown(HWND hwnd, unsigned unused, int x, int y, unsigned flags)
 {
-    OnMouseEnter(hwnd);
+    ((Canvas_s0084_7200*)this)->OnMouseEnter(hwnd);
     SetCapture(hwnd);
     mbLButtonDown = 1;
     OnMouseButtonChange(0x3e8, 1, unused, x, y, flags);
@@ -1042,7 +1037,7 @@ void Canvas_s0084_8210::OnLButtonDown(HWND hwnd, unsigned unused, int x, int y, 
 // @ 0x00848a20
 void Canvas_s0084_8210::OnMButtonDown(HWND hwnd, unsigned unused, int x, int y, unsigned flags)
 {
-    OnMouseEnter(hwnd);
+    ((Canvas_s0084_7200*)this)->OnMouseEnter(hwnd);
     SetCapture(hwnd);
     mbMButtonDown = 1;
     OnMouseButtonChange(0x3e9, 1, unused, x, y, flags);
@@ -1051,7 +1046,7 @@ void Canvas_s0084_8210::OnMButtonDown(HWND hwnd, unsigned unused, int x, int y, 
 // @ 0x00848a60
 void Canvas_s0084_8210::OnRButtonDown(HWND hwnd, unsigned unused, int x, int y, unsigned flags)
 {
-    OnMouseEnter(hwnd);
+    ((Canvas_s0084_7200*)this)->OnMouseEnter(hwnd);
     SetCapture(hwnd);
     mbRButtonDown = 1;
     OnMouseButtonChange(0x3ea, 1, unused, x, y, flags);
@@ -1093,7 +1088,7 @@ void Canvas_s0084_8210::OnClose(HWND hwnd)
     char close = 1;
     CanvasEvent_s0084_8210 ev = { 0x1ee1009, this };
     ev.mpData = &close;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
     if (close) {
         ShowWindow(hwnd, 0);
         PostQuitMessage(0);
@@ -1142,7 +1137,7 @@ void Canvas_s0084_8210::OnSize(HWND hwnd, int type, int a, int b)
     TrackClientRect();
     CanvasEvent_s0084_8210 ev = { 0x1ee1003, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848cb0
@@ -1161,7 +1156,7 @@ void Canvas_s0084_8210::OnExitSizeMove(int unused)
     data.mRect = *v15(&rc);
     CanvasEvent_s0084_8210 ev = { 0x1ee1003, this };
     ev.mpData = &data;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848d40
@@ -1171,7 +1166,7 @@ void Canvas_s0084_8210::OnActivate(int active, int minimized)
     ev.mType = (minimized != 0) ? 0x1ee1010 : 0x1ee1011;
     ev.mpSender = this;
     ev.mpData = 0;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848d70
@@ -1181,13 +1176,13 @@ void Canvas_s0084_8210::FUN_00848d70(int a, int b, int c, int d)
     ev.mType = (b != 0) ? 0x1ee100e : 0x1ee100f;
     ev.mpSender = this;
     ev.mpData = 0;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
     if (b != 0 && d != 0) {
         CanvasEvent_s0084_8210 ev2;
         ev2.mType = 0x1ee1008;
         ev2.mpSender = this;
         ev2.mpData = 0;
-        SendCanvasEvent(&ev2);
+        ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev2));
     }
 }
 
@@ -1198,7 +1193,7 @@ void Canvas_s0084_8210::FUN_00848de0(int a, int b, int c)
     ev.mType = (b != 0) ? 0x1ee1006 : 0x1ee1007;
     ev.mpSender = this;
     ev.mpData = 0;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848e10
@@ -1208,7 +1203,7 @@ void Canvas_s0084_8210::FUN_00848e10(int a, int b, int c, int d)
     ev.mType = 0x1ee100d;
     ev.mpSender = this;
     ev.mpData = 0;
-    SendCanvasEvent(&ev);
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)((CanvasEvent_s0084_7200*)&ev));
 }
 
 // @ 0x00848e40
@@ -1332,7 +1327,7 @@ void Canvas::OnInput(int, int, int)
         code = 0x11;
         b10 = 1;
     }
-    TrackClientRect();
+    ((Canvas_s0084_8210*)this)->TrackClientRect();
     if (!v23()) {
         CanvasEventData tmp;
         InputPayload payload;
@@ -1344,7 +1339,7 @@ void Canvas::OnInput(int, int, int)
         ev.mCommand = 0x1ee1003;
         ev.mpSender = this;
         ev.mpData = &payload;
-        SendCanvasEvent(&ev);
+        ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
     }
 }
 
@@ -1410,7 +1405,7 @@ void Canvas::SetStyle(int style)
     if (s & 8)
         mWin32StyleEx |= 0xc00000;
     if (mhWndParent)
-        Show();
+        ((Canvas_s0084_8210*)this)->Show();
 }
 
 extern "C" char g_141ca70[];   // 0x0141ca70 Canvas vftable
@@ -1419,7 +1414,7 @@ extern "C" char g_141ca70[];   // 0x0141ca70 Canvas vftable
 Canvas* Canvas::ScalarDtor(unsigned flags)
 {
     *(void**)this = g_141ca70;   // vftable
-    Shutdown();
+    ((Canvas_s0084_7200*)this)->Shutdown();
     int n = (int)((char*)msCaption.mpCapacity - (char*)msCaption.mpBegin);
     if ((n & ~1) > 2 && msCaption.mpBegin)
         operator delete[](msCaption.mpBegin);

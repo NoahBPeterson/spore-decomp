@@ -9,13 +9,13 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@SpanAlloc@@QAEPAU1@HPAH@Z  0072a1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0RefObjView@@QAE@H@Z  0072ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshListFromModels@@YAXPAHPAX1111111@Z  0072c040  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshFromModel@@YAXPAXPAD00@Z  0072c0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?BuildMeshListWithBounds@@YAXPAHHPAX1@Z  0072c100  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshFromModel  0072c0a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _BuildMeshListWithBounds  0072c100  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ElementTypeFromRwFormat@@YAHH@Z  00729430  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@EAArray@@QAEPAU1@HH@Z  0072aa80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ResetSplitNodeBounds@@YIPAUSplitNode@@PAU1@@Z  0072a080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Find@RegionRangeList@@QAEHH@Z  00729ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?MakeIter@SpanOwner@@QAE?AUSpanIter@@XZ  0072a130  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Build@BspNode@@QAEHPBQAUBox@@PAIIH@Z  0072a8c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?WriteKdTreeNodes@@YAXHPAUOutBuf@@@Z  00729990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ComputeMeshBounds@@YAXPAUMeshModel@@PAUBox6@@PAM@Z  00729c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _WriteKdTreeNodes  00729990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  _ComputeMeshBounds  00729c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

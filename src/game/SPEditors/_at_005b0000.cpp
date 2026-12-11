@@ -28,6 +28,41 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+namespace SP { struct cSPVector3; }
+struct D_0043f4d0 {  // defined in SPBake/_at_0043f4d0.cpp
+    float FUN_0043f4d0();  // 0x0043f4d0
+};
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+    void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
+}; }
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+    bool F_43bbc0(int);  // 0x0043bbc0
+}; }
+namespace SP {
+struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+    float F_43f250();  // 0x0043f250
+}; }
+struct Y9c0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Set(char);  // 0x0049c0f0
+};
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void NumberBlocks();  // 0x004ad4e0
+}; }
+namespace SP {
+struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
+    void SetFlag(bool, int);  // 0x005d1600
+}; }
+struct BlockVector_s004a_6690;
+struct cSPEditorBlock_s004a_6690;
+void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
+namespace SP { struct cSPEditorBlock_s004a_5970; }
+namespace SP { namespace EditorUtils { SP::cSPEditorBlock_s004a_5970* FindSymmetricSpine(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5970
 void KillSeti(int);  // 0x004a88d0
 
 // unnamed retail callees and globals (address in the comment)
@@ -78,21 +113,17 @@ struct cSPEditorBlock {
   float* mField3F0;                   // +0x3f0
   char pad_3f4[0xdc8 - 0x3f4];
   uint32_t mFlagsDC8;                 // +0xdc8
-  float F_43f250();                   // 0x43f250
-  float F4d0();                       // 0x43f4d0
   BBox  GetBBox(int a, bool b, int c); // 0x44ae00
 };
 struct SPVectorU {
   uint32_t* mb;                        // +0x0 begin
   uint32_t* me;                        // +0x4 end
   uint32_t* mc;                        // +0x8 capacity
-  void DoInsertValueI(uint32_t* pos, const uint32_t* value); // 0x4558a0
 };
 bool __cdecl IntersectRaySphere(const float* origin, const float* dir, const float* point,
                                 float t, float* tOut);                     // 0x5a9c40
 int  __cdecl FUN_011e0810(void);                                          // 0x11e0810
 void* __cdecl SP_EditorUtils_FindRootSpine(cSPEditorModel* model);        // 0x4a5a70
-void* __cdecl FUN_004a5970(void* block);                                  // 0x4a5970
 float __cdecl SP_EditorUtils_GetSkinRadius(void* block);                  // 0x4a5c40
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
@@ -276,7 +307,6 @@ class cSPEditorSpine_s005b_7460 {
   void MoveBlock(cSPEditorBlock_s005b_7460* block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);   // FUN_005d3010
   void StartDrag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);  // FUN_005d43d0
   void Drag(cSPEditorBlock_s005b_7460** block, cSPVector3_s005b_7460 origin, cSPVector3_s005b_7460 dir);       // FUN_005d4630
-  void Rebuild(bool a, bool b);                                              // FUN_005d1600
   cSPEditorSpinePart* GetPart(cSPEditorBlock_s005b_7460* block);                        // FUN_005ce270
   cSPEditorBlock_s005b_7460* GetFrontNext();                                            // FUN_005ce250
   cSPEditorBlock_s005b_7460* GetBackNext();                                             // FUN_005ce260
@@ -521,9 +551,6 @@ class cSPEditorBlock_s005b_c0f0 {
   unsigned int mFlagsA;                         // +0xdc8
   unsigned int mFlagsB;                         // +0xdcc
 
-  void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify);   // 0x00448e90
-  void SetIsOnGround(bool onGround);                      // 0x0049c0f0
-  bool Unk43bbc0(int a);                                  // 0x0043bbc0
   bool NeedPostUpdate();                                  // 0x00435c80
 };
 }
@@ -636,8 +663,8 @@ void FUN_00496300(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b
                   cSPVector3_s005b_c0f0 startPos, int unk);                                // 0x00496300
 }
 namespace SP {
-void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a, int b, int c,
-                  int d, int e);                                                // 0x004a6d20
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_c0f0* block, void* pile, int flag, int a, int b, int c,
+                  int d, int e) throw(...);                                                // 0x004a6d20
 }
 namespace SP {
 void SnapBlockToSocket(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPEditorBlock_s005b_c0f0* socket); // 0x004a29a0
@@ -712,7 +739,7 @@ struct cSPVector3_s005b_a320 {
     cSPVector3_s005b_a320 operator-() const { return cSPVector3_s005b_a320(-x, -y, -z); }
     float Dot(const cSPVector3_s005b_a320& v) const { return x * v.x + y * v.y + z * v.z; }
 };
-extern cSPVector3_s005b_a320 kSPUpAxis;   // 0x015ea68c
+cSPVector3_s005b_a320 kSPUpAxis;   // 0x015ea68c
 #define FLT_MAX_VALUE 3.402823466e+38F
 #define FLT_MIN_VALUE 1.175494351e-38F
 #define HK_ALIGN16 __declspec(align(16))
@@ -943,7 +970,6 @@ class cSPEditorPhysicsWorld_s005b_a320 { public:
 namespace SP {
 class cSPEditorModel_s005b_a320 { public:
     cSPEditorPhysicsWorld_s005b_a320* GetPhysicsWorld();   // 0x004ad450
-    void NumberBlocks();                        // 0x004ad4e0
     float GetGridSize();                        // 0x004adaa0 (returns +0x38)
 };
 }
@@ -1004,7 +1030,6 @@ namespace SP {
 void GetStackCandidates(cSPEditorBlock_s005b_a320* block, int mode, BlockList* out);              // 0x004905d0
 }
 namespace SP {
-void PrepareBlockForStacking(cSPEditorBlock_s005b_a320* block, int mode, int a, int b, int c);   // 0x004a6690
 }
 namespace SP {
 class cSPEditorManipulationStacking_s005b_a320 { public:
@@ -1194,7 +1219,7 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
       float L[3];
       if (found) {
         block->mField3EC->v24(L);
-        float f = block->F_43f250();
+        float f = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
         FUN_005b1130(L[0], L[1], L[2], f);
       } else {
         block->mField3EC->v24(L);
@@ -1202,8 +1227,8 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
         E[0] = block->mField3F0[3];
         E[1] = block->mField3F0[4];
         E[2] = block->mField3F0[5];
-        float f6 = block->F_43f250();
-        float f7 = block->F4d0();
+        float f6 = ((SP::cSPEditorBlock_s0043_e3f0*)block)->F_43f250();
+        float f7 = ((::D_0043f4d0*)block)->FUN_0043f4d0();
         FUN_005b1310(L[0], L[1], L[2], f6, E[0], E[1], E[2], f7);
       }
     }
@@ -1235,9 +1260,9 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
       if (pos != 0)
         *pos = (uint32_t)cur;
     } else {
-      vec.DoInsertValueI(vec.me, (const uint32_t*)&cur);
+      ((::SpUIntVector*)&vec)->DoInsertValue(vec.me, (*(unsigned int const*)((const uint32_t*)&cur)));
     }
-    cur = FUN_004a5970(cur);
+    cur = SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)cur);
   }
   int count = (int)(vec.me - vec.mb) >> 2;
   int i = 0;
@@ -1323,7 +1348,7 @@ bool cSPEditorManipulationSpine::DoOnMouseDown(int button, float x, float y, int
     origin = mMouseOffset + origin;
     mSpine->StartDrag(&mBlock, origin, dir);
     model->SetDirty(true);
-    mSpine->Rebuild(true, true);
+    ((SP::cSpine75*)mSpine)->SetFlag(true, true);
   }
   return false;
 }
@@ -1442,12 +1467,12 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
             start.z = pModel->GetGridSize() * 0.05f + start.z;
             cSPVector3_s005b_a320 down = -kSPUpAxis;
             cSPEditorModel_s005b_a320* model = block->mEditorModel;
-            model->NumberBlocks();
+            ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
             hkRigidBody_s005b_a320* rb = block->mpRigidBody;
             if (rb == 0)
                 return 0;
             hkVector4_s005b_a320 savedPosition(rb->getPosition());
-            PrepareBlockForStacking(block, mode, 0, 1, 1);
+            AssignCollisionGroups((cSPEditorBlock_s004a_6690*)block, (BlockVector_s004a_6690*)mode, 0, 1, 1);
             model->GetPhysicsWorld()->SetFloorFilter(true);
 
             hkLinearCastInput_s005b_a320 input;
@@ -1504,7 +1529,7 @@ hkRigidBody_s005b_a320* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                         }
                     }
                 }
-                model->NumberBlocks();
+                ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
                 rb->setPosition(savedPosition);
                 if (found && foundBody && foundBody != rb) {
                     *outPosition = foundPosition;
@@ -1568,7 +1593,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
     int socket = MoveBlockStacking(block, &mPileList, origin, dir);
     if (model) {
       if (socket == 0 || model->GetPhysicsWorld()->mpFloorBody != (void*)socket) {
-        block->SetIsOnGround(false);
+        ((Y9c0*)block)->Set(false);
       } else {
         block->mbOnFloor = 1;
         if (block->mpSymmetric)
@@ -1584,7 +1609,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
     mPosition = block->mPosition;
 
     if (!positioned) {
-      bool flagC = block->Unk43bbc0(0);
+      bool flagC = ((SP::cSPEditorBlock_s0043_bbc0*)block)->F_43bbc0(0);
       cSPMatrix3 outRot;
       float score = GetAlignmentPosition(block, &mPileList, startPos, block->mBaseOrientation,
                                         &mPosition, &outRot, &flagC, 1, block->mBaseOrientation);
@@ -1599,10 +1624,10 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
       }
 
       if (score == g_minusOne || score <= g_alignmentEpsilon) {
-        block->SetPosition(startPos, true);
+        ((SP::cSPEditorBlock_s0044_8380*)block)->SetPosition((*(SP::cSPVector3 const*)&(startPos)), true);
       } else {
-        block->SetPosition(mPosition, true);
-        block->SetIsOnGround(flagC);
+        ((SP::cSPEditorBlock_s0044_8380*)block)->SetPosition((*(SP::cSPVector3 const*)&(mPosition)), true);
+        ((Y9c0*)block)->Set(flagC);
       }
     }
 
@@ -1642,3 +1667,12 @@ CSpEditorManip* CSpEditorManip::init()
   f04 = 0;
   return this;
 }
+
+// globals this file uses, with the values the game starts with
+float g_1485378 = 0.0f;  // 0x01485378
+float g_15e97f8 = 0.0f;  // 0x015e97f8
+float g_15e97fc = 0.0f;  // 0x015e97fc
+float g_15e9800 = 0.0f;  // 0x015e9800
+float g_15e9874 = 0.0f;  // 0x015e9874
+float g_15e9878 = 0.0f;  // 0x015e9878
+float g_15e987c = 0.0f;  // 0x015e987c

@@ -45,6 +45,35 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+struct FieldVec;
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec&);  // 0x00695960
+};
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0450();  // 0x00ac0450
+};
+struct Strm;
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Read(Strm*);  // 0x00b18600
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+struct IStreamB;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void Write(IStreamB*);  // 0x00b18590
+}; }
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 namespace EA { namespace Messaging { class Server; } }
@@ -105,7 +134,7 @@ extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);       
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_A[];        // 0x0156e0c8
-extern char  gVarTable_C[];        // 0x0157a1f8
+extern "C" char  gInteractableSpatialSerializerList[];        // 0x0157a1f8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
@@ -114,7 +143,6 @@ struct cVarListSerializer_s00bd_5ea0 {
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
   int  Write(void* s);                                   // 0x00692900
   int  Read(void* s);                                    // 0x00693e10
-  int  GetFields(void* out);                             // 0x00695960
 };
 struct IRef {
   virtual int AddRef();
@@ -144,11 +172,8 @@ class cGameData_s00bd_5ea0 : public IRef {
   uint GetPoliticalID() const;                            // 0x00804830
   uint GetNounID() const;                                 // vtable slot 0x20
   uint GetNounKey() const;                                // vtable slot 0x4c
-  void WriteData(void* s) const;                          // 0x00b18590
-  void ReadData(void* s);                                 // 0x00b18600
   void WriteTagged(void* s);                              // 0x00bd6230
   void DtorBody();                                        // 0x00b184c0
-  void* AsInterfaceQuery(uint id);                        // 0x00b18460
 };
 }
 namespace SP {
@@ -232,8 +257,6 @@ virtual void v28();
 virtual void v29();
 
   cSpatialObject_s00bd_5ea0();                                 // 0x00c89630
-  void DtorBody();                                  // 0x00c8b2e0
-  void* AsInterfaceQuery(uint id);                  // 0x00c884f0
   char pad80[0x6c];
   bool mbSpatialFlag;                               // +0x70 (retail)
   char pad71[0x63];                                 // -> retail size 0xd4
@@ -249,8 +272,6 @@ class cInteractionTarget_s00bd_5ea0 {
   virtual void Shutdown();
   virtual int Release();
   cInteractionTarget_s00bd_5ea0();                             // 0x00ac03d0
-  void DtorBody();                                  // 0x00ac0450
-  void* QueryInterfaceHere(uint id);                // 0x00ac0320
   char pad04[0x14];                                 // -> retail size 0x18
 };
 }
@@ -323,8 +344,8 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 // @ 0x00bd6750
 void SP::cCheatObject::DtorBases()
 {
-  ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->DtorBody();
-  ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->DtorBody();
+  ((::cInteractionTarget*)((char*)this + 0x108))->FUN_00ac0450();
+  ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
 // @ 0x00bd6770
@@ -332,11 +353,11 @@ void* SP::cCheatObject::QueryInterface(uint id)
 {
   if (id == 0x2a37e34)
     return this;
-  void* r = ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->QueryInterfaceHere(id);
+  void* r = ((::C_00ac0320*)((char*)this + 0x108))->F(id);
   if (r == 0) {
-    r = ((cGameData_s00bd_5ea0*)this)->AsInterfaceQuery(id);
+    r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
     if (r == 0)
-      r = ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->AsInterfaceQuery(id);
+      r = ((cSpatialObject_s00c8_84f0*)((char*)this + 0x34))->Cast_00c884f0(id);
   }
   return r;
 }
@@ -346,7 +367,7 @@ void SP::cCheatObject::WriteBody(void* stream) const
 {
   cVarListSerializer_s00bd_5ea0 s;
   ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->WriteSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->WriteData(stream);
+  ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream);
   s.ctor((void*)this, gVarTable_A, 0x1a80d26);
   s.Write(stream);
 }
@@ -356,7 +377,7 @@ void SP::cCheatObject::ReadBody(void* stream)
 {
   cVarListSerializer_s00bd_5ea0 s;
   ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->ReadSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->ReadData(stream);
+  ((cGameData_s00b1_8600*)this)->Read((Strm*)stream);
   s.ctor(this, gVarTable_A, 0x1a80d26);
   s.Read(stream);
 }
@@ -382,8 +403,8 @@ int SP::cCheatObject::GetFieldValuesAll(void* vec)
 {
   cVarListSerializer_s00bd_5ea0 s;
   int n = GetFieldValues(vec);
-  s.ctor((char*)this + 0x34, gVarTable_C, 0x1a80d26);
-  return s.GetFields(vec) + n;
+  s.ctor((char*)this + 0x34, gInteractableSpatialSerializerList, 0x1a80d26);
+  return ((::VarListSerializer*)&s)->GetFields((*(FieldVec*)(vec))) + n;
 }
 
 // @ 0x00bd6c60
@@ -417,3 +438,6 @@ void SP::cCheatObject::BindCheatHandlers()
       ((void(__thiscall*)(void*, char*, uint))VT(ms, 0x24))(ms, handler, gCheatHandlerIds[i]);
   }
 }
+
+// globals this file uses, with the values the game starts with
+uint gCheatHandlerIds[3] = { 0x2a650a0u, 0x1a0219eu, 0x2a650a1u };  // 0x01468128

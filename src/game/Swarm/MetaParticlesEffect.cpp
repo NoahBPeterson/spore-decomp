@@ -21,3 +21,6 @@ void InitTimestepFlags()
     s.a = 0x2903000;
     *(TwoInts*)kTimestepFlags = s;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char kTimestepFlags[4]; }  // 0x01679034

@@ -10,6 +10,13 @@
 #include "EA/Audio/VoiceContainer.h"
 #include <stdlib.h>
 #include <new>
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -92,7 +99,6 @@ struct CmdQueue {
 // ---- items of slice s00a102e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gFreeNodeList;
 struct TreeBase {
-    void Nuke(void*);
 };
 struct Serializer {
     uint8_t* mpBase;      // 0x00
@@ -107,12 +113,10 @@ struct Serializer {
     uint32_t mSize;       // 0x44
     uint32_t mCount;      // 0x48
 
-    void Grow(uint32_t);
-    void WriteBytes(const void*, uint32_t);
     void WriteFloatRaw(int, float); // 0xa10060 (elsewhere)
 
     __forceinline void Ensure(uint32_t n) {
-        if ((uint32_t)(mpBase - mpWrite) + mSize < n) Grow((uint32_t)(mpEnd - mpBase) * 2);
+        if ((uint32_t)(mpBase - mpWrite) + mSize < n) ((CmdQueue*)this)->Grow((uint32_t)(mpEnd - mpBase) * 2);
     }
     __forceinline void W32(uint32_t v) {
         Ensure(4);
@@ -439,7 +443,7 @@ void Serializer::WriteString(int id, const char* s, int n)
     W32((uint32_t)id);
     W32((uint32_t)n);
     W32(3);
-    WriteBytes(s, (uint32_t)n);
+    ((CmdQueue*)this)->Append(s, (uint32_t)n);
     ++mCount;
     *mpCountSlot = mCount;
 }
@@ -450,7 +454,7 @@ void Serializer::WriteBlob(int id, const void* data, int n)
     W32((uint32_t)id);
     W32((uint32_t)n);
     W32(5);
-    WriteBytes(data, (uint32_t)n);
+    ((CmdQueue*)this)->Append(data, (uint32_t)n);
     ++mCount;
     *mpCountSlot = mCount;
 }
@@ -597,7 +601,7 @@ bool Ability::q4c(int a, int b, int c)
 void Ability::q0c(void* p, char flag)
 {
     if (flag) {
-        ((TreeBase*)p)->Nuke(*(void**)((char*)p + 0xc));
+        ((WorldMapStorage*)p)->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)((char*)p + 0xc)));
         *(void**)((char*)p + 4) = (char*)p + 4;
         *(void**)((char*)p + 8) = (char*)p + 4;
         *(void**)((char*)p + 0xc) = 0;

@@ -4,8 +4,10 @@
 
 #include "game/types.h"
 #include <windows.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_symbol* gensym(::EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -32,12 +34,11 @@ using EA::Audio::Eapd::t_symbol;
 void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
                 int size, int flags, int type, ...);
 int class_addmethod(void* c, void* fn, ...);
-int class_doaddfloat(void* c, void* fn);
-int class_addbang(void* c, void* fn);
-void* pd_new(void* c);
+extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
+extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
 void* outlet_new(void* x, const char* type, void* sel);
-void* inlet_new(void* x, void* owner, const char* type, void* sel,
-                const char* type2, void* sel2);
+extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
+                const char* type2, void* sel2) throw(...);
 void outlet_float(void* outlet, float f);
 void sys_vgui(void* canvas, void* name, const char* fmt);
 void eapd_shell(const char* fmt, ...);
@@ -52,7 +53,7 @@ byte loadbang_setup();
 byte serial_setup();
 byte cputime_setup();
 void* loadbang_new(t_symbol* s);
-void loadbang_bang(void* x);
+extern "C" void bang_bang(void* x) throw(...);
 void namcanvas_free(void* x);
 void serial_float(void* x, float f);
 void serial_new(float f);
@@ -62,7 +63,7 @@ void* cputime_new();
 void* namcanvas_new(t_symbol s);
 void* loadbang_new(t_symbol* s)
 {
-    void* x = pd_new(g_loadbangClass_16756a8);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_loadbangClass_16756a8);
     if (x != 0)
     {
         outlet_new(x, g_bangSymbol_16758b4.s_name, g_bangSymbol_16758b4.s_thing);
@@ -94,7 +95,7 @@ byte loadbang_setup()
                                         0, 0x28, 8, 0);
     byte ok = (g_loadbangClass_16756a8 != 0) & 1;
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "loadbang");
-    ok = ok & class_addmethod(g_loadbangClass_16756a8, (void*)loadbang_bang,
+    ok = ok & class_addmethod(g_loadbangClass_16756a8, (void*)bang_bang,
                               (void*)s2->s_name, s2->s_thing, 0);
     return ok;
 }
@@ -102,7 +103,7 @@ byte loadbang_setup()
 // @ 0x00a5d690
 void* namcanvas_new(t_symbol s)
 {
-    void* x = pd_new(g_namecanvasClass_16756a4);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_namecanvasClass_16756a4);
     if (x != 0)
     {
         void* canvas = EA::Audio::Eapd::canvas_getcurrent();
@@ -126,7 +127,7 @@ void namcanvas_free(void* x)
 void serial_new(float f)
 {
     int n = (int)f;
-    void* x = pd_new(g_serialClass_16756a0);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_serialClass_16756a0);
     if (x != 0)
     {
         if (n == 0)
@@ -143,7 +144,7 @@ byte serial_setup()
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "serial");
     g_serialClass_16756a0 = class_new(s->s_name, s->s_thing, (void*)serial_new, 0, 0x30, 0, 5, 0);
     byte ok = (g_serialClass_16756a0 != 0) & 1;
-    ok = ok & class_doaddfloat(g_serialClass_16756a0, (void*)serial_float);
+    ok = ok & FUN_00a47f30(g_serialClass_16756a0, (void*)serial_float);
     return ok;
 }
 
@@ -198,7 +199,7 @@ void cputime_bang2(void* x, float f)
 // @ 0x00a5d900
 void* cputime_new()
 {
-    void* x = pd_new(g_cputimeClass_167569c);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_cputimeClass_167569c);
     if (x != 0)
     {
         t_symbol local1;
@@ -223,7 +224,7 @@ byte cputime_setup()
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "cputime");
     g_cputimeClass_167569c = class_new(s->s_name, s->s_thing, (void*)cputime_new, 0, 0x40, 0, 0);
     byte ok = (g_cputimeClass_167569c != 0) & 1;
-    ok = ok & class_addbang(g_cputimeClass_167569c, (void*)cputime_bang);
+    ok = ok & FUN_00a47f10(g_cputimeClass_167569c, (void*)cputime_bang);
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "bang2");
     ok = ok & class_addmethod(g_cputimeClass_167569c, (void*)cputime_bang2,
                               (void*)s2->s_name, s2->s_thing, 0);

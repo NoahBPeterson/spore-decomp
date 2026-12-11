@@ -8,6 +8,12 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
 #include <xmmintrin.h>
+struct ShadowDesc {  // defined in Spui/_at_0082f9a0_b.cpp
+    void SetMode2(int);  // 0x00830150
+};
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void AddPerspectiveCol(float);  // 0x0095ee40
+};
 
 // Filler vtable slots: each VP expands to one `virtual void _pN();` declaration,
 // VP4 to four of them.
@@ -60,7 +66,6 @@ struct IOwner {
 
 // A one-argument sink for a float value: Apply() pushes m10 through it.
 struct FloatSink {
-    void Set(float v);                                 // 0x0095ee40
 };
 
 struct FloatHolder {
@@ -85,7 +90,6 @@ struct ShadowDesc32 {
     int   m20;
     int   m24;
     void SetMode1(int);   // 0x830280
-    void SetMode2(int);   // 0x830150
 };
 struct ShadowDescC : ShadowDesc32 {
     void Init()
@@ -98,7 +102,7 @@ struct ShadowDescC : ShadowDesc32 {
         f0c = 0.0f;
         f10 = 0.0f;
         m24 = 0;
-        SetMode2(2);
+        ((::ShadowDesc*)this)->SetMode2(2);
     }
 };
 
@@ -224,7 +228,7 @@ bool IOwner::Process2(IObj* arg1, Arg2* arg2)
 namespace EA { namespace UTFWinControls {
 void FloatHolder::Apply(FloatSink* sink)
 {
-    sink->Set(m10);
+    ((Mat4*)sink)->AddPerspectiveCol(m10);
 }
 }}  // namespace EA::UTFWinControls
 
@@ -243,5 +247,5 @@ void StdDrawable::FUN_00987900()
 {
     SetSerializerX();
     ((ShadowDesc32*)((char*)this + 0x54))->SetMode1(*(int*)((char*)this + 0x54));
-    ((ShadowDesc32*)((char*)this + 0x54))->SetMode2(*(int*)((char*)this + 0x58));
+    ((::ShadowDesc*)((char*)this + 0x54))->SetMode2(*(int*)((char*)this + 0x58));
 }

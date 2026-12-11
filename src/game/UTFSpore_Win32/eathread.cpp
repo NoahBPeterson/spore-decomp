@@ -26,7 +26,7 @@ struct ThreadGroup {
     void AddRemoveThread(HANDLE h, char bAdd);  // 0x00921BC0
 };
 
-extern ThreadGroup g_ThreadGroup;
+ThreadGroup g_ThreadGroup;
 unsigned long g_ThreadTlsIndex = 0xffffffff;   // 0x0154DF38
 
 }  // namespace Thread
@@ -133,7 +133,7 @@ void * GetThreadId()
 
 // @ 0x00921d70
 namespace EA { namespace Thread {
-void GetCurrentThreadPriority()
+extern "C" void GetCurrentThreadPriority() throw(...)
 { GetThreadPriority(GetCurrentThread()); }
 }}  // namespace EA::Thread
 

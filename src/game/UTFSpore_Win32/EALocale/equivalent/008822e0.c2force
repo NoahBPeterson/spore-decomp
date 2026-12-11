@@ -1,2 +1,2 @@
 # 0x008822e0: c2's choices that make cl 15.00 build retail's bytes from EALocale.cpp (tools/c2force/c2force.py)
-order ?FUN_008822e0@@YAXNHHHH@Z 4 4 < 1
+order _SetMoneyString_008822e0 4 4 < 1

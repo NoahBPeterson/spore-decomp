@@ -8,8 +8,8 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
@@ -17,6 +17,16 @@ extern char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+struct EAIOStream;
+struct cShaderBase_s0077_76f0 {  // defined in SPEngine/_at_00770000.cpp
+    bool Read(EAIOStream*, void*, unsigned int);  // 0x00777840
+};
+struct FragDeclVector {  // defined in SPEngine/SPGraphicsFragmentPS.cpp
+    void resize(unsigned int);  // 0x006fc480
+};
+struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
+    void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
+};
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
@@ -24,15 +34,10 @@ void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, i
                                        const char* file, int line);                 // 0xf473a0
 void  __cdecl memset_thunk(void* dst, int value, unsigned size);                    // 0x11e073e
 void* __cdecl FUN_0067dd60();                                                       // 0x67dd60
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
-    void Copy(void* src, int a, int b);   // 0x7c50b0
-    void f3cb0(void* p);                  // 0x7c3cb0
-    void f3ce0(int a, int b);             // 0x7c3ce0
-    void f3c20(void* p);                  // 0x7c3c20
-    void f3c50(int a);                    // 0x7c3c50
     void f4be0(void* p, int a);           // 0x7c4be0
 };
 class cRenderInstanceSet {
@@ -104,7 +109,7 @@ float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
 extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
-extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
+extern "C" float DAT_01485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 float g_16077c4 = 0.0f;   // 0x16077c4  (small int bit pattern, treated as float)
@@ -112,13 +117,13 @@ float g_16077c8 = 0.0f;   // 0x16077c8  (small int bit pattern, treated as float
 extern "C" unsigned g_16f9230;    // 0x16f9230
 extern "C" unsigned g_16f922c;    // 0x16f922c
 extern "C" unsigned g_16f9218;    // 0x16f9218
-extern "C" unsigned g_16f9200;    // 0x16f9200
+extern "C" unsigned g_16f9200 = 0;    // 0x16f9200
 extern "C" unsigned g_16f923c;    // 0x16f923c
 extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
 void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
 void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void  __cdecl FUN_007c40f0(void* a, void* b);      // 0x007c40f0
-char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);
+extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
 void  __cdecl FUN_006ddd10(int a, void* b);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
 void* __cdecl FUN_011f1120();
@@ -163,7 +168,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->x = g_CameraPosX;
     pos->y = g_CameraPosY;
     pos->z = g_CameraPosZ;
-    pos->w = g_1485720;
+    pos->w = DAT_01485720;
 
     void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
@@ -180,7 +185,7 @@ void  __cdecl operator_delete_(void* p);
 void  __cdecl FUN_00b84c80(int a, int b, int c);
 void  __cdecl FUN_00951740(void** a, int b, int c, int d, int e);
 void  __cdecl FUN_00ac4440(int a, int b, int c);
-void  __cdecl FUN_00714bc0(void** a, int b, int c, int d, int e);
+extern "C" void  __cdecl CopyPairs_00714bc0(void** a, int b, int c, int d, int e) throw(...);
 struct cColorCtx {
     char pad0[0x10];
     unsigned char* mRGB;   // +0x10
@@ -191,7 +196,6 @@ struct cColorCtx {
 };
 struct Vec4f;
 struct cBlob {
-    void F77ca20(int a, float b, float c, float d, float e);
     void F77ca20v(int a, Vec4f v);       // same function, Vec4 passed by value
 };
 struct RKey { unsigned lo, hi; };
@@ -261,7 +265,7 @@ struct cState {
     void W6270(int a0, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
 };
 static inline void BlobCall(cState* self, int a, float b, float c, float d, float e) {
-    ((cBlob*)((char*)self + 0x10))->F77ca20(a, b, c, d, e);
+    ((GfxConst*)((char*)self + 0x10))->FUN_0077ca20(a, b, c, d, e);
 }
 struct Elem0C { unsigned d[3]; };   // Text::AnalysisInfo, 0xc bytes
 struct Vec0C {
@@ -312,7 +316,6 @@ struct cHashMap16 {
     int& Subscript(const unsigned short& k);       // operator[] (named so the checker can find it)
 };
 struct cShConstBlock {
-    void SetShConst(int idx, float a, float b, float c, float d);   // 0x77ca20 (thiscall)
 };
 struct cVec3 {
     float x, y, z;
@@ -514,6 +517,7 @@ public:
   void OpBig(int a0, int a1, int a, int b, int c, int a5, int a6, int viewer, int p5); // va 006f54a0
   void RemoveAt(int idx);
   void ApplyFilters(FilterDesc78* d, uint16_t count, int* p4, int p5);
+    public: void AddFilterChain(int, int*);  // 0x006f9250
 };
 static inline void FreeGuarded(void* p) {
   if (p != 0 && *((int*)p - 1) != 0) EASTL_allocator_deallocate(p);
@@ -541,7 +545,6 @@ struct EvChain {
   uint8_t m134;       // +0x134
   char pad135[0xEF];
   int m224;           // +0x224
-  void SubSF(int, int);                       // 0x006f9250
   void Notify(int a0, int a1, int a2, int a3);  // 0x006f94b0
 };
 void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
@@ -588,7 +591,7 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescA(const FilterDesc* src);             // 0x006f9520
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0
 };
-void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x0076ffd0
+extern "C" void* __cdecl copy8(void** outEnd, const void* first, const void* last, void* dst, void* endValue) throw(...); // 0x0076ffd0
 void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x00714bc0
 struct CFilterChain {
   char pad0[0x120];
@@ -689,7 +692,6 @@ extern unsigned int g_samplerDelta[];    // 0x16f8cb0
 extern int    g_samplerShadow[];         // 0x16f8d08
 struct CellVector {
     void erase(void* first, void* last);  // 0x00d73090
-    void insert(void* pos, unsigned n, void* value);  // 0x006fd330
 };
 void  __cdecl FUN_006fd990(void* self);
 struct Vec1c {
@@ -719,20 +721,19 @@ struct StreamCtx {
     // two arrays of 0x14-byte vertex-declaration vectors (ElementVec), at
     // +0x48 and +0x188; each holds 0x1c-byte cVertDecl elements.
     bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
-    bool ReadBase(EA::IO::IStream* stream, unsigned flag, void* arg);   // 0x00777840
 };
 // ---- items of slice s006fd520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-int __cdecl FUN_006fd7d0();  // 0x006fd7d0 (stays in the slice: not this object's)
+extern "C" int __cdecl CommitGraphicsState() throw(...);  // 0x006fd7d0 (stays in the slice: not this object's)
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 extern char*      g_vs_begin;      // 0x1628c20
-extern char*      g_vs_end;        // 0x1628c24
-void __cdecl FUN_00777720(void* p, unsigned n, void* out);
-unsigned __cdecl FUN_00777740(void* p);
+char* g_vs_end = 0;        // 0x1628c24
+extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);
+extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);
 struct FragElem {                   // 0x1c
     char*    mpBegin;               // +0x00
     char*    mpEnd;                 // +0x04
@@ -811,7 +812,6 @@ struct RegionVec {                  // 0x14
     CFragDeclBase* mpCap;           // +0x08
     int            mField0C;        // +0x0c
     int            mField10;        // +0x10
-    void resize(unsigned n);        // 0x006fc480
 };
 struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
     int32_t     mField00;           // +0x00
@@ -873,14 +873,14 @@ bool cRenderInstanceSet::OnMessage(int id, int arg)
 // @ 0x006f3ee0
 bool cRenderInstanceSet::CopyTo174(void* src)
 {
-    mViewer17c->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer17c)->Copy((SP::cViewer const*)src, 0, 0);
     return true;
 }
 
 // @ 0x006f3f20
 cViewer* cRenderInstanceSet::Setup178(void* src)
 {
-    mViewer178->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer178)->Copy((SP::cViewer const*)src, 0, 0);
     typedef void* (__thiscall* RendererFn)(void*);
     RendererFn f = *(RendererFn*)(Vt(mRenderer168) + 29);
     void* r = f(mRenderer168);
@@ -890,17 +890,17 @@ cViewer* cRenderInstanceSet::Setup178(void* src)
             (*(void (__thiscall**)(void*, void*))(Vt(o) + 13))(o, r);
         }
     }
-    mViewer178->f3cb0(*(void**)r);
-    mViewer178->f3ce0(0xb, 0);
-    mViewer178->f3c20(&g_15342b0);
-    mViewer178->f3c50(7);
+    ((SP::cViewer*)mViewer178)->SetRaster((rw::graphics::Raster*)(*(void**)r));
+    ((SP::cViewer*)mViewer178)->SetRenderType(0xb, 0);
+    ((SP::cViewer*)mViewer178)->SetClearColor((*(cSPColorRGBA const*)(&g_15342b0)));
+    ((SP::cViewer*)mViewer178)->Clear(7);
     return mViewer178;
 }
 
 // @ 0x006f3fb0
 cViewer* cRenderInstanceSet::Setup180(void* src)
 {
-    mViewer180->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer180)->Copy((SP::cViewer const*)src, 0, 0);
     return mViewer180;
 }
 
@@ -991,12 +991,12 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
     if (slot >= 0) {
         int* m = (int*)((void**)mModelArray)[slot];
         if (*(unsigned short*)((char*)m + 8) == 0xffff) return 0;
-        mViewer174->Copy(src, 0, 0);
+        ((SP::cViewer*)mViewer174)->Copy((SP::cViewer const*)src, 0, 0);
         unsigned short idx = *(unsigned short*)((char*)m + 8);
         void* base = *(void**)((char*)m + 0x4c);
         mViewer174->f4be0((char*)base + idx * 8, 1);
-        mViewer174->f3c20(&g_1619530);
-        mViewer174->f3c50(7);
+        ((SP::cViewer*)mViewer174)->SetClearColor((*(cSPColorRGBA const*)(&g_1619530)));
+        ((SP::cViewer*)mViewer174)->Clear(7);
         return mViewer174;
     }
     return 0;
@@ -1118,7 +1118,7 @@ void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int e
         float v = sqrtf(dx * dx + dy * dy + dz * dz) / *(float*)(self + 0x150);
         *(float*)(self + 0x1a8) = v;
         if (v > 1.0f)
-            *(float*)(self + 0x1a8) = g_1485720;
+            *(float*)(self + 0x1a8) = DAT_01485720;
         *(float*)(self + 0x1ac) = 0.0f;
         *(float*)(self + 0x1b0) = *(float*)&extra;
     }
@@ -1402,7 +1402,7 @@ Vec8& Vec8::Assign(const Vec8* x)
         if ((unsigned)n > (unsigned)have) {
             FUN_00ac4440((int)x->mpBegin, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)mpBegin);
             Elem8* tail = x->mpEnd;
-            FUN_00714bc0((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
+            CopyPairs_00714bc0((void**)&tail, (int)(x->mpBegin + (int)(mpEnd - mpBegin)), (int)tail,
                          (int)mpEnd, (int)x);
             mpEnd = mpBegin + n;
             return *this;
@@ -1504,7 +1504,7 @@ void cState_s006f_6430::ColorBE(cTables* t, cDesc* d, int p3, int p4, int p5, in
         cVec3 v(t->vec3s[i]);
         r = v.x; g = v.y; b = v.z;
     }
-    sh.SetShConst(0, r, g, b, 0.0f);
+    ((GfxConst*)&sh)->FUN_0077ca20(0, r, g, b, 0.0f);
     F54a0(0xbe, p3, p4, p5, 0, 0, p6, p7);
 }
 
@@ -1516,7 +1516,7 @@ void cState_s006f_6430::ColorDC(cTables* t, cDesc* d, int p3, int p4, int p5, in
     if (i != 0xff) x = t->floats[i];
     unsigned short j = d->idx[1];
     if (j != 0xff) y = t->floats[j];
-    sh.SetShConst(0, x, y, 0.0f, 0.0f);
+    ((GfxConst*)&sh)->FUN_0077ca20(0, x, y, 0.0f, 0.0f);
     F54a0(0xdc, p3, p4, p5, 0, 0, p6, p7);
 }
 
@@ -1745,7 +1745,7 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
 {
   m224 = a3;
   if (a1 == 0x16 && m120 != m124) {
-    SubSF(a0, a2);
+    ((cFilterChain*)this)->AddFilterChain(a0, (int*)a2);
     if (m134) {
       m134 = 0;
       void* srv = SP::MessageServer();
@@ -1781,7 +1781,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
     int n = (int)((char*)src->v14.end - (char*)src->v14.begin) >> 3;
     v14.Init(n, src->v14.alloc);
     void* endSlot = 0;
-    CopyElems8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
+    copy8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
     v14.end = endSlot;
   }
   {                                                     // +0x28 vector<4-byte>
@@ -2026,7 +2026,7 @@ void Vec1c::Resize(unsigned n)
     if (n > (unsigned)Size()) {
         Elem1c temp;
         temp.stream = 0xff;
-        ((CellVector*)this)->insert(end, n - Size(), &temp);
+        ((Vec25*)this)->insert_moved(end, n - Size(), &temp);
     } else {
         ((CellVector*)this)->erase(begin + n * 0x1c, end);
     }
@@ -2035,7 +2035,7 @@ void Vec1c::Resize(unsigned n)
 // @ 0x006fd5d0
 bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
-    if (!ReadBase(stream, flag, arg))
+    if (!((::cShaderBase_s0077_76f0*)this)->Read((EAIOStream*)(stream), (void*)(flag), (unsigned int)(arg)))
         return false;
     EA::IO::ReadBytes(stream, &flag, 1);
     while ((unsigned char)flag != 0xff) {
@@ -2088,7 +2088,7 @@ void __cdecl FUN_006fd730(int stage, int type, int value)
 // @ 0x006fd990
 void __cdecl FUN_006fd990(void* self)
 {
-    *(void**)((char*)self + 0x14) = (void*)&FUN_006fd7d0;
+    *(void**)((char*)self + 0x14) = (void*)&CommitGraphicsState;
 }
 
 // @ 0x006ff170
@@ -2160,7 +2160,7 @@ void __cdecl FUN_006ff750(EA::IO::IStream* io)
 
         int32_t cnt;
         EA::IO::ReadInt32(io, &cnt, 1, 0);
-        rec->mRegions.resize(cnt);
+        ((FragDeclVector*)&rec->mRegions)->resize(cnt);
         if ((int)cnt > 0) {
             unsigned k = cnt;
             CFragDeclBase* e = rec->mRegions.mpBegin;
@@ -2197,3 +2197,11 @@ void VertexCtx::SubClip(float d)
     *(float*)((char*)this + 0xac) -= d;
     *(float*)((char*)this + 0xd4) -= d;
 }
+
+// globals this file uses, with the values the game starts with
+VsTableRec g_fragTable[256];  // 0x01624710
+char* g_vs_begin = 0;  // 0x01628c20
+unsigned int g_samplerDelta[18];  // 0x016f8cb0
+int g_samplerShadow[242];  // 0x016f8d08
+extern "C" char g_15342b0 = 0;  // 0x015342b0
+extern "C" char g_1619530 = 0;  // 0x01619530

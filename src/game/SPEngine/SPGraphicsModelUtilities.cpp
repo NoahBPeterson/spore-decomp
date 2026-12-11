@@ -72,8 +72,8 @@ extern "C" char vtbl_BehaviorMessage[];              // 0x013eb90c
 extern "C" char vtbl_MessageBasicRC5[];              // 0x013eb844
 
 // External retail helpers and allocators
-void* operator new(unsigned int, const char*, int, int, int, int);                  // 0x00f473a0
-void  operator delete(void*, const char*, int, int, int, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                  // 0x00f473a0
+void  operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  EASTL_allocator_deallocate(void* p) throw();                                   // 0x00f47380
 void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00f473d0
 

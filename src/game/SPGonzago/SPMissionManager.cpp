@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb844[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
@@ -91,11 +91,11 @@ extern void* g_vtbl_013eb938;         // 0x013eb938 ??_7ITracerBase@Trace@EA@@6B
 extern void* g_vtbl_013ec458;         // 0x013ec458 ??_7ContentValidationSummarizer@@6B@
 extern void* g_vtbl_01465d54;         // 0x01465d54 cGonzagoTimer vtable (+0x00)
 extern void* g_vtbl_01464450;         // 0x01464450 cGonzagoTimer vtable (set later in the copy)
-extern char g_szSimulator[];          // 0x013f09b4 "Simulator"
-extern char g_szAllocatorH[];         // 0x013ebb38 "...EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];          // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];         // 0x013ebb38 "...EASTL/allocator.h"
 void*  __cdecl NounManager();                                   // 0x00b3d300
 void*  __cdecl PropertyManager();                               // 0x0067de30
-bool   __cdecl GetPropertyAsKey(void* pProp, uint32_t nKey, void* pOut);   // 0x006a1250
+extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut) throw(...);   // 0x006a1250
 bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray);  // 0x006a0840
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
@@ -585,11 +585,11 @@ struct ListAnchor
     void Ctor();                        // 0x00fecb20
     void Add(tRecentMission* v);        // 0x00fecfc0
 };
-extern Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
+Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
 uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
-void GameData_cd7d10();  // 0x00cd7d10
-void GameData_d3d420();  // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
 void GameData_fed010();  // 0x00fed010
 void GameData_b1e520();  // 0x00b1e500 / 0x00b1e520
 typedef void (*GameDataFn)();
@@ -882,8 +882,8 @@ struct cSPMissionManager_s00fe_d430
 // ---- items of slice s00fed430 end
 
 // ---- items of slice s00fee3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* SpaceGameGet();                                                   // 0x01002bd0
-void* GetSpaceRelationshipTuning();                                     // 0x010407c0
+extern "C" void* SpaceGameGet() throw(...);                                                   // 0x01002bd0
+extern "C" void* GetSpaceRelationshipTuning() throw(...);                                     // 0x010407c0
 void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
 void  operator_delete_array(void* p);                                   // 0x00f47380
@@ -1297,7 +1297,7 @@ void SP::cSPMissionManager::FUN_00feba50()
     mDebugDraw = (mDebugDraw == 0);
 }
 
-extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
+extern "C" SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 
 // @ 0x00febb90
 u8 SP::cSPMissionManager::Write(void* stream)
@@ -1646,7 +1646,7 @@ cSPMission* cSPMissionManager_s00fe_c590::CreateMissionFromID(uint32_t nMissionI
     key.mType = 0;
     key.mInstance = 0;
     key.mGroup = 0;
-    if (!GetPropertyAsKey(pProp, 0x874b25b6, &key)) {
+    if (!GetPropertyAsKey_006a1250(pProp, 0x874b25b6, &key)) {
         if (pProp != 0)
             ((cRefObj*)pProp)->Release();
         return 0;
@@ -1985,7 +1985,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
 void cTimerList::FUN_00fecfc0(const tTimerValue& rValue)
 {
     tTimerNode* pFirst = mpNext;
-    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     tTimerValue* pv = &pNode->mValue;
     if (pv != 0)
         pv->CopyFrom(&rValue);
@@ -2042,8 +2042,8 @@ void cSPMissionManager_s00fe_c590::CacheProperties()
             mnEC = *pOut->GetUInt();
     }
 
-    GetPropertyAsKey(mpProp7c, 0x14d805b6, &mKeyF0);
-    GetPropertyAsKey(mpProp7c, 0x14d805b7, &mKeyFC);
+    GetPropertyAsKey_006a1250(mpProp7c, 0x14d805b6, &mKeyF0);
+    GetPropertyAsKey_006a1250(mpProp7c, 0x14d805b7, &mKeyFC);
 
     int32_t nCount = 0;
     uint32_t* pArray = 0;
@@ -2471,9 +2471,9 @@ bool cSPMissionManager_s00fe_d430::RemoveMission(cSPMission_s00fe_d430* mission)
     {
         MessageBasicRC5 msg;
         msg.mId = 0x38cf2ff;
-        msg.vftable0 = (int)g_13eb90c;
+        msg.vftable0 = (int)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-        msg.vftable0 = (int)g_13eb844;
+        msg.vftable0 = (int)vtbl_SlotMessage;
         msg.mRCFlags = 0;
         *(void**)&msg.mData = mission;
         cMessageServer* server = MessageServer();
@@ -2494,7 +2494,7 @@ bool cSPMissionManager_s00fe_d430::RemoveMission(cSPMission_s00fe_d430* mission)
 void* cSPMissionManager_s00fe_d430::GetMissionList()
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     return (char*)vec + 4;
 }
@@ -2504,7 +2504,7 @@ int cSPMissionManager_s00fe_d430::GetNumNonEventMissions(char includeEventChildr
 {
     int n = 0;
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     cGameData** it = list.mpBegin;
@@ -2528,7 +2528,7 @@ int cSPMissionManager_s00fe_d430::GetNumEventMissions()
 {
     int n = 0;
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     cGameData** it = list.mpBegin;
@@ -2570,7 +2570,7 @@ void cSPMissionManager_s00fe_d430::SetTutorialMissionState3(uint32_t id)
 bool cSPMissionManager_s00fe_d430::DoMissionsPreventHostility(void* a, void* b)
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     int count = (int)(list.mpEnd - list.mpBegin);
@@ -2599,7 +2599,7 @@ float cSPMissionManager_s00fe_d430::FindListWeightA(uint32_t missionID)
     }
 
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2627,7 +2627,7 @@ float cSPMissionManager_s00fe_d430::FindListWeightB(uint32_t missionID)
     }
 
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2643,7 +2643,7 @@ float cSPMissionManager_s00fe_d430::FindListWeightB(uint32_t missionID)
 void cSPMissionManager_s00fe_d430::ForEachActiveSetTargetPlanet(void* planet)
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2658,7 +2658,7 @@ void cSPMissionManager_s00fe_d430::ForEachActiveSetTargetPlanet(void* planet)
 bool cSPMissionManager_s00fe_d430::AnyActiveMatchA(void* a)
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2674,7 +2674,7 @@ bool cSPMissionManager_s00fe_d430::AnyActiveMatchA(void* a)
 bool cSPMissionManager_s00fe_d430::AnyActiveMatchB(void* a)
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2690,7 +2690,7 @@ bool cSPMissionManager_s00fe_d430::AnyActiveMatchB(void* a)
 cSPMission_s00fe_d430* cSPMissionManager_s00fe_d430::FindMissionByTargetPlanet(void* planetRecord)
 {
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -2744,7 +2744,7 @@ void cSPMissionManager_s00fe_d430::PostLoad()
     SP_CacheLocalizedStrings();
 
     cGameNounManager_s00fe_d430* nouns = NounManager_s00fe_d430();
-    GameDataVector* vec = nouns->GetGameDataVector(GameData_cd7d10, GameData_d3d420,
+    GameDataVector* vec = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
                                                    GameData_fed010, GameData_b1e520, 0x2aa5ada);
     GameDataList& list = vec->mData;
     for (cGameData** it = list.mpBegin, **end = list.mpEnd; it != end; ++it)
@@ -3470,3 +3470,14 @@ void InitE229()
     ADD3(8, "mTutorialMissionStates",     0x361c38d, 0x5c, IRead<M8>, IWrite<M8>, NoopRT, NoopWT, IValid<M8>, IToXml<M8>)
 }
 }  // namespace Simulator
+
+namespace SP { void* GetMissionManager(); }
+
+// @ 0x00feb9f0
+void* SP::GetMissionManager()
+{
+    return gMissionManagerInstance;
+}
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_14948dc[84] = { 116, 0, 82, 0, 101, 0, 99, 0, 101, 0, 110, 0, 116, 0, 77, 0, 105, 0, 115, 0, 115, 0, 105, 0, 111, 0, 110, 0, 0, 0, 0, 0, 77, 0, 105, 0, 115, 0, 115, 0, 105, 0, 111, 0, 110, 0, 32, 0, 77, 0, 97, 0, 110, 0, 97, 0, 103, 0, 101, 0, 114, 0, 32, 0, 83, 0, 105, 0, 109, 0, 117, 0, 108, 0, 97, 0, 116, 0, 111, 0, 114, 0, 0, 0 };  // 0x014948dc

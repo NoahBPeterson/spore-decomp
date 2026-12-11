@@ -76,8 +76,6 @@ public:
     VSLOT(8)
     uint8_t mnPad04[0x0e];       // +0x004
     uint16_t mnType;             // +0x012
-    float* GetFloat();           // 0x0041ea70
-    int32_t* GetInt();           // 0x0041e990
 };
 class cPropertyList {
 public:
@@ -116,27 +114,27 @@ void cUniverseSimulatorTuning::UpdateTuning()
     if (mPropertyList.mpObject != 0) {
         if (mPropertyList.mpObject->FindProperty(0x4f8e875, &pValue)
             && pValue->mnType == 13)
-            mLoyaltyBoosterTimeBonusFactor = *pValue->GetFloat();
+            mLoyaltyBoosterTimeBonusFactor = *((EA::Variant*)pValue)->GetFloat();
     }
     if (mPropertyList.mpObject != 0) {
         if (mPropertyList.mpObject->FindProperty(0x4f8e87b, &pValue)
             && pValue->mnType == 13)
-            mBioStabilizerInfectionTimeBonusFactor = *pValue->GetFloat();
+            mBioStabilizerInfectionTimeBonusFactor = *((EA::Variant*)pValue)->GetFloat();
     }
     if (mPropertyList.mpObject != 0) {
         if (mPropertyList.mpObject->FindProperty(0x4f8e88b, &pValue)
             && pValue->mnType == 13)
-            mBioStabilizerCollapseTimeBonusFactor = *pValue->GetFloat();
+            mBioStabilizerCollapseTimeBonusFactor = *((EA::Variant*)pValue)->GetFloat();
     }
     if (mPropertyList.mpObject != 0) {
         if (mPropertyList.mpObject->FindProperty(0x4f8e892, &pValue)
             && pValue->mnType == 13)
-            mUberTurretProtectionFactor = *pValue->GetFloat();
+            mUberTurretProtectionFactor = *((EA::Variant*)pValue)->GetFloat();
     }
     if (mPropertyList.mpObject != 0) {
         if (mPropertyList.mpObject->FindProperty(0x52f0f6a, &pValue)
             && pValue->mnType == 9)
-            mBuildingsForTargetingHomePlanet = *pValue->GetInt();
+            mBuildingsForTargetingHomePlanet = *((EA::Variant*)pValue)->GetInt();
     }
 }
 

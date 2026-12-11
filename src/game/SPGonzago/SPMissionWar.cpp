@@ -4,6 +4,16 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+struct MissionWideString;
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
+}; }
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
+};
 
 // ---- items of slice s00c62880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl WStr_Format(void*, const wchar_t*, ...);          // 0x41e050
@@ -12,11 +22,6 @@ struct MissionBase {
   void BaseCtor();       // 0xc48e90 cGenericPressureEvent ctor
   void BaseDtor();       // 0xc47680 cSPMission dtor
   bool Init();           // 0xc4ad50
-  bool IsActive();       // 0xc44c80
-  void GetText(int key, void* out);   // 0xc487d0
-  void TriggerUIUpdate();             // 0xc47d80
-  void FUN_00c472e0();               // 0xc472e0
-  void FUN_00c471c0();               // 0xc471c0
   void SetSerializer();              // 0xc2e4e0
 };
 struct WString12 { void* mBegin; void* mEnd; void* mCap; };
@@ -58,24 +63,24 @@ struct TextOpts {
 // @ 0x00c62ed0
 void __fastcall M_GetUIMedium(void* self, int _e, void* out)
 {
-  if (!((MissionBase*)self)->IsActive()) return;
+  if (!((SP::cSPMission*)self)->IsActive()) return;
   switch (*(int*)((char*)self + 0x1f0)) {
-    case 0: ((MissionBase*)self)->GetText(0xd79a86a8, out); return;
-    case 1: ((MissionBase*)self)->GetText(0x81128ae1, out); return;
-    case 2: ((MissionBase*)self)->GetText(0xbb0eec72, out); return;
-    case 3: ((MissionBase*)self)->GetText(0xa6f2b74a, out); return;
+    case 0: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xd79a86a8), (int)(out)); return;
+    case 1: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x81128ae1), (int)(out)); return;
+    case 2: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xbb0eec72), (int)(out)); return;
+    case 3: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xa6f2b74a), (int)(out)); return;
   }
 }
 
 // @ 0x00c62f60
 void __fastcall M_GetUILong(void* self, int _e, void* out)
 {
-  if (!((MissionBase*)self)->IsActive()) return;
+  if (!((SP::cSPMission*)self)->IsActive()) return;
   switch (*(int*)((char*)self + 0x1f0)) {
-    case 0: ((MissionBase*)self)->GetText(0x247d8d51, out); return;
-    case 1: ((MissionBase*)self)->GetText(0xba93258e, out); return;
-    case 2: ((MissionBase*)self)->GetText(0xd22abb35, out); return;
-    case 3: ((MissionBase*)self)->GetText(0x1ec90679, out); return;
+    case 0: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x247d8d51), (int)(out)); return;
+    case 1: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xba93258e), (int)(out)); return;
+    case 2: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xd22abb35), (int)(out)); return;
+    case 3: ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0x1ec90679), (int)(out)); return;
   }
 }
 
@@ -134,10 +139,10 @@ void __fastcall M_FailureCityDestroyed(void* self, int _e)
   (*(void(__thiscall*)(void*))((*(void***)self)[0x70/4]))(self);
   if (*(int*)((char*)self + 0x1f0) != 2) {
     *(int*)((char*)self + 0x1f0) = 2;
-    ((MissionBase*)self)->TriggerUIUpdate();
+    ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((MissionBase*)self)->FUN_00c472e0();
-  ((MissionBase*)self)->FUN_00c471c0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
 // @ 0x00c63170
@@ -147,10 +152,10 @@ void __fastcall M_OnTimerExpire(void* self, int _e)
   (*(void(__thiscall*)(void*))((*(void***)self)[0x70/4]))(self);
   if (*(int*)((char*)self + 0x1f0) != 3) {
     *(int*)((char*)self + 0x1f0) = 3;
-    ((MissionBase*)self)->TriggerUIUpdate();
+    ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((MissionBase*)self)->FUN_00c472e0();
-  ((MissionBase*)self)->FUN_00c471c0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
 // @ 0x00c631b0
@@ -160,10 +165,10 @@ void __fastcall M_ReturnForRewards(void* self, int _e)
   (*(void(__thiscall*)(void*))((*(void***)self)[0x6c/4]))(self);
   if (*(int*)((char*)self + 0x1f0) != 1) {
     *(int*)((char*)self + 0x1f0) = 1;
-    ((MissionBase*)self)->TriggerUIUpdate();
+    ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((MissionBase*)self)->FUN_00c472e0();
-  ((MissionBase*)self)->FUN_00c471c0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
 // @ 0x00c631f0
@@ -210,10 +215,10 @@ void __fastcall M_C63330(void* self, int _e)
   (*(void(__thiscall*)(void*))((*(void***)self)[0x6c/4]))(self);
   if (*(int*)((char*)self + 0x1f0) != 1) {
     *(int*)((char*)self + 0x1f0) = 1;
-    ((MissionBase*)self)->TriggerUIUpdate();
+    ((cSPMission_s00c4_7a10*)self)->TriggerUIUpdate();
   }
-  ((MissionBase*)self)->FUN_00c472e0();
-  ((MissionBase*)self)->FUN_00c471c0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c472e0();
+  ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
 // @ 0x00c63380

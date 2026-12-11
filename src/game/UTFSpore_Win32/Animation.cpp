@@ -9,6 +9,9 @@ extern "C" char g_1440250[];
 #include "game/types.h"
 #include <string.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 namespace EA {
 namespace UTFWin {
@@ -131,12 +134,11 @@ struct Vector3 {
 struct CurvePoint { float t, v; };
 namespace UTFWin {
 class ICoreAllocator;
-ICoreAllocator* GetDefaultAllocator();
-void* AllocObject(unsigned size, unsigned align, const char* name, ICoreAllocator* a);
+extern "C" ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
 void FreeObject(void* p);
 struct TypeDesc { int x; };
-extern const TypeDesc kCurveDesc;
-extern const TypeDesc kPath2DDesc;
+extern "C" const TypeDesc kCurveDesc;  // 0x01440290
+extern "C" const TypeDesc kPath2DDesc;  // 0x014402b0
 struct PropertyRef {
   const TypeDesc* type;
   void* obj;
@@ -158,7 +160,7 @@ class AnimationCurve : public Object {
   int m1c;
 
   AnimationCurve() : m18(1), m1c(0) {}
-  static void* operator new(size_t n, ICoreAllocator* a) { return AllocObject(n, 4, "UTFWin/EA::UTFWin::AnimationCurve", a); }
+  static void* operator new(size_t n, ICoreAllocator* a) { return AllocAligned(n, 4, "UTFWin/EA::UTFWin::AnimationCurve", (EA::Allocator::ICoreAllocator*)a); }
   static void operator delete(void* p) { FreeObject(p); }
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 
@@ -182,7 +184,7 @@ class AnimationPath2D : public Object {
   int m1c;
 
   AnimationPath2D() : m18(1), m1c(0) {}
-  static void* operator new(size_t n, ICoreAllocator* a) { return AllocObject(n, 4, "UTFWin/EA::UTFWin::AnimationPath2D", a); }
+  static void* operator new(size_t n, ICoreAllocator* a) { return AllocAligned(n, 4, "UTFWin/EA::UTFWin::AnimationPath2D", (EA::Allocator::ICoreAllocator*)a); }
   static void operator delete(void* p) { FreeObject(p); }
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 
@@ -331,7 +333,7 @@ namespace UTFWin {
 Object* AnimationPath2DFactory::Create(unsigned, ICoreAllocator* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator();
+    alloc = GetDefaultAllocator_009512c0();
   return new (alloc) AnimationPath2D();
 }
 
@@ -339,7 +341,7 @@ Object* AnimationPath2DFactory::Create(unsigned, ICoreAllocator* alloc)
 Object* AnimationCurveFactory::Create(unsigned, ICoreAllocator* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator();
+    alloc = GetDefaultAllocator_009512c0();
   return new (alloc) AnimationCurve();
 }
 

@@ -7,18 +7,41 @@
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00cd36c0(VSink*, VObj3**);  // 0x00cd36c0
+void NoOp();  // 0x00c2e4e0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void RefreshAll(int, int);  // 0x00b6f650
+    void RefreshCards();  // 0x00b6f760
+    void Shutdown();  // 0x00b70070
+    void Dtor();  // 0x00b705a0
+};
+struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void NotifyAll();  // 0x00b6f7d0
+    void ClearCard(void*);  // 0x00b6f820
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void operator delete[](void*);  // 0x00f47380
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    bool RemoveMissionCard(void*);  // 0x00e17fb0
+    void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
+};
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void fn_00692ca0();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
-extern "C" void fn_00cd36c0();
-extern "C" void fn_00bca960();
-extern "C" void fn_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void fn_00b6fc90();
-extern "C" void fn_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -40,16 +63,11 @@ struct T {
     }
 };
 T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
-extern "C" void fn_00692ca0();
-extern "C" void fn_00ac8050();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
-extern "C" void fn_00cd36c0();
-extern "C" void fn_00bca960();
-extern "C" void fn_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
-extern "C" void fn_00b6fc90();
-extern "C" void fn_00cd36f0();
+extern "C" void FUN_00b6fc90() throw(...);
+extern "C" void FUN_00cd36f0() throw(...);
 extern "C" void fn_00cd3920();
 // ---- items of slice s0135d100 end
 
@@ -64,7 +82,6 @@ struct WString {                    // eastl::basic_string<wchar_t>, 12 bytes
     wchar_t* mEnd;
     wchar_t* mCap;
     void F_0056e2d0(const WString* src);   // copy ctor
-    void F_00579a90(const wchar_t* s);     // range_initialize
 };
 struct HashNode {
     uint32_t  mKey;     // +0x00
@@ -97,13 +114,10 @@ struct MissionMgrBase {
 struct cVarListSerializer {
     char mData[0xa14];
     void Ctor(void* obj, void* list, unsigned int sig);     // 0x692f90 (ret 0xc)
-    bool Serialize(void* stream);                           // 0x692900
     bool Read(void* stream);                                // 0x693e10
 };
-void*         FUN_00b3d400(void);                            // 0x00b3d400
 void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
 int           ReadInt32(void* s, void* p, int c, int f);     // 0x0093a780
-void          F_00f47380(void* p);                           // 0x00f47380
 unsigned char ToXml_00ac8050(void* s, int a, void* value);   // 0x00ac8050
 WString*      F_0093c5a0(WString* out, const char* s, int n); // 0x0093c5a0
 struct CUnk { virtual void AddRef(); virtual void Release(); };
@@ -115,9 +129,7 @@ struct LocalInputState {
 };
 struct CPanel {
     unsigned char HasMissionCard(void* card);   // 0x00e15cd0 thiscall ret 4
-    void RemoveMissionCard(void* card);          // 0x00e17fb0 thiscall ret 4
     void ExpandMissionCard(void* card);          // 0x00e15b90 thiscall ret 4
-    void AddMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
     void SetupMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
 };
 struct TM {
@@ -146,13 +158,7 @@ struct TM {
     char pad230[0x3a0 - 0x230];  // +0x230 .. +0x39f
     unsigned char mbCityHallRegistered; // +0x3a0
 
-    void M_b6f7d0();
-    void M_b6f650(int a, int b);
-    void M_b6f760();
-    void M_b70070();
-    void M_b6f820(void* a);
     void M_b6f4e0(void* a);
-    void M_b705a0();
     void M_b70820();
 
     void F_cd35c0(int a, int b);
@@ -223,7 +229,7 @@ unsigned char TM::WriteTribe(void* stream)
     cVarListSerializer ser;
     ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
-        if (ser.Serialize(stream))
+        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
             return 1;
     }
     return 0;
@@ -250,13 +256,13 @@ unsigned char TM::ReadTribe(void* stream)
 // @ 0x00cd35c0
 void TM::F_cd35c0(int a, int b)
 {
-    M_b6f7d0();
+    ((MMgr*)this)->NotifyAll();
     if (mbMissionDataDirty != 0) {
         int p = (int)mpDisplayedSpeciesMission;
         if (p) ((void(__thiscall*)(void*))(*(void***)p)[0x80 / 4])((void*)p);
         int q = (int)mpTribeToTribeMission;
         if (q) ((void(__thiscall*)(void*))(*(void***)q)[0x80 / 4])((void*)q);
-        M_b6f650(a, b);
+        ((MissionMgr*)this)->RefreshAll(a, b);
         mbMissionDataDirty = 0;
     }
 }
@@ -264,11 +270,11 @@ void TM::F_cd35c0(int a, int b)
 // @ 0x00cd3610
 void TM::F_cd3610()
 {
-    M_b6f760();
-    void* panel = FUN_00b3d400();
+    ((MissionMgr*)this)->RefreshCards();
+    void* panel = SP::Timeline();
     if (panel != 0 && mpTribeToTribeMission != 0) {
         if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
-            ((CPanel*)panel)->AddMissionCard(mpTribeToTribeMission, 0, 1, 0);
+            ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
     }
 }
 
@@ -280,16 +286,16 @@ void TM::F_cd3650()
         mpTribeToTribeMission = 0;
         ((CUnk*)p)->Release();
     }
-    M_b70070();
+    ((MissionMgr*)this)->Shutdown();
 }
 
 // @ 0x00cd3670
 void TM::F_cd3670(void* a)
 {
-    M_b6f820(a);
+    ((MMgr*)this)->ClearCard(a);
     if (a == mpTribeToTribeMission) {
-        if (FUN_00b3d400() != 0) {
-            ((CPanel*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
+        if (SP::Timeline() != 0) {
+            ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->RemoveMissionCard(mpTribeToTribeMission);
         }
         void* p = mpTribeToTribeMission;
         if (p != 0) {
@@ -346,7 +352,7 @@ void TM::F_cd3760(int a)
 }
 
 // @ 0x00cd37b0
-void ReadSTLMapT(void* stream, HashTable* map)
+extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
 {
     map->F_00961d60(map->mppBuckets, map->mnBucketCount);
     int count = 0;
@@ -402,7 +408,7 @@ void ReadSTLMapT(void* stream, HashTable* map)
 }
 
 // @ 0x00cd3920
-bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
+extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map) throw(...)
 {
     uint32_t flags = 0;
     bool ok = true;
@@ -415,18 +421,18 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
         fb = 3;
     } else {
         wname.mBegin = 0; wname.mEnd = 0; wname.mCap = 0;
-        wname.F_00579a90(0);
+        ((cWString*)&wname)->RangeInitialize(0);
         fb = 2;
     }
     WString key;
     key.F_0056e2d0(&wname);
     if (fb & 2) {
         if (((unsigned)((char*)wname.mEnd - (char*)wname.mBegin) & 0xfffffffe) > 2 && wname.mBegin != 0)
-            F_00f47380(wname.mBegin);
+            operator delete[](wname.mBegin);
     }
     if (fb & 1) {
         if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-            F_00f47380(key.mBegin);
+            operator delete[](key.mBegin);
     }
     {
         void* a = key.mBegin;
@@ -467,7 +473,7 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
         ((void(__thiscall*)(void*, void*))(*(void***)stream)[0x4 / 4])(stream, a);
     }
     if (((unsigned)((char*)key.mEnd - (char*)key.mBegin) & 0xfffffffe) > 2 && key.mBegin != 0)
-        F_00f47380(key.mBegin);
+        operator delete[](key.mBegin);
     return ok;
 }
 
@@ -482,16 +488,16 @@ TM::~TM()
     t->F_00961d60(t->mppBuckets, t->mnBucketCount);
     t->mnElementCount = 0;
     if (t->mnBucketCount > 1)
-        F_00f47380(t->mppBuckets);
+        operator delete[](t->mppBuckets);
     void* p = mpTribeToTribeMission;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);
-    M_b705a0();
+    ((MissionMgr*)this)->Dtor();
 }
 
 // @ 0x0135d720
 void FUN_0135d720()
 {
-    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, fn_00692ca0, fn_00cd36c0, fn_00bca960, fn_00c2e4e0, fn_00692fb0, fn_00b6f550, fn_00ac8050);
-    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, fn_00692ca0, fn_00cd37b0, fn_00b6fc90, fn_00c2e4e0, fn_00692fb0, fn_00cd36f0, fn_00cd3920);
+    gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00cd36f0, fn_00cd3920);
 }

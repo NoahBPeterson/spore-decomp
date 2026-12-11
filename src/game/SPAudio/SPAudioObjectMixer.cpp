@@ -40,7 +40,7 @@ void  class_addmethod(int cls, void* fn, t_symbol_00a3d380 sym, int c, int d);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  class_addanything(int cls, void* fn);
+extern "C" void  FUN_00a47f90(int cls, void* fn) throw(...);
 }
 }
 }
@@ -53,7 +53,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d);  // 0x00a3d2a0 (stays in the slice
 void FUN_00a3d360(int self);  // 0x00a3d360 (stays in the slice: not this object's)
 
 // @ 0x00a3d380
-bool SP_Audio_Mixer_Register(void)
+extern "C" bool SP_Audio_Mixer_Register(void) throw(...)
 {
     t_symbol_00a3d380 buf;
     s_mixer = *EA::Audio::Eapd::gensym(&buf, "mixer");
@@ -62,6 +62,6 @@ bool SP_Audio_Mixer_Register(void)
                                               (void*)FUN_00a3d2a0, (void*)FUN_00a3d360,
                                               0x30, 0, 9, 0);
     EA::Audio::Eapd::class_addmethod(spMixerClass, (void*)FUN_00a3ced0, s_use, 2, 0);
-    EA::Audio::Eapd::class_addanything(spMixerClass, (void*)FUN_00a3d120);
+    EA::Audio::Eapd::FUN_00a47f90(spMixerClass, (void*)FUN_00a3d120);
     return true;
 }

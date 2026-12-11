@@ -1,1 +1,1 @@
-00d7b200 24 other: retail returns the float through an SSE temp (movss xmm0,[const]; movss [esp+8]; fld) where ours emits fld1/fldz
+00d7b200 24 other: retail returns the float through an SSE temp (movss xmm0,[const]; movss [esp+8]; fld) where ours emits fld1/fldz. `bool on = ...; return on ? g_1485720 : 0.0f;` (the lever that matched 0x00da6820 and 0x00da84f0) gives the SSE load and store, but cl puts the temp in a new `push ecx` slot instead of the dead `self` argument slot (size 133 vs 130); the if/else-on-a-float-local and 1.0f spellings do the same

@@ -3,8 +3,12 @@
 
 #include "game/types.h"
 #include <string.h>
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
 struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 struct Quad16;
 
 // Retail callees with no canonical header yet (addresses in the comments).
@@ -116,8 +120,7 @@ struct VecF {
 
 struct SpVector {
     void* mBegin; void* mEnd; void* mCap; void* pad0; void* pad1;
-    void* erase(void* first, void* last);                 // 0x0050f740
-    void eraseAll() { erase(mBegin, mEnd); }
+    void eraseAll() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }
 };
 
 struct ClrTriple {
@@ -181,7 +184,7 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
 }
 
 // @ 0x00697960
-void* __fastcall ZeroLocalInputState(void* p)
+extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
 {
     enum { kLocalInputStateSize = 0x48 };
     memset(p, 0, kLocalInputStateSize);

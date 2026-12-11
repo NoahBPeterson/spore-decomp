@@ -13,11 +13,13 @@ extern char g_154344c[], g_1543450[], g_1543454[], g_1543458[], g_154345c[];
 extern char g_1543460[], g_1543464[], g_1543468[], g_154346c[], g_1543470[];
 #include <new>
 #include <intrin.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __stdcall f_9512c0();
-void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
-void* __cdecl f_883860();                     // EA::Messaging::GetServer
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_920090();                     // messaging registration
 struct IFactoryObj {
   virtual void v0();
@@ -43,7 +45,7 @@ void f_8005f0()
 {
   if (!gMessagesRegistered) {
     gMessagesRegistered = true;
-    gNoMessageServer = (f_883860() == 0);
+    gNoMessageServer = (EA::Messaging::GetServer() == 0);
     REGMSG(g_1543400);
     REGMSG(g_1543404);
     REGMSG(g_1543408);
@@ -80,8 +82,8 @@ void f_8005f0()
 void* __stdcall f_8008b0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = f_9512c0();
-  cSPUIFrameSequencer* p = (cSPUIFrameSequencer*)f_9512d0(0x60, 4, "UTFWin/cSPUIFrameSequencer", alloc);
+    alloc = GetDefaultAllocator_009512c0();
+  cSPUIFrameSequencer* p = (cSPUIFrameSequencer*)AllocAligned(0x60, 4, "UTFWin/cSPUIFrameSequencer", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIFrameSequencer();
     if (p)

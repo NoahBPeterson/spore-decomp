@@ -12,6 +12,16 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
+    void DoClear();  // 0x0091a750
+};
 struct PairStr;
 void* eastl_do_copy_backward(PairStr*, PairStr*, PairStr*);  // 0x00933b00
 struct PairStr;
@@ -42,7 +52,7 @@ extern "C" int Vsscanf16(void*, void*, void*);
 extern "C" int EA_Text_ConvertEncoding8(void*, int, int, void*);
 extern "C" void CharString_append(void*, const char*, const char*);
 extern "C" int CompareWideStringRanges_005e9260(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);
-extern "C" void LinkRBTreeNode_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int) throw(...);
 extern "C" void* RbtreeFind(void* tree, const void* key);
 extern void* IniFile_vtable;                                     // 0x0143e7d8
 extern wchar_t gEmptyWString[];                                  // 0x01667bac
@@ -92,17 +102,14 @@ struct WideStr {
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd)
     {
         const unsigned n = static_cast<unsigned>(pEnd - pBegin);
-        AllocateSelf(static_cast<int>(n + 1));
+        ((WStr_s0042_92a0*)this)->AllocateSelf(static_cast<int>(n + 1));
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     ~WideStr() { DeallocateSelf(); }
     __declspec(noinline) void DeallocateSelf();                 // 0x00933960
     void assign(const wchar_t* begin, const wchar_t* end);      // 0x00423650
-    void AllocateSelf(int n);                                   // 0x00429760
-    void InitFromCStr(const wchar_t* p);                        // 0x00579a90
     void MakeLower();                                           // 0x005e8e80
-    WideStr* Append(const wchar_t* first, const wchar_t* last); // 0x00429580
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
     {
@@ -222,7 +229,6 @@ struct SectionListNode {
 struct SectionListAnchor {
     SectionListNode* mpNext;  // +0x00
     SectionListNode* mpPrev;  // +0x04
-    void Clear();                                               // 0x0091a750
 };
 
 MapNode* __cdecl RBTreeIncrement(MapNode* node);                // 0x00921580
@@ -681,7 +687,7 @@ bool IniFileImpl::GetFileLine16To16(WideStr* out)
                 break;
             }
         }
-        out->Append(buf, buf + i);
+        ((WStr_s0042_92a0*)out)->Append((unsigned short const*)buf, (unsigned short const*)(buf + i));
         pos = GetStreamPos(0);
         if (done) break;
         if (mEncoding == 0x4b0) continue;
@@ -730,7 +736,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
     node_type* const node = static_cast<node_type*>(
         operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
-    LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
+    RBTreeInsert_009216a0(node, parent, &mAnchor, side);
     ++mnSize;
     return InsertIterator(node);
 }
@@ -760,7 +766,7 @@ bool IniFileImpl::SectionExists(wchar_t* name)
     }
     WideStr& local = *reinterpret_cast<WideStr*>(&localBuf);
     local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    local.InitFromCStr(name);
+    ((cWString*)&local)->RangeInitialize(name);
     local.MakeLower();
     if (!mbLeaveFileOpen) Close();
     bool r = mSectionPositionMap.find(local).p != reinterpret_cast<MapNode*>(&mSectionPositionMap.mpAnchorSelf);
@@ -806,7 +812,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             pList->mValue.mpCapacity = 0;
             const WideStr& src = (nameNode == nameAnchor) ? node->mKey : nameNode->mValue;
             int len = static_cast<int>(src.mpEnd - src.mpBegin);
-            pList->mValue.AllocateSelf(len + 1);
+            ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
             memcpy(pList->mValue.mpBegin, src.mpBegin, len * 2);
             pList->mValue.mpEnd = pList->mValue.mpBegin + len;
             *pList->mValue.mpEnd = 0;
@@ -823,7 +829,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             if (!callback(p->mValue.mpBegin, &local, param))
                 break;
         }
-        anchor.Clear();
+        ((cStrList*)&anchor)->DoClear();
     }
 
     if (!mbLeaveFileOpen)

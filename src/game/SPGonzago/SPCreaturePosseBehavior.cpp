@@ -10,6 +10,13 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d1e0(int);  // 0x00c0d1e0
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+};
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -205,13 +212,10 @@ public:
     int   CountValid();                               // 0x00c0f570
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
-    void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
-    void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
     int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
-    int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
     void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
@@ -220,7 +224,6 @@ public:
 }
 namespace SP {
 struct cGameNounManager_s00d7_0080 {
-    cSPCreatureBase_s00d7_0080* GetAvatar();                     // 0x00b1fdb0
 };
 }
 namespace SP {
@@ -229,19 +232,18 @@ struct WARN_AVATAR_memory_block {
 };
 }
 namespace SP {
-cGameNounManager_s00d7_0080* NounManager();                                  // 0x00b3d300
 }
 namespace SP {
 Vec3* FUN_0059aed0(Vec3* out, const void* basis, void* x);        // 0x0059aed0
 }
 namespace SP {
-extern const float kEps_13ec4b8;   // 0x13ec4b8
+static const float kEps_13ec4b8 = 1e-08f;   // 0x13ec4b8
 }
 namespace SP {
 extern const float kZero;          // 0x1485378
 }
 namespace SP {
-extern const float kFive;          // 0x1486110
+static const float kFive = 5.0f;          // 0x1486110
 }
 namespace SP {
 extern const char  gBasis_169ee04[];   // 0x169ee04
@@ -301,7 +303,7 @@ void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
 SP::Vec3* SP::WARN_AVATAR_memory_block::FindAnimTargetPosition(SP::Vec3* out, SP::cSPCreatureBase_s00d7_0080* self)
 {
     (void)this;
-    SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+    SP::cSPCreatureBase_s00d7_0080* avatar = ((cSPCreatureBase_s00d7_0080*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     SP::Vec3* ap = avatar->mLoco.GetPosition();
     out->x = ap->x;
     out->y = ap->y;
@@ -348,14 +350,14 @@ bool SP::WARN_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, i
     case 0:
         if (self->AnimationFinishedHandle(st[1])) {
             *st = 1;
-            st[2] = self->PlayAnimationWithTarget(
+            st[2] = ((CreatureBase_s00c1_4350*)self)->PlayAnimationWithTarget(
                 0xf403b869,
                 ((SP::WARN_AVATAR_memory_block*)st)->FindAnimTargetPosition(&vb, self), -1);
         }
         break;
     case 1: {
         SP::Vec3* p = ((SP::WARN_AVATAR_memory_block*)st)->FindAnimTargetPosition(&va, self);
-        self->FUN_00c0d1e0(p);
+        ((::CCB_s00c0_ce80*)self)->d1e0((int)(p));
         if (self->AnimationFinishedHandle(st[2]))
             return false;
         break;
@@ -369,7 +371,7 @@ bool SP::AVATAR_PARTY_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, i
 {
     if (st)
         st[2] = 0;
-    self->FUN_00c0b370(0x5406e32d);
+    ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x5406e32d);
     st[1] = 0;
     return true;
 }

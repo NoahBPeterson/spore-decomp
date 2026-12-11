@@ -18,8 +18,8 @@ extern "C" double __cdecl sqrt(double);
 extern "C" float __cdecl fabsf(float);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
-extern const char hkMonitorTimerEndTag[];           // 0x0149cc34
-extern const char hkTtrcCapsule[];                  // 0x014a28bc ("TtrcCapsule")
+extern "C" const char g_hkTimerEndTag1[];           // 0x0149cc34
+extern const char hkTtrcCapsule[] = "TtrcCapsule";                  // 0x014a28bc ("TtrcCapsule")
 typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN16
 {
@@ -278,7 +278,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 		const float dist = (float)sqrt((double)(dx * dx + dz * dz + dy * dy));
 		if (dist < m_radius)
 			{
-				hkTimerCommand(hkMonitorTimerEndTag);
+				hkTimerCommand(g_hkTimerEndTag1);
 				return false;
 			}
 	}
@@ -297,7 +297,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 		const float r2 = m_radius * m_radius;
 		if (distSq > r2)
 			{
-				hkTimerCommand(hkMonitorTimerEndTag);
+				hkTimerCommand(g_hkTimerEndTag1);
 				return false;
 			}
 
@@ -360,7 +360,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 				output.m_hitFraction = f;
 				output.m_normal[3] = (float)((double)nrmw * invn);
 				output.m_normal[0] = (float)((double)nrmx * invn);
-				hkTimerCommand(hkMonitorTimerEndTag);
+				hkTimerCommand(g_hkTimerEndTag1);
 				return true;
 			}
 
@@ -375,7 +375,7 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 			const float cd = (float)sqrt((double)(ez * ez + ey * ey + ex * ex));
 			if (cd > m_radius && f < 0.0f)
 				{
-					hkTimerCommand(hkMonitorTimerEndTag);
+					hkTimerCommand(g_hkTimerEndTag1);
 					return false;
 				}
 
@@ -386,11 +386,11 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 			sin.m_from.x = from.x - c.x; sin.m_from.y = from.y - c.y; sin.m_from.z = from.z - c.z; sin.m_from.w = from.w - c.w;
 			sin.m_to.x = to.x - c.x; sin.m_to.y = to.y - c.y; sin.m_to.z = to.z - c.z; sin.m_to.w = to.w - c.w;
 			hkSphereShape sphere(m_radius);
-			hkTimerCommand(hkMonitorTimerEndTag);
+			hkTimerCommand(g_hkTimerEndTag1);
 			return sphere.castRay(sin, output);
 		}
 	}
 
-	hkTimerCommand(hkMonitorTimerEndTag);
+	hkTimerCommand(g_hkTimerEndTag1);
 	return false;
 }

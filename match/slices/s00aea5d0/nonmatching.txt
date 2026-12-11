@@ -1,5 +1,4 @@
 # complete behaviorally-equivalent source, not byte-exact
-00aea5d0  308  PtrVec::DoInsertValue (AutoRefCount vector grow/inplace insert): complete (grow path now inserts the `value` reference, not *position); EASTL's exact uninitialized_copy/move_backward scheduling differs [equiv: WEAK 96 valid, 56.4% coverage, no mismatch]
 00aea9e0  117  SpaceTool::RemoveByPtrAndUpdate: complete; register allocation differs
 00aeae90  346  Vec12::DoInsertValue: complete; EASTL scheduling differs
 00aeb160  176  SpaceTool::AddEntry: near-miss (176 diff bytes); logic complete, but the emulated pool hands the two equivalence sides different arenas, so the returned entry pointer differs (FAIL-KEPT)

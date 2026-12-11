@@ -1,3 +1,8 @@
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Translate(float const*);  // 0x0095e890
+};
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 // src/game/UTFSpore_Win32/GlideEffect.cpp
 // Object file: UTFSpore_Win32/GlideEffect.obj.
@@ -13,11 +18,9 @@ namespace EA {
 namespace UTFWinControls {
 
 // No canonical header declares these yet, so they are declared here by their retail addresses.
-int   __cdecl FUN_009512c0();                                                  // 0x009512c0
-void* __cdecl FUN_009512d0(int size, int align, const char* type, void* fac);  // 0x009512d0
+extern "C" int   __cdecl GetDefaultAllocator_009512c0() throw(...);                                                  // 0x009512c0
 
 struct FloatSink {
-    void Push(float* v);  // 0x0095e890
 };
 
 // Layout is partial: only the offsets this file touches are named (size 0x70).
@@ -65,7 +68,7 @@ void GlideEffect::Scale(void*, FloatSink* sink, float scale)
     local[0] = mScaleX * scale;
     local[1] = mScaleY * scale;
     local[2] = 0.0f;
-    sink->Push(local);
+    ((Mat4*)sink)->Translate(local);
 }
 
 // @ 0x00970060
@@ -97,9 +100,9 @@ void* __fastcall FUN_009700b0(char* self)
 void* BasicFactory_GlideEffect::CreateInstance(int, void* allocator)
 {
     if (allocator == 0)
-        allocator = (void*)FUN_009512c0();
-    char* obj = (char*)FUN_009512d0(0x70, 8,
-                                    "UTFWin/EA::UTFWinControls::GlideEffect", allocator);
+        allocator = (void*)GetDefaultAllocator_009512c0();
+    char* obj = (char*)AllocAligned(0x70, 8,
+                                    "UTFWin/EA::UTFWinControls::GlideEffect", (EA::Allocator::ICoreAllocator*)allocator);
     if (obj != 0) {
         FadeEffect_Ctor(obj);
         const float zero = 0.0f;

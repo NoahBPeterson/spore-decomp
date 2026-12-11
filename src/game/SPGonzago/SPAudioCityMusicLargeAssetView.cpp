@@ -8,6 +8,19 @@
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+struct cPlayerCityMusic_s00ea_cda0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetState(int);  // 0x00eacda0
+};
+void operator delete[](void*);  // 0x00f47380
+struct IFace;
+struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+    void SetMusic(IFace*);  // 0x00ea4af0
+};
+struct Obj {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+    void FUN_00ea4b40();  // 0x00ea4b40
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+unsigned char __fastcall FUN_00eb0b70(void*, int, void*);  // 0x00eb0b70
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
 
@@ -93,10 +106,8 @@ public:
     bool Init(const void* pKey, int a, uint32_t flags);  // 0x008120d0 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     IWindow* FindWindowByID(uint32_t nId);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-    void SetParentWin(IWindow* pParent, int a, uint32_t flags);  // 0x008121b0 (cSPUILayout::SetParentWin)
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
     void SetVisibility(bool bVisible);  // 0x00810590 (cSPUILayout::SetVisibility)
-    void Shutdown(int bDelete);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 class cSPAssetData : public IRefCounted {
 public:
@@ -121,7 +132,6 @@ public:
     virtual void v1c();
     virtual void v20();
     virtual void SetPosition(Vec3_s00ea_1f90* pPos);  // +0x24
-    void SetState(uint32_t id);                       // 0x00eacda0
     void Play(bool bPlay);
     bool LoadData(void* pData);
     void PlayMelody(int a);
@@ -142,9 +152,7 @@ public:
 class cCityMusicViewer : public IViewerBase0, public IRefCountedQI {
 public:
     bool Init(cSPUILayout_s00ea_1900* pLayout);
-    void SetMusic(cPlayerCityMusic* pMusic);   // 0x00ea4af0
     void Shutdown();
-    void ResetMusicViewer();  // 0x00ea4b40
 };
 class cCityMusicLargeAssetView_s00ea_1900 : public cSPUIWinProc_s00ea_1900 {
 public:
@@ -172,11 +180,8 @@ public:
     cPlayerCityMusic* mpMusic;              // 0x38
     cCityMusicViewer* mpViewer;             // 0x3c
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a);
-void operator_delete__(void* pMemory);
 void* CenterWindowInRect(void* pLayout, void* pArea);
-void SetWindowAreaToParent(IWindow* pWindow);
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow) throw(...);
 void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00ea_1900* pLayout, bool bBind);
 class IResourceManager_s00ea_1f90 {
 public:
@@ -185,8 +190,6 @@ public:
     virtual void r08();
     virtual bool Has(IRefCounted* pKey);  // +0x0c
 };
-IResourceManager_s00ea_1f90* GetManager_s00ea_1f90();  // 0x0067dcd0
-unsigned char __fastcall LoadMusicFromKey(cPlayerCityMusic* pMusic, int unused, IRefCounted* pKey);  // 0x00eb0b70
 void* GetResourceManager();
 bool IsMetadataValid(cSPAssetData* pData);
 struct cPlayerCityMusicAlloc {
@@ -238,7 +241,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     mpViewer = nullptr;
 
     cPlayerCityMusic* pMusic = nullptr;
-    void* pMemory = (void*)(intptr_t)operator_new(0x220, "Audio", 0, 0, 0, 0);
+    void* pMemory = (void*)(intptr_t)operator new[](0x220, "Audio", 0, 0, 0, 0);
     if (pMemory != nullptr)
         pMusic = ((cPlayerCityMusicAlloc*)pMemory)->Construct_00eb0ea0();
 
@@ -252,7 +255,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     }
 
     cCityMusicViewer* pViewer = nullptr;
-    void* pViewerMemory = (void*)(intptr_t)operator_new(0x10c, "Audio", 0, 0, 0, 0);
+    void* pViewerMemory = (void*)(intptr_t)operator new[](0x10c, "Audio", 0, 0, 0, 0);
     if (pViewerMemory != nullptr)
         pViewer = ((cCityMusicViewerAlloc*)pViewerMemory)->Construct_00ea4a10();
 
@@ -265,7 +268,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
             pOldViewer->Release();
     }
 
-    mpViewer->SetMusic(mpMusic);
+    ((Viewer*)mpViewer)->SetMusic((IFace*)mpMusic);
 }
 
 // 0x00ea1a30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea1a30/s00ea1a30.cpp
@@ -290,7 +293,7 @@ cCityMusicLargeAssetView_s00ea_1900::~cCityMusicLargeAssetView_s00ea_1900()
     if (mpWindow18 != nullptr)
         mpWindow18->Release();
     if (mpLayout != nullptr)
-        mpLayout->Shutdown(0);
+        ((cSPUILayout*)mpLayout)->Shutdown(0);
 }
 
 // @ 0x00ea1b00
@@ -301,7 +304,7 @@ void cCityMusicLargeAssetView_s00ea_1900::Hide()
 
     cSPUILayout_s00ea_1900* pLayout = mpLayout;
     if (pLayout != nullptr) {
-        pLayout->Shutdown(1);
+        ((cSPUILayout*)pLayout)->Shutdown(1);
         pLayout = mpLayout;
         if (pLayout != nullptr) {
             mpLayout = nullptr;
@@ -322,7 +325,7 @@ void cCityMusicLargeAssetView_s00ea_1900::ReleaseWindows()
     if (mIsVisible == 0)
         return;
 
-    mpViewer->ResetMusicViewer();
+    ((Obj*)mpViewer)->FUN_00ea4b40();
 
     if (mpWindow18 != nullptr)
         mpWindow18->RemoveProc(this);
@@ -376,7 +379,7 @@ void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
     }
     if (mpWindow18 != nullptr) {
         mpWindow18->GetParent();
-        SetWindowAreaToParent(mpWindow18);
+        SetWindowAreaToParent_00806bf0(mpWindow18);
     }
 
     pWindow = mpLayout->FindWindowByID(0x34ac3265u, 1);
@@ -453,7 +456,7 @@ void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
         mpAssetData->GetName(&pName);
         mpWindow2c->SetText(kMissingText);
         if (pName != nullptr)
-            operator_delete__(pName);
+            operator delete[](pName);
     }
 
     mpViewer->Init(mpLayout);
@@ -463,7 +466,7 @@ void cCityMusicLargeAssetView_s00ea_1900::BindWindows()
 // @ 0x00ea1ee0
 void cCityMusicLargeAssetView_s00ea_1900::InitLayout()
 {
-    void* pMemory = (void*)(intptr_t)operator_new(0x18, "Editor", 0, 0, 0, 0);
+    void* pMemory = (void*)(intptr_t)operator new[](0x18, "Editor", 0, 0, 0, 0);
     cSPUILayout_s00ea_1900* pLayout =
         pMemory != nullptr ? ((cSPUILayout_s00ea_1900*)pMemory)->Construct() : nullptr;
 
@@ -483,7 +486,7 @@ void cCityMusicLargeAssetView_s00ea_1900::InitLayout()
         key[2] = 0x40464100u;
         mpLayout->Init(key, 1, 0x5b598fau);
     }
-    mpLayout->SetParentWin(mpParentWindow, 1, 0x5b598fau);
+    ((cSPUILayout*)mpLayout)->SetParentWin(mpParentWindow, 1, 0x5b598fau);
     mpLayout->SetReloadCallback((void*)&ReloadCallback, this);
     return BindWindows();
 }
@@ -523,15 +526,15 @@ bool cCityMusicLargeAssetView_s00ea_1900::Show(IWindow* pParent, cSPAssetData* p
     InitLayout();
 
     IRefCounted* pKey = nullptr;
-    IResourceManager_s00ea_1f90* pManager = GetManager_s00ea_1f90();
+    IResourceManager_s00ea_1f90* pManager = (IResourceManager_s00ea_1f90*)SP::ResourceManager();
     if (pKey != nullptr) {
         IRefCounted* pTemp = pKey;
         pKey = nullptr;
         pTemp->Release();
     }
     if (pManager->Has(pData->GetResourceKey(&pKey, 0, 0, 0, 0))) {
-        LoadMusicFromKey(mpMusic, 0, pKey);
-        mpMusic->SetState(0x7b1e9d20);
+        FUN_00eb0b70(mpMusic, 0, pKey);
+        ((cPlayerCityMusic_s00ea_cda0*)mpMusic)->SetState(0x7b1e9d20);
         Vec3_s00ea_1f90 pos = { 0.0f, 0.0f, 0.0f };
         mpMusic->SetPosition(&pos);
     }

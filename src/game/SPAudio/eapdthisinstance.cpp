@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
 // ---- items of slice s00a62ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -45,7 +47,6 @@ extern t_class* gpInstanceClass;     // 0x01675860
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol* gensym(PgSymbol* out, const char* s);                       // 0x00a675f0
 }
 }
 }
@@ -96,10 +97,10 @@ bool x_thisinstance_setup()
     PgSymbol s;
     bool ok;
 
-    gpInstanceClass = class_new_m1(*gensym(&s, "thisinstance"), (void*)instance_new, 0, 0x2c, 0, 0);
+    gpInstanceClass = class_new_m1(*(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "thisinstance"), (void*)instance_new, 0, 0x2c, 0, 0);
     ok = true;
     ok &= (gpInstanceClass != 0);
-    ok &= class_addmethod1(gpInstanceClass, (void*)busy_float, *gensym(&s, "busy"), 1, 0);
+    ok &= class_addmethod1(gpInstanceClass, (void*)busy_float, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "busy"), 1, 0);
     return ok;
 }
 }

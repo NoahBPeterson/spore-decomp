@@ -8,6 +8,13 @@
 #include "EA/Audio/Sound.h"
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
+#include "SP/Accessor.h"
+struct Variant {  // defined in SPGonzago/SPGameInputManager.cpp
+    Variant* SetInt(int const*);  // 0x00427fd0
+};
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17,16 +24,11 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 struct Variant_s00a4_0cd0 {
     int mTypeId;               // +0x00
     int mFlags;                // +0x04
-    void SetFloat(const float* x);        // 0x00428060  Variant::operator=<float>
-    void SetUInt(const unsigned* x);      // 0x00427fd0  Variant::operator=<unsigned int>
     void SetBool(const unsigned char* x); // Variant::operator=<bool>
-    void Destruct(int free);              // 0x0093db80  Variant::Destruct
 };
 struct Property {
     char pad0[0x12];
     short mType;                          // +0x12
-    float*          GetFloat();           // 0x0041ea70
-    unsigned*       GetUInt();            // 0x0041ea00
     unsigned char*  GetBool();            // 0x0041e920
 };
 struct cPropertyList_s00a4_0cd0 {
@@ -41,10 +43,9 @@ namespace EditorUtils {
 }
 }
 void  SetGlobalProperty(int key, float value);
-int*  AudioSystem();                                              // 0x0067cb00
 namespace EA {
 namespace Audio {
-int* GetSystemAT();                                              // 0x00a206f0
+extern "C" int* GetSystemAT() throw(...);                                              // 0x00a206f0
 }
 }
 namespace SP {
@@ -73,7 +74,7 @@ static __forceinline bool PrefGetVolume(cPropertyList_s00a4_0cd0* p, unsigned ke
         Property* prop;
         if (p->GetProperty(key, &prop)) {
             if (prop->mType == 0xD) {
-                float v = *prop->GetFloat();
+                float v = *((EA::Variant*)prop)->GetFloat();
                 *out = v;
                 return true;
             }
@@ -114,7 +115,7 @@ bool __stdcall cAudioPreferences_s00a4_0cd0::GetVolume(unsigned key, float* out)
         Property* prop;
         if (p->GetProperty(key, &prop)) {
             if (prop->mType == 0xD) {
-                float v = *prop->GetFloat();
+                float v = *((EA::Variant*)prop)->GetFloat();
                 _ReadWriteBarrier();
                 *out = v;
                 return true;
@@ -134,7 +135,7 @@ int cAudioPreferences_s00a4_0cd0::GetSpeakerMode()
     if (p) {
         Property* prop;
         if (p->GetProperty(0x49D4C74D, &prop) && prop->mType == 0xA)
-            result = *prop->GetUInt();
+            result = *((EA::Variant*)prop)->GetUint32();
     }
     return result;
 }
@@ -149,7 +150,7 @@ int cAudioPreferences_s00a4_0cd0::GetSoundQuality()
     if (p) {
         Property* prop;
         if (p->GetProperty(0x7D8ED666, &prop) && prop->mType == 0xA)
-            result = *prop->GetUInt();
+            result = *((EA::Variant*)prop)->GetUint32();
     }
     return result;
 }
@@ -190,9 +191,9 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetVolume(unsigned key, float value
     Variant_s00a4_0cd0 v;
     v.mTypeId = 0;
     v.mFlags = 0;
-    v.SetFloat(&value);
+    ((Variant_s0042_7fd0*)&v)->SetFloat(&value);
     p->SetProperty(key, &v);
-    if (v.mFlags & 4) v.Destruct(0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
 }
 }}  // namespace SP::Audio
 
@@ -205,16 +206,16 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSpeakerMode(unsigned mode)
     if (p) {
         Property* prop;
         if (p->GetProperty(0x49D4C74D, &prop) && prop->mType == 0xA)
-            cur = *prop->GetUInt();
+            cur = *((EA::Variant*)prop)->GetUint32();
     }
     if (cur != mode && (mode == 2 || (3 < mode && mode < 6)) && sPrefs) {
         Variant_s00a4_0cd0 v;
         v.mTypeId = 0;
         v.mFlags = 0;
-        v.SetUInt(&mode);
+        ((Variant*)&v)->SetInt((int const*)&mode);
         p->SetProperty(0x49D4C74D, &v);
-        if (v.mFlags & 4) v.Destruct(0);
-        int* sys = AudioSystem();
+        if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
+        int* sys = (int*)SP::AudioSystem();
         if (sys) ((void(**)(int*))(*((int**)sys)))[3]((int*)sys);
     }
 }
@@ -229,16 +230,16 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetSoundQuality(int quality)
     if (p) {
         Property* prop;
         if (p->GetProperty(0x7D8ED666, &prop) && prop->mType == 0xA)
-            cur = *prop->GetUInt();
+            cur = *((EA::Variant*)prop)->GetUint32();
     }
     if (cur != quality && sPrefs) {
         Variant_s00a4_0cd0 v;
         v.mTypeId = 0;
         v.mFlags = 0;
         unsigned q = (unsigned)quality;
-        v.SetUInt(&q);
+        ((Variant*)&v)->SetInt((int const*)&q);
         p->SetProperty(0x7D8ED666, &v);
-        if (v.mFlags & 4) v.Destruct(0);
+        if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
         SetGlobalProperty(0x6df5822d, (float)(unsigned)quality);
     }
 }
@@ -261,7 +262,7 @@ void __stdcall cAudioPreferences_s00a4_0cd0::Mute(unsigned char m)
         v.mFlags = 0;
         v.SetBool(&m);
         p->SetProperty(0x899EB157, &v);
-        if (v.mFlags & 4) v.Destruct(0);
+        if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
         SetGlobalProperty(0x899eb157, (float)m);
     }
 }

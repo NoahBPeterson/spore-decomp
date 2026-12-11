@@ -189,7 +189,7 @@ unsigned __fastcall FUN_008a4900(const float* rgb)
 }
 
 // @ 0x008a4a20
-void WeightedCovariance(float* cov, int n, const Vec3* pts, const float* w)
+extern "C" void WeightedCovariance(float* cov, int n, const Vec3* pts, const float* w) throw(...)
 {
     Vec3 mean; mean.x = 0.0f; mean.y = 0.0f; mean.z = 0.0f;
     float sw = 0.0f;

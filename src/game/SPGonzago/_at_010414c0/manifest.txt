@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_010414c0.cpp  ?FUN_01041d30@@YAHPAUMinimapSource@@@Z  01041d30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

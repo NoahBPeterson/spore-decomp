@@ -98,11 +98,11 @@ struct cMeshData {
 };
 struct cSkinWeights { unsigned char bone[4]; float weight[4]; uint pad; };   // 0x14 bytes per vertex
 rwQuaternion __cdecl QuaternionFromMatrix33(const cSPMatrix3_s0050_02d0* m, float eps);   // 0x00472b80
-rwMatrix33 __cdecl MatrixInverse(const cSPMatrix3_s0050_02d0* m);                           // 0x0041ded0
-rwVector3 __cdecl VecTimesMatrix(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m);     // 0x0041daf0
+extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m) throw(...);                           // 0x0041ded0
+extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m) throw(...);     // 0x0041daf0
 rwVector3 __cdecl Vector3_Negate(const cSPVector3_s0050_02d0* v);                          // 0x00422020
 cSPQuaternion_s0050_02d0 __cdecl QuatFromAbsMatrix(const cSPMatrix3_s0050_02d0* m);                    // 0x0046d660
-void __cdecl TransformPoint(cSPVector3_s0050_02d0* v, node* n);                             // 0x004fc5a0
+extern "C" void __cdecl SubInPlace(cSPVector3_s0050_02d0* v, node* n) throw(...);                             // 0x004fc5a0
 class cExportHelper {
 public:
     void ExportSkeleton();                               // 0x005002d0
@@ -168,8 +168,8 @@ void cExportHelper::ExportSkeleton()
         fprintf(t2, "\t\t<TRANSLATION>%f %f %f</TRANSLATION>\n", v27->rel_p[0], v27->rel_p[1], v27->rel_p[2]);
         cSPQuaternion_s0050_02d0 p18(QuaternionFromMatrix33(&v27->rel_R, 0.0f));
         fprintf(t2, "\t\t<ROTATION>%f %f %f %f</ROTATION>\n", p18[0], p18[1], p18[2], -p18[3]);
-        cSPMatrix3_s0050_02d0 v20(MatrixInverse(&v27->abs_R));
-        cSPVector3_s0050_02d0 m41(VecTimesMatrix(&v27->abs_p, &v20));
+        cSPMatrix3_s0050_02d0 v20(Matrix3_Transposed(&v27->abs_R));
+        cSPVector3_s0050_02d0 m41(Unchecked_idl0(&v27->abs_p, &v20));
         cSPVector3_s0050_02d0 n16(Vector3_Negate(&m41));
         fprintf(t2, "\t\t<LOCALTRANSLATION>%f %f %f</LOCALTRANSLATION>\n", n16[0], n16[1], n16[2]);
         cSPQuaternion_s0050_02d0 p30 = QuatFromAbsMatrix(&v27->abs_R);
@@ -212,7 +212,7 @@ void cExportHelper::ExportSubmesh(cMeshData* mesh, cSkinWeights* weights)
             cSPVector3_s0050_02d0 p20(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpPositions));
             cSPVector3_s0050_02d0 q18(*(cSPVector3_s0050_02d0*)(t6 * 0xc + (char*)mesh->mpNormals));
             if (mMoveRootToOrigin)
-                TransformPoint(&p20, mNodes.mpBegin + root_nidx);
+                SubInPlace(&p20, mNodes.mpBegin + root_nidx);
             fprintf(owner, "\t\t\t<POS>%owner %owner %owner</POS>\n", p20[0], p20[1], p20[2]);
             fprintf(owner, "\t\t\t<NORM>%owner %owner %owner</NORM>\n", q18[0], q18[1], q18[2]);
             fprintf(owner, "\t\t\t<TEXCOORD>%owner %owner</TEXCOORD>\n", p26[0], 1.0 - p26[1]);
@@ -261,7 +261,7 @@ void cExportHelper::ExportMeshAdd(int nidx, int bidx, float* pos, float* normals
         cVec2* q7 = (cVec2*)(i * uvStride + (char*)uvs);
         fprintf(p31, "\t\t<VERTEX ID=\"%d\" NUMINFLUENCES=\"%d\">\n", i, 1);
         if (mMoveRootToOrigin)
-            TransformPoint(&t33, &mNodes[root_nidx]);
+            SubInPlace(&t33, &mNodes[root_nidx]);
         fprintf(p31, "\t\t\t<POS>%f %f %f</POS>\n", t33[0], t33[1], t33[2]);
         fprintf(p31, "\t\t\t<NORM>%f %f %f</NORM>\n", (*t4)[0], (*t4)[1], (*t4)[2]);
         fprintf(p31, "\t\t\t<TEXCOORD>%f %f</TEXCOORD>\n", (*q7)[0], 1.0 - (*q7)[1]);

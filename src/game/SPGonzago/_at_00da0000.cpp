@@ -22,6 +22,10 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
+class cSPCreatureBase;
+cSPCreatureBase* FireTarget(cSPCreatureBase*);  // 0x00d994c0
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 using SP::cSPTimer;
 
@@ -31,18 +35,16 @@ typedef unsigned int       u32;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Quat { float x, y, z, w; };
-void* __cdecl FUN_00b3d510();                      // 0x00b3d510: returns a global
+extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
-void* __cdecl FUN_00d994c0(void* block);           // 0x00d994c0
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
-void* __cdecl FUN_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
-Quat* __cdecl FUN_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
+extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
+extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
-void  __cdecl FUN_00da6270(void* c, int order);                           // 0x00da6270 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
@@ -722,7 +724,7 @@ struct Creature {
     u8    FUN_00c04710();
     void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
-extern f32 g_14007f4;
+extern f32 g_scale15;  // 0x014007f4
 extern f32 g_1473c70;
 extern f32 g_1486110;
 extern f32 g_14774d0;
@@ -824,7 +826,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
     dz *= inv;
 
     hres->GetPos();
-    FUN_00b0fd00(&dir, &dir, &dir, 2.0f);
+    RotateTowards_00b0fd00(&dir, &dir, &dir, 2.0f);
 
     if ((float)sqrt(dx * dx + dy * dy + dz * dz) > 1.5258789e-05f) {
         if ((float)sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z) > 1.5258789e-05f) {
@@ -836,7 +838,7 @@ bool __cdecl FUN_00da5d60(cSPCreatureCitizen* c, void* a2, void* a3, void* a4, v
                 dir.z = f.z * n;
             }
             Quat out;
-            FUN_0069b600(&out, &dir, &dir);
+            QuaternionFromFacingAndUp_0069b600(&out, &dir, &dir);
             c->mSpat.SetOrientation(&out);
         }
     }
@@ -850,7 +852,7 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     if (block == 0)
         return;
 
-    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FUN_00d994c0(FUN_00d999d0(block));
+    cSPCreatureCitizen* other = (cSPCreatureCitizen*)FireTarget((cSPCreatureBase*)(FUN_00d999d0(block)));
     void* r1 = FUN_00d998d0(block, 0x116d858);
     void* r2 = FUN_00d998d0(block, 0xee02c7);
     void* r3 = FUN_00d998d0(block, 0x4f396a66);
@@ -972,7 +974,7 @@ float __cdecl FUN_00da66c0(cSPCreatureCitizen* c, void* a, void* b, void* d, beh
             return 1.0f;
         }
     }
-    FUN_00da6270(c, 5);
+    FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 5);
     return 0.0f;
 }
 
@@ -1111,7 +1113,7 @@ void IdleBlock::PickNewActivity()
     mField08 = b;
     mField0c = a;
     mpCreature14->PlayAnimation(b, 1, -1);
-    mField10 = (mpCreature14->mObjC0.V_58() != 0) ? g_14007f4 : g_1473c70;
+    mField10 = (mpCreature14->mObjC0.V_58() != 0) ? g_scale15 : g_1473c70;
 }
 
 // @ 0x00da7d90
@@ -1278,3 +1280,6 @@ float10 f00da8fe0(void)
     }
     return (float10)x * (float10)g_half;
 }
+
+// globals this file uses, with the values the game starts with
+f32 g_14774d0 = 2500.0f;  // 0x014774d0

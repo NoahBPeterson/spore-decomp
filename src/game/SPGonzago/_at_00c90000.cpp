@@ -18,6 +18,23 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -169,7 +186,7 @@ class cTribe_s00c9_82a0
 // ---- items of slice s00c982a0 end
 
 // ---- items of slice s00c9afb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_TribeFoodProps;                                   // 0x0157c320
+extern "C" void* g_TribeFoodProps;                                   // 0x0157c320
 struct RefCounted {
     virtual int   AddRef();                 // +0x00
     virtual void  Release();                // +0x04
@@ -208,8 +225,6 @@ struct cGameData_s00c9_afb0 : RefCounted, SimSerializable {
     ~cGameData_s00c9_afb0();                                       // 0x00b184c0
     bool  IsDestroyed(void* ctx);                       // 0x00bfd0d0
     bool  Write(void* io);                              // 0x00b18590
-    void  SetGameDataOwner2(void* owner);               // 0x00b18550
-    void* Cast(int type);                               // 0x00b18460
     void  Func80();                                     // 0x00c88510
     void  TribalEvent(int arg);                         // 0x00c9be90
     char  mData[0x34 - 8];
@@ -234,7 +249,6 @@ struct cSpatialObject_s00c9_afb0 {
     cSpatialObject_s00c9_afb0();                                   // 0x00c89630
     ~cSpatialObject_s00c9_afb0();                                  // 0x00c8a420
     void  SetLocalExtents(void* ext, float radius);     // 0x00c89160
-    void* Cast(int type);                               // 0x00c884f0
     bool  Write(void* io);                              // 0x00c88a90
     void  func80h();                                    // 0x00c88510
     void  func54h(void* a);                             // 0x00c88670
@@ -256,14 +270,12 @@ struct cInteractionTarget_s00c9_afb0 {
     virtual void i00();
     cInteractionTarget_s00c9_afb0();                               // 0x00ac03d0
     ~cInteractionTarget_s00c9_afb0();                              // 0x00ac0520
-    void* Cast(int type);                               // 0x00ac0320
     char  mData[0x14];
 };
 struct cCombatant_s00c9_afb0 {
     virtual void c00();
     cCombatant_s00c9_afb0();                                       // 0x00bfd4e0
     ~cCombatant_s00c9_afb0();                                      // 0x00bfcd00
-    void* Cast(int type);                               // 0x00bfc380
     float mf04;                                         // +0x004 (abs +0x124)
     char  mData[0xc0];
 };
@@ -349,7 +361,6 @@ virtual void d1c();
 };
 struct cVarListSerializer_s00c9_afb0 {
     cVarListSerializer_s00c9_afb0(void* owner, void* props, int id);        // 0x00692f90
-    bool Serialize(void* io);                                    // 0x00692900
     char mData[0xa14];
 };
 void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
@@ -392,7 +403,7 @@ cTribeFoodMat::cTribeFoodMat()
 // @ 0x00c9bb80
 void cTribeFoodMat::SetOwner(void* owner)
 {
-    SetGameDataOwner2(owner);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)owner);
     void* old = mpOwner10c.p;
     if (owner != old) {
         if (owner)
@@ -418,7 +429,7 @@ bool cTribeFoodMat::Write(void* io)
     else
         ok = false;
     cVarListSerializer_s00c9_afb0 ser(this, &g_TribeFoodProps, 0x1a80d26);
-    bool result = ok && ser.Serialize(io);
+    bool result = ok && ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
     return result;
 }
 
@@ -447,16 +458,16 @@ void* cTribeHut_s00c9_afb0::Cast(int type)
 {
     TribeHutInterfaceView* hut = reinterpret_cast<TribeHutInterfaceView*>(this);
     if (type != 0x00ee02c7) {
-        void* r = hut->mGameData.Cast(type);
+        void* r = ((cGameData_s00b1_8460*)&hut->mGameData)->AsInterface(type);
         if (r)
             return r;
-        r = hut->mCombatant.Cast(type);
+        r = ((C_00bfc380*)&hut->mCombatant)->F(type);
         if (r)
             return r;
-        r = hut->mInteractionTarget.Cast(type);
+        r = ((::C_00ac0320*)&hut->mInteractionTarget)->F(type);
         if (r)
             return r;
-        return hut->mSpatialObject.Cast(type);
+        return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);
     }
     return this;
 }
@@ -468,3 +479,4 @@ uint32_t FUN_00c9cec0(int i)
         return (uint32_t)gTribeTools[i];
     return (uint32_t)gTribeTools[0];
 }
+extern "C" void* g_TribeFoodProps = 0;  // 0x0157c320

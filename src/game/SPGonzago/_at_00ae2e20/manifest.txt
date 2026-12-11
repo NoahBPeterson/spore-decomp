@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00ae2e20.cpp  _FUN_00ae2e40  00ae2e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae2e20.cpp  _FUN_00ae2ed0  00ae2ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae2e20.cpp  ?Head@Sim@@QAE_NXZ  00ae3740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae2e20.cpp  ?HasId@Sim@@QAE_NH@Z  00ae3d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

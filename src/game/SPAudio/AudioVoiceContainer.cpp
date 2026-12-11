@@ -19,6 +19,20 @@
 #include "EA/Audio/Allocator2.h"
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
+struct PHNode;
+struct PHTable {  // defined in SPAudio/AudioSystem.cpp
+    PHNode** EraseNode(PHNode**, PHNode*, PHNode**);  // 0x00a23db0
+};
+struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
+    void Insert_26be0(void*, unsigned int const*, unsigned int);  // 0x00a26be0
+};
+struct AudioObject {  // defined in cmn/system.cpp.cpp
+    void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
+};
+namespace rw { namespace audio { namespace core {
+struct Voice {  // defined in cmn/voice.cpp.cpp
+    void Release();  // 0x0112e950
+}; } } }
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -42,7 +56,7 @@ struct PlugInConfig_s00a3_3ee0 {
 namespace rw {
 namespace audio {
 namespace core {
-class Voice_s00a3_3ee0 { public: void Release(); };                               // 0x0112e950
+class Voice_s00a3_3ee0 { };                               // 0x0112e950
 }
 }
 }
@@ -216,7 +230,7 @@ struct AudioSystem {                        // EA::Audio::GetSystemAT() result
 }
 namespace EA {
 namespace Audio {
-AudioSystem* __cdecl GetSystemAT();         // 0x00a206f0
+extern "C" AudioSystem* __cdecl GetSystemAT() throw(...);         // 0x00a206f0
 }
 }
 namespace EA {
@@ -275,8 +289,6 @@ struct HashSetRaw {                          // eastl hash set of PlugIn*, reach
     uint32_t mnBucketCount;                  // +8
     uint32_t End() { uint32_t* p = mpBuckets + mnBucketCount; return *p; }
     void* Find(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key);                           // FUN_00a23ef0
-    void  Erase(uint32_t* outIter, uint32_t node, uint32_t bucket);        // FUN_00a23db0
-    void  Insert(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key, uint32_t flag);          // FUN_00a26be0
 };
 }
 }
@@ -326,7 +338,7 @@ struct BindingVector {
 }
 namespace EA {
 namespace Audio {
-tBinding_s00a3_3ee0* __cdecl do_move_start(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result);   // 0x00a33d90
+extern "C" tBinding_s00a3_3ee0* __cdecl FUN_00a33d90(tBinding_s00a3_3ee0* first, tBinding_s00a3_3ee0* last, tBinding_s00a3_3ee0* result) throw(...);   // 0x00a33d90
 }
 }
 // ---- items of slice s00a33ee0 end
@@ -368,7 +380,6 @@ namespace EA {
 namespace Audio {
 struct Voice
 {
-    void SetCommandComplete(uint32_t command, float value);   // 0x0112ccf0
 };
 }
 }
@@ -410,9 +421,9 @@ void VoiceContainer_s00a3_2f20::CommitBoundProperties()
             Binding* pBinding = (Binding*)((char*)mpBindingsBegin + offset);
             if (pBinding->mpVoice) {
                 if (!pBinding->mbAltPath && !(pBinding->mFlags20 & 2))
-                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueA);
+                    ((AudioObject*)pBinding->mpVoice)->IsCommandComplete(pBinding->mCommand, pBinding->mValueA);
                 else if (pBinding->mFlags20 & 1)
-                    ((Voice*)pBinding->mpVoice)->SetCommandComplete(pBinding->mCommand, pBinding->mValueB);
+                    ((AudioObject*)pBinding->mpVoice)->IsCommandComplete(pBinding->mCommand, pBinding->mValueB);
             }
             offset += 36;
         } while (--n != 0);
@@ -623,7 +634,7 @@ void VoiceContainer_s00a3_3ee0::Destroy()
         } while (--n);
     }
     if (mpVoice) {
-        mpVoice->Release();
+        ((rw::audio::core::Voice*)mpVoice)->Release();
         mpVoice = 0;
     }
     mbCreated = false;
@@ -701,7 +712,7 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn_s00a3_3
     mSendPlugins.Find(it, &plugin);
     if (it[0] == mSendPlugins.End())
         return false;
-    mSendPlugins.Erase(it, it[0], it[1]);
+    ((PHTable*)&mSendPlugins)->EraseNode((PHNode**)it, (PHNode*)it[0], (PHNode**)it[1]);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[1])(this);
     {
@@ -815,10 +826,10 @@ void BindingVector::DoInsertValue(tBinding_s00a3_3ee0* position, const tBinding_
         int nNew = nPrev ? nPrev * 2 : 1;
         tBinding_s00a3_3ee0* const pNewData = 0;                 // fixed allocator: no overflow
         tBinding_s00a3_3ee0* pNewEnd = pNewData;
-        pNewEnd = do_move_start(mpBegin, position, pNewEnd);
+        pNewEnd = FUN_00a33d90(mpBegin, position, pNewEnd);
         if (pNewEnd)
             *pNewEnd = value;
-        pNewEnd = do_move_start(position, mpEnd, pNewEnd + 1);
+        pNewEnd = FUN_00a33d90(position, mpEnd, pNewEnd + 1);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNew;
@@ -838,7 +849,7 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn_s00a3_3ee0* 
     mSendPlugins.Find(it, &plugin);
     if (it[0] != mSendPlugins.End())
         return false;
-    mSendPlugins.Insert(it, &plugin, 0);
+    ((AudioSystem_s00a2_5c40*)&mSendPlugins)->Insert_26be0(it, (unsigned int const*)&plugin, 0);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[0])(this);
     rw::audio::core::PlugIn_s00a3_3ee0* target = 0;

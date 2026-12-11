@@ -24,10 +24,24 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+class cTool;
+struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void set(int, int);  // 0x00c79f00
+};
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
+}; }
+struct Spatial;
+extern "C" void __fastcall F8a420(Spatial*) throw(...);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
 }
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -103,26 +117,24 @@ struct cNounList {
     cNoun** mpBegin;                                        // +0x04
     cNoun** mpEnd;                                          // +0x08
 };
-cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 // ---- items of slice s00d14460 end
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char* s);
 extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
-extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
+extern "C" char  g_1667bad[];     // 0x01667bad  &gEmptyStr16 + 1
 extern float gDefVec_169dd88;    // 0x0169dd88  default (1,0,0)-ish vector
 extern float gDefVec_169dd8c;    // 0x0169dd8c
 extern float gDefVec_169dd90;    // 0x0169dd90
 extern float gDefUp_169dd94;     // 0x0169dd94
 extern float g_c5_1486110;       // 0x01486110  5.0f
-extern float g_c1_1485720;       // 0x01485720  1.0f
-extern float g_c10_1473c70;      // 0x01473c70  10.0f
+extern "C" float DAT_01485720;       // 0x01485720  1.0f
+float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660
 void __fastcall cSpatialObject_ctor(void* self);    // 0x00c89630
-void __fastcall cSpatialObject_dtor(void* self);    // 0x00c8a420
 void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
 struct cGameData {
     void* mpVtbl_00;
@@ -155,12 +167,11 @@ struct EaString {                // eastl::basic_string<char>
     char* mpBegin_00;
     char* mpEnd_04;
     char* mpCap_08;
-    void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = gEmptyStr16b; }
+    void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = g_1667bad; }
     void FreeIfOwned() {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
     }
-    void assign(const char* first, const char* last);   // 0x00454cb0  (external)
 };
 struct cRotationRing;
 struct cRotationObj {
@@ -216,7 +227,7 @@ struct cRefObj {
     cRefObj* Init(void* o);
     void Destroy();
 };
-extern void* gCurrentRot_169dda0; // 0x0169dda0
+void* gCurrentRot_169dda0 = 0; // 0x0169dda0
 // ---- items of slice s00d1cdf0 end
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -278,8 +289,6 @@ struct cTerrainEditor {
     char  _p000[0x10fc];
     void* mpListA;                        // +0x10fc
     void* mpListB;                        // +0x1100
-    bool  GetFlagValue(uint32_t id, int* outValue);      // 0x00c77380
-    void  SetFlagValue(uint32_t id, uint32_t value);     // 0x00c79f00
     bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
 };
 struct IdVec {                            // grow-able uint32 vector
@@ -298,9 +307,8 @@ struct cGameNounManager_s00d1_f650 {
     void* GetPlayerTribe();                    // 0x00bfc5f0
 };
 struct cTribe {
-    int   GetToolOfType(int type);             // 0x00c8f6e0
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
-void*  NounManager();                        // 0x00b3d300
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 // ---- items of slice s00d1f650 end
 
@@ -309,7 +317,7 @@ void __stdcall FUN_00d15090(void* pArg)
 {
     FUN_010829f0(pArg);
     if (*(void**)0x0168d248) {
-        cGameNounManager* pManager = SP_GetNounManager();
+        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
         cNounList* pList = (cNounList*)pManager->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                                                                    (void*)0x00acdff0, (void*)0x00b1e500,
                                                                    (void*)0x018c43e8);
@@ -505,14 +513,14 @@ void cRotationBall::FiniBall()
     mName_110.FreeIfOwned();
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    cSpatialObject_dtor(sp);
+    F8a420((Spatial*)sp);
     cGameData_dtor(this);
 }
 
 // @ 0x00d1dac0
 void cRotationRing::SetNameFromCStr(const char* s)
 {
-    mName_110.assign(s, s + strlen(s));
+    ((BasicString*)&mName_110)->assign(s, s + strlen(s));
 }
 
 // @ 0x00d1db10
@@ -579,7 +587,7 @@ bool SP::cRotationRing::GetIsHighlightedManipulator() const
 double cRotationBall::GetRadius()
 {
     cGameModel* m = mpModel_108;
-    float r = m ? (float)((*(VFnD)VSLOT(m, 0x74))(m) + g_c5_1486110) : g_c1_1485720;
+    float r = m ? (float)((*(VFnD)VSLOT(m, 0x74))(m) + g_c5_1486110) : DAT_01485720;
     return r;
 }
 
@@ -825,8 +833,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         return false;
     }
 
-    bool okA = sphere->GetFlagValue(nameA, (int*)&foundA);
-    if (okA == 0 || sphere->GetFlagValue(nameB, (int*)&foundB) == 0) {
+    bool okA = ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameA, (int*)&foundA);
+    if (okA == 0 || ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(nameB, (int*)&foundB) == 0) {
         uint32_t n;
         uint32_t flags = 0;
         switch (SP::GetCurrentGameMode()) {
@@ -855,8 +863,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         }
         foundA = flags;
         foundB = 0;
-        sphere->SetFlagValue(nameA, flags);
-        sphere->SetFlagValue(nameB, foundB);
+        ((S_00c79f00*)sphere)->set(nameA, flags);
+        ((S_00c79f00*)sphere)->set(nameB, foundB);
     }
 
     // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.
@@ -871,12 +879,12 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 }
 
 // @ 0x00d1fa20
-unsigned char F_d1fa20(int* p)
+extern "C" unsigned char F_d1fa20(int* p) throw(...)
 {
     if (p[3] == 4)
         return FUN_00d1f400(p);
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)NounManager())->GetPlayerTribe();
+        cTribe* tribe = (cTribe*)((cGameNounManager_s00d1_f650*)SP::NounManager())->GetPlayerTribe();
         switch (p[2]) {
         case 5:  return tribe->GetToolOfType(4) != 0;
         case 6:  return tribe->GetToolOfType(5) != 0;
@@ -889,3 +897,7 @@ unsigned char F_d1fa20(int* p)
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+float g_c5_1486110 = 5.0f;  // 0x01486110
+float gDefUp_169dd94 = 0.0f;  // 0x0169dd94

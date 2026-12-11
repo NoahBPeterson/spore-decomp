@@ -1,11 +1,10 @@
 #include "game/types.h"
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // Allocating operator used by the string helpers below (EASTL debug allocation, 0xf473a0).
-void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
-                             const char* file, int line);
 
 // Release operator called to free the buffers those helpers allocate (0xf47380).
-extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
 
 extern "C" __declspec(dllimport) wchar_t* __cdecl _wcslwr(wchar_t* s);
 extern "C" __declspec(dllimport) char* __cdecl _strlwr(char* s);
@@ -220,8 +219,8 @@ bool WildcardMatch(wchar_t const * pString, wchar_t const * pPattern, bool bCase
 
         const bool bResult = MatchPattern(pStringL, pPatternL);
 
-        operator_delete__(pStringLAllocated);
-        operator_delete__(pPatternLAllocated);
+        operator delete[](pStringLAllocated);
+        operator delete[](pPatternLAllocated);
 
         return bResult;
     }
@@ -269,8 +268,8 @@ bool WildcardMatch(char const * pString, char const * pPattern, bool bCaseSensit
 
         const bool bResult = MatchPattern(pStringL, pPatternL);
 
-        operator_delete__(pStringLAllocated);
-        operator_delete__(pPatternLAllocated);
+        operator delete[](pStringLAllocated);
+        operator delete[](pPatternLAllocated);
 
         return bResult;
     }

@@ -14,17 +14,38 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
 #include <wchar.h>
+#include "SP/Accessor.h"
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool SetHoleOptions(unsigned int, float);  // 0x006bc3a0
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
+struct IRef6;
+bool SP_CreateCachedDirectorySave(unsigned int, wchar_t const*, wchar_t const*, IRef6**, IRef6**, unsigned int);  // 0x006b2dc0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void SP_RegisterSaveArea(unsigned int, void*, void*);  // 0x006b3760
 struct IResProv;
 struct Key3;
-char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
+extern "C" char FUN_006b4b60(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* RBTreeIncrement(void*);        // 0x00921580
-extern void  FUN_006acfe0(void*, void*);        // 0x006acfe0
 
 // ---- items of slice s006b18c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* ZoneObject_new(int size, const char* area, int a, int b, int c, int d);  // 0x00926020
@@ -51,7 +72,6 @@ virtual void v11();
   virtual void v12();
   virtual void Call34(void*, void*, void*);     // slot 13 (0x34)
 };
-extern PropertyMgr4* SP_PropertyManager();      // 0x0067de30
 struct ResourceMgr4 {
 virtual void v0();
 virtual void v1();
@@ -75,7 +95,6 @@ virtual void v18();
 virtual void v19();
   virtual bool Call50(int a, void* p, int b);   // slot 20 (0x50)
 };
-extern ResourceMgr4* ResourceMan_GetManager();  // 0x0067dcd0
 struct SaveObj {
 virtual void v0();
 virtual void v1();
@@ -233,7 +252,6 @@ struct WString {                             // eastl::wstring (0xc bytes)
   wchar_t* mpEnd;     // +0x04
   wchar_t* mpCap;     // +0x08
   WString(const wchar_t* s);                 // 0x00579a90 range_initialize
-  void Append(const wchar_t* first, const wchar_t* last);   // 0x00429580
 };
 struct DatabaseDirectoryFiles {
 virtual void s00();
@@ -333,9 +351,7 @@ struct WStrA {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
-  void RangeInitialize(const wchar_t* p);          // 0x00579a90
-  void Append(const wchar_t* b, const wchar_t* e);  // 0x00429580 (WStr::Append)
-  explicit WStrA(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
+  explicit WStrA(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(p); }
   ~WStrA() {
     if (((mpCapacity - mpBegin) & ~1) > 2 && mpBegin) {
       delete[] mpBegin;
@@ -359,7 +375,6 @@ struct DbPackedFile {                  // EA::ResourceMan::DatabasePackedFile (0
   IRefSub ref;
   char pad[0x388 - 8];
   DbPackedFile(const wchar_t* path, int flags);    // 0x008d9f80
-  void SetOption(int a, float b);                  // 0x008d8530
   void Open(int a);                                // 0x008d8560
 };
 struct DbXFile {                       // 0x5a8-byte database (0x6bdc50)
@@ -367,7 +382,6 @@ struct DbXFile {                       // 0x5a8-byte database (0x6bdc50)
   IRefSub ref;
   char pad[0x5a8 - 8];
   DbXFile(const wchar_t* path, int flags);         // 0x006bdc50
-  void SetOption(int a, float b);                  // 0x006bc3a0
   void Open(int a);                                // 0x006bc3d0
 };
 struct DbService {                     // object returned by FUN_006b00a0 (db service)
@@ -387,8 +401,7 @@ struct IResManager6 {
   virtual bool RegisterDatabase(int priority, void* db, int timeout);   // 0x50
 };
 extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
-extern DbService* F_6b00a0(void* db, IRef6* cache);              // 0x006b00a0
-extern IResManager6* GetManager6();                              // 0x0067dcd0
+extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache) throw(...);              // 0x006b00a0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
     void operator delete(void*); // 0x00f47380
@@ -422,20 +435,15 @@ bool CreatePackageSave(uint32_t root, const void* dir, const wchar_t* name, Save
 bool CreateServerCacheSave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out);   // 0x006b3050
 bool CreateGraphicsDir(uint32_t root, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a, uint32_t b);   // 0x006b27f0
 bool CreateGraphicsPackage(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2b30
-bool CreateCachedDirectorySave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2dc0
 struct PropDesc6 { char pad[0x118]; int flag118; };
 struct PropListFn6 {
-  bool GetDescription(uint32_t hash);   // 0x006a25a0
   char pad[0x3c]; PropDesc6* desc;
 };
 extern PropListFn6* g_appProps6;   // 0x15fd918
 struct WStr6 {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
   WStr6() : b(0), e(0), cap(0) {}
-  void Init(const wchar_t* s);   // 0x00579a90
   int rfind(wchar_t c, int pos);   // 0x0041dfc0
-  void push_back(wchar_t c);   // 0x004f6510
-  void append(const wchar_t* s);   // 0x00599bb0
   ~WStr6() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }   // byte capacity, signed compare
 };
 struct Key3 { uint32_t inst, type, group; };
@@ -473,7 +481,6 @@ struct Fmt6 {
   V6(0) V6(1) V6(2) V6(3) V6(4) V6(5) V6(6) V6(7) V6(8) V6(9)
   virtual bool Write(void* key, IStream6* strm, int z, uint32_t type);   // 0x28
 };
-ResMgr6* GetResMgr6();   // 0x0067dcd0
 void FormatHex6(WStr6* s, const wchar_t* fmt, uint32_t v);   // 0x004e0850
 void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
 #define REL6(s) do { if (s) { out.p = 0; (s)->ref.Release(); } } while (0)
@@ -482,19 +489,19 @@ void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);
 // ---- items of slice s006b37d0 end
 
 // @ 0x006b1d50
-void SP_SaveResource(void* p, uint32_t val, char flag)
+extern "C" void SP_SaveResource(void* p, uint32_t val, char flag) throw(...)
 {
   if (*(uint32_t*)((uint32_t)p + 0xc) == 0xb1b104) {
-    PropertyMgr4* pm = SP_PropertyManager();
+    PropertyMgr4* pm = (PropertyMgr4*)SP::PropertyManager();
     pm->Call34(p, *(void**)((uint32_t)p + 8), *(void**)((uint32_t)p + 0x10));
   } else {
-    FUN_006acfe0((void*)((uint32_t)p + 8), p);
+    FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   }
   if (flag != 0) {
     FUN_006b4b60(p, (void*)val, 0, 0);
     return;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   rm->Call20(p, 0, (void*)val, 0, 0);
 }
 
@@ -541,14 +548,14 @@ RefPair* RefPair::Assign(const RefPair* o)
 
 // @ 0x006b1f60
 namespace SP {
-bool IsSaveArea(EA::ResourceMan::Database const * p)
+extern "C" bool IsSaveArea(EA::ResourceMan::Database const * p) throw(...)
 {
   uint32_t* it = g_saveAreas.root;
   while (it != &g_saveAreas.head) {
     if (it[5] == (uint32_t)p) {
       return true;
     }
-    it = (uint32_t*)RBTreeIncrement(it);
+    it = (uint32_t*)RBTreeIncrement((RBNode*)it);
   }
   return false;
 }
@@ -570,7 +577,7 @@ namespace SP {
 void FlushAllSaveAreas()
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[6];
     if (o != 0) {
       o->Call24();
@@ -592,11 +599,11 @@ bool FUN_006b2000(void* p, char flag)
   if (o == 0) {
     return false;
   }
-  FUN_006acfe0((void*)((uint32_t)p + 8), p);
+  FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   return rm->Call20(p, 0, o, 0, 0) != 0;
 }
 
@@ -616,7 +623,7 @@ bool FUN_006b2090(void* p, char flag)
   if (flag != 0) {
     return FUN_006b4b60(p, o, 0, 0) != 0;
   }
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   return rm->Call20(p, 0, o, 0, 0) != 0;
 }
 
@@ -624,7 +631,7 @@ bool FUN_006b2090(void* p, char flag)
 void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 {
   IConfigFile* file = 0;
-  IPropMgrOpen* pm = (IPropMgrOpen*)SP_PropertyManager();
+  IPropMgrOpen* pm = (IPropMgrOpen*)SP::PropertyManager();
   if (pm != 0) {
     IConfigFile* old = file;
     if (old != 0) {
@@ -680,7 +687,7 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 void* SP_UpdateSaveAreas(void* p)
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (o->Call34(p, 0, (void*)1, (void*)6, (void*)1, 0)) {
       return o;
@@ -692,9 +699,9 @@ void* SP_UpdateSaveAreas(void* p)
 // @ 0x006b22f0
 void* FUN_006b22f0(void* p)
 {
-  ResourceMgr4* rm = ResourceMan_GetManager();
+  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (rm->Call30(p, 0, o) != 0) {
       return o;
@@ -707,14 +714,14 @@ void* FUN_006b22f0(void* p)
 void SP_SomethingAllSaveAreas()
 {
   for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     o->Call24();
   }
 }
 
 // @ 0x006b2400
-void FUN_006b2400(uint32_t key)
+extern "C" void FUN_006b2400(uint32_t key) throw(...)
 {
   uint32_t* out;
   g_saveAreas.find((void**)&out, &key);
@@ -736,7 +743,7 @@ void FUN_006b2400(uint32_t key)
 }
 
 // @ 0x006b2620
-bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
+bool CreateDirectorySave(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
 {
   const wchar_t* dir = SP::GetDirFromID(dirId);
   WString path(dir);
@@ -744,7 +751,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
   while (*end != 0) {
     ++end;
   }
-  path.Append(name, end);
+  ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)name, (unsigned short const*)end);
   void* mem = ZoneObject_new(0x168, "App", 0, 0, 0, 0);
   DatabaseDirectoryFiles* pFiles;
   if (mem != 0) {
@@ -763,7 +770,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
       ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
     }
     if (pFiles->Configure(3, 4, 0)) {
-      ResourceMgr4* rm = ResourceMan_GetManager();
+      ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
       if (rm->Call50(1, pFiles, 1000)) {
         *out = pFiles;
         pFiles->ref.AddRef();
@@ -787,10 +794,10 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
 }
 
 // @ 0x006b27f0
-bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup)
+extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
-    dir.Append(sub, WStrEnd(sub));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub), (unsigned short const*)((unsigned short const*)(WStrEnd(sub))));
     DbDirFiles* files = new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0);
     if (files) {
         files->ref.AddRef();
@@ -806,7 +813,7 @@ bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRe
         files->ref.Release();
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -822,7 +829,7 @@ bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRe
         ReadExtensionMappingsFromPropFile(extraGroup, files);
     }
     if (srv->Start(3, 4, 0)) {
-        if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+        if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
             *outServer = (IRef6*)srv;
             *outCache = cache;
             files->ref.Release();
@@ -855,17 +862,17 @@ void SaveMap5::Nuke(RBNode5* n)
 }
 
 // @ 0x006b2b30
-bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
+extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
-    dir.Append(sub1, WStrEnd(sub1));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
-    dir.Append(sub2, WStrEnd(sub2));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
     DbPackedFile* files = new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0);
     if (files) {
         files->ref.AddRef();
     }
-    files->SetOption(0x12, g_13eb95c);
+    ((EA::ResourceMan::DatabasePackedFile*)files)->SetHoleUse(0x12, g_13eb95c);
     files->Open(0);
     IRef6* cache = LRUCacheCreate(files, cacheArg);
     if (cache) {
@@ -877,14 +884,14 @@ bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* 
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
     if (srv) {
         srv->Release();
         if (srv->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
                 *outServer = (IRef6*)srv;
                 *outCache = cache;
                 if (files) {
@@ -908,14 +915,14 @@ bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* 
 bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
 {
     WStrA dir(SP::GetDirFromID(id));
-    dir.Append(sub1, WStrEnd(sub1));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
-    dir.Append(sub2, WStrEnd(sub2));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
     DbXFile* files = new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0);
     if (files) {
         files->ref.AddRef();
     }
-    files->SetOption(0x12, g_13eb95c);
+    ((DatabasePackedFile*)files)->SetHoleOptions(0x12, g_13eb95c);
     files->Open(0);
     IRef6* cache = LRUCacheCreate(files, cacheArg);
     if (cache) {
@@ -927,14 +934,14 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
     if (srv) {
         srv->Release();
         if (srv->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, srv, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
                 *outServer = (IRef6*)srv;
                 *outCache = cache;
                 if (files) {
@@ -955,22 +962,22 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
 }
 
 // @ 0x006b3050
-bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
+extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
-    dir.Append(sub1, WStrEnd(sub1));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
-    dir.Append(sub2, WStrEnd(sub2));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
     DbPackedFile* files = new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0);
     if (files) {
         files->ref.AddRef();
     }
     if (files) {
-        files->SetOption(0x12, g_13eb95c);
+        ((EA::ResourceMan::DatabasePackedFile*)files)->SetHoleUse(0x12, g_13eb95c);
         files->Open(0);
         ((IRef6*)files)->Release();
         if (((DbService*)files)->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, files, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
                 *outFile = (IRef6*)files;
                 files->ref.AddRef();
                 files->ref.Release();
@@ -987,22 +994,22 @@ bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const w
 }
 
 // @ 0x006b3240
-bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
+extern "C" bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     WStrA dir(SP::GetDirFromID(id));
-    dir.Append(sub1, WStrEnd(sub1));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
-    dir.Append(sub2, WStrEnd(sub2));
+    ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
     DbXFile* files = new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0);
     if (files) {
         files->ref.AddRef();
     }
     if (files) {
-        files->SetOption(0x12, g_13eb95c);
+        ((DatabasePackedFile*)files)->SetHoleOptions(0x12, g_13eb95c);
         files->Open(0);
         ((IRef6*)files)->Release();
         if (((DbService*)files)->Start(3, 6, 0)) {
-            if (GetManager6()->RegisterDatabase(1, files, 1000)) {
+            if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, files, 1000)) {
                 *outFile = (IRef6*)files;
                 files->ref.AddRef();
                 files->ref.Release();
@@ -1019,11 +1026,11 @@ bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_
 }
 
 // @ 0x006b3430
-bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package)
+extern "C" bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...)
 {
     if (package) {
         WStrA path(name);
-        path.Append(L".package", WStrEnd(L".package"));
+        ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)(L".package")), (unsigned short const*)((unsigned short const*)(WStrEnd(L".package"))));
         return cDirectoriesCheat_Execute(id, kEmpty13ec468, path.mpBegin, out);
     }
     return CreateDirectorySave(id, name, out, extra);
@@ -1033,7 +1040,7 @@ bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out
 void FUN_006b3610()
 {
   for (uint32_t* it = (uint32_t*)g_m5.root; it != &g_m5.head;
-       it = (uint32_t*)RBTreeIncrement(it)) {
+       it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     ((SaveObj5*)it[5])->Call1c();
     ((SaveObj5*)it[5])->Call08();
   }
@@ -1181,9 +1188,9 @@ void SP_CreateDefaultSaveAreas()
     if (g_serverMode6 == 0) {
       REL6(s);
       ok = CreateGraphicsDir(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
-    } else if (g_appProps6->GetDescription(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
+    } else if (((SP::cDirectPropertyList*)g_appProps6)->BoolProp(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
-      ok = CreateCachedDirectorySave(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
+      ok = SP_CreateCachedDirectorySave(0xa02151, (wchar_t const*)g_dir13ec468, L"GraphicsCache.package", (IRef6**)&out.p, (IRef6**)&out2.p, 0xb1e36ca3);
     } else {
       REL6(s);
       ok = CreateGraphicsPackage(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
@@ -1193,7 +1200,7 @@ void SP_CreateDefaultSaveAreas()
 }
 
 // @ 0x006b4010
-bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
+extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res) throw(...)
 {
   if (res == 0) return false;
   Key3 k;
@@ -1201,8 +1208,8 @@ bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
   k.type = key->type;
   k.group = key->group;
   WStr6 str;
-  str.Init(name);
-  ResMgr6* mgr = GetResMgr6();
+  ((cWString*)&str)->RangeInitialize(name);
+  ResMgr6* mgr = (ResMgr6*)SP::ResourceManager();
   int dot = str.rfind(L'.', -1);
   Res6* r2 = 0;
   if (res->GetKind() == 0x34728492) {
@@ -1215,8 +1222,8 @@ bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* res)
       ext = mgr->GetExt(k.type);
       if (ext) r2->SetName(ext, k.type);
     }
-    str.push_back(L'.');
-    if (ext) str.append(ext);
+    ((wstring*)&str)->push_back(L'.');
+    if (ext) ((UrlString_s0059_9bb0*)&str)->AppendString(ext);
     else FormatHex6(&str, L"0x%08x", k.type);
   }
   SPKeyFromName(&k.inst, str.b, k.type, k.group);

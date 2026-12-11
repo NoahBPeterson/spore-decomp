@@ -4,6 +4,16 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+}; } } }
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+public:
+    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+}; } } }
 #pragma function(memcpy)
 
 // ---- items of slice s0112dca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -103,7 +113,6 @@ class System_s0112_dca0
     u16    mNumActiveVoices;     // +0xf0
     u16    mMaxActiveVoices;     // +0xf2
 
-    void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
     void  Free(void* p, void* allocator);                       // 0x0112c850
     void  RemoveTimer(void* timerHandle);                       // 0x0112dad0
     void  FUN_0112c590();                                       // 0x0112c590
@@ -121,7 +130,7 @@ int   FUN_011e7910(int, int, int, int, int, int);                              /
 namespace rw {
 namespace audio {
 namespace core {
-class PlugIn_s0112_dca0 { public: void Initialize(); };  // 0x0112dbb0 (thiscall: ecx = plug-in)
+class PlugIn_s0112_dca0 { };  // 0x0112dbb0 (thiscall: ecx = plug-in)
 }
 }
 }
@@ -133,10 +142,10 @@ void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System_s0
 {
     int size = numStreams * chunkSize + numStreams * 0x20 + 0x40;
     if (size == 0) size = 0x34;
-    char* p = (char*)system->Alloc(size, 0, 0x10, a6);
+    char* p = (char*)((rw::audio::core::System*)system)->Alloc(size, 0, 0x10, (EA::Allocator::ICoreAllocator*)a6);
     if (!p) return 0;
 
-    ((PlugIn_s0112_dca0*)(p + 8))->Initialize(); // PlugIn::Initialize<SndPlayer1>
+    ((rw::audio::core::PlugIn_s0112_ce20*)(p + 8))->Initialize_SndPlayer1(); // PlugIn::Initialize<SndPlayer1>
 
     unsigned start = ((unsigned)(p + 0x3b)) & 0xfffffff8u;
     *(int*)(p + 4) = (int)start;

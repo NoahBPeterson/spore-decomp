@@ -22,6 +22,18 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void Shutdown();  // 0x00663e50
+};
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    bool IsVisible();  // 0x005c2940
+    void SetVisibility(bool);  // 0x005c2960
+}; }
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    void SetPackPaneVisible(bool);  // 0x005c2ec0
+}; }
 void SetGlobalProperty(int, float);  // 0x005ca880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void KillSeti(int);  // 0x004a88d0
@@ -31,8 +43,7 @@ using SP::cSPPaletteCategory;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n); // 0x011e0744
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 #define PV(n) virtual void pv##n();
 struct Vector2_s005c_a070;
 struct Pt2;
@@ -153,7 +164,6 @@ class sp_vector {
 }
 class cSPUILayout_s005c_a070 {
  public:
-  IWindow_s005c_a070* FindWindowByID(unsigned int id, bool recursive);  // 0x008105b0
 };
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
@@ -165,7 +175,6 @@ class cSPPaletteCategoryUI {
   cSPPaletteCategoryUI();                                                   // 0x005c3e00
   void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
   void SetVisibility(bool visible);                                         // 0x005c2960
-  void SetPackPaneVisible(bool visible);                                    // 0x005c2ec0
   void Update(int deltaTime);    // 0x005c28b0
   void Shutdown();               // 0x005c4e40
   bool IsPaintByNumber();        // 0x005c2cd0
@@ -258,7 +267,7 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
   }
 };  // namespace eastl
 }
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s005ca070 end
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -420,7 +429,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 using EA::AutoRefCount_s005c_b060;
@@ -489,16 +498,16 @@ class cSPUIAnimatedIconWin : public cCustomWindowBase, public IWindow_s005c_b060
   using cCustomWindowBase::StartAnimation;
 };
 namespace SPUIHelpers {
-void AnchorWindowToWindow(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset) throw(...);  // 0x00807340
 }
 namespace SPUIHelpers {
-void SetWindowAreaToParent(IWindow_s005c_b060* window);                                             // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005c_b060* window) throw(...);                                             // 0x00806bf0
 }
 namespace SPUIHelpers {
-IWinButton_s005c_b060* CreateButtonFromKeys(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);  // 0x00808930
+extern "C" IWinButton_s005c_b060* SPUIHelpers_SetButtonImages(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);  // 0x00808930
 }
 namespace SPUIHelpers {
-IWinButton_s005c_b060* CreateButtonFromKey(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);    // 0x00807a50
+extern "C" IWinButton_s005c_b060* CreateImageButton(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);    // 0x00807a50
 }
 namespace UI {
 class Tooltip {
@@ -530,7 +539,7 @@ class FadeEffect {
   uint32_t mData[(0x60 - 0x10) / 4];
 };
 }
-void* GetUIAllocator();                                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* allocator);  // 0x009512d0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
@@ -592,7 +601,7 @@ struct cCategoryInfo {
 };
 }
 namespace SP {
-extern const Vector3 kDefaultCategoryColor;  // 0x015168c0
+extern "C" const Vector3 kDefaultCategoryColor;  // 0x015168c0
 }
 namespace SP {
 class cSPPaletteCategoryUI_s005c_b060 {
@@ -601,9 +610,7 @@ class cSPPaletteCategoryUI_s005c_b060 {
   PV(0) PV(1)
   virtual int AddRef();   // +0x8
   virtual int Release();  // +0xc
-  bool IsExpanded();                                                              // 0x005c2940
   void Update(int deltaTime);                                                     // 0x005c28b0
-  void SetActive(bool active);                                                    // 0x005c2960
   cCategoryInfo* GetCategoryInfo(cCategoryInfo* result);                          // 0x005c2d30
   void Init(cSPPaletteCategory_s005c_b060* category, IWindow_s005c_b060* parent, cSPPaletteInfo_s005c_b060* info);  // 0x005c53c0
   void Shutdown();                                                                // 0x005c4e40
@@ -654,14 +661,13 @@ class cSPPaletteUI_s005c_b060 : public IWinProc_s005c_b060, public EA::RefCountV
 // ---- items of slice s005cb060 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* CopyImpl(void* first, void* last, void* dest);
+extern "C" void* FUN_005c9850(void* first, void* last, void* dest) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
     void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
-    void  Shutdown();                                // 0x00663e50
 };
 struct cSPUIFeedList {
     void FUN_00663350(int param);
@@ -740,7 +746,7 @@ void cSPPaletteUI::UpdateNavigationVisiblity()
     if (mWinSelectedCategoryBackground)
       mWinSelectedCategoryBackground->AsWindow()->SetFlag(1, false);
     if (mSelectedCategory)
-      mSelectedCategory->SetPackPaneVisible(false);
+      ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(false);
   } else {
     if (mFullBackground)
       mFullBackground->SetFlag(1, false);
@@ -770,7 +776,7 @@ void cSPPaletteUI::UpdateNavigationVisiblity()
       selWin->SetArea(r3);
     }
     if (mSelectedCategory)
-      mSelectedCategory->SetPackPaneVisible(true);
+      ((SP::cSPPaletteCategoryUI_s005c_2d30*)mSelectedCategory)->SetPackPaneVisible(true);
   }
 }
 
@@ -779,13 +785,29 @@ void cSPPaletteUI::SetVisibleChunk(int value)
 {  mVisibleChunk = value;
   int count = mVec48.size();
   unsigned int pages = (unsigned int)(count + 8) / 9;
-  IWindow_s005c_a070* w = mLayout->FindWindowByID(0x5aec4b8, true);
+  IWindow_s005c_a070* w = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b8, true));
   if (w)
     w->SetFlag(1, value > 0);
-  IWindow_s005c_a070* w2 = mLayout->FindWindowByID(0x5aec4b9, true);
+  IWindow_s005c_a070* w2 = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b9, true));
   if (w2)
     w2->SetFlag(1, value + 1 < (int)pages);
   UpdateNavigationVisiblity();
+}
+
+// @ 0x005cae30
+struct E_005cae30 { int v; };
+struct V_005cae30 {
+    E_005cae30* b;
+    E_005cae30* e;
+    int size() const { return e - b; }
+    E_005cae30& operator[](int i) { return b[i]; }
+};
+struct C_005cae30 { unsigned pad0[13]; V_005cae30 m; int At(int i); };
+int C_005cae30::At(int i)
+{
+    if (i >= 0 && i < m.size())
+        return m[i].v;
+    return 0;
 }
 
 // @ 0x005cae60
@@ -849,7 +871,7 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   IWindow_s005c_b060* expandWin = mLayout->FindWindowByID(0x7bce6e8, true);
   IWinButton_s005c_b060* expandButton = expandWin ? (IWinButton_s005c_b060*)expandWin->Cast(0x8ed27e7a) : 0;
   IWindow_s005c_b060* panel = mLayout->FindWindowByID(0x7bcefd0, true);
-  mCurrentCategory->SetActive(expanded);
+  ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(expanded);
   if (expanded)
     MessageServer()->MessageSend(0x7d11fe1, this, 0);
   else
@@ -857,12 +879,12 @@ void cSPPaletteUI_s005c_b060::SetExpanded(bool expanded)
   if (expandButton) {
     expandButton->SetButtonStateFlag(4, !expanded);
     IWindow_s005c_b060* buttonWin = expandButton->ToWindow();
-    SPUIHelpers::AnchorWindowToWindow(buttonWin->GetParent(), expandButton->ToWindow(), 0x900, 0);
+    SPUIHelpers::AnchorWindowToWindow_00807340(buttonWin->GetParent(), expandButton->ToWindow(), 0x900, 0);
   }
   if (panel) {
     panel->SetFlag(1, !expanded);
     if (expandButton)
-      SPUIHelpers::AnchorWindowToWindow(expandButton->ToWindow()->GetParent(), panel, 0x900, 0);
+      SPUIHelpers::AnchorWindowToWindow_00807340(expandButton->ToWindow()->GetParent(), panel, 0x900, 0);
   }
 }
 }  // namespace SP
@@ -903,10 +925,10 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
       if (current != -1)
         mCategoryButtons[current]->SetButtonStateFlag(4, false);
     }
-    mCurrentCategory->SetActive(false);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(false);
   }
   mCurrentCategory = mCategoryUIs[index];
-  mCurrentCategory->SetActive(true);
+  ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(true);
   if (hasButtons) {
     mCategoryButtons[index]->SetButtonStateFlag(4, true);
     mWinSelectedCategoryBackground->StartAnimation();
@@ -925,7 +947,7 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
 namespace SP {
 void cSPPaletteUI_s005c_b060::ToggleExpanded()
 {
-  bool expanded = !mCurrentCategory->IsExpanded();
+  bool expanded = !((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->IsVisible();
   SetExpanded(expanded);
 }
 }  // namespace SP
@@ -986,7 +1008,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
     mLayout->SetParentWin(parent, true, 0x5b598fa);
     mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
     if (mWinRoot)
-      SPUIHelpers::SetWindowAreaToParent(mWinRoot);
+      SPUIHelpers::SetWindowAreaToParent_00806bf0(mWinRoot);
     IWindow_s005c_b060* selected = mLayout->FindWindowByID(0x49afe6a1, true);
     mWinSelectedCategoryBackground = selected ? static_cast<cSPUIAnimatedIconWin*>(selected) : 0;
     if (mWinSelectedCategoryBackground)
@@ -1018,17 +1040,17 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
     if (mWinCategoryIcons && numCategories > 1) {
       IWinButton_s005c_b060* button =
           category->mpButtonImageKeys
-              ? SPUIHelpers::CreateButtonFromKeys(category->mpButtonImageKeys, 3, buttonIndex, Vector2(0.0f, 0.0f),
+              ? SPUIHelpers::SPUIHelpers_SetButtonImages(category->mpButtonImageKeys, 3, buttonIndex, Vector2(0.0f, 0.0f),
                                                   mWinCategoryIcons)
-              : SPUIHelpers::CreateButtonFromKey(&category->mButtonImageKey, 3, buttonIndex, Vector2(0.0f, 0.0f),
+              : SPUIHelpers::CreateImageButton(&category->mButtonImageKey, 3, buttonIndex, Vector2(0.0f, 0.0f),
                                                  mWinCategoryIcons);
       if (button) {
         button->SetCommandData(&mData);
         button->ToWindow()->AddWinProc(this);
-        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (4, "UI/Tooltip", GetUIAllocator())
+        AutoRefCount_s005c_b060<UI::Tooltip> tooltip = new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
             UI::Tooltip(L"Tooltips", 0x3754e6c, category->mCategoryName.GetText(), Vector2(), 1, L"", 0);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::Tooltip*)tooltip);
-        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (8, "UI/Category Fade", GetUIAllocator()) UI::FadeEffect();
+        AutoRefCount_s005c_b060<UI::FadeEffect> fade = new (8, "UI/Category Fade", GetDefaultAllocator_009512c0()) UI::FadeEffect();
         fade->mEffect.SetFadeIn(true);
         fade->mEffect.SetDuration(0.3f);
         button->ToWindow()->AddWinProc((IWinProc_s005c_b060*)(UI::FadeEffect*)fade);
@@ -1044,7 +1066,7 @@ void cSPPaletteUI_s005c_b060::Init(cSPPalette_s005c_b060* palette, IWindow_s005c
   else
     SetCurrentCategoryIndex(0);
   if (mCurrentCategory)
-    mCurrentCategory->SetActive(true);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mCurrentCategory)->SetVisibility(true);
 }
 }  // namespace SP
 
@@ -1087,7 +1109,7 @@ void* VecAutoRef::erase(void* first, void* last)
     };
     struct Ops {
         static AutoRef* copy(AutoRef* first, AutoRef* last, AutoRef* result) {
-            return (AutoRef*)CopyImpl(first, last, result);
+            return (AutoRef*)FUN_005c9850(first, last, result);
         }
         static void destruct(AutoRef* first, AutoRef* last) {
             for (; first < last; ++first)
@@ -1106,6 +1128,6 @@ void cSPUIFeedList::ShutdownCategories()
     VecAutoRef* categories = (VecAutoRef*)((char*)this + 0x38);
     int count = ((char*)categories->end - (char*)categories->begin) >> 2;
     for (int i = 0; i < count; ++i)
-        ((ThCategory**)categories->begin)[i]->Shutdown();
+        ((::cSPUIFeedListCategory*)((ThCategory**)categories->begin)[i])->Shutdown();
     categories->erase(categories->begin, categories->end);
 }

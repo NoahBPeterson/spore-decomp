@@ -7,6 +7,14 @@
 #include "game/types.h"
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
+void operator delete[](void*);  // 0x00f47380
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
+struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
+    void DoInsertValue(int*, int*);  // 0x00a3d6e0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const char* format, ...);
@@ -21,8 +29,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const ch
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 extern "C" int __cdecl strcmp(const char* a, const char* b);
-void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file,
-                   int line);                   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                   // 0x00f473a0
 void operator delete(void* p);                  // 0x00f47380
 extern char gEmptyString;  // 0x01667bac (eastl empty-string sentinel, 2 bytes)
 namespace {
@@ -203,10 +210,9 @@ void  MemMove(void* d, const void* s, unsigned n);          // 0x011e0744
 struct StrObj {
     char* a; char* b; char* c;
     void* Init(const char* p);                      // 0x0057cb10
-    void  AssignRange(const char* b, const char* e); // 0x00942e50
     void  RangeInit(unsigned n);                    // 0x00475ab0
 };
-void  RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
 struct RbtreeVal { u32 mKey; void* mData; u32 mExtra; };
 struct MapRBTreeIter {   // eastl::rbtree_iterator (non-POD: returned through a hidden pointer)
     u8* mpNode;
@@ -222,7 +228,6 @@ struct MapNode { void* vtable; char pad[4]; void* DoCreateNode(const void* src);
 extern "C" u16  g_emptyW16[];          // 0x01667bac
 struct Vec12 { u32* mpBegin; u32* mpEnd; u32* mpCap;
     void Push(const u32* v);            // 0x0091c490
-    void Grow(u8* cur, const u32* v);   // 0x00a3d6e0
 };
 struct Elem16_s0091_c4d0 { u32 a, b, c, d; };   // 16-byte element
 struct Vec16 { Elem16_s0091_c4d0* mpBegin; Elem16_s0091_c4d0* mpEnd; Elem16_s0091_c4d0* mpCap;
@@ -308,7 +313,7 @@ MapRBTreeIter MapRBTree::DoInsertValueImpl(u8* parent, const u32* value, bool si
         *(u32*)(slot + 4) = value[1];
         *(u32*)(slot + 8) = value[2];
     }
-    RBTreeInsert(node, parent, self + 4, dir);
+    RBTreeInsert_009216a0(node, parent, self + 4, dir);
     ++*(u32*)(self + 0x14);
     return MapRBTreeIter(node);
 }
@@ -378,7 +383,7 @@ u8* Fn91c140(u8* self, const u8* src)
 }
 
 // @ 0x0091c210
-u8* MapCtorBig(u8* self)
+extern "C" u8* MapCtorBig(u8* self) throw(...)
 {
     u8* mem = (u8*)operator new[](0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     *(void**)(self) = (void*)g_vtbl_mapfile;
@@ -420,7 +425,7 @@ void* MapFile::StrStubInit(const char* b, const char* e)
     *(u8**)(buf + 4) = base;
     *(u8**)buf = base;
     *base = 0;
-    ((StrObj*)buf)->AssignRange(b, b + (unsigned)e);   // retail passes (b, b + e): the second argument is a length
+    ((eastl::String8*)buf)->assignRange(b, b + (unsigned)e);   // retail passes (b, b + e): the second argument is a length
     return buf;
 }
 
@@ -482,7 +487,7 @@ void Vec12::Push(const u32* v)
         }
         return;
     }
-    ((Vec12*)p)->Grow(cur, v);
+    ((TrackVec*)p)->DoInsertValue((int*)cur, (int*)v);
 }
 
 // @ 0x0091c4d0
@@ -680,3 +685,6 @@ bool MapFileMSVC::Load()
         mBaseAddress = GetModuleBase(0);
     return mAddressToSymbolMap.mnSize != 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_s_srcpath[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38

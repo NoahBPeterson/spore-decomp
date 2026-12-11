@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d070f0 80 schedule: cBuildingLimitMeter::Init(pParent) ret 4: layout built, shown under the parent, tinted windows and the vehicle-specialty row switch; same calls, stores and branches as retail (88% of instructions alike), the stack offsets and the order of two spills differ.

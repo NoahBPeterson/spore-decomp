@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00673b00/s00673b00_lift.cpp  @FUN_00673b00@16  00673b00  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

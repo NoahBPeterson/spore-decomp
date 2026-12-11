@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_005962e0_b.cpp  ?push_back@?$sp_vector@PAX@SP@@QAEXABQAX@Z  005965b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

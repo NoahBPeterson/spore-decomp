@@ -259,3 +259,6 @@ extern "C"
 }
 extern void (__cdecl* g_alignedFree_15b9a38)(void*);
 // ---- items of slice s0107f4a0 end
+
+// globals this file uses, with the values the game starts with
+void* g_hkStreambufFactorySingleton = 0;  // 0x016e42b4

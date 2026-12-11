@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ec6ee0 220  UI virtual-call chain: slot indexing and temp order differ [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec6fc0 213  UI transform/temp locals not reproduced [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).
 00ec7640 120  stage-mode predicate reconstructed for kinds 1, 2 and 8 incl. the 0x00f25680, 0x00f25670, 0x00f25720 and 0x00ec7580 chain; the frame lookup and stage-set compare use a typed 0x4e0-byte record (164 vs 158).

@@ -26,6 +26,18 @@
 #include "SP/cVisiblePlanet.h"
 using SP::cString;
 #include "EA/COM/IRefCount.h"
+#include "SP/Accessor.h"
+struct D_0045ae10 {  // defined in SPBake/_at_0045ae10.cpp
+    void FUN_0045ae10(int, int);  // 0x0045ae10
+};
+namespace SP { class cSPEditorEffects; }
+namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
+struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
+    String8Local& assign(char const*);  // 0x006a4380
+};
+void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cSPPlayModeUI;
 using EA::COM::IRefCount;
 using SP::cSPPlayModeBGInfo;
@@ -41,7 +53,6 @@ struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mTy
 struct FxObj {
   int FUN_0045b210(uint32_t id);
   void FUN_0045b150(uint32_t id);
-  void FUN_0045ae10(uint32_t id, int v);
 };
 FxObj* FUN_00401050();
 struct ILightingWorld {
@@ -90,7 +101,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    FUN_00401050()->FUN_0045ae10(mLastBkgEffectID, 1);
+    ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -100,7 +111,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 template <class T> struct AutoRef {
     T* mpObject;
@@ -133,7 +144,6 @@ struct Effect {
     void f0045b150(uint32_t id);
     void f0045ae10(uint32_t id, int);
 };
-Effect* GetEffect();   // FUN_00401050
 struct ResourceKey { uint32_t instance, type, group; };
 struct PropertyList;
 struct Property {
@@ -153,7 +163,6 @@ struct PropertyManager_ {
     virtual void a9(); virtual void a10();
     virtual void GetPropertyListEx(uint32_t instance, uint32_t group, AutoRef<PropertyList>* out); // +0x2c
 };
-PropertyManager_* PropertyManager();   // 0x0067de30
 void GetPropertyAsKeyInstance(PropertyList* props, uint32_t id, uint32_t* out);  // cdecl
 struct KeyFilterBase {
     virtual void v0();
@@ -208,13 +217,7 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     __declspec(noinline) void LoadBackground(const ResourceKey* key);  // 0x0062f9f0 (cSPPlayModeBGMgr::LoadBackground)
     void LoadAllBGInfoFromGroup(uint8_t group);
     void Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e);  // 0x0062fc90 (cSPPlayModeBGMgr::Init)
-    void SetBGHilite(uint32_t id);  // 0x0062f340 (cSPPlayModeBGMgr::SetBGHilite)
-    void UpdateBGCountText();  // 0x0062f540 (cSPPlayModeBGMgr::UpdateBGCountText)
-    void UpdateBGHilite();  // 0x0062f480 (cSPPlayModeBGMgr::UpdateBGHilite)
-    void FUN_0062f610();  // 0x0062f610 (cSPPlayModeBGMgr::FUN_0062f610)
 };
-void FUN_008068d0(void* win, void* image, int z);
-void FUN_00807840(uint32_t a, uint32_t b, uint32_t c, AutoRef<IRefCount>* out, int d, int e, int f);
 struct SharedLibList {
     virtual void v0();
     SPVec<AutoRef<IRefCount> > mLibs;
@@ -398,7 +401,6 @@ public:
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
             operator delete(mpBegin);
     }
-    EAString& assign(const char* pText);   // 0x006a4380
     EAString& append(const char* pText);   // 0x0060c4e0
     const char* c_str() const { return mpBegin; }
 };
@@ -489,7 +491,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           uint32_t prev = mLastBkgEffectID;
           mCrossFadeEffectID = prev;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) FUN_00401050()->FUN_0045ae10(mEntryEffectID, 1);
+          if (mLastBkgEffectID != prev) ((D_0045ae10*)FUN_00401050())->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }
@@ -515,12 +517,12 @@ void SP::cSPPlayModeBGMgr::ShowBGThumbnails()
         uint32_t idx = i + mCurrentPage * 4;
         void* win = mUI->FindPlayModeUIWindow(ids[i]);
         if (idx >= mBackGroundInfo.size()) {
-            FUN_008068d0(win, 0, 0);
+            SetWindowDrawableImage((UIWindowInterface*)win, 0, 0);
         } else {
             uint32_t thumbID = mBackGroundInfo.mpBegin[idx].mpObject->mThumbNailID;
             AutoRef<IRefCount> img;
-            FUN_00807840(0x2f7d0004, 0x100d977c, thumbID, &img, 0, -1, -1);
-            FUN_008068d0(win, img.mpObject, 0);
+            CreateImageFromKeyIds(0x2f7d0004, 0x100d977c, thumbID, (void**)&img, 0, -1, -1);
+            SetWindowDrawableImage((UIWindowInterface*)win, img.mpObject, 0);
         }
         ++i;
     } while (i < 4);
@@ -547,18 +549,18 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
     case 0x47ed5b8:
         if (mPageCount > 0) {
             mPageCount = mPageCount - 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
     case 0x47ed640:
         if (mPageCount < mLightingWorld) {
             mPageCount = mPageCount + 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
@@ -571,8 +573,8 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
         return result;
     mCurrBkgEffectID = target;
     result = true;
-    SetBGHilite(id);
-    FUN_0062f610();
+    ((SP::cSPPlayModeBGMgr*)this)->SetBGHilite(id);
+    ((cSPPlayModeBGMgr*)this)->FUN_0062f610();
     return result;
 }
 
@@ -589,11 +591,11 @@ void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
 {
     if (mBG.size() != 0) {
         cSPPlayModeBGInfo* info = mBG.mpBegin[0].mpObject;
-        if (GetEffect()->f0045b210(mLastBkgEffectID))
-            GetEffect()->f0045b150(mLastBkgEffectID);
-        if (!GetEffect()->f0045b210(info->mEntryEffectID) &&
-            GetEffect()->f0045b210(info->mEntryEffectID))
-            GetEffect()->f0045ae10(info->mEntryEffectID, 1);
+        if (((Effect*)SP::EditorEffects())->f0045b210(mLastBkgEffectID))
+            ((Effect*)SP::EditorEffects())->f0045b150(mLastBkgEffectID);
+        if (!((Effect*)SP::EditorEffects())->f0045b210(info->mEntryEffectID) &&
+            ((Effect*)SP::EditorEffects())->f0045b210(info->mEntryEffectID))
+            ((Effect*)SP::EditorEffects())->f0045ae10(info->mEntryEffectID, 1);
         mLastBkgEffectID = info->mEntryEffectID;
         for (uint32_t i = 0; i < mBG.size(); ++i) {
             AutoRef<cSPPlayModeBGInfo>* slot = &mBG.mpBegin[i];
@@ -614,7 +616,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadBackground(const ResourceKey* key)
     uint32_t entry = 0, thumb = 0, lighting = 0;
     Property* prop;
     uint32_t order = (uint32_t)-1;
-    PropertyManager_* mgr = PropertyManager();
+    PropertyManager_* mgr = (PropertyManager_*)SP::PropertyManager();
     if (props.mpObject) {
         PropertyList* t = props.mpObject;
         props.mpObject = 0;
@@ -688,7 +690,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
         mUIPtr->SetUIGroupVisible(0x47ed4c0, true);
     else
         mUIPtr->SetUIGroupVisible(0x47ed4c0, false);
-    UpdateBGCountText();
+    ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
     ShowBGThumbnails();
     mUIPtr->SetUIGroupVisible(0x459b0f0, true);
     mUIPtr->SetUIGroupVisible(0x459b298, false);
@@ -731,11 +733,11 @@ int ChangeEnvironmentMode(int fromMode, int toMode)
     EAString modeName;
     modeName.Init();
     switch (toMode) {
-    case 0x01654c00: modeName.assign("CellGame"); break;
-    case 0x01654c01: modeName.assign("CreatureGame"); break;
-    case 0x01654c02: modeName.assign("TribeGame"); break;
-    case 0x01654c04: modeName.assign("CivilisationGame"); break;
-    case 0x01654c05: modeName.assign("SpaceGame"); break;
+    case 0x01654c00: ((String8Local*)&modeName)->assign("CellGame"); break;
+    case 0x01654c01: ((String8Local*)&modeName)->assign("CreatureGame"); break;
+    case 0x01654c02: ((String8Local*)&modeName)->assign("TribeGame"); break;
+    case 0x01654c04: ((String8Local*)&modeName)->assign("CivilisationGame"); break;
+    case 0x01654c05: ((String8Local*)&modeName)->assign("SpaceGame"); break;
     }
     switch (fromMode) {
     case 0x01654c00: modeName.append("FromCellGame"); break;

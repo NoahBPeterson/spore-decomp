@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAccessor.cpp  ?ResourceManager@@YAXI@Z  004da3a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAccessor.cpp  ?FUN_0080d710@@YGXPAXHE@Z  0080d710  /Od /Ob1 /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _SetHighlight@12  0080d710  /Od /Ob1 /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?WindowManager@SP@@YAPAVIWindowMgr@UTFWin@EA@@XZ  0067caa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?AudioSystem@SP@@YAPAVcISystem@Audio@1@XZ  0067cb00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?MovieSystem@SP@@YAPAVcIMovieSystem@1@XZ  0067cb10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
@@ -16,3 +16,15 @@
 ../src/game/SPEngine/SPAccessor.cpp  ?EffectsManager@SP@@YAPAVcIEffectsManager@Swarm@EA@@XZ  0067ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?CheatManager@SP@@YAPAVcICheatManager@1@XZ  0067de20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAccessor.cpp  ?PropertyManager@SP@@YAPAVcIPropertyManager@1@XZ  0067de30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _Canvas_0067cad0  0067cad0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _CursorManager_0067caf0  0067caf0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _ShadowWorld  0067cb20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _Pollinator_0067cb30  0067cb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _ObjectTemplateDB_0067cb40  0067cb40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _Renderer_0067dd50  0067dd50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _GraphicsSystem_0067dda0  0067dda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _TextureManager_0067ddc0  0067ddc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _EffectsRenderer  0067de00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _StatusDisplay  0067de40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _IDGenerator_0067de60  0067de60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAccessor.cpp  _OnlineSystem  0067de90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

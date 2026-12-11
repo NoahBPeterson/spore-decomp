@@ -1,0 +1,8 @@
+# source  symbol  va  flags
+../src/game/Swarm/SmallFunctions.cpp  ?find@HT_00a6e9e0@@QAE?AUiterator@1@ABQBD@Z  00a6e9e0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?FUN_00a6ea80@T00a6ea80@@QAEPAXPAXH@Z  00a6ea80  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?FUN_00a6f010@V_00a6f010@@QAEXI@Z  00a6f010  /O2 /MD /Gy /EHsc /TP /GR- /GS- /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?IsFinished@FindStuffState_s00a7_5010@@QAE_NXZ  00a75010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?FUN_00a7f430@W00a7f430@@QAEXABUP@@@Z  00a7f430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?IsActive@cHud_s00a9_8020@@QAE_NXZ  00a98020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/SmallFunctions.cpp  ?CheckA@cFeedManager_s00a9_adf0@@QAE_NXZ  00a9adf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -35,6 +35,16 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+struct S_0099c970 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x0099c970
+};
+struct S_009ac2a0 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x009ac2a0
+};
+void operator delete[](void*);  // 0x00f47380
+extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
+struct Cr_s009fa9a0;
+void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s009f9b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -162,7 +172,6 @@ struct B_s009fa9a0 {
 };
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
 void F_0099c1a0(void* out, const void* q, const void* v);  // 0x0099c1a0  checkerlib::QuaternionVectorTransform
-void F_0099c310(void* out, const void* q, const void* v);  // 0x0099c310
 void F_009fa170(B_s009fa9a0* body);                        // 0x009fa170
 void F_009f9dc0(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9dc0
 void F_009f9e20(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9e20
@@ -178,14 +187,13 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 // ---- items of slice s009fa9a0 end
 
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
-extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
+extern "C" void*  GetSystemAT() throw(...);                 // 0x00a206f0
 float g_166c978 = 0.0f;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
 float g_166ca3c = 0.0f;   // 0x0166ca3c
 float g_166ca40 = 0.0f;   // 0x0166ca40
-extern float  g_1485720;   // 0x01485720 (1.0f)
+extern "C" float  DAT_01485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
@@ -225,7 +233,6 @@ struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (t
 // ---- items of slice s009fb8e0 end
 
 // ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   ElemFree(void* p);                                       // 0x00f47380
 extern void* DoInsertValue(void* this_, void* pos, int flag);          // 0x0011e0744
 struct SimpleVec32 {
     uint32* begin;
@@ -297,14 +304,12 @@ struct GoalObj {                 // refcounted payload of AnimGoal::field_00
     char    field_ad;
     char    pad_ae[0x0a];
     double  field_b8;
-    void AddRef();               // 0x0099c970
     void Release();              // 0x009a3630
     void FUN_009a3080(int a);    // 0x009a3080
     void FUN_009a3220(int a, void* b, int c);   // 0x009a3220
     GoalObj* FUN_009a34a0();     // 0x009a34a0 (ctor)
 };
 struct GoalObj2 {                // refcounted payload of AnimGoal::field_04
-    void AddRef();               // 0x009ac2a0
     void Release();              // 0x009ae1c0
 };
 struct AnimGoal_s009f_fa00;
@@ -379,7 +384,7 @@ float animLayoutScale(AnimLayout* self)
 }
 
 // @ 0x009f9dc0
-void animLayoutSyncMat(void* unused, AnimLayout* self)
+extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 {
     self->m_mat[0] = self->m_src[0];
     self->m_mat[1] = self->m_src[1];
@@ -619,7 +624,7 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa770
-void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self)
+extern "C" void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     fn_009fa310(owner, self);
 
@@ -652,7 +657,7 @@ void animLayoutResetOne(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa870
-void animLayoutResetAll(AnimLayout* owner, AnimLayout* self)
+extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     animLayoutResetOne(owner, self);
 
@@ -766,7 +771,7 @@ void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 		c.z = sc * (ry * ax - rx * ay);
 
 		Vec3_s009fa9a0 res;
-		F_0099c310(&res, &body->jnt[1].rot, &c);
+		FUN_0099c310((float*)&res, (float const*)(&body->jnt[1].rot), (float const*)&c);
 		out[0] = res.x;
 		out[1] = res.y;
 		out[2] = res.z;
@@ -1010,15 +1015,15 @@ void AdvanceTimer(void* self, float dt)
         *pf = f;
     }
     for (int i = 0; i < n; ++i) {
-        FUN_009fb830(self, step);
+        f_009fb830((Cr_s009fa9a0*)self, step);
         ResetBodyRenderState((int)self);
     }
 }
 
 // @ 0x009fbc50
-void AudioSetListener3(int a1, float b, float c, float d)
+extern "C" void AudioSetListener3(int a1, float b, float c, float d) throw(...)
 {
-    void* s = EA_Audio_GetSystemAT();
+    void* s = GetSystemAT();
     if (!s)
         return;
     ((vt_v_i)VT(s, 0x38))(s, 0x3475373);
@@ -1030,14 +1035,14 @@ void AudioSetListener3(int a1, float b, float c, float d)
 }
 
 // @ 0x009fbcd0
-void AudioSetEvent9(void* p, int v)
+extern "C" void AudioSetEvent9(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x40))(p, 9, v, 1);
 }
 
 // @ 0x009fbcf0
-void AudioSetEvent10(void* p, int v)
+extern "C" void AudioSetEvent10(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x44))(p, 10, (int)&v, 1);
@@ -1051,14 +1056,14 @@ void AudioSetFlag(void* p, char v)
 }
 
 // @ 0x009fbd30
-void AudioSetEvent5(void* p, int v)
+extern "C" void AudioSetEvent5(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x40))(p, 5, v, 1);
 }
 
 // @ 0x009fbd50
-void AudioSetEvent1(void* p, int v)
+extern "C" void AudioSetEvent1(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x44))(p, 1, (int)&v, 1);
@@ -1067,7 +1072,7 @@ void AudioSetEvent1(void* p, int v)
 // @ 0x009fbd70
 void AudioSetListener2(int p2, char v)
 {
-    void* s = EA_Audio_GetSystemAT();
+    void* s = GetSystemAT();
     if (!s)
         return;
     ((vt_v_i)VT(s, 0x38))(s, 0x347536b);
@@ -1079,7 +1084,7 @@ void AudioSetListener2(int p2, char v)
 // @ 0x009fbdd0
 char AudioQueryA(int x)
 {
-    void* s = EA_Audio_GetSystemAT();
+    void* s = GetSystemAT();
     if (s)
         return ((vt_i_i)VT(s, 0x28))(s, x);
     return 0;
@@ -1088,7 +1093,7 @@ char AudioQueryA(int x)
 // @ 0x009fbe00
 void AudioQueryB(int x)
 {
-    void* s = EA_Audio_GetSystemAT();
+    void* s = GetSystemAT();
     if (s)
         ((vt_v_i)VT(s, 0x2c))(s, x);
 }
@@ -1123,7 +1128,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f04 = g_166ca38;
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
-    desc.f10 = g_1485720;
+    desc.f10 = DAT_01485720;
     ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);
@@ -1176,7 +1181,7 @@ bool EffectsSpawn(void* a, int b, void* c, int d, int e, void** out)
 }
 
 // @ 0x009fc050
-bool EffectsSpawnThunk(int a, int b, int c, int d, int e)
+extern "C" bool EffectsSpawnThunk_009fc050(int a, int b, int c, int d, int e) throw(...)
 {
     return EffectsSpawn((void*)a, 0, (void*)b, c, d, (void**)e);
 }
@@ -1239,7 +1244,7 @@ void BehaviorTableExpand(int self)
 }
 
 // @ 0x009fc220
-void BehaviorTableDedup(int self)
+extern "C" void BehaviorTableDedup(int self) throw(...)
 {
     char* p = (char*)self;
     BehaviorTableExpand(self);
@@ -1327,7 +1332,7 @@ uint32* MapIdxC::insert(const uint32& key)
     void* out = 0;
     insertImpl(&out, result, 0, &tmp, 0);
     if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
-        ElemFree(tmp.begin);
+        operator delete[](tmp.begin);
     return (uint32*)((char*)out + 0x14);
 }
 
@@ -1361,7 +1366,7 @@ void AnimGoal::CopyFiltersFrom(AnimGoal* o)
 
 // @ 0x009ff880
 #pragma optimize("gt", off)
-void __cdecl UpdateGoalWeight(int src, AnimGoal* g)
+extern "C" void __cdecl UpdateGoalWeight(int src, AnimGoal* g) throw(...)
 {
     int state = g->field_c0;
     if (state == 0)
@@ -1400,7 +1405,7 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     GoalObj* old0 = field_00;
     if (n0 != old0) {
         if (n0)
-            n0->AddRef();
+            ((S_0099c970*)n0)->f();
         field_00 = n0;
         if (old0)
             old0->Release();
@@ -1409,7 +1414,7 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     GoalObj2* old1 = field_04;
     if (n1 != old1) {
         if (n1)
-            n1->AddRef();
+            ((S_009ac2a0*)n1)->f();
         field_04 = n1;
         if (old1)
             old1->Release();
@@ -1473,3 +1478,6 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     field_ec = o->field_ec;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+uint8 g_166cb6c;  // 0x0166cb6c
