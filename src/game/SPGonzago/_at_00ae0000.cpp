@@ -110,7 +110,10 @@ public:
     hkRigidMotion* m_motion;                        // +0x58
     void setPosition(const hkVector4_s00ae_f610& pos);                       // 0x01087820
     void setRotation(const void* rot);                                       // 0x01087840
+    void activate();                                                         // 0x01088AE0
     void setMotionType(int motionType, int activation, int collisionUpdate); // 0x01087520
+    void addCollisionListener(void* listener);                    // 0x01088C90
+    void removeCollisionListener(void* listener);                 // 0x01088A70
     void addReference();                                          // 0x01082590
     void removeReference();                                       // 0x0109AE60
 };
@@ -190,6 +193,7 @@ public:
 
     void Construct();                                             // 0x00AF9B50
     void Destroy();                                               // 0x00AF9CA0
+    void FUN_00af8a10(int a, float f);                            // 0x00AF8A10
     void AddId(unsigned int id);                                  // 0x00AF9AC0
     void RemoveId(unsigned int id);                               // 0x00AF9B00
 };
@@ -276,6 +280,8 @@ public:
     void HandleConfirmedContact(hkCollidableConfirmedEvent* ev);  // 0x00AEF610
     void FUN_00aef8c0(hkWorld_s00ae_f610* world, hkWorld_s00ae_f610* planet);           // 0x00AEF8C0
     void FUN_00aefae0();                                          // 0x00AEFAE0
+    void FUN_00aef410();                                          // 0x00AEF410
+    void FUN_00aef330();                                          // 0x00AEF330
 };
 }
 namespace SP {
@@ -459,7 +465,7 @@ void SP::cHavokLocomotiveController::FUN_00aef690(char b)
 // @ 0x00aef6b0
 void SP::cHavokLocomotiveController::FUN_00aef6b0(int a, float f)
 {
-    ((cContactProxy*)&m_entityListener)->Update(a, f);
+    m_entityListener.FUN_00af8a10(a, f);
     ((cDebugBehavior*)this)->Update();
     ((cDebugBehavior*)this)->UpdateTransform();
 }
@@ -490,7 +496,7 @@ void SP::cHavokLocomotiveController::SetEnabled(bool enabled)
 {
     if (m_world) {
         if (m_entityListener.m0 && !enabled) {
-            ((hkEntity_s0108_8960*)m_body)->removeCollisionListener((hkCollisionListener*)&m_listener);
+            m_body->removeCollisionListener(&m_listener);
             m_world->removeEntity(m_body);
         } else if (!m_entityListener.m0 && enabled) {
             AddToWorld();

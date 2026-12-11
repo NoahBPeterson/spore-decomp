@@ -29,6 +29,8 @@ namespace EA {
 namespace Audio {
 struct Sound_s00a4_0cd0 {
     char ConfigureSound();                                       // 0x00a20060
+    void TickInternal(int a, float b, int c);                    // 0x00a1c710
+    void SetPropertyInternal(int key, float v, int arg);         // 0x00a1d9c0
     void Stop(int a, char flags);                                // 0x00a1bba0
     char Init_1b730();                                           // 0x00a1b730
     char Start_1b8a0(double v);                                  // 0x00a1b8a0
@@ -101,6 +103,7 @@ class ResponseCurve_s00a4_1c40
 public:
     ResponseCurve_s00a4_1c40();                                        // 0x00a1aa50
     ~ResponseCurve_s00a4_1c40() throw();
+    float GetOutputValue(float value) const;                // 0x00a1a110
 
     void* mpData;               // +0x00
     char mPad_04[0x0c];         // +0x04
@@ -125,6 +128,7 @@ class Sound_s00a4_1c40
 public:
     Sound_s00a4_1c40();                                                // 0x00a1fbb0
     virtual ~Sound_s00a4_1c40();                                       // 0x00a1f4d0
+    void CommitAllProperties();                             // 0x00a1d080
 };
 }
 }
@@ -233,7 +237,7 @@ void SP::Audio::cSound::StopThunk(int a, char flags)
 void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 {
     if (key != 0x771119f4) {
-        ((RetailAudioSound*)this)->SetPropertyInternalImpl(key, value, arg);
+        ((EA::Audio::Sound_s00a4_0cd0*)this)->SetPropertyInternal(key, value, arg);
         return;
     }
     *(unsigned char*)((char*)this + 0x2ba4) = (unsigned char)(value != 0.0f);

@@ -167,6 +167,8 @@ struct COps
     void  FUN_00e352c0();                              // 0x00e352c0
     void* FUN_00cf74f0();                              // 0x00cf74f0
     Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
+    void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
+    void  FUN_00571e80();                              // 0x00571e80
     u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
     void  FUN_00cf7470(u32 a);                         // 0x00cf7470
@@ -176,6 +178,7 @@ struct COps
     void  FUN_00b2fba0(u32 a);                         // 0x00b2fba0
     u8    FUN_00d09660();                              // 0x00d09660
     void  FUN_00b146a0(u32 a);                         // 0x00b146a0
+    void  FUN_00b32250(u32 a);                         // 0x00b32250
     u8    FUN_00bf8a00(u32 a);                         // 0x00bf8a00
     void  FUN_00bf8a70(u32 a, void* b);                // 0x00bf8a70
     u32   FUN_00cfb610(u32 a);                         // 0x00cfb610
@@ -489,6 +492,7 @@ struct PieMenu {
 };
 struct CommEditor {
     CommEditor* Ctor();                          // 0x00d0d200
+    void Init(u32 a, u32 b, u32 c, u32 d);       // 0x00d0a760
 };
 struct SmallObj {
     SmallObj* Ctor();                // 0x00e34f40
@@ -547,8 +551,10 @@ struct TribeHolder {
     void* mpTribe;                   // +0x10c
 };
 struct NounMgr_s00cf_4660 {
+    void* GetTerrain();              // 0x00f67d90
 };
 struct Sphere {
+    void* GetEntry(u32* commCtx);    // 0x00ba4e60
 };
 struct Entry8  { u8* Find(u32* sp); };   // 0x00ba4520
 struct Entry20 { u8* Find(u32* sp); };   // 0x00ba4520
@@ -561,6 +567,7 @@ struct ObjA {
     void* FUN_c9d9e0();              // 0x00c9d9e0
 };
 struct ObjB_s00cf_4660 {
+    void* GetTribe();                // 0x00c22f50
 };
 struct Obj9 {
     void Do(void* card);             // 0x00e30d20 Notify
@@ -714,12 +721,17 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     bool Func_C9FE40(void* o);                    // 0x00c9fe40 (ret 4)
     void Func_CAC000(void* o, int a, int b);      // 0x00cac000 (ret 0xc)
     void Func_CAC0E0(Vec3_s00cf_2fd0 pos, int n);            // 0x00cac0e0 (ret 0x10)
+    bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
 };
 struct TerrainSphere {
 };
 struct NounMgr {
+    TerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+    int GetPlayerEmpireOrMinus1();             // 0x00b1f9d0
+    Civilization* GetPlayerCivilization();     // 0x00b25fb0
 };
 struct BanOwner {                              // object at civStrategy+0xec
+    void Func_CE96B0(int flag);                // 0x00ce96b0
 };
 struct CivModeStrategy {
     char pad[0xec];
@@ -849,13 +861,16 @@ struct Vehicle_s00cf_3bf0 {                   // SP::cVehicle (fields used here)
     bool Func_C9FE40(void* o);                    // 0x00c9fe40
     void Func_CAC000(void* o, int a, int b);      // 0x00cac000
     bool CanOccupyTerrain(const Vec3_s00cf_3bf0* pos);       // 0x00c9e960
+    bool Func_CA8340(void* x);                    // 0x00ca8340
 };
 struct ObjB {
 };
 struct GameDataList;
 struct cCivilization;
 struct NounMgr_s00cf_3bf0 {
+    TerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
     GameDataList*  GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint32_t id);  // 0x00b21340
+    cCivilization* GetPlayerCivilization();    // 0x00b25fb0
 };
 struct IdSource {
     int NextId();  // 0x00ac15e0
@@ -918,6 +933,7 @@ struct CityInputStrategy_s00cf_3bf0 {
     VehVec_s00cf_3bf0 mSelected;                                     // +0xe8
     void Func_CF30B0(Obj_s00cf_3bf0* target, Vec3_s00cf_3bf0 pos, int flag);    // 0x00cf30b0
     int  DoObjectInteraction(Obj_s00cf_3bf0* pObj, int arg2);
+    bool HandleMenuItem(uint32_t messageId);              // 0x00cf31f0
     int  FUN_00cf4440(uint32_t arg1, uint32_t messageId);  // 0x00cf4440
     bool FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos);                  // 0x00cf44c0
 };
@@ -927,6 +943,7 @@ struct CVecHost {                                          // what AppModeSpace 
 };
 extern "C" CVecHost* __cdecl AppModeSpace();                          // 0x00fd9c60
 struct cGameTimeManager {
+    void DecPauseGate(uint32_t gate);                      // 0x00b32250
     int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
     void TogglePauseGate(uint32_t gate);                   // 0x00b32280
 };
@@ -1347,7 +1364,7 @@ void cCityInputStrategy::FUN_00cf1500(u32 param_1)
 {
     if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
-        ((cToolButton*)MOPS(mFielde4))->SetEnabled((void*)param_1);
+        MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
         MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(param_1);
     }
 }
@@ -1779,6 +1796,7 @@ struct WStr_00cf2330 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     u32 mAllocator;
+    void RangeInit(const wchar_t* s); // 0x00579a90
     WStr_00cf2330(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WStr_00cf2330() {
         if ((int)(((u32)mpCapacity - (u32)mpBegin) & 0xfffffffeu) > 2 && mpBegin != 0)

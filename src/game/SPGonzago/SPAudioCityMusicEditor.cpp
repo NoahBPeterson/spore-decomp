@@ -123,6 +123,7 @@ struct cWindowPulse {
 };
 struct cSPUILayout_s00e9_fca0 {
     char  IsVisible();                            // 0x00810070
+    void  SetVisibility(uint v);                  // 0x00810590
     void* FindWindowByID(uint id, int a);         // 0x008105b0 (2-arg form)
 };
 struct cPlayerCityMusic {
@@ -168,9 +169,15 @@ struct Thiscall {
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
     void  SetMusicLoad(void* m);                 // 0x00ea23a0 (cCityMusicLoadSave::SetMusic)
+    void  ResetUndoBuffer();                     // 0x00eb10d0
     unsigned char FUN_00ead820();                // 0x00ead820 (returns char)
     unsigned char FUN_00ead840();                // 0x00ead840 (returns char)
+    void  FUN_00ea3b50();                        // 0x00ea3b50 (cCityMusicNoteEditor::Update)
+    void  FUN_00ea3420(int b);                   // 0x00ea3420 (RedrawMelody)
+    void  FUN_00ea3120();                        // 0x00ea3120 (LoopMelody)
+    void  SetSoundProperty(int v);               // 0x00ea3040
     void  InitFromConfiguration(void* cfg, uint id);   // 0x00a1a9d0
+    void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
 extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
@@ -328,7 +335,10 @@ struct cCityMusicLoadSave_s00ea_0910;
 struct cSPUILayout_s00ea_0910 {
     IWinNode* FindWindowByID(u32 id, int b);                        // 0x008105b0 (ret 8)
     bool      Init(const void* key, int b, u32 id);                 // 0x008120d0 (ret 0xc)
+    bool      IsVisible();                                          // 0x00810070
+    void      SetVisibility(int b);                                 // 0x00810590 (ret 4)
     void      SetReloadCallback(void (*cb)(void*, cSPUILayout_s00ea_0910*, char), void* ctx); // 0x00810090
+    void      Shutdown(u32 b);                                      // 0x00811ad0 (ret 4)
     cSPUILayout_s00ea_0910* ctor();                                            // 0x00810000
 };
 struct cWindowPulse_s00ea_0910 : IRef4 {
@@ -366,7 +376,11 @@ struct cPlayerCityMusic_s00ea_0910 {
 
     int NoteCount() { return (int)((mpNotesEnd - mpNotesBegin) >> 2); }
 
+    void PlayMelody(int b);                                         // 0x00eaceb0 (ret 4)
+    void AddUndoState();                                            // 0x00eb1170
     void RemoveNote(int index);                                     // 0x00eac?? 0x00eae610
+    void PlayNote(int index);                                       // 0x00eac?? 0x00eacf10
+    void AddNote(uint32_t* pNote);                                  // 0x00eaf510
     void Undo();                                                    // 0x00eb0c30
     void Redo();                                                    // 0x00eb0c70
     char SelectInstrument(int index);                               // 0x00eace30 (ret 4)
@@ -375,13 +389,21 @@ struct cPlayerCityMusic_s00ea_0910 {
     void DeselectAmbience(int id, int* outIndex, int* outFlag);     // 0x00eae0f0 (ret 0xc)
     void FUN_00eb0120();                                            // 0x00eb0120
     void FUN_00eb0460();                                            // 0x00eb0460
+    void FUN_00ead090(int mode, float value);                       // 0x00ead090 (ret 8)
 };
 struct cCityMusicNoteEditor_s00ea_0910 {
+    void LoopMelody();                                              // 0x00ea3120
+    void RedrawMelody(bool selected);                               // 0x00ea3?? 0x00ea3420
+    void FUN_00ea3ed0();                                            // 0x00ea3ed0
+    void FUN_00ea3f10();                                            // 0x00ea3f10
     bool FUN_00ea4250(cSPUILayout_s00ea_0910* layout, int b);                  // 0x00ea4250 (ret 8)
     cCityMusicNoteEditor_s00ea_0910* ctor(cPlayerCityMusicConfig* cfg);        // 0x00ea3c20 (ret 4)
 };
 struct cCityMusicLoadSave_s00ea_0910 {
+    bool Init();                                                    // 0x00ea2310
+    void Load();                                                    // 0x00ea20a0
     void FUN_00ea26f0();                                            // 0x00ea26f0
+    void FUN_00ea2a60();                                            // 0x00ea2a60
     cCityMusicLoadSave_s00ea_0910* ctor();                                     // 0x00ea2170
 };
 struct Connector {
@@ -541,7 +563,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
     (void)edx;
     if (self->mpLayout->IsVisible() == (char)param_2)
         return;
-    ((cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
+    ((Thiscall*)(void*)self->mpNoteEditor)->SetSoundProperty(param_2);
     SetGlobalProperty(0x1d3d023a, (float)(uint)(unsigned char)param_2);
     if ((char)param_2 != 0) {
         unsigned off = 0;
@@ -588,7 +610,7 @@ void __fastcall FUN_00ea0010(cCityMusicEditor* self, void* edx, uint param_2)
             off += 4;
         } while (off < 0x18);
     }
-    ((cSPUILayout*)self->mpLayout)->SetVisibility(param_2);
+    self->mpLayout->SetVisibility(param_2);
 }
 
 // @ 0x00ea0200

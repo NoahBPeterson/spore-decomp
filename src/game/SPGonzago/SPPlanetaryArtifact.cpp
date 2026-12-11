@@ -68,6 +68,7 @@ struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
+    void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); };
 struct Pod12 { void* a; void* b; void* c; };
@@ -152,6 +153,7 @@ struct ArtifactVariant {                   // EA::Variant tail; type id at +0x12
     u8  mPad0000[0x12];
     unsigned short mTypeId;                // 0x12 (0xd == EA::Variant::kTypeFloat)
 
+    float* GetFloat() const;               // 0x0041ea70 (typed accessor, this in ecx)
 };
 struct ArtifactPropertyList {              // SP::cPropertyList (slots used here)
     virtual int AddRef();                                          // slot 0
@@ -364,7 +366,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
             void* p = FUN_01021260();
             if (p != 0)
                 RemoveArtifact(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
-            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)(this - 0x508));
+            ((NounMgr*)SP::NounManager())->RemoveNoun((char*)this - 0x508);
         }
     }
 }

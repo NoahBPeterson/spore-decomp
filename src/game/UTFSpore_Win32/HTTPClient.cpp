@@ -7,18 +7,10 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
-struct DecalCell;
-struct URL {  // defined in UTFSpore_Win32/URL.cpp
-    int Fn94baa0();  // 0x0094baa0
-};
-struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
-    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
-};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Internet {
 struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
     unsigned int GetPort();  // 0x0094a4a0
-    void SetURL(char const*, bool);  // 0x0094a6a0
 }; } }
 struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp
     bool FUN_0094bb50(char*, char*);  // 0x0094bb50
@@ -125,6 +117,7 @@ struct RawString8 {
     }
     void Assign(const char* first, const char* last);               // 0x00454cb0
     void assign(const char* s);                                     // 0x00943570
+    void assignRange(const char* first, const char* last);          // 0x00942e50
     void append(const char* first, const char* last);               // 0x0060a150
 };
 
@@ -428,7 +421,9 @@ struct RetailURL {
     eastl::FixedString<0x40> msURL;                                 // +0xb0 (HTTPRequest +0xe0)
     char mComponents[0x2c4 - 0xb0 - sizeof(eastl::FixedString<0x40>)];
 
+    void SetURL(const char* url, int force);                        // 0x0094a6a0
     eastl::RawString8* GetPart(int which);                          // 0x0094baf0
+    int GetScheme();                                                // 0x0094baa0
     void* GetAccessor();                                            // 0x0097e850
 };
 
@@ -613,6 +608,7 @@ struct CellPtrVec {
     CellData** mpBegin;
     CellData** mpEnd;
     CellData** mpCapacity;
+    void DoInsertValue(CellData**, CellData* const&); // 0x00a80dd0
     CellData** begin() { return mpBegin; }
     CellData** end() { return mpEnd; }
     bool push_back(CellData* const& refVal, CellData* val) {
@@ -620,7 +616,7 @@ struct CellPtrVec {
             ::new((void*)mpEnd++) CellData*(val);
             return false;
         }
-        ((DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)refVal);
+        DoInsertValue(mpEnd, refVal);
         return true;
     }
 };
@@ -634,6 +630,7 @@ struct CellHolder {
 struct RetailMutex {
     unsigned int mData[12];
     int Lock(const unsigned* timeout);              // 0x009221b0
+    int Unlock();                                   // 0x00922270
 };
 
 struct RetailWorkerThreadInfo;
@@ -1257,7 +1254,7 @@ eastl::String8& eastl::String8::assignRange(const char* first, const char* last)
 // @ 0x00942f70
 void RetailHTTPRequest::SetURL(const char* url)
 {
-    ((EA::Internet::URL_s0094_9cc0*)&mSource)->SetURL(url, 1);
+    mSource.SetURL(url, 1);
     eastl::RawString8* p1 = static_cast<eastl::RawString8*>(mSource.GetAccessor());
     const char* end = p1->mpEnd;
     eastl::RawString8* p2 = static_cast<eastl::RawString8*>(mSource.GetAccessor());
@@ -1303,9 +1300,9 @@ bool HTTPClientImpl::ConnectToServer(RetailWorkerThreadInfo* wti)
     unsigned short port = static_cast<unsigned short>(((EA::Internet::URL_s0094_9cc0*)&job->Request()->mSource)->GetPort());
     RetailURL* u2 = &job->Request()->mSource;
     int proto;
-    if (((URL*)u2)->Fn94baa0() == 3)
+    if (u2->GetScheme() == 3)
         proto = 2;
-    else if (((URL*)u2)->Fn94baa0() == 2 || ((EA::Internet::URL_s0094_9cc0*)u2)->GetPort() != 0x1bb)
+    else if (u2->GetScheme() == 2 || ((EA::Internet::URL_s0094_9cc0*)u2)->GetPort() != 0x1bb)
         proto = 1;
     else
         proto = 2;
@@ -1553,17 +1550,17 @@ bool HTTPClientImpl::CancelJob(unsigned id)
                 n = n->mpNext;
             }
             EraseJobBefore(n);
-            ((EA::Thread::Mutex*)mutex)->Unlock();
+            mutex->Unlock();
             return true;
         }
     }
     RetailWorkerThreadInfo* w = WorkerInfo();
     if (w && w->mpCurrentJob && w->mpCurrentJob->mId == id) {
         w->mbCancelCurrent = true;
-        ((EA::Thread::Mutex*)mutex)->Unlock();
+        mutex->Unlock();
         return true;
     }
-    ((EA::Thread::Mutex*)mutex)->Unlock();
+    mutex->Unlock();
     return false;
 }
 
@@ -1599,11 +1596,11 @@ bool HTTPClientImpl::CancelAllJobs(bool bWait, unsigned timeout)
     RetailWorkerThreadInfo* wti = WorkerInfo();
     if (wti) {
         wti->mbCancelCurrent = true;
-        ((EA::Thread::Mutex*)mutex)->Unlock();
+        mutex->Unlock();
     } else {
-        ((EA::Thread::Mutex*)mutex)->Unlock();
+        mutex->Unlock();
     }
-    ((EA::Thread::Mutex*)mutex)->Unlock();
+    mutex->Unlock();
     if (haveThread) {
         if (timeout) {
             unsigned deadline = GetThreadTime() + timeout;
@@ -1765,7 +1762,7 @@ bool HTTPClientImpl::Shutdown()
         if (mpWriteBuffer)
             operator delete[](mpWriteBuffer);
         mbInitialized = false;
-        ((EA::Thread::Mutex*)mutex)->Unlock();
+        mutex->Unlock();
     }
     while (mFilters.mpBegin != mFilters.mpEnd) {
         EA::Internet::IRequestResponseFilter* filter = mFilters.mpEnd[-1];
@@ -1949,10 +1946,10 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
             int i = 0;
             while (i < lineLen && mpReadBuffer[i] != ':')
                 ++i;
-            ((eastl::String8*)&name)->assignRange(mpReadBuffer, mpReadBuffer + i);
+            name.assignRange(mpReadBuffer, mpReadBuffer + i);
             haveName = true;
             if (i < lineLen)
-                ((eastl::String8*)&value)->assignRange(mpReadBuffer + i + 1, mpReadBuffer + lineLen);
+                value.assignRange(mpReadBuffer + i + 1, mpReadBuffer + lineLen);
         } else {
             int i = 0;
             while (i < lineLen && (mpReadBuffer[i] == ' ' || mpReadBuffer[i] == '\t'))
@@ -1993,7 +1990,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
                 if ((s.mpCapacity - b) > 1 && b)
                     operator delete[](b);
             } else {
-                ((EA::Internet::URL_s0094_9cc0*)&job->Request()->mSource)->SetURL(loc, 1);
+                job->Request()->mSource.SetURL(loc, 1);
             }
 
             BodyStreamProxy* reqStream = reinterpret_cast<BodyStreamProxy*>(job->Request()->mpRequestBodyStream);
@@ -2008,7 +2005,7 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
                     job->mResult = 1;
                     mutex->Lock(&kTimeoutForever);
                     JobListPtr()->insertAtNext(*job);
-                    ((EA::Thread::Mutex*)mutex)->Unlock();
+                    mutex->Unlock();
                     return true;
                 }
             }
@@ -2187,7 +2184,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     pMutex->Lock(&kTimeoutForever);
 
     while (!info->mbShouldQuit) {
-        ((EA::Thread::Mutex*)pMutex)->Unlock();
+        pMutex->Unlock();
         if (info->mnShouldPauseCount > 0) {
             ThreadSleep(&kSleepTime);
         } else {
@@ -2233,7 +2230,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
                 t += now;
             job.mTimeoutTimeSeconds = t;
         }
-        ((EA::Thread::Mutex*)pMutex)->Unlock();
+        pMutex->Unlock();
 
         for (EA::Internet::IRequestResponseFilter** f = mFilters.begin(); f != mFilters.end(); ++f) {
             if (!(*f)->Filter(*reinterpret_cast<EA::Internet::HTTPRequest*>(job.Request()))) {
@@ -2440,7 +2437,7 @@ unsigned HTTPClientImpl::WorkerThreadFunction(RetailWorkerThreadInfo* info)
     if (info->mpOwner)
         info->mpOwner->Release();
     operator delete[](info);
-    ((EA::Thread::Mutex*)pMutex)->Unlock();
+    pMutex->Unlock();
     return 0;
 }
 
@@ -2492,7 +2489,7 @@ void HTTPClientImpl::CreateWorkerThreadIfNeeded()
         RetailWorkerThreadInfo* info = WorkerInfo();
         info->mThread.Begin(StaticWorkerThreadFunction, info, 0, GetThreadPriorityDefault());
     }
-    ((EA::Thread::Mutex*)mutex)->Unlock();
+    mutex->Unlock();
 }
 
 // @ 0x00946680
@@ -2524,7 +2521,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     unsigned id = mnLastJobId;
     job.mId = id;
     JobListHead()->insertBeforeSelf(job);
-    ((EA::Thread::Mutex*)mutex)->Unlock();
+    mutex->Unlock();
     CreateWorkerThreadIfNeeded();
     return id;
 }

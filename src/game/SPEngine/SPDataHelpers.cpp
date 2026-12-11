@@ -17,7 +17,7 @@ struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 bool FUN_006b4f40(char const*);  // 0x006b4f40
 namespace eastl { class allocator; }
 namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
@@ -133,7 +133,7 @@ void* __cdecl FUN_0117ac80(const void* s, int len, void* ret);                  
 int  __cdecl BN_dec2bn(void** a, const char* str);                                 // 0x0117a720
 int  __cdecl FUN_0117a150(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa); // 0x0117a150 (RSA_verify)
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
-void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 bool __cdecl GetPropertyAsUint32(cPropertyList*, uint32_t id, uint32_t* out);      // 0x004af210
 struct ResKey { uint32_t instance, type, group; };
 bool __cdecl GetBoolProperty(cPropertyList*, uint32_t id, bool* out);             // 0x00407190
@@ -297,8 +297,8 @@ struct DPFile {
     IRefSub sub;         // +4
     char pad08[0x388 - 8];
     DPFile(const wchar_t* path, void* alloc);                                   // 0x008d9f80
-    static void* operator new(size_t, const char* pName, int flags, int debugFlags, const char* pFile, int line);         // 0x00926020
-    static void operator delete(void*, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
+    static void operator delete(void*, const char*, int, int, int, int);
 };
 struct DPFile;
 struct RefGuard {

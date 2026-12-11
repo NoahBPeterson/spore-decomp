@@ -174,6 +174,7 @@ struct RecMap {
     RbIter erase(RbIter it);                    // 0x8d93a0
     __declspec(noinline) RbNode** DoInsertValue(RbNode** out, RbNode* parent, const PFPair* v, bool bForceToLeft);   // 0x8d98f0
     RbNode** insert(RbNode** out, const PFPair* v, int unused);                             // 0x8d9f20
+    void DoNuke(RbNode* root);                  // 0x8de4f0
     RecMap(IAlloc* a) : mpAlloc(a), mnFlags(0) {
         mAnchor.right = Anchor();
         mAnchor.left = Anchor();
@@ -188,6 +189,7 @@ struct Mutex_s008d_91e0 {
     Mutex_s008d_91e0(void*, bool);       // 0x9222a0
     ~Mutex_s008d_91e0();                 // 0x922130
     int Lock(const void* timeout);   // 0x9221b0
+    int Unlock();                    // 0x922270
 };
 extern const int kTimeoutNone[5] = { -1, 1498633538, 0, 1041865114, 1064514355 };    // 0x1436788
 struct FileStream {
@@ -201,6 +203,8 @@ struct HoleSet {
     char d[0x20];
     HoleSet();                       // 0x8db8c0
     ~HoleSet();                      // 0x8db390
+    void Reset(int n);               // 0x8db3a0
+    bool Insert(int pos, int size);  // 0x8dc1a0
     int Alloc(int size);             // 0x8dbf20
 };
 extern "C" IAlloc* GetDefaultAllocatorX();                                  // 0x925cb0
@@ -302,7 +306,9 @@ struct DatabasePackedFile : DBase1 {
     // out-of-slice callees
     void Dispose();                                       // 0x8d8650
     bool Sync();                                          // 0x8d8b30
+    bool FreeSpace(int pos, int size, int flag);          // 0x8d84d0
     bool AllocSpace(int* pOut, int size);                 // 0x8d84a0
+    bool WriteRecordRaw(const void* buf, int pos, int size);   // 0x8d90e0
     bool ReadAt(void* dst, int pos, int size);            // 0x8d9050
     bool Decompress(int a, void* b, int c, int d, int e); // 0x8d8820
 
@@ -332,6 +338,7 @@ namespace EA { namespace IO {
 class FilePath {
 public:
     FilePath(const wchar_t* pPath);                  // 0x00930f60
+    void AppendDirectory();                          // 0x00930f90
     const wchar_t* GetString() const;                // 0x00572590 (returns this)
 private:
     wchar_t mPath[0x204];
@@ -370,6 +377,7 @@ struct PFHeaderField { uint32_t f[10]; };
 struct Mutex_s008d_a140 {
     char d[0x30];
     int Lock(const void* timeout);   // 0x9221b0
+    int Unlock();                    // 0x922270
 };
 struct Index_s008d_a140 {
     virtual void i0();                               // +0x00
@@ -408,6 +416,7 @@ struct HoleSet_s008d_a140 {
     char d[0x1c];                      // total 0x20
     int GetTotalSize();                // 0x8dae40
     void Erase(void** out, void* node); // 0x8dae70
+    void FUN_008dc120(HoleSet_s008d_a140* other); // 0x8dc120
 };
 struct HoleTable_s008d_a140 {
     int mExtent;                       // +0x334
@@ -451,6 +460,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
 
     // this slice
     bool CompactDatabaseInternal();
+    bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
     char WriteRecordRaw(void* param2);
@@ -458,6 +468,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
 
     // contiguous helpers
     bool ReadBytes(void* dst, int size);              // 0x8d88d0
+    bool Verify();                                    // 0x8d87c0
     bool WriteEmpty1(int a, int b, int c);            // vf
 };
 struct PFIndexModifiable {
@@ -481,6 +492,7 @@ struct VecBuf {
     void* mpBegin;      // +0x00
     void* mpEnd;        // +0x04
     void* mpCapacity;   // +0x08
+    void* Init(int size, void* pFlag);   // 0x686430
     int* Init(unsigned int, void*);   // 0x686430
 };
 typedef void* (__thiscall *TFp1p)(void*, void*);
@@ -609,12 +621,15 @@ struct IAllocator {
 };
 struct HoleTree {
     char d[0x1c];                               // full 0x1c, size counter at +0x14
+    void Erase(void** ppOut, void* pNode);      // 0x8dae70 (defined in s008da140)
     int  GetTotalSize();                        // 0x8dae40 (defined in s008da140)
+    void DoInsert(void** ppOut, void* pAfter, const int* pRange); // 0x8dbef0
 };
 struct HoleSet_s008d_c1a0 {
     int       mExtent;                          // +0x00 running extent
     HoleTree  mTree;                            // +0x04
     bool Insert(int pos, int size);             // 0x8dc1a0
+    void Release(unsigned pos, int size);       // 0x8dc000 (defined in s008daff0)
     int  GetTotalSize() { return mTree.GetTotalSize(); }
 };
 struct DatabasePackedFile_s008d_c1a0 {                     // 0x384
@@ -637,6 +652,9 @@ virtual void v15();
 virtual void v16();
 virtual void v17();
     virtual IAllocator* GetAllocator();         // +0x48
+    bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
+    bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
+    bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
 };
 struct MemoryStream {
 virtual void r00();
@@ -652,6 +670,7 @@ virtual int r07();
     virtual bool SetPosition(int delta, int mode);   // +0x28
     virtual int  GetSize0();                         // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
+    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc); // 0x93be30
     void* GetData();                            // 0x93ba70
     void  SetOption(int option, float value);   // 0x93bb40
     void  Construct(const char* name);          // 0x93bd50
@@ -1628,21 +1647,21 @@ void DatabasePackedFile::InitializeHoleTable()
 {
     int end = mnMemorySize ? mnMemoryOffset : mpMemoryLocation.p->GetSize();
     int n = end - mpStream;
-    ((HoleSet_s008d_aff0*)&HoleA())->Reset(n);
-    ((HoleSet_s008d_aff0*)&HoleB())->Reset(n);
+    HoleA().Reset(n);
+    HoleB().Reset(n);
     if (mActive.mExtent & 2) {
-        ((HoleSet_s008d_aff0*)&HoleA())->Reset(0);
-        ((HoleSet_s008d_c1a0*)&HoleA())->Insert(0, 0x60);
+        HoleA().Reset(0);
+        HoleA().Insert(0, 0x60);
         if (mActive.mExtent & 8) {
-            ((EA::ResourceMan::DatabasePackedFile*)this)->WriteFileSpan(kBusy, 0, 4);
+            WriteRecordRaw(kBusy, 0, 4);
             mbFlag330 = true;
             mbIndexHasChanged = true;
             return;
         }
-        if (((HoleSet_s008d_c1a0*)&HoleA())->Insert(IdxPos(), mHeaderBlock.f[9]) && mpIndex->InsertHoles(&HoleA(), 0x60, n))
+        if (HoleA().Insert(IdxPos(), mHeaderBlock.f[9]) && mpIndex->InsertHoles(&HoleA(), 0x60, n))
             return;
-        ((HoleSet_s008d_aff0*)&HoleA())->Reset(n);
-        ((HoleSet_s008d_aff0*)&HoleB())->Reset(n);
+        HoleA().Reset(n);
+        HoleB().Reset(n);
         mActive.mExtent &= ~2;
     }
 }

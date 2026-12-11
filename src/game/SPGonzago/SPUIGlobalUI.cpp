@@ -193,6 +193,7 @@ class cSPUITooltipWinProc_s00e0_1750 {
 public:
     virtual void* v000();                               // 0x00
     virtual void* v004();                               // 0x04
+    void SetText(const wchar_t* text, void* a, char b); // va 00835ed0 0x00835ed0
 };
 namespace SP {
 class cString_s00e0_1750 {
@@ -204,16 +205,20 @@ public:
 }
 class cStopwatch {
 public:
+    void Restart();                                     // va 00571e80
 };
 class cGameTimeManager {
 public:
+    void IncPauseGate(uint32_t id);                     // va 00b32220
 };
 class cCurMgr {
 public:
     void* GetSystem();                                  // va 008013b0
+    void  FindGlobal(uint32_t id);                      // va 00801b60
 };
 class cSPUIGlobalUI {
 public:
+    void SetVisibility(int visible);                    // va 00e01350
 };
 class cAppModeSpace {
 public:
@@ -238,6 +243,7 @@ public:
 class cBrowser {
 public:
     char CanSporepediaShowSporeGuide();                 // va 00644df0
+    void ShowSporeGuide();                              // va 0064b6a0
 };
 class cTranslator {
 public:
@@ -464,10 +470,16 @@ typedef char   (__thiscall *VFC)(void*);
 typedef int    (__thiscall *VFCI)(void*);
 struct Layout {                                  // cSPUILayout
     void* FindWindowByID(uint32 id, int b);      // 0x008105b0
+    void  Shutdown(int v);                       // 0x00811ad0
 };
 struct LayoutManager {                           // cSPUILayoutManager
+    void  SetAllWorldsVisibility(char v);        // 0x008106a0
+    void  Method10660(uint32 id, char v);        // 0x00810660
+    void* GetWorldMainWindow(uint32 id);         // 0x00810620
 };
 struct GameTimeManager {
+    void  IncPauseGate(int v);                   // 0x00b32220
+    void  DecPauseGate(int v);                   // 0x00b32250
     char  pad_00[0x48];
     uint32 m48;                                  // +0x48
 };
@@ -495,6 +507,7 @@ struct WStr {
     uint32 end;                                  // +0x04
     uint32 cap;                                  // +0x08
     uint32 pad;                                  // +0x0c
+    void   assign(const wchar16* first, const wchar16* last);   // 0x00423650
 };
 struct Elem24 {
     uint32 m00;                                  // +0x00
@@ -534,6 +547,8 @@ public:
     void  FUN_00e02e80();
     char  FUN_00e02f00(int a, void* msg);
 
+    void  Enable(char v);                        // 0x00e018c0
+    void* FindWindowByID(uint32 id);             // 0x00e01ce0
     void  FUN_00e00bb0();                        // 0x00e00bb0
     void  FUN_00e00bd0();                        // 0x00e00bd0
     void  FUN_00e00bf0();                        // 0x00e00bf0
@@ -590,6 +605,7 @@ struct wstring {
     wchar_t* mpEnd;     // +0x04
     wchar_t* mpCap;     // +0x08
 
+    void __thiscall Assign(const wchar_t* first, const wchar_t* last); // 0x423650
     void __thiscall Destroy();                                         // 0x5725a0
 };
 struct BanVec;
@@ -670,6 +686,8 @@ struct cSPUIGlobalOptions_s00e0_33d0 {
     int   miId;         // +0x10
     int   miSub;        // +0x14
 
+    void __thiscall Reactivate();                        // 0x00e02e80
+    void __thiscall Enable(int on);                      // 0x00e018c0
     bool __thiscall HandleMessage(int arg, UIMessage* msg); // 0x00e039d0
 };
 struct cSPUILayout_s00e0_33d0;
@@ -794,6 +812,7 @@ struct NetObj {
 };
 struct SPUILayout {
     void* FindWindowByID(void* id, int a);
+    void  SetVisibility(void* v);
     char  IsVisible();
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
@@ -805,6 +824,8 @@ struct CStringObj {
 struct DirectPropListObj { void FUN_006a17e0(unsigned int key, int value); };   // SetBoolProperty (thiscall)
 struct GameTimeMgrObj { void FUN_00b32280(void* arg); };                        // TogglePauseGate (thiscall)
 struct GUIRootObj {
+    void  resetA();   // 0x0093a2e0 (equiv t3)
+    void  resetB();   // 0x0093a2e0 (equiv t3)
 };
 struct GlobalUI {
     void* pad0;
@@ -1207,13 +1228,13 @@ void GlobalUI::SetVisibility(void* v)
 {
     SPUILayout* p = (SPUILayout*)f08;
     if (p != 0) {
-        ((cSPUILayout*)p)->SetVisibility(v);
+        p->SetVisibility(v);
     }
     void* p2 = f04;
     if (p2 != 0) {
         SPUILayout* p3 = *(SPUILayout**)((char*)p2 + 0x10);
         if (p3 != 0) {
-            ((cSPUILayout*)p3)->SetVisibility(v);
+            p3->SetVisibility(v);
         }
     }
 }

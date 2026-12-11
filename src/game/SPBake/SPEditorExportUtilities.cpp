@@ -435,6 +435,7 @@ struct EasyWString {
         if (p)
             mAllocator.deallocate(p, n * sizeof(wchar_t));
     }
+    void reserve(uint32_t n);                      // 0x0042e610
     EasyWString& assign(const wchar_t* pBegin, const wchar_t* pEnd); // 0x00423650
     EasyWString& assign(const wchar_t* p) { return assign(p, p + CharStrlen(p)); }
     const wchar_t* c_str() const { return mpBegin; }
@@ -522,6 +523,7 @@ struct UploadVec {
 };
 
 struct EmptyVectorCheck {
+    bool empty() const;                            // 0x00526430
 };
 
 inline bool IsVectorEmpty(const void* vec)
@@ -826,9 +828,11 @@ struct cRetailEditorBlock {
     uint32_t mPreFlags[2];                         // +0xdc0..+0xdc7
     Bitset<60> mFlags;                             // +0xdc8
 
+    int GetPartModelCount();                       // 0x0043c040
     cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
+    void InitNonDeformAnimations();                // 0x00448b10
 
     cBlockResource* GetResource() { return mpResource; }
     cRetailMWModel* GetModel() { return mpModel; }
@@ -850,6 +854,7 @@ struct cMaterialJobVec {
     cThreadedJobObj** mpCapacity;
     uint32_t mAllocator[2];
     void erase(cThreadedJobObj** first, cThreadedJobObj** last); // 0x00426280
+    void resize(unsigned int n);                   // 0x0041ee90
     void clear() { erase(mpBegin, mpEnd); }
 };
 struct cBlockPtrVec {
@@ -983,6 +988,7 @@ struct cWStringRaw {
     void* mpEnd;
     void* mpCapacity;
     uint32_t mAlloc;
+    void Free();                                   // 0x004237d0
 };
 struct cBlockVecRaw {
     void* mpBegin;
@@ -1120,6 +1126,7 @@ struct ObjectRef {
     ObjectRef() : p(0) {}
     ObjectRef(IObject* o);                         // 0x0041cc20
     ~ObjectRef();                                  // 0x004a9b10
+    ObjectRef& Reset();                            // 0x0041d870
     IObject* get() const { return p; }
     operator IObject**() { return &p; }
 };
@@ -1148,6 +1155,7 @@ struct UploadVec12 : UploadVec<Vec3CopyCall> {
 };
 struct UploadVecPairIF : UploadVec<PairIF> {
     int count() const;                             // 0x00474050
+    void erase(PairIF* first, PairIF* last);       // 0x00530c80
     void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
 };
 struct UploadVecPairFF : UploadVec<Vec2Copy> {
@@ -1242,6 +1250,8 @@ struct cStreamElemCall : cStreamElem {
 };
 struct cStreamVec : UploadVec<cStreamElem> {
     void reserve(int n);                           // 0x00475320
+    void resize(unsigned n);                       // 0x00475260
+    int count() const;                             // 0x00475240
     cStreamElem& operator[](int i) { return mpBegin[i]; }
 };
 struct cStreamIndex {
@@ -1256,6 +1266,7 @@ struct cStreamIndexVec : UploadVec<cStreamIndex> {
 };
 struct cIndexDescVec : UploadVec<cEltDesc> {
     cIndexDescVec();                               // 0x004725d0
+    void resize(unsigned n);                       // 0x004751a0
     cEltDesc& operator[](int i) { return mpBegin[i]; }
 };
 struct cPrimRange {                                // 0x14 bytes (= SP::cMDPrimitive)
@@ -1543,6 +1554,10 @@ struct cShaderResObj {
     uint32_t mWords[0x70 / 4];
     cShaderResObj();                               // 0x0040d010
     void InsertResource(int slot, int res);        // 0x0077cb10
+    void SetSlotU0(int slot, int v);               // 0x00777a60
+    void SetSlotU1(int slot, int v);               // 0x00777a80
+    void SetSlotV0(int slot, int v);               // 0x00777aa0
+    void SetSlotV1(int slot, int v);               // 0x00777ac0
 };
 struct cTexResMgrRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1717,23 +1732,23 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
         shaderRes->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 3); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
+        shaderRes->SetSlotU0(0, 3); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         shaderRes->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
         shaderRes->InsertResource(2, tex2);
-        ((ShaderState*)shaderRes)->setSlotU0(2, 3); ((ShaderState*)shaderRes)->setSlotU1(2, 2); ((ShaderState*)shaderRes)->setSlotV0(2, 2); ((ShaderState*)shaderRes)->setSlotV1(2, flag);
+        shaderRes->SetSlotU0(2, 3); shaderRes->SetSlotU1(2, 2); shaderRes->SetSlotV0(2, 2); shaderRes->SetSlotV1(2, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 7 || mi->kind == 5) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         shaderRes->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         shaderRes->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 6) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         shaderRes->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         out->PushBack(shaderRes);
     }
     if (id == 0x2b978c46) {
@@ -2669,6 +2684,8 @@ struct cBakedModelInst {                           // 0xa0 bytes
     char pad8[0xa0 - 8];
     cBakedModelInst();                             // 0x007400f0
     int AddRef() { return mRefCount++ + 1; }
+    void Release();                                // 0x00453540
+    void SetFlags(bool a, bool b);                 // 0x0073a800
     void ConstructFromGameModelResource(IObject* res); // 0x00742db0
 };
 struct cBakedModelRoot {                           // 0x100 bytes
@@ -3033,6 +3050,7 @@ struct Vec14 {
     void* mpCapacity;
     uint32_t mAllocator[2];
     void erase(void* first, void* last);   // 0x00426280
+    void resize(int n);                    // 0x0041ee90
 };
 
 // Seven such vectors (0x8c bytes) live at BuildJob+0x14 and at BuildSource+0.
@@ -3084,6 +3102,8 @@ struct CJob;
 class BuildJob;
 
 struct CJob {
+    int AddRef();                          // 0x0068f950
+    int Release();                         // 0x00690120
     void AddDependency(CJob* other);       // 0x00691380
     void SetOwner(BuildJob* job);     // 0x0068f9b0
     void SetCallback(BuildJob* job);  // 0x00475650
@@ -3327,7 +3347,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
         Vec3_AddAssignCall(&mStride[i], &mBoneWeights);
 
     ScratchSlots<2>();
-    if (((VectorU32*)&mNormals->mIndices)->empty()) {
+    if (((EmptyVectorCheck*)&mNormals->mIndices)->empty()) {
         mNormals->mIndices.resize(3, 0);
         mNormals->mPositions.push_back(Vec3CopyCall(0.0f, 0.0f, 0.0f));
         mNormals->mNormals.push_back(Vec3CopyCall(0.0f, 0.0f, 1.0f));
@@ -3356,17 +3376,17 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     ADD_UPLOAD_STREAM_ORIG(mNormals->mTexCoords, 8, 8, 0, 2, 2)
     ADD_UPLOAD_STREAM_ORIG(mNormals->mTangents, 0xc, 3, 0, 3, 2)
 
-    if (!((VectorU32*)&mNormals->mBoneWeights)->empty()) {
+    if (!((EmptyVectorCheck*)&mNormals->mBoneWeights)->empty()) {
         ADD_UPLOAD_STREAM_ORIG(mNormals->mBoneWeights, 8, 9, 0, 9, 0)
         mAllocator->push_back(cStreamIndex(mPositions->size(), -1));
         mPositions->push_back_no_inline(cStreamElem(10, 0, 4, 0, cEltDesc(mNormals->mBoneIndices, mNormals, 0x10)));
-        if (!((VectorU32*)&mNormals->mExtra)->empty()) {
+        if (!((EmptyVectorCheck*)&mNormals->mExtra)->empty()) {
             mAllocator->push_back_no_inline(cStreamIndex(mPositions->size(), -1));
             mPositions->push_back_no_inline(cStreamElemCall(0x18, 0, 6, 5, cEltDesc(&mNormals->mExtra, mNormals, 0)));
         }
         cBonePaletteRef palette(new ("Editor", 0, 0, 0, 0) cBonePaletteObj());
         palette->mBones.assign(mVertexCounts.begin(), mVertexCounts.end());
-        mAllocator->push_back_no_inline(cStreamIndex(((Vec32*)mPositions)->size(), -1));
+        mAllocator->push_back_no_inline(cStreamIndex(mPositions->count(), -1));
         mPositions->push_back_no_inline(cStreamElemCall(0x19, 0, 6, 0xb, palette->GetDesc()));
     }
 
@@ -3389,7 +3409,7 @@ bool MeshUploadJob::Run(SP::cJob* pDependency)
     uint32_t hi = WithVariant(mTypeID, 0xe3);
     JobRef mnRefCount;
     ObjectRef mBatches;
-    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)((OwnPtrV1*)&mBatches)->Reset()))
+    if (GetPropertyManagerRetail()->GetPropertyList(0x4529f96f, hi, (SP::cPropertyList**)(IObject**)mBatches.Reset()))
         LoadPropertyListJob(mnRefCount.Reset(), mBatches.get(), &mDesc, mInstanceID, hi, GetModelFlag(), mJob.get());
 
     AltResourceKey mType;
@@ -3534,8 +3554,10 @@ struct cThreadedJobPtr {
     cThreadedJobObj* get() const { return mp; }
 };
 struct cJobSlotRef {
+    void Set(cThreadedJobObj* j);                  // 0x0041d8b0
 };
 struct cAtomicObj {
+    void Release();                                // 0x00402420
 };
 struct cAtomicPtr {
     cAtomicObj* mp;
@@ -3551,6 +3573,8 @@ struct cAtomicPtr {
     operator cAtomicObj*() const { return mp; }
 };
 struct cEditorJob {
+    void Flush();                                  // 0x006909b0
+    int Release();                                 // 0x00690120
 };
 struct cEditorJobPtr {
     cEditorJob* mp;
@@ -3840,6 +3864,7 @@ struct cBBoxVec {
     uint32_t mWords[0x618 / 4];
     inline cBBoxVec() { AllocTag t; Construct(t); }
     void Construct(const AllocTag&);               // 0x00540470
+    void Init();                                   // 0x0041da70
     void reserve(int n);                           // 0x0041e770
     void push_back(const cSPBoundingBox& b);       // 0x0041e8b0
     ~cBBoxVec();                                   // 0x0041e730
@@ -3896,6 +3921,7 @@ struct cRuntimeJobRef {
     }
 };
 struct cRuntimeJobSlot {
+    void Set(cThreadedJobInit* j);                 // 0x0041d8b0
 };
 struct cRuntimeCreatureSlot {
     cRetailRuntimeCreature* mp;
@@ -4573,6 +4599,7 @@ struct cEditorModelRefCount {
     void* mpVTable;
     int mnRefCount;
     int AddRef() { return mnRefCount++ + 1; }
+    void Release();                                // 0x00453540
 };
 struct cEditorModelObj {                           // SP::cSPEditorModel, 0xe0 bytes
     void* mpNameVTable;                            // +0x00

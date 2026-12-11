@@ -58,6 +58,7 @@ struct StreamerContext
     int32_t mField0c;       // +0x0c
     int32_t mField10;       // +0x10
     uint8_t pad_14[0x34 - 0x14];
+    void Ctor();            // 0x00fcd3c0
 };
 }
 }
@@ -66,6 +67,10 @@ namespace movie {
 class MovieRenderer
 { public:
     MovieRenderer* Ctor(ICoreAllocator* a);   // 0x00fcbc70
+    void SetVideoPositionX(float v);   // 0x00fcbf10
+    void SetVideoPositionY(float v);   // 0x00fcbf50
+    void SetVideoScaleX(float v);      // 0x00fcbf90
+    void SetVideoScaleY(float v);      // 0x00fcbfd0
 };
 }
 }
@@ -399,6 +404,7 @@ class MovieDecoder_s00fc_b210
     void SetSubtitleFilter(void* fn);              // 0x00fc91c0
     void SetVideoStream(Stream_s00fc_b210* s);                // 0x00fc91e0
     void SetAudioStream(Stream_s00fc_b210* s, uint32_t id);   // 0x00fc91f0
+    void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
     void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
     void Shutdown();                               // 0x00fc96d0
@@ -1061,7 +1067,7 @@ void rw::movie::MoviePlayer::SetVideoPositionX(float v)
 {
     if (mState <= 4) {
         mVideoPositionX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionX(v);
+        mMovieRenderer->SetVideoPositionX(v);
     }
 }
 
@@ -1070,7 +1076,7 @@ void rw::movie::MoviePlayer::SetVideoPositionY(float v)
 {
     if (mState <= 4) {
         mVideoPositionY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoPositionY(v);
+        mMovieRenderer->SetVideoPositionY(v);
     }
 }
 
@@ -1079,7 +1085,7 @@ void rw::movie::MoviePlayer::SetVideoScaleX(float v)
 {
     if (mState <= 4) {
         mVideoScaleX = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleX(v);
+        mMovieRenderer->SetVideoScaleX(v);
     }
 }
 
@@ -1088,7 +1094,7 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
 {
     if (mState <= 4) {
         mVideoScaleY = v;
-        ((rw::movie::MovieRenderer_s00fc_b210*)mMovieRenderer)->SetVideoScaleY(v);
+        mMovieRenderer->SetVideoScaleY(v);
     }
 }
 

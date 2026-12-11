@@ -247,6 +247,7 @@ struct cHitWindow {
 };
 struct cSPUILayout_s00e2_1880 {
     IWindow* FindWindowByID(uint32_t nID, bool bRecursive) const;   // 0x008105b0
+    void     Shutdown(uint32_t nFlags);                             // 0x00811ad0
 
     char     mPad000[0x18];
 };
@@ -556,6 +557,7 @@ struct cSPUILayout_s00e2_2860 {
     cSPUIWindow* FindWindowByID(int windowID, int recurse);   // 0x008105b0
 };
 struct cSPUIAnimator_s00e2_2860 {
+    void Update();                 // 0x007f63b0
 };
 struct cAudioObject;
 struct cAnimatorFrame {
@@ -663,6 +665,8 @@ struct cSPUIPosse_s00e2_2860 {
     cSPUIAnimator_s00e2_2860* mpAnimator208;          // 0x208
 
     void  UpdateLayout(bool bSnap);        // 0x00e22b50
+    void  SetToolWindowState(int a, int b);// 0x00e21bd0
+    void  RefreshToolWindow(int a);        // 0x00e21ca0
 
     cVec4 GetWindowBounds();               // 0x00e22860
     void  SnapToPosition();                // 0x00e22a60
@@ -692,6 +696,7 @@ typedef void*  (__thiscall *TFpp)(void*, void**);   // FUN_00e23e80(ecx, pair*)
 typedef void   (__thiscall *TFvpp)(void*, void*, int);
 unsigned GetModifierState();  // 0x008d2db0 GetModifierState
 struct SPUILayoutC {
+  void* FindWindowByID(u32 id, int b);
   u8 Init(u32 key, int a, u32 b);
   u8 InitStr(void* name, int a, int b, u32 c);
 };  // modeled thiscall targets (0x008105b0 / 0x008120d0 / 0x00812160)
@@ -759,6 +764,8 @@ struct cSPUIPosseItem_s00e2_4700 {
 };
 struct cSPUILayout_s00e2_4700 {
   uint8_t mData[0x200];
+  void* FindWindowByID(uint32_t id, uint32_t flags);       // 0x008105b0
+  void  Shutdown(uint32_t mode);                            // 0x00811ad0
 };
 struct ItemNode {
   void* mField00;       // +0x00
@@ -826,6 +833,8 @@ struct EaVec {
 
     void  resize(size_t n);                                   // 0x00e26ba0
     void* eraseAt(void* pos);                                 // 0x00e26bf0
+    void  insertAt(void* pos, size_t n, const void* val);     // 0x00e25c30
+    void  eraseRange(void* first, void* last);                // 0x00e25bd0
 };
 struct EaPair {                  // 8-byte element (two ref-counted pointers)
     void* mFirst;                // +0x00
@@ -902,6 +911,9 @@ void  __cdecl FUN_00e26de0(void* a, void* b, void* fn);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
 struct COps
 {
+    void FUN_00e26680();                     // 0x00e26680
+    void FUN_00cca0a0();                     // 0x00cca0a0
+    u8   FUN_00cca090();                     // 0x00cca090
     u8   FUN_00e27be0(u32 a, void* obj);     // 0x00e27be0
 };
 class cSPUILayout_s00e2_7310
@@ -909,6 +921,7 @@ class cSPUILayout_s00e2_7310
 public:
     cSPUILayout_s00e2_7310* Construct();             // 0x00810000 (cSPUILayout::cSPUILayout)
     bool  Init(const void* key, bool a, u32 b);       // 0x008120d0
+    void* FindWindowByID(u32 id, bool recurse);       // 0x008105b0
     u8    pad[0x18];
 };
 struct cRefPair
@@ -927,19 +940,24 @@ struct cRefList
 {
     void* mpBegin;                                     // +0x00
     void* mpEnd;                                       // +0x04
+    void  FUN_00e25bd0(void* a, void* b);              // 0x00e25bd0
 };
 struct cWindowVec
 {
     void* mpBegin;                                     // +0x00
     void* mpEnd;                                       // +0x04
+    void  FUN_00e25c30(void* pos, u32 n, void* value); // 0x00e25c30
+    void  FUN_00e25bd0(void* a, void* b);              // 0x00e25bd0
 };
 struct cWindowArray
 {
     void** mpData;                                     // +0x00
+    void   FUN_00e26ba0(int n);                        // 0x00e26ba0
 };
 struct cWString
 {
     u8 pad[0x10];
+    void assign(const u16* first, const u16* last);    // 0x00423650
 };
 struct cVec8;
 class cSPUIPosse_s00e2_7310;
@@ -989,6 +1007,9 @@ public:
     void FUN_00e281a0(u8 flag);                                    // 0x00e281a0
     void FUN_00e28230();                                           // 0x00e28230
     u8   SetControlValue(u32 id, float value, u32 a, u32 b);       // 0x00e27230
+    void update_control_value(u32 id);                             // 0x00e25fa0
+    void motive_bars_and_background_reposition(u32 a);             // 0x00e21f30
+    void motive_bars_and_background_collect_initial_metrics();     // 0x00e22270
     void FUN_00e27c30(u32 a, u32 b);                               // 0x00e27c30
 };
 class cSPUIPosse_s00e2_7310
@@ -1005,6 +1026,7 @@ public:
 
     void FUN_00e23de0();                     // 0x00e23de0
     void toggle_select_all();                // 0x00e23d50
+    i32  FUN_00e23250();                     // 0x00e23250 (GetAudioCount)
     u8   OnCtrlActivated(void* ctrl, u32 a2, u32 id, u32 a4);  // 0x00e27b20
     void SetCaptionText(const u16* text);                      // 0x00e27c50
 };
@@ -1222,6 +1244,7 @@ struct Variant {
 
     void     SetPointer(const void* p);                        // 0x00e21b30
     Variant* SetU32(unsigned int const*);                   // 0x00422eb0
+    void     Destruct(int bReset);                             // 0x0093db80
 };
 cPropListFactory* PropListFactory();                           // 0x006895b0
 template <class T>
@@ -2276,7 +2299,7 @@ void cSPUIPosse_s00e2_2860::ClearToolWindow(int a, int b)
 void cSPUIPosse_s00e2_2860::ClearToolWindowOne(int a)
 {
     if (mpField50 != 0)
-        ((cSPUIPosseItem_s00e2_1880*)this)->SetBlinkerMotiveVisible(a);
+        RefreshToolWindow(a);
 }
 
 // @ 0x00e236c0
@@ -3803,9 +3826,9 @@ void EaVec::resize(size_t n)
 {
     if (n > (size_t)((void**)mpEnd - (void**)mpBegin)) {
         void* zero = 0;
-        ((cVec15b*)this)->f(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
+        insertAt(mpEnd, n - (size_t)((void**)mpEnd - (void**)mpBegin), &zero);
     } else {
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((void**)mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
+        eraseRange((void**)mpBegin + n, mpEnd);
     }
 }
 
