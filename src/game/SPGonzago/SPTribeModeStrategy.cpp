@@ -66,10 +66,6 @@ void* FUN_00b3d230();                                       // 0x00b3d230
 void* FUN_00b3d320();                                       // 0x00b3d320
 void* FUN_00b3d340();                                       // 0x00b3d340
 void* FUN_00b3d380();                                       // 0x00b3d380
-void* FUN_00b3d410();                                       // 0x00b3d410
-void* FUN_00b3d440();                                       // 0x00b3d440
-void* FUN_00b3d480();                                       // 0x00b3d480
-void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld (the goto function 0x00cde660 still calls it so)
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
