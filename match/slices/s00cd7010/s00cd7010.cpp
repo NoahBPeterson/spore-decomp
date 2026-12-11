@@ -34,3 +34,9 @@ WString::WString(const WString& o)
     m14 = o.m14;
     m18 = o.m18;
 }
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x00cd70c0
+template WString* eastl::uninitialized_copy_ptr<WString>(WString*, WString*, WString*);
