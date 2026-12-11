@@ -16,24 +16,10 @@ S_00a33d90* FUN_00a33d90(S_00a33d90* first, S_00a33d90* last, S_00a33d90* dest) 
     return dest;
 }
 
-// @ 0x00a3e040
-struct S_00a3e040 { char d[0x28]; S_00a3e040(const S_00a3e040&); ~S_00a3e040(); };
-S_00a3e040* FUN_00a3e040(S_00a3e040* first, S_00a3e040* last, S_00a3e040* dest) {
-    for (; first != last; ++first, ++dest) new (dest) S_00a3e040(*first);
-    return dest;
-}
-
 // @ 0x00a3f840
 struct S_00a3f840 { char d[0x38]; void f(); };
 S_00a3f840* FUN_00a3f840(S_00a3f840* first, S_00a3f840* last, S_00a3f840* dest) {
     for (; first != last; ++first, ++dest) first->f();
-    return dest;
-}
-
-// @ 0x00a3fc40
-struct S_00a3fc40 { char d[0x38]; S_00a3fc40(const S_00a3fc40&); ~S_00a3fc40(); };
-S_00a3fc40* FUN_00a3fc40(S_00a3fc40* first, S_00a3fc40* last, S_00a3fc40* dest) {
-    for (; first != last; ++first, ++dest) new (dest) S_00a3fc40(*first);
     return dest;
 }
 
