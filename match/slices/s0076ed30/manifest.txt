@@ -3,7 +3,7 @@ slices/s0076ed30/s0076ed30.cpp  ?erase@PageVec@@QAEPAUPageInfo@@PAU2@0@Z   0076e
 slices/s0076ed30/s0076ed30.cpp  ?InsertionSort20@@YAXPAUKey20@@0P6A_NPBU1@1@Z@Z   0076f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ??0JobRecordF@@QAE@ABU0@@Z                   0076f7c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ?SiftUp20@@YAXPAUKey20@@HHU1@P6A_NPBU1@2@Z@Z   0076f880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-slices/s0076ed30/s0076ed30.cpp  ??0JobRecordI@@QAE@ABU0@@Z  0076f580  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0076ed30/s0076ed30.cpp  ??4JobRecordI@@QAEAAU0@ABU0@@Z  0076f580  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ?Shutdown@cRTTManager@@QAE_NXZ  0076f210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ?LessPage@@YA_NABUKey29@@0@Z  0076f540  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ?CopyElem30@@YAPAUElem30@@PAU1@00@Z  0076f920  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
@@ -11,3 +11,5 @@ slices/s0076ed30/s0076ed30.cpp  ?CopyElem30InPlace@@YAPAUElem30@@PAU1@00@Z  0076
 slices/s0076ed30/s0076ed30.cpp  ?CopyElem30Back@@YAPAUElem30@@PAU1@00@Z  0076fa70  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ??$uninitialized_copy_ptr@UJobRecordF@@@eastl@@YAPAUJobRecordF@@PAU1@00@Z  0076f9f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s0076ed30/s0076ed30.cpp  ??$uninitialized_copy@UJobRecordF@@@eastl@@YA?AU?$generic_iterator@UJobRecordF@@@0@U10@00@Z  00770140  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0076ed30/s0076ed30.cpp  ??$copy@UJobRecordI@@@eastl@@YAPAUJobRecordI@@PAU1@00@Z  0076fa30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s0076ed30/s0076ed30.cpp  ??$copy_backward@UJobRecordI@@@eastl@@YAPAUJobRecordI@@PAU1@00@Z  0076fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
