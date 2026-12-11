@@ -5389,13 +5389,6 @@ struct cAsset {
 };
 }
 namespace SP {
-struct cString_s0107_27e0 {
-    uint32_t m00, m04, m08, m0c;
-    uint8_t  m10, m11, mPad[2];
-    cString_s0107_27e0(uint32_t a, uint32_t b, const wchar_t* c);     // 0x006b5770
-    ~cString_s0107_27e0();                                            // 0x006b5240
-    void* GetText();                                       // 0x006b55c0
-};
 }
 namespace SP {
 struct cUpdater {
@@ -11037,12 +11030,12 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(void* pActiveFlag, uint32_t 
             w = mpLayout->FindWindowByID(0x7c7c590, 1);
             if (w) {
                 if (FUN_00eed840(&ids)) {
-                    cString_s0107_27e0 tip(0x3dade1bbu, 0x7ec9f8cu, 0);
-                    VCallVP2_1(w, 0x80, tip.GetText());
+                    SP::cString tip(0x3dade1bbu, 0x7ec9f8cu, 0);
+                    VCallVP2_1(w, 0x80, tip.c_str());
                     VCallV2(w, 0x7c, 1, 1);
                 } else if (FUN_00eed970(&ids, foodwebKey)) {
-                    cString_s0107_27e0 tip(0x3dade1bbu, 0x7ec9f8bu, 0);
-                    VCallVP2_1(w, 0x80, tip.GetText());
+                    SP::cString tip(0x3dade1bbu, 0x7ec9f8bu, 0);
+                    VCallVP2_1(w, 0x80, tip.c_str());
                     VCallV2(w, 0x7c, 1, 1);
                 } else {
                     VCallV2(w, 0x7c, 1, 0);
