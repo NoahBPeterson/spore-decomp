@@ -30,6 +30,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
     int GetPlanetType() const;  // 0x00c70880
 };

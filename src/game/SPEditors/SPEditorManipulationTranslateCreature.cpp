@@ -15,6 +15,7 @@
 #include <string.h>
 #include <new>
 #include <float.h>
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSpine76 {  // defined in SPEditors/SPEditorSpine.cpp
     void Refresh();  // 0x005d2790
 }; }

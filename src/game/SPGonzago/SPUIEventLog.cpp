@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
 namespace EA { namespace UTFWin { class Image; } }

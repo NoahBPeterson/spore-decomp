@@ -12,6 +12,7 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };

@@ -13,6 +13,7 @@
 #include "EA/Messaging/IMessageRC.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/LimitStopwatch.h"
+void operator delete[](void*);  // 0x00f47380
 struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp
     void clear();  // 0x00996460
 };

@@ -31,6 +31,7 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void SnapshotPending();  // 0x007a4650
     unsigned int GetVertexBuffer(unsigned int, unsigned int*, unsigned int*);  // 0x007a47c0

@@ -33,6 +33,7 @@ using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct MissionWideStringAlloc;
 struct SPObject {  // defined in SPGonzago/SPMission.cpp
     void GetUITitle(MissionWideStringAlloc*);  // 0x00c48d40

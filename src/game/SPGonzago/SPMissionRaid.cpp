@@ -20,6 +20,7 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+void operator delete[](void*);  // 0x00f47380
 struct Stimulus;
 struct StimulusTarget;
 namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp

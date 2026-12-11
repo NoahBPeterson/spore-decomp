@@ -38,6 +38,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
+void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };

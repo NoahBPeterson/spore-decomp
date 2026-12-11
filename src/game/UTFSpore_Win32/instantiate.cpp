@@ -16,6 +16,7 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
+void operator delete[](void*);  // 0x00f47380
 struct RangeFreeVector {  // defined in SPGonzago/_at_00420000.cpp
     void FreeRange();  // 0x004208f0
 };

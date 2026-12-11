@@ -20,34 +20,6 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <new>
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
-struct AnimationStorage;
-namespace EA { namespace COM { class IRefCount; } }
-struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
-    void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
-};
-struct FeedEntry;
-FeedEntry* FeedDestroyRange(FeedEntry*, FeedEntry*, FeedEntry*);  // 0x00660510
-struct UIWindowInterface;
-void SetWindowScale(UIWindowInterface*, float);  // 0x00808210
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
-struct FeedFilterB;
-void cSPUIFeedFilter_ReloadCallback(FeedFilterB*, void*, char);  // 0x0065faa0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-namespace SP { class cString; }
-namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
-namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-namespace EA { namespace Allocator { class ICoreAllocator; } }
-void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 using EA::ResourceMan::Key;
@@ -405,6 +377,7 @@ struct AnimTarget {    // temporary animation target; its inlined dtor resets tw
 };
 struct cSPUIAnimator_s0065_f970 {
     void __thiscall RemoveAnimation(IWindow_s0065_f970* win, int channel);                  // 0x007f6210
+    void __thiscall AddAnimation(AnimTarget* t, IWindow_s0065_f970* win, int channel);      // 0x007f8d10
 };
 float __cdecl GetElapsedSeconds(float duration, int zero);                       // 0x00805080
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindow_s0065_f970* win, float x, float y, float dur);   // 0x007f80d0
@@ -1181,14 +1154,14 @@ void EventLog::DoMessage()
                 anim->RemoveAnimation(it->mWin, -1);
                 if (!(it->mWin->GetFlags() & 0x10)) {
                     AnimTarget t;
-                    ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreatePositionTarget(&t, it->mWin, x, y, GetElapsedSeconds(0.5f, 3))), (EA::COM::IRefCount*)it->mWin, 1);
+                    anim->AddAnimation(CreatePositionTarget(&t, it->mWin, x, y, GetElapsedSeconds(0.5f, 3)), it->mWin, 1);
                 } else {
                     it->mWin->SetLocation(x, y);
                 }
                 { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, it->mWin, 1.0f, GetElapsedSeconds(0.5f, 2))), (EA::COM::IRefCount*)it->mWin, 0); }
+                  anim->AddAnimation(CreateScaleTarget(&t, it->mWin, 1.0f, GetElapsedSeconds(0.5f, 2)), it->mWin, 0); }
                 { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, it->mWin, 0xff, GetElapsedSeconds(0.5f, 0))), (EA::COM::IRefCount*)it->mWin, 2); }
+                  anim->AddAnimation(CreateShadeAlphaTarget(&t, it->mWin, 0xff, GetElapsedSeconds(0.5f, 0)), it->mWin, 2); }
             }
             it->mWin->SetFlag(0x10, false);
         } else {
@@ -1201,9 +1174,9 @@ void EventLog::DoMessage()
             } else {
                 anim->RemoveAnimation(it->mWin, -1);
                 { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateScaleTarget(&t, it->mWin, 1.52587890625e-05f, GetElapsedSeconds(0.5f, 1))), (EA::COM::IRefCount*)it->mWin, 0); }
+                  anim->AddAnimation(CreateScaleTarget(&t, it->mWin, 1.52587890625e-05f, GetElapsedSeconds(0.5f, 1)), it->mWin, 0); }
                 { AnimTarget t;
-                  ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreateShadeAlphaTarget(&t, it->mWin, 0, GetElapsedSeconds(0.5f, 0))), (EA::COM::IRefCount*)it->mWin, 2); }
+                  anim->AddAnimation(CreateShadeAlphaTarget(&t, it->mWin, 0, GetElapsedSeconds(0.5f, 0)), it->mWin, 2); }
             }
         }
     }

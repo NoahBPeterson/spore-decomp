@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
     void Destroy();  // 0x009257a0
 }; } }

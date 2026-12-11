@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };

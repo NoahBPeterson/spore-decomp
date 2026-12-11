@@ -12,6 +12,7 @@
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void AddNode(int, int);  // 0x007b0fa0
 };

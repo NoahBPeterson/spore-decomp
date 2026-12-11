@@ -39,6 +39,7 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };

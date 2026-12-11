@@ -42,6 +42,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
     void Destruct();  // 0x00421cf0

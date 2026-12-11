@@ -53,6 +53,7 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+void operator delete[](void*);  // 0x00f47380
 struct LayeredObject;
 namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320

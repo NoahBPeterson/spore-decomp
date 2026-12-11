@@ -13,6 +13,7 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct MissionWideStringAlloc;
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80

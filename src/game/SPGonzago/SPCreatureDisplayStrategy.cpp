@@ -26,6 +26,7 @@
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cVObj;
 struct PHNode;
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp

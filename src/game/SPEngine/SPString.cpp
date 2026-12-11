@@ -15,6 +15,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
+void operator delete[](void*);  // 0x00f47380
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };

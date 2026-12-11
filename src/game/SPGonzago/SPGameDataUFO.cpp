@@ -48,6 +48,7 @@ using EA::Messaging::IHandler;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }

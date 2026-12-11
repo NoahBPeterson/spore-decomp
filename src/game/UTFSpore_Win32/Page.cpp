@@ -21,13 +21,7 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
-struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
-    int LookupStyle();  // 0x008e24a0
-};
-struct FixedPtrVec {  // defined in UTFSpore_Win32/Document.cpp
-    void Free();  // 0x008e2b20
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void operator delete[](void*);  // 0x00f47380
 
 // Retail vtables relocated here for layout item constructors and destructors.
 extern "C" char vtbl_ContainerItem[];  // 0x01437c00
@@ -131,6 +125,7 @@ struct AttrNode {
     uint32_t mExtra[5];     // +0x08..+0x1b
     uint32_t mValue;        // +0x1c
 
+    unsigned int GetKind() const;  // 0x008e24a0 (DocX::LookupStyle; retail reads `this` in ecx)
 };
 
 class Link {
@@ -477,6 +472,7 @@ struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::I
     void Grow(EA::AutoRefCount<EA::COM::IUnknown32>* pEnd, EA::COM::IUnknown32** pOut);  // 0x00962210
     void Erase(EA::AutoRefCount<EA::COM::IUnknown32>* pFirst,
                EA::AutoRefCount<EA::COM::IUnknown32>* pLast);                            // 0x00e25bd0
+    void Free();                                                                         // 0x008e2b20
 };
 
 // Helper subclass for Page::Pick (commented UNDECLARABLE in EA/XHTML/Layout/Page.h).
@@ -842,7 +838,7 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
     const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
     while (pCur != pAnchor) {
         unsigned int tagId = pElement->mTagId;
-        unsigned int kind = ((DocX*)pCur)->LookupStyle();
+        unsigned int kind = pCur->GetKind();
         switch (kind) {
         case 7:
             if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)
@@ -1220,7 +1216,7 @@ EA::XHTML::Layout::Page::~Page()
         }
     }
 
-    ((FixedPtrVec*)table)->Free();
+    table->Free();
 
     if (mpBuiltInStyles.mpObject)
         mpBuiltInStyles.mpObject->Release();

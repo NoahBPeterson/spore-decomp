@@ -60,6 +60,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData_s00af_9aa0; }
 namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     float GetMoney();  // 0x00bef6d0

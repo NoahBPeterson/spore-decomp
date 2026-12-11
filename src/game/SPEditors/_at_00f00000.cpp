@@ -41,6 +41,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900

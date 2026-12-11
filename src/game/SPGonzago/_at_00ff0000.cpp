@@ -35,6 +35,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600

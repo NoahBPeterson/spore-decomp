@@ -15,6 +15,7 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+void operator delete[](void*);  // 0x00f47380
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0
 };

@@ -23,6 +23,7 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cCombatant;
 struct ObjHdr;
 namespace eastl { struct rbtree_node_base; }

@@ -18,6 +18,7 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+void operator delete[](void*);  // 0x00f47380
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateX(float);  // 0x0095eb00
     void RotateY(float);  // 0x0095ec30

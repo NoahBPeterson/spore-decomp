@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+void operator delete[](void*);  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0

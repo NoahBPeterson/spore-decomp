@@ -38,6 +38,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cNoun;
 namespace eastl { struct rbtree_node_base; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp

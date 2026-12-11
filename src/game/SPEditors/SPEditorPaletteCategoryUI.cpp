@@ -36,6 +36,7 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class Image; } }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0

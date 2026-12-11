@@ -19,6 +19,7 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void SetIndices(int);  // 0x004ad470
 }; }

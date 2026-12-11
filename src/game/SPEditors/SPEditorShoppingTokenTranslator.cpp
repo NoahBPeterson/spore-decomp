@@ -15,6 +15,7 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };

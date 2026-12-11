@@ -4,6 +4,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };

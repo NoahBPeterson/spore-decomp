@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+void operator delete[](void*);  // 0x00f47380
 struct IFace;
 struct Viewer {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
     void SetMusic(IFace*);  // 0x00ea4af0

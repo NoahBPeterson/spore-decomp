@@ -14,6 +14,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cTerraformTuning {  // defined in SPGonzago/SPTerraformTuning.cpp
     int GetMaxBuildingsForT1Colony();  // 0x01049e70
     int GetMaxBuildingsForT2Colony();  // 0x01049eb0

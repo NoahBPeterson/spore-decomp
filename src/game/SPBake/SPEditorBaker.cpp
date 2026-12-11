@@ -48,6 +48,7 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+void operator delete[](void*);  // 0x00f47380
 struct MsgIn;
 struct EditorMessage;
 struct ShaderState {  // defined in SPEngine/_at_00770000.cpp

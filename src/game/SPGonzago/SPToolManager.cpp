@@ -44,6 +44,7 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cInvItem;
 class cPropertyList;
 struct SPUISpace {  // defined in SPGonzago/SPUISpace.cpp

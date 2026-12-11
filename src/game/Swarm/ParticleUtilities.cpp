@@ -16,6 +16,7 @@ extern "C" char g_14582ec[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+void operator delete[](void*);  // 0x00f47380
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
     void TransformVectorByMatrix(float*);  // 0x007cdee0
 };

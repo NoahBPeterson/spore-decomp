@@ -34,6 +34,7 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void UpdateTurretLayout(void*);  // 0x00bd94a0
 };

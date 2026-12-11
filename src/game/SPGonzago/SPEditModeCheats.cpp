@@ -18,6 +18,7 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b10760(float, float, float);  // 0x00b10760
 };

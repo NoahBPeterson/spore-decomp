@@ -16,6 +16,7 @@ extern "C" char g_1601760[];
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPCreatureBase; }
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FUN_00c12410(unsigned int const*, float, char, char, char, char, char);  // 0x00c12410

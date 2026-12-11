@@ -14,6 +14,7 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
 };

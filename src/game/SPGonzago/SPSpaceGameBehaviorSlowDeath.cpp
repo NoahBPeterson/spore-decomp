@@ -16,6 +16,7 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     float FUN_00a049f0(int);  // 0x00a049f0
 };

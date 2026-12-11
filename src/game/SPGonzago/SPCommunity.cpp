@@ -28,6 +28,7 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 struct InfoRec_s00be_6f90;
 struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
     void Insert(InfoRec_s00be_6f90*, InfoRec_s00be_6f90*);  // 0x00be7aa0

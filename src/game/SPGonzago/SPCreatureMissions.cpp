@@ -58,6 +58,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+void operator delete[](void*);  // 0x00f47380
 struct cTribeModeStrategy_s00cd_ab10 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void FUN_00cdab10();  // 0x00cdab10
     void FUN_00cdb3a0(unsigned int, unsigned int);  // 0x00cdb3a0

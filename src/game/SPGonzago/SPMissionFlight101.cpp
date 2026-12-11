@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
     void FUN_00ff46e0();  // 0x00ff46e0

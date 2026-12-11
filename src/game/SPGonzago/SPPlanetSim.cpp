@@ -27,6 +27,7 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
 };

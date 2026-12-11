@@ -22,26 +22,6 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/GameMode.h"
-struct behavior_stimuli;
-struct IStream;
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
-struct cOwner {  // defined in SPGonzago/_at_00b70000.cpp
-    void RemoveFeedback(IStream*);  // 0x00b71af0
-};
-struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void C0bf10(int, int, int, int, float, int, int, int, int, int, char);  // 0x00c0bf10
-};
-struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void d0c0(unsigned int, char);  // 0x00c0d0c0
-};
-struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* GetTargetAsCreature();  // 0x00c0ee70
-};
-struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void UpdateLocomotion(int);  // 0x00c14750
-};
 struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 class cSPCreatureBase;
@@ -229,7 +209,7 @@ struct behavior_stimuli {
     void  ClearAll(u32 lo, u32 hi);                // 0x00bc98f0 (ret 8)
     void* Play(u32 lo, u32 hi);                    // 0x00bc96a0 (ret 8)
     void  PlayWith(u32 lo, u32 hi, float duration, void* target);   // 0x00bc97f0 (ret 0x10)
-    behavior_stimuli& GetAny();                                // 0x00d997e0
+    void  GetAny();                                // 0x00d997e0
 };
 struct AgentNode;
 struct behavior_stimuli;
@@ -272,6 +252,7 @@ virtual void v11();
     cTribe* GetTribe();                            // 0x00c22f50
     bool    IsLeader();                            // 0x00c232d0
     void    ForceOrdersUpdate();                   // 0x00c26450
+    cSPCreatureCitizen* GetTargetAsCreature();     // 0x00c0ee70
     void    SetInteractionTarget(float f);         // 0x00c0b970
 };
 struct cTribe {
@@ -279,7 +260,7 @@ struct cTribe {
     float mF2c8;                                   // +0x2c8
     char  mPad2cc[0x556 - 0x2cc];
     u8    mF556;                                   // +0x556
-    int GetAdultPopulation();                    // 0x00c8f370
+    u32   GetAdultPopulation();                    // 0x00c8f370
 };
 struct AgentNode {
     char mPad000[0x1a8];
@@ -289,6 +270,7 @@ struct AgentNode {
     void* mFn228;                                  // +0x228
 };
 struct HelperB71 {
+    void Run(void* p);                             // 0x00b71af0 (thiscall, ret 4)
 };
 // ---- items of slice s00da5900 end
 
@@ -685,6 +667,7 @@ struct TriggerMgr {
     void goExit();
 };
 struct RandomLCG {
+    u32 RandomUint32Uniform(u32 n);
 };
 struct Obj9cec0 { u8 pad_00[0x28]; i32 mField28; };
 struct IdleBlock {
@@ -722,6 +705,7 @@ struct Creature {
     cTribe_s00da_7780* GetTribe();
     Creature* FUN_00bc9b10();
     u32   FUN_00c0ee60();
+    void  FUN_00c14750(bool a);
     u8    FUN_00c0e0c0(u32 a);
     u32   PlayAnimation(u32 a, i32 b, i32 c);
     u32   InterruptAnimation(u32 a, i32 b, i32 c);
@@ -735,8 +719,10 @@ struct Creature {
     u8    FUN_00c25480(void* a, u32 b);
     void  SetCurrentToolEffect(u32 a, i32 b);
     void  RebuildCitizenOrderListDefault();
+    void  d0c0(u32 a, i32 b);
     void  ForceOrdersUpdate();
     u8    FUN_00c04710();
+    void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
 extern f32 g_14007f4;
 extern f32 g_1473c70;
@@ -761,7 +747,7 @@ struct Rng { double RandomDoubleUniform(); };         // 0x009360d0 (thiscall, e
 // @ 0x00da5c80
 bool __cdecl FUN_00da5c80(void* p)
 {
-    ((cOwner*)FUN_00b3d510())->RemoveFeedback((IStream*)p);
+    ((HelperB71*)FUN_00b3d510())->Run(p);
     return true;
 }
 
@@ -927,7 +913,7 @@ float __cdecl FUN_00da6570(cSPCreatureCitizen* c)
 float __cdecl FUN_00da65b0(cSPCreatureCitizen* c)
 {
     void* block = c->mpBTree->mStimuli.Play(0x100000, 0);
-    ((Simulator_cCreatureBase*)c)->GetTargetAsCreature();
+    c->GetTargetAsCreature();
     if (block != 0 && ((ResBlock*)block)->mpTribe == c->GetTribe())
         return 1.0f;
     return 0.0f;
@@ -1056,7 +1042,7 @@ bool FUN_00da7af0(Creature* p)
         Obj0xc0* o = &p->mObjC0;
         if (FUN_00b3d4d0()->FUN_00adb360(o) == 0) {
             o->V_ec();
-            ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
+            p->FUN_00c14750(0);
         }
     }
     return 1;
@@ -1073,7 +1059,7 @@ void FUN_00da7b60(Creature* p)
 {
     if (p->mByte_b5e == 0) {
         p->mObjC0.V_ec();
-        ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
+        p->FUN_00c14750(0);
     }
 }
 
@@ -1091,7 +1077,7 @@ bool FUN_00da7b90(Creature* p)
             p->PlayAnimation(0x493840c, 1, -1);
         return 1;
     }
-    ((C_s00c0_bd70*)p)->C0bf10(0, 0x10000, 0, 0x10000, g_1486110, 0, 0, 0, 0, 0, 0);
+    p->FUN_00c0bf10(0, 0x10000, 0, 0x10000, g_1486110, 0, 0, 0, 0, 0, 0);
     return 0;
 }
 
@@ -1099,7 +1085,7 @@ bool FUN_00da7b90(Creature* p)
 void FUN_00da7c30(Creature* p)
 {
     if (p->mByte_b5e == 0)
-        ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
+        p->FUN_00c14750(0);
 }
 
 // @ 0x00da7cc0
@@ -1108,8 +1094,8 @@ void IdleBlock::PickNewActivity()
     i32 a = 0;
     i32 b;
     if (mpCreature14->FUN_00c0b770() != 0) {
-        b = ((EA::Random::RandomLinearCongruential*)&g_MathRandom)->RandomUint32Uniform(3) + 0x2c39001;
-        a = ((EA::Random::RandomLinearCongruential*)&g_MathRandom)->RandomUint32Uniform(2) + 2;
+        b = g_MathRandom.RandomUint32Uniform(3) + 0x2c39001;
+        a = g_MathRandom.RandomUint32Uniform(2) + 2;
         if (mpCreature14->FUN_00c22a70() != 0) {
             void* t = mpCreature14->FUN_00c22dc0();
             if (t != 0) {
@@ -1121,7 +1107,7 @@ void IdleBlock::PickNewActivity()
             }
         }
     } else {
-        b = ((EA::Random::RandomLinearCongruential*)&g_MathRandom)->RandomUint32Uniform(5) + 0x2fc3661;
+        b = g_MathRandom.RandomUint32Uniform(5) + 0x2fc3661;
     }
     mField00 = 1;
     mField08 = b;
@@ -1138,7 +1124,7 @@ bool FUN_00da7d90(Creature* p, i32, i32, i32, i32, IdleBlock* s)
     s->mField04 = -1;
     s->mField08 = -1;
     s->mField0c = 0;
-    ((CCB_s00c0_ce80*)p)->d0c0(6, 1);
+    p->d0c0(6, 1);
     return 1;
 }
 
@@ -1162,7 +1148,7 @@ bool FUN_00da7e70(Creature* p, i32, i32, i32, i32, S19* s)
 // @ 0x00da7ef0
 void FUN_00da7ef0(Creature* p)
 {
-    ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
+    p->FUN_00c14750(0);
     p->ForceOrdersUpdate();
 }
 
@@ -1170,7 +1156,7 @@ void FUN_00da7ef0(Creature* p)
 void FUN_00da7f10(Creature* p)
 {
     p->V_84(0, 0, 0);
-    ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(0);
+    p->FUN_00c14750(0);
     p->ForceOrdersUpdate();
 }
 
@@ -1179,9 +1165,9 @@ void FUN_00da7f40(Creature* p)
 {
     if (p->mByte_b5e != 0)
         return;
-    ((CCB_s00c0_ce80*)p)->d0c0(6, 0);
+    p->d0c0(6, 0);
     p->V_84(0, 0, 0);
-    ((CreatureBase_s00c1_4350*)p)->UpdateLocomotion(p->mObjC0.V_f8() == 0);
+    p->FUN_00c14750(p->mObjC0.V_f8() == 0);
     p->ForceOrdersUpdate();
 }
 

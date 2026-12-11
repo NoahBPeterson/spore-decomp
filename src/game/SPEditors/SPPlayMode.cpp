@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+void operator delete[](void*);  // 0x00f47380
 struct AnimCommand;
 struct PropKey;
 namespace nSPCreatureAnim { struct CreatureEffect; }

@@ -42,6 +42,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct RefObj;
 struct CStub {  // defined in SPGonzago/_at_00bf0000.cpp
     void FUN_00bf0a60(RefObj*);  // 0x00bf0a60

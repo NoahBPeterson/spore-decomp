@@ -15,6 +15,7 @@ using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     void Refresh();  // 0x00e17df0
     void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200

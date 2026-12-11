@@ -32,6 +32,7 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UIWin;
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40

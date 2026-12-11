@@ -9,6 +9,7 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
     SpanHolder* Init(int const*);  // 0x0072ac10
 };

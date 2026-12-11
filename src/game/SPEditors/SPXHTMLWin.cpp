@@ -23,6 +23,7 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     bool CheckFlag(bool);  // 0x008e29e0
 };

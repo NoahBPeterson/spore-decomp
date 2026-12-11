@@ -2,6 +2,7 @@
 #include <intrin.h>
 #include "EA/Audio/ResponseCurve.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 struct AttributeSet {  // defined in cmn/system.cpp.cpp
     void getFloat(int, float*);  // 0x0112cc80
 };

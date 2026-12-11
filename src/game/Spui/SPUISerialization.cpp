@@ -12,6 +12,7 @@
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct UShortVec;
 struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
     void BuildAssign(int const*, UShortVec*);  // 0x009574c0

@@ -19,6 +19,7 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };

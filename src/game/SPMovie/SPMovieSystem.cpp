@@ -29,6 +29,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 namespace rw { namespace movie { struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0

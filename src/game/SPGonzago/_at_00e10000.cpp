@@ -24,6 +24,7 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cGonzagoSubsystem {  // defined in SPGonzago/SPGonzagoSubsystem.cpp
     void PostGameModeTransition(int, int);  // 0x00b5b900
     void PreGameModeTransition(int, int);  // 0x00b5b930

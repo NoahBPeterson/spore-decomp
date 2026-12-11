@@ -39,6 +39,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+void operator delete[](void*);  // 0x00f47380
 struct Rule;
 struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
     void SetRampEnabled(bool);  // 0x00fbd6b0

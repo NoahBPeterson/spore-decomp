@@ -10,6 +10,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+void operator delete[](void*);  // 0x00f47380
 struct WString;
 struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
     WString* Erase(WString*);  // 0x0092b700

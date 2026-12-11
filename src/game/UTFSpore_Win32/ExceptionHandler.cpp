@@ -8,6 +8,7 @@
 #include "EA/Dasm/DisassemblerX86.h"
 #include <stdarg.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };

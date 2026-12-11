@@ -27,6 +27,7 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600

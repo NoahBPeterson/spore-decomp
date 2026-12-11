@@ -8,6 +8,7 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100

@@ -48,6 +48,7 @@ using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct Obj_s00c3_49e0;
 struct PlanetRecord;
 struct cCityData_s00ff_21d0;

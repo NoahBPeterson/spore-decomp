@@ -66,6 +66,7 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "EA/Swarm/SwarmMath.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct IUnknown_s00a0_3da0;
 namespace SP { struct cInt3; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp

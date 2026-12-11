@@ -33,22 +33,6 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
-namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
-    void PurgePendingAssets();  // 0x005502b0
-    bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
-}; } }
-namespace SP { namespace Pollen { struct GuardedFlag {  // defined in SPEditors/_at_00610000.cpp
-    bool Get() const;  // 0x0061e180
-}; } }
-struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
-    bool CancelAllJobs(bool, unsigned int);  // 0x00943a30
-};
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct Quad16;
-Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using SP::Pollen::cITransaction;
 
@@ -898,8 +882,10 @@ namespace SP {
 namespace Pollen {
 class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
+    void PurgePendingAssets();  // 0x005502b0
     bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
     bool IsPending(u64 serverId) const;  // 0x0054e740
+    u64 GetLastRefreshTime(uint32_t key);                         // 0x0054e9a0 (ret 4, edx:eax)
     bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
 }
@@ -1548,6 +1534,7 @@ struct cTransactionQueue_s0061_1860 {
 namespace SP {
 namespace Pollen {
 struct cAssetDirectory_s0061_1860 {
+    void Touch(uint64_t assetID, int flags);                     // 0x0054ed50
 };
 }
 }
@@ -1635,11 +1622,12 @@ namespace SP {
 cOnlineState* OnlineState();                                     // 0x0067de90
 }
 namespace SP {
-struct cHTTPClient { };          // 0x00943a30
+struct cHTTPClient { void SetTimeout(int a, int ms); };          // 0x00943a30
 }
 namespace SP {
 struct cFeedManager {
     void Init();                                                 // 0x0061faf0
+    bool IsBusy();                                               // 0x0061e180
 };
 }
 namespace SP {
@@ -2780,8 +2768,8 @@ namespace SP {
 void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
 {
     mTransactionQueue.PopFront();
-    ((SP::Pollen::PollinatorAssetDirectory*)GetPollinator()->mpAsssetDirectory)->PurgePendingAssets();
-    void* const mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
+    GetPollinator()->mpAsssetDirectory->PurgePendingAssets();
+    void* const mem = FUN_00f473a0(0xa8, "Pollinator", 0, 0, 0, 0);
     cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
     if (t) {
         AutoRefCount<cITransaction> ref(t);
@@ -2911,7 +2899,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x192dc39:
         if (mbPollinationEnabled) {
             uint64_t assetID = *(uint64_t*)pMessage;
-            ((SP::Pollen::PollinatorAssetDirectory*)mpAssetDirectory)->PurgeAssetById(assetID, 0);
+            mpAssetDirectory->Touch(assetID, 0);
             mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(3, eastl::string(eastl::string::CtorSprintf(), "%I64u", assetID).c_str(), 0), false);
         }
         break;
@@ -2927,12 +2915,12 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x238de9c: {
         mbFlushQueue = true;
         mTransactionQueue.Clear();
-        ((HTTPClientImpl*)mpHTTPClient)->CancelAllJobs(1, 10000);
+        mpHTTPClient->SetTimeout(1, 10000);
         cFeedManager* pFeedManager = FeedManager();
         if (pFeedManager) {
             uint32_t i = 0;
             pFeedManager->Init();
-            while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
+            while (pFeedManager->IsBusy() && i++ < 40) {
                 ProcessTransactionQueue();
                 MessageServer_s0061_1860()->Update();
                 EA::Thread::ThreadSleep(EA::Thread::ThreadTime(250));
@@ -3124,7 +3112,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
 
     JobRecord* const pEndB = (JobRecord*)mpRecordsBEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsB; r != pEndB; ++r) {
-        if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
+        if (r->mPendingBegin != r->mPendingEnd && mpAsssetDirectory->GetLastRefreshTime(r->mKey) < now) {
             void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             mQueue.Push(pTx, r->mState == 0xb);
@@ -3132,7 +3120,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     }
     JobRecord* const pEndA = (JobRecord*)mpRecordsAEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsA; r != pEndA; ++r) {
-        if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
+        if (r->mPendingBegin != r->mPendingEnd && mpAsssetDirectory->GetLastRefreshTime(r->mKey) < now) {
             void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
@@ -3140,14 +3128,14 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     }
     JobRecord* const pEndC = (JobRecord*)mpRecordsCEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsC; r != pEndC; ++r) {
-        if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
+        if (r->mPendingBegin != r->mPendingEnd && mpAsssetDirectory->GetLastRefreshTime(r->mKey) < now) {
             void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
         }
     }
 
-    if (((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(0xa86067e7) < now) {
+    if (mpAsssetDirectory->GetLastRefreshTime(0xa86067e7) < now) {
         using namespace FunctionalMatch;
         CVec filters;
         U32Range* const pList = mpFilters->GetList();

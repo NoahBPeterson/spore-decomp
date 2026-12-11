@@ -23,15 +23,7 @@
 #include "EA/IO/MemoryStream.h"
 #include <string.h>
 #include <intrin.h>
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
-    void AppendDirectory();  // 0x00930f90
-}; } }
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace eastl { struct rbtree_node_base; }
-namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 using EA::ResourceMan::PFRecordInfo;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -327,6 +319,7 @@ namespace EA { namespace IO {
 class FilePath {
 public:
     FilePath(const wchar_t* pPath);                  // 0x00930f60
+    void AppendDirectory();                          // 0x00930f90
     const wchar_t* GetString() const;                // 0x00572590 (returns this)
 private:
     wchar_t mPath[0x204];
@@ -480,7 +473,7 @@ struct VecBuf {
     void* mpBegin;      // +0x00
     void* mpEnd;        // +0x04
     void* mpCapacity;   // +0x08
-    int* Init(unsigned int, void*);   // 0x686430
+    void* Init(int size, void* pFlag);   // 0x686430
 };
 typedef void* (__thiscall *TFp1p)(void*, void*);
 typedef bool  (__thiscall *TFb3i)(void*, int, int, int);
@@ -1917,7 +1910,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
     char cResult = 0;
     wchar_t szPath[256];
     EA::IO::FilePath tempDir(mPath.mpBegin);
-    ((EA::IO::FilePath_s0093_0180*)&tempDir)->AppendDirectory();
+    tempDir.AppendDirectory();
     if (CreateTempFile(szPath, tempDir.GetString(), L"TempDBPF_", 0) != 0) {
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;

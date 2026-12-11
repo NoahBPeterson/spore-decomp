@@ -24,6 +24,7 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+void operator delete[](void*);  // 0x00f47380
 struct IData_s0092_abb0;
 namespace EA { namespace Clipboard { class IData; } }
 namespace EA { namespace Text { struct ParagraphBreakIterator {  // defined in UTFSpore_Win32/_at_00880000.cpp

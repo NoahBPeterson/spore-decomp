@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp

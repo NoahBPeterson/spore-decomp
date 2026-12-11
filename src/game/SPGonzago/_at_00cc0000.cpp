@@ -14,6 +14,7 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GiveOrder(void*, void*, void*);  // 0x00c275b0
 };

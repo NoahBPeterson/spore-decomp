@@ -30,6 +30,7 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+void operator delete[](void*);  // 0x00f47380
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void RemoveToolVector194();  // 0x00c46160
 };

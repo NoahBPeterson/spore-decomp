@@ -47,15 +47,6 @@ extern "C" char g_14683d0[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
-#include "rw/math/fpu/VectorTemplates.h"
-struct PairVec;
-struct CityFlatten {  // defined in SPGonzago/SPCity.cpp
-    void Flatten5a4(PairVec*);  // 0x00bdf750
-};
-namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct Spatial;
-void __fastcall F8a420(Spatial*);  // 0x00c8a420
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 namespace SP { class cStarManager; }
@@ -494,6 +485,7 @@ struct cCityFlattenVtbl {
 };
 struct cCityFlatten {
     cCityFlattenVtbl* mpVtbl;   // +0x00
+    void Flatten5a4(cPairVec* pVec);   // 0x00bdf750
 };
 struct cFlattenOuter {
     cCityFlatten* mpFlatten;    // +0x00
@@ -1081,7 +1073,7 @@ void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
 
     cCityFlatten* pFlatten =
         (cCityFlatten*)pOuter->mpFlatten->mpVtbl->FillPairs(pOuter->mpFlatten, 0, &vec);
-    ((CityFlatten*)pFlatten)->Flatten5a4((PairVec*)&vec);
+    pFlatten->Flatten5a4(&vec);
 
     int nCount = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < nCount; ++i)

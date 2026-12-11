@@ -39,6 +39,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
 struct ScnRecBody {  // defined in SPEditors/_at_00ed0000.cpp
     void RemoveIcon(int);  // 0x00ed38a0
 };

@@ -12,6 +12,7 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IRefCount; } }
 struct cIntVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void Resize(unsigned int);  // 0x00584160

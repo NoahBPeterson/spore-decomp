@@ -14,6 +14,7 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     float GetTraitProgress(bool) const;  // 0x00c75680
 };

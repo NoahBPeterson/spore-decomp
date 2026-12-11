@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+void operator delete[](void*);  // 0x00f47380
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Translate(float const*);  // 0x0095e890
 };

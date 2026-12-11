@@ -42,89 +42,6 @@ extern "C" char g_148be14[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-struct Vec44;
-struct WStr;
-struct cDescNode;
-namespace EA { struct Variant; }
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cSPEditorVehicleAbilities; }
-namespace SP { class cSPPaletteItem_s005e_e480; }
-namespace SP { struct cSPPaletteInfo_s005e_e480; }
-namespace SP { struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
-    void UpdateProperty2(unsigned int, EA::ResourceMan::Key const*, EA::Variant*);  // 0x0060d920
-    void UpdatePropertyInt(unsigned int, EA::ResourceMan::Key const*, unsigned __int64 const*, unsigned int);  // 0x0060e600
-}; }
-namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
-    void UpdateProgressWindows(bool);  // 0x00e154d0
-    void UpdateScenarioWindows();  // 0x00e15620
-}; }
-struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
-    void FUN_00ef1360();  // 0x00ef1360
-    void FUN_00ef1400();  // 0x00ef1400
-};
-struct cSPUIPropertyLayout_s005e_e480 {  // defined in SPEditors/_at_005e0000.cpp
-    void SetItem(SP::cSPPaletteItem_s005e_e480*, SP::cSPPaletteInfo_s005e_e480*, SP::cSPEditorVehicleAbilities*, bool);  // 0x005ee480
-};
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
-    unsigned int GetDefinition();  // 0x00b18530
-}; }
-struct PaintSystemHost {  // defined in SPEditors/SPPlayModeBGMgr.cpp
-    bool SetPlayMode(int);  // 0x00b1e410
-};
-struct cOwnerT {  // defined in SPGonzago/SPBuildings.cpp
-    void RefreshModelKeys();  // 0x00bcda90
-};
-struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
-    bool Flag388();  // 0x00c0c0e0
-};
-struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* GetTargetAsCreature();  // 0x00c0ee70
-};
-struct Obj {  // defined in SPGonzago/SPVehicle.cpp
-    void ProcessEA();  // 0x00ca04a0
-    bool fn25330();  // 0x00f25330
-};
-struct tCamCtrl {  // defined in SPGonzago/SPCreatureCamera.cpp
-    void FUN_00d20910(float);  // 0x00d20910
-};
-struct cGrid {  // defined in SPGonzago/_at_00e00000.cpp
-    void Destroy();  // 0x00e0a400
-};
-struct cUIMissionCard_s00e1_2f80 {  // defined in SPGonzago/SPUIMissions.cpp
-    void InitForCreature(bool, int);  // 0x00e133b0
-};
-struct CardLayout {  // defined in SPGonzago/SPUIMissions.cpp
-    void ShowCard();  // 0x00e148d0
-};
-struct cDescTree {  // defined in SPGonzago/SPAppData.cpp
-    void Free(cDescNode*);  // 0x00e4b990
-};
-struct StrObj {  // defined in SPGonzago/SPPlanetSim.cpp
-    bool fn278b0();  // 0x00f278b0
-};
-struct BigObj {  // defined in SPGonzago/SPPlanetSim.cpp
-    bool fn28b80(WStr*);  // 0x00f28b80
-};
-void f00eeda20(void const*, int*);  // 0x00eeda20
-void FUN_00eadb10(void**, int);  // 0x00eadb10
-namespace SP { class cSPUIAssetBrowser; }
-namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
-struct UIWindowInterface;
-void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
-namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
-void* fn264d0(void*, int, int);  // 0x00f264d0
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-void FUN_00f24190(int*, int*);  // 0x00f24190
-void* FUN_00f238e0(int*);  // 0x00f238e0
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace App { class PropertyList_s005b_eaf0; }
-int AddToIntProperty(App::PropertyList_s005b_eaf0*, unsigned int, int);  // 0x005bf470
 int GetRecorderState();  // 0x00435e90
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
 void FUN_00ef73c0();  // 0x00ef73c0
@@ -224,7 +141,7 @@ struct EList {                       // empty eastl list header
     u8    pad[3];
     u32   f10;                       // +0x10
 };
-struct E4 { };   // 0x00e4b990
+struct E4 { void FUN_00e4b990(void* arg); };   // 0x00e4b990
 struct B1 { void FUN_00b1b830(void* arg); };   // 0x00b1b830
 struct cCreatureModeInputStrategy {
     void* volatile mpVt;              // +0x00
@@ -626,6 +543,7 @@ struct PLayout {                     // cSPUIPropertyLayout
   virtual void v20();                         // +0x20
   void* GetRootWindow();                      // 0x828100
   void SetPositionAndOffset(float a, float b, float c, float d);  // 0x8283a0
+  void SetItem(void* a, void* b, void* c, int d);  // 0x5ee480
   void SetMode(int mode);                     // 0x5ed320
   void Hide();                                // 0x5ed6c0
   void SetActive();                           // 0x599530
@@ -874,6 +792,7 @@ struct Int64ListVector {
 struct Element {
     Element(const Element* other);                          // 0x00f14690
     virtual void Destroy(int flags);                        // +0x00
+    void DestroySelf();                                     // 0x00e0a400
     int mData[0x1b];
 };
 struct BlockHeader {
@@ -1258,6 +1177,8 @@ Achievements::Controller* AchievementsController();                // 0x00675250
 namespace SP {
 class cPollinator_s00f1_6580
 { public:
+    void UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, EA::Variant_s00f1_6580* v);                 // 0x0060d920
+    void UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key, uint32_t a, uint32_t b);       // 0x0060e600
 };
 }
 namespace SP {
@@ -2107,6 +2028,7 @@ struct MissionCard {              // [sim + 0x6c][+0x148]
     char    pad0[0x10];
     uint8_t mFlag10;              // +0x10
     void setFlag(bool on);        // 0x00e16a70
+    void initForCreature(int a, int b);   // 0x00e133b0
     void resizeToContent(int a, int b);   // 0x00e13b50
 };
 }
@@ -2241,6 +2163,7 @@ extern "C" void* AchievementsController(uint, int);           // 0x00675250
 struct Achievements_s00f1_ae10 { void AutoTest(); };                     // 0x00676e90
 struct ObjName {
     const wchar16* Text();          // 0x00f26360
+    void Do(void*);                 // 0x00f28b80
 };
 typedef int  (__thiscall* PFnV20)(void*);
 typedef void (__thiscall* PFnV38)(void*, uint);
@@ -2426,6 +2349,7 @@ struct CreatureBase {
     void Show();                              // 0x00c0f2b0
     int  Count2();                            // 0x00c0f4f0
     void* At(int i);                          // 0x00c0f8a0
+    void* GetTargetAsCreature();              // 0x00c0ee70
 };
 struct NounManager_s00f1_bcf0 {
     void* GetAvatar();                        // 0x00b1fdb0 thiscall 0
@@ -2579,7 +2503,7 @@ struct Vec44                                        // inline-buffer vector at g
     void* b; void* e; void* c;                      // +0x3c / +0x40 / +0x44
     int   f48; int f4c; int f50;                    // +0x48 / +0x4c / +0x50
     char  buf[0x154];                               // +0x54
-    Vec44& assignFrom(Vec44 const&);                 // 0x00dfcb00  operator=
+    void  assignFrom(const Vec44&);                 // 0x00dfcb00  operator=
     void  Construct(const Vec44& x)                 // fixed_vector copy-construction
     {
         f50 = 0;
@@ -2907,6 +2831,7 @@ struct ObjHdr
     virtual bool IsDestroyed();                       // 0x2c
     PV8 PV8 PV8 PV8 PV2
     virtual void* QueryClassId(uint32_t id);          // 0xb8
+    void FUN_00b18530();                              // 0x00b18530
 };
 struct cGameNounManager
 {
@@ -2939,6 +2864,7 @@ struct ICreatureData  { char pad[0x5fc]; uint32_t mFlags; };
 struct ICreatureFlags50 { char pad[0x50]; uint32_t mFlags; };
 struct ICreatureComp
 {
+    bool Flag388();                                    // 0x00c0c0e0
 };
 struct Stopwatch_s00f1_9e70
 {
@@ -3028,7 +2954,8 @@ struct cScenarioData_s00f1_9e70
     void* FUN_00f3d780(void* key);                    // 0x00f3d780
     void* FUN_00f3e900(void* obj);                    // 0x00f3e900
 };
-struct cScenarioPanel { };                        // 0x00e154d0
+struct cScenarioPanel { void FUN_00e15620();                              // 0x00e15620
+                        void FUN_00e154d0(int); };                        // 0x00e154d0
 struct cScenarioPanel2 { void FUN_00f18660(void* playMode); };             // 0x00f18660
 struct cScenarioDisplay
 {
@@ -3105,6 +3032,7 @@ int  __cdecl FUN_00ebfdc0(void* obj);                  // 0x00ebfdc0
 struct IScenarioHolder
 {
     bool FUN_00f27730();                               // 0x00f27730
+    bool FUN_00f25330();                               // 0x00f25330
 };
 struct IObjTemplateDB
 {
@@ -3268,6 +3196,7 @@ struct cCreatureBase
     void Hide();                         // 0x00c0f280
     int  GetPosseCount();                // 0x00c0f4f0
     void* GetPosseMember(int i);         // 0x00c0f8a0
+    bool IsCaptain();                    // 0x00c0c0e0
 };
 struct cGameNounManager_s00f1_c690 { cCreatureBase* GetAvatar(); };   // 0x00b1fdb0
 cGameNounManager_s00f1_c690* NounManager_s00f1_c690();                           // 0x00b3d300
@@ -3318,11 +3247,13 @@ IApp* App_s00f1_c690();                                               // 0x0067d
 struct cCameraController
 {
     void SetMinDistance(float f);        // 0x00d25ca0
+    void SetMaxDistance(float f);        // 0x00d20910
 };
 cCameraController* GetCameraController(void* view);       // 0x00b60a50
 struct cAchievementsController { void Trigger(uint id, int count); };   // 0x00676e90
 cAchievementsController* AchievementsController_s00f1_c690();        // 0x00675250
-struct cGameModeManager { };           // 0x00b1e410
+struct cGameModeManager { void SetActiveModeByID(uint id); };           // 0x00b1e410
+cGameModeManager* GameModeManager();                      // 0x00b3d320
 struct cGameTimeManager_s00f1_c690 { void Resume(uint gateID); };                  // 0x00b32250
 cGameTimeManager_s00f1_c690* GameTimeManager_s00f1_c690();                      // 0x00b3d380
 struct cScenarioCinematicState { char pad[0x3c4]; int mResult; };
@@ -3375,7 +3306,9 @@ struct cScenarioMode_s00f1_c690
     char pad2[0x58];
     int  mPlayType;                                // +0xd0 (0 = editor test, 1 = ..., 2 = real play)
 
+    void OnEditorTestFinished();                   // 0x00ef1360
     void OnFinished1();                            // 0x00ef00b0
+    void OnRestart();                              // 0x00ef1400
 };
 extern cScenarioMode_s00f1_c690* sScenarioMode_s00f1_c690;               // 0x016c7aa4
 struct cCombatant
@@ -3566,9 +3499,11 @@ struct cScenarioPlayProgressBar_s00f1_ef90
     void  FUN_00f1de30(int);
     void  FUN_00676e90();
     void* FUN_00f26360(int);
+    bool  FUN_00f278b0();
     void  FUN_00f0e6c0();
     void  FUN_00f114a0();
     void  FUN_00f347e0();
+    void  FUN_00e148d0();
     void  FUN_00f40d00(int, void*);
     void  FUN_00f46410(int, int, int);
     void  FUN_00f45fd0(int, int, int);
@@ -3715,7 +3650,7 @@ void cCreatureModeInputStrategy::FUN_00f11f90()
     a.next = &a; a.prev = &a; a.n = 0; a.b = 0; a.f10 = 0;
     b.next = &b; b.prev = &b; b.n = 0; b.b = 0; b.f10 = 0;
     im->FUN_slot20(&out, 0, 0);
-    ((cDescTree*)&b)->Free((cDescNode*)b.n);
+    ((E4*)&b)->FUN_00e4b990((void*)b.n);
     ((B1*)&a)->FUN_00b1b830((void*)a.n);
 
     void* sub = this ? (void*)((char*)this + 0x3c) : 0;
@@ -4270,7 +4205,7 @@ bool Host::FUN_00f12fc0(void* unused, void* msg)
             ((EdObj*)&ed)->Init(ev);
             char* g2 = *(char**)(self + 8);
             void* ch2 = ((EObj*)p)->Child();
-            ((cSPUIPropertyLayout_s005e_e480*)pl)->SetItem((SP::cSPPaletteItem_s005e_e480*)ch2, (SP::cSPPaletteInfo_s005e_e480*)g2, (SP::cSPEditorVehicleAbilities*)ed, 1);
+            pl->SetItem(ch2, g2, ed, 1);
             float* rect = ((EObj*)(*(void**)((char*)p + 0x1c)))->GetRect();
             f10 = rect[2] - rect[0];
             float out[2];
@@ -5459,7 +5394,7 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
             mpEnd = mpEnd + tail;
             FillAssigned(position, oldEnd, &temp);
         }
-        ((cGrid*)&temp)->Destroy();
+        temp.DestroySelf();
         return;
     }
 
@@ -5558,14 +5493,14 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
 
     const EA::ResourceMan::Key* key = g_ScenarioManager->mpData->GetKey();
     SaveEditorPropertyList(key, mpPlayerProps, 0, 0);
-    ((SP::cPollinator*)SP::GetPollinator())->UpdatePropertyInt(0xd9d7edf2, key, (unsigned __int64 const*)((uint32_t)stats.data()), stats.size());
+    SP::GetPollinator()->UpdatePropertyInt(0xd9d7edf2, key, (uint32_t)stats.data(), stats.size());
 
     eastl::string16_s00f1_6580 name;
     GetAdventureName(key, &name);
     {
         EA::Variant_s00f1_6580 v;
         v.Set(0x13, 9, &name, 0x10, 1);
-        ((SP::cPollinator*)SP::GetPollinator())->UpdateProperty2(0xa31b4d50, key, (EA::Variant*)&v);
+        SP::GetPollinator()->UpdateProperty2(0xa31b4d50, key, &v);
     }
 
     Simulator::cCollectableItems* items2 =
@@ -5573,7 +5508,7 @@ void cScenarioResultsRecorder::RecordResults(bool finished)
                                 : eastl::intrusive_ptr<Simulator::cCollectableItems>()).get();
     eastl::list_s00f1_6580<int64_t>& unlocked = items2->GetUnlockedItems();
     stats.assign(unlocked.begin(), unlocked.end());
-    ((SP::cPollinator*)SP::GetPollinator())->UpdatePropertyInt(0x0fdb0e00, key, (unsigned __int64 const*)((uint32_t)stats.data()), stats.size());
+    SP::GetPollinator()->UpdatePropertyInt(0x0fdb0e00, key, (uint32_t)stats.data(), stats.size());
 }
 
 // @ 0x00f16fd0
@@ -6316,8 +6251,8 @@ bool __cdecl cScenarioPlayProgressBar_KindOk(void* p)
 
 struct Avatar_s00f1_95a0 { void* GetAvatar(); };                // 0x00b1fdb0
 struct NounMgr_s00f1_95a0 { void RemoveNoun(void* noun); };       // 0x00b225d0
-struct Obj_s00f1_95a0 { };                      // 0x00ca04a0
-struct Owner_s00f1_95a0 { };             // 0x00bcda90
+struct Obj_s00f1_95a0 { void ProcessEA(); };                      // 0x00ca04a0
+struct Owner_s00f1_95a0 { void RefreshModelKeys(); };             // 0x00bcda90
 struct Effect_s00f1_95a0 {
     virtual void v00();
     virtual void v04();
@@ -6454,9 +6389,9 @@ void __cdecl cScenarioPlayProgressBar_Link(void* noun, void* a)
             return;
         }
         if (Obj_s00f1_95a0* o = (Obj_s00f1_95a0*)n->Cast((uint32_t)g_137e8e0))
-            ((Obj*)o)->ProcessEA();
+            o->ProcessEA();
         if (Owner_s00f1_95a0* w = (Owner_s00f1_95a0*)n->Cast(0xe9cb8ba))
-            ((cOwnerT*)w)->RefreshModelKeys();
+            w->RefreshModelKeys();
     }
     ((NounMgr_s00f1_95a0*)SP::NounManager())->RemoveNoun(noun);
 }
@@ -6485,7 +6420,7 @@ void cScenarioPlayProgressBar_s00f1_8eb0::Apply(bool a, bool flag)
     if (!flag)
         return;
     if (card->mFlag10)
-        ((cUIMissionCard_s00e1_2f80*)card)->InitForCreature(0, 0);
+        card->initForCreature(0, 0);
     else
         card->resizeToContent(0, 0);
 }
@@ -6737,7 +6672,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a120(void* refA, cScenario
     }
     if (!decided && other)
     {
-        if (((C_s00c0_bd70*)other)->Flag388())
+        if (((ICreatureComp*)other)->Flag388())
         {
             mode = 2;
         }
@@ -6833,7 +6768,7 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
 
     cScenarioData_s00f1_9e70* data = sScenarioMode->mpData;
     void* holder = data->FUN_00f3e8a0(id2);
-    if (holder && !((Obj*)holder)->fn25330())
+    if (holder && !((IScenarioHolder*)holder)->FUN_00f25330())
         return false;
 
     bool typeMatch = false;
@@ -6971,7 +6906,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
         ObjHdr* comp = (ObjHdr*)target->Query(0x1186577);
         if (comp)
         {
-            ((SP::cGameData_s00b1_81d0*)target)->GetDefinition();
+            target->FUN_00b18530();
             int id = *((IClassId*)target)->FUN_006c0200();
 
             bool matched = false;
@@ -7128,7 +7063,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         {
             cScenarioPanel* panel = sScenarioMode->mpScenarioDisplayStrategy->mpPanel2;
             ScenarioTutorials_CloseWindow();
-            ((SP::cUIMissionCardPanel*)panel)->UpdateProgressWindows(1);
+            panel->FUN_00e154d0(1);
             FUN_00f1a890();
             mStopwatch.Restart();
             mCurrentEndCinematicState = 0;
@@ -7156,7 +7091,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
                 FUN_00f1a890();
                 mStopwatch.Restart();
                 mCurrentEndCinematicState = 0;
-                ((SP::cUIMissionCardPanel*)sScenarioMode->mpScenarioDisplayStrategy->mpPanel2)->UpdateScenarioWindows();
+                sScenarioMode->mpScenarioDisplayStrategy->mpPanel2->FUN_00e15620();
                 if (!field_B0)
                 {
                     int recorderState = GetRecorderState();
@@ -7648,7 +7583,7 @@ void FreeName::Name(int id, WString* out)
         SMgr* mgr = (SMgr*)g_16c7aa4->f74;
         ObjName* o = (ObjName*)mgr->Lookup(id);
         if (o) {
-            ((BigObj*)o)->fn28b80((WStr*)out);
+            o->Do(out);
             return;
         }
     }
@@ -7909,7 +7844,7 @@ void cSPEditorVerbTray::Toggle()
         while (node == 0) { ++root; node = *root; }
     }
 
-    void* tgt = ((Simulator_cCreatureBase*)cr)->GetTargetAsCreature();
+    void* tgt = ((CreatureBase*)cr)->GetTargetAsCreature();
     if (tgt)
         ((FnVIII)(*(void***)tgt)[0x84 / 4])(tgt, 0, 0, 0);
     ((FnVIII)(*(void***)cr)[0x84 / 4])(cr, 0, 0, 0);
@@ -8025,7 +7960,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             if (camera)
             {
                 camera->SetMinDistance(12.0f);
-                ((tCamCtrl*)camera)->FUN_00d20910(20.0f);
+                camera->SetMaxDistance(20.0f);
             }
         }
         else if (mCurrentPlayModeState == 5 || mCurrentPlayModeState == 6)
@@ -8085,7 +8020,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             if (sScenarioMode_s00f1_c690->mPlayType == 2)
             {
                 AchievementsController_s00f1_c690()->Trigger(0x34c7c0af, 1);
-                if (((C_s00c0_bd70*)killed)->Flag388())
+                if (killed->IsCaptain())
                     AchievementsController_s00f1_c690()->Trigger(0xcba1a092, 1);
             }
             mSummary.mNumCreaturesKilled += 1;
@@ -8107,19 +8042,19 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
 
     case 0x070b18c7:
         if (msg->mValue == 2)
-            ((Strategy*)sScenarioMode_s00f1_c690)->FUN_00ef1400();
+            sScenarioMode_s00f1_c690->OnRestart();
         else if (msg->mValue == 1)
         {
             switch (sScenarioMode_s00f1_c690->mPlayType)
             {
             case 0:
-                ((Strategy*)sScenarioMode_s00f1_c690)->FUN_00ef1360();
+                sScenarioMode_s00f1_c690->OnEditorTestFinished();
                 break;
             case 1:
                 sScenarioMode_s00f1_c690->OnFinished1();
                 break;
             case 2:
-                ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(kGameSpace);
+                GameModeManager()->SetActiveModeByID(kGameSpace);
                 break;
             }
         }
@@ -8204,7 +8139,7 @@ bool cScenarioPlayMode_s00f1_c690::HandleMessage(uint messageID, void* pMsg)
             cCreatureBase* creature = GetClassCreature(field_CC);
             if (creature)
             {
-                if (((C_s00c0_bd70*)creature)->Flag388())
+                if (creature->IsCaptain())
                     result = 2;
                 else
                     result = ~(creature->mpData->mFlags >> 9) & 1;
@@ -8803,7 +8738,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
         {
             void* p = *(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x6c) + 0x148);
             if (p != 0)
-                ((CardLayout*)p)->ShowCard();
+                ((cScenarioPlayProgressBar_s00f1_ef90*)p)->FUN_00e148d0();
         }
         void* res = ((cScenarioPlayProgressBar_s00f1_ef90*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3be60(index);
         if (mpSoundHandle != 0 &&
@@ -8921,7 +8856,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
         mState = 3;
         void* q = *(void**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x6c) + 0x148);
         if (q != 0)
-            ((CardLayout*)q)->ShowCard();
+            ((cScenarioPlayProgressBar_s00f1_ef90*)q)->FUN_00e148d0();
     }
 }
 
@@ -9030,7 +8965,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                         bool is7 = (type == 7);
                         void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x74);
                         int r = ((cScenarioPlayProgressBar_s00f1_ef90*)mgr)->FUN_00f3e8a0(rec->mParamA);
-                        if (!is7 && r != 0 && ((StrObj*)r)->fn278b0())
+                        if (!is7 && r != 0 && ((cScenarioPlayProgressBar_s00f1_ef90*)r)->FUN_00f278b0())
                         {
                             if (rec->mStarted == 0)
                                 flag = true;

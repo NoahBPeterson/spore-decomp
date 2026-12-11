@@ -24,6 +24,7 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520

@@ -18,6 +18,7 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
     void FUN_00662c10(void*);  // 0x00662c10

@@ -25,6 +25,7 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };

@@ -17,6 +17,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };

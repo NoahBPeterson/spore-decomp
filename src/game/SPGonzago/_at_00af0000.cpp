@@ -42,6 +42,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+void operator delete[](void*);  // 0x00f47380
 struct cStrList {  // defined in SPGonzago/SPDisplayStrategy.cpp
     void DoClear();  // 0x0091a750
 };

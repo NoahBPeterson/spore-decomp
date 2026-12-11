@@ -17,6 +17,7 @@
 #include "EA/Sockets/StreamSocket.h"
 #include "WSAData.h"
 #include <new>
+void operator delete[](void*);  // 0x00f47380
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
     void push_back(char);  // 0x005306c0
 };

@@ -18,17 +18,6 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
-class cVObj;
-struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
-    cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
-};
-struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    int Selector();  // 0x00a02bd0
-};
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void UpdateEffects();  // 0x00c8aa60
-}; }
 float SseClamp01(float);  // 0x005a6e00
 extern int* gListSentinel;        // 0x016b44f0
 extern int* gField_15fd918;               // 0x015fd918
@@ -92,6 +81,8 @@ public:
     void FUN_00c88a30(u32 a, void* b);               // 0x00c88a30
     void* FUN_00c14e70(u32 id);                      // 0x00c14e70
     void FUN_00c17350(u32 id, u32 b);                // 0x00c17350
+    void FUN_00c1d400(u32 a, u32 b);                 // 0x00c1d400
+    void FUN_00c1d460(u32 a, u32 b);                 // 0x00c1d460
     bool FUN_00c0b780();                             // 0x00c0b780
     bool FUN_00c0b7a0();                             // 0x00c0b7a0
     bool FUN_00c0c0e0();                             // 0x00c0c0e0
@@ -221,6 +212,7 @@ struct cIVisualEffect {
     char pad3[0x180 - 0x134];
     struct cEffectState* mpState;     // +0x180
     void SetShown(int b);             // 0x00a047d0
+    int  GetLevel();                  // 0x00a02bd0
     bool  IsInView();                 // 0x00c35d10
     void  FUN_00c35b60();             // 0x00c35b60
     void  FUN_00c88530(float d);      // 0x00c88530
@@ -313,6 +305,7 @@ virtual void s27();
     void ClearNeedsNameEffect() { mStateFlags &= ~0x800u; }
     bool NeedsNameEffect() const { return (mStateFlags & 0x800) != 0; }
     void FUN_00c89d60(Transform* t);              // 0x00c89d60
+    void FUN_00c8aa60();                          // 0x00c8aa60
 };
 struct cCreatureState { char pad[0x648]; int mCount648; char pad2[0x694 - 0x64c]; u32 mCount694; char pad3[0x69c - 0x698]; u32 mCount69c; };
 class cAnimatingBase {
@@ -356,6 +349,7 @@ public:
     void SetEffectParam(bool v, u32 hash, u32 id);   // 0x00c201a0
     cMsgTarget* FindEffect(u32 id);               // 0x00c14e70
     void KillEffect(u32 id, int flag);            // 0x00c17350
+    void CreateEffect(u32 hash, u32 id);          // 0x00c1d400
     bool IsInView();                              // 0x00c35d10
     void FUN_00c35b60();                          // 0x00c35b60
     float FUN_00c41ec0();                         // 0x00c41ec0
@@ -562,19 +556,19 @@ void SP::cCreatureView::UpdateInteractionEffects()
     mpCreature->FUN_00c17350(0x62edba5, 0);
     switch (vint0(mpCreature, 0x98)) {
     case 1:
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0xd8b86866, 0x62edba5);
+        mpCreature->FUN_00c1d400(0xd8b86866, 0x62edba5);
         return;
     case 2:
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0xa01d381f, 0x62edba5);
+        mpCreature->FUN_00c1d400(0xa01d381f, 0x62edba5);
         return;
     case 3:
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0xa31d75a8, 0x62edba5);
+        mpCreature->FUN_00c1d400(0xa31d75a8, 0x62edba5);
         return;
     case 4:
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0x121dd1fe, 0x62edba5);
+        mpCreature->FUN_00c1d400(0x121dd1fe, 0x62edba5);
         return;
     case 5:
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0x7a16b9e7, 0x62edba5);
+        mpCreature->FUN_00c1d400(0x7a16b9e7, 0x62edba5);
         break;
     }
 }
@@ -588,7 +582,7 @@ void SP::cCreatureView::UpdateMotiveEffects()
         ((cSubState*)((cAnimSub*)((char*)mpCreature + 0xc0))->FUN_00c41ec0())->m6c > 5.0f) {
         if (mpCreature->FUN_00c14e70(0x6885174) != 0)
             return;
-        ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d460(0x57619fab, 0x6885174);
+        mpCreature->FUN_00c1d460(0x57619fab, 0x6885174);
         mpCreature->FUN_00c17350(0x62edba6, 0);
         return;
     }
@@ -606,13 +600,13 @@ void SP::cCreatureView::UpdateMotiveEffects()
             return;
         }
         if (mpCreature->FUN_00c0b780() && mpCreature->FUN_00c0b7a0()) {
-            ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d460(0xbde1a55d, 0x62edba6);
+            mpCreature->FUN_00c1d460(0xbde1a55d, 0x62edba6);
             return;
         }
         if (mpCreature->FUN_00c0b7a0())
-            ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d460(0xde4f1682, 0x62edba6);
+            mpCreature->FUN_00c1d460(0xde4f1682, 0x62edba6);
         else
-            ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d460(0x275458db, 0x62edba6);
+            mpCreature->FUN_00c1d460(0x275458db, 0x62edba6);
         return;
     }
     mpCreature->FUN_00c17350(0x6885174, 0);
@@ -721,7 +715,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     cEffectState* st = mpOverheadEffect->mpState;
     if (st) {
-        bool lit = ((cAnimatingCreature_s00a0_27a0*)mpOverheadEffect)->Selector() != 0;
+        bool lit = mpOverheadEffect->GetLevel() != 0;
         mpCreature->SetFlag(lit);
         if (mpCreature->mbF90)
             st->mFlags |= 1;
@@ -803,7 +797,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         CreatureCitizenUpdate(c);
     } else if (mpCreature->mStateFlags & 0x800) {
         if (!mpCreature->FindEffect(0x6452ca4)) {
-            ((cSPCreatureBase_s00c1_c9f0*)mpCreature)->FUN_00c1d400(0x56192017, 0x6452ca4);
+            mpCreature->CreateEffect(0x56192017, 0x6452ca4);
             cMsgTarget* t = mpCreature->FindEffect(0x6452ca4);
             if (t) SEND_SCALE(t, mpCreature, GetRadius);
         }
@@ -829,7 +823,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         tr.count += 1;
         mpCreature->FUN_00c89d60(&tr);
     }
-    ((Simulator::cSpatialObject*)mpCreature)->UpdateEffects();
+    mpCreature->FUN_00c8aa60();
 }
 
 // @ 0x00e8c9a0
@@ -884,7 +878,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
         if (c->m330 & 1) {
             if (c->FUN_00c41ec0() > kEffectNearDist) {
                 if (!c->FindEffect(0x6885174))
-                    ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d400(0x57619fab, 0x6885174);
+                    c->CreateEffect(0x57619fab, 0x6885174);
             }
         } else {
             c->KillEffect(0x6885174, 0);

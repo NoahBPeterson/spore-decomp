@@ -6,6 +6,7 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
+void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };

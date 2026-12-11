@@ -40,6 +40,7 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+void operator delete[](void*);  // 0x00f47380
 struct NukeNode;
 struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     bool SetPath(unsigned short const*);  // 0x0092fa50

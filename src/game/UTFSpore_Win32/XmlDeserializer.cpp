@@ -22,6 +22,7 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+void operator delete[](void*);  // 0x00f47380
 struct PropInfo;
 struct SerItem;
 namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp

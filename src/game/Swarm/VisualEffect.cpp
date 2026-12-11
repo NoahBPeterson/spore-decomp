@@ -26,6 +26,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct cRetailEffectParams {  // defined in SPEngine/SPAppGameModelEffect.cpp
     void UnknownStore(int, EA::COM::IUnknown32*);  // 0x007d4620

@@ -16,9 +16,6 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
-struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
-    void* sub_b7c480(void*);  // 0x00b7c480
-};
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
@@ -338,6 +335,7 @@ struct SP::cCollidable::Object {
 };
 struct C7C {
     void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
+    void* f480(void* pObject);                 // 0x00b7c480 (ret 4)
 };
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
@@ -466,7 +464,7 @@ void* SP::cCollidable::M_d6a0()
         return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);
+        return FUN_00b3d3c0()->f480(pObject);
     }
     return 0;
 }

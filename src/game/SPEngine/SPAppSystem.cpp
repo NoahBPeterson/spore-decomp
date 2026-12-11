@@ -34,40 +34,6 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
-    unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
-    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
-}; } }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    int GetIntProperty(unsigned int) const;  // 0x006a2660
-}; }
-struct bio_method_st;
-struct bio_st;
-bio_st* BIO_new(bio_method_st*);  // 0x01177470
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct IPropertyMap;
-bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
-void SetSaveAreaFlag(unsigned char);  // 0x006b1d40
-void SetFlag1630180(unsigned char);  // 0x00762f00
-struct KeyRef6;
-struct Res6;
-bool SP_SaveNamedResource(KeyRef6*, wchar_t const*, Res6*);  // 0x006b4010
-namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
-void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
-void FUN_006b2400(unsigned int);  // 0x006b2400
-struct RCObj;
-RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
-void FUN_006b4730();  // 0x006b4730
-void FUN_006bae50();  // 0x006bae50
-int GetSystemPath(int, wchar_t*, bool);  // 0x009323c0
-void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
-bool FUN_006baec0(void*);  // 0x006baec0
-struct EntryFindData;
-void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
-struct ResDerived;
-ResDerived* CreateResDerived();  // 0x007f18e0
-namespace SP { class cApp; }
-SP::cApp* CreateApp();  // 0x007d8dc0
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
 void* SetSSLManagerGlobal(void*);  // 0x0094f0e0
@@ -227,6 +193,7 @@ char gSSLGlobal[4];             // 0x0153fb2c
 
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
+    int GetIntProperty(int id);
     void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
 };
 AppPropList* gAppProperties;    // 0x15fd918
@@ -552,6 +519,8 @@ WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
 struct FilePath {
     wchar_t mPath[0x208];
     FilePath(const wchar_t* p);                                    // 0x00930f60
+    void GetFileName(wchar_t* out, int n);                         // 0x00930cb0
+    void GetDriveAndDirectory(wchar_t* out, int n);                // 0x00930d20
 };
 
 namespace EA {
@@ -929,7 +898,7 @@ void FUN_007e5e10()
             return;
     }
     if (gAppProperties->HasProperty(0x4b))
-        gSleepMs = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x4b);
+        gSleepMs = gAppProperties->GetIntProperty(0x4b);
     if (gSleepMs > 0)
         ThreadSleep(&gSleepMs);
 }
@@ -1524,16 +1493,16 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 
     // Directory of the exe, or of the cwd if the exe name exists there.
     FilePath exePath((*cmd)[0].c_str());
-    ((EA::IO::FilePath_s0093_0180*)&exePath)->GetFileName(exeName, 0x104);
+    exePath.GetFileName(exeName, 0x104);
     EA::IO::Directory::GetCurrentWorkingDirectory(cwdFull);
     FilePath cwdPath(cwdFull);
-    ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(cwdDir, 0x104);
+    cwdPath.GetDriveAndDirectory(cwdDir, 0x104);
     WStr candidate(cwdDir);
     candidate.appendRaw(exeName);
     if (EA::IO::File::Exists(candidate.mpBegin))
-        ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(exeDir, 0x104);
+        cwdPath.GetDriveAndDirectory(exeDir, 0x104);
     else
-        ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(exeDir, 0x104);
+        exePath.GetDriveAndDirectory(exeDir, 0x104);
     SetDirFromID(0xa0214a, exeDir, 0);
 
     WStr dataDir;

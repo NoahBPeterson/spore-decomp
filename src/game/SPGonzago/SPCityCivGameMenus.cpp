@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
+void operator delete[](void*);  // 0x00f47380
 struct WStr_s00b7_cc60 {  // defined in SPGonzago/_at_00b70000.cpp
     WStr_s00b7_cc60* copy(WStr_s00b7_cc60 const*);  // 0x00b7cfa0
 };

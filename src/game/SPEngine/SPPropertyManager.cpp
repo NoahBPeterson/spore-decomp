@@ -55,6 +55,7 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct HashStrNode;
 namespace eastl { struct cString8; }
 struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp

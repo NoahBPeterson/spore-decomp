@@ -94,31 +94,6 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct RcHolder;
-struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
-    void setSlotU0(int, char);  // 0x00777a60
-    void setSlotU1(int, char);  // 0x00777a80
-    void setSlotV0(int, char);  // 0x00777aa0
-    void setSlotV1(int, char);  // 0x00777ac0
-};
-namespace SP { struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
-    int F_43c040();  // 0x0043c040
-}; }
-struct Transform {  // defined in SPBake/SPEditorBaker.cpp
-    void Scale(float);  // 0x00409b30
-};
-struct RcHolderRef {  // defined in SPGonzago/SPBlobShadow.cpp
-    RcHolderRef* Assign(RcHolder*);  // 0x0041d980
-};
-namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/_at_00440000.cpp
-    void InitDeformAnimationsA();  // 0x00448b10
-}; }
-struct FlagObj {  // defined in SPEngine/_at_00730000.cpp
-    void SetFlags(bool, bool);  // 0x0073a800
-};
-struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
-    int InsertResource(unsigned int, unsigned int);  // 0x0077cb10
-};
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
@@ -798,9 +773,11 @@ struct cRetailEditorBlock {
     uint32_t mPreFlags[2];                         // +0xdc0..+0xdc7
     Bitset<60> mFlags;                             // +0xdc8
 
+    int GetPartModelCount();                       // 0x0043c040
     cPartModelInfo* GetPartModel(int index);       // 0x0043c270
     uint32_t GetPropertyValue(uint32_t id);        // 0x00435c20
     cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
+    void InitNonDeformAnimations();                // 0x00448b10
 
     cBlockResource* GetResource() { return mpResource; }
     cRetailMWModel* GetModel() { return mpModel; }
@@ -1521,6 +1498,11 @@ struct cMaterialInfoObj {
 struct cShaderResObj {
     uint32_t mWords[0x70 / 4];
     cShaderResObj();                               // 0x0040d010
+    void InsertResource(int slot, int res);        // 0x0077cb10
+    void SetSlotU0(int slot, int v);               // 0x00777a60
+    void SetSlotU1(int slot, int v);               // 0x00777a80
+    void SetSlotV0(int slot, int v);               // 0x00777aa0
+    void SetSlotV1(int slot, int v);               // 0x00777ac0
 };
 struct cTexResMgrRetail {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1694,24 +1676,24 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
     if (mi->kind == 4) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
         int tex2 = GetTexResMgr()->GetResource(0x552a5077, 0, 0);
-        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 3); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((GfxConst*)shaderRes)->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
-        ((GfxConst*)shaderRes)->InsertResource(2, tex2);
-        ((ShaderState*)shaderRes)->setSlotU0(2, 3); ((ShaderState*)shaderRes)->setSlotU1(2, 2); ((ShaderState*)shaderRes)->setSlotV0(2, 2); ((ShaderState*)shaderRes)->setSlotV1(2, flag);
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 3); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        shaderRes->InsertResource(1, tex1);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
+        shaderRes->InsertResource(2, tex2);
+        shaderRes->SetSlotU0(2, 3); shaderRes->SetSlotU1(2, 2); shaderRes->SetSlotV0(2, 2); shaderRes->SetSlotV1(2, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 7 || mi->kind == 5) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
-        ((GfxConst*)shaderRes)->InsertResource(1, tex1);
-        ((ShaderState*)shaderRes)->setSlotU0(1, 3); ((ShaderState*)shaderRes)->setSlotU1(1, 2); ((ShaderState*)shaderRes)->setSlotV0(1, 2); ((ShaderState*)shaderRes)->setSlotV1(1, flag);
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
+        shaderRes->InsertResource(1, tex1);
+        shaderRes->SetSlotU0(1, 3); shaderRes->SetSlotU1(1, 2); shaderRes->SetSlotV0(1, 2); shaderRes->SetSlotV1(1, flag);
         out->PushBack(shaderRes);
     } else if (mi->kind == 6) {
         cShaderResObj* shaderRes = new ("Editor", 0, 0, 0, 0) cShaderResObj();
-        ((GfxConst*)shaderRes)->InsertResource(0, tex0);
-        ((ShaderState*)shaderRes)->setSlotU0(0, 1); ((ShaderState*)shaderRes)->setSlotU1(0, 2); ((ShaderState*)shaderRes)->setSlotV0(0, 2); ((ShaderState*)shaderRes)->setSlotV1(0, flag);
+        shaderRes->InsertResource(0, tex0);
+        shaderRes->SetSlotU0(0, 1); shaderRes->SetSlotU1(0, 2); shaderRes->SetSlotV0(0, 2); shaderRes->SetSlotV1(0, flag);
         out->PushBack(shaderRes);
     }
     if (id == 0x2b978c46) {
@@ -2069,7 +2051,7 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
             b0 = dae.mUVs.size();
             int m = dae.mBoneParents.size();
 
-            ((SP::cSPEditorBlock_s0044_8380*)v0)->InitDeformAnimationsA();
+            v0->InitNonDeformAnimations();
             cModelIdVec m2((AllocTag()));
             cTransformExport xf;
 
@@ -2648,6 +2630,7 @@ struct cBakedModelInst {                           // 0xa0 bytes
     cBakedModelInst();                             // 0x007400f0
     int AddRef() { return mRefCount++ + 1; }
     void Release();                                // 0x00453540
+    void SetFlags(bool a, bool b);                 // 0x0073a800
     void ConstructFromGameModelResource(IObject* res); // 0x00742db0
 };
 struct cBakedModelRoot {                           // 0x100 bytes
@@ -2725,7 +2708,7 @@ void ExportBakedModelToXMF(SP::cSPEditorModel* model, const wchar_t* dir, EA::Re
                 cModelIntrusivePtr<cBakedModelRoot> rootTmp(new ("Graphics", 0, 0, 0, 0) cBakedModelRoot());
                 cModelIntrusivePtr<cBakedModelInst> instC(new ("Graphics", 0, 0, 0, 0) cBakedModelInst());
                 rootTmp.mpObject->Init(rA);
-                ((FlagObj*)instC.mpObject)->SetFlags(false, false);
+                instC.mpObject->SetFlags(false, false);
                 instC.mpObject->ConstructFromGameModelResource(rA);
                 rootTmp.mpObject->SetInstance(instC);
                 rootTmp.mpObject->Collect(&xfD, &modelsC);
@@ -3585,6 +3568,7 @@ struct cEditorTransform : public cSPTransform {
         Vec3_MulFloat((Vec3Copy*)&mTranslation, -mScale);
         *(Vec3Copy*)&mTranslation = Vec3_MulMat3(*(const Vec3Copy*)&mTranslation, mRotation);
     }
+    void PreScaleBy(float s);                      // 0x00409b30
     void PreRotateBy(const cSPMatrix3& m);         // 0x006ba870
     void SetScaleInline(float s)
     {
@@ -3683,7 +3667,7 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
             t.SetRotationInline(s[i].mRotation);
             t.SetTranslationInline(s[i].mTranslation);
             t.Invert();
-            ((Transform*)&t)->Scale(BlockAt(pBaby.get(), i).mScale);
+            t.PreScaleBy(BlockAt(pBaby.get(), i).mScale);
             t.PreRotateBy(BlockAt(pBaby.get(), i).mRotation);
             t.AddTranslationInline(BlockAt(pBaby.get(), i).mTranslation);
             xf.mpBegin[i] = t;
@@ -4506,7 +4490,7 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
 
         joint->mNumDeforms = 0;
         if (!ignorePartModels && joint->mSubmeshIndex != -1) {
-            joint->mNumDeforms = ((SP::cSPEditorBlock_s0043_bbc0*)pBlock)->F_43c040();
+            joint->mNumDeforms = pBlock->GetPartModelCount();
             for (int m = 0; m < joint->mNumDeforms; ++m) {
                 cPartModelInfo* pPart = pBlock->GetPartModel(m);
                 if (pPart) {
@@ -4587,6 +4571,7 @@ struct cEditorModelPtr {
         if (mp)
             mp->mRef.Release();
     }
+    void Reset_0041d980(cEditorModelObj* p);          // 0x0041d980 (AutoRefCount::operator=)
     cEditorModelObj* operator->() const { return mp; }
 };
 struct cEditorSkinObj {                            // 0xbc bytes, atomically reference counted
@@ -4655,7 +4640,7 @@ bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
     bool ok = skin->UpdateBlocks(model->GetBlocks(), model->GetBlockCount(), 0);
     skin = 0;
     model->Clear();
-    ((RcHolderRef*)&model)->Assign(0);
+    model.Reset_0041d980(0);
     out->mSerialized = in->mSerialized;
     return ok;
 }

@@ -15,6 +15,7 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
 };

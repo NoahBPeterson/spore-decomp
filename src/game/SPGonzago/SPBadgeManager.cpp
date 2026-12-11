@@ -12,6 +12,7 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 class cSPSpaceToolData_s0104_e060;
 struct Key;
 namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp

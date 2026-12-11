@@ -11,6 +11,7 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+void operator delete[](void*);  // 0x00f47380
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };

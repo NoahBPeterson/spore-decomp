@@ -43,6 +43,7 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cStarManager.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
     void F030();  // 0x00c69030
 };

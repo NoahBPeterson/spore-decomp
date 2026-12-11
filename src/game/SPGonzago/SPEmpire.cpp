@@ -19,6 +19,7 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct Triple;
 struct wstr;
 namespace EA { namespace UTFWin { class IWindow; } }

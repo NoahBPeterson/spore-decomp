@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };

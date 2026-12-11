@@ -18,6 +18,7 @@ extern "C" char g_1418dd4[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct WindowListener;
 namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00

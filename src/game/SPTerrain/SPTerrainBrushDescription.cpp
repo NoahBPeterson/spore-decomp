@@ -10,6 +10,7 @@
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
     __int64 LookupRes(int, char const*);  // 0x00a6ec40
 }; } }

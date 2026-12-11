@@ -17,6 +17,7 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380

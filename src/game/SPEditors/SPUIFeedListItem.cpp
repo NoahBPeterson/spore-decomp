@@ -15,6 +15,7 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+void operator delete[](void*);  // 0x00f47380
 struct Rect;
 struct cPropLayout {  // defined in Spui/_at_00820000.cpp
     void SetRect2(Rect const*, bool);  // 0x008294c0

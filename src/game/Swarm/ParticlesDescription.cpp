@@ -23,6 +23,7 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line);         // 0x00f473a0
 
 #include "sse_helpers.h"
+void operator delete[](void*);  // 0x00f47380
 struct S5 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m9910(float);  // 0x006e9910
 };

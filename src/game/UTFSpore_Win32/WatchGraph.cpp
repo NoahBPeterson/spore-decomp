@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void End2D();  // 0x0095bb20
 };

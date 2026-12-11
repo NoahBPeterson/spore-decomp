@@ -16,6 +16,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 struct cArtifactParams;
 struct cSPPlanetaryArtifact;
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
