@@ -55,7 +55,7 @@ extern float gMatrixDefault;        // 0x016e0690
 float gVisualPosX = 0.0f;           // 0x016e06b4
 float gVisualPosY = 0.0f;           // 0x016e06b8
 float gVisualPosZ = 0.0f;           // 0x016e06bc
-static const float kRealOne = 1.0f;        // 0x01485720
+extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
 struct Vector3_s0104_5200 { float x, y, z; };
 class VEffect {
@@ -303,7 +303,9 @@ bool FUN_00ac8050(DebugWriter* writer, int zero, cStarRecord* rec); // 0x00ac805
 void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370 (stays in the slice: not this object's)
 
 // ---- items of slice s01046160 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_13eb1bc;      // 0x013eb1bc
 float g_1488874 = 0.1f;      // 0x01488874
+extern float g_1499dac;      // 0x01499dac
 float g_1465544 = 500.0f;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
 void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
@@ -2012,11 +2014,11 @@ void cPropView::Pump_01046160(uint32_t key)
     vec.mEnd   = 0;
     req.mField04 = 0x3f;
     req.mField08 = 0;
-    req.mField10 = (-1.0f);
-    req.mField14 = (-1.0f);
+    req.mField10 = g_13eb1bc;
+    req.mField14 = g_13eb1bc;
     req.mField18 = 0;
     req.mField00 = 4;
-    req.mField0c = (-1.0f);
+    req.mField0c = g_13eb1bc;
     req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
 
     void* r = FUN_01021240(&req, &vec);
@@ -2119,11 +2121,11 @@ void cPropView::Pump_010463b0(uint32_t key)
     vec.mEnd   = 0;
     req.mField04 = 0x3f;
     req.mField08 = 0;
-    req.mField10 = (-1.0f);
-    req.mField14 = (-1.0f);
+    req.mField10 = g_13eb1bc;
+    req.mField14 = g_13eb1bc;
     req.mField18 = 0;
     req.mField00 = 4;
-    req.mField0c = (-1.0f);
+    req.mField0c = g_13eb1bc;
     req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
 
     void* r = FUN_01021240(&req, &vec);
@@ -2283,7 +2285,7 @@ void cPropView::Pump_010468f0(uint32_t key)
                     && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
                     void*        tag = FUN_00feb9f0();
                     cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
-                    float        best = 3.402823466e+38f;
+                    float        best = g_1499dac;
                     void*        bestObj = 0;
 
                     for (void** p = cnt->mFirst; p != cnt->mLast; ++p) {
@@ -2321,11 +2323,11 @@ void cPropView::Pump_010468f0(uint32_t key)
     vec.mEnd   = 0;
     req.mField04 = 0x3f;
     req.mField08 = 0;
-    req.mField10 = (-1.0f);
-    req.mField14 = (-1.0f);
+    req.mField10 = g_13eb1bc;
+    req.mField14 = g_13eb1bc;
     req.mField18 = 0;
     req.mField00 = 0x1ff1;
-    req.mField0c = (-1.0f);
+    req.mField0c = g_13eb1bc;
     req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
 
     void* r = FUN_01021240(&req, &vec);
