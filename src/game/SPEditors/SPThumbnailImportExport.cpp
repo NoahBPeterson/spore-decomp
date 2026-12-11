@@ -19,7 +19,7 @@ namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*)
 // ---- items of slice s005f8fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gSlashStr[];  // 0x013fa030
 typedef unsigned int uint32;
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 void EASTL_allocator_deallocate(void* p);  // 0x00f47380
@@ -233,7 +233,7 @@ struct Key3 {
 void __cdecl StrSprintf(Str8* s, const char* fmt, ...);        // 0x00472fe0
 void __cdecl StrAppendSprintf(Str8* s, const char* fmt, ...);  // 0x005f9450
 bool __cdecl Str16Equal(const void* a, const void* b);         // 0x0087d9a0
-void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* __cdecl operator new(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct IWriter {  // 0x0067da60 memory writer
   IWriter(int a, int b);  // ret 8
   virtual void v0();
@@ -275,7 +275,7 @@ struct IRequest {  // Graphics::GraphicsFactoryAsyncRequest
   char pad[0x20];
 };
 struct IObj {  // 0x008e2380
-  static void* __cdecl operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00926020
+  static void* __cdecl operator new(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00926020
   IObj(int a, IWriter* w, Key3* key, int c, int d);  // ret 0x14
   virtual void v0();
   virtual int AddRef();   // +4
@@ -1803,7 +1803,7 @@ namespace IN {
 struct MemRecord : IRecordS {
   char pad[0x24 - 4];
   MemRecord(uint32_t a, IRefObj* o, Key_s005f_c330* k, uint32_t b, uint32_t c);   // 0x8e2380
-  static void* operator new(size_t, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x926020
+  static void* operator new(size_t, const char*, int, int, int, int);   // 0x926020
   static void operator delete(void*, const char*, int, int, int, int) {}
 };
 }
@@ -1919,7 +1919,7 @@ struct KeyGuidMapX : SP::Thumbnail::KeyGuidMap_s005f_c330 {
   insert_return_type DoInsertValue(const SP::Thumbnail::KeyGuidPair_s005f_c330& v, eastl::true_type);   // 0x005f8240
 };
 }
-void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
 struct cImportExportCtor : IHandlerBase8 {
   eastl::NameKeyMap_s005f_c330 mNameToKeyMap;             // +0x04
   eastl::KeyNameMap_s005f_c330 mKeyToNameMap;             // +0x24

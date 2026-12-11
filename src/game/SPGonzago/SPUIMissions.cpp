@@ -38,16 +38,6 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
-struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
-    void ShutdownChildren();  // 0x006657a0
-};
-namespace SP {
-struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
-    void SetVisibleInStarmap(bool);  // 0x00c44ed0
-}; }
-struct C {  // defined in SPGonzago/_at_00e40000.cpp
-    void Close();  // 0x00e492d0
-};
 struct FeedItem;
 namespace UI {
 struct cScenarioPlayProgressBar_s00f1_8eb0 {  // defined in SPGonzago/_at_00f10000.cpp

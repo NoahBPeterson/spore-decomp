@@ -52,19 +52,6 @@ extern void* kVtbl13fc52c[];
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/Accessor.h"
-namespace SP {
-namespace Pollen {
-struct AssetIdSetFreeTable {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
-    void DoFreeNodes(eastl::hash_node<unsigned __int64>**, unsigned int);  // 0x005687d0
-}; } }
-struct cImportExportView {  // defined in SPEditors/SPThumbnailImportExport.cpp
-    unsigned char UpdateExportThumb(void*);  // 0x005fb430
-};
-namespace SP {
-namespace Pollen {
-struct cServerResponse_s0061_4050 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
-    wchar_t const* GetField(wchar_t const*);  // 0x00614e50
-}; } }
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace SP { namespace Pollen {
 class PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp

@@ -12,12 +12,6 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
-struct string {  // defined in SPGonzago/InteractionAgent.cpp
-    void set_capacity(unsigned int);  // 0x0047d240
-};
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };

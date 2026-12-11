@@ -16,13 +16,6 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
-namespace SP {
-struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetStarterWorldID() const;  // 0x00989360
-}; }
-struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
-    void DeallocateSelf();  // 0x00933960
-};
 struct IStream;
 struct ParticleSelectEntry;
 struct ResourceRequest;

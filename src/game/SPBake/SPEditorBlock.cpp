@@ -1692,7 +1692,8 @@ extern const bool kDefaultBoolValue;    // 0x015d115d
 extern const float kDefaultFloatValue;  // 0x015d1168
 extern const uint32_t kEditorModelGroupID;  // 0x015d22e8
 #pragma intrinsic(fabs)
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
+                   const char* file, int line);
 struct Vector3_s0044_1440 {
     float x, y, z;
     Vector3_s0044_1440() {}
@@ -3624,7 +3625,7 @@ struct cSPEditorBlock_s0044_f7c0 {
     char                         padDD0[0xe08 - 0xdd0];
 
     cSPEditorBlock_s0044_f7c0();                                                   // 0x004346b0
-    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+    static void* operator new(size_t n, const char* name, int, int, int, int);
 
     int  GetLimbType() const { return mLimbType; }
 

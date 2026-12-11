@@ -56,30 +56,6 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct WString {  // defined in SPGonzago/_at_00420000.cpp
-    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-namespace SP {
-struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
-    void ShowYouTubeLoginDialog();  // 0x006360e0
-    void HideYouTubeLoginDialog();  // 0x00636260
-}; }
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    int SetEnabled(char, int);  // 0x0067c420
-};
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
-struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
-    void DestroyRange(void**, void**);  // 0x0070f520
-};
-struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
-    void DeallocateSelf();  // 0x00933960
-};
 struct UI_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f04070(char);  // 0x00f04070
     void f03de0();  // 0x00f03de0
