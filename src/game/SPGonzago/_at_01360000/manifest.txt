@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/_at_01360000.cpp  ?init_169f0f0@@YAXXZ  013674d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01360000.cpp  ?init_15a3078@@YAXXZ  0136cfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01360000.cpp  ?init_15a3a60@@YAXXZ  0136dcb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01360000.cpp  ?init_15a38b8@@YAXXZ  0136da30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
