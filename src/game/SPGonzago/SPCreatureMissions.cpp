@@ -33,6 +33,8 @@ extern "C" char g_1572a18[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
+extern "C" void* SP_PropertyManager();           // 0x0067de30
+extern "C" void* EA_ResourceMan_GetManager();    // 0x0067dcd0 ::EA::ResourceMan::GetManager
 struct SpeciesMgr_00c2e7b0 {
     int GetProfile(void* key);  // 0x004df550
 };
@@ -40,6 +42,7 @@ SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops noth
 extern "C" void* FUN_0067dd60();
 extern "C" int   FUN_004e1c30(void*, int, int);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
+extern "C" void* SP_NounManager();
 extern "C" void* SP_RelationshipManager();
 extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
 extern "C" char  SP_GetPropertyAsText(int, int, void*);   // 0x006a1360
@@ -55,8 +58,6 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
-#include "SP/Accessor.h"
-#include "SP/GonzagoSystems.h"
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int FUN_00b6e270(int);  // 0x00b6e270
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -1199,7 +1200,7 @@ void __fastcall FUN_00c2fa50(int* self)
     int local4 = 0;
     ((ThiscallStub*)self)->FUN_00c2ed20(&local8, &local4);
     if (local8 != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
+        PropMgr* pm = (PropMgr*)SP_PropertyManager();
         int* slot = (int*)((char*)self + 0xa4);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1216,7 +1217,7 @@ void __fastcall FUN_00c2fa50(int* self)
         }
     }
     if (local4 != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
+        PropMgr* pm = (PropMgr*)SP_PropertyManager();
         int* slot = (int*)((char*)self + 0xa8);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1345,7 +1346,7 @@ void Mission::FUN_00c2fd20(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1411,7 +1412,7 @@ void Mission::FUN_00c2fea0()
     int* self = (int*)this;
     int* edi = (int*)self[0x20];
     int ebp = 0x57e2f080;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP::NounManager());
+    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
     int rel = ((int(__thiscall*)(void*, int))(*(void***)edi)[0x4c / 4])(edi, empire);
     void* rm = SP_RelationshipManager();
     float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
@@ -1426,7 +1427,7 @@ void Mission::FUN_00c2fea0()
             goto notset;
     }
     if (ebp != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
+        PropMgr* pm = (PropMgr*)SP_PropertyManager();
         int* slot = (int*)((char*)self + 0x84);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1443,7 +1444,7 @@ notset:
             ((VFn0)(*(void***)old)[1])(old);
         }
     }
-    PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
     int* slot2 = (int*)((char*)self + 0x88);
     if (*slot2 != 0) {
         int* old = (int*)*slot2;
@@ -1461,7 +1462,7 @@ int* Mission::FUN_00c2ffb0()
     int ebx = strat[0x390 / 4];
     int* p = (int*)self[0x20];
     AutoRefCount<int> local;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP::NounManager());
+    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
     int rel = ((int(__thiscall*)(void*, int))(*(void***)p)[0x4c / 4])(p, empire);
     void* rm = SP_RelationshipManager();
     float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
@@ -1522,7 +1523,7 @@ void Mission::FUN_00c30100(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1537,7 +1538,7 @@ char Mission::FUN_00c30150(int param)
 {
     (void)param;
     int* self = (int*)this;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1716,7 +1717,7 @@ void Mission::GetSubTitleText(char* out)
     int key2 = p[0x508 / 4];
     int key3 = p[0x50c / 4];
     int holder = 0;
-    void* mgr = SP::ResourceManager();
+    void* mgr = EA_ResourceMan_GetManager();
     if (holder != 0) {
         int* o = (int*)holder;
         holder = 0;
