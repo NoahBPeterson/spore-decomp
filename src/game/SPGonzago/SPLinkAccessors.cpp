@@ -1,0 +1,77 @@
+// Accessors that retail code calls from many modules (singleton getters, one-field readers, cast helpers).
+// Added by the link pass; each is a few instructions in retail.
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cSPLivingUniverse.h"
+#include "SP/cStarManager.h"
+#include "SP/cTerrainEditor.h"
+#include "EA/Allocator/GlobalOperators.h"
+
+// The living-universe singleton (retail global 0x016dda8c; SPEmpire.cpp defines it).
+extern "C" SP::cSPLivingUniverse * DAT_016dda8c;
+
+namespace SP {
+unsigned int GetPlayerEmpireID();
+unsigned int GetActiveStarID();
+}
+
+// @ 0x00f67d90
+SP::cTerrainSphere * SP::cTerrainEditor::GetCurrentTerrainSphere()
+{
+    return mpTerrainSphere.mpObject;
+}
+
+// @ 0x01021090
+unsigned int SP::GetPlayerEmpireID()
+{
+    return DAT_016dda8c->mPlayerEmpireID;
+}
+
+// @ 0x01021230
+unsigned int SP::GetActiveStarID()
+{
+    return DAT_016dda8c->mActiveStarID;
+}
+
+// @ 0x01021300
+SP::cEmpire * SP::GetPlayerEmpire()
+{
+    unsigned int id = DAT_016dda8c->mPlayerEmpireID;
+    if (id != 0xffffffff) {
+        SP::cEmpire * current = DAT_016dda8c->mpPlayerEmpire.mpObject;
+        if (!(current && current->mPoliticalID == id))
+            DAT_016dda8c->mpPlayerEmpire = SP::StarManager()->GetEmpireByID(id);
+        return DAT_016dda8c->mpPlayerEmpire.mpObject;
+    }
+    return 0;
+}
+
+// The UTFWin default allocator (retail global 0x0166aab4).
+extern "C" void * g_166aab4;
+
+namespace EA { namespace UTFWin { void * GetDefaultAllocator(); } }
+
+// @ 0x009512c0
+void * EA::UTFWin::GetDefaultAllocator()
+{
+    return g_166aab4;
+}
+
+// The drama manager singleton (retail global 0x0169e43c) and its constructor (SPDramaManager.cpp).
+class cSPDramaManagerObject;
+extern "C" cSPDramaManagerObject * g_169e43c;
+extern "C" char g_147b6d4[];   // allocation name string
+extern "C" cSPDramaManagerObject * __fastcall FUN_00d4ea90(void * self);   // the constructor (cDramaManagerCtor in SPDramaManager.cpp)
+
+namespace SP { cSPDramaManagerObject * DramaManagerInstance(); }
+
+// @ 0x00d51660
+cSPDramaManagerObject * SP::DramaManagerInstance()
+{
+    cSPDramaManagerObject * instance = g_169e43c;
+    if (!instance) {
+        void * mem = operator new[](0x70, g_147b6d4, (int)instance, (unsigned)instance, (const char *)instance, (int)instance);
+        g_169e43c = mem ? FUN_00d4ea90(mem) : 0;
+    }
+    return g_169e43c;
+}

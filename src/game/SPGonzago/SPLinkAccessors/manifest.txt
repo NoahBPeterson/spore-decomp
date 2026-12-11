@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetCurrentTerrainSphere@cTerrainEditor@SP@@QAEPAVcTerrainSphere@2@XZ  00f67d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetPlayerEmpireID@SP@@YAIXZ  01021090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetActiveStarID@SP@@YAIXZ  01021230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetPlayerEmpire@SP@@YAPAVcEmpire@1@XZ  01021300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetDefaultAllocator@UTFWin@EA@@YAPAXXZ  009512c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?DramaManagerInstance@SP@@YAPAVcSPDramaManagerObject@@XZ  00d51660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
