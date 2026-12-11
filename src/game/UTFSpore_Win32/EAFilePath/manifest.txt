@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?FUN_00930ba0@IO@EA@@YAPB_WPB_W000@Z  00930ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?SafeReplace@FilePath@IO@EA@@QAE_NPBG000GG@Z  0092fcd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?GetFileName@FilePath_s0093_0180@IO@EA@@QAEIPA_WI@Z  00930cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAFilePath.cpp  ?SplitPathPtrs@@YAXPAGPAPAX11@Z  00930070  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

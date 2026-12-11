@@ -60,3 +60,4 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c24c50@cCreatureBase_s00c2_3f80@@QAEHXZ  00c24c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c228c0Write@cSPCreatureBase@@QAEXPAX@Z  00c228c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?IsBefriended@cSPCreatureCitizen@@QBE_NXZ  00c23da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c266c0@@YAPAUElem18Iter@@PAU1@U1@11@Z  00c266c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

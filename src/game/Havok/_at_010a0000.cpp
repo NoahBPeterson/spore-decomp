@@ -2599,10 +2599,8 @@ int hkIdMgrA::newUid(hkUint8 value)
 	}
 	if (m_size == (m_capacityAndFlags & CAPACITY_MASK))
 		hkArrayUtil::_reserveMore(this, 1);
-	m_data[m_size] = value;
-	int idx = m_size;
-	m_size = idx + 1;
-	return idx;
+	m_data[m_size++] = value;
+	return m_size - 1;
 }
 
 // @ 0x010a42f0
