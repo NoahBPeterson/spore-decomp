@@ -6108,3 +6108,22 @@ void cColorSet::LoadNames(wstr* out)
     dst.assign(p, e);
   }
 }
+
+// globals this file uses, with the values the game starts with
+float g_neg1 = -1.0f;  // 0x013eb1bc
+float kProbeLimit = -1.0f;  // 0x013eb1bc
+float kFloat50 = 50.0f;  // 0x013f1cac
+float DAT_01485378 = 0.0f;  // 0x01485378
+float g_0f = 0.0f;  // 0x01485378
+int g_flag0156b0cc = 0;  // 0x0156b0cc
+float g_1687940 = 0.0f;  // 0x01687940
+float g_1687944 = 0.0f;  // 0x01687944
+float g_1687948 = 0.0f;  // 0x01687948
+extern "C" float DAT_0168794c = 0.0f;  // 0x0168794c
+extern "C" float DAT_01687950 = 0.0f;  // 0x01687950
+extern "C" float DAT_01687954 = 0.0f;  // 0x01687954
+extern "C" int DAT_01687958 = 0;  // 0x01687958
+uint8_t g_hkClassMesh[360];  // 0x016e5214
+uint8_t g_hkClassCompound[900];  // 0x016e537c
+uint8_t g_hkClassHull[396];  // 0x016e5700
+uint8_t g_hkClassSphere[108];  // 0x016e588c

@@ -3213,3 +3213,13 @@ void __cdecl CultureAttack_Deactivate(cSPCreatureCitizen_s00d9_7420* pCitizen, i
     pRecord->mCircles[stage].RemoveAgent(pCitizen);
     spstl::remove_1st(&pRecord->mStageGroups[stage], &pAgent);
 }
+
+// globals this file uses, with the values the game starts with
+f32 g140c6e8 = 32.0f;  // 0x0140c6e8
+extern "C" char g_147c0fc[12] = { -30, 29, 72, 2, -29, 29, 72, 2, -32, 29, 72, 2 };  // 0x0147c0fc
+extern "C" char g_147c108[20] = { -56, -7, -43, 2, -55, -7, -43, 2, -54, -7, -43, 2, -68, 54, 89, 4, -68, 54, 89, 4 };  // 0x0147c108
+f32 g1485378 = 0.0f;  // 0x01485378
+f32 g14853e0 = 4.0f;  // 0x014853e0
+f32 g169ec74 = 0.0f;  // 0x0169ec74
+f32 g169ec78 = 0.0f;  // 0x0169ec78
+f32 g169ec7c = 0.0f;  // 0x0169ec7c

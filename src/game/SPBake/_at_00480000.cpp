@@ -1878,3 +1878,8 @@ void GetSymmetricBlocks(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPE
     }
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_zeroC = 0.0f;  // 0x01485378
+Vector3_s0048_34d0 g_ringVecA;  // 0x015d5888
+Vector3_s0048_34d0 g_ringVecB;  // 0x015d5954

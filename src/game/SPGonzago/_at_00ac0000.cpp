@@ -3279,3 +3279,16 @@ void FUN_00accd70(int arr, uint n)
         *(int*)(arr + i * 4) = 0;
     }
 }
+
+// globals this file uses, with the values the game starts with
+int DAT_01565ce4 = 1101004800;  // 0x01565ce4
+int DAT_01565ce8 = 1106247680;  // 0x01565ce8
+int DAT_01565cec = 1120403456;  // 0x01565cec
+int DAT_01565cf0 = 5;  // 0x01565cf0
+int DAT_01565cf8 = 1106247680;  // 0x01565cf8
+int DAT_01565d00 = 100;  // 0x01565d00
+int DAT_01565d04 = 10;  // 0x01565d04
+int DAT_01565d54 = 0;  // 0x01565d54
+int DAT_01565d58 = 1056964608;  // 0x01565d58
+float DAT_0167a394 = 0.0f;  // 0x0167a394
+float DAT_0167a398 = 0.0f;  // 0x0167a398

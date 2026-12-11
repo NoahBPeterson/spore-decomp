@@ -3041,3 +3041,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
 
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { AnimRow gAnimTableB[10]; }  // 0x016a0178
+namespace SP { AnimRow gAnimTableA[9]; }  // 0x016a01f0

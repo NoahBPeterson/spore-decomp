@@ -1588,3 +1588,6 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_fSolarZeroX = 0.0f;  // 0x016e2114

@@ -1961,3 +1961,6 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     AutoRefAdd ref(obj);
     ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1675ff0[96]; }  // 0x01675ff0

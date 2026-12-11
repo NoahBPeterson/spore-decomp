@@ -3502,3 +3502,17 @@ void FUN_0132b1f0()
     ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, Read4<TW8>, Write4<TW8>, ReadTextT<TW8>, WriteText_00692fb0, Valid<TW8>, ToXml_00ac8050)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, Read4<TW9>, Write4<TW9>, ReadTextT<TW9>, WriteText_00692fb0, Valid<TW9>, ToXml_00ac8050)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" u8 g_1466ee4 = 83;  // 0x01466ee4
+extern "C" char g_1485544[4] = { 0, 0, 64, 63 };  // 0x01485544
+AttrSlot sBuildingsAttributes[13];  // 0x0156d770
+AttrSlot sBuildingWeaponsAttributes[10];  // 0x0156dc20
+char gTemplateSlotTable[28];  // 0x0168caf0
+char gTemplateSlotEnd[40];  // 0x0168cb44
+float DAT_0169c07c = 0.0f;  // 0x0169c07c
+float DAT_0169c080 = 0.0f;  // 0x0169c080
+float DAT_0169c0a8 = 0.0f;  // 0x0169c0a8
+float DAT_0169c0ac = 0.0f;  // 0x0169c0ac
+float DAT_0169c0fc = 0.0f;  // 0x0169c0fc
+float DAT_0169c100 = 0.0f;  // 0x0169c100

@@ -772,3 +772,6 @@ void __cdecl SP_ReadDescription(void* reader, int count, SP::cTerrainDistributeD
         ++level;
     }
 }
+
+// globals this file uses, with the values the game starts with
+unsigned int g_terrainDistributePropKeys[5] = { 0xf9efbcu, 0xf9efbdu, 0xd124fce4u, 0xd124fce7u, 0xf9efbeu };  // 0x0148f1d4

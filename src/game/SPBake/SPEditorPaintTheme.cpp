@@ -2210,3 +2210,6 @@ bool SP::cSPEditorPaintTheme::IsRegionPaintType(uint32_t type)
         return false;
     }
 }
+
+// globals this file uses, with the values the game starts with
+cSPColorRGB gDefaultSkinColor;  // 0x015d6b98

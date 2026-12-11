@@ -1861,3 +1861,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     }
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float DAT_014853e0 = 4.0f;  // 0x014853e0
+uint32_t kEffectId3c = 0xb37b55b2u;  // 0x015a8a3c
+uint32_t kEffectId40 = 0x267d6797u;  // 0x015a8a40
+uint32_t kEffectId44 = 0xe53090d6u;  // 0x015a8a44
+uint8_t gShowVehiclePaths = 0;  // 0x016c5c88

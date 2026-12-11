@@ -3100,3 +3100,7 @@ void ButtonDrawableRadio::Destroy()
     mVT1 = vtbl_GmeEditorResBase;
     mVT0 = vtbl_GmeEditorResBase;
 }
+
+// globals this file uses, with the values the game starts with
+float gRolloverMinScale = 0.0f;  // 0x01485378
+cUIAllocatorObject sUIAllocator;  // 0x0164c598

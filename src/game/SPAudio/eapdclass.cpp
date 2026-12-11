@@ -818,3 +818,9 @@ bool mess_init()
     return ok != 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_pd pd_objectmaker; } } }  // 0x016753e8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymB; } } }  // 0x016753f8
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSym3; } } }  // 0x01675400
+namespace EA { namespace Audio { namespace Eapd { t_symbol gObjectSym; } } }  // 0x016758a4

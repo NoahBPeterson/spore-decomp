@@ -516,3 +516,6 @@ uint32_t CapabilityManager::GetPropIDForAbility(uint32_t abilityID, int level)
     return 0;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_defaultWeight = 0.0f;  // 0x01485378

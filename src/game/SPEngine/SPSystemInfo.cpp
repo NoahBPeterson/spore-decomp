@@ -222,3 +222,6 @@ uint32_t __cdecl FUN_006b8ca0(uint32_t drive)
     uint32_t h = 0x811c9dc5;
     return FUN_006b82a0((char)drive, &h) ? h : 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint8_t DAT_01605d34 = 0;  // 0x01605d34

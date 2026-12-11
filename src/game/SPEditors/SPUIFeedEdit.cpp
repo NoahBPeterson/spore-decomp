@@ -5818,3 +5818,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+char kMessageHandlerStub[12] = { -57, 17, 12, 3, 0, 0, -128, 0, -1, -1, 127, 127 };  // 0x01489d38
+char kPosseDatum[24] = { 86, -46, 88, 27, 91, -87, 16, 5, 0, 65, 70, 64, -126, 105, 0, 30, 91, -87, 16, 5, 0, 65, 70, 64 };  // 0x015ac28c

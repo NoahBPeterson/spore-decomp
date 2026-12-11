@@ -4338,3 +4338,10 @@ const char* BasicFactory_cSummonCreatureEvent::GetClassNameById(EA::COM::ClassId
 }
 
 } // namespace SP
+
+// globals this file uses, with the values the game starts with
+u8 gVec147aed8 = 255;  // 0x0147aed8
+SP::cDataSerializerGeneric gDramaEventWriteDataSerializer;  // 0x015836c8
+Attribute g_mateBehaviourAttributes[8];  // 0x01583b00
+u8 gModeA = 0;  // 0x01654c01
+float gVec0169e440[3];  // 0x0169e440

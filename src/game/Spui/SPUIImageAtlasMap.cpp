@@ -115,3 +115,6 @@ void cSPUIImageAtlasMap_Init()
     db->CloseRecord(rec);
     rec->Release();
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { AtlasMapTable g_15446c8; }  // 0x015446c8

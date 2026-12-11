@@ -3702,3 +3702,6 @@ void ReleaseAndClear(RefVec* v)
     }
     v->mpEnd -= (last - first);
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_IndexMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

@@ -333,3 +333,21 @@ void PropTableInit_e870()
     d.offset = 4u;
     g_props_e870[1] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_e870[2];  // 0x015b6a80
+Pair_s01390cb0 g_16c9b94;  // 0x016c9b94
+extern "C" { char g_16ca3d4[4]; }  // 0x016ca3d4
+extern "C" { char g_16ca3d8[4]; }  // 0x016ca3d8
+extern "C" { char g_16ca3dc[4]; }  // 0x016ca3dc
+extern "C" { char g_16ca3e0[4]; }  // 0x016ca3e0
+extern "C" { char g_16ca3e4[4]; }  // 0x016ca3e4
+extern "C" { char g_16ca3e8[4]; }  // 0x016ca3e8
+extern "C" { char g_16ca3ec[4]; }  // 0x016ca3ec
+extern "C" { char g_16ca3f0[4]; }  // 0x016ca3f0
+extern "C" { char g_16ca3f4[4]; }  // 0x016ca3f4
+extern "C" { char g_16ca3f8[4]; }  // 0x016ca3f8
+extern "C" { char g_16ca3fc[4]; }  // 0x016ca3fc
+extern "C" { char g_16ca400[4]; }  // 0x016ca400
+TerrainLayerRef g16d6d30[16];  // 0x016d6d30
+TerrainLayerRef g16d6d70[16];  // 0x016d6d70

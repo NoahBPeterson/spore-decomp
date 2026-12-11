@@ -2322,3 +2322,6 @@ void BrushHitDeque::pop_front()
     else
         DoPopFront();
 }
+
+// globals this file uses, with the values the game starts with
+float kZero = 0.0f;  // 0x01485378

@@ -2011,3 +2011,7 @@ void __thiscall SimVector58::Resize(unsigned n)
     }
     EraseRange(mpBegin + n, mpEnd);
 }
+
+// globals this file uses, with the values the game starts with
+float gf_one = 1.0f;  // 0x01485720
+char g_default_matrix[40];  // 0x01678188

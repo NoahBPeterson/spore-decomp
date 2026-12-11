@@ -3005,3 +3005,8 @@ void cToolButton::SetEnabled(bool enabled)
 {
     mbEnabled = !enabled;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gAppNameTag = 0;  // 0x01654c05
+u32 gCityTuning = 0;  // 0x0169ca60
+u32 gCursorPosB = 0;  // 0x0169cc7c

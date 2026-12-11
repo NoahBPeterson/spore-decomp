@@ -20277,3 +20277,23 @@ void init_16a0dc4()
     kImpostorOffset.mValue14 = 0.0F;
     atexit(&FUN_013c6000);
 }
+
+// globals this file uses, with the values the game starts with
+char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+float g_ColorK = 1.0f;  // 0x01485720
+extern "C" float g_scale_1485720 = 1.0f;  // 0x01485720
+uint32_t gGalaxyMessageSpec = 0x3454a41eu;  // 0x015a331c
+uint32_t g_dw15a3860 = 0xea243450u;  // 0x015a3860
+int g_15da7c4 = 0;  // 0x015da7c4
+int DAT_015da7c8 = 0;  // 0x015da7c8
+int DAT_015da7cc = 0;  // 0x015da7cc
+int DAT_015da7d0 = 0;  // 0x015da7d0
+extern "C" { char g_1667bae[18]; }  // 0x01667bae
+GGEProperty kImpostorOffset;  // 0x016a0dc4
+uint8_t gEditorMenuSource = 0;  // 0x016a0dd0
+uint8_t g_bGalaxyIntroA = 0;  // 0x016a0e08
+byte gDAT_16a0f08 = 0;  // 0x016a0f08
+GuiPanelMgr* gGuiPanelMgr = 0;  // 0x016a1344
+extern "C" { Mat3g g_mat_16a1718; }  // 0x016a1718
+extern "C" { Vec3g g_vec_16a173c; }  // 0x016a173c
+uint DAT_016a1848[469];  // 0x016a1848

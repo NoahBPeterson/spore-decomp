@@ -329,3 +329,6 @@ int RefHolder::AddRef()
     AtomicRefCounted& r = mRef;
     return r.mCount++ + 1;
 }
+
+// globals this file uses, with the values the game starts with
+Vec3z g_default12;  // 0x015de460

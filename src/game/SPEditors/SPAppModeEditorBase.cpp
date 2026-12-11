@@ -15171,3 +15171,14 @@ cSPEditorManipulation56::cSPEditorManipulation56()
 }
 }  // namespace SP
 
+// globals this file uses, with the values the game starts with
+namespace SP { char sz_13ec47c[4]; }  // 0x013ec47c
+float gFloatThreshold = 0.0f;  // 0x01485378
+uint32_t g_value74 = 0x40616200u;  // 0x0150ce74
+uint32_t g_value78 = 0x40626200u;  // 0x0150ce78
+uint32_t g_value7c = 0x40636200u;  // 0x0150ce7c
+uint32_t g_value80 = 0x40646200u;  // 0x0150ce80
+uint32_t g_value84 = 0x40656200u;  // 0x0150ce84
+uint32_t g_value88 = 0x40666200u;  // 0x0150ce88
+void* g_015e4ef0 = 0;  // 0x015e4ef0
+uint gDefaultBlock[9];  // 0x015e505c

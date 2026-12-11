@@ -1392,3 +1392,9 @@ unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" f32 g_13eb960 = 0.01f;  // 0x013eb960
+extern "C" f64 g_1447a10 = 0.10000000149011612;  // 0x01447a10
+extern "C" f32 g_146cb48 = 3.402823466e+38f;  // 0x0146cb48
+extern "C" u8 g_168e65c = 0;  // 0x0168e65c

@@ -328,3 +328,8 @@ next:
     }
     return desc;
 }
+
+// globals this file uses, with the values the game starts with
+unsigned int g_16f922c = 0;  // 0x016f922c
+unsigned int g_16f9230 = 0;  // 0x016f9230
+unsigned int g_16fa380 = 0;  // 0x016fa380

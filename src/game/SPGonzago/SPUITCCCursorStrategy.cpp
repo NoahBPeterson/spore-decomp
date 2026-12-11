@@ -1055,3 +1055,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
     mpSelectionVerbCursor->SetObject(0);
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 gInvalidScreenPos;  // 0x016ac67c
+Vector3 gEffectDirection;  // 0x016acc38

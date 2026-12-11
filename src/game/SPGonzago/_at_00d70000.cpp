@@ -755,3 +755,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+U8 gTable169EFD4;  // 0x0169efd4
+U8 gTable169EFE0;  // 0x0169efe0

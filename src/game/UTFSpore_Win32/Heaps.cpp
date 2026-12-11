@@ -161,3 +161,7 @@ DisplayList* __cdecl AllocDisplayListEntry()
     p->f18 = 0;
     return p;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pFreeRLChunk = 0;  // 0x0166b0f8
+char g_mutexHeaps[24];  // 0x0166b100

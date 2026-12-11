@@ -682,3 +682,6 @@ void PropTableInit_1150()
     d.offset = 0x20u;
     g_props_1150[7] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_1150[8];  // 0x015b70d0

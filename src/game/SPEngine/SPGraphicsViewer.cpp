@@ -875,3 +875,9 @@ void SP::cViewer::SetRenderType(int renderType, int variation)
     mRenderType = renderType;
     mRenderTypeVariation = variation;
 }
+
+// globals this file uses, with the values the game starts with
+float g_clearColorR = 0.0f;  // 0x01635db8
+float g_clearColorG = 0.0f;  // 0x01635dbc
+float g_clearColorB = 0.0f;  // 0x01635dc0
+float g_clearColorA = 0.0f;  // 0x01635dc4

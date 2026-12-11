@@ -681,3 +681,6 @@ bool MapFileMSVC::Load()
         mBaseAddress = GetModuleBase(0);
     return mAddressToSymbolMap.mnSize != 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_s_srcpath[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38

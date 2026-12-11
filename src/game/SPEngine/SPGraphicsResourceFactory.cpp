@@ -3921,3 +3921,6 @@ bool __fastcall CreateResourceAsync(void* self, int, void* out, void* unused2, i
     (void)unused2;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 97, 4, -20, -92, 94, 6, 4, 0, 125, 47, -27, -68, -26, 0, -38, 53, -63, 1, 47, 79, -53, 2 };  // 0x0140dfe0

@@ -340,3 +340,6 @@ void EconomyTuning::Init()
     mValues.reserve(3);
     FUN_00bb15d0(mProperties.mpObject, 0x566a42f, 0xd, &mValues);
 }
+
+// globals this file uses, with the values the game starts with
+float g_0_01 = 0.01f;  // 0x013eb960

@@ -4973,3 +4973,9 @@ bool __cdecl FUN_00da5a40(cSPCreatureCitizen* c)
 }
 
 extern const float kArrivalDistance = 2.1f;
+
+// globals this file uses, with the values the game starts with
+extern "C" float g_13ec480 = 0.2f;  // 0x013ec480
+extern "C" float gDAT_1485378 = 0.0f;  // 0x01485378
+extern "C" float g_1486110 = 5.0f;  // 0x01486110
+extern "C" char* gPoolBase = 0;  // 0x015935a8

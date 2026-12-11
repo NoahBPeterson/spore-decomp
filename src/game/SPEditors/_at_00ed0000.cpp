@@ -3962,3 +3962,6 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_148a46c[4] = { -23, 26, -60, 7 };  // 0x0148a46c

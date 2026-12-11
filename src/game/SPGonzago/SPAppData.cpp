@@ -1803,3 +1803,11 @@ void FUN_00e4c9e0()
         operator delete[](g3);
     }
 }
+
+// globals this file uses, with the values the game starts with
+char szNameSimulator[] = "Simulator";  // 0x013f09b4
+char g_fmtPctS[4] = { 37, 83, 0, 0 };  // 0x013fc850
+cSPAppDataGlobals_s00e4_ba40* gspAppDataGlobals_s00e4_ba40 = 0;  // 0x016ad060
+char g_zero2[8];  // 0x016ad068
+char g_def3v[260];  // 0x016ad070
+char g_zero9[560];  // 0x016ad174

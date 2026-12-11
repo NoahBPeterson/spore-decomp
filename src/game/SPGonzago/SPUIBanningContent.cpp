@@ -1251,3 +1251,7 @@ void __cdecl FUN_00e09bf0(cGameObject* obj)
         params.Destroy();
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_SpyglassMode = 0x1510d07u;  // 0x015a4bd0
+namespace SP { WString sBanName; }  // 0x016a00bc

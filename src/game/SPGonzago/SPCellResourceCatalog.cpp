@@ -130,3 +130,6 @@ void FUN_00e824d0()
         operator delete[](p);
     }
 }
+
+// globals this file uses, with the values the game starts with
+int* gListSentinel = 0;  // 0x016b44f0

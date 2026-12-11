@@ -11650,3 +11650,9 @@ int cSPUIPosse::GetAudioCount()
     }
     return count;
 }
+
+// globals this file uses, with the values the game starts with
+char g_1552da0[4] = { 74, 49, 17, -26 };  // 0x01552da0
+G48 g_g48;  // 0x0166da48
+namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
+namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8

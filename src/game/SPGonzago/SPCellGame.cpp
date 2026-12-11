@@ -11218,3 +11218,38 @@ void SP::cCellMode::HandleSimulationUpdate(float realDelta, float simulationDelt
 {
     CellSimulationUpdate(realDelta, simulationDelta);
 }
+
+// globals this file uses, with the values the game starts with
+float g_minus1 = -1.0f;  // 0x013eb1bc
+int g_1483c14[6] = { 1328730206, 1343554297, 1356825718, 1074389570, 128, 128 };  // 0x01483c14
+extern "C" int gLvlTable1000[53] = { 10, 1000, 65, 1196105728, 1189765120, 489603232, 1065353216, 1056964608, 1061158912, 1065353216, 1067450368, 1069547520, 1073741824, 1056964608, 11, 941885723, 11, 40713264, 11, 1451474974, 6, 801330998, 5, -1162872458, 7, 713595255, 8, 307863508, 10, 2110982194, 9, 898723801, 4, 1677889504, 2, 613721894, 3, -1580960155, 1101004800, 1097859072, 1084227584, 1065353216, 0, 0, 1065353216, 1065353216, 1082130432, 1065353216, 1084227584, 0, 1084227584, 1082130432, 1065353216 };  // 0x01483e60
+float gK_14853e0 = 4.0f;  // 0x014853e0
+extern "C" float g_1485720 = 1.0f;  // 0x01485720
+float gOne_1485720 = 1.0f;  // 0x01485720
+float gk_1485720 = 1.0f;  // 0x01485720
+float gK_1486110 = 5.0f;  // 0x01486110
+int g_1550a84 = 1;  // 0x01550a84
+int g_1550ad8 = 1;  // 0x01550ad8
+float g_1550adc = 3.0f;  // 0x01550adc
+float g_1550ae0 = 1.1f;  // 0x01550ae0
+float g_1550ae4 = 0.4f;  // 0x01550ae4
+float g_1550aec = 120.0f;  // 0x01550aec
+float gBasis_15a7c4c = 0.0f;  // 0x015a7c4c
+extern "C" { char g_1654c00[1]; }  // 0x01654c00
+int g_166c004 = 0;  // 0x0166c004
+char gCellSpawnTableTag[4096];  // 0x016ae800
+float g_16b39b4 = 0.0f;  // 0x016b39b4
+float g_16b39b8 = 0.0f;  // 0x016b39b8
+float g_16b3be0 = 0.0f;  // 0x016b3be0
+float g_16b3be4 = 0.0f;  // 0x016b3be4
+float g_16b3be8 = 0.0f;  // 0x016b3be8
+float g_16b3bec = 0.0f;  // 0x016b3bec
+float g_16b3bf0 = 0.0f;  // 0x016b3bf0
+int g_16b3bf4 = 0;  // 0x016b3bf4
+int g_16b3bf8 = 0;  // 0x016b3bf8
+int g_16b3bfc = 0;  // 0x016b3bfc
+void* gCellGame_16b3c04 = 0;  // 0x016b3c04
+Vector3f gCellWorldCenter_s00e6_db70;  // 0x016b3c28
+float gFwd_16b3c2c = 0.0f;  // 0x016b3c2c
+float gFwd_16b3c30 = 0.0f;  // 0x016b3c30
+Matrix3_s00e6_db70 gCellTileOrient;  // 0x016b3dac

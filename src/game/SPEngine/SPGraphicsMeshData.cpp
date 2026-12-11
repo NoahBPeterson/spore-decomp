@@ -915,3 +915,6 @@ void SP::FindPrimitives(const SP::cMeshData* meshData, VecInt* out, int section,
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+signed char g_PrimTab9c[12] = { 0, 1, 2, 2, 3, 3, 0, 4, 4, 0, 0, 0 };  // 0x0140cf9c

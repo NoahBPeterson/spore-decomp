@@ -4602,3 +4602,10 @@ void __thiscall cParticlesEffectView::F7d990(cParticlesDescription_s00f7_caf0* d
     core()->F7d3d0(mgr);
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+extern "C" { int g_1676430[8]; }  // 0x01676430
+F1 g16c9b30;  // 0x016c9b28
+PoolAllocator sPool;  // 0x016c9b58
+F1 g16c9b7c;  // 0x016c9b78
+F1 g16c9b88;  // 0x016c9b80

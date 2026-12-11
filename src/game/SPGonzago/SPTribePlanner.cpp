@@ -3333,3 +3333,12 @@ void FUN_0135e000()
     t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=fn_00b6f860; t.f[6]=fn_00c6c390; t.off=0x1c;
     g_01580f84 = t;
 }
+
+// globals this file uses, with the values the game starts with
+float g_zero = 0.0f;  // 0x01485378
+T g_01580de0;  // 0x01580de0
+T g_01580e1c;  // 0x01580e1c
+T g_01580e58;  // 0x01580e58
+T g_01580e94;  // 0x01580e94
+T g_01580ed0;  // 0x01580ed0
+String16 g_statString;  // 0x0169b39c

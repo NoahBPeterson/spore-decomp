@@ -2077,3 +2077,6 @@ void FUN_00dc4b70(Obj* self)
         ((BehaviorTree*)self->mpBehaviorTree)->Cb660(&DAT_015a25e8);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_x444 = 0.0f;  // 0x0169f444

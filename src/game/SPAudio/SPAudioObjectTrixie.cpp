@@ -993,3 +993,6 @@ bool SP_Audio_Trixie_Register()
                                      gSymUseLo, gSymUseHi, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kStrSymUse[] = "use";  // 0x01453a40

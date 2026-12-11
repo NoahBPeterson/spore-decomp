@@ -1474,3 +1474,6 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     field_ec = o->field_ec;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+uint8 g_166cb6c;  // 0x0166cb6c

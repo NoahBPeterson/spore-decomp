@@ -4613,3 +4613,9 @@ void Self::CmdTable16(cArguments* args)
         *(u16*)p = (u16)(i32)f;
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_m1 = -1.0f;  // 0x013eb1bc
+float g_2 = 2.0f;  // 0x01470f1c
+int g_15509f0 = 1;  // 0x015509f0
+float g_2pi = 6.2831855f;  // 0x0155145c

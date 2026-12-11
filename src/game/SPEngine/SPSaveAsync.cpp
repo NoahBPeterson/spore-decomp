@@ -659,3 +659,6 @@ bool JobBaseB::Complete()
     mgr->Unlock();
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50

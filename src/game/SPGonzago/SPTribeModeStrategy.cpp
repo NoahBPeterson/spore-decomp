@@ -8586,3 +8586,15 @@ void* SP::TribeModeStrategy()
 {
     return gpTribeModeObject;
 }
+
+// globals this file uses, with the values the game starts with
+f32 gF_013eb1bc = -1.0f;  // 0x013eb1bc
+char g_allocTag[] = "App";  // 0x013ebc58
+f32 gF_0140d0cc = -0.33333334f;  // 0x0140d0cc
+uint32_t g_arr14774d8[22] = { 0x420e32au, 0x30c11c7u, 0x1a0219eu, 0xf62defu, 0x56cf231u, 0x575116eu, 0x575116fu, 0x5751170u, 0x58badddu, 0x5c80207u, 0x5cd5482u, 0x5cc2589u, 0x60b5320u, 0x60c7ac7u, 0x628304eu, 0x44f1189u, 0x63bbc42u, 0x6677221u, 0x679c40du, 0x694797du, 0x69479a8u, 0 };  // 0x014774d8
+float gModelScale = 1.0f;  // 0x01485720
+T g_0157f290;  // 0x0157f290
+T g_0157f2cc;  // 0x0157f2cc
+T g_0157f308;  // 0x0157f308
+T g_0157f344;  // 0x0157f344
+T g_0157f380;  // 0x0157f380

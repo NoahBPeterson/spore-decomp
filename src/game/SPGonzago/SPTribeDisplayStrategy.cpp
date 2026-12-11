@@ -3680,3 +3680,6 @@ void cTribeDisplayStrategy_s00cc_d050::MakeTribeIcons()
     // Minimap icon pass (RemoveAllIcons, the citizen/tribe icon filters and the final
     // MakeTribeIcon loop).  Not reconstructed (eastl vector sweeps at 0x902 bytes).
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" float g_iconTint = -1.0f;  // 0x013eb1bc

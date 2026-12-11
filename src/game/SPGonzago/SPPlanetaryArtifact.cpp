@@ -414,3 +414,10 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     SP::GetPropertyAsKey((SP::cPropertyList const*)mPropertyList, 0xfadf5aadu, (EA::ResourceMan::Key*)&modelKey);
     mModel.SetModelKey(modelKey);
 }
+
+// globals this file uses, with the values the game starts with
+int g_data1693dec[3];  // 0x01693dec
+int g_guard1693e00 = 0;  // 0x01693e00
+extern "C" { char g_1694514[4]; }  // 0x01694514
+extern "C" { char g_1694518[4]; }  // 0x01694518
+extern "C" { char g_169451c[1680]; }  // 0x0169451c

@@ -2518,3 +2518,6 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
     mValue[3] = value[3];
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { float DAT_016ac5ec[3]; }  // 0x016ac5ec

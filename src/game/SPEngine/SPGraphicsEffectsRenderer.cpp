@@ -7028,3 +7028,12 @@ bool cEffectsResources::InsertEntry(unsigned index, unsigned b, unsigned c, int*
     *out = (int)(mObjVec.end - mObjVec.begin) - 1;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char g13ec47c = 0;  // 0x013ec47c
+void* g15ddc84 = 0;  // 0x015ddc84
+void* g1618d10 = 0;  // 0x01618d10
+int g_16f9240 = 0;  // 0x016f9240
+int g_r410 = 0;  // 0x016f9250
+float g_16f96a8 = 0.0f;  // 0x016f96a8
+Ident4x4_006eae40 g_16fa4f0;  // 0x016fa4f0

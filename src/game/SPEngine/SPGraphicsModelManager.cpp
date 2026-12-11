@@ -8306,3 +8306,7 @@ void* MwOwner_753d10::Create(uint32_t key, void* unused, void* a2)
   }
   return obj;
 }
+
+// globals this file uses, with the values the game starts with
+char g_162ec4c[220];  // 0x0162ec4c
+namespace SP { uint32_t g_FrameCounter = 0; }  // 0x016f8cf8

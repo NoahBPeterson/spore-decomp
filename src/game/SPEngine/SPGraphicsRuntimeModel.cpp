@@ -703,3 +703,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 // @ 0x01213750
 void __cdecl FUN_01213750()
 {}
+
+// globals this file uses, with the values the game starts with
+int g_0140e5b4[8] = { 872415232, 255, 65535, 16777215, -1, 1, 2, 3 };  // 0x0140e5b4

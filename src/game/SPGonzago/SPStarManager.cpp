@@ -1810,3 +1810,9 @@ void __cdecl FUN_01328ee0(void)
     ROWF(&g_156cfe0[6], g_1466778, 0x5d0f859, 0x18, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
     ROWF(&g_156cfe0[7], g_1465750, 0x5de82a2, 0x1c, FUN_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00b1fbf0, FUN_00ae5720)
 }
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cStarManager_sAttributes[19]; }  // 0x0156c668
+extern "C" { SimAttr g_156cb70[14]; }  // 0x0156cb70
+extern "C" { SimAttr g_156cfe0[8]; }  // 0x0156cfe0
+namespace Simulator { uint32_t cStarManager_sGameTimeManagerContainer = 0; }  // 0x01689644

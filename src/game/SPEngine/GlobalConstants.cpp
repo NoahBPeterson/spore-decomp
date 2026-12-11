@@ -1,0 +1,37 @@
+// Constants the files of this directory share, with the values the game starts with.
+
+extern const float g_13eb964 = -0.1f;  // 0x013eb964
+extern const char g_matName7cc0[4] = { 0 };  // 0x013ec47c
+extern const float g_13ef580 = 0.02f;  // 0x013ef580
+extern const float g_13ef61c = -2.0f;  // 0x013ef61c
+extern const float g_13f1cac = 50.0f;  // 0x013f1cac
+extern const float gNegFltMax = -3.402823466e+38f;  // 0x013f51ac
+extern const unsigned gByteStreamReadChunkSize = 512;  // 0x01400f2c
+extern const wchar_t DAT_01409f64[] = L"../";  // 0x01409f64
+extern const float gFltMax = 3.402823466e+38f;  // 0x0140d674
+extern "C" const float g_kBytesToMB = 9.536743e-07f;  // 0x0140e4b0
+extern const float g_140e964 = 0.03125f;  // 0x0140e964
+extern const float g_140e968 = 0.015625f;  // 0x0140e968
+extern const float g_realOne = 1.0f;  // 0x01485720
+extern const float kHierGridRadiusScale = 1.0f;  // 0x01535500
+extern const float g_discStep = 3.1415927f;  // 0x015366f0
+extern const float gLim = 0.1f;  // 0x01536f00
+extern const float g_153a108 = 3.1415927f;  // 0x0153a108
+extern const bool g_UseViewWindow = true;  // 0x0153a2ec
+extern const float g_DotToStrength = 10.0f;  // 0x0153a2f0
+extern const float g_kPiOver6 = 0.5235988f;  // 0x0153f194
+extern const float g_angle2Pi = 0.0f;  // 0x0162a8e0
+extern const float g_poseQuatX = 0.0f;  // 0x01630b8c
+extern const float g_poseQuatY = 0.0f;  // 0x01630b90
+extern const float g_poseQuatZ = 0.0f;  // 0x01630b94
+extern const float g_bindMatrix[75] = { 0 };  // 0x01630ccc
+extern const float g_BiasScale = 0.0f;  // 0x01633bc4
+extern const float kSphereBand1 = 0.0f;  // 0x01634068
+extern const float kSphereBand0 = 0.0f;  // 0x016340e0
+extern const float kSphereBand3 = 0.0f;  // 0x01634108
+extern const float kSphereBand2 = 0.0f;  // 0x016341d8
+extern const float g_splitZeroVec[3] = { 0 };  // 0x01637118
+extern const float g_vecInit[3] = { 0 };  // 0x016371dc
+extern const float gZero3[3] = { 0 };  // 0x01638f7c
+extern const float kDefaultAxisY = 0.0f;  // 0x016c9238
+extern const float kDefaultAxisZ = 0.0f;  // 0x016c923c

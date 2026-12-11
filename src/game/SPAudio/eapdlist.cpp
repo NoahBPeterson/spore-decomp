@@ -739,3 +739,7 @@ bool x_list_setup()
 }
 }
 }  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gListSymbol; } } }  // 0x016758ac
+namespace EA { namespace Audio { namespace Eapd { t_symbol gAnythingSymbol; } } }  // 0x016758cc

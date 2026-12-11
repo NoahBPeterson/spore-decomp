@@ -1736,3 +1736,31 @@ void* SP::GetSpaceCombatTuning()
 {
     return gSpaceCombatTuning;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_013ef54c = 1.1f;  // 0x013ef54c
+float DAT_013f56a4 = 1.15f;  // 0x013f56a4
+float DAT_0145c12c = 2000.0f;  // 0x0145c12c
+float DAT_01465160 = 1.05f;  // 0x01465160
+float DAT_01465544 = 500.0f;  // 0x01465544
+float DAT_01477fc0 = 300.0f;  // 0x01477fc0
+float DAT_0147c308 = -25.0f;  // 0x0147c308
+char DAT_0149954c[36] = { -1, -1, -1, -1, 0, 1, 2, 0, 1, 2, 0, 0, 2, 0, 1, 0, 0, 1, 2, 0, 2, 0, 1, 0, 1, 2, 0, 0, -37, 15, 73, 64, -1, -1, 127, 127 };  // 0x0149954c
+float g_v0 = 1.0f;  // 0x015b74d0
+float g_v1 = 1.0f;  // 0x015b74d4
+float g_v2 = 1.0f;  // 0x015b74d8
+float g_15b7504 = 3.5841064f;  // 0x015b7504
+int DAT_015b7518 = 0;  // 0x015b7518
+float DAT_016dc060[26];  // 0x016dc060
+unsigned k_autoblaster = 0;  // 0x016de624
+unsigned k_autoblaster2 = 0;  // 0x016de630
+float DAT_016de6d4 = 0.0f;  // 0x016de6d4
+float DAT_016de6d8 = 0.0f;  // 0x016de6d8
+float DAT_016de6dc = 0.0f;  // 0x016de6dc
+float DAT_016de6e0 = 0.0f;  // 0x016de6e0
+float DAT_016de6e4 = 0.0f;  // 0x016de6e4
+float DAT_016de6e8 = 0.0f;  // 0x016de6e8
+float DAT_016de6ec = 0.0f;  // 0x016de6ec
+float DAT_016de6f0 = 0.0f;  // 0x016de6f0
+float DAT_016de6f4 = 0.0f;  // 0x016de6f4
+float DAT_016de6f8 = 0.0f;  // 0x016de6f8

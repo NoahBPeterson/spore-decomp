@@ -73,3 +73,6 @@ bool cShaderBase::Write(EA::IO::IStream* io)
     return true;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+char g_vsProfile[8] = { 118, 115, 95, 120, 95, 120, 0, 0 };  // 0x01539eb8

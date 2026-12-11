@@ -2310,3 +2310,6 @@ extern "C" void* __cdecl AudioSystem_Create()
         return 0;
     return &o->mSystem;
 }
+
+// globals this file uses, with the values the game starts with
+float g_fDefaultTuneB = 0.01f;  // 0x013eb960

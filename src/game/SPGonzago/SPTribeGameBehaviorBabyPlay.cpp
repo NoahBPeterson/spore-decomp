@@ -971,3 +971,6 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
 
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 g_v0169ee40;  // 0x0169ee40

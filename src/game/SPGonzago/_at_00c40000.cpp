@@ -1157,3 +1157,6 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, eastl::basic_string<wcha
     }
     FUN_00c48d40(ecx_this, out);
 }
+
+// globals this file uses, with the values the game starts with
+float gNegOneF = -1.0f;  // 0x013eb1bc

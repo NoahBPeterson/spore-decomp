@@ -5496,3 +5496,7 @@ void FUN_01351e60(void)
     gPropEnemyStarsCaptured = d;
 }
 
+// globals this file uses, with the values the game starts with
+char g_szAllocatorH[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+wchar_t g_wstrEmpty[] = L"map";  // 0x013f6254
+uint32_t g_nUFOInventoryArg = 0x40626000u;  // 0x0150d6dc

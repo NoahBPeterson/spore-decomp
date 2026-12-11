@@ -1427,3 +1427,6 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     st->mState = 6;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+IWin* g_pPropertyMgr = 0;  // 0x0158128c

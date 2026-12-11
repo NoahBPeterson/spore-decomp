@@ -2846,3 +2846,10 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char g147f09c = 44;  // 0x0147f09c
+char g147f0a0 = 68;  // 0x0147f0a0
+char g147f0a4 = -107;  // 0x0147f0a4
+char g147f0a8 = -105;  // 0x0147f0a8
+extern "C" char g_15a4854[12] = { -66, 117, 106, -111, 4, -79, -79, 0, -24, -3, -10, -11 };  // 0x015a4854

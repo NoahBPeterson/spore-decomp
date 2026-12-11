@@ -44,3 +44,7 @@ void InitGlobal_167c988()
     g_167dae0 = 0;
     atexit(FUN_013c1ff0);
 }
+
+// globals this file uses, with the values the game starts with
+Obj_167c988 g_167c988;  // 0x0167c988
+uint32_t g_167dae0 = 0;  // 0x0167dae0

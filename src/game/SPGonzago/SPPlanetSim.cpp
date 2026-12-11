@@ -3098,3 +3098,13 @@ unsigned int SP::cCivData::GetColorID() const
 {
     return mColorID;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+namespace SP { void* gVehicleVarList[2]; }  // 0x015b4f28
+namespace SP { void* gBuildingVarList[2]; }  // 0x015b5018
+AttrSlot gAttr01397890[19];  // 0x015b5510
+AttrSlot gAttr01397ff0[6];  // 0x015b59c0
+AttrSlot gAttr01398270[4];  // 0x015b5b68
+AttrSlot gAttr01398420[5];  // 0x015b5c98
+namespace SP { cVector3 gDefaultTribePosition; }  // 0x016dad08

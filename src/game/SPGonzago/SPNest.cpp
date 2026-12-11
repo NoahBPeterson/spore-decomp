@@ -2809,3 +2809,9 @@ void InitHerdAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+float gZeroF = 0.0f;  // 0x01485378
+namespace Simulator { AttrSlot cEgg_sAttributes[6]; }  // 0x015778f0
+u8 gUnknownFlag = 0;  // 0x015d8b55
+extern "C" u32 g_169e370 = 0;  // 0x0169e370

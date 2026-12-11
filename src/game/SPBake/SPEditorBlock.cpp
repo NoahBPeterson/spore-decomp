@@ -9169,3 +9169,6 @@ void cSPEditorBlock_s0045_1ef0::FUN_00452040()
     if (mWorld != 0)
         FUN_00451ef0(BuildNewPhysicsShape());
 }
+
+// globals this file uses, with the values the game starts with
+V3Q g_defaultCenter;  // 0x015d255c

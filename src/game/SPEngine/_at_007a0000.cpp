@@ -1046,3 +1046,7 @@ bool TextureListOwner::FindAndErase(int* obj)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Stream gStream0;  // 0x016f9138
+Stream gStreams[3];  // 0x016f9144

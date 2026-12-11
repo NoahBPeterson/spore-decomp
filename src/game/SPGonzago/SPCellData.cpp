@@ -3057,3 +3057,34 @@ void E315_InitEffectMapTable(void)
     g_e315Table[67] = 0;
     g_e315Table[68] = 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_1482c20[260] = { 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, -128, 0, 0, 0 };  // 0x01482c20
+extern "C" { char DT_LOOK_TABLE[88]; }  // 0x016ad3a4
+extern "C" { char g_16ad4b0[176]; }  // 0x016ad4b0
+extern "C" { char DT_LOOK_TABLE_ENTRY_FOOD[44]; }  // 0x016ad560
+extern "C" { char DT_LOOK_TABLE_ENTRY_RIGHT[44]; }  // 0x016ad58c
+extern "C" { char DT_LOOK_TABLE_ENTRY_FORWARD[44]; }  // 0x016ad5b8
+extern "C" { char DT_BACKGROUNDMAP_ENTRY[4096]; }  // 0x016ad66c
+extern "C" { char DT_LOOT_TABLE_ENTRY_CELL[44]; }  // 0x016b0a54
+extern "C" { char DT_LOOK_TABLE_ENTRY_FLEE_TARGET[44]; }  // 0x016b0b04
+extern "C" { char DT_LOOK_TABLE_ENTRY_OBJECT[92]; }  // 0x016b0b30
+extern "C" { char DT_LOOK_TABLE_ENTRY_DESTINATION[44]; }  // 0x016b0c10
+extern "C" { char DT_RANDOM_CREATURE_ENTRY_LOCAL[44]; }  // 0x016b0c4c
+extern "C" { char DT_LOOK_TABLE_ENTRY_PREDATOR[44]; }  // 0x016b0c78
+extern "C" { char g_16b0cfc[44]; }  // 0x016b0cfc
+extern "C" { char DT_LOOK_TABLE_ENTRY_UP[108]; }  // 0x016b0dac
+extern "C" { char g_16b0e18[44]; }  // 0x016b0e18
+extern "C" { char DT_LOOK_TABLE_ENTRY_LEFT[56]; }  // 0x016b0e44
+extern "C" { char g_16b0e7c[44]; }  // 0x016b0e7c
+extern "C" { char DT_LOOT_TABLE_ENTRY_NOTHING[104]; }  // 0x016b0ea8
+extern "C" { char DT_LOOK_TABLE_ENTRY_PURSUE_TARGET[44]; }  // 0x016b0f10
+extern "C" { char DT_LOOT_TABLE_ENTRY_TABLE[44]; }  // 0x016b0f8c
+extern "C" { char DT_RANDOM_CREATURE_ENTRY_POLLINATED[48]; }  // 0x016b0fb8
+extern "C" { char DT_LOOK_ALGORITHM_ENTRY_NPC[56]; }  // 0x016b0fe8
+extern "C" { char g_16b1020[132]; }  // 0x016b1020
+extern "C" { char DT_LOOK_ALGORITHM_ENTRY_PLAYER[204]; }  // 0x016b10d0
+cFieldDef g_16b119c[11];  // 0x016b119c
+cFieldDef g_16b1584[11];  // 0x016b1584
+cFieldDef g_16b1bc4[3];  // 0x016b1bc4
+int G[512];  // 0x016b312c

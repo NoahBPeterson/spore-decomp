@@ -14152,3 +14152,16 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
     return false;
 }
 
+// globals this file uses, with the values the game starts with
+f32 g_13eb95c = 3.0f;  // 0x013eb95c
+float g_13eecd8 = 20.0f;  // 0x013eecd8
+float g_147c218 = 3.402823466e+38f;  // 0x0147c218
+f32 g_14853bc = 30.0f;  // 0x014853bc
+float k1485720 = 1.0f;  // 0x01485720
+float g_1486110 = 5.0f;  // 0x01486110
+char kStrA[8];  // 0x01581234
+char kStrB[8];  // 0x0158123c
+float g_1581368 = 0.0f;  // 0x01581368
+uint8_t DAT_01581374 = 0;  // 0x01581374
+float g_1581378 = 0.0f;  // 0x01581378
+u8 g_169f3b8 = 0;  // 0x0169f3b8

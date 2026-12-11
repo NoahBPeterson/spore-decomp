@@ -7133,3 +7133,9 @@ bool __cdecl TransitionFromSolarToGalaxy()
     return false;
 }
 
+// globals this file uses, with the values the game starts with
+bool g_falseConst = false;  // 0x013ec47c
+char DAT_013f09b4[] = "Simulator";  // 0x013f09b4
+float DAT_015b4040 = 0.0f;  // 0x015b4040
+Vector3 DAT_016d9944;  // 0x016d9944
+char kInterstellarDrive[4096];  // 0x016d99a0

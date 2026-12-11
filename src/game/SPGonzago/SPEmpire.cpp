@@ -3525,3 +3525,6 @@ void InitEmpireAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+char g_13eb8fc[16] = { 117, 0, 110, 0, 107, 0, 110, 0, 111, 0, 119, 0, 110, 0, 0, 0 };  // 0x013eb8fc

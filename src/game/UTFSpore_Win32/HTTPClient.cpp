@@ -2520,3 +2520,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     CreateWorkerThreadIfNeeded();
     return id;
 }
+
+// globals this file uses, with the values the game starts with
+char kIID_SockQI[145];  // 0x0164c507
+char gLogBuffer[176];  // 0x0166a9d8

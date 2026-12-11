@@ -204,3 +204,6 @@ bool Ctx_s0113_cea0::FUN_0113d930()
     if (p) { Release(p); W(this, 0x48) = 0; }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_16e6308[1];  // 0x016e6308

@@ -921,3 +921,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
     if (!early)
         FUN_00e8be60();
 }
+
+// globals this file uses, with the values the game starts with
+u32 g_15a881c = 0xe1c1bb56u;  // 0x015a881c
+Vec3 gZeroVec;  // 0x016c4bd8

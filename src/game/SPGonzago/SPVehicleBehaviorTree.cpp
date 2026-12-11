@@ -5052,3 +5052,7 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
     pVehicle->Flush();
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_013eb1bc = -1.0f;  // 0x013eb1bc
+uint32_t gVehicleServiceTable708 = 0x4ebddc49u;  // 0x0147c708

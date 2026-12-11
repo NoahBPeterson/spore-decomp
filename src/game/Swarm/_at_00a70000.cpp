@@ -2487,3 +2487,6 @@ Halton3::Halton3(int index)
         f = f * 0.2f;
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_MaterialFns[8];  // 0x01675a24

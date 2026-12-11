@@ -1977,3 +1977,8 @@ byte value_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gSymbolSymbol; } } }  // 0x01675894
+namespace EA { namespace Audio { namespace Eapd { t_symbol gBangSymbol; } } }  // 0x016758b4
+namespace EA { namespace Audio { namespace Eapd { t_symbol gFloatSymbol; } } }  // 0x016758c4

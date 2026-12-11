@@ -5231,3 +5231,7 @@ void* SP::SpaceGameGet()
 {
     return gSimulatorSpaceGameInstance;
 }
+
+// globals this file uses, with the values the game starts with
+float g_1495390 = 1.5258789e-05f;  // 0x01495390
+PropDesc g_props_d420[6];  // 0x015b6618

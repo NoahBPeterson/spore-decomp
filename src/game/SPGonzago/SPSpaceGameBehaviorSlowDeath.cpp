@@ -384,3 +384,6 @@ void Behavior::RemoveAgent(AgentRef* ref, uint32_t index, int a2, int a3, int a4
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_16df2f8[48]; }  // 0x016df2f8

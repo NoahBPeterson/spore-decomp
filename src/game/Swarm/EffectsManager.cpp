@@ -1542,3 +1542,6 @@ void cEffectsManager::FindEffects(VecBase* vec, void* b)
     }
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+RegRec24 g_RegA[32];  // 0x01675a00

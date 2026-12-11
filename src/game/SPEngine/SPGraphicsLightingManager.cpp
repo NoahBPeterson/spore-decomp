@@ -4904,3 +4904,14 @@ void MemPool::Release(int param)
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float kSHBand1Scale = 0.75f;  // 0x01485544
+uint32_t g_cfgAmbient[3];  // 0x01629884
+float gHemiZH0 = 0.0f;  // 0x01633e4c
+float gHemiZH1 = 0.0f;  // 0x01633e50
+float gHemiZH2 = 0.0f;  // 0x01633e54
+float gHemiZH3 = 0.0f;  // 0x01633e58
+float gHemiZH4 = 0.0f;  // 0x01633e5c
+float gHemiZH5 = 0.0f;  // 0x01633e60
+float gHemiZH6 = 0.0f;  // 0x01633e64

@@ -491,3 +491,7 @@ bool S106::vecRemove(u32 key)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_alloc_166d8f0 = 0;  // 0x0166d8f0
+extern "C" void* g_freeList_6d900 = 0;  // 0x0166d900

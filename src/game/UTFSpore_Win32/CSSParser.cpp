@@ -2471,3 +2471,6 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 }  // namespace Style
 }  // namespace XHTML
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" { char gTokStart[4]; }  // 0x01667b04

@@ -2263,3 +2263,6 @@ fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, co
     set_max_load_factor(10000.f);
 }
 }  // namespace eastl
+
+// globals this file uses, with the values the game starts with
+float g_01485378 = 0.0f;  // 0x01485378

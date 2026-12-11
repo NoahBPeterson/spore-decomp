@@ -1156,3 +1156,6 @@ void* MorphDrawOwner::New70()
 {
   return new (g_GraphicsTag, 0, 0, 0, 0) MorphObj70(&vec0);
 }
+
+// globals this file uses, with the values the game starts with
+M3 g_m3MorphIdentity;  // 0x0162f16c

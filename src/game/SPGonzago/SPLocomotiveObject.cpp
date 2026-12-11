@@ -1379,3 +1379,6 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
         v.DoInsertValue(v.mpEnd, marker);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_HkRealZero = 0.0f;  // 0x01485378

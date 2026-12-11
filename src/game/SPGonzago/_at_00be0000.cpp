@@ -2246,3 +2246,6 @@ u8 CStub::FUN_00beff90(float* pos, int specialty)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+float g168c428 = 0.0f;  // 0x0168c420

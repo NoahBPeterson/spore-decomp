@@ -886,3 +886,12 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::SetVideoEncoder(rw::movie::IVideoEn
         mVideoEncoder->SetOutputBufferCallback((void*)&rw::movie::EncodeVideoData, this);
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_aviFlagB = 16;  // 0x014917f0
+uint32_t g_aviFlagC = 256;  // 0x014917f8
+uint32_t g_aviFlagA = 0x20000u;  // 0x01491800
+uint16_t g_waveFormatTag = 1;  // 0x01491838
+uint32_t g_aviIdx1Fcc = 0x31786469u;  // 0x015b17d8
+uint16_t g_aviVideoFourccHi = 25444;  // 0x015b17e0
+uint16_t g_aviAudioFourccHi = 25207;  // 0x015b17e8

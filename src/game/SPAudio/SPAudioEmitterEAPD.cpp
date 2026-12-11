@@ -404,3 +404,6 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     return true;
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char g_0155332c = 0;  // 0x0155332c

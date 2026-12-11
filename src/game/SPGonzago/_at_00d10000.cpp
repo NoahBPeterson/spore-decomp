@@ -889,3 +889,7 @@ unsigned char F_d1fa20(int* p)
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+float g_c5_1486110 = 5.0f;  // 0x01486110
+float gDefUp_169dd94 = 0.0f;  // 0x0169dd94

@@ -1265,3 +1265,6 @@ void cSmoothCameraController::SetClipPlanes(const FloatVec& nearClip, const Floa
     mNearClipPlanes = nearClip;
     mFarClipPlanes = farClip;
 }
+
+// globals this file uses, with the values the game starts with
+cSPVector3 g_kVec3Zero3;  // 0x016389dc

@@ -1027,3 +1027,6 @@ SerObject* SerializeHelper_s0082_cd30::ParseObject(Token* tok)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char DATA_141a134[32] = { 19, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 0x0141a134

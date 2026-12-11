@@ -4007,3 +4007,10 @@ void* SP::GetUFOKinestheticsTuning()
 {
     return gUFOKinestheticsTuning;
 }
+
+// globals this file uses, with the values the game starts with
+float g_kEpsilon = 6.1035156e-05f;  // 0x0146bb74
+extern "C" char g_146be89[19] = { 0, 0, 0, 61, 61, 32, 80, 108, 97, 121, 101, 114, 32, 85, 70, 79, 32, 61, 61 };  // 0x0146be89
+float g_kZero = 0.0f;  // 0x01485378
+u32 g_168df6c = 0;  // 0x0168df6c
+u32 g_168df70 = 0;  // 0x0168df70

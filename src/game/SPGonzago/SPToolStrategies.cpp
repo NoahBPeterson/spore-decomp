@@ -5305,3 +5305,6 @@ bool cSPGenesisDeviceToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix3Rows_s0105_54c0__tools gDefaultBasis;  // 0x016e20d8

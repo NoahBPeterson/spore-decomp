@@ -823,3 +823,6 @@ void SetKeywordName(int index, const char* name)
 {
     ((const char**)g_1565550)[index * 2] = name;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { uchar g_alloc_pool[64]; }  // 0x01678fc8

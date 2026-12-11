@@ -1465,3 +1465,11 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         gOutletRecursionDepth = gOutletRecursionDepth - 1;
     }
 }
+
+// globals this file uses, with the values the game starts with
+int DAT_0166ef2c = 0;  // 0x0166ef2c
+int DAT_0166ef30 = 0;  // 0x0166ef30
+int DAT_01676458 = 0;  // 0x01676458
+int DAT_0167645c = 0;  // 0x0167645c
+int DAT_01676468 = 0;  // 0x01676468
+int DAT_0167646c = 0;  // 0x0167646c

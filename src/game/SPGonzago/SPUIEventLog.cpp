@@ -1200,3 +1200,7 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
     if (mpHelper)
         mpHelper->Release();
 }
+
+// globals this file uses, with the values the game starts with
+float g_01486110 = 5.0f;  // 0x01486110
+cSPUILayout_s00dd_6da0* DAT_016a095c = 0;  // 0x016a095c

@@ -1650,3 +1650,7 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
     f10 = -1;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+int g_15446d0 = 1;  // 0x015446d0
+int g_15446d4 = 0;  // 0x015446d4

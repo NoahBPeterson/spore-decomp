@@ -205,3 +205,6 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     if (pCmd->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char gMouthNameA[4] = { 67, 114, 0, 0 };  // 0x014537e8

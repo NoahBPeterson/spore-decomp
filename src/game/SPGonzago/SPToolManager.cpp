@@ -3974,3 +3974,6 @@ void FUN_013ac650()
     g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)&FUN_00692ca0,
         (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
 }
+
+// globals this file uses, with the values the game starts with
+u32 gVerbEventIDs[14] = { 0x4a32d09u, 0x5e667a2u, 0x611691fu, 0x6117665u, 0x6255124u, 0x6116922u, 0x612d770u, 0x643d5cbu, 0x643d5ccu, 0x653a95bu, 0x6565534u, 0x66605a6u, 0x668af00u, 0x44f1189u };  // 0x0149acd4

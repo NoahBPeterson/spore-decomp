@@ -9613,3 +9613,9 @@ bool AnimHandler::HandleMessage(u32 id, Msg* m)
     Do08ba0();
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+float g_kNegOne_13eb1bc = -1.0f;  // 0x013eb1bc
+u32 g_animMsgIds[2] = { 0xf62addu, 0x22d1adcu };  // 0x0155182c
+EntryMap gEntryMap;  // 0x01551a68
+uint32 g_164dc58;  // 0x0164dc58

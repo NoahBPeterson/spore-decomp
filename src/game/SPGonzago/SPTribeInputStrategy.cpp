@@ -944,3 +944,6 @@ void Simulator::cScenarioEditModeInputStrategy::InitUIStateMachines(int mode)
     host.LoadStateMachine("UIMachineTribe");
     host.Finish();
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 gDefaultCursorOffset;  // 0x0169b1c8

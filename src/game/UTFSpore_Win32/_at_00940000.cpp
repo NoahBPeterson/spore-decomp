@@ -415,3 +415,7 @@ void __cdecl Socket_CloseRaw(unsigned s)
 {
     closesocket(s);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1667bad[1]; }  // 0x01667bad
+extern "C" { void* g_variantOps[1024]; }  // 0x016699c0

@@ -1005,3 +1005,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+f32 g_HK_REAL_ZERO = 0.0f;  // 0x01485378
+u32 g1582738 = 0x3d7106au;  // 0x01582738

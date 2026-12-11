@@ -3453,3 +3453,8 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
 namespace SP {
 extern const uint32_t kMaxFightSlotCount = 31;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float DAT_01485544 = 0.75f; }  // 0x01485544
+namespace SP { float DAT_015d9c6c = 0.0f; }  // 0x015d9c6c
+namespace SP { Vec3 DAT_0169ecbc; }  // 0x0169ecbc

@@ -2957,3 +2957,36 @@ unsigned char gForceStarUpdate = 0;
 void* gStarRecordUnderMouse = 0;
 int gLastHudInfoB = -1, gLastHudInfoA = -1;
 UFOEffectTransform gUFOEffectTransform;
+
+// globals this file uses, with the values the game starts with
+float g_vecA[3];  // 0x016dba18
+uint32_t kInterplanetaryDrive = 0;  // 0x016dba90
+int g_id16dba9c = 0;  // 0x016dba9c
+int g_id16dbaa8 = 0;  // 0x016dbaa8
+int g_id16dbab4 = 0;  // 0x016dbab4
+int g_id16dbac0 = 0;  // 0x016dbac0
+int g_id16dbacc = 0;  // 0x016dbacc
+int g_id16dbad8 = 0;  // 0x016dbad8
+int g_id16dbae4 = 0;  // 0x016dbae4
+int g_id16dbaf0 = 0;  // 0x016dbaf0
+int g_id16dbafc = 0;  // 0x016dbafc
+int g_id16dbb08 = 0;  // 0x016dbb08
+uint32_t kEnergyUpgrade1 = 0;  // 0x016dbda8
+uint32_t kEnergyUpgrade2 = 0;  // 0x016dbdb4
+uint32_t kEnergyUpgrade3 = 0;  // 0x016dbdc0
+uint32_t kEnergyUpgrade4 = 0;  // 0x016dbdcc
+uint32_t kEnergyUpgrade5 = 0;  // 0x016dbdd8
+uint32_t kEnergyUpgrade6 = 0;  // 0x016dbde4
+uint32_t kEnergyUpgrade7 = 0;  // 0x016dbdf0
+uint32_t kEnergyUpgrade8 = 0;  // 0x016dbdfc
+uint32_t kEnergyUpgrade9 = 0;  // 0x016dbe08
+uint32_t kHealthUpgrade1 = 0;  // 0x016dbe50
+uint32_t kHealthUpgrade2 = 0;  // 0x016dbe5c
+uint32_t kHealthUpgrade3 = 0;  // 0x016dbe68
+uint32_t kHealthUpgrade4 = 0;  // 0x016dbe74
+uint32_t kHealthUpgrade5 = 0;  // 0x016dbe80
+uint32_t kHealthUpgrade6 = 0;  // 0x016dbe8c
+uint32_t kHealthUpgrade7 = 0;  // 0x016dbe98
+uint32_t kHealthUpgrade8 = 0;  // 0x016dbea4
+uint32_t kHealthUpgrade9 = 0;  // 0x016dbeb0
+SimUniverse* gSimUniverse = 0;  // 0x016dc798

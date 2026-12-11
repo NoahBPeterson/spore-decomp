@@ -1261,3 +1261,6 @@ int EAMain(CommandLine* cmdLine) throw()
         mutex.Unlock();
     return exitCode;
 }
+
+// globals this file uses, with the values the game starts with
+CommandLine* gCommandLine = 0;  // 0x015fd920

@@ -1696,3 +1696,7 @@ void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageI
         DownloadManager()->SubscribeToFeed(feed.mpBegin);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float gF13eb960 = 0.01f;  // 0x013eb960
+float gF13ef580 = 0.02f;  // 0x013ef580

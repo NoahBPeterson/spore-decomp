@@ -4621,3 +4621,19 @@ void FUN_00b5b730(void)
     if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
         operator delete[](tmp.mpBegin);
 }
+
+// globals this file uses, with the values the game starts with
+float g_t0 = 0.0001f;  // 0x01569abc
+float g_t4 = 10.0f;  // 0x01569ad0
+float g_t5 = 2.0f;  // 0x01569ad4
+float g_t8 = 10.0f;  // 0x01569ad8
+float g_t6 = 50.0f;  // 0x01569adc
+float g_t7 = 5.0f;  // 0x01569ae0
+float g_t9 = 50.0f;  // 0x01569ae4
+extern "C" { char g_1569c98[4]; }  // 0x01569c98
+HT12 g_ht12;  // 0x01569cb8
+u8 g_b0 = 0;  // 0x0167ecd9
+u8 g_b1 = 0;  // 0x0167ecda
+HT HT_167ed58;  // 0x0167ed58
+HT HT_16852e8;  // 0x016852e8
+int* g_1686a18 = 0;  // 0x01686a18

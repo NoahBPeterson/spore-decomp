@@ -1902,3 +1902,9 @@ void* S::FUN_00b8ffd0(char del)
   if (del & 1) EastlDelete(self);
   return self;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13eb1bc[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" { char g_16882ac[4]; }  // 0x016882ac
+extern "C" { char g_16882b0[4]; }  // 0x016882b0
+extern "C" { char g_16882b4[1480]; }  // 0x016882b4

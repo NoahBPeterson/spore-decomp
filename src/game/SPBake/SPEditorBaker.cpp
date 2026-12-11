@@ -11337,3 +11337,6 @@ int CEditorResourceThunk::f(void* p)
     return 0;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+uint32_t g_ResType5 = 0;  // 0x015d13b8

@@ -4748,3 +4748,7 @@ void _hkPoweredChain_ScanAndDisableMotors(const unsigned char* chain, int* outCo
     *outMotor = bestMotor;
     (void)outValue;
 }
+
+// globals this file uses, with the values the game starts with
+float kP1 = 0.0f;  // 0x01485378
+float kP3 = 1.0f;  // 0x01485720

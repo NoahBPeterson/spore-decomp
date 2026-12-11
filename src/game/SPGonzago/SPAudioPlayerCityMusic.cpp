@@ -3416,3 +3416,7 @@ void InitMusicDataAttributes()
     { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&Row7_00eaea80, (Simulator::WriteFunction_t)&Row7_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+int32_t g_1488414[3] = { 1179248664, 2140472587, -1937810501 };  // 0x01488414
+namespace Simulator { AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198

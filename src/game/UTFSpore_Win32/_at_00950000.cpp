@@ -1340,3 +1340,8 @@ void CM::Multiply(const float* o)
             ((int*)m)[0x10] = ((const int*)o)[0x10];
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154ede4[4]; }  // 0x0154ede4
+extern "C" { char g_154ede8[4]; }  // 0x0154ede8
+extern "C" { char g_154edec[4]; }  // 0x0154edec

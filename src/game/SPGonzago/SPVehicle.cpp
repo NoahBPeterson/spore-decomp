@@ -7479,3 +7479,15 @@ void FUN_01357eb0(void)
     d.mType = 0x0;
     g_157ca50 = d;
 }
+
+// globals this file uses, with the values the game starts with
+float g_013eb1bc = -1.0f;  // 0x013eb1bc
+float g_0157c908 = -1.0f;  // 0x0157c908
+void* g_list_b_cell = 0;  // 0x01699ae0
+float g_1699b08 = 0.0f;  // 0x01699b08
+float g_1699b0c = 0.0f;  // 0x01699b0c
+float g_1699b10 = 0.0f;  // 0x01699b10
+VehicleIdEntry gVehicleIdTableA[12];  // 0x0169a118
+VehicleIdEntry gVehicleIdTableB[16];  // 0x0169a1a8
+Vector3_s00ca_46c0 g_AxisYaw;  // 0x0169a28c
+Vector3_s00ca_46c0 g_AxisPitch;  // 0x0169a298

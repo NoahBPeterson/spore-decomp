@@ -3013,3 +3013,7 @@ void GaitAnim::A4d0(float f)
         x = FindPhaseAboveThreshold(f);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float kNegOneFloat = -1.0f;  // 0x013eb1bc
+float kZeroFloat = 0.0f;  // 0x01485378

@@ -3096,3 +3096,6 @@ void VecInt::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
     }
 }
+
+// globals this file uses, with the values the game starts with
+u32 gUVMask = 252;  // 0x015366b8

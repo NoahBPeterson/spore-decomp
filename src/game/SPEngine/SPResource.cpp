@@ -1090,3 +1090,8 @@ void SP::AddRegistrationCallback(unsigned key, void* cb)
         ((RCVectorOps*)v)->Grow(p, &cb);
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pRegistry = 0;  // 0x01603118
+char g_caches[3696];  // 0x016032a8
+char g_cachesEnd[1472];  // 0x01604118

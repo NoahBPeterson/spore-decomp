@@ -487,3 +487,8 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
   return result;
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+float* g_tabA_begin = 0;  // 0x01679e5c
+float* g_tabA_end = 0;  // 0x01679e60
+float* g_tabB_begin = 0;  // 0x01679e8c

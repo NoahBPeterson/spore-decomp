@@ -879,3 +879,6 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     if (GetVelocityLimit() < distance)
         out->mVelocity = kOrigin;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 g_effectPosition;  // 0x016e20fc

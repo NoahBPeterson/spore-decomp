@@ -485,3 +485,7 @@ void EA::Swarm::cGameEffect::SetTransform(void* xform, const cSPTransform_s00a9_
 	tmp.PreTransformBy(xform);
 	reinterpret_cast<cSPTransformOps*>(&mTransform)->Assign(&tmp);
 }
+
+// globals this file uses, with the values the game starts with
+float g_realZero = 0.0f;  // 0x01485378
+char g_mat1678b78[600];  // 0x01678b78

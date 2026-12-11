@@ -1686,3 +1686,6 @@ int RelBook::GetRelLevel(uint32_t a, uint32_t b, int flag)
     if (result <= mDislikedThreshold && result > mHatedThreshold) return 1;
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+IdVec gRelationshipEvents;  // 0x0169d410

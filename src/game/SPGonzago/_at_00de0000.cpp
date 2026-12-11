@@ -2114,3 +2114,7 @@ mode_target:
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+unsigned char DAT_016a0e18 = 0;  // 0x016a0e18
+float g_fAbsThreshold = 0.0f;  // 0x016a0f68

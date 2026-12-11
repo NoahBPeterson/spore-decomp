@@ -1299,3 +1299,7 @@ void cLoco::FormatName(cString_s00c9_de50* out)
     cVehicle_s00c9_de50* pOwner = (cVehicle_s00c9_de50*)((char*)this - 0x34);
     StringSprintf(out, kNameFormat, pOwner->Slot5c());
 }
+
+// globals this file uses, with the values the game starts with
+cTribeToolData* gTribeTools[12];  // 0x01699a14
+uint8_t g_01699a84[12];  // 0x01699a84

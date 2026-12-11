@@ -9844,3 +9844,32 @@ void __cdecl f_eff760(void* obj, char flag)
         return;
     f_eff6c0(obj, flag);
 }
+
+// globals this file uses, with the values the game starts with
+float g_1441a88 = 48.0f;  // 0x01441a88
+float g_1477fc0 = 300.0f;  // 0x01477fc0
+extern "C" float G_14853e0 = 4.0f;  // 0x014853e0
+float g_148b6e8 = 1400.0f;  // 0x0148b6e8
+uint8_t g_1569ab8 = 1;  // 0x01569ab8
+uint8_t g_15acb40 = 1;  // 0x015acb40
+extern "C" { char G_15accc8[24]; }  // 0x015accc8
+extern "C" int G_15acce0 = 0;  // 0x015acce0
+extern "C" char G_15accf8[36] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, -128, -65, 0, 0, -128, -65, 1, 0, 0, 0 };  // 0x015accf8
+extern "C" char g_15acd1c[32] = { 4, 0, 0, 0, 0, 98, 97, 64, 0, 98, 98, 64, 0, 98, 99, 64, 0, 98, 100, 64, 0, 98, 101, 64, 0, 98, 102, 64, 98, 1, 98, 64 };  // 0x015acd1c
+uint DAT_015acdf4 = 0x40666200u;  // 0x015acdf4
+float g_15ad29c = 1.0f;  // 0x015ad29c
+float g_15ad2ac = 1.5707964f;  // 0x015ad2ac
+float g_15ad338 = 2.5f;  // 0x015ad338
+float g_15ad33c = 8.0f;  // 0x015ad33c
+float g_15ad340 = 4.0f;  // 0x015ad340
+uint8_t g_15ad344 = 1;  // 0x015ad344
+u8 DAT_0169e380 = 0;  // 0x0169e380
+u8 DAT_0169e381 = 0;  // 0x0169e381
+extern "C" void* G_16c7b30 = 0;  // 0x016c7b30
+char g_16c7b60[4];  // 0x016c7b60
+char g_16c7b80[4];  // 0x016c7b80
+uint8_t g_16c7b8c = 0;  // 0x016c7b8c
+uint8_t g_16c7b8d = 0;  // 0x016c7b8d
+float g_16c7b98 = 0.0f;  // 0x016c7b98
+float g_16c7b9c = 0.0f;  // 0x016c7b9c
+char g_16c7c28[240];  // 0x016c7c28

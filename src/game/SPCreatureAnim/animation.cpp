@@ -2453,3 +2453,7 @@ __declspec(noinline) void S9a3c40::f(void* node_)
     node = next;
   }
 }
+
+// globals this file uses, with the values the game starts with
+int g_adjustFrames = 1;  // 0x01550a74
+float g_hitBodyScale = 1.5f;  // 0x01550ac4

@@ -213,3 +213,8 @@ void* Adapter20::Init()
 AdapterBaseView_713fd0::~AdapterBaseView_713fd0()
 {
 }
+
+// globals this file uses, with the values the game starts with
+void* gVertexShaderOut = 0;  // 0x0162a218
+uint32_t g_spPSShader = 0;  // 0x0162a21c
+float g_spClipMatrixB[16];  // 0x016f8be0

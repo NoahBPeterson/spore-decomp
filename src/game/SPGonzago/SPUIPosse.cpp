@@ -4513,3 +4513,7 @@ float Simulator::cBuilding::GetCost()
 {
   return 0.0f;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char sPosseUIProperties[8] = { 0, 0, 0, 0, -1, -1, -1, -1 };  // 0x015a5524
+extern "C" { char g_16ac2c8[80]; }  // 0x016ac2c8

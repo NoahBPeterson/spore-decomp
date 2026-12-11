@@ -2471,3 +2471,11 @@ void __cdecl SetScenarioCoordinates(void* object, const ScenarioCoordinatePair* 
     ((void(__thiscall*)(void*, ScenarioCoordinatePair*, ScenarioCoordinatePair))(*(void***)window)[0x31])(window, &result, *position);
     ((void(__thiscall*)(void*, float, float))(*(void***)object)[0x19])(object, result.x, result.y);
 }
+
+// globals this file uses, with the values the game starts with
+float g_0148cfe8 = 3.0f;  // 0x0148cfe8
+float g_015ad360 = 0.04f;  // 0x015ad360
+uint8_t g_015ad450[12] = { 52, 118, 72, 158, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad450
+uint8_t g_015ad45c[12] = { 113, 225, 255, 118, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad45c
+uint8_t g_015ad468[60] = { 19, 143, 3, 172, 4, 177, 177, 0, 69, 105, 15, 73, 7, 216, 229, 27, 4, 177, 177, 0, 69, 105, 15, 73, 140, 250, 96, 255, 4, 177, 177, 0, 69, 105, 15, 73, 162, 225, 60, 233, 4, 177, 177, 0, 69, 105, 15, 73, 243, 89, 16, 68, 4, 177, 177, 0, 69, 105, 15, 73 };  // 0x015ad468
+float g_16c7d74 = 0.0f;  // 0x016c7d74

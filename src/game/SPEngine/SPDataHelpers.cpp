@@ -832,3 +832,6 @@ extern "C" int SetCount(int n)
     int count = (int)(g_arrayEnd - g_array) / 0x28;
     if (n < count) r = n;
     return r;}
+
+// globals this file uses, with the values the game starts with
+extern "C" char* g_array = 0;  // 0x015fea00

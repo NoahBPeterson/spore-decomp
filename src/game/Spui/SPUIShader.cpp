@@ -1271,3 +1271,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
     if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+uint8_t g_bShaderInited = 0;  // 0x0164e90d
+KeyVec g_keyVec;  // 0x0164e9f8

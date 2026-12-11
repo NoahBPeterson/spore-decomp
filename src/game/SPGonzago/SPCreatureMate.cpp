@@ -564,3 +564,6 @@ void __cdecl FUN_00d6d530(void* c, int p2, int p3, int p4, int p5, void* state, 
     if (egg)
         egg->Release();
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_01582f8c = 15.0f;  // 0x01582f8c

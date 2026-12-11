@@ -1371,3 +1371,7 @@ bool MovieSys::Init()
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9c);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+u8 DAT_013ebc58[4] = { 65, 112, 112, 0 };  // 0x013ebc58
+u32 DAT_01493980 = 0xbde3e060u;  // 0x01493980

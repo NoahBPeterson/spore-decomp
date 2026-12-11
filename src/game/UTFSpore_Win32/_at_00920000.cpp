@@ -926,3 +926,6 @@ int FUN_00921340(unsigned key)
     unsigned* p = UpperBound(g_boundLo, g_boundHi, &key);
     return (int)p[-1];
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_143d820[4] = { -1, -1, -1, -1 };  // 0x0143d820

@@ -1423,3 +1423,19 @@ int F_0113ff00(int a, int val)
     }
     return handle;
 }
+
+// globals this file uses, with the values the game starts with
+int g_key = 1816478547;  // 0x015ba628
+SNDSTREAMSTATE* g_streamStates[1];  // 0x016e61e0
+int* g_voiceList = 0;  // 0x016e6268
+uint8_t g_numStreams = 0;  // 0x016e7bfe
+unsigned char g_16e7c1c = 0;  // 0x016e7c1c
+int8_t g_numTimers = 0;  // 0x016e7c1d
+int16_t g_numTracks = 0;  // 0x016e7c20
+int g_frame = 0;  // 0x016e7c24
+void* g_parseFn = 0;  // 0x016e7c74
+SndTrack* g_tracks = 0;  // 0x016e7c78
+extern "C" { int* g_16e7fcc[1]; }  // 0x016e7fcc
+extern "C" { char g_16e810c[4]; }  // 0x016e810c
+extern "C" { char g_16e8110[4]; }  // 0x016e8110
+extern "C" { char g_16e8114[4]; }  // 0x016e8114

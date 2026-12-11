@@ -4093,3 +4093,6 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
     node->m_first = this->buildNode(node, &childIdx[0], 0, depth + 1);
     return node;
 }
+
+// globals this file uses, with the values the game starts with
+MoppBasis g_moppBasis[13];  // 0x016e5ad0

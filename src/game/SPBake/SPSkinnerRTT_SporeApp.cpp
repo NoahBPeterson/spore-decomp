@@ -436,3 +436,16 @@ void cRTTBuffer18::BeginDraw()
     FUN_011f38e0();
     mCamera->m_raster[0] = 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t DAT_015dea58 = 0;  // 0x015dea58
+uint32_t DAT_015dea5c = 0;  // 0x015dea5c
+uint32_t DAT_015dea60 = 0;  // 0x015dea60
+uint32_t DAT_015dea64 = 0;  // 0x015dea64
+uint32_t DAT_015dea68 = 0;  // 0x015dea68
+extern "C" { char g_16f91e0[32]; }  // 0x016f91e0
+uint32_t DAT_016f9218 = 0;  // 0x016f9218
+uint32_t DAT_016f9238 = 0;  // 0x016f9238
+uint32_t DAT_016f923c = 0;  // 0x016f923c
+uint32_t DAT_016f9244 = 0;  // 0x016f9244
+extern "C" { char g_16fa38c[20]; }  // 0x016fa38c

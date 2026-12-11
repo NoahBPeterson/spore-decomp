@@ -4343,3 +4343,19 @@ void FUN_01335fe0(void)
     REC401(7, "mpHitSphere",                 0x6a814a9, 0x1030,
            H_692ca0, H_572810_7, H_572840_7, H_c2e4e0_7, H_692fb0_g, H_b6f550_7, H_ac8050_g)
 }
+
+// globals this file uses, with the values the game starts with
+float g_13EC4D0 = 100.0f;  // 0x013ec4d0
+f32 gF_0143ee00 = 3000.0f;  // 0x0143ee00
+f32 DAT_0146aa40 = 3.402823466e+38f;  // 0x0146aa40
+f32 gF_0146aa40 = 3.402823466e+38f;  // 0x0146aa40
+float g_146AA44 = 1.5258789e-05f;  // 0x0146aa44
+f32 gF_0146aaf0 = 0.00033333333f;  // 0x0146aaf0
+f32 gF_01486110 = 5.0f;  // 0x01486110
+float g_15812D4 = 0.0f;  // 0x015812d4
+float g_15812D8 = 0.0f;  // 0x015812d8
+float g_15812DC = 0.0f;  // 0x015812dc
+float g_15812E0 = 0.0f;  // 0x015812e0
+float g_15812E4 = 0.0f;  // 0x015812e4
+float g_15812E8 = 0.0f;  // 0x015812e8
+float g_1581344 = 0.0f;  // 0x01581344

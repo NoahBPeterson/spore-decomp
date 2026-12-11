@@ -9262,3 +9262,12 @@ void Ctl::Update(uint32_t dt)
     }
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint gT94c = 200;  // 0x015ad94c
+uint gT950 = 200;  // 0x015ad950
+uint gT954 = 2000;  // 0x015ad954
+uint32_t g_15ada60 = 0xb1b44817u;  // 0x015ada60
+TrigEntry* g_016c82d4 = 0;  // 0x016c82d4
+TrigEntry* g_016c82e8 = 0;  // 0x016c82e8
+TrigEntry* g_016c82fc = 0;  // 0x016c82fc

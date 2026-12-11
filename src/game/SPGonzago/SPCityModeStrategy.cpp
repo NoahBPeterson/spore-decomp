@@ -2879,3 +2879,18 @@ void* SP::CivModeStrategy()
 {
     return gCivModeStrategy;
 }
+
+// globals this file uses, with the values the game starts with
+u32 g_1581b48 = 0x10353d4bu;  // 0x01581b48
+extern "C" unsigned char DAT_01581b54 = 134;  // 0x01581b54
+extern "C" unsigned char DAT_01581b58 = 4;  // 0x01581b58
+extern "C" unsigned char DAT_01581b5c = 54;  // 0x01581b5c
+extern "C" unsigned char DAT_01581b78 = 194;  // 0x01581b78
+extern "C" unsigned char DAT_01581b7c = 4;  // 0x01581b7c
+u32 g_1581bb4 = 0x5e340353u;  // 0x01581bb4
+u32 g_1581bb8 = 0xb1b104u;  // 0x01581bb8
+u32 g_1581bbc = 0x3629f036u;  // 0x01581bbc
+u32 g_1581bc0 = 0xd6bd767eu;  // 0x01581bc0
+u32 g_1581bc4 = 0xb1b104u;  // 0x01581bc4
+u32 g_1581bc8 = 0x3629f036u;  // 0x01581bc8
+extern "C" unsigned char DAT_01654c04 = 0;  // 0x01654c04

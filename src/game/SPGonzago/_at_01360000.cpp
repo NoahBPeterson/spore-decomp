@@ -359,3 +359,12 @@ void init_15a3a60()
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
+
+// globals this file uses, with the values the game starts with
+T g_015829b8;  // 0x015829b8
+T g_015829f4;  // 0x015829f4
+T g_01582a30;  // 0x01582a30
+T g_01582a6c;  // 0x01582a6c
+T g_01582aa8;  // 0x01582aa8
+Attribute g_spaceGameDataAttributes[6];  // 0x015a38b8
+Attribute g_scenarioTerrainAttributes[4];  // 0x015a3a60

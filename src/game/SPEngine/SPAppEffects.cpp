@@ -384,3 +384,6 @@ void InitAppEffects()
         UpdateFromGroundCoverConfig();
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+AutoRefT<GroundCoverConfig> sGroundCoverConfig;  // 0x01636e18

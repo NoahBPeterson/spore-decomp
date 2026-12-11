@@ -1805,3 +1805,16 @@ cSolarHitSphere::cSolarHitSphere()
     pVtbls->mpVtbl148 = (void*)g_146c790;
     pVtbls->mpVtbl210 = (void*)g_146c774;
     *(EA::ResourceMan::Key*)&mModelKey = EA::ResourceMan::Key();}
+
+// globals this file uses, with the values the game starts with
+float gF_13eb1bc = -1.0f;  // 0x013eb1bc
+float g_kThreeTenths = 0.3f;  // 0x013eb8c8
+float g_kTwentyFive = 25.0f;  // 0x013ebc5c
+float g_kSixTenths = 0.6f;  // 0x013ec4b0
+float g_kTwoHundredths = 0.02f;  // 0x013ef580
+float g_kFifty = 50.0f;  // 0x013f1cac
+float g_kTen = 10.0f;  // 0x01473c70
+float g_Zero15812d0 = 0.0f;  // 0x015812d0
+float g_f168df38 = 0.0f;  // 0x0168df38
+float g_f168df3c = 0.0f;  // 0x0168df3c
+float g_f168df40 = 0.0f;  // 0x0168df40

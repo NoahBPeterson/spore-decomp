@@ -2197,3 +2197,9 @@ void VertexCtx::SubClip(float d)
     *(float*)((char*)this + 0xac) -= d;
     *(float*)((char*)this + 0xd4) -= d;
 }
+
+// globals this file uses, with the values the game starts with
+VsTableRec g_fragTable[256];  // 0x01624710
+char* g_vs_begin = 0;  // 0x01628c20
+unsigned int g_samplerDelta[18];  // 0x016f8cb0
+int g_samplerShadow[242];  // 0x016f8d08

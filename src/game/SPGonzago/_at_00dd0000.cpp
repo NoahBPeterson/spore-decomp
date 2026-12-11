@@ -2784,3 +2784,22 @@ void* SP::GalaxyStarLinks()
 {
     return gpGalaxyStarLinks;
 }
+
+// globals this file uses, with the values the game starts with
+Vec3_s00dd_f990 gInterfaceCameraB;  // 0x015a3048
+Vec3_s00dd_f990 gInterfaceCameraA;  // 0x015a3054
+float DAT_016a0b0c = 0.0f;  // 0x016a0b0c
+float DAT_016a0b10 = 0.0f;  // 0x016a0b10
+float DAT_016a0b14 = 0.0f;  // 0x016a0b14
+float DAT_016a0b58 = 0.0f;  // 0x016a0b58
+float DAT_016a0ba4 = 0.0f;  // 0x016a0ba4
+float DAT_016a0ba8 = 0.0f;  // 0x016a0ba8
+float DAT_016a0bac = 0.0f;  // 0x016a0bac
+NameVec gNames0c00;  // 0x016a0c00
+float DAT_016a0fd8 = 0.0f;  // 0x016a0fd8
+float DAT_016a0fe8 = 0.0f;  // 0x016a0fe8
+float DAT_016a0ff8 = 0.0f;  // 0x016a0ff8
+float DAT_016a1018 = 0.0f;  // 0x016a1018
+float DAT_016a1028 = 0.0f;  // 0x016a1028
+Vec3_s00dd_f990 gZeroTranslation;  // 0x016a10cc
+Matrix3_s0041_cb40 gIdentityRotation;  // 0x016a10e0

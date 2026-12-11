@@ -996,3 +996,9 @@ bool x_coll_all_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+extern "C" { EA::Audio::Eapd::t_symbol g_16755f8; }  // 0x016755f8
+extern "C" { EA::Audio::Eapd::t_symbol g_1675600; }  // 0x01675600
+extern "C" { EA::Audio::Eapd::t_symbol g_1675614; }  // 0x01675614
+extern "C" { EA::Audio::Eapd::t_symbol g_1675620; }  // 0x01675620

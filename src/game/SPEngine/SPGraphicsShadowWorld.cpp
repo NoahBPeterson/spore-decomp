@@ -1721,3 +1721,9 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
         FUN_00782860(vec, 0, end, src);
     }
 }
+
+// globals this file uses, with the values the game starts with
+int g_16f966c = 0;  // 0x016f966c
+int g_16f9670 = 0;  // 0x016f9670
+int g_16f967c = 0;  // 0x016f967c
+int g_16f9680 = 0;  // 0x016f9680

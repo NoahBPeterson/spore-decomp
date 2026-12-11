@@ -1,0 +1,19 @@
+// Constants the files of this directory share, with the values the game starts with.
+
+extern const char g_hkTimerEndTag0[44] = { 108, 116, 0, 0, 103, 101, 0, 0, 103, 116, 0, 0, 108, 108, 101, 0, 108, 103, 101, 0, 108, 108, 116, 0, 108, 103, 116, 0, 37, 115, 37, 115, 0, 0, 0, 0, 115, 101, 108, 0, 118, 115, 108, 0 };  // 0x0143cd94
+extern const char g_monitorStreamEndMarker[44] = { 108, 116, 0, 0, 103, 101, 0, 0, 103, 116, 0, 0, 108, 108, 101, 0, 108, 103, 101, 0, 108, 108, 116, 0, 108, 103, 116, 0, 37, 115, 37, 115, 0, 0, 0, 0, 115, 101, 108, 0, 118, 115, 108, 0 };  // 0x0143cd94
+extern const char g_hkTimerEndTag[44] = { 108, 116, 0, 0, 103, 101, 0, 0, 103, 116, 0, 0, 108, 108, 101, 0, 108, 103, 101, 0, 108, 108, 116, 0, 108, 103, 116, 0, 37, 115, 37, 115, 0, 0, 0, 0, 115, 101, 108, 0, 118, 115, 108, 0 };  // 0x0143cd94
+extern const float DAT_0147bc20 = 0.98f;  // 0x0147bc20
+extern const float kZero = 0.0f;  // 0x01485378
+extern const float hk_zero = 0.0f;  // 0x01485378
+extern const float DAT_0149e068 = 0.4052847f;  // 0x0149e068
+extern const float DAT_014a1c00 = 3.1415927f;  // 0x014a1c00
+extern const float _HK_REAL_EPSILON = 1.1920929e-07f;  // 0x014a23a4
+extern const char hkTtMultiSphereTri[] = "TtMultiSphereTri";  // 0x014a4570
+extern const signed char g_triRegionVertex[16] = { -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };  // 0x014a5e60
+extern const signed char g_triEdgeTable[2] = { 2, 0 };  // 0x014a5e70
+extern const signed char g_triEdgeStart[2] = { 2, 0 };  // 0x014a5e70
+extern const signed char g_triEdgeOther[6] = { 1, 2, 0, 0, 0, 0 };  // 0x014a5e72
+extern const signed char g_triVertexEdgeStart[2] = { 0 };  // 0x014a5e78
+extern const signed char g_triVertexEdgeEnd[74] = { 0, 52, 0, 0, 0, 0, 0, 0, -128, 71, 0, 0, -128, 71, 0, 0, -128, 71, 0, 0, -128, 71, 0, 0, 0, 52, -18, -1, 127, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 71, 0, 0, -128, 71, 0, 0, -128, 71, 0, 0, -128, 71, 51, 51, 115, 63, 72, -31, 122, 63, 51, 51, 115, 63, 8, 0, 0, 0, 0, 0, 0, 0 };  // 0x014a5e7a
+extern const float kDepthEpsilon = 1.1920929e-07f;  // 0x014a5f80

@@ -7984,3 +7984,18 @@ void* SP::CreatureModeStrategy()
 {
     return gStrategy;
 }
+
+// globals this file uses, with the values the game starts with
+float kRealZero = 0.0f;  // 0x01485378
+int g_01582ec4 = 1000;  // 0x01582ec4
+int g_01582ec8 = 500;  // 0x01582ec8
+float g_01582ecc = 10.0f;  // 0x01582ecc
+float g_01582ed0 = 10.0f;  // 0x01582ed0
+float g_01582f1c = 0.1f;  // 0x01582f1c
+float g_01582f24 = 2.0f;  // 0x01582f24
+MinimapIconState gMinimapIconState;  // 0x01583344
+Attribute g_creatureEditorAttributes[3];  // 0x015833f0
+int g_16881e8 = 0;  // 0x016881e8
+int g_ResourceNodesDirty = 0;  // 0x016881ec
+Vector3 g_InvalidPosition;  // 0x016881f0
+UIntVector g_MatecallSounds;  // 0x0169e2a8

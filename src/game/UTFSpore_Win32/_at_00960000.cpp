@@ -506,3 +506,8 @@ FadeEffect::FadeEffect()
     *(void**)((char*)this + 0x04) = (void*)g_14422e0;
     *(void**)((char*)this + 0x0c) = (void*)g_14422a4;
 }
+
+// globals this file uses, with the values the game starts with
+int g_16f8afc = 0;  // 0x016f8afc
+int g_16f913c = 0;  // 0x016f913c
+int g_16f9140 = 0;  // 0x016f9140

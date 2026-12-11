@@ -607,3 +607,6 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (list != 0) list->AddRef();
   }
 }
+
+// globals this file uses, with the values the game starts with
+GlobalPageInfo* gPageInfo = 0;  // 0x015f7cf4

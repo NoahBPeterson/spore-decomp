@@ -15421,3 +15421,34 @@ void InitCreatureBaseAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+float gField13f1cac = 50.0f;  // 0x013f1cac
+float gF_146a330 = 1.5258789e-05f;  // 0x0146a330
+float gZero1485378 = 0.0f;  // 0x01485378
+float gHKRealOne = 1.0f;  // 0x01485720
+float gOne1485720 = 1.0f;  // 0x01485720
+float gF_150c8b4 = 10.0f;  // 0x0150c8b4
+extern "C" char g_150c8bc[4] = { 0, 0, -120, 65 };  // 0x0150c8bc
+float gF_150c8cc = 0.4f;  // 0x0150c8cc
+float g_150c8e4 = 1.0f;  // 0x0150c8e4
+float g_150c8e8 = 1.1f;  // 0x0150c8e8
+float g_150c8ec = 1.2f;  // 0x0150c8ec
+float g_150c8f4 = 1.4f;  // 0x0150c8f4
+float g_150c8f8 = 1.5f;  // 0x0150c8f8
+float g_1687a00 = 0.0f;  // 0x01687a00
+float g_1687a04 = 0.0f;  // 0x01687a04
+float g_1687a0c = 0.0f;  // 0x01687a0c
+float g_1687a10 = 0.0f;  // 0x01687a10
+float g_1687a2c = 0.0f;  // 0x01687a2c
+float g_1687a30 = 0.0f;  // 0x01687a30
+u8 DAT_0168d964 = 0;  // 0x0168d964
+f32 DAT_0168d990 = 0.0f;  // 0x0168d990
+AllocRec g_168d998;  // 0x0168d998
+int g_168d9bc = 0;  // 0x0168d9bc
+int g_168da00 = 0;  // 0x0168da00
+int g_168da44 = 0;  // 0x0168da44
+int g_168da88 = 0;  // 0x0168da88
+int g_168dacc = 0;  // 0x0168dacc
+int g_168db10 = 0;  // 0x0168db10
+float g_169e288 = 0.0f;  // 0x0169e288

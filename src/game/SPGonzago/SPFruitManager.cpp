@@ -1432,3 +1432,7 @@ void InitFruitAttributes()
     new (&cFruit_sAttributes[9]) Attribute("field_name", 0xffffffff, (void*)0, 0, 0, 0, 0, 0);
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cTreeFruit_sAttributes[8]; }  // 0x01567860
+namespace Simulator { AttrSlot cFruit_sAttributes[10]; }  // 0x0167b858

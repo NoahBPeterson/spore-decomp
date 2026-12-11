@@ -978,3 +978,6 @@ Combatant* __fastcall Combatant_ctor(Combatant* self)
     self->mSlotsBc[2] = 0;
     return self;
 }
+
+// globals this file uses, with the values the game starts with
+float g_defPoint[3];  // 0x0168cb6c

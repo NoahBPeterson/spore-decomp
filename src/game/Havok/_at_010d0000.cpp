@@ -5438,3 +5438,7 @@ void __cdecl hkTransformAgent::staticGetPenetrations(const hkCdBody_s010d_f100& 
     dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(childBody, bodyB, input, collector);
     HK_TIMER_END();
 }
+
+// globals this file uses, with the values the game starts with
+unsigned long g_hkMonitorStreamCurrentTls = 0;  // 0x016e42a4
+unsigned long g_hkMonitorStreamEndTls = 0;  // 0x016e42a8

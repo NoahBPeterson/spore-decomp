@@ -4070,3 +4070,10 @@ void cScenarioEditModeInputStrategy::Destroy()
     LocalSub4* sub = (LocalSub4*)(this ? (char*)this + 4 : 0);
     sub->DestroySub();
 }
+
+// globals this file uses, with the values the game starts with
+void* gScriptOwner = 0;  // 0x0167be94
+IArgScriptParser* gScriptParser = 0;  // 0x0167be98
+namespace SP { bool g_bAcceptKeyboardInput = false; }  // 0x0169e170
+cSPVector3_s00d3_77f0 g_vDefault_169e17c;  // 0x0169e17c
+namespace SP { bool g_bKeyboardTurning = false; }  // 0x0169e37f

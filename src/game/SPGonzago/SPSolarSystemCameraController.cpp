@@ -3592,3 +3592,21 @@ void PropTableInit_0c40()
     d.offset = 0x80u;
     g_props_0c40[8] = d;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_13eb1bc = -1.0f; }  // 0x013eb1bc
+float g_13ebca0 = 0.0001f;  // 0x013ebca0
+float g_13ec4d0 = 100.0f;  // 0x013ec4d0
+float DAT_013f89b8 = -1.5258789e-05f;  // 0x013f89b8
+float DAT_013f9428 = 0.001f;  // 0x013f9428
+float DAT_013fdf1c = -0.30103f;  // 0x013fdf1c
+u32 DAT_01495910 = 0xf62defu;  // 0x01495910
+f32 g15b6d8c = 10.0f;  // 0x015b6d8c
+float DAT_015b6da8 = 0.5f;  // 0x015b6da8
+PropDesc g_props_0c40[11];  // 0x015b6e28
+u8 g16dd3fc = 0;  // 0x016dd3fc
+u32 DAT_016dd444 = 0;  // 0x016dd444
+u32 DAT_016dd448 = 0;  // 0x016dd448
+u32 DAT_016dd44c = 0;  // 0x016dd44c
+VecPairIF g_016dda14;  // 0x016dda14
+VecPairIF g_016dda28;  // 0x016dda28

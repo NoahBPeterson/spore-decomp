@@ -1710,3 +1710,6 @@ void cAppStateManagerUpdate(void* self)
 {
     (void)self;
 }
+
+// globals this file uses, with the values the game starts with
+char gEmptyStringObj[4];  // 0x013ec47c

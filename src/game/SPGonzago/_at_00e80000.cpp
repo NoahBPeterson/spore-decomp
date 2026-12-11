@@ -919,3 +919,6 @@ cNestView::cNestView()
     mpVftable = &gVtableNest;
     mColor = c;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { cObjectPool g_16c45b4; }  // 0x016c45b4

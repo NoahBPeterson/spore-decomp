@@ -1280,3 +1280,6 @@ float10 f00da8fe0(void)
     }
     return (float10)x * (float10)g_half;
 }
+
+// globals this file uses, with the values the game starts with
+f32 g_14774d0 = 2500.0f;  // 0x014774d0

@@ -1779,3 +1779,26 @@ void TerrainStateMgrLayout::RebuildColorRamp()
     mStateParms.mOutputParms.mRampScalars = scalars;
     mStateParms.mOutputParms.mRampColors.AssignRampColors(points);
 }
+
+// globals this file uses, with the values the game starts with
+AutoRef g16d6974;  // 0x016d6974
+AutoRef g16d698c;  // 0x016d698c
+AutoRef g16d6990;  // 0x016d6990
+AutoRef g16d6994;  // 0x016d6994
+AutoRef g16d6998;  // 0x016d6998
+ImageRef g16d6a78;  // 0x016d6a78
+ImageRef g16d6a7c;  // 0x016d6a7c
+ImageRef g16d6a80;  // 0x016d6a80
+ImageRef g16d6a8c;  // 0x016d6a8c
+ImageRef g16d6a90;  // 0x016d6a90
+ImageRef g16d6a94;  // 0x016d6a94
+ImageRef g16d6aa0;  // 0x016d6aa0
+ImageRef g16d6aa8;  // 0x016d6aa8
+AutoRef g16d6ab0;  // 0x016d6ab0
+AutoRef g16d6ab4;  // 0x016d6ab4
+AutoRef g16d6ab8;  // 0x016d6ab8
+AutoRef g16d6abc;  // 0x016d6abc
+AutoRef g16d6ac0;  // 0x016d6ac0
+AutoRef g16d6ac4;  // 0x016d6ac4
+AutoRef g16d6ac8;  // 0x016d6ac8
+AutoRef g16d6acc;  // 0x016d6acc

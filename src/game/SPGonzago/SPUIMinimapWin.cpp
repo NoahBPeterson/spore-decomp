@@ -3791,3 +3791,13 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+float g_13f1160 = 256.0f;  // 0x013f1160
+float g_141021c = 127.5f;  // 0x0141021c
+uint32_t g_fxB = 0;  // 0x016a1f9c
+float g_lastDirZ = 0.0f;  // 0x016a1fa4
+Stopwatch g_minimapStopwatch;  // 0x016a2028
+uint8_t g_fxData[12];  // 0x016a2040
+unsigned g_16a38b8[512];  // 0x016a38b8
+unsigned char g_16a40c8[4096];  // 0x016a40c8

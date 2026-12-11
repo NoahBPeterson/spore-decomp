@@ -1090,3 +1090,16 @@ void InitSpatialObjectAttributes()
   gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
   gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, rd_ac8750_B, wr_ac8780_B, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
 }
+
+// globals this file uses, with the values the game starts with
+char g_empty13ec47c = 0;  // 0x013ec47c
+float DAT_01695248 = 0.0f;  // 0x01695248
+float DAT_0169524c = 0.0f;  // 0x0169524c
+float DAT_01695250 = 0.0f;  // 0x01695250
+float DAT_016952a0 = 0.0f;  // 0x016952a0
+float DAT_016952a4 = 0.0f;  // 0x016952a4
+float DAT_016952a8 = 0.0f;  // 0x016952a8
+Matrix3 g_mat16952ac;  // 0x016952ac
+float DAT_016952f4 = 0.0f;  // 0x016952f4
+float DAT_016952f8 = 0.0f;  // 0x016952f8
+float DAT_016952fc = 0.0f;  // 0x016952fc

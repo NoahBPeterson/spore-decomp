@@ -407,3 +407,6 @@ u32 FUN_00d38780()
         return 0xfd159d91;
     return 0xb9de15f2;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_CreatureMissionManager = 0;  // 0x0169e230

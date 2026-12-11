@@ -588,3 +588,6 @@ int SndStream_destroy(int index)
 } // namespace core
 } // namespace audio
 } // namespace rw
+
+// globals this file uses, with the values the game starts with
+namespace rw { namespace audio { namespace core { void* g_callbackTable[1]; } } }  // 0x016e7c58

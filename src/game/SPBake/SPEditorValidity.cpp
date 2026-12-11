@@ -3829,3 +3829,13 @@ int __stdcall _E366(int x)
     if (x == 4) return 0xfa14571d;
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { namespace EditorValidity { ValidityBits sBits80c; } }  // 0x015da80c
+namespace SP { namespace EditorValidity { ValidityBits sBits8e0; } }  // 0x015da8e0
+namespace SP { namespace EditorValidity { ValidityBits sBits9c8; } }  // 0x015da9c8
+namespace SP { namespace EditorValidity { ValidityBits sBitsb18; } }  // 0x015dab18
+namespace SP { namespace EditorValidity { ValidityBits sBitsb94; } }  // 0x015dab94
+DeclareParam g_15dabcc;  // 0x015dabcc
+namespace SP { namespace EditorValidity { ValidityBits sBitsc10; } }  // 0x015dac10
+DeclareParam g_15dacc8;  // 0x015dacc8

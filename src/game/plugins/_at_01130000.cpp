@@ -1079,3 +1079,8 @@ uint32_t FUN_0113baf0(uint32_t* rec)
     W((uint8_t*)v, 0xc) = 0;
     return 0xc;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_p15bbb20 = 0;  // 0x015bbb20
+void* g_pTimerList = 0;  // 0x016e6288
+void* g_pTimerList2 = 0;  // 0x016e628c

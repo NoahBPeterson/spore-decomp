@@ -623,3 +623,6 @@ void cSPUITooltipWinProc_s0083_56e0::SetText(const wchar_t* text, void* data, ch
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_p164f328 = 0;  // 0x0164f328

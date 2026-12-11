@@ -1145,3 +1145,7 @@ void init_15b47b8()
     d.size = 0x49;
     g_15b47b8[5] = d;
 }
+
+// globals this file uses, with the values the game starts with
+char sEmptyString = 0;  // 0x013ec47c
+PropertyDesc g_15b47b8[6];  // 0x015b47b8

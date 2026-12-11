@@ -1445,3 +1445,6 @@ bool ProfileParent::AddChild(unsigned obj, const void* desc, const wchar_t* name
   node->mParents.push_back(this);
   return true;
 }
+
+// globals this file uses, with the values the game starts with
+ProfileNodeTable gNodeTable;  // 0x0152d69c

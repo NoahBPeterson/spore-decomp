@@ -941,3 +941,6 @@ t_object* pd_checkobject(t_pd* x)
     return (*x)->c_isobject ? (t_object*)x : 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gEmptySymbol; } } }  // 0x0167589c

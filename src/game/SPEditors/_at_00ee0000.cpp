@@ -7704,3 +7704,6 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
     }
     return bl;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { Matrix3 g_16c7870; }  // 0x016c7870

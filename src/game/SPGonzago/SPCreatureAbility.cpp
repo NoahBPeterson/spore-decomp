@@ -1193,3 +1193,6 @@ float F_d200a0(int range)
     vec.FUN_00ad92d0();
     return acc;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gTable169de64[6];  // 0x0169de64

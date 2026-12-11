@@ -825,3 +825,7 @@ void* SP::GetTerraformTuning()
 {
     return gTerraformTuning;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_014853bc = 30.0f;  // 0x014853bc
+float _HK_REAL_ONE = 1.0f;  // 0x01485720

@@ -417,3 +417,6 @@ void SP::cCheatObject::BindCheatHandlers()
       ((void(__thiscall*)(void*, char*, uint))VT(ms, 0x24))(ms, handler, gCheatHandlerIds[i]);
   }
 }
+
+// globals this file uses, with the values the game starts with
+uint gCheatHandlerIds[3] = { 0x2a650a0u, 0x1a0219eu, 0x2a650a1u };  // 0x01468128

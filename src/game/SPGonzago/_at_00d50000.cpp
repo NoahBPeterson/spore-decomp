@@ -199,3 +199,6 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
     pCitizen->mpGrid->mRange.SetRange(0x1000, 0, 3.402823466e+38F, 0);
     pCitizen->SetSpecializedTool((int)g_random.RandomUint32Uniform(3) + 1);
 }
+
+// globals this file uses, with the values the game starts with
+bool g_bTribeQueueInit = false;  // 0x0169ec24

@@ -927,3 +927,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
     if (obj1 != 0)
         VC0(obj1, 0x04);            // Release
 }
+
+// globals this file uses, with the values the game starts with
+char DAT_016ded38[1472];  // 0x016ded38
+uint DAT_016df328 = 0;  // 0x016df328

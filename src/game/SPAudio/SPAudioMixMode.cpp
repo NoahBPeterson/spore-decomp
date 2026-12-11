@@ -1162,3 +1162,11 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
     }
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+extern "C" char kNegOneFloat[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" char kFiveFloat[4] = { 0, 0, -96, 64 };  // 0x01486110
+extern "C" char kTenFloat[8] = { 0, 0, 32, 65, -37, 15, 73, 63 };  // 0x01487370
+extern "C" char kMaxFloat[4] = { -1, -1, 127, 127 };  // 0x01487378
+extern "C" char kDefaultPosX = 0;  // 0x016c6adc
+extern "C" char kDefaultPosY = 0;  // 0x016c6ae0

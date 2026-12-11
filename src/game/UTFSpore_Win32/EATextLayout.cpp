@@ -1129,3 +1129,9 @@ float Layout::GetMinDescent(const TextStyle* pStyle)
 
 }  // namespace Text
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Text { int32_t g_glyphIndex[1024]; } }  // 0x016519cc
+namespace EA { namespace Text { int32_t g_glyphClusters[1021]; } }  // 0x016529d0
+namespace EA { namespace Text { uint8_t g_csText[52]; } }  // 0x016679d0
+namespace EA { namespace Text { ClusterArray g_runInfoPara; } }  // 0x01667a04

@@ -1487,3 +1487,8 @@ int __cdecl BinaryFindPixelShader(const char* key, const PSEntry* base, unsigned
   }
   return -1 - first;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_rasterShadow[1];  // 0x016f5c58
+unsigned char g_uvMapping[860];  // 0x016f85b4
+void* g_shaderFns[1];  // 0x016fa604

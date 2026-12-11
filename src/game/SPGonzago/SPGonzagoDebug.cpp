@@ -324,3 +324,7 @@ void GroupModelCommand::Execute(void* args)
   }
   ((EffParserOps*)*(void**)((char*)cmd + 0xc))->AddDescription(args, *p, 0x2f, 0);
 }
+
+// globals this file uses, with the values the game starts with
+float g_1639970 = 0.0f;  // 0x01639970
+float g_1639974 = 0.0f;  // 0x01639974

@@ -790,3 +790,6 @@ cCameraManager_007c75e0::cCameraManager_007c75e0()
 {
     mActiveControllerIndex = -1;
 }
+
+// globals this file uses, with the values the game starts with
+eastl::string16 gDefaultCameraString;  // 0x01636248

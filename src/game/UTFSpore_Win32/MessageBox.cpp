@@ -966,3 +966,11 @@ void init_154f94c()
     *(int*)g_154f960 = 0x340;
     *(int*)g_154f964 = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154f94c[4]; }  // 0x0154f94c
+extern "C" { char g_154f950[4]; }  // 0x0154f950
+extern "C" { char g_154f954[4]; }  // 0x0154f954
+extern "C" { char g_154f958[4]; }  // 0x0154f958
+extern "C" { char g_154f95c[4]; }  // 0x0154f95c
+extern "C" { char g_154f960[4]; }  // 0x0154f960

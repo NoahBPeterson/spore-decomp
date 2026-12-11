@@ -273,3 +273,6 @@ void ProfEnableAffinityMasks()
   }
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+int g_maxAddonID = -1;  // 0x0152b348

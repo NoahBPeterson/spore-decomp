@@ -590,3 +590,6 @@ void InitGameDataAttributes()
     { Attribute a("mID", 0x3cdd54b, 0x24, Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0); *(Attribute*)&GameData_sAttributes[4] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot GameData_sAttributes[5]; }  // 0x01567e48

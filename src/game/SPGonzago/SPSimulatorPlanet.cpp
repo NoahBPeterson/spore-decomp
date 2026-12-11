@@ -4094,3 +4094,8 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
 
 Vec3 gUnsetArtifactPosition;
 extern const f32 kUFOTransitionDistanceOffset = 130.0f;
+
+// globals this file uses, with the values the game starts with
+char g_szSimulator[] = "Simulator";  // 0x013f09b4
+float g_kRealZero = 0.0f;  // 0x01485378
+char g_szUFOString[116] = { 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, -1, -1, 127, 127, 0, 0, -118, 64, 0, 98, 97, 64, 0, 98, 98, 64, 0, 98, 99, 64, 0, 98, 100, 64, 0, 98, 101, 64, 0, 98, 102, 64, 98, 1, 98, 64, 0, 65, 70, 65, -1, -1, 127, 127, -1, -1, 127, 127, -1, -1, 127, 127, 0, 0, -128, 0, -37, 15, -55, 64, -61, -72, -78, 61, 53, -6, 14, 61, 0, 0, 32, 0, -2, -1, 127, 63 };  // 0x015b60ec

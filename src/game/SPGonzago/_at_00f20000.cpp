@@ -2755,3 +2755,10 @@ void fn26c60(void* param)
 // @ 0x00f26ca0
 void fn26ca0(void* a, void* b)
 { (void)a; (void)b; }
+
+// globals this file uses, with the values the game starts with
+float kCtlHalf = 0.5f;  // 0x01471064
+extern "C" float DAT_01485378 = 0.0f;  // 0x01485378
+TreeHeader* g_pEventLog = 0;  // 0x016c8318
+WinProcMgr* g_WinProcMgr = 0;  // 0x016c831c
+extern "C" unsigned int DAT_016c8328 = 0;  // 0x016c8328

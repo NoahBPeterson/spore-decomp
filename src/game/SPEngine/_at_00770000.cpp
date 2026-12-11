@@ -3278,3 +3278,16 @@ void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int fl
 {
     mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
+
+// globals this file uses, with the values the game starts with
+Matrix3_s0077_6730 g_identityB;  // 0x01630f38
+Matrix3_s0077_6730 g_identity3;  // 0x01630ff4
+char g_matDesc[656];  // 0x01631058
+char g_shaderStackRaw[8];  // 0x016312e8
+int g_table1631ef0[832];  // 0x01631ef0
+float g_1632e28 = 0.0f;  // 0x01632e28
+float g_1632e2c = 0.0f;  // 0x01632e2c
+float g_1632e30 = 0.0f;  // 0x01632e30
+float g_1632e34 = 0.0f;  // 0x01632e34
+unsigned char g_buf_1632ea0[164];  // 0x01632ea0
+unsigned int g_shaderDirty[65];  // 0x016f89f8

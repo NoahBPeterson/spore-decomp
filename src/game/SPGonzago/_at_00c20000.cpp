@@ -3241,3 +3241,8 @@ void __stdcall F00c2d220(Ctx* ctx)
         ctx->out.z = ctx->out.z * scale;
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_13eb1bc = -1.0f;  // 0x013eb1bc
+Vec3 g_168dd78;  // 0x0168dd78
+float g_169e384 = 0.0f;  // 0x0169e384

@@ -7653,3 +7653,17 @@ void __fastcall FUN_00b7d810(PieEditor* self, int /*edx unused*/, int /*a2*/, in
     }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_13eb960 = 0.01f;  // 0x013eb960
+float g_1485720 = 1.0f;  // 0x01485720
+float gTune_0156b390 = 1.0f;  // 0x0156b390
+float gTune_0156b394 = 0.25f;  // 0x0156b394
+float gTune_0156b398 = 0.3f;  // 0x0156b398
+float gTune_0156b39c = 0.95f;  // 0x0156b39c
+float gTune_0156b3a0 = 0.25f;  // 0x0156b3a0
+float gTune_0156b3a4 = 150.0f;  // 0x0156b3a4
+float gTune_0156b3a8 = 5.0f;  // 0x0156b3a8
+uint8 DAT_01687ad0;  // 0x01687ad0
+DescBlock g_desc;  // 0x01688114
+u8_s00b7_bd50 g_bPieMenuVisible;  // 0x01688154

@@ -4218,3 +4218,9 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
     ((Particle_s00a9_ef80*)p->node[0])->node[1] = p;
     em->count++;
 }
+
+// globals this file uses, with the values the game starts with
+MeshStreamerTable gMeshStreamerTable;  // 0x01676050
+float g16786e4 = 0.0f;  // 0x016786dc
+float g_Mat9[9];  // 0x01679010
+uint32 g_1679038;  // 0x01679038

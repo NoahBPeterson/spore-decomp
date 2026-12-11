@@ -974,3 +974,6 @@ void cExportHelper::ExportMeshBegin(unsigned int numSubmeshes, bool ascii)
     fprintf(file, "<MESH VERSION=\"1000\" NUMSUBMESH=\"%d\">\n", export_num_meshes);
 }
 }  // namespace nSPSkinner
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_15d8e28[2192]; }  // 0x015d8e28

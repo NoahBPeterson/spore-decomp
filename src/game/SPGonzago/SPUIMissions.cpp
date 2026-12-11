@@ -6117,3 +6117,13 @@ cSPUIRelationshipStrip::cSPUIRelationshipStrip()
     mpVtable = (uint32_t)g_stripVtable;
     mp08 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+float g_f5 = 5.0f;  // 0x01486110
+char g_szStatusNone[12] = { -20, -58, -75, -5, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56bc
+char g_szStatusUnknown[12] = { 127, -59, -3, -36, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56c8
+char g_szStatusTerraform[12] = { -36, -33, 67, 41, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56d4
+char g_szStatusTerraformed[12] = { -97, -73, 119, 39, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56e0
+char g_szStatusProbe[12] = { 96, -26, 67, 45, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56ec
+char g_szStatusOther[12] = { 54, -14, 106, 43, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56f8
+char g_szStatusLocked[12] = { 50, -52, -54, 26, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a5704

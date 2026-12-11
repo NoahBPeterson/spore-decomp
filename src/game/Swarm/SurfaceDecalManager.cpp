@@ -820,3 +820,6 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
   reinterpret_cast<UpdateDecalFn>(mVtbl0[5])(this, &cell->mDecal);
   return &cell->mDecal;
 }
+
+// globals this file uses, with the values the game starts with
+Matrix33 gIdentity33;  // 0x01677818

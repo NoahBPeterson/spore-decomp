@@ -1954,3 +1954,6 @@ void* FUN_010cfc70(int a, int b, int c, int d)
     p->tag4 = 0x20;
     return ((MRayAgentInit*)p)->construct((int*)a, b, c, d);
 }
+
+// globals this file uses, with the values the game starts with
+unsigned long g_hkThreadMemoryTls = 0;  // 0x016e4174

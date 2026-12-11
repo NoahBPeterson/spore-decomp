@@ -1378,3 +1378,7 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     ((Thiscall*)self)->FUN_00e9fca0();
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gAmbCheatArg = 0x626d61u;  // 0x01487138
+cAmbienceTag* gTagFreeListHead = 0;  // 0x016c6a04

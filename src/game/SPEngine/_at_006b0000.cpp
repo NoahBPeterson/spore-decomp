@@ -1173,3 +1173,8 @@ bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path
     int r = WideSpawn(buf, args.mpBegin, 0);
     return r == 0;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_016062b8 = 0.0f;  // 0x016062b8
+float DAT_016062bc = 0.0f;  // 0x016062bc
+float DAT_016062c0 = 0.0f;  // 0x016062c0

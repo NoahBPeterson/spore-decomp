@@ -1520,3 +1520,6 @@ void FUN_01353800(void)
     d.mType = 0x28;
     gPropIsActive = d;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t kItemMessageIDs[1] = { 0xf62defu };  // 0x01473528

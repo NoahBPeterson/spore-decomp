@@ -1601,3 +1601,8 @@ void __cdecl FUN_00e84e40()
 void __cdecl GetPollinatedCell()
 {
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { char DAT_013f09b4[] = "Simulator"; }  // 0x013f09b4
+u32 gVerbTable[25] = { 0x2b3eddbu, 0x26d3c30u, 0x7e262cf0u, 0x5683c01eu, 0xbe830bdeu, 0x2fc35736u, 0x4908e576u, 0xbaaff976u, 0xb70894b6u, 0x2a889977u, 0xc5744537u, 0x12599fd4u, 0x1610ad94u, 0x7dd30832u, 0x30e66572u, 0x35916fd9u, 0xdef1c7ffu, 0x64028fe0u, 0x32ac9620u, 0x2494a726u, 0xfe534766u, 0xa1c47665u, 0x3a3c49a5u, 0x800000u, 0x7f7fffffu };  // 0x014860ac
+f32 gVerbScale = 2.5f;  // 0x01486114

@@ -1639,3 +1639,6 @@ void MeshBuilder::BuildPairListsA(SplitEntryVecVec* out)
 // @ 0x007a37a0
 void MeshBuilder::BuildPairListsB(SplitEntryVecVec* out)
 { Build<&MeshBuilder::GatherB>(out); }
+
+// globals this file uses, with the values the game starts with
+unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

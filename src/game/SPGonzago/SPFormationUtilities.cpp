@@ -1898,3 +1898,10 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 		angle = angle + step;
 	}
 }
+
+// globals this file uses, with the values the game starts with
+float g_quatIdent[4] = { 0.0f, 0.0f, 0.0f, 1.0f };  // 0x0156737c
+float g_defCenter[3];  // 0x0167aec4
+float g_defFacing[4];  // 0x0167af08
+cSPVector3_s00af_d1c0 g_defaultAxis;  // 0x0167af18
+cSPVector3_s00af_d1c0 g_defaultAxisAlt;  // 0x0167af24

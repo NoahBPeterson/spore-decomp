@@ -7243,3 +7243,7 @@ void __thiscall cTribeTool::bcc230(int elapsed)
             ((cGameNounManager_s00bc_c010*)SP::NounManager())->RemoveNoun(this);
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" float g_kEpsilon = 0.006f;  // 0x014666c0
+float gZeroFloat = 0.0f;  // 0x01485378

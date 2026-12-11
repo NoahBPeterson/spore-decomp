@@ -5227,3 +5227,8 @@ void FUN_00b9ff80(StarWorld* p)
     }
     FUN_00b96fa0(p);
 }
+
+// globals this file uses, with the values the game starts with
+cCubeGrid_s00b9_caa0 g_PlanetGrid;  // 0x0156c060
+char DAT_01688890 = 0;  // 0x01688890
+char g_1688924[36];  // 0x01688924

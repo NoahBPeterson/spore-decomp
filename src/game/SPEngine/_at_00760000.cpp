@@ -2360,3 +2360,33 @@ void RectThing::SetSize(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 }
 
 extern const float kDepthBiasStep = 1.1920929e-07f;   // 2^-23, clip-space depth bias per step
+
+// globals this file uses, with the values the game starts with
+float g_one = 1.0f;  // 0x01485720
+float g_16f8be4 = 0.0f;  // 0x016f8be4
+float g_16f8be8 = 0.0f;  // 0x016f8be8
+float g_16f8bec = 0.0f;  // 0x016f8bec
+float g_16f8bf0 = 0.0f;  // 0x016f8bf0
+float g_16f8bf4 = 0.0f;  // 0x016f8bf4
+float g_16f8bf8 = 0.0f;  // 0x016f8bf8
+float g_16f8bfc = 0.0f;  // 0x016f8bfc
+float g_16f8c00 = 0.0f;  // 0x016f8c00
+float g_16f8c04 = 0.0f;  // 0x016f8c04
+float g_16f8c08 = 0.0f;  // 0x016f8c08
+float g_16f8c0c = 0.0f;  // 0x016f8c0c
+float g_16f8c10 = 0.0f;  // 0x016f8c10
+float g_16f8c14 = 0.0f;  // 0x016f8c14
+float g_16f8c18 = 0.0f;  // 0x016f8c18
+float g_16f8c1c = 0.0f;  // 0x016f8c1c
+float g_16f8c70 = 0.0f;  // 0x016f8c70
+float g_16f8c74 = 0.0f;  // 0x016f8c74
+float g_16f8c78 = 0.0f;  // 0x016f8c78
+float g_16f8c7c = 0.0f;  // 0x016f8c7c
+float g_16f8c80 = 0.0f;  // 0x016f8c80
+float g_16f8c84 = 0.0f;  // 0x016f8c84
+float g_16f8c88 = 0.0f;  // 0x016f8c88
+float g_16f8c8c = 0.0f;  // 0x016f8c8c
+float g_16f8c90 = 0.0f;  // 0x016f8c90
+float g_16f8c94 = 0.0f;  // 0x016f8c94
+float g_16f8c98 = 0.0f;  // 0x016f8c98
+float g_16f8c9c = 0.0f;  // 0x016f8c9c

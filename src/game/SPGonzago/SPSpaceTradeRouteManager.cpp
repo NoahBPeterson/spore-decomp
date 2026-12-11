@@ -908,3 +908,7 @@ void FUN_013a5c20(void)
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }
+
+// globals this file uses, with the values the game starts with
+float gCityRadius = 30.0f;  // 0x015b7d08
+cSerializerList gTradeRouteSerializerList;  // 0x015b7dc0

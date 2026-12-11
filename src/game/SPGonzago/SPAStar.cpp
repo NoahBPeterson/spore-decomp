@@ -296,3 +296,6 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     mpCap   = pNewBegin + nNewSize;
     mpBegin = pNewBegin;
 }
+
+// globals this file uses, with the values the game starts with
+char g_bWriteTypeAttribute = 0;  // 0x015d8b51

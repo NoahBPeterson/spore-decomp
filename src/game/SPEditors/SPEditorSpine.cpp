@@ -3828,3 +3828,9 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
       AddIntersection(*(Vector2*)&points[2], 1, other);
   }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
+namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
+float g_015ba0d0 = 1.0f;  // 0x015ba0d0
+float g_015ba0d4 = 0.05f;  // 0x015ba0d4

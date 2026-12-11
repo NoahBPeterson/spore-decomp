@@ -333,3 +333,8 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
 
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+int g_i0156c194 = 1;  // 0x0156c194
+float g_f01582e68 = 0.5f;  // 0x01582e68
+float g_f0169e278 = 0.0f;  // 0x0169e278

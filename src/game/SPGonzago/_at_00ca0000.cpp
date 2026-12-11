@@ -47,3 +47,7 @@ Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, floa
     }
     return result;
 }
+
+// globals this file uses, with the values the game starts with
+float kPI = 3.1415927f;  // 0x0157d2e8
+float kTwoPI = 0.0f;  // 0x0169a3f8

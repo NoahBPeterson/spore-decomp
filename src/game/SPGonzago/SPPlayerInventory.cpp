@@ -1248,3 +1248,6 @@ void PropTableInit_99700()
 
     g_didInit = 1;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_99700[7];  // 0x015b5ed8

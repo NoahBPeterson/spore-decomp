@@ -2184,3 +2184,6 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
     return false;
 }
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" uint32_t g_143e6d8[64] = { 0, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 16, 25, 25, 16, 26, 35, 35, 26, 5, 46, 46, 5, 13, 53, 53, 13, 2, 23, 23, 2, 0x6c0025u, 0x250073u, 0x73006cu, 0x6c0025u, 0x64006cu, 0x6c0025u, 115, 0x74002eu, 0x70006du, 0, 0x650074u, 0x70006du, 0, 0xa000du, 0, 0x25005bu, 0x5d0073u, 0x730025u, 0, 0x6c0025u, 0x200073u, 0x20003du, 0x6c0025u, 0x250073u, 0x73006cu, 0, 0x730025u, 0, 0x6e494145u, 0x6c694669u, 101, 0 };  // 0x0143e6d8

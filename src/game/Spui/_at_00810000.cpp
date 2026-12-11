@@ -1196,3 +1196,7 @@ __declspec(noinline) void cSPUIMovieRecordUIHandler::callSetVisible(int on)
 {
     ((cSPUIMovieRecordUI*)((char*)this - 4))->setVisible(on);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_15451e8[4] = { 0, 0, -128, 63 };  // 0x015451e8
+extern "C" { char g_164d858[1024]; }  // 0x0164d858

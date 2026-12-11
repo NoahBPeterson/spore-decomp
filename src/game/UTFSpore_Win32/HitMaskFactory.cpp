@@ -433,3 +433,6 @@ bool HMFactory::CreateResource(int param2, void** out, void* p4, void* p5)
     *out = obj + 0x28;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" unsigned g_frameMapTypes[11] = { 0x2f7d0001u, 0x2f7d0002u, 0x2f7d0004u, 0x2f7d0005u, 0x2f7d0006u, 0x2f7d0007u, 0x57465455u, 0x482f6e69u, 0x614d7469u, 0x6d496b73u, 0x656761u };  // 0x01446868

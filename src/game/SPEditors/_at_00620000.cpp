@@ -1000,3 +1000,6 @@ const char* RFindFirstOf(const char* last, const char* first, const char* s, con
                 return last;
     return first;
 }
+
+// globals this file uses, with the values the game starts with
+void* gAppearance1520f9c = 0;  // 0x015f5f9c

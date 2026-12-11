@@ -350,3 +350,6 @@ void Effects::Tick(float dt)
         }
     } while (e != mpEnd);
 }
+
+// globals this file uses, with the values the game starts with
+Matrix3 g_IdentityMatrix;  // 0x015d1434

@@ -425,3 +425,7 @@ int CallbackProcessor::Run(void* ctx)
     return 0;
 }
 }}  // namespace EA::CallbackSystem
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace CallbackSystem { CallbackProcessor* g_pProcA = 0; } }  // 0x01668eec
+namespace EA { namespace CallbackSystem { CallbackProcessor* g_pProcB = 0; } }  // 0x01668ef0

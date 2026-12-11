@@ -99,3 +99,9 @@ uint32_t GetCallstack(void** pOut, uint32_t nMaxFrames, const void** pContext)
     pOut[nFrames] = 0;
     return nFrames;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gDbgHelpInitState = 0;  // 0x01667b40
+StackWalk64Fn gStackWalk64;  // 0x01667b50
+void* gReadMemoryRoutine = 0;  // 0x01667b54
+void* gFunctionTableRoutine = 0;  // 0x01667b58

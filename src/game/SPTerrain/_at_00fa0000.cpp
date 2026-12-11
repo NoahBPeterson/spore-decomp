@@ -1454,3 +1454,6 @@ void cRibbonFacePoly::FUN_00faff10()
     FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + local_c);
     FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + local_c);
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { TerrainMeshSlot gTerrainMeshSlots[3072]; }  // 0x016ca640
