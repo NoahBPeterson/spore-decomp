@@ -11132,7 +11132,7 @@ void RefreshSkins(cSPEditorBlock_s004a_5970* block, cSPEditorBlock_s004a_5970* e
 {
     if (block && (block->mSkin || block->mFlags.test(8))) {
         if (except != block && block->mSkin)
-            block->mSkin.get()->Rebuild(1, 1);
+            SkinPointer(block->mSkin.mpObject)->Rebuild(1, 1);
         vector_s004a_5970<AutoRefCount_s004a_5970<cSPEditorBlock_s004a_5970> >& syms = block->mSymmetricBlocks;
         for (int i = 0, n = syms.size(); i < n; i++) {
             cSPEditorBlock_s004a_5970* sym = syms[i];
