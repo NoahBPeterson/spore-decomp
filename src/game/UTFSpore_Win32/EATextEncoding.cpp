@@ -13,9 +13,6 @@ extern "C" void  EASTL_deallocate(void* p);                                  // 
 extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 
@@ -68,6 +65,7 @@ struct WStr {
     wchar_t* mpEnd;       // +4
     wchar_t* mpCapacity;  // +8
     void AllocateSelf(unsigned int nCount);
+    void Append(const wchar_t* pFirst, const wchar_t* pLast);
 };
 }
 }
@@ -503,7 +501,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
     }
     if (sourceEncoding == 0x10) {
     Direct:
-        ((WStr_s0042_92a0*)pDest)->Append((unsigned short const*)pSource, (unsigned short const*)(pSource + nSourceLength));
+        pDest->Append(pSource, pSource + nSourceLength);
         return nSourceLength;
     }
     {
@@ -523,7 +521,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
     Ready:
         unsigned int nResult = ConvertEncoding(pSource, nSourceLength, sourceEncoding, pBuffer,
                                                &nLength, 0x10);
-        ((WStr_s0042_92a0*)pDest)->Append((unsigned short const*)pBuffer, (unsigned short const*)(pBuffer + nLength));
+        pDest->Append(pBuffer, pBuffer + nLength);
         operator_delete__(pHeap);
         return nResult;
     }
