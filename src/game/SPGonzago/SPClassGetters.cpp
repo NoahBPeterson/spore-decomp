@@ -270,11 +270,6 @@ unsigned int SP::cSPSpaceToolData::GetMuzzleEffectID() const
 }
 
 
-// @ 0x00b8dab0
-int SP::cCulturalTarget::GetAngerLevel() const
-{
-    return mAngerLevel;
-}
 
 
 // @ 0x00bd7f40
