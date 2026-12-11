@@ -18,6 +18,7 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
+int GetRecorderState();  // 0x00435e90
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -287,7 +288,6 @@ namespace SP {
 EA::UTFWin::IWindowManager* WindowManager();      // 0x0067caa0
 }
 namespace SP {
-int GetAudioSystem();                             // 0x00435e90
 }
 namespace SP {
 }
@@ -575,7 +575,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
         if (mWinBase->GetParent()->GetParent()->GetParent()->GetFlags() & 1) {
           if ((area.bottom - area.top) > 2.0f) {
             ((EA::Stopwatch*)&mUnlockTimer)->Restart();
-            RecordEvent2(0xfd91ff9d, GetAudioSystem());
+            RecordEvent2(0xfd91ff9d, GetRecorderState());
           }
         }
       }

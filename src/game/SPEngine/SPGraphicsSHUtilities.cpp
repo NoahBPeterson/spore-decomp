@@ -572,7 +572,7 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
 }
 
 // @ 0x00784560
-void SHEvalBands(const float* dir, int bands, const __m128* c, __m128* out)
+extern "C" void SHEvalBands(const float* dir, int bands, const __m128* c, __m128* out) throw(...)
 {
   float A[16];
   float B[16];
@@ -769,7 +769,7 @@ void SHEvalBands(const float* dir, int bands, const __m128* c, __m128* out)
 }
 
 // @ 0x00785500
-float* SP_RotateZHToSHAdd(float* P, int order, float* in, float* out)
+extern "C" float* SP_RotateZHToSHAdd(float* P, int order, float* in, float* out) throw(...)
 {
     out[0] += in[0];
     out[1] += in[1];

@@ -25,6 +25,9 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void set(int, int);  // 0x00c79f00
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -285,7 +288,6 @@ struct cTerrainEditor {
     char  _p000[0x10fc];
     void* mpListA;                        // +0x10fc
     void* mpListB;                        // +0x1100
-    void  SetFlagValue(uint32_t id, uint32_t value);     // 0x00c79f00
     bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
 };
 struct IdVec {                            // grow-able uint32 vector
@@ -860,8 +862,8 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
         }
         foundA = flags;
         foundB = 0;
-        sphere->SetFlagValue(nameA, flags);
-        sphere->SetFlagValue(nameB, foundB);
+        ((S_00c79f00*)sphere)->set(nameA, flags);
+        ((S_00c79f00*)sphere)->set(nameB, foundB);
     }
 
     // Pack the pair as (high=foundA, low=foundB) and test bit `tag`.

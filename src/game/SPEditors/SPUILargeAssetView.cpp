@@ -9,6 +9,15 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
+namespace SP {
+struct cSpaceInventory {  // defined in SPEditors/_at_00599040.cpp
+    void FUN_00599530();  // 0x00599530
+    void FUN_00599560();  // 0x00599560
+}; }
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP {
 namespace Pollen {
 struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
@@ -62,7 +71,6 @@ struct cSPUILayout_s0066_afd0 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
-    IWindow* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
 void* __cdecl SP_AssetBrowser();                   // 0x00401030
 struct Prop { };                // 0x0041ea70
@@ -160,8 +168,6 @@ struct SpaceInv
 	virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
 	virtual void v8();                                    // +0x20
 	void SetItem(void* item);                             // 0x00599BE0 (TraitSuperPowerRollover wrapper)
-	void SetActive();                                     // 0x00599530
-	void SetInactive();                                   // 0x00599560
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
 struct TextZoomName
@@ -662,13 +668,11 @@ namespace SP {
 IModelManager* __cdecl ModelManager();                                    // 0067DD80
 }
 namespace SP {
-cSPSwatchManager* __cdecl SwatchManager();                                // 00401020
 }
 namespace SP {
 struct cAssetBrowser { uint32_t pad[0x1cc / 4]; uint32_t mFilterModelType; };
 }
 namespace SP {
-cAssetBrowser* __cdecl AssetBrowser();                                    // 00401030
 }
 namespace SP {
 int __cdecl GetEditorForModelType(uint32_t modelType);                    // 004BB860
@@ -825,7 +829,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
     }
     if (!layout) return;
     {
-        IWindow* w = layout->FindWindowByID(0x4cab570, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab570, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 8);
@@ -837,7 +841,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab571, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab571, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0xc);
@@ -849,7 +853,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab56f, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0x10);
@@ -861,7 +865,7 @@ void ColourCfg::FUN_0066bd80(cSPUILayout_s0066_afd0* layout)
         }
     }
     {
-        IWindow* w = layout->FindWindowByID(0x4cab56e, 1);
+        IWindow* w = ((IWindow*)((cSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1));
         if (w) {
             IWindow* child = w->FindWindow(0x8ed27e7a);
             IWindow* old = *(IWindow**)((char*)this + 0x14);
@@ -1316,7 +1320,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 			{
 				mp84->SetItem(item);
 				mp84->v8();
-				mp84->SetActive();
+				((SP::cSpaceInventory*)mp84)->FUN_00599530();
 				SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
 			}
 		}
@@ -1390,7 +1394,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		if (id + 0x4b2511b0u > 4)
 			return false;
 		if (mp84)
-			mp84->SetInactive();
+			((SP::cSpaceInventory*)mp84)->FUN_00599560();
 		return false;
 	}
 	}
@@ -1560,8 +1564,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             ResourceKey verbKey;
             ResourceKey layoutKey;
             uint32_t modelType = mAssetData->GetModelType();
-            if (AssetBrowser() && AssetBrowser()->mFilterModelType) {
-                uint32_t filterType = AssetBrowser()->mFilterModelType;
+            if ((cAssetBrowser*)SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType) {
+                uint32_t filterType = ((cAssetBrowser*)SP::AssetBrowser())->mFilterModelType;
                 if (GetEditorForModelType(filterType) == GetEditorForModelType(modelType))
                     modelType = filterType;
             }
@@ -1655,7 +1659,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         }
 
         if (!mSwatch)
-            mSwatch = SwatchManager()->CreateSwatch(0);
+            mSwatch = SP::SwatchManager()->CreateSwatch(0);
         if (mSwatch) {
             ResourceKey key = *mAssetData->GetKey();
             bool isAdventure = false;

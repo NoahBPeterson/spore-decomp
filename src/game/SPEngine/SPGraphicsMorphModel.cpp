@@ -8,6 +8,12 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
+    void FUN_00758ee0(unsigned int);  // 0x00758ee0
+};
+struct cCellList {  // defined in SPEngine/_at_00700000.cpp
+    cCellList* Construct();  // 0x007004d0
+};
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -205,7 +211,6 @@ struct Elem14 {
   int* cap;
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
-  void Clear(int);                                 // 0x00758ee0
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   Elem14* OpAssign(Elem14* o);                     // 0x00758a10
 };
@@ -283,7 +288,6 @@ struct Elem7cVec {
 };
 
 struct Obj140b {
-  int* Ctor();                    // 0x007004d0
 };
 
 struct RefVec5 {
@@ -884,7 +888,7 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   FUN_0072fff0(param, &rv);
   int* obj = (int*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
   if (obj)
-    obj = ((Obj140b*)obj)->Ctor();
+    obj = ((int*)((cCellList*)obj)->Construct());
   void* holder = CreateMorphDynamicDraw((int*)&rv);
   void* old = *(void**)((char*)obj + 0x138);
   if (holder != old) {
@@ -922,9 +926,9 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
 {
   if (self->a.begin != self->a.end) {
     TeardownLightArrays((int)(self->a.end - self->a.begin), self->a.begin);
-    self->a.Clear(0);
-    self->c.Clear(0);
-    self->b.Clear(0);
+    ((V_00758ee0*)&self->a)->FUN_00758ee0(0);
+    ((V_00758ee0*)&self->c)->FUN_00758ee0(0);
+    ((V_00758ee0*)&self->b)->FUN_00758ee0(0);
     self->d.clear(0);
   }
   if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
@@ -1039,9 +1043,9 @@ void Elem50::Rebuild(void* source)
 {
   if (a.begin != a.end) {
     TeardownLightArrays((int)(a.end - a.begin), a.begin);
-    a.Clear(0);
-    c.Clear(0);
-    b.Clear(0);
+    ((V_00758ee0*)&a)->FUN_00758ee0(0);
+    ((V_00758ee0*)&c)->FUN_00758ee0(0);
+    ((V_00758ee0*)&b)->FUN_00758ee0(0);
     d.Resize(0);
   }
   BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
@@ -1105,9 +1109,9 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
       Elem50* entry = &mpCacheBegin[i];
       if (entry->a.begin != entry->a.end) {
         TeardownLightArrays((int)(entry->a.end - entry->a.begin), entry->a.begin);
-        entry->a.Clear(0);
-        entry->c.Clear(0);
-        entry->b.Clear(0);
+        ((V_00758ee0*)&entry->a)->FUN_00758ee0(0);
+        ((V_00758ee0*)&entry->c)->FUN_00758ee0(0);
+        ((V_00758ee0*)&entry->b)->FUN_00758ee0(0);
         entry->d.Resize(0);
       }
       mpFrameCounts[i] = 0;

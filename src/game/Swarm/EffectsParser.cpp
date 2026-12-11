@@ -7,10 +7,13 @@
 #include "EA/Swarm/cTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void op_del_arr(void* p);   // 0xf47380 operator_delete__
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
+void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -46,12 +49,11 @@ struct FVec {
         if (e < c) { new (e) float(v); ++e; }
         else DoInsertValue(e, v);
     }
-    ~FVec() { if (b && ((int*)b)[-1]) op_del_arr(b); }
+    ~FVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
 struct LodScale { float emit, size, alpha; };
 struct LodVec {
     LodScale* b; LodScale* e; LodScale* c;
-    void resize(int n);                                  // 0xa6f010 thiscall ret 4
 };
 struct cTransform {
     u16 flags;
@@ -248,7 +250,7 @@ struct cTransform_s00a6_f110__g7 {
 };
 struct FVec_s00a6_f110__g7 {
     float* b; float* e; float* c;
-    ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) op_del_arr(b); }
+    ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
 struct DescRec_s00a6_f110__g7 {
     int        type;                                     // +0x00
@@ -541,7 +543,7 @@ void cEffectsParser::ParseDescRecOptions(cArguments* args, DescRec* rec)
 
     if (nLods != 0) {
         if (nLods != 1) nLods = lodCount;
-        rec->lod.resize(nLods);
+        ((V_00a6f010*)&rec->lod)->FUN_00a6f010(nLods);
         int nE = (int)(emit.e - emit.b);
         int nS = (int)(size.e - size.b);
         int nA = (int)(alpha.e - alpha.b);

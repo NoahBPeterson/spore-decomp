@@ -16,6 +16,11 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
@@ -75,7 +80,6 @@ class cEffectFactory;
 class cAudioSystem;
 struct tShipListNode;
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
-cGameObject* GetPlayerEmpire();                                       // 0x01021300
 extern "C" cAudioSystem* GetSystemAT() throw(...);                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
@@ -217,7 +221,6 @@ struct tShipListNode {                                             // intrusive 
 };
 class cUFOViewer {
 public:
-    tShipListNode* GetVehicleList();                                // 0x0108db30
 };
 class cAudioSystem {
 public:
@@ -673,7 +676,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             owner->FUN_00c389c0(3, 1);
     }
 
-    tShipListNode* vehicles = GetUFOSimulator()->GetVehicleList();
+    tShipListNode* vehicles = ((tShipListNode*)((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList());
     cGameDataVector* ships = (cGameDataVector*)SP::NounManager()->GetGameDataVector(
         (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00ad48b0,
         (GameDataVectorFn4)0x00b1e500, 0x018ebadc);
@@ -701,7 +704,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         case 7: soundID = 0x15032a5e; break;
         case 8: soundID = 0xd11144c7; break;
         default:
-            if (GetPlayerEmpire() == (cGameObject*)empire)  // empire object identity
+            if ((cGameObject*)SP::GetPlayerEmpire() == (cGameObject*)empire)  // empire object identity
                 soundID = 0x21e00685;
             break;
         }

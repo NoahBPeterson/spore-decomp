@@ -7,6 +7,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
 struct AutoRefObj;
 AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct PairVec;
@@ -22,7 +25,6 @@ typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern "C" void operator_delete__(void* p);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
                               const char* allocatorPath, int line);                              // 0x00f473a0
 extern "C" const char kEastlAllocFile[];                                                         // 0x013ebb38
@@ -216,7 +218,7 @@ struct Tc {
 
 void  FUN_0079a800(int a, int b, int c, int d, int e);
 void  FUN_0079a8f0(int a, int b, int c);
-void  FUN_0079aaa0(int a, int b, int c);
+extern "C" void  FUN_0079aaa0(int a, int b, int c) throw(...);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
@@ -332,7 +334,6 @@ struct RangeInfo {
 
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
 struct HandleRaw {
-    void Assign(const void* src);   // 0x00424f70
 };
 void BlendCopy(int a, int b, float f, int v1, int v2, void* out);           // 0x00799e70
 
@@ -701,7 +702,7 @@ struct KeyTagVecVec {
     ~KeyTagVecVec() {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1077,7 +1078,7 @@ RefVec& RefVec::Assign(const RefVec& rhs)
             RefElem* np = DoAllocateCopy(n, rb, re);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1])
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpCap = np + n;
             mpEnd = np + n;
             mpBegin = np;
@@ -1465,7 +1466,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
     for (int i = 0; i < nLists; ++i) {
         SplitStreamDesc* dstStream = mDst->streams + i;
         dstStream->mCount = (int)(mpE - mpB);
-        ((FixedIdVec6*)dstStream->mIdVec)->Assign(src->streamBegin[i].mIdVec);
+        ((FixedIdVec6*)dstStream->mIdVec)->Assign((Handle const*)(src->streamBegin[i].mIdVec));
         ElemList* el = mListsB + i;
         RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
         Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
@@ -1499,7 +1500,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
                 }
             }
         } else if (kind == 8) {
-            ((HandleRaw*)&d->data)->Assign(&e->data);
+            ((Handle*)&d->data)->Assign((Handle const*)&e->data);
         }
     }
     return mDst;

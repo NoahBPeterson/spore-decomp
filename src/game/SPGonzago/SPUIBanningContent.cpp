@@ -34,6 +34,8 @@ extern "C" char g_147f5f4[];
 #include "cRefObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSortTriple;
 struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
     bool HasKey(cSortTriple const*);  // 0x00ba9f80
@@ -304,7 +306,6 @@ public:
 namespace SP {
 class cSPCreatureBase_s00dd_1280 : public IQueryable {
 public:
-    cSpeciesProfile_s00dd_1280* GetSpeciesProfile();               // 0x00c0bbd0
 };
 }
 namespace SP {
@@ -425,7 +426,6 @@ namespace SP {
 cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380
 }
 namespace SP {
-void* __cdecl GetPlayerEmpire();                        // 0x01021300
 }
 namespace SP {
 int  __cdecl FUN_00552300(int* pKey);                   // 0x00552300
@@ -609,7 +609,6 @@ struct cGameObject {                                          // the caller's ob
     virtual void* v3(uint32_t kind);                          // +0x0c
 };
 struct cSPCreatureBase_s00e0_94f0 {
-    void* GetSpeciesProfile();                                // 0x00c0bbd0
 };
 struct cCreatureOrWhatever {                                  // second kind queried by 0x00e09910
     void* FUN_00bcc330();                                     // 0x00bcc330 (thiscall, returns pointer)
@@ -814,7 +813,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
                      pInventory->mKey.mName == (uint32_t)pKey[2];
         bool bBanned = bSame;
         if (!bSame) {
-            bBanned = ((cEmpire_s00c328c0*)GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
+            bBanned = ((cEmpire_s00c328c0*)SP::GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
         }
         if (bBanned)
             result = 3;
@@ -860,7 +859,7 @@ int* cUIBanningContent::GetKey(IQueryable* pObject)
     if (pObject) {
         cSPCreatureBase_s00dd_1280* pCreature = (cSPCreatureBase_s00dd_1280*)pObject->QueryInterface(0xce9f6639);
         if (pCreature) {
-            cSpeciesProfile_s00dd_1280* pProfile = pCreature->GetSpeciesProfile();
+            cSpeciesProfile_s00dd_1280* pProfile = ((cSpeciesProfile_s00dd_1280*)((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile());
             if (pProfile)
                 return (int*)&pProfile->mBanKey;
         }
@@ -964,7 +963,7 @@ const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
     if (pObject) {
         cSPCreatureBase_s00dd_1280* pCreature = (cSPCreatureBase_s00dd_1280*)pObject->QueryInterface(0xce9f6639);
         if (pCreature) {
-            cSpeciesProfile_s00dd_1280* pProfile = pCreature->GetSpeciesProfile();
+            cSpeciesProfile_s00dd_1280* pProfile = ((cSpeciesProfile_s00dd_1280*)((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile());
             if (pProfile) {
                 if ((sBanNameInit & 1) == 0) {
                     sBanNameInit |= 1;
@@ -1168,7 +1167,7 @@ cStaticOwner* __cdecl FUN_00e09910(cGameObject* obj)
     if (obj != 0) {
         void* creature = obj->v3(0xce9f6639);
         if (creature != 0) {
-            void* profile = ((cSPCreatureBase_s00e0_94f0*)creature)->GetSpeciesProfile();
+            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
             if (profile != 0) {
                 return (cStaticOwner*)((char*)profile + 0x504);
             }

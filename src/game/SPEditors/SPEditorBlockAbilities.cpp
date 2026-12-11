@@ -434,13 +434,13 @@ struct AbilityVector {
     int EraseRange(AbilityRec* first, AbilityRec* last);   // 0x0059faa0
 };
 cSPUILayout_s0059_f510* UninitCopy(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest);       // 0x0059ed60
-cSPUILayout_s0059_f510* RelocateCommit(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest);   // 0x0059eda0
-cSPUILayout_s0059_f510* CopyBackward(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dLast);    // 0x0059ee20
-void FillLayouts(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, const cSPUILayout_s0059_f510* value);       // 0x0059ef00
+extern "C" cSPUILayout_s0059_f510* FUN_0059eda0(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dest) throw(...);   // 0x0059eda0
+extern "C" cSPUILayout_s0059_f510* FUN_0059ee20(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, cSPUILayout_s0059_f510* dLast) throw(...);    // 0x0059ee20
+extern "C" void FUN_0059ef00(cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last, const cSPUILayout_s0059_f510* value) throw(...);       // 0x0059ef00
 cSPUILayout_s0059_f510* UninitMove(cSPUILayout_s0059_f510** out, cSPUILayout_s0059_f510* first, cSPUILayout_s0059_f510* last,
                         cSPUILayout_s0059_f510* dest, const cSPUILayout_s0059_f510* tag);                      // 0x0059ef30
 cSPUILayout_s0059_f510* UninitFillN(cSPUILayout_s0059_f510* first, uint32_t n, const cSPUILayout_s0059_f510* value);      // 0x0059ef70
-AbilityRec* FindAbilitySlot(AbilityRec* a, AbilityRec* b, AbilityRec* c);  // 0x0059f740
+extern "C" AbilityRec* FUN_0059f740(AbilityRec* a, AbilityRec* b, AbilityRec* c) throw(...);  // 0x0059f740
 // resource key passed by value to AbilityBase; it has a constructor, so a temporary built from
 // it reaches the base constructor through the "copy to the stack" path (0x0059f9e0), where a
 // plain zero-initialized aggregate is copied with three register-to-register dword stores.
@@ -1190,15 +1190,15 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
                 cSPUILayout_s0059_f510* out;
                 UninitMove(&out, mpEnd - n, mpEnd, mpEnd, position);
                 mpEnd += n;
-                CopyBackward(position, pEnd - n, pEnd);
-                FillLayouts(position, position + n, &temp);
+                FUN_0059ee20(position, pEnd - n, pEnd);
+                FUN_0059ef00(position, position + n, &temp);
             } else {
                 cSPUILayout_s0059_f510* out;
                 UninitFillN(mpEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
                 UninitMove(&out, position, pEnd, mpEnd, position);
                 mpEnd += nExtra;
-                FillLayouts(position, pEnd, &temp);
+                FUN_0059ef00(position, pEnd, &temp);
             }
         }
     } else {
@@ -1210,11 +1210,11 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
             : 0;
         cSPUILayout_s0059_f510* pNewEnd = UninitCopy(mpBegin, position, pNewData);
-        RelocateCommit(mpBegin, position, pNewData);
+        FUN_0059eda0(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value);
         pNewEnd = pNewEnd + n;
         cSPUILayout_s0059_f510* const pNewEnd2 = UninitCopy(position, mpEnd, pNewEnd);
-        RelocateCommit(position, mpEnd, pNewEnd);
+        FUN_0059eda0(position, mpEnd, pNewEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpBegin = pNewData;
@@ -1316,7 +1316,7 @@ void* cSPEditorBlockAbilities_s0059_f510::ScalarDeletingDtor(unsigned char flags
 // @ 0x0059faa0
 int AbilityVector::EraseRange(AbilityRec* first, AbilityRec* last)
 {    AbilityRec* end = mpEnd;
-    AbilityRec* q = FindAbilitySlot(last, end, first);   // (range end, old end, range start)
+    AbilityRec* q = FUN_0059f740(last, end, first);   // (range end, old end, range start)
     end = mpEnd;
     AbilityRec* p = q;
     // the record itself is the ability object: its first dword is the vtable and the

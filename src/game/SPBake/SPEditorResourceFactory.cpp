@@ -17,6 +17,8 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+struct IObj;
+void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
@@ -41,13 +43,12 @@ struct StreamObject;
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
-extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool Write(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
-extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
+extern "C" int FUN_004b0010(int data) throw(...);                       // 0x4b0010
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
@@ -509,7 +510,7 @@ static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
 extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
 extern float FUN_0092ddc0(const wchar_t*, wchar_t**);   // 0x92ddc0
-extern int FUN_00903b40(void* parser);   // 0x903b40
+extern "C" int FUN_00903b40(void* parser) throw(...);   // 0x903b40
 extern "C" void* __cdecl memcpy_impl(void* dst, const void* src, uint32_t n);  // 0x11e0744
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
@@ -560,8 +561,8 @@ struct EditorModelElem {
     void*           mpArg;      // +0x14
 };
 extern EditorModelElem g_editorModelElems[];    // 0x150c518, 36 entries
-extern EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
-                                     const uint32_t* value, uint8_t ordered);  // 0x4c0600
+extern "C" EditorModelElem* FUN_004c0600(EditorModelElem* first, EditorModelElem* last,
+                                     const uint32_t* value, uint8_t ordered) throw(...);  // 0x4c0600
 struct ModelBlock {                  // 0x1d8 bytes
     int   mField00;                  // +0x00
     int   mField04;                  // +0x04
@@ -767,7 +768,6 @@ struct VecBase {
 
 // ---- items of slice s004b11f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s004b_11f0() { uint32_t s[N]; }
-void EASTLFree(void* p);                                                         // 0x00F47380 operator delete[]
 namespace eastl {
 struct false_type {};
 }
@@ -871,7 +871,7 @@ class vector_s004b_11f0 { public:
     inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
     void DoInsertValues(T* position, uint32_t n, const T& value);
     T* DoRealloc(uint32_t n, const T* first, const T* last);                      // 0x0050E750 (S24)
     void DoAssignFromIterator(const T* first, const T* last, random_access_iterator_tag);
@@ -1107,7 +1107,7 @@ bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uin
         bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
         return ok;
     }
-    int handle = (int)FUN_004c0500(param_2);
+    int handle = (int)FUN_004c0500((IObj*)param_2);
     bool ok = false;
     if (handle != 0) {
         int data = stream->v18(handle, 0);
@@ -1124,7 +1124,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
     (void)param_2;
     WriteTarget* target = (WriteTarget*)(uint32_t)param_1;
     if (typeHash == 0xf43029a) {
-        int handle = (int)FUN_004c0500((uint32_t)stream);
+        int handle = (int)FUN_004c0500((IObj*)((uint32_t)stream));
         bool ok = false;
         if (handle != 0) {
             int data = target->v18(handle);
@@ -1143,7 +1143,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
 // @ 0x004bc6d0
 bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* stream, uint32_t key, int typeHash)
 {
-    int data = WriteBinaryEditorModel(key);
+    int data = FUN_004b0010(key);
     if (data == 0)
         return false;
     if (typeHash == 0x1a99b06b)
@@ -2036,7 +2036,7 @@ bool FUN_004bf770(int* stream, int data)
 // @ 0x004bf9f0
 bool FUN_004bf9f0(StreamReader* r, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf == 0)
         return false;
     int local_1c;
@@ -2063,7 +2063,7 @@ bool FUN_004bf9f0(StreamReader* r, int data)
 // @ 0x004bfb20
 bool FUN_004bfb20(StreamWriter* w, int data)
 {
-    int buf = WriteBinaryEditorModel(data);
+    int buf = FUN_004b0010(data);
     if (buf != 0) {
         int header[2];
         header[0] = 0x48657ed3;

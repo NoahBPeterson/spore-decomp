@@ -22,6 +22,24 @@ extern "C" char g_1499570[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+struct RefObj3;
+struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
+    int Get();  // 0x00885c90
+};
+struct CSlot38_s00bf_c470 {  // defined in SPGonzago/SmallFunctions.cpp
+    void DoC470(bool);  // 0x00bfc470
+};
+struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetLocomotion(RefObj3*);  // 0x00c421b0
+};
+struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetPanel();  // 0x01067e60
+};
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    void* GetMissionList();  // 0x00fedd50
+};
+namespace SP { class cEmpire; }
 struct Quat;
 struct Vec3;
 namespace SP {
@@ -98,7 +116,6 @@ extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetU
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
-extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -140,7 +157,6 @@ extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetU
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
-extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
 extern "C" void* __cdecl FUN_010666a0(void*);
@@ -186,11 +202,9 @@ public:
     void  F_81780(void*, void*, float, float);       // 0x00b81780 MakeRandomWorldPosition
     void  F_aa40(void*, void*);                      // 0x00c3aa40
     void  F_be70(void*);                             // 0x00c3be70
-    void  F_21b0(void*);                             // 0x00c421b0
     char  F_e040(void*);                             // 0x00b8e040
     void  F_b810(unsigned, void*);                   // 0x00acb810
     void  F_f950(void*);                             // 0x00b5f950
-    void  F_bfc470(int);                             // 0x00bfc470
     float F_06240(int, int, int, float);             // 0x00d06240 RecordEvent
 };
 class RLC {
@@ -393,7 +407,6 @@ struct cSPGameDataUFO {
 };
 struct MissionVec { Obj4c** begin; Obj4c** end; Obj4c** cap; };
 struct cSPMissionManager {
-    MissionVec* GetMissionList();            // 0x00fedd50
 };
 void* GetUFOSimulator();                                    // 0x00ffbe50
 void* GetMissionManager();                                  // 0x00feb9f0
@@ -410,7 +423,6 @@ cPropertyList* g_15b7518 = 0;   // 0x015b7518
 template<class T> inline const T& tmin(const T& a, const T& b) { return a < b ? a : b; }
 template<class T> inline const T& tmax(const T& a, const T& b) { return a < b ? b : a; }
 struct cStarManager {
-    int    m_885c90();                       // 0x00885c90
     Obj4c* GetEmpireByID(int id);            // 0x00ba9370
 };
 struct Inventory;
@@ -470,7 +482,6 @@ struct PlanetModel {
 struct IconSource {
     char pad[0x31c];
     void* mpMinimapParam;                                       // +0x31c
-    void* GetMinimapParam();                                    // 0x01067e60
 };
 struct DistObj {
     char pad[0x148];
@@ -561,7 +572,6 @@ struct cStarManager_s0102_97e0_fp {
 struct cRelationshipManager {
     bool RecordEvent(Obj4c* a, Obj4c* b);    // 0x00d01f50
 };
-void* GetPlayerEmpire();                     // 0x01021300
 struct Planet_s0102_97e0_fp {
     Obj4c base;                              // vptr @0
     char pad0[0x220 - 4];
@@ -575,7 +585,7 @@ struct Planet_s0102_97e0_fp {
 bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 {
     Obj4c* emp = ((cStarManager_s0102_97e0_fp*)SP::StarManager())->GetEmpireByID(p->base.v4c());
-    Obj4c* player = (Obj4c*)GetPlayerEmpire();
+    Obj4c* player = (Obj4c*)SP::GetPlayerEmpire();
     if (emp == player) return false;
     if (p->f748 >= 100.0f) return false;
     if (p->f220 > 0.0f) return true;
@@ -596,7 +606,7 @@ extern "C" bool FUN_01029a10(int empireId, int planetId) throw(...)
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         if (empireId == -1) return false;
-        if (empireId == ((cStarManager*)SP::StarManager())->m_885c90()) return false;
+        if (empireId == ((C_00885c90*)SP::StarManager())->Get()) return false;
         if (((cStarManager*)SP::StarManager())->GetEmpireByID(empireId) == 0) return false;
         if (planetId == (int)FUN_01021370()) return false;
     }
@@ -944,7 +954,7 @@ extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3) throw(...)
         }
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             IconSource* src = (IconSource*)FUN_010666a0();
-            CreateMinimapIcon((MinimapSource*)d, (MinimapWin*)(src->GetMinimapParam()));
+            CreateMinimapIcon((MinimapSource*)d, (MinimapWin*)(((MinimapHost_s0106_7e60*)src)->GetPanel()));
         }
     }
     return d;
@@ -953,7 +963,7 @@ extern "C" void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3) throw(...)
 // @ 0x0102adf0
 extern "C" bool FUN_0102adf0(Obj4c* planet) throw(...)
 {
-    MissionVec* list = ((cSPMissionManager*)GetMissionManager())->GetMissionList();
+    MissionVec* list = ((MissionVec*)((cSPMissionManager_s00fe_d430*)GetMissionManager())->GetMissionList());
     int n = list->end - list->begin;
     for (int i = 0; i < n; ++i) {
         cSPMission* m = (cSPMission*)list->begin[i];
@@ -969,7 +979,7 @@ extern "C" bool FUN_0102adf0(Obj4c* planet) throw(...)
 // @ 0x0102ae60
 bool FUN_0102ae60(Obj4c* planet)
 {
-    MissionVec* list = ((cSPMissionManager*)GetMissionManager())->GetMissionList();
+    MissionVec* list = ((MissionVec*)((cSPMissionManager_s00fe_d430*)GetMissionManager())->GetMissionList());
     int n = list->end - list->begin;
     for (int i = 0; i < n; ++i) {
         cSPMission* m = (cSPMission*)list->begin[i];
@@ -1281,7 +1291,7 @@ extern "C" void __cdecl FUN_0102b780(void* param_1, float* param_2) throw(...)
         (pm, param_1, 0x30608f0b, &prop);
     uint32_t key = 0;
     FUN_006a12a0((void*)prop, 0x4e3eca1, &key);
-    int pe = *(int*)((char*)FUN_01021300() + 0x84);
+    int pe = *(int*)((char*)SP::GetPlayerEmpire() + 0x84);
     uint32_t key2 = 0;
     void* ufo = SP_CreateUFO(1, (int*)&pe, (Vec3*)&key2);
     Obj* planet = (Obj*)SP::PlanetModel();
@@ -1317,7 +1327,7 @@ extern "C" void __cdecl FUN_0102b780(void* param_1, float* param_2) throw(...)
         }
     }
     *(float*)((char*)ufo + 0x6ac) = clamped2;
-    ((Obj*)((char*)ufo + 0x508))->F_bfc470(1);
+    ((CSlot38_s00bf_c470*)((char*)ufo + 0x508))->DoC470(1);
 }
 
 // @ 0x0102ba30
@@ -1392,7 +1402,7 @@ extern "C" void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_
         } else {
             loco = 0;
         }
-        ((Obj*)((char*)artifact + 0x34))->F_21b0(loco);
+        ((LocoPart_s00c4_21b0*)((char*)artifact + 0x34))->SetLocomotion((RefObj3*)loco);
         *(float*)(artifact + 0x660) = 0.0f;
         int* audio = (int*)GetSystemAT();
         int r2 = 0;

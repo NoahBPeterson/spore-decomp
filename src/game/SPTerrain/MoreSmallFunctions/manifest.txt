@@ -1,9 +1,9 @@
 # source  symbol  va  flags
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00f49020@@YAXHH@Z  00f49020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00f63170@@YAXHH@Z  00f63170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f49020  00f49020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f63170  00f63170  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  ?SetCliffGradients@cTerrainMapSet_s00f9_2500@@QAEXMM@Z  00f92500  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00f94dd0@@YAXHH@Z  00f94dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00f95400@@YAPAXPAX@Z  00f95400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00fa23a0@@YAPAXXZ  00fa23a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f94dd0  00f94dd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00f95400  00f95400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00fa23a0  00fa23a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/MoreSmallFunctions.cpp  ?Get@C_00fb8db0@@QAE?AUW3@@XZ  00fb8db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPTerrain/MoreSmallFunctions.cpp  ?FUN_00fc1e10@@YAPAXXZ  00fc1e10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/MoreSmallFunctions.cpp  _FUN_00fc1e10  00fc1e10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

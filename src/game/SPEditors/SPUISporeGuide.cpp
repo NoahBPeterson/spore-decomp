@@ -16,6 +16,10 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -75,7 +79,6 @@ struct DetokSink {
 // ---- items of slice s00671840 end
 
 // ---- items of slice s00673c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void DeleteObj(void* p);   // 0x00f47380
 struct EStr {
     unsigned short* mpBegin;     // +0x00
     unsigned short* mpEnd;       // +0x04
@@ -115,18 +118,17 @@ struct TWStr {                       // eastl::basic_string<wchar_t, eastl::allo
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void operator_assign(const TWStr* o);             // 0x0057cb60 (operator=)
-    void appendPtr(const wchar_t* p);                 // 0x00599bb0 (operator+=)
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
     void append_n(unsigned n, wchar_t c);             // 0x0042d2e0
 };
 struct TWStrLocal : TWStr {
-    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) DeleteObj(mpBegin); }
+    ~TWStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct TCStr {                       // narrow string, begin/end/cap
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) DeleteObj(mpBegin); }
+    ~TCStr() { if ((mpCap - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 bytes
     wchar_t* mpBegin;
@@ -138,7 +140,7 @@ struct TFStr32 {                     // eastl::fixed_string<wchar_t,32,1>, 0x54 
     void Construct(const wchar_t* s);                 // 0x006743f0
 };
 struct TFStrLocal : TFStr32 {
-    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) DeleteObj(mpBegin); }
+    ~TFStrLocal() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
 };
 struct TVar;
 struct TVarVec {                     // fixed_vector of TVar (begin/end/cap)
@@ -172,7 +174,6 @@ class TArgs {                        // EA::ArgScript::cArguments, 0x38 bytes
 public:
     char mData[0x40];
     TArgs(const char* text);                                                  // 0x008386d0
-    const char** OptionArguments(const char* name, int* pCount, int a, int b);   // 0x00838130
     ~TArgs();                                                                 // 0x00837fa0
 };
 struct TArgList {                    // eastl::vector<const char*, sp_vector_allocator>
@@ -180,7 +181,7 @@ struct TArgList {                    // eastl::vector<const char*, sp_vector_all
     const char** mpEnd;
     const char** mpCap;
     int          mAlloc;
-    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) DeleteObj(mpBegin); }
+    ~TArgList() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct TPropList { };   // 0x006a25a0
 extern TPropList* g_pAppProperties;                       // [0x015fd918]
@@ -191,7 +192,7 @@ struct TString {                     // SP::cString, 0x1c bytes
     bool Load(unsigned table, unsigned inst, const wchar_t* def);   // 0x006b54b0
     const wchar_t* GetText();                             // 0x006b55c0
 };
-void __cdecl GetDataPathT(unsigned id, TWStr* out, int flag);                 // 0x00688830
+extern "C" void __cdecl GetDirString(unsigned id, TWStr* out, int flag) throw(...);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
 TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
 inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; ((eastl::basic_string<wchar_t, eastl::allocator>*)&s)->assign(lit, lit + (p - lit)); }
@@ -488,7 +489,7 @@ void Detokenizer::token_action_copy(void* a, unsigned short* b)
     while (*e) ++e;
     sink->Assign(local[0], local[0] + (e - local[0]));
     if ((((int)((char*)local[2] - (char*)local[0]) & ~1) > 2) && local[0])
-        DeleteObj(local[0]);
+        operator delete[](local[0]);
 }
 
 // @ 0x00672c30
@@ -631,7 +632,7 @@ EStr* DestroyValues(EStr* first, EStr* last, EStr* dst)
     while (first != last) {
         unsigned short* b = first->mpBegin;
         if ((((char*)first->mpCapacity - (char*)b) & ~1) > 2 && b && b != first->mpInline)
-            DeleteObj(b);
+            operator delete[](b);
         ++first;
         ++dst;
     }
@@ -704,7 +705,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             path.mpBegin = gEmptyWStr;
             path.mpEnd = gEmptyWStr;
             path.mpCap = gEmptyWStr + 1;
-            GetDataPathT(0xa0214b, &path, 0);
+            GetDirString(0xa0214b, &path, 0);
             out.append(path.mpBegin);
         }
         return true;
@@ -748,7 +749,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             TVar* v = vars.mpEnd - 1;
             v->id = EA::Hash::FNV1_String8(list.mpBegin[idx], 0x811c9dc5, 1);
             int count;
-            const char** vals = args.OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff);
+            const char** vals = ((const char**)((EA::ArgScript::cArguments*)&args)->OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff));
             for (int j = 0; j < count; ++j) {
                 if (j == 0) {
                     TWStrLocal w;
@@ -791,7 +792,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
         }
     }
     out.assign_n(1, L'~');
-    out.appendPtr(token);
+    ((UrlString_s0059_9bb0*)&out)->AppendString(token);
     out.append_n(1, L'~');
     return true;
 }

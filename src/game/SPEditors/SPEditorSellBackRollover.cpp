@@ -82,7 +82,7 @@ class cSellBackTextControl {
   virtual void v04(); virtual void v05(); virtual void v06();
   virtual void SetShown(bool shown);     // +0x1c
 };
-cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
+extern "C" cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window) throw(...);   // 0x005994b0 (cdecl)
 extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym) throw(...);   // 0x008822e0 (cdecl)
 
 extern const float g_13f8698 = 7.0f;   // 0x013f8698 (7.0f)

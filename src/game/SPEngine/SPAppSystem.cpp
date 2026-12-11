@@ -161,7 +161,6 @@ struct AppSystemIface {
 };
 AppSystemIface* SP_AppSystem();
 
-void FreeWString(void* p);
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -171,7 +170,7 @@ struct WString {
     WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            FreeWString(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct WStringVec {
@@ -1074,7 +1073,7 @@ void cAppSystem::RunJobs(int timeLimit)
 // @ 0x007e6690
 void PtrDel::del()
 {
-    operator_delete__(p);
+    operator delete[](p);
 }
 
 // @ 0x007e66a0
@@ -1950,7 +1949,7 @@ struct DumpStringVec {
         for (WStr* p = mpBegin; p != mpEnd; ++p)
             p->DeallocateSelf();
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct DumpU32Vec {
@@ -1960,7 +1959,7 @@ struct DumpU32Vec {
     DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~DumpU32Vec() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 

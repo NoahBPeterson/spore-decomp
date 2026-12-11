@@ -19,6 +19,9 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
+    bool CheckA();  // 0x00a9adf0
+};
 namespace EA {
 namespace CallbackSystem {
 struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
@@ -557,7 +560,6 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   virtual bool HandleMessage(uint32_t, void*);  // 0061fb50
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
   void HeaderHandler();                     // 0x61e5b0
-  bool CheckA();                            // 0xa9adf0
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -567,8 +569,8 @@ struct Job {
   uint32_t mAffinity;     // +0x18
   void AddRequest(void* req);   // 0x68f9b0
 };
-void FUN_0061ecb0();        // job callback used by StartJob
-void FUN_0061eca0();        // job callback used by OnPoll
+extern "C" void FUN_0061ecb0() throw(...);        // job callback used by StartJob
+extern "C" void FUN_0061eca0() throw(...);        // job callback used by OnPoll
 typedef void (__thiscall *FReq_V)(void*);
 // ---- items of slice s0061ecf0 end
 
@@ -691,7 +693,7 @@ void WorkFn_61fad0();
 }
 namespace SP {
 namespace Pollen {
-void WorkFn_61fae0();
+extern "C" void FUN_0061fae0() throw(...);
 }
 }
 namespace SP {
@@ -727,7 +729,7 @@ IPropertyManager* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 namespace Pollen {
-bool FUN_00688830(uint32_t id, void* dst, int flag);
+extern "C" bool GetDirString(uint32_t id, void* dst, int flag) throw(...);
 }
 }
 namespace SP {
@@ -1606,7 +1608,7 @@ void cFeedManager::Init()
   EA::Messaging::IHandler_s0061_ecf0* h = this;
   MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
   MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
-  if (CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
+  if (((cFeedManager_s00a9_adf0*)this)->CheckA()) ((EA::CallbackSystem::Callback*)this)->Cancel();
   StartJob();
 }
 
@@ -1619,7 +1621,7 @@ bool cFeedManager::HandleMessage(uint32_t messageID, void* pMessage)
   }
   if (messageID == 0x44db12e) {
     if (pMessage == 0) {
-      if (CheckA()) {
+      if (((cFeedManager_s00a9_adf0*)this)->CheckA()) {
         ((EA::CallbackSystem::Callback*)this)->Cancel();
         return true;
       }
@@ -1663,7 +1665,7 @@ bool cPollinatorPoller::Init()
     if (props.mpObject->GetProperty(0x609d3d5, &value) && value->mType == 10) secs = *((EA::Variant*)value)->GetUint32();
   }
   SetPeriod(secs * 1000);
-  if (FUN_00688830(0x60ba02f, mBuffer, 0)) {
+  if (GetDirString(0x60ba02f, mBuffer, 0)) {
     EA::Messaging::IHandler_s0061_e250* h = (EA::Messaging::IHandler_s0061_e250*)mHandler;
     MessageServer()->AddListener(h, 0x44db12e);
     MessageServer()->AddListener(h, 0x60ba744);
@@ -1696,7 +1698,7 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             ((SP::cJob*)item.mp)->Resume();
@@ -1724,7 +1726,7 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             ((SP::cJob*)item.mp)->Resume();

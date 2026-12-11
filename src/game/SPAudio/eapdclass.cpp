@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
+void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
@@ -188,7 +189,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui(t_pd* x, t_symbol s, int argc, t_atom* argv);               // 0x00c2e4e0 (empty stub)
 }
 }
 }
@@ -299,7 +299,7 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 
 // @ 0x00a47f10
 struct S_00a47f10 { char p[40]; void* f; };
-bool FUN_00a47f10(S_00a47f10* s, void* v)
+extern "C" bool FUN_00a47f10(S_00a47f10* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
@@ -311,7 +311,7 @@ bool FUN_00a47f10(S_00a47f10* s, void* v)
 
 // @ 0x00a47f30
 struct S_00a47f30 { char p[44]; void* f; };
-bool FUN_00a47f30(S_00a47f30* s, void* v)
+extern "C" bool FUN_00a47f30(S_00a47f30* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
@@ -323,7 +323,7 @@ bool FUN_00a47f30(S_00a47f30* s, void* v)
 
 // @ 0x00a47f70
 struct S_00a47f70 { char p[52]; void* f; };
-bool FUN_00a47f70(S_00a47f70* s, void* v)
+extern "C" bool FUN_00a47f70(S_00a47f70* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
@@ -335,7 +335,7 @@ bool FUN_00a47f70(S_00a47f70* s, void* v)
 
 // @ 0x00a47f90
 struct S_00a47f90 { char p[56]; void* f; };
-bool FUN_00a47f90(S_00a47f90* s, void* v)
+extern "C" bool FUN_00a47f90(S_00a47f90* s, void* v) throw(...)
 {
     bool r = false;
     if (s && v) {
@@ -566,7 +566,7 @@ void* class_getmethod(t_pd* x, t_symbol s)
             return m->me_fun;
         m--;
     }
-    return (void*)sys_gui;
+    return (void*)&NoOp;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -748,7 +748,7 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
         c->c_floatmethod = (void (*)(t_pd*, float))class_addfloat;
         c->c_symbolmethod = pd_defaultsymbol;
         c->c_listmethod = pd_defaultlist;
-        c->c_anymethod = sys_gui;
+        c->c_anymethod = (void (__cdecl*)(t_pd*, t_symbol, int, t_atom*))&NoOp;
         c->c_wb = (type == 3) ? (void*)g_1554364 : 0;
         c->c_gobj = (char)(type >= 2);
         c->c_firstin = (char)(~((unsigned)flags >> 3) & 1);
@@ -759,7 +759,7 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
                 sel = &gListSym3;
             c->c_externdir = *sel;
         }
-        c->c_savefn = (type == 3) ? (void*)text_save : (void*)sys_gui;
+        c->c_savefn = (type == 3) ? (void*)text_save : (void*)&NoOp;
         c->c_next = gClassList;
         gClassList = c;
     }

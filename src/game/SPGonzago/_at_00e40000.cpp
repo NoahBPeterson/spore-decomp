@@ -500,7 +500,7 @@ static inline cTimelinePanel* BASE(cSPUITimeline_s00e4_5760* self) {
 }
 struct VecContainer;                                        // 0x00e45fe0 (member: IsMember)
 struct VisNode;                                             // 0x00e46020 (member: SetVisibleRecursive)
-extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...);  // 0x00e45e90
+void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
 struct VecContainer {
     uint8_t pad00[0xc0];                                    // +0x00
@@ -831,7 +831,7 @@ struct SPUIPropertyLayout {
     void  FUN_00e47300();           // dtor body
     void* FUN_00e47180(u8 flags);   // deleting destructor
 };
-extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...);             // 0x806e40
+void  __cdecl FUN_00806e40(void* win, int a, int b);             // 0x806e40
 PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 // ---- items of slice s00e47520 end
 
@@ -1178,7 +1178,7 @@ bool GetPropertyAsKey(IPropList* p, uint32_t id, Key3* out);        // 0x006a125
 bool GetPropertyAsColorRGB(IPropList* p, uint32_t id, V3* out);     // 0x006a11b0
 void SetNumberString(int64_t v, wchar_t* buf, int n);               // 0x00881ae0
 void SetWindowImage(IWindow_s00e4_7930* w, Key3* k, int a);                    // 0x00807bb0
-extern "C" void SetWindowScale_00808210(IWindow_s00e4_7930* w, float s) throw(...);                           // 0x00808210
+void SetWindowScale(IWindow_s00e4_7930* w, float s);                           // 0x00808210
 void SetImageFromLayout(IWindow_s00e4_7930* w, cSPUILayout_s00e4_7930* l, uint32_t id, int a);   // 0x00806a60
 uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d0
 SpeciesRoot* GetSpeciesRoot();                                      // 0x00401090 (global getter; ignores the pushed key)
@@ -2285,7 +2285,7 @@ code_r0x00e45bff:
 }
 
 // @ 0x00e45e90
-extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...)
+void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
 {
     uint8_t* self = (uint8_t*)a1;
     bool bVar2 = (key == 0x1e4cfa6d) || (key == 0x94995d55u);
@@ -3092,7 +3092,7 @@ void PL::FUN_00e47520(int flag, PL* t)
         if (m80 != 0) {
             float* r1 = m80->Rect();
             float a = r1[3] - r1[1];
-            AutoSizeWindowForText_00806e40(m80, 0, 1);
+            FUN_00806e40(m80, 0, 1);
             float* r2 = m80->Rect();
             float b2 = (r2[3] - r2[1]) - a;
             float* r3 = m78->Rect();
@@ -3512,7 +3512,7 @@ void cEditorVerbIconPanel::RefreshUI()
                     float one = 1.0f;
                     float* ps = &q;
                     if (1.0 <= q) ps = &one;
-                    SetWindowScale_00808210(w, *ps);
+                    SetWindowScale(w, *ps);
                 }
                 Rollover* ro = mIcon.p->Fn2cb0();
                 if (ro && mId == 0x246ba26c) ro->SetVisibility(0x4d97708, 0);

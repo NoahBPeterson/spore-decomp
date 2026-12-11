@@ -36,6 +36,24 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+class cFeedCategory;
+struct S_005c8fc0 {  // defined in SPEditors/SmallFunctions.cpp
+    int get();  // 0x005c8fc0
+};
+struct cSPSwatch_s005f_2270 {  // defined in SPEditors/SmallFunctions.cpp
+    void SetColorId(unsigned int);  // 0x005f2270
+};
+struct PtrVec {  // defined in SPEngine/SPAppPackManager.cpp
+    void* At(int);  // 0x007db620
+};
+struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    UintArray* Self();  // 0x00572590
+};
+struct Wrapper {  // defined in SPEditors/_at_005a33c0.cpp
+    void FUN_005a4200(bool);  // 0x005a4200
+};
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
 namespace SP { class cSPSwatch_s005f_07e0; }
 struct cSPEditorColorPicker_s005a_4250 {  // defined in SPEditors/SPEditorColorPicker.cpp
     void SetDefault();  // 0x005a4fb0
@@ -58,6 +76,7 @@ struct cPaletteItemVector {  // defined in SPEditors/SPEditorPalettePageUI.cpp
 };
 struct cUIMissionCard {  // defined in SPEditors/_at_005c0000.cpp
     void SetWindowFlag(int);  // 0x005c9810
+    cFeedCategory* GetCurrent();  // 0x005c9830
 };
 struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     void SetImageIcon(unsigned int, EA::UTFWin::Image*);  // 0x00831760
@@ -539,7 +558,7 @@ namespace SP {
 extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
-bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
+extern "C" bool FUN_006a0a70(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors) throw(...);      // 0x006a0a70
 }
 namespace SP {
 uint32_t kPaintPropertyGroup = 0x406a0200;  // 0x01515094
@@ -914,7 +933,7 @@ struct ImageRef {
   void** AsPPType() { return &mpObject; }  // 0xa16f40
 };
 namespace SPUIHelpers {
-bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b, int c);  // 0x806230
+extern "C" bool __cdecl FUN_00806230(const void* key, void** image, int a, int b, int c) throw(...);  // 0x806230
 }
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
@@ -932,7 +951,6 @@ extern AppPropsHolder* g_AppProps;  // 0x15fd918
 struct SwatchHelper {
   void Release(void* swatch);  // 0x5f0a60
 };
-SwatchHelper* SwatchOwner();  // 0x401020
 namespace EA {
 namespace Messaging {
 void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x571db0
@@ -1127,14 +1145,14 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     if (*(int*)p->iconKey) {
       ImageRef img;
       img.mpObject = 0;
-      if (SPUIHelpers::CreateImageFromResource(p->iconKey, img.AsPPType(), 0, -1, -1))
+      if (SPUIHelpers::FUN_00806230(p->iconKey, img.AsPPType(), 0, -1, -1))
         ((SPUIStdDrawable*)c)->SetImageIcon(0, (EA::UTFWin::Image*)img.mpObject);
       if (img.mpObject) vc0(img.mpObject, 4);
     }
     if (*(int*)p->iconKey2) {
       ImageRef img;
       img.mpObject = 0;
-      if (SPUIHelpers::CreateImageFromResource(p->iconKey2, img.AsPPType(), 0, -1, -1))
+      if (SPUIHelpers::FUN_00806230(p->iconKey2, img.AsPPType(), 0, -1, -1))
         vc2((char*)c + 0xc, 0x14, 0, (int)img.mpObject);
       if (img.mpObject) vc0(img.mpObject, 4);
     }
@@ -1360,7 +1378,6 @@ class cSPSwatchManager { public:
 };
 }
 namespace SP {
-cSPSwatchManager* GetSwatchManager();  // 0x00401020
 }
 namespace SP {
 struct cSPPaletteSubCategoryUI_s005c_53c0 {
@@ -1629,7 +1646,7 @@ namespace SP {
 PageUIEntry_s005c_3cb0* uninitialized_copy_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);     // 0x005c2ef0
 }
 namespace SP {
-PageUIEntry_s005c_3cb0* destroy_range(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result);              // 0x00f9ae40 (cdecl)
+extern "C" PageUIEntry_s005c_3cb0* FUN_00f9ae40(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result) throw(...);              // 0x00f9ae40 (cdecl)
 }
 namespace SP {
 template <typename T>
@@ -1641,7 +1658,7 @@ inline void destruct(T* first, T* last) {
 namespace SP {
 __forceinline PageUIEntry_s005c_3cb0* uninitialized_move_ptr(PageUIEntry_s005c_3cb0* first, PageUIEntry_s005c_3cb0* last, PageUIEntry_s005c_3cb0* result) {
   PageUIEntry_s005c_3cb0* const end = SP::uninitialized_copy_ptr(first, last, result);
-  SP::destroy_range(first, last, result);
+  SP::FUN_00f9ae40(first, last, result);
   return end;
 }
 }
@@ -2005,9 +2022,9 @@ int SP::cSPPaletteCategoryUI::GetNumPages()
     return numPacks;
   int numUnique = numPacks;
   for (int i = 0; i < numPacks; i++) {
-    PackDescription* a = PackageManager()->GetPackDescription(i);
+    PackDescription* a = ((PackDescription*)((PtrVec*)PackageManager())->At(i));
     for (int j = i + 1; j < numPacks; j++) {
-      PackDescription* b = PackageManager()->GetPackDescription(j);
+      PackDescription* b = ((PackDescription*)((PtrVec*)PackageManager())->At(j));
       if (SameDescription(a, b) && a->mKey.mInstance == b->mKey.mInstance && a->mKey.mType == b->mKey.mType &&
           a->mKey.mGroup == b->mKey.mGroup && wcscmp(a->mName.c_str(), b->mName.c_str()) == 0)
         numUnique--;
@@ -2024,9 +2041,9 @@ bool cSPPaletteCategoryUI_s005c_1d70::IsPackUnique(int index)
     return true;
   if (index == (int)PackageManager()->GetPacks().size())
     return false;
-  PackDescription* target = PackageManager()->GetPackDescription(index);
+  PackDescription* target = ((PackDescription*)((PtrVec*)PackageManager())->At(index));
   for (int i = 0; i < index; i++) {
-    PackDescription* p = PackageManager()->GetPackDescription(i);
+    PackDescription* p = ((PackDescription*)((PtrVec*)PackageManager())->At(i));
     if (SameDescription(p, target) && FUN_004eb930(&p->mKey, &target->mKey) &&
         wcscmp(p->mName.c_str(), target->mName.c_str()) == 0)
       return false;
@@ -2049,9 +2066,9 @@ uint32_t cSPPaletteCategoryUI_s005c_1d70::GetRegionFilterID()
 {
   cSPPaletteCategoryUI_s005c_1d70* ui = this;
   while (ui->mData) {
-    if (!ui->mSubCategoryUI || !ui->mSubCategoryUI->GetParentUI())
+    if (!ui->mSubCategoryUI || !((cSPPaletteCategoryUI_s005c_1d70*)((cUIMissionCard*)ui->mSubCategoryUI)->GetCurrent()))
       return ui->mData->mRegionFilter;
-    ui = ui->mSubCategoryUI->GetParentUI();
+    ui = ((cSPPaletteCategoryUI_s005c_1d70*)((cUIMissionCard*)ui->mSubCategoryUI)->GetCurrent());
   }
   return 0;
 }
@@ -2061,8 +2078,8 @@ uint32_t cSPPaletteCategoryUI_s005c_1d70::GetRegionFilterID()
 namespace SP {
 tSPEditorPaint_s005c_2d30 cSPPaletteCategoryUI_s005c_2d30::GetSelectedPaint()
 {
-  if (GetSubCategoryUI() && GetSubCategoryUI()->GetParentUI())
-    return GetSubCategoryUI()->GetParentUI()->GetSelectedPaint();
+  if (GetSubCategoryUI() && ((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)GetSubCategoryUI())->GetCurrent()))
+    return ((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)GetSubCategoryUI())->GetCurrent())->GetSelectedPaint();
   tSPEditorPaint_s005c_2d30 paint;
   paint.mPaint = mSelectedItemID;
   paint.mColor1 = mSelectedColor1;
@@ -2077,9 +2094,9 @@ uint32_t cSPPaletteCategoryUI_s005c_2d30::GetSkinPaintIndex()
 {
   cSPPaletteCategoryUI_s005c_2d30* ui = this;
   while (ui->mData) {
-    if (!ui->mSubCategoryUI || !ui->mSubCategoryUI->GetParentUI())
+    if (!ui->mSubCategoryUI || !((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)ui->mSubCategoryUI)->GetCurrent()))
       return ui->mData->mSkinPaintIndex;
-    ui = ui->mSubCategoryUI->GetParentUI();
+    ui = ((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)ui->mSubCategoryUI)->GetCurrent());
   }
   return 0;
 }
@@ -2105,8 +2122,8 @@ int C_005c2e50::At(int i)
 namespace SP {
 bool cSPPaletteCategoryUI_s005c_2d30::IsColor1Default()
 {
-  if (mSubCategoryUI && mSubCategoryUI->GetParentUI())
-    return mSubCategoryUI->GetParentUI()->IsColor1Default();
+  if (mSubCategoryUI && ((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)mSubCategoryUI)->GetCurrent()))
+    return ((cSPPaletteCategoryUI_s005c_2d30*)((cUIMissionCard*)mSubCategoryUI)->GetCurrent())->IsColor1Default();
   return mIsColor1Default;
 }
 }  // namespace SP
@@ -2115,7 +2132,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::IsColor1Default()
 namespace SP {
 void cSPPaletteCategoryUI_s005c_2d30::SetPackPaneVisible(bool visible)
 {
-  IWindow_s005c_2d30* window = mLayout->FindWindowByID(0x65badef, true);
+  IWindow_s005c_2d30* window = ((IWindow_s005c_2d30*)((cSPUILayout*)mLayout)->FindWindowByID(0x65badef, true));
   if (window)
     window->SetFlag(1, visible);
 }
@@ -2156,7 +2173,7 @@ namespace SP {
 void cSPPaletteCategoryUI_s005c_2d30::SetWindowPositions()
 {
   bool showPackButtons = (mPackButtons.mpEnd - mPackButtons.mpBegin) >= 1;
-  bool hasColorPickers = mLayout->FindWindowByID(0x5d3f56b, true) != 0;
+  bool hasColorPickers = ((IWindow_s005c_2d30*)((cSPUILayout*)mLayout)->FindWindowByID(0x5d3f56b, true)) != 0;
   bool showPageButtons = (int)mData->mPages.size() > 1 || mData->mHasMultiImageButton;
   if (sAppProperties->mpData->mbExpansionPacksOnly && ((SP::cSPPaletteCategoryUI*)this)->GetNumPages() < 1)
     showPackButtons = false;
@@ -2211,13 +2228,13 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
     else
       mColorPicker1->SetColor(mSelectedColor1);
     if (mColorPicker2) {
-      mColorPicker1->SetAlphaEnabled(alpha1 > 0.0f);
+      ((Wrapper*)mColorPicker1)->FUN_005a4200(alpha1 > 0.0f);
       cSPEditorColorPicker_s005c_2d30* picker2 = mColorPicker2;
       if (mIsColor2Default)
         ((cSPEditorColorPicker_s005a_4250*)picker2)->SetDefault();
       else
         picker2->SetColor(mSelectedColor2);
-      mColorPicker2->SetAlphaEnabled(alpha2 > 0.0f);
+      ((Wrapper*)mColorPicker2)->FUN_005a4200(alpha2 > 0.0f);
       if (mColorPicker1->IsEnabled() && !mColorPicker2->IsEnabled()) {
         mColorPicker1->SetArea(mOriginalColorPickerAreaUnion);
       } else if (!mColorPicker1->IsEnabled() && mColorPicker2->IsEnabled()) {
@@ -2328,7 +2345,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::HandleMessage(uint32_t messageID, void* me
               } else if (item->mItemType == 0xdee3d8a8) {
                 int count = 0;
                 cSPColorRGB* colors;
-                GetPropertyColors(list, 0xb0e066a8, &count, &colors);
+                FUN_006a0a70(list, 0xb0e066a8, &count, &colors);
                 cSPColorRGB color;
                 for (int k = 0; k < count; k++) {
                   if (colors[k] != kWhiteColor) {
@@ -2393,8 +2410,8 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
     mPageUIs[newIndex].mShown = true;
   }
   mCurrentPageIndex = newIndex;
-  if (GetPageUI(newIndex)->GetPackID() != mCurrentPackID)
-    ((SP::cSPPaletteCategoryUI_s005c_3cb0*)this)->SetSelectedPack(GetPageUI(mCurrentPageIndex)->GetPackID());
+  if (((S_005c8fc0*)GetPageUI(newIndex))->get() != mCurrentPackID)
+    ((SP::cSPPaletteCategoryUI_s005c_3cb0*)this)->SetSelectedPack(((S_005c8fc0*)GetPageUI(mCurrentPageIndex))->get());
   EA::Messaging::MessageBasicRC5 msg;
   msg.mID = 0x8292e7f;
   msg.mpVtbl = EA::Messaging::vtbl_UI_BehaviorMessage;
@@ -2436,7 +2453,7 @@ bool cSPPaletteCategoryUI_s005c_2d30::CyclePage(int direction)
       mCurrentPageIndex = (numPages + direction + mCurrentPageIndex) % numPages;
       PageUIEntry_s005c_2d30& entry = mPageUIs[mCurrentPageIndex];
       cSPPalettePageUI_s005c_2d30* pageUI = entry.mpPageUI.mpObject;
-      if (entry.mVisible && (!mFilterSetId || pageUI->GetPackID() == mFilterSetId))
+      if (entry.mVisible && (!mFilterSetId || ((S_005c8fc0*)pageUI)->get() == mFilterSetId))
         break;
     } while (oldIndex != mCurrentPageIndex);
     if (oldIndex != mCurrentPageIndex) {
@@ -2466,7 +2483,7 @@ void cSPPaletteCategoryUI_s005c_3cb0::SetSelectedPack(uint32_t packID)
       ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk(newIndex / mExpansionPacksPerPage);
       KillSeti(0x38eb66f8);
       const uint32_t current = mCurrentPackID;
-      if (GetPageUI(mCurrentPageIndex)->GetPackID() != current)
+      if (((S_005c8fc0*)GetPageUI(mCurrentPageIndex))->get() != current)
         ((SP::cSPPaletteCategoryUI_s005c_2d30*)this)->SetPageIndex(((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->GetPageIndexForPackID(current));
     }
   }
@@ -2687,7 +2704,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mPreviewSwatch) {
-    ((SP::cSPSwatchManager*)SwatchOwner())->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mPreviewSwatch);
+    ((SP::cSPSwatchManager*)SP::SwatchManager())->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mPreviewSwatch);
     ResetRef(&mPreviewSwatch, 4);
   }
   if (mWinPageButtons) ResetRef(&mWinPageButtons, 4);
@@ -2843,32 +2860,32 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
   layoutKey.mGroup = 0x40464100;
   if (mLayout.mp->Init(&layoutKey, 1, 0x5b598fa)) {
     mLayout.mp->SetParentWin(parent, 1, 0x5b598fa);
-    IWindow* root = mLayout.mp->FindWindowByID(0xffffffff, 1);
+    IWindow* root = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0xffffffff, 1));
     if (root)
       SetWindowAreaToParent(root);
-    mWinCategory = mLayout.mp->FindWindowByID(0x52df67af, 1);
-    mWinPageButtons = mLayout.mp->FindWindowByID(0x92df6fd8, 1);
-    mWinEPUIHolder = mLayout.mp->FindWindowByID(0x5d122c0, 1);
-    mWinPalettePage = mLayout.mp->FindWindowByID(0x5d1754b, 1);
-    mWinFullPalettePage = mLayout.mp->FindWindowByID(0x5d17546, 1);
-    mWinColorPickerHolder = mLayout.mp->FindWindowByID(0x5d3f56b, 1);
+    mWinCategory = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x52df67af, 1));
+    mWinPageButtons = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x92df6fd8, 1));
+    mWinEPUIHolder = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x5d122c0, 1));
+    mWinPalettePage = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x5d1754b, 1));
+    mWinFullPalettePage = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x5d17546, 1));
+    mWinColorPickerHolder = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x5d3f56b, 1));
   }
   SetData(data, arg3);
   if (mLayout.mp) {
-    IWindow* pageButtons = mLayout.mp->FindWindowByID(0x92df6fd8, 1);
+    IWindow* pageButtons = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x92df6fd8, 1));
     if (pageButtons) {
       mPageControls = new ("Editor", 0, 0, 0, 0) cSPEditorPageControls_s005c_53c0();
       mPageControls.mp->Init(pageButtons, this);
       mPageControls.mp->SetFlag(1);
     }
-    IWindow* picker1 = mLayout.mp->FindWindowByID(0x3304221b, 1);
+    IWindow* picker1 = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x3304221b, 1));
     if (picker1) {
       uint32_t nameKey = mData->mNameLocal;
       if (nameKey == 0xffffffff)
         nameKey = mData->mNameSrc;
       mColorPicker1 = new ("Editor", 0, 0, 0, 0) cSPEditorColorPicker_s005c_53c0();
       mColorPicker1.mp->Init(picker1, 0x2ab48add, nameKey, 0);
-      mColorPicker1.mp->SetFlag(1);
+      ((Wrapper*)mColorPicker1.mp)->FUN_005a4200(1);
       float* a = picker1->GetArea();
       mArea1[0] = a[0];
       mArea1[1] = a[1];
@@ -2879,14 +2896,14 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
       mArea2[2] = mArea1[2];
       mArea2[3] = mArea1[3];
     }
-    IWindow* picker2 = mLayout.mp->FindWindowByID(0x3304221c, 1);
+    IWindow* picker2 = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x3304221c, 1));
     if (picker2) {
       uint32_t nameKey = mData->mNameLocal;
       if (nameKey == 0xffffffff)
         nameKey = mData->mNameSrc;
       mColorPicker2 = new ("Editor", 0, 0, 0, 0) cSPEditorColorPicker_s005c_53c0();
       mColorPicker2.mp->Init(picker2, 0x2ab48add, nameKey, 0);
-      mColorPicker2.mp->SetFlag(1);
+      ((Wrapper*)mColorPicker2.mp)->FUN_005a4200(1);
       float* a = picker2->GetArea();
       mArea2[0] = a[0];
       mArea2[1] = a[1];
@@ -2900,7 +2917,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
     mAreaUnion[3] = mArea2[3];
 
     WinVec wins;
-    GetWindowsWithMatchingID(mLayout.mp->FindWindowByID(0xffffffff, 1), 0x577e1ae, &wins);
+    GetWindowsWithMatchingID(((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0xffffffff, 1)), 0x577e1ae, &wins);
     int nWins = (int)(wins.mEnd - wins.mBegin);
     for (int i = 0; i < nWins; i++) {
       IWindow* w = wins.mBegin[i];
@@ -2935,16 +2952,16 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
         tmp->sub.Release();
     }
 
-    IWindow* swatchWin = mLayout.mp->FindWindowByID(0x530c27bc, 1);
+    IWindow* swatchWin = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x530c27bc, 1));
     if (swatchWin) {
-      mPreviewSwatch = GetSwatchManager()->CreateSwatch(0);
+      mPreviewSwatch = SP::SwatchManager()->CreateSwatch(0);
       if (mPreviewSwatch.mp) {
         Key swatchKey;
         swatchKey.mInstance = 0xef4519ff;
         swatchKey.mType = 0xb1b104;
         swatchKey.mGroup = gSwatchDefault;
         mPreviewSwatch.mp->Init(&swatchKey, swatchWin, swatchWin, 0, 0, 1, 0, -1);
-        mPreviewSwatch.mp->SetColorId(0x2d03ced2);
+        ((cSPSwatch_s005f_2270*)mPreviewSwatch.mp)->SetColorId(0x2d03ced2);
         mPreviewSwatch.mp->SetVisible(0);
       }
     }
@@ -2960,7 +2977,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
         server->AddHandler((EA::Messaging::IHandler*)this, gPaletteMsgIds[i]);
     }
 
-    IWindow* subWin = mLayout.mp->FindWindowByID(0x1357f0c2, 1);
+    IWindow* subWin = ((IWindow*)((cSPUILayout*)mLayout.mp)->FindWindowByID(0x1357f0c2, 1));
     if (subWin && (((char*)mData->mSubEnd - (char*)mData->mSubBegin) & ~3) != 0) {
       mSubCategoryUI = new ("Editor", 0, 0, 0, 0) cSPPaletteSubCategoryUI_s005c_53c0();
       mSubCategoryUI.mp->Init(subWin, mData, arg3);

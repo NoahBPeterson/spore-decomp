@@ -12,6 +12,13 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
     void UpdateBodies(float);  // 0x00c86390
 };
@@ -141,10 +148,8 @@ struct InvMeter {
     float mfMax;                            // +0x7f8
 };
 struct cSPSimulatorSpaceGame {
-    InvMeter* GetPlayerInventory();         // 0x00a1ad60
 };
 void*     GetUFOSimulator();                // 0x00ffbe50
-cEmpire*  GetPlayerEmpire();                // 0x01021300
 int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
@@ -644,7 +649,7 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
 // @ 0x0102f820
 extern "C" int f0102f820(cEmpire* e) throw(...)
 {
-    cEmpire* player = GetPlayerEmpire();
+    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     if (e == player) {
         int home = player->GetHomePlanet();
         return GetActivePlanetRecord() != home ? 1 : 0;
@@ -687,7 +692,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
             sel = &hi;
         lo = data[*sel];
     }
-    InvMeter* inv = ((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+    InvMeter* inv = ((InvMeter*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
     float budget = inv->mfMax - inv->mfCurrent;
     float scaled = budget * lo;
     int   base = (int)scaled;                       // cvttss2si + ceil correction
@@ -695,7 +700,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
         ++base;
     result = base;
     if (lo > g_0) {
-        int cap = GetPlayerEmpire2Int(GetPlayerEmpire());
+        int cap = GetPlayerEmpire2Int((cEmpire*)SP::GetPlayerEmpire());
         int* sel1 = &base;
         if (base <= cap)
             sel1 = &cap;

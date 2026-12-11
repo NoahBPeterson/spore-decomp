@@ -18,6 +18,22 @@ using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+struct Obj40_s00c4_1d50 {  // defined in SPGonzago/SmallFunctions.cpp
+    float* GetBounding();  // 0x00c41d50
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
 struct Vec3;
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
@@ -163,8 +179,6 @@ void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
     return operator_new(n, name, a, b, c, d);
 }
-World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
-SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
@@ -211,19 +225,18 @@ extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x9216a0
-extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
-extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
+extern "C" void __cdecl FUN_00b363b0(void* a, void* b, void* c) throw(...);   // 0xb363b0
+extern "C" void __cdecl FUN_00b363f0(void* a, void* b, void* c) throw(...);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
     void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
-extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
-extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a) throw(...);           // 0xad7360
 struct SlotMessage_s00b3 {
 };
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
-extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
+extern "C" void* __cdecl FUN_00ad7360(void* a) throw(...);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)
@@ -392,8 +405,6 @@ struct AutoRefVec {
     void** mpBegin;         // +0x00
     void** mpEnd;           // +0x04
     void** mpCapacity;      // +0x08
-    void**  erase(void** first, void** last);               // 0x00b48e40
-    void    SetCapacity(unsigned int count);                // 0x00d01790
     void    GrowPush(void** pos, void** value);             // 0x00bab900
 };
 struct IQuerySource {
@@ -939,8 +950,6 @@ struct Obj40 {
     char pad76[0x1f0 - 0x76];
     int  mBodyType;                  // +0x1f0
 
-    float* GetVelocity();            // 0x00d20610
-    float* GetBounding();            // 0x00c41d50
 };
 struct cSpatialProxy
 {
@@ -1258,7 +1267,7 @@ bool __stdcall PickSegment(Thing* obj, Vec3* a, Vec3* b, Vec3* out)
         if (c)
             return ((Simulator_cCreatureBase*)c)->TraceTo(a, b, out);
     }
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w)
         w->AddRef();
     Handle* h = obj->GetHandle();
@@ -1299,7 +1308,7 @@ bool Owner::FindNearest(Vec3* pos, float r, u32 p4, RefObj** out)
         *out = 0;
         old->Release();
     }
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w)
         w->AddRef();
     if ((w && w->Cast(pos, r, &vbeg, &f)) || w1->Cast(pos, r, &vbeg, &f)) {
@@ -1340,7 +1349,7 @@ bool Owner::Pick(int a, int b, u32 d, RefPtr* r, Vec3* out, u8 e)
     f.type = e;
     f.z = 0;
     f.e = d;
-    Obj* o = GetGonzagoModelWorld()->Pick(a, b, 0, &loc, 0, &f, 0, 0);
+    Obj* o = ((World*)SP::GonzagoModelWorld())->Pick(a, b, 0, &loc, 0, &f, 0, 0);
     if (!o) {
         o = w1->Pick(a, b, 0, &loc, 0, &f, 0, 0);
         if (!o)
@@ -1365,7 +1374,7 @@ float GetEditorFloat()
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
-    PropList* t = GetSceneB()->Fn2();
+    PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
     return f;
@@ -1582,7 +1591,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* b = Gonzago_Fn1()->Fn1((int)p, false);
+                void* b = ((TerrainMgr_s00b3*)SP::GameModeManager())->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1598,7 +1607,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
                 }
             }
         } else if (msg == 0x30c11c7u && arg != 0) {
-            int v = (int)GalaxyImpl_Fn7360((void*)(arg + 0x10));
+            int v = (int)FUN_00ad7360((void*)(arg + 0x10));
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
@@ -1640,7 +1649,7 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
     if (entry && *(void**)((char*)entry + 0x180)) {
         void* p = *(void**)((char*)entry + 0x180);
         p = (char*)p + 100;
-        void* h = *(void**)p ? PlanetModel_Fn2(p) : 0;
+        void* h = *(void**)p ? FUN_00ad7360(p) : 0;
         found = h ? (int)GetTableValue(h) : 0;
         if (found) {
             void* v = PlanetModel_Fn1((void*)found);
@@ -1741,7 +1750,7 @@ void HashHolder_PushOrientation2(HashHolder* self, void* p)
 // @ 0x00b370f0
 void RefPair_Sort(void* base, void* mid, void* end, void* key)
 {
-    SortFunc1(base, mid, key);
+    FUN_00b363b0(base, mid, key);
     for (char* p = (char*)mid; p < (char*)end; p += 4) {
         float a = SortKey(*(void**)p);
         float b = SortKey(*(void**)base);
@@ -1751,7 +1760,7 @@ void RefPair_Sort(void* base, void* mid, void* end, void* key)
             SortInsert(base, 0, (int)((char*)mid - (char*)base) >> 2, 0, v, key);
         }
     }
-    SortFunc2(base, mid, key);
+    FUN_00b363f0(base, mid, key);
 }
 
 // @ 0x00b38260
@@ -1773,8 +1782,8 @@ void Vec8Ins::FUN_00b38260(const Vec8Pair* p)
 // @ 0x00b382a0
 bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char flag, bool (*fn)(void*, void*), void* ctx)
 {
-    out->erase(out->mpBegin, out->mpEnd);
-    out->SetCapacity(0x80);
+    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
+    ((V_00d01790*)out)->f(0x80);
 
     FilterSpec spec;
     spec.mField00 = 0;
@@ -1830,8 +1839,8 @@ bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char
 // @ 0x00b38420
 bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned char flag)
 {
-    out->erase(out->mpBegin, out->mpEnd);
-    out->SetCapacity(0x80);
+    ((cSpatialVec*)out)->erase((cGameObject**)out->mpBegin, (cGameObject**)out->mpEnd);
+    ((V_00d01790*)out)->f(0x80);
 
     WorldHit buffer[16];
     HitVec hits;
@@ -2498,9 +2507,9 @@ void cSpatialProxy::Refresh()
     switch (mState) {
     case 0: {
         mVelocityChanged = false;
-        float* v = mpBody->GetVelocity();
+        float* v = ((float*)((Loco_s00d2_0610*)mpBody)->GetVelocity());
         mVelocity.x = v[0]; mVelocity.y = v[1]; mVelocity.z = v[2];
-        v = mpBody->GetBounding();
+        v = ((Obj40_s00c4_1d50*)mpBody)->GetBounding();
         mAngularVelocity.x = v[0]; mAngularVelocity.y = v[1]; mAngularVelocity.z = v[2];
         switch (mpBody->mBodyType) {
         case 0: case 1: case 6: case 7:

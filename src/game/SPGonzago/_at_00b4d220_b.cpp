@@ -86,7 +86,7 @@ void __cdecl FUN_00b4d720(void)
 void __fastcall FUN_00b4d770(char* self);
 
 // @ 0x00b4d8e0
-void __cdecl FUN_00b4d8e0(char* self, char* obj)
+extern "C" void __cdecl FUN_00b4d8e0(char* self, char* obj) throw(...)
 {
     typedef u32 (__thiscall *TagFn)(void* self, u32 tag);
     i32 v;

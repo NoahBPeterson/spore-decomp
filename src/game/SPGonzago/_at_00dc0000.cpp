@@ -47,6 +47,22 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
+struct Component;
+struct cSpaceShip_s00c3_7120 {  // defined in SPGonzago/SmallFunctions.cpp
+    float GetReach();  // 0x00c37120
+};
+struct Sub_s00c3_7720 {  // defined in SPGonzago/SmallFunctions.cpp
+    char* B7720();  // 0x00c37720
+};
+struct Behaviour_s00c3_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetTargetComponent();  // 0x00c38b00
+};
+struct Behaviour_s00c3_8b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    Component* GetService();  // 0x00c38b80
+};
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
@@ -112,10 +128,7 @@ extern struct RRngObj g_rng;   // 0x01601760 (the RNG object itself)
 struct Sub {                             // view on the outer object (this in ecx)
     void  Be70(void* p);                 // 0x00c3be70
     char* B00();                         // 0x00c38b00  -> returns an object*
-    char* B80();                         // 0x00c38b80  -> returns an object*
-    char* B7720();                       // 0x00c37720  -> returns an object*
     bool  C8990(int a);                  // 0x00c38990
-    float C7120();                       // 0x00c37120  (this = the target object)
 };
 struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
@@ -146,7 +159,7 @@ namespace SP {
 int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
 }
 namespace SP {
-int    Fun_b67740(void* a);                                    // 0x00b67740: cdecl, 1 arg
+extern "C" int    FUN_00b67740(void* a) throw(...);                                    // 0x00b67740: cdecl, 1 arg
 }
 namespace SP {
 float* Fun_59aed0(void* out, const void* a, const void* b);    // 0x0059aed0: cdecl, 3 args
@@ -208,8 +221,6 @@ class cSpace {
   bool __cdecl Update(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
   bool __cdecl UpdateTarget(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
 
-  void* Fun_c38b00();                                          // 0x00c38b00: thiscall, returns [this+0x7a8]
-  void* Fun_c38b80();                                          // 0x00c38b80: thiscall, returns [this+0x7ac]
   void  Fun_c3be70(const void* arg);                           // 0x00c3be70: thiscall, ret 4
 
   char        pad0[0x34];                     // +0x00
@@ -436,7 +447,6 @@ virtual void v17();
     bool          IsBaby();                                   // 0x00c0b770
     bool          IsEpic();                                   // 0x00c0c0e0
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
-    cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
     void SetTargetDistance(float distance);                   // 0x00c3daa0
     void SetTargetPosition(const Vec3_s00dc_2720& position);             // 0x00c3be70
@@ -635,11 +645,10 @@ struct GroundObj {
 };
 extern "C" void CreateGameDataVector() throw(...);                                 // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
-void F_00ad48b0();                                 // 0x00ad48b0
-void F_00b1e500();                                 // 0x00b1e500
+extern "C" void FUN_00ad48b0() throw(...);                                 // 0x00ad48b0
+extern "C" void FUN_00b1e500() throw(...);                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
-void F_00acdff0();                                 // 0x00acdff0
-void F_00dc3250();                                 // 0x00dc3250
+extern "C" void FUN_00dc3250() throw(...);                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
@@ -839,7 +848,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa2[1] + y1;
         v.z = pa2[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
     if (*(char*)(*(int*)(self + 0x68c) + 0x74c) == 0) {
@@ -855,7 +864,7 @@ bool FUN_00dc0230(char* self)
         v.y = pa[1] + y1;
         v.z = pa[2] + z1;
         ((Sub*)self)->Be70(&v);
-        ((UFO*)self)->func3daa0(((Sub*)*(void**)(self + 0x68c))->C7120());
+        ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
     return true;
@@ -1004,7 +1013,7 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 // @ 0x00dc08f0
 bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 {
-    char* o = ((Sub*)self)->B80();
+    char* o = ((char*)((Behaviour_s00c3_8b80*)self)->GetService());
     if (o != 0) {
         char* info = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x1186577);
         if (info != 0) {
@@ -1026,7 +1035,7 @@ bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
 // @ 0x00dc0980
 bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, Vec3* pos)
 {
-    char* o = ((Sub*)self)->B80();
+    char* o = ((char*)((Behaviour_s00c3_8b80*)self)->GetService());
     if (o == 0) return false;
     char* infoF = (char*)(*(void* (__thiscall**)(char*, unsigned))((char*)*(void**)o + 0xc))(o, 0x11c0ba3);
     char* infoH = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x1186577);
@@ -1051,7 +1060,7 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
             return true;
         }
     }
-    char* u = ((Sub*)self)->B7720();
+    char* u = ((Sub_s00c3_7720*)self)->B7720();
     if (u != 0) {
         float f = ((Sub2*)u)->F10();
         float* ps = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(self + 0x34) + 0x2c))(self + 0x34);
@@ -1211,8 +1220,8 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   }
 
   // Retarget test: if the target is farther than the threshold, drop it.
-  if (heldObject != Fun_c38b00()) {
-    void* u = Fun_c38b00();
+  if (heldObject != ((Behaviour_s00c3_8b00*)this)->GetTargetComponent()) {
+    void* u = ((Behaviour_s00c3_8b00*)this)->GetTargetComponent();
     if (u != 0) {
       void* o = reinterpret_cast<FnPStr>(VT(u)[0xc / 4])(u, 0x01186577);
       if (o != 0) {
@@ -1229,7 +1238,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
           }
           void* sub = &sub508;
           reinterpret_cast<FnV0>(VT(sub)[0x38 / 4])(sub);
-          int t = Fun_b67740(Fun_c38b00());
+          int t = FUN_00b67740(((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
           if (t != 0) {
             void* sub2 = reinterpret_cast<char*>(t) + 0x508;
             reinterpret_cast<FnV0>(VT(sub2)[0x38 / 4])(sub2);
@@ -1243,7 +1252,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   // Blend toward the target.
   float W[3] = {0.0f, 0.0f, 0.0f};  // W[0] is uStack_7c; W[1] and W[2] are filled from the stage-2 result.
   float fStack_84, fStack_88, uStack_80, fStack_64, fStack_60, fStack_5c;
-  bool bEq = (heldObject == Fun_c38b00());
+  bool bEq = (heldObject == ((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
   fStack_84 = 1.0f;
   if (bEq) {
     uStack_80 = *reinterpret_cast<const float*>(0x0159d5cc);
@@ -1382,7 +1391,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   }
   unsigned char* u80b = reinterpret_cast<unsigned char*>(&uStack_80);
   if (u80b[3] != 0 && target == 0) {
-    void* p = reinterpret_cast<cSpace*>(heldObject)->Fun_c38b80();
+    void* p = reinterpret_cast<cSpace*>((void*)((Behaviour_s00c3_8b80*)(heldObject))->GetService());
     if (p != 0) {
       int r = reinterpret_cast<FnIArg>(VT(p)[0xc / 4])(p, 0xee9b2232u);
       if (r != 0) {
@@ -1420,7 +1429,7 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
         out->mWeight = kRingWeightC;
         break;
     case 6: {
-        cGroup* group = self->GetTargetGroup();
+        cGroup* group = ((cGroup*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent());
         out->mWeight = (group != 0 && group->FindMember(kGroupMemberKey) != 0)
                      ? kRingWeightA : kRingWeightB;
         out->mRadius = kRingRadiusD;
@@ -1502,7 +1511,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[4] = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1609,7 +1618,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float nz = pos[2] * inv;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1642,7 +1651,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                        (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -1665,7 +1674,7 @@ double __cdecl FUN_00dc3eb0()
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
+                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int n = v.size();
     for (int i = 0; i < n; ++i) {
@@ -1681,7 +1690,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
+                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
     int count = v.size();
     void* found = 0;
@@ -1700,7 +1709,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
         if (best < dist)
             continue;
         IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                           (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
+                                           (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
         NounVec& v2d = v2->mData;
         int n2 = v2d.size();
         int j = 0;
@@ -1733,7 +1742,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         return 0.0;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                         (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
     void* buf[1];
     FUN_00b93c60(buf, n, (char*)list + 0x10);
@@ -1766,7 +1775,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
         bestd = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
     }
     IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                       (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
+                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
     void* nearest = pick;
     p = v2->mData.mpBegin;
     end = v2->mData.mpEnd;
@@ -1802,7 +1811,7 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
     if (e != 0 && e->IsHostileToPlayer()) {
         cGameNounManager* nm = NounManager_s00dc_3940();
         IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                       (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
+                                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
         NounVec& v = vec->mData;
         int** p = v.mpBegin;
         int** end = v.mpEnd;
@@ -1830,7 +1839,7 @@ char __cdecl FUN_00dc4460(void* self)
         if (D(self, 0x714) == 6) {
             cGameNounManager* nm = NounManager_s00dc_3940();
             IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                           (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
+                                                           (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
                 uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());

@@ -10,6 +10,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cCollectableItems {  // defined in SPEditors/_at_005962e0.cpp
+    bool UnlockItem(unsigned __int64, int);  // 0x00596da0
+}; }
 struct HashInsertResult;
 namespace EA { namespace Swarm { class cIVisualEffect; } }
 namespace SP { class cTerrainSphere; }
@@ -41,7 +45,7 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern char gFieldL_01654c01;             // 0x01654c01
 extern "C" int*  GetSystemAT() throw(...);                        // 0x00a206f0
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
-int*  FUN_006eea10();                     // 0x006eea10
+extern "C" int*  FUN_006eea10() throw(...);                     // 0x006eea10
 int*  FUN_00401010();                     // 0x00401010
 int*  FUN_00401090(void* p);              // 0x00401090
 void  SetAvatarSpecies(int* p);           // 0x004df310
@@ -837,17 +841,15 @@ struct cStarManager {
     uint8_t pad000[0x220];
     void*   mpVerbManager;                              // +0x220
 };
-cStarManager* __cdecl StarManager();                    // 0x00b3d2a0
 struct cVerbManager {
-    void UnlockVerb(u64 key, i32 extra);                // 0x00596da0 (3 dwords on the stack)
 };
 void __cdecl FUN_00e83430(cEditorWorld* pWorld)
 {
-    cStarManager* pStarManager = StarManager();
+    cStarManager* pStarManager = SP::StarManager();
     void** ppManager = &pStarManager->mpVerbManager;
     cVerbManager* pManager = (cVerbManager*)*ppManager;
     if (pManager)
-        pManager->UnlockVerb(FUN_00593980(gVerbBaseA, (u32)pWorld), 0);
+        ((SP::cCollectableItems*)pManager)->UnlockItem(FUN_00593980(gVerbBaseA, (u32)pWorld), 0);
 }
 }  // namespace SP
 

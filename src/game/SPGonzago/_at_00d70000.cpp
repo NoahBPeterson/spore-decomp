@@ -18,6 +18,7 @@
 void operator delete[](void*);  // 0x00f47380
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
@@ -92,7 +93,6 @@ struct Stimulus { uint32_t m00, m04, m08; int m0c; };  // +0x0c = handle
 namespace SP {
 struct BehaviorStimuli {
     uint32_t pad[0x1d0 / 4];
-    Stimulus* Play(int a, unsigned flags);            // 0x00bc96a0
     void      Slot7f0(int a, int b, float f, void* c);// 0x00bc97f0
 };
 }
@@ -174,7 +174,7 @@ namespace SP {
 cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* stim);           // 0x00d99980
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* FUN_00d99500(void* p);                           // 0x00d99500
+extern "C" cSPCreatureBase_s00d7_0080* BuildingTarget(void* p) throw(...);                           // 0x00d99500
 }
 namespace SP {
 void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
@@ -424,7 +424,6 @@ struct Arg1 {
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
 static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
 static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
@@ -570,10 +569,10 @@ void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int*
 // @ 0x00d703a0
 bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x80);
+    SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x80));
     if (stim) {
         SP::cSPCreatureBase_s00d7_0080* a = SP::GetAnimalFromStimulus(stim);
-        SP::cSPCreatureBase_s00d7_0080* c = SP::FUN_00d99500(a);
+        SP::cSPCreatureBase_s00d7_0080* c = SP::BuildingTarget(a);
         if (c) {
             self->AssignInteractor(&c->mCombatant, 1, 0);
 
@@ -749,7 +748,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
         ((FnC0CFF0*)pCreature)->f(2);
         *pState = 1;
         if (goal.mpBuffer != 0 && ((U32*)goal.mpBuffer)[-1] != 0) {
-            FUN_00F47380(goal.mpBuffer);
+            operator delete[](goal.mpBuffer);
         }
         return 1;
     }

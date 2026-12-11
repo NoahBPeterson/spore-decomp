@@ -34,6 +34,28 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
+    int Get();  // 0x00885c90
+};
+struct Noun_s00c3_1c50 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool Finish();  // 0x00c31c50
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct ISerializer;
+struct RelTree;
+void WriteVarMap(ISerializer*, RelTree*);  // 0x00d00ff0
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cTerrainSphere; }
 namespace SP {
 struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
@@ -68,7 +90,6 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
@@ -84,7 +105,6 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
 // ---- items of slice s00d00ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EaFree(void* p);                                     // 0x00f47380
 extern "C" void* __cdecl MemCopyThunk(void* d, const void* s, unsigned n);    // 0x011e0744
 extern "C" void  __cdecl WriteUint32(void* stream, const uint32_t* v, int count, int endian); // 0x0093aa70
 extern "C" void  __cdecl NormalizePair(uint32_t* a, uint32_t* b);             // 0x00d009a0
@@ -157,7 +177,6 @@ virtual void v18();
     char pad2[1];
     uint8_t mFlag89;             // +0x89
     void NotifyOther(Noun* o);   // 0x00c32830
-    void Finish();               // 0x00c31c50
     float GetPower();            // 0x00c31990
 };
 extern char kEmptyStr[];         // 0x01667bac
@@ -174,7 +193,7 @@ struct String {
         e = d + n;
         *d = 0;
     }
-    ~String() { if ((c - b) > 1 && b) EaFree(b); }
+    ~String() { if ((c - b) > 1 && b) operator delete[](b); }
     String& sprintf(const char* fmt, ...);        // 0x00472fe0 (cdecl, this pushed)
     void RangeInitialize(unsigned n);             // 0x00475ab0
 };
@@ -273,7 +292,6 @@ struct cRelationshipManager {
 };
 cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
 struct cTerrainSphere {
-  u32 FUN_00c75420();                            // 0x00c75420
 };
 struct cNounManager {
   cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
@@ -381,7 +399,6 @@ struct IdVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    void reserve(int n);                          // FUN_00d01790
     void DoInsertValue(uint32_t* pos, const uint32_t& v);  // FUN_00b96600
     void push_back(const uint32_t& v) {
         if (mpEnd < mpCapacity) { uint32_t* p = mpEnd++; if (p) *p = v; }
@@ -450,7 +467,7 @@ struct Elem20 {                                          // 0x20-byte vector ele
   uint8_t  mTail[0x0c]; // +0x14 .. +0x1f
 };
 struct Pair { uint32_t mKey; };                          // key/value pair passed to vec ops
-Elem20* FUN_00d04f90(void* a, Elem20* end, void* b);      // 0x00d04f90 (cdecl)
+extern "C" Elem20* FUN_00d04f90(void* a, Elem20* end, void* b) throw(...);      // 0x00d04f90 (cdecl)
 Elem20* FUN_00d01210(Elem20* begin, Elem20* end, Pair* key, uint8_t flag); // 0x00d01210 (cdecl)
 struct Vec20 {
   Elem20*  mpBegin;     // +0x00
@@ -513,13 +530,8 @@ public:
 // ---- items of slice s00d06710 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void fn_00692ca0();
-extern "C" void fn_00b1fbf0();
-extern "C" void fn_00c2e4e0();
-extern "C" void fn_00692fb0();
 extern "C" void fn_00d022e0();
 extern "C" void fn_00d04aa0();
-extern "C" void fn_00d00ff0();
 extern "C" void fn_00d00c00();
 extern "C" void fn_00d03a40();
 extern "C" void WriteU32Vector() throw(...);
@@ -793,8 +805,8 @@ void RelBook::A1e30(Noun* a, Noun* b)
         EA::Messaging::GetServer()->Post(0x4445d44, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
-    a->Finish();
-    b->Finish();
+    ((Noun_s00c3_1c50*)a)->Finish();
+    ((Noun_s00c3_1c50*)b)->Finish();
 }
 
 // @ 0x00d01f20
@@ -909,7 +921,7 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->FUN_00c75420();
+    u32 t = ((cTerrainSphere_s00c7_5420*)((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
     if (t == 0) {
       r += g_rel2;
     } else if (t == 2) {
@@ -1041,7 +1053,7 @@ IdVec* GetRelationshipEvents()
 {
     uint32_t id;
     if (gRelationshipEvents.mpBegin == gRelationshipEvents.mpEnd) {
-        gRelationshipEvents.reserve(0x40);
+        ((V_00d01790*)&gRelationshipEvents)->f(0x40);
         id = 0x526e4e5; gRelationshipEvents.push_back(id);
         id = 0x526e4ee; gRelationshipEvents.push_back(id);
         id = 0x526e4f2; gRelationshipEvents.push_back(id);
@@ -1129,7 +1141,6 @@ struct cPeaceTerrainSphere {
 };
 struct cPeaceNounManager {
 };
-cPeaceNounManager* NounManagerForPeace();
 }
 
 // @ 0x00d038e0
@@ -1156,11 +1167,11 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
         civilizationA->CacheRemoveEnemy(civilizationB);
         civilizationB->CacheRemoveEnemy(civilizationA);
         if (civilizationB == player) {
-            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManagerForPeace())->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
+            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
         }
     }
-    ((Noun*)civilizationA)->Finish();
-    ((Noun*)civilizationB)->Finish();
+    ((Noun_s00c3_1c50*)civilizationA)->Finish();
+    ((Noun_s00c3_1c50*)civilizationB)->Finish();
 }
 
 // @ 0x00d03b10
@@ -1406,15 +1417,14 @@ struct TreeRoot {
 struct cTerrainSphere2 {
     bool GetFlag5(uint32_t id);                         // 0x00c7a890
 };
-struct cTerrainEditor2 { cTerrainSphere2* GetCurrentTerrainSphere(); };
-extern uint32_t GetPlayerEmpireID_d064b0();            // 0x01021090
-extern bool  FUN_00ba6650(uint32_t id);                // 0x00ba6650
+struct cTerrainEditor2 { };
+extern "C" bool  FUN_00ba6650(uint32_t id) throw(...);                // 0x00ba6650
 
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3)
 {
     cTerrainEditor2* nounManager = (cTerrainEditor2*)SP::NounManager();
-    cTerrainSphere2* terrainSphere = nounManager->GetCurrentTerrainSphere();
-    uint32_t player = GetPlayerEmpireID_d064b0();
+    cTerrainSphere2* terrainSphere = ((cTerrainSphere2*)((SP::cTerrainEditor*)nounManager)->GetCurrentTerrainSphere());
+    uint32_t player = SP::GetPlayerEmpireID();
     TreeRoot* root = (TreeRoot*)p;
     Node0* node = (Node0*)root->mAnchor.left;
     p = &root->mAnchor;
@@ -1468,7 +1478,6 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d068c0(uint32_t a1, uint3
 struct PlAllyNoun {
 };
 struct PlStarMgr {
-    int GetHomeStarEmpireId();   // 0x00885c90
 };
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
 {
@@ -1503,10 +1512,10 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire *
         EA::Messaging::GetServer()->Post(0x4445d43, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
     }
-    ((Noun*)civB)->Finish();
-    ((Noun*)pOther)->Finish();
+    ((Noun_s00c3_1c50*)civB)->Finish();
+    ((Noun_s00c3_1c50*)pOther)->Finish();
     uint32_t idHome = civB->mPoliticalID;
-    if ((int)idHome == ((PlStarMgr*)SP::StarManager())->GetHomeStarEmpireId()) {
+    if ((int)idHome == ((C_00885c90*)SP::StarManager())->Get()) {
         ((cRelationshipManager_s00d0_58a0*)this)->FUN_00d068c0(player->mPoliticalID, 0x68b2938, 1.0f);
     }
 }
@@ -1523,8 +1532,8 @@ void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
 // @ 0x013621a0
 void FUN_013621a0()
 {
-    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, fn_00692ca0, fn_00d04aa0, fn_00d00ff0, fn_00c2e4e0, fn_00692fb0, fn_00d00c00, fn_00d022e0);
-    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, fn_00692ca0, fn_00d03a40, WriteU32Vector, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, PlayerMusic_FromString);
+    gRelationshipsMemberDesc = T("mRelationships", 0x56920bau, 0x24, (void (__cdecl*)())&Info_AddOffset, fn_00d04aa0, (void (__cdecl*)())&WriteVarMap, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, fn_00d00c00, fn_00d022e0);
+    gEmpiresToDecayPendingMemberDesc = T("mEmpiresToDecayPending", 0x6538767u, 0x60, (void (__cdecl*)())&Info_AddOffset, fn_00d03a40, WriteU32Vector, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, PlayerMusic_FromString);
 }
 
 // @ 0x00d038a0

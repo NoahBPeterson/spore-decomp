@@ -218,7 +218,7 @@ float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLo
 cStreamSub* GetSlotSub(cStreamTable* pTable, uint32_t nIndex);
 
 // @ 0x00d99500
-cSPCreatureBase* BuildingTarget(cSPCreatureBase* pCreature)
+extern "C" cSPCreatureBase* BuildingTarget(cSPCreatureBase* pCreature) throw(...)
 {
     if (pCreature != 0 && pCreature->GetTypeID() == 0x18eb45e && !pCreature->mB5e &&
         pCreature->mB135 && !pCreature->IsUnavailable() && (pCreature->mB58 & 4) == 0)

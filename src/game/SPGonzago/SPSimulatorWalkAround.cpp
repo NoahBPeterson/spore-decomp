@@ -9,6 +9,13 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* FUN_010408b0();  // 0x010408b0
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+};
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
     void SetFlag(bool);  // 0x00b73de0
 };
@@ -26,19 +33,15 @@ typedef unsigned long long u64;
 void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
-void* __cdecl   FUN_00b3d4d0();                         // 0x00b3d4d0
 void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
-void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
 void*  __cdecl  FUN_00c0ee60_dummy();
 extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
 extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
-void*  __cdecl   FUN_00b3d420_p();                     // 0x00b3d420 (0-arg getter)
-void*  __cdecl   FUN_00401090_p();                     // 0x00401090 (0-arg getter)
 void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
 void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
 void*  __cdecl   FUN_00c04590();                        // 0x00c04590
@@ -176,7 +179,6 @@ struct SpeciesProfile {
     float mField_90;                                   // +0x90
 };
 struct PlantSpeciesManager {
-    SpeciesProfile* GetSpeciesFromID(void* key);       // 0x00b90410 ret 4
 };
 struct EditorSpeciesManager {
     SpeciesProfile* GetPlantProfile(void* key);        // 0x004df440 ret 4
@@ -277,14 +279,14 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
 
     if ((pa->mFlags_34 >> 2 & 1) != 0) {
         SpeciesProfile* sp =
-            ((PlantSpeciesManager*)FUN_00b3d420_p())->GetSpeciesFromID(&pa->mpKey_7c);
+            ((SpeciesProfile*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&pa->mpKey_7c));
         desc.w = desc.w / sp->mField_90;
         desc.b = (u16)(desc.b + 1);
     }
     ((cObstacle*)pa)->SetFlag(1);
 
     SpeciesProfile* profile =
-        ((EditorSpeciesManager*)FUN_00401090_p())->GetPlantProfile(&pa->mpKey_7c);
+        ((EditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetPlantProfile(&pa->mpKey_7c);
     if (profile == 0)
         return;
 
@@ -532,7 +534,7 @@ void cSPSimulatorWalkAround::FUN_01016e50(void* param_2, void* pUnused)
     }
     if (mpAvatar != 0) {
         if (FUN_00b3d3c0() != 0) {
-            int st = ((TriggerMgr*)FUN_00b3d4d0())->mState_2c;
+            int st = ((TriggerMgr*)SP::TribeRelationshipManager())->mState_2c;
             if (st != 1 && st != 2) {
                 void* o = (char*)mpAvatar + 0xc0;
                 float tmp[6];

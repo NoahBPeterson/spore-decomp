@@ -34,6 +34,26 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cTerrainSphere; }
+struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
+    void FUN_004548d0(int);  // 0x004548d0
+};
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+struct cTerrainSphere_s00c7_5420 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetIndex();  // 0x00c75420
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
 class cInteractable;
 struct IRef;
 struct T12;
@@ -54,6 +74,7 @@ struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
 void operator delete[](void*);  // 0x00f47380
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     void UpdateTurretLayout(void*);  // 0x00bd94a0
+    void* GetCivilizationData();  // 0x00bd99e0
 };
 struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
     int ClassifyById(unsigned int);  // 0x00b20790
@@ -340,8 +361,6 @@ struct SpVector_s00be_d920 {
     Vector3_s00be_d920* mpEnd;
     Vector3_s00be_d920* mpCapacity;
     uint8_t  mAlloc[8];
-    void     resize(int n);                          // 0x00473810  ?resize@?$SpVector@UVector3@@@@QAEXH@Z
-    void     FUN_004548d0(int n);                    // 0x004548d0
     Vector3_s00be_d920* FUN_00479330(Vector3_s00be_d920* pos, int n, Vector3_s00be_d920* val);   // 0x00479330 (insert/grow)
 };
 }
@@ -574,7 +593,7 @@ virtual void v1c();
     virtual bool GetProperty(uint32_t id, Prop** out);   // 0x24
 };
 extern "C" bool GetPropertyAsVector3Array_006a0990(PropList* l, uint32_t id, int* n, Vector3_s00be_e450** v) throw(...);  // 0x006a0990 cdecl
-bool GetPropertyAsBytes(PropList* l, uint32_t id, uint32_t* n, uint8_t** p);    // 0x006a0760 cdecl
+extern "C" bool FUN_006a0760(PropList* l, uint32_t id, uint32_t* n, uint8_t** p) throw(...);    // 0x006a0760 cdecl
 struct SpVector_s00be_e450 {
     Vector3_s00be_e450* mpBegin;
     Vector3_s00be_e450* mpEnd;
@@ -582,7 +601,6 @@ struct SpVector_s00be_e450 {
     sp_vector_allocator mAllocator;
     uint32_t mAllocatorPad;
     void DoInsertValue(Vector3_s00be_e450* position, const Vector3_s00be_e450& value);   // 0x004b5ad0
-    void resize(int n);                                            // 0x00473810
     __forceinline void push_back(const Vector3_s00be_e450& value)
     {
         if (mpEnd < mpCapacity)
@@ -750,8 +768,6 @@ struct IntrusiveObj {
 struct cCity_s00be_eb70 : IntrusiveObj {
     uint32_t pad04[0x47];
     Locator  mLocator;      // +0x120
-    int      GetVehicleSpecialty();          // 0x00bd81d0 (reads +0x540)
-    const Vector3_s00be_eb70* FUN_00bd99e0();           // 0x00bd99e0
 };
 struct cPlanetModel_s00be_eb70 {
     Vector3_s00be_eb70 DirectionToSurfacePosition(const Vector3_s00be_eb70& dir);   // 0x00b815a0
@@ -907,7 +923,6 @@ namespace SP {
 cCivModeStrategy* GetCivModeStrategy();          // 0x00cf74c0
 }
 struct Object {
-    void* FUN_00b18460(int type);                // 0x00b18460 dynamic cast for other types
     void* Cast(int type);                        // 0x00bef670
 };
 struct cVarListSerializer_s00be_eb70 {
@@ -941,18 +956,15 @@ struct NounMgrStub {
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
 };
 struct TerrainSphereStub {
-    int FUN_00c75420();                                // 0x00c75420 terrain mode, ret 0
 };
 struct PlanetMgrStub {
-    TerrainSphereStub* FUN_00f67d90();                 // 0x00f67d90 GetCurrentTerrainSphere ret 0
 };
 static inline TerrainSphereStub* GetTerrainSphere()
 {
-    return ((PlanetMgrStub*)SP::NounManager())->FUN_00f67d90();
+    return ((TerrainSphereStub*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
 }
 struct CityStub {
     int GetContinent();                                // 0x00bd8210 GetContinent ret 0
-    int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
     int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
     void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
     u8  FUN_00bdb880(int a);                           // 0x00bdb880 ret 4
@@ -1691,10 +1703,10 @@ CityWalls* CityWalls::ctor()
     field_34c = 0;
     field_350 = 0;
     field_354 = 0;
-    field_198.resize(6);
-    field_184.resize(6);
-    mDockSlots.FUN_004548d0(4);
-    field_124.FUN_004548d0(4);
+    ((V_00473810*)&field_198)->FUN_00473810(6);
+    ((V_00473810*)&field_184)->FUN_00473810(6);
+    ((D_004548d0*)&mDockSlots)->FUN_004548d0(4);
+    ((D_004548d0*)&field_124)->FUN_004548d0(4);
     FUN_011e073e(mBuildingLinks, 0, 0xc4);
     return this;
 }
@@ -1707,9 +1719,9 @@ void CityWalls::FUN_00bede60(int style)
     if (mStyle == style) return;
 
     if ((int)((char*)mDockSlots.mpEnd - (char*)mDockSlots.mpBegin) / 0xc != 4)
-        mDockSlots.FUN_004548d0(4);
+        ((D_004548d0*)&mDockSlots)->FUN_004548d0(4);
     if ((int)((char*)field_124.mpEnd - (char*)field_124.mpBegin) / 0xc != 4)
-        field_124.FUN_004548d0(4);
+        ((D_004548d0*)&field_124)->FUN_004548d0(4);
 
     void* propObj = 0;
     PropManager* mgr = (PropManager*)SP::PropertyManager();
@@ -1779,7 +1791,7 @@ namespace SP {
 void CityWalls::FUN_00bee150()
 {
     int n = (int)((char*)field_15c.mpEnd - (char*)field_15c.mpBegin) / 0xc;
-    field_170.resize(n);
+    ((V_00473810*)&field_170)->FUN_00473810(n);
     n = (int)((char*)field_15c.mpEnd - (char*)field_15c.mpBegin) / 0xc;
     if (n > 0) {
         int off = 0;
@@ -1802,7 +1814,7 @@ void CityWalls::FUN_00bee200()
 {
     if (field_1ac.mpBegin != field_1ac.mpEnd) {
         int n = (int)((char*)field_1ac.mpEnd - (char*)field_1ac.mpBegin) / 0xc;
-        field_1c0.resize(n);
+        ((V_00473810*)&field_1c0)->FUN_00473810(n);
         n = (int)((char*)field_1ac.mpEnd - (char*)field_1ac.mpBegin) / 0xc;
         if (n > 0) {
             int off = 0;
@@ -1820,7 +1832,7 @@ void CityWalls::FUN_00bee200()
 
     if (field_1fc.mpBegin != field_1fc.mpEnd) {
         int n = (int)((char*)field_1fc.mpEnd - (char*)field_1fc.mpBegin) / 0xc;
-        field_210.resize(n);
+        ((V_00473810*)&field_210)->FUN_00473810(n);
         n = (int)((char*)field_1fc.mpEnd - (char*)field_1fc.mpBegin) / 0xc;
         if (n > 0) {
             int off = 0;
@@ -1885,8 +1897,8 @@ bool Spatial::LoadModelWalls(int arg)
         ((S*)walls)->FUN_00beccf0();
 
         if (GetPropertyAsVector3Array_006a0990(mpModel->mpProps, 0x43c4e1f, &n, &arr)) {
-            mTurrets.resize(n);
-            mTurretsT.resize(n);
+            ((V_00473810*)&mTurrets)->FUN_00473810(n);
+            ((V_00473810*)&mTurretsT)->FUN_00473810(n);
             for (int i = 0; i < n; ++i)
                 *(Raw3*)&mTurrets.mpBegin[i] = *(Raw3*)&arr[i];
             walls->FUN_00bee150();
@@ -1941,7 +1953,7 @@ bool Spatial::LoadModelWalls(int arg)
         for (unsigned row = 0; row < 14; ++row) {
             uint8_t* bytes = 0;
             uint32_t cnt = 0;
-            if (GetPropertyAsBytes(mpModel->mpProps, g_LinkRowIds[row], &cnt, &bytes)) {
+            if (FUN_006a0760(mpModel->mpProps, g_LinkRowIds[row], &cnt, &bytes)) {
                 if (cnt > 14)
                     cnt = 14;
                 for (int j = 0; j < (int)cnt; ++j)
@@ -1975,9 +1987,9 @@ void cVehicleLike::Init(cCity_s00be_eb70* city, int model)
     mPos = *city->mLocator.GetPosition();
     mLocator.SetPosition(&mPos);
     mLocator.SetOrientation(city->mLocator.GetOrientation());
-    mV268 = *city->FUN_00bd99e0();
+    mV268 = *((const Vector3_s00be_eb70*)((cCity_s00bd_91e0*)city)->GetCivilizationData());
     if (model == 0)
-        model = GetClassId(city->GetVehicleSpecialty(), mSpecialtyArg);
+        model = GetClassId(((cCity_s00bd_81d0*)city)->GetVehicleSpecialty(), mSpecialtyArg);
     SetModel(model);
 
     for (int i = 0; i < 8; ++i) {
@@ -2057,7 +2069,7 @@ void* Object::Cast(int type)
     if (type == (int)0xee3f516e)
         return this;
     if (type != (int)0x5593a1a)
-        return FUN_00b18460(type);
+        return ((cGameData_s00b1_8460*)this)->AsInterface(type);
     return this ? (void*)&((SubIface*)this)->mSub : 0;
 }
 
@@ -2190,7 +2202,7 @@ void CStub::FUN_00befd80(float f, u8 flag)
             bool civFlag = *((u8*)civ + 0x8d) != 0;
             bool selfFlag = m8a != 0;
             nm = (NounMgrStub*)SP::NounManager();
-            mode = GetTerrainSphere()->FUN_00c75420();
+            mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
             if (civFlag && !selfFlag) {
                 switch (mode) {
                 case 0:  f = f * g_13ec434; break;   // 0.4
@@ -2257,7 +2269,7 @@ u8 CStub::FUN_00beff90(float* pos, int specialty)
         int contB = ((PlanetObj*)SP_PlanetModel(pos))->FUN_00b88590();
         if (contA == contB) {
             if (specialty == -1) return 1;
-            if (((CityStub*)city)->FUN_00bd81d0() == specialty) return 1;
+            if (((cCity_s00bd_81d0*)city)->GetVehicleSpecialty() == specialty) return 1;
         }
     }
     return 0;

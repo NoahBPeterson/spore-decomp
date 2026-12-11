@@ -14,6 +14,12 @@
 #include "EA/Messaging/Server.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct IObj;
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
+struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetMode(int);  // 0x00b2fba0
+};
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 void operator delete[](void*);  // 0x00f47380
 struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GiveOrder(void*, void*, void*);  // 0x00c275b0
@@ -27,7 +33,7 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct Vector3_s00cc_efb0;
 struct cGameData;
-int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
+extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*) throw(...);  // 0x00ccefb0
 struct IV_s00b6_94a0;
 extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
@@ -104,13 +110,11 @@ template <class R> inline R V0(void* o, int off) { return ((R (__thiscall *)(voi
 template <class R, class A> inline R V1(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
 template <class R, class A, class B> inline R V2(void* o, int off, A a, B b) { return ((R (__thiscall *)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 template <class R, class A, class B, class C> inline R V3(void* o, int off, A a, B b, C c) { return ((R (__thiscall *)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
-Server* GetServer();                                                 // 0x883860
 int  __stdcall GetPauseGateCount(u32 gate);                          // 0x00b320d0 (ret 4)
 void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
-    void SetMode(int mode);                                          // 0x00b2fba0 (ret 4)
 };
 struct CameraCtl                                                     // SP::cTerrainCameraController
 {
@@ -226,7 +230,6 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 void*  FUN_0067cab0();                         // 0x0067cab0
-void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
 struct CurMgrT {
     void*  GetCursor();                      // 0x008013c0, thiscall
@@ -343,7 +346,7 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH48, (unsigned int const*)mH4c, mH50, mH54);
     }
     g_msgToken169b1c4 = 0;
-    V3<void>(GetServer(), 0x14, 0x706bf688, 0, 0);
+    V3<void>(EA::Messaging::GetServer(), 0x14, 0x706bf688, 0, 0);
 }
 
 // @ 0x00cce9b0
@@ -400,7 +403,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 {
     if (flag == 0)
-        ((TerrainCursor*)SP_GetGameTerrainCursor())->SetMode(0);
+        ((TerrainCursor_s00b2_fba0*)SP_GetGameTerrainCursor())->SetMode(0);
     TerrainCursor* cur = (TerrainCursor*)SP_GetGameTerrainCursor();
     void* v = obj ? V1<void*>(obj, 0xc, (void*)0x1186577) : 0;
     V2<void>(cur, 0x9c, 0, v);
@@ -552,8 +555,8 @@ void FUN_00ccff40()
     case 9:  FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff0f; break;
     case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
     case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
-    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0((void*)di, 0x1e4daae))); break;
+    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
     case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
     case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
     case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;

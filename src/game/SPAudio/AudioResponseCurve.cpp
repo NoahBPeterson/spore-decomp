@@ -10,6 +10,9 @@
 #include "EA/Audio/ResourceInstrumentBank.h"
 #include "EA/Audio/Sound.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct E20;
+extern "C" void FUN_00f96e70(E20*, E20*, E20 const*) throw(...);  // 0x00f96e70
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -34,12 +37,10 @@ struct Rec20 { int a[5]; };
 // ---- items of slice s009515e0 end
 
 // ---- items of slice s00a196f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* f_00f473a0(int size, const char* name, int a, int b, const char* file, int line);
 extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
 extern "C" void  CopyTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret)
 extern "C" void  FillTableColumns(void* a, void* b, void* c, void* d) throw(...);            // cdecl (plain ret; 4th arg unused)
-extern void  f_00f96e70(void* a, void* b, void* c);                     // cdecl (plain ret)
 extern "C" void  FUN_00c50ad0(void* a, void* b, void* c) throw(...);                     // cdecl (plain ret)
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -202,7 +203,7 @@ void FloatVec::insert(float* pos, const float& value)
         }
     }
 
-    float* dst = (float*)f_00f473a0((int)(newcap * 4), "EASTL", 0, 0, kAllocFile, 0xd1);
+    float* dst = (float*)operator new[]((int)(newcap * 4), "EASTL", 0, 0, kAllocFile, 0xd1);
     unsigned s = (unsigned)((char*)pos - (char*)mpBegin);
     float* p = (float*)f_011e0744(dst, mpBegin, s);
     p = (float*)((char*)p + ((s >> 2) * 4));
@@ -228,7 +229,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         unsigned total = oldn + count;
         if (total < newcap) total = newcap;
         char* dst = (total == 0) ? 0
-                   : (char*)f_00f473a0((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
+                   : (char*)operator new[]((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
         char* mid = (char*)f_00951bb0(mpBegin, p, dst);
         FillTableColumns(mid, (char*)count, (void*)&value, p);
         char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
@@ -250,7 +251,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         CopyTableColumns((void*)&tmp, src, end, end);
         mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
         FUN_00c50ad0(p, src, end);
-        f_00f96e70(p, p + bytes, (void*)&tmp);
+        FUN_00f96e70((E20*)p, (E20*)(p + bytes), (E20 const*)&tmp);
         return;
     }
     unsigned tail = count - existing;
@@ -258,7 +259,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
     mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
     CopyTableColumns(p, p, end, mpEnd);
     mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
-    f_00f96e70(p, end, (void*)&tmp);
+    FUN_00f96e70((E20*)p, (E20*)end, (E20 const*)&tmp);
 }
 
 // @ 0x00a1a4d0

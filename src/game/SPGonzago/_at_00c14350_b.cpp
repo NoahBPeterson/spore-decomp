@@ -155,7 +155,7 @@ static inline CreatureBase* Owner(cSpatialObject* spatial)
 
 void*  EAAllocate(uint32_t size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 
-void   AddSetAnimationTargetModifier3(CreatureBase* self, int handle, void* target);          // 0x00c0b570
+extern "C" void   SP_AddSetAnimationTargetModifierB(CreatureBase* self, int handle, void* target) throw(...);          // 0x00c0b570
 void   FUN_00c0cff0(CreatureBase* self, int a);                                               // 0x00c0cff0
 
 cContentValidationSummarizer* GetContentValidationSummarizer();
@@ -166,7 +166,7 @@ cContentValidationSummarizer* GetContentValidationSummarizer();
 int CreatureBase::InterruptAnimationWithTarget(uint32_t id, void* target, int arg4)
 {
     int h = InterruptAnimation(id, arg4, 0);
-    AddSetAnimationTargetModifier3(this, h, target);
+    SP_AddSetAnimationTargetModifierB(this, h, target);
     return h;
 }
 

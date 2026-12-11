@@ -11,6 +11,15 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_00c12400();  // 0x00c12400
+void FUN_00c123f0();  // 0x00c123f0
+namespace SP { struct Vec3; }
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+void SpeciesDB_Op2(void*);  // 0x004d47d0
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
@@ -46,15 +55,13 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c42e20();   // 0x00c42e20
     int FUN_00c149c0(uint32_t anim, void* target, int, int);   // 0x00c149c0
     char FUN_00bc9b50();   // 0x00bc9b50
-    void* FUN_00c6acc0();   // 0x00c6acc0
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
-void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
+extern "C" void*  BuildingTarget(void*) throw(...);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
 void*  FUN_00c0ee60(void*);                           // 0x00c0ee60 thiscall
-void*  FUN_00b3d4c0();                                // 0x00b3d4c0 cdecl
 int    FUN_00c0f570(void*);                           // 0x00c0f570 thiscall (CountValid)
 uint32_t FUN_00c0f780(void*);                         // 0x00c0f780 thiscall (FindFirstValid)
 void*  FUN_00c0f8a0(void*, uint32_t);                 // 0x00c0f8a0 thiscall (GetAt)
@@ -65,7 +72,6 @@ extern "C" void   FUN_00b3d850(void*) throw(...);                           // 0
 char   FUN_00c03520(void*, void*);                    // 0x00c03520 thiscall (second neighbour filter)
 extern "C" void   FUN_00b3d870(void*) throw(...);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
 char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
-char   FUN_00c12400(void*, int);                      // 0x00c12400 thiscall (AnimationFinished)
 struct PlanetModelStub {
     void    FUN_00b81780(void* out, void* pos, float a, float b);     // 0x00b81780 MakeRandomWorldPosition (this in ecx, pops 16)
     Vector3* FUN_00b815a0(void* out, void* dir);                       // 0x00b815a0 DirectionToSurfacePosition (this in ecx, pops 8)
@@ -76,7 +82,6 @@ struct CreatureMoveStub {
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
-char   FUN_00c123f0(void*, int);                      // 0x00c123f0 thiscall
 void*  FUN_00699800(void*, void*);                    // 0x00699800 cdecl (SegmentPhysics)
 float            g_1471064;    // 0x01471064
 float            g_147bc9c;    // 0x0147bc9c
@@ -224,7 +229,6 @@ public:
 // ---- items of slice s00d6de00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cNearNoun {
 public:
-    const Vector3* GetPosition(); // 0x00c6acc0
 };
 static const float g_1470f1c_s00d6_de00 = 2.0f; // 0x01470f1c, 2.0f
 // ---- items of slice s00d6de00 end
@@ -259,7 +263,6 @@ public:
 
 // ---- items of slice s00d6e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;                         // 0x01470f1c 2.0f
-void* FUN_004d47d0(void*, int);                 // 0x004d47d0 thiscall, one stack arg
 extern "C" void* GetOrderManager(uint32_t, void*, void*) throw(...);     // 0x00bc9b00 stdcall (callee pops 3 dwords)
 void* FUN_00bca620(void*);                      // 0x00bca620 thiscall
 char  FUN_00c0b770(void*);                      // 0x00c0b770 thiscall
@@ -301,7 +304,7 @@ void __cdecl FUN_00d6ddd0(ICombatant* creature)
 // @ 0x00d6de00
 bool __cdecl FUN_00d6de00(cSPCreatureBase* creature)
 {
-    creature->MoveToPointAtSpeed(2, creature->Get()->GetPosition(), 1.0f, g_1470f1c_s00d6_de00);
+    creature->MoveToPointAtSpeed(2, ((const Vector3*)((SP::cNearNoun*)creature->Get())->GetPosition()), 1.0f, g_1470f1c_s00d6_de00);
     creature->mB4c->mPlayer.ClearAll(0x400, 0);
     return true;
 }
@@ -329,7 +332,7 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
 {
     (void)a1; (void)a2; (void)a3; (void)stimuli; (void)out; (void)a6; (void)p7;
 
-    if (TCS(void*, (void*, int), FUN_004d47d0)(self->mpSpecies, 0x1f)
+    if (TCS(void*, (void*, int), (void* (__cdecl*)(void*, int))&SpeciesDB_Op2)(self->mpSpecies, 0x1f)
         && !(g_1470f1c > ((Species*)self->mpSpecies)->mf58c)) {
         void* it = ((void*(__stdcall*)(uint32_t, void*, void*)) GetOrderManager)(
                         (uint32_t)0x53031f1, (void*)FUN_00d6dcf0, (void*)self);
@@ -378,7 +381,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
             return 1;
         st->mMode = 1;
         Vector3 vA; Vector3 vB;
-        void* p1 = ((ThisStub*)((void*)goal))->FUN_00c6acc0();
+        void* p1 = ((void*)((SP::cNearNoun*)((void*)goal))->GetPosition());
         FUN_00b3d350()->FUN_00b81780(&vA, p1, 5.0f, 10.0f);
         FUN_00b3d350()->FUN_00b81780(&vB, &vA, 5.0f, 5.0f);
 
@@ -419,8 +422,8 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         return 1;
     }
     if (mode == 2) {
-        if (TCS(char, (void*, int), FUN_00c12400)((void*)self, st->mAnim0)
-            && TCS(char, (void*, int), FUN_00c12400)((void*)partner, st->mAnim1))
+        if (TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)self, st->mAnim0)
+            && TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)partner, st->mAnim1))
             return 0;
     }
     return 1;
@@ -432,7 +435,7 @@ float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stim
     (void)a1; (void)a2; (void)a3;
     void* mgr = SP::NounManager();
     void* av  = ((SP::cGameNounManager*)(mgr))->GetAvatar();
-    Creature* other = (Creature*)FUN_00d99500(av);
+    Creature* other = (Creature*)BuildingTarget(av);
     if (other != 0) {
         void* iVar7 = self ? (void*)&self->mSub5a8 : 0;
         void* iVar5 = TC0(void*, FUN_00c0ee60)((void*)other);
@@ -505,7 +508,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
         void* t = ((ThisStub*)((void*)pcVar3))->FUN_00c0ee70();
         if (t != (void*)self) {
             float thr = g_147bc88;
-            void* iv = FUN_00b3d4c0();
+            void* iv = SP::SpeciesRelationshipManager();
             if (iv != 0) {
                 void* u = ((ThisStub*)((void*)self))->FUN_00c0bc00();
                 int r = ((Goal*)(iv))->Resolve(u, (void*)self, (void*)pcVar3);
@@ -538,7 +541,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
     if (st->mMode == 0) {
         float r = ComputeBodyDistance(pfVar7, pfVar11, 1);
         if (1.0f <= r) {
-            if (st->mAnim == 0 || TCS(char, (void*, int), FUN_00c123f0)((void*)self, st->mAnim)) {
+            if (st->mAnim == 0 || TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c123f0)((void*)self, st->mAnim)) {
                 st->mAnim = 0x4212960;
                 ((ThisStub*)((void*)self))->FUN_00c14940(0x4212960, (void*)pfVar7, -1, -1);
             }

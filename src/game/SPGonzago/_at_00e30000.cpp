@@ -1007,7 +1007,6 @@ void* __cdecl SP_WindowManager();                // 0x0067caa0
 extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
-void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
 class cSPUITooltipPanel : public IBase {
@@ -2120,7 +2119,7 @@ cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayou
     if (m_pWindow0c != nullptr)
         m_pWindow0c = (UIWindowInterface*)FUN_00962a10(m_pWindow0c);
 
-    m_pLayout10->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
+    ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
 }
 
 // @ 0x00e36260
@@ -2132,7 +2131,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
             m_pWindow0c->SetAreaRect(&m_rect20.l);
         }
     } else {
-        m_pLayout10->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
+        ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
     }
 
     if (m_pTargetWin1c != nullptr)
@@ -2354,7 +2353,7 @@ void* cUITimedTooltip::DestroyDeleting(bool bDelete)
     if (m_pLayout != nullptr)
         m_pLayout->Release2();
     if (bDelete)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2390,7 +2389,7 @@ void __cdecl ReloadTooltip(void* pUser, cSPUILayout_s00e3_6150* pLayout, bool bD
 
     ((cSPUILayout*)pTooltip->m_pLayout)->SetVisibility(false);
     pTooltip->m_pWindow->SetFlag(true, false);
-    pTooltip->m_pLayout->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
+    ((cSPUILayout*)pTooltip->m_pLayout)->SetParentWin((EA::UTFWin::IWindow*)nullptr, true, 0x5b598f6);
 
     Vector4 bounds;
     AccumulateBounds(&bounds, (IWinNode*)pTooltip->m_pWindow, true, true);

@@ -27,27 +27,27 @@ void O_00a14780::push(unsigned x) { v.push_back(x); }
 
 // @ 0x00a14800
 extern char g_01551c00;
-void* FUN_00a14800() { return &g_01551c00; }
+extern "C" void* FUN_00a14800() throw(...) { return &g_01551c00; }
 
 // @ 0x00a149a0
 extern char g_01552000;
-void* FUN_00a149a0() { return &g_01552000; }
+extern "C" void* FUN_00a149a0() throw(...) { return &g_01552000; }
 
 // @ 0x00a151c0
 extern char g_015521f8;
-void* FUN_00a151c0() { return &g_015521f8; }
+extern "C" void* FUN_00a151c0() throw(...) { return &g_015521f8; }
 
 // @ 0x00a158d0
 extern char g_015523f8;
-void* FUN_00a158d0() { return &g_015523f8; }
+extern "C" void* FUN_00a158d0() throw(...) { return &g_015523f8; }
 
 // @ 0x00a15d30
 extern char g_01552510;
-void* FUN_00a15d30() { return &g_01552510; }
+extern "C" void* FUN_00a15d30() throw(...) { return &g_01552510; }
 
 // @ 0x00a161b0
 extern char g_015527e0;
-void* FUN_00a161b0() { return &g_015527e0; }
+extern "C" void* FUN_00a161b0() throw(...) { return &g_015527e0; }
 
 // @ 0x00a1af70
 #pragma pack(push, 1)
@@ -106,24 +106,24 @@ void S_00a466b0::set(int i, int v) { m.at(i) = v; }
 
 // @ 0x00a53300
 extern unsigned int g_01675560;
-void FUN_00a53300(unsigned int p0) { g_01675560 = p0; }
+extern "C" void FUN_00a53300(unsigned int p0) throw(...) { g_01675560 = p0; }
 
 // @ 0x00a5ec80
 void FUN_00a5ebe0();
-void FUN_00a5ec80() { FUN_00a5ebe0(); }
+extern "C" void FUN_00a5ec80() throw(...) { FUN_00a5ebe0(); }
 
 // @ 0x00a646e0
 extern unsigned int g_015544bc;
-void FUN_00a646e0(unsigned int p0) { g_015544bc = p0; }
+extern "C" void FUN_00a646e0(unsigned int p0) throw(...) { g_015544bc = p0; }
 
 // @ 0x00a67cc0
 extern char* g_016758d4;
-char* FUN_00a67cc0() { return g_016758d4 + 0x7c; }
+extern "C" char* FUN_00a67cc0() throw(...) { return g_016758d4 + 0x7c; }
 
 // @ 0x00a67cf0
 extern char* g_016758d4;
-char* FUN_00a67cf0() { return g_016758d4 + 0x294; }
+extern "C" char* FUN_00a67cf0() throw(...) { return g_016758d4 + 0x294; }
 
 // @ 0x00a67d20
 extern char* g_016758d4;
-char* FUN_00a67d20() { return g_016758d4 + 0x1c; }
+extern "C" char* FUN_00a67d20() throw(...) { return g_016758d4 + 0x1c; }

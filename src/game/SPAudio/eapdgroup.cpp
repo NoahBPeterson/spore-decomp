@@ -61,14 +61,14 @@ void* __cdecl class_new(t_symbol s, void* makefn, void* freefn,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __cdecl class_addbang(void* cls, void* fn);                   // 0xa47f10
+extern "C" bool __cdecl FUN_00a47f10(void* cls, void* fn) throw(...);                   // 0xa47f10
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __cdecl class_addsymbol(void* cls, void* fn);                 // 0xa47f50
+extern "C" bool __cdecl FUN_00a47f50(void* cls, void* fn) throw(...);                 // 0xa47f50
 }
 }
 }
@@ -258,13 +258,13 @@ bool a_group_setup()
                                             (void*)&FUN_00a52a90, 0x3c, 0, 9, 0);
   bool r = true;
   r &= (spGroupClass != 0);
-  r &= EA::Audio::Eapd::class_addbang(spGroupClass, (void*)&FUN_00a52c00);
+  r &= EA::Audio::Eapd::FUN_00a47f10(spGroupClass, (void*)&FUN_00a52c00);
 
   sp = EA::Audio::Eapd::gensym(&sym, "groupsize");
   spGroupsizeClass = EA::Audio::Eapd::class_new(*sp, (void*)&groupsize_new,
                                                 0, 0x3c, 0, 0);
   r &= (spGroupsizeClass != 0);
-  r &= EA::Audio::Eapd::class_addsymbol(spGroupsizeClass, (void*)&groupsize_symbol);
+  r &= EA::Audio::Eapd::FUN_00a47f50(spGroupsizeClass, (void*)&groupsize_symbol);
   return r;
 }
 }

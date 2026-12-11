@@ -168,7 +168,6 @@ struct LoadSaveMsg {
 };
 struct cSPUILayout_s00ea_28f0 {
     void** mpVtbl_00;
-    cSPUILayout_s00ea_28f0* FindWindowByID(u32 id, s32 flag);                 // 0x008105b0
 };
 struct cCityMusicViewer_s00ea_28f0 {
     u8   mPad_00[0x04];
@@ -661,7 +660,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
         pmgr, tooltip, 0, &msg);
     mFlag_26 = 1;
 
-    cSPUILayout_s00ea_28f0* dlg = mpLayout_20->FindWindowByID(0x50232c0, 1);
+    cSPUILayout_s00ea_28f0* dlg = ((cSPUILayout_s00ea_28f0*)((cSPUILayout*)mpLayout_20)->FindWindowByID(0x50232c0, 1));
     void* btn = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x50229a8, 0);
 
     void* label = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x5023398, 0);

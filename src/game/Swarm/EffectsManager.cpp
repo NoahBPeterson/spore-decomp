@@ -8,6 +8,9 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
@@ -186,7 +189,6 @@ struct IDrawableCall {
 };
 
 struct VectorObj {
-    void dtor();                                    // 0x00ae6970
 };
 
 struct HashOps {
@@ -1236,7 +1238,7 @@ cEffectsManager::~cEffectsManager()
     if (mRenderer != 0)
         mRenderer->Release();
 
-    ((VectorObj*)&mCollectionsBegin)->dtor();
+    ((C_00ae6970*)&mCollectionsBegin)->Run();
     mpRefVtbl = (void*)kVtGme;
 }
 }}  // namespace EA::Swarm

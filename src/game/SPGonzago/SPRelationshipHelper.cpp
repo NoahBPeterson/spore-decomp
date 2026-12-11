@@ -11,6 +11,13 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
+class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
+public:
+    cCity* GetCivilization();  // 0x00bd9bf0
+};
+struct CObjC8e7e0_s00c8_e7e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsReference();  // 0x00c8e7e0
+};
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -21,8 +28,8 @@ typedef int   (__thiscall *FnVp0i)(void*);
 struct CNounManagerA {
 };
 struct CObjBef8e0 { void* __thiscall AsReference(); };   // 0x00bef8e0
-struct CObjC8e7e0 { void* __thiscall AsReference(); };   // 0x00c8e7e0
-struct CObjBD9BF0 { void* __thiscall GetCivilization(); }; // 0x00bd9bf0
+struct CObjC8e7e0 { };   // 0x00c8e7e0
+struct CObjBD9BF0 { }; // 0x00bd9bf0
 // ---- items of slice s00ff4d50 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -45,9 +52,9 @@ extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, cons
     if (a != 0)
         r = a->AsReference();
     if (b != 0)
-        r = b->AsReference();
+        r = ((CObjC8e7e0_s00c8_e7e0*)b)->AsReference();
     if (c != 0)
-        r = ((CObjBef8e0*)c->GetCivilization())->AsReference();
+        r = ((CObjBef8e0*)((cCity*)c)->GetCivilization())->AsReference();
 
     if (param_2 != 0.0f)
         FUN_00ff51f0(r, param_2, param_3);

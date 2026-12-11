@@ -24,6 +24,10 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
+struct Node;
+struct NodeList {  // defined in cmn/system.cpp.cpp
+    Node* find(unsigned int);  // 0x0112cd30
+};
 struct Key4_s00a2_8120;
 struct Sys_s00a2_8120 {  // defined in SPAudio/AudioSystem.cpp
     void AddTextureRef(Key4_s00a2_8120*);  // 0x00a28a20
@@ -1425,7 +1429,6 @@ EmitterSndPlayer::EmitterSndPlayer()
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int size); // 0x011e0744
 
 struct RwPlugInRegistryLocal {
-    rw::audio::core::PlugInDescRunTime* Find(uint32_t guid); // 0x0112cd30
 };
 struct RwSystemLocal {
     RwPlugInRegistryLocal* GetPlugInRegistry(); // 0x0112ce00
@@ -1537,7 +1540,7 @@ bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& 
         if (skip)
             continue;
 
-        rw::audio::core::PlugInDescRunTime* node = reg->Find(plugin.mGUID);
+        rw::audio::core::PlugInDescRunTime* node = ((rw::audio::core::PlugInDescRunTime*)((NodeList*)reg)->find(plugin.mGUID));
         if (node == 0)
             return false;
 

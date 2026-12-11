@@ -28,6 +28,27 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+struct VObj;
+extern "C" void* FUN_00ac86d0(VObj*) throw(...);  // 0x00ac86d0
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_ce9f6639(Simulator::ISerializerReadStream*, void*); }  // 0x00b02540
+void NoOp();  // 0x00c2e4e0
+bool __fastcall FUN_00c004c0(void*, void*, int);  // 0x00c004c0
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 struct InfoRec_s00be_6f90;
 struct InfoRecVec {  // defined in SPGonzago/SPCity.cpp
@@ -141,7 +162,6 @@ struct SpatialRefVec {                // vector<AutoRefCount<cSpatialObject>>
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
-    void erase(void* first, void* last);                        // 0x00b48e40
 };
 struct LogReporterRefVec {            // vector<AutoRefCount<ILogReporter>>
     void* mpBegin;
@@ -381,8 +401,6 @@ void* SP_GetActivePlanetRecord();                    // 0x010212a0
 extern "C" void* GetSpaceCombatTuning() throw(...);                     // 0x01029940
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
-void* FUN_00ac86d0(void*);                           // 0x00ac86d0
-void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
 struct Vec4 {
     float x, y, z, w;
     Vec4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
@@ -400,7 +418,6 @@ void FUN_00f67d90();   // noun manager -> terrain object
 void FUN_00bd9b40();   // cCity::GetCityHall
 void FUN_00c772c0();   // bool (terrain object, id)
 void FUN_00c77bf0();   // void (terrain object, id)
-bool FUN_00c004c0();                                               // 0x00c004c0
 #define VTABLE(obj)         (*(void***)(obj))
 #define VSLOT(obj, off)     (VTABLE(obj)[(off) / 4])
 struct SlotMessage {
@@ -561,7 +578,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -580,7 +596,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -657,22 +673,17 @@ namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
 }
 namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-void WriteText_00694ee0(char* pBuffer, void* pData);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool Read_00c01ce0(ISerializerReadStream* pStream, void* pData);      // 0x00c01ce0
@@ -705,16 +716,13 @@ namespace Simulator {
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);    // 0x00ac87f0
 }
 namespace Simulator {
-void ReadText_00694c80(const string8_s0133_29c0& text, void* pData);             // 0x00694c80
 }
 namespace Simulator {
-void WriteText_00694c10(char* pBuffer, void* pData);                  // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);                  // 0x00694c10
 }
 namespace Simulator {
-bool ToXml_00acbbc0(void* pData, const char* pName, int depth);       // 0x00acbbc0
 }
 namespace Simulator {
-bool Read_00b02540(ISerializerReadStream* pStream, void* pData);      // 0x00b02540
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -878,7 +886,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     bool isSpaceMode        = SP::GetCurrentGameMode() == SP::kCivMode;
 
     if (isCivilizationMode ||
-        !((bool (__thiscall*)(void*, int))FUN_00c004c0)(self, (int)type)) {
+        !((bool (__thiscall*)(void*, int))(bool (__cdecl*)())&FUN_00c004c0)(self, (int)type)) {
         scratch.msg.mKind = 0;
         scratch.msg.vtbl = (void**)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((long*)&scratch.msg.mRefCount, 0);
@@ -937,7 +945,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                         ((void (__thiscall*)(void*, u32))FUN_00c77bf0)(terrain, 0x5b86eb6u);
 
                         void* cityHall = ((void* (__thiscall*)(void*))FUN_00bd9b40)
-                            (FUN_00ac86d0(self));
+                            (FUN_00ac86d0((VObj*)self));
                         unsigned char* markerPos = cityHall
                             ? (unsigned char*)cityHall + 0x34 : 0;
 
@@ -945,11 +953,11 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                             (&scratch.marker, markerPos);
 
                         ((void (__thiscall*)(void*, u32, void*, int))FUN_00ae09b0)
-                            (FUN_00b3d4d0(), 0x48ecbb8au, &scratch.marker, 0);
+                            (SP::TribeRelationshipManager(), 0x48ecbb8au, &scratch.marker, 0);
 
                         ((void (__thiscall*)(void*, u32, int, int, int, int, int))
                          FUN_00ae0930)
-                            (FUN_00b3d4d0(), (u32)g_1469ca8, 1, 0, 0, 0, 0);
+                            (SP::TribeRelationshipManager(), (u32)g_1469ca8, 1, 0, 0, 0, 0);
 
                         ((void (__thiscall*)(void*))FUN_00ad7ad0)(&scratch.marker);
                     }
@@ -1186,7 +1194,7 @@ void ILaneObject::UpdateZone(bool force)
 // @ 0x00c01e80
 void ILaneObject::ClearLanes()
 {
-    mObjects.erase(mObjects.mpBegin, mObjects.mpEnd);
+    ((cSpatialVec*)&mObjects)->erase((cGameObject**)mObjects.mpBegin, (cGameObject**)mObjects.mpEnd);
     mReporters.erase(mReporters.mpBegin, mReporters.mpEnd);
 
     IRefCounted* p = mpAt11c;
@@ -1397,22 +1405,22 @@ void InitCommunityAttributes()
 {
 #undef DECL_FAMILY  // the callback names below come from the slice's macro block
     ADD_TO(cCommunity_sAttributes, 0, "mCommunitySize", 0x03223734, 0x38,
-           Read_00572810_s, Write_00572840_s, ReadText_00692ff0_s, WriteText_00694ee0,
-           Validate_00b1fbf0_s, ToXml_0057cde0)
+           Read_00572810_s, Write_00572840_s, ReadText_00692ff0_s, (void (__cdecl*)(char*, void*))&FormatUInt32,
+           Validate_00b1fbf0_s, Simulator::ToXmlInt32)
     ADD_TO(cCommunity_sAttributes, 1, "mAssemblyBubbles", 0x03223735, 0x70,
-           Read_00c01ce0, Write_00c006a0, ReadText_00c2e4e0, WriteText_00692fb0,
+           Read_00c01ce0, Write_00c006a0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            Validate_00c00740, ToXml_00c51440)
     ADD_TO(cCommunity_sAttributes, 2, "mLanes", 0x03223736, 0x84,
-           Read_00c024f0, Write_00c00780, ReadText_00c2e4e0, WriteText_00692fb0,
+           Read_00c024f0, Write_00c00780, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            Validate_00c00810, ToXml_00f29650)
     ADD_TO(cCommunity_sAttributes, 3, "mName", 0x042c8cee, 0xf8,
-           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
-           Validate_00b1fbf0_s, ToXml_00acbbc0)
+           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, AssignVariantString8,
+           Validate_00b1fbf0_s, Simulator::ToXmlInt32x4)
     ADD_TO(cCommunity_sAttributes, 4, "mDescription", 0x042e213c, 0x108,
-           FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, WriteText_00694c10,
-           Validate_00b1fbf0_s, ToXml_00acbbc0)
+           FUN_00ac87c0, FUN_00ac87f0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&FUN_00694c80, AssignVariantString8,
+           Validate_00b1fbf0_s, Simulator::ToXmlInt32x4)
     ADD_TO(cCommunity_sAttributes, 5, "mpLeader", 0x04bd34fb, 0x11c,
-           Read_00b02540, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0,
-           FUN_00b6f550, ToXml_00ac8050)
+           Simulator::ReadObjectPtr_ce9f6639, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           FUN_00b6f550, Simulator::ToXmlObjectPtr)
 }
 }  // namespace Simulator

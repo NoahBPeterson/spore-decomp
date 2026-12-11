@@ -13,6 +13,9 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cSPCreatureBase_s00c0_bb10 {  // defined in SPGonzago/SmallFunctions.cpp
+    float SomeValue();  // 0x00c0bb10
+};
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* GetTargetAsCreature();  // 0x00c0ee70
 };
@@ -89,7 +92,6 @@ struct Stimulus { uint32_t m00, m04, m08; int m0c; };  // +0x0c = handle
 namespace SP {
 struct BehaviorStimuli {
     uint32_t pad[0x1d0 / 4];
-    Stimulus* Play(int a, unsigned flags);            // 0x00bc96a0
     void      ClearAll(int a, unsigned flags);        // 0x00bc98f0
 };
 }
@@ -151,7 +153,6 @@ public:
     void* ApplyCombatTarget();                        // 0x00c0ee90
     bool  FUN_00c0b770();                             // 0x00c0b770
     HomeInfo* GetHomeInfo();                          // 0x00c04590
-    float FUN_00c0bb10();                             // 0x00c0bb10
     float FUN_00c0b9c0();                             // 0x00c0b9c0
     int   CountValid();                               // 0x00c0f570
     void  FUN_00c14750(int a);                        // 0x00c14750
@@ -189,7 +190,7 @@ namespace SP {
 struct HandleObj { void FUN_0067c830(); };                        // 0x0067c830 (thiscall)
 }
 namespace SP {
-cSPCreatureBase_s00d7_0080* interface_cast_creature(void* p);                // 0x00d57750
+extern "C" cSPCreatureBase_s00d7_0080* FUN_00d57750(void* p) throw(...);                // 0x00d57750
 }
 namespace SP {
 }
@@ -267,6 +268,7 @@ public:
     void* Play(int flags, int a);          // 0x00bc96a0
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearStimulus(int a);             // 0x00bc9770
+    public: void* Find(unsigned int, unsigned int);  // 0x00bc96a0
 };
 class cSim5a8 {
 public:
@@ -412,7 +414,6 @@ virtual void vf0();
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
     bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
@@ -499,7 +500,7 @@ struct DeactivateCtx {
 bool SP::PUKE_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
     int handle = -1;
-    SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x20000000);
+    SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x20000000));
     if (stim)
         handle = stim->m0c;
     st[0] = ((CreatureBase*)self)->PlayAnimation(0x931fdcda, 1, handle);
@@ -552,7 +553,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
 {
     SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();
     if (!(t && t->mB5e)) {
-        SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0x40000, 0);
+        SP::Stimulus* stim = ((Stimulus*)((Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0x40000, 0));
         if (stim) {
             t = (cSPCreatureBase_s00d7_0080*)GetAnimalFromStimulus((cStimulusContext*)stim);
             if (!t)
@@ -584,7 +585,7 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, i
     case 1:
         if (self->AnimationFinished(0)) {
             if (t->mpB50) {
-                SP::cSPCreatureBase_s00d7_0080* ia = SP::interface_cast_creature(&t->mpB50);
+                SP::cSPCreatureBase_s00d7_0080* ia = SP::FUN_00d57750(&t->mpB50);
                 if (ia)
                     ((Stimuli*)&ia->mpBehaviorTree->mStimuli)->Add(0, 1, SP::kFive, (StimulusTarget*)self);
             }
@@ -621,7 +622,7 @@ bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::
     st->m14 = -1;
 
     SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();
-    if (!(t && t->mB5e && t->m135 && 0.0f < t->FUN_00c0bb10())) {
+    if (!(t && t->mB5e && t->m135 && 0.0f < ((cSPCreatureBase_s00c0_bb10*)t)->SomeValue())) {
         if (!holder)
             return false;
         SP::TargetOwner* o = holder->m4;
@@ -629,7 +630,7 @@ bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::
             return false;
         t = o->GetTargetNPC(0xce9f6639);
     }
-    if (t && t->mB5e && t->m135 && t->FUN_00c0bb10() > 0.0f) {
+    if (t && t->mB5e && t->m135 && ((cSPCreatureBase_s00c0_bb10*)t)->SomeValue() > 0.0f) {
         self->AssignInteractor(&t->mCombatant, 0, 0);
         st->m04 = (SP::RefObj*)t;
         return true;
@@ -851,7 +852,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             return true;
         }
 
-        float w = self->SomeValue();
+        float w = ((cSPCreatureBase_s00c0_bb10*)self)->SomeValue();
         if (w < g_f0148fddc)
         {
             ctx->mState = 4;

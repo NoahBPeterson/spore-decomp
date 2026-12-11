@@ -112,7 +112,7 @@ int __fastcall FUN_00bd7d60(char* this_);
 // @ 0x00bd7ef0 — string-key selector.
 
 // @ 0x00bd7f30 — forward (this) into trigger/audio.
-void __fastcall FUN_00bd7f30(int param_1)
+extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)
 {
     void* r = FUN_00b3d480(param_1);
     ((Obj*)r)->m00ac8d40();

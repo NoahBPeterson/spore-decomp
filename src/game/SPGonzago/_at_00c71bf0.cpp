@@ -194,7 +194,7 @@ void CPlanet::FUN_00c723d0()
 }
 
 // @ 0x00c72540
-uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
+extern "C" uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...)
 {
     int n = (int)((char*)end - (char*)begin) / 0xb0;
     if (n > 0) {

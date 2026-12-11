@@ -13,6 +13,13 @@ extern "C" wchar_t g_13f01bc[];
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
 #include "SP/GonzagoSystems.h"
+struct O_00c48e50 {  // defined in SPGonzago/SmallFunctions.cpp
+    void push(unsigned int);  // 0x00c48e50
+};
+struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
 };
@@ -176,7 +183,6 @@ struct PtrVec {
   void** mpBegin;           // +0x00
   void** mpEnd;             // +0x04
   void** mpCap;             // +0x08
-  void   FUN_00d01790(int n);   // 0x00d01790
   void   erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
   uint   size() const { return (uint)(mpEnd - mpBegin); }
 };
@@ -330,7 +336,7 @@ extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cS
 extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
 extern "C" void  __cdecl FUN_00bd8140(void* p, int a) throw(...);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
-extern "C" void* __cdecl FUN_00ae33b0d(void* p);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
+extern "C" void* __cdecl FUN_00ae33b0(void* p) throw(...);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
 extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
 extern "C" void* __cdecl FUN_00c4bdc0v(void* out, void* vec, int v);   // 0x00c4bdc0
 extern void* gEmptyA;              // 0x01667bac
@@ -348,7 +354,6 @@ class Mob
     void  GetText(int key, void* out);    // 0x00c487d0 SP::cSPMission::GetText
     void  UnkEin();                       // 0x00c4ed20
     void  Unk47a10();                     // 0x00c47a10
-    void  Unk48e50(int id);               // 0x00c48e50
     void  SetState(int v);                // 0x00c4eec0
     int   UnkC2b0();                      // 0x00c4c2b0
     void  BaseGetProp(void* out);          // 0x00c4bda0
@@ -786,7 +791,7 @@ void* cSPMissionEradicate_s00c4_ef00::Init()
   v.mpBegin = 0;
   v.mpEnd = 0;
   v.mpCap = 0;
-  mVec220.FUN_00d01790(10);
+  ((V_00d01790*)&mVec220)->f(10);
   return this;
 }
 
@@ -1003,7 +1008,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
                         0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     st32(ecx_this, 0x21c, eid);
                     ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eid, (wchar_t const*)gEmptyA);
-                    self->Unk48e50(eid);
+                    ((O_00c48e50*)self)->push(eid);
                     FUN_00933960(&gEmptyA);
                     ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
                     return;
@@ -1188,7 +1193,6 @@ void __fastcall FUN_00c50460(void* ecx_this, void* edx)
     ((SP::cSPMission_s00c4_6ab0*)self)->FUN_00c471c0();
 }
 
-extern "C" void* __cdecl FUN_00b3d480v();                // 0x00b3d480 SP::CastingManager
 
 struct CreatureBase {
     void DestroyEffect_00c17350(int effect, int b);      // 0x00c17350
@@ -1226,7 +1230,7 @@ void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
                 uint32_t political = mPoliticalID;
                 if (FUN_00c03180b(a) == political) {
                     ((CreatureBase*)a)->DestroyEffect_00c17350(eff, 1);
-                    ((GameCreature*)FUN_00b3d480v())->FUN_00aca360(a);
+                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
                 }
             }
         }
@@ -1328,7 +1332,7 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                         self->OnCombatantKilled(p);
                     } else if (o == 0x389683f8) {
                         if (q && (*(void* (__thiscall**)(void*, u32))((char*)vtbl(q) + 0x5c))(q, 0xd0036e08u)) {
-                            void* ani = FUN_00ae33b0d(p);
+                            void* ani = FUN_00ae33b0(p);
                             if (ani && ldb(ani, 0xb62) != 0) {
                                 if (FUN_00c03180(ani) == ld32(ecx_this, 0x1e0)) {
                                     void* herd = FUN_00c04590d(ani);

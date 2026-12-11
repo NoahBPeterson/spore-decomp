@@ -20,6 +20,12 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct VObj;
+extern "C" void* FUN_00b1fc00(VObj*) throw(...);  // 0x00b1fc00
+namespace SP { class cTerrainSphere; }
+namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }  // 0x00f48aa0
+struct Batch2D;
+struct IRenderMode;
 struct T12;
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void RotateZ(float);  // 0x0095ed60
@@ -35,6 +41,7 @@ namespace EA { namespace UTFWin { class IRenderable; } }
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     void AddRenderable(EA::UTFWin::IRenderable*);  // 0x0095bbc0
     void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
     void Invert();  // 0x0040efa0
@@ -717,7 +724,6 @@ void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
-DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
 extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
@@ -890,7 +896,6 @@ virtual void s19();
     virtual void DrawQuads(Vertex2D* v, int count, Image_s00e0_d100* img);          // +0x54, ret 0xc
 };
 struct RenderContext {
-    Target2D* Begin2D(int);             // 0x95bc10
 };
 struct MapSet;
 struct ITerrain {
@@ -1128,7 +1133,7 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
 extern "C" Vec3* ExpandCoord(Vec3* pOut, void* pMapSet, const Vec2* pUV, const Vec3* pAxisA, const Vec3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
-extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   // 0x00ac80d0
+extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
 extern uint32_t g_swLo, g_swHi;                                          // 0x016a2028 / 0x016a202c
@@ -1607,7 +1612,7 @@ typedef void (*GameDataFn)();
 extern "C" void CreateGameDataVector() throw(...);
 extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
-void GameDataFn_b1e500();
+extern "C" void FUN_00b1e500() throw(...);
 namespace SP {
 cPlanetModel_s00e1_0e30* PlanetModel_s00e1_0e30();            // 0x00b3d350
 }
@@ -1809,7 +1814,6 @@ float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out
 void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
 void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
 bool  __cdecl FUN_008017f0(void* p);                            // 0x008017f0
-void* __cdecl FUN_00b1fc00(unsigned id);                        // 0x00b1fc00
 void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
 void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
 void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
@@ -1821,7 +1825,7 @@ void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
 void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
 void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
 void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
-void* __cdecl FUN_00e0f010(void* a, void* b, void* c);          // 0x00e0f010
+extern "C" void* __cdecl FUN_00e0f010(void* a, void* b, void* c) throw(...);          // 0x00e0f010
 void* __cdecl FUN_00e0e9a0(void* a, void* b);                   // 0x00e0e9a0
 void* __cdecl eastl_rbtree_find(void* out, void* tree, const void* key);   // 0x00e5c780
 struct CBaseWindow {
@@ -2533,7 +2537,7 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     if ((pc->x * pc->x + pc->y * pc->y) + pc->z * pc->z <= 0.1f) return true;
     if ((mUp.x * mUp.x + mUp.y * mUp.y) + mUp.z * mUp.z <= 0.9f) return true;
 
-    Target2D* tgt = ctx->Begin2D(0);
+    Target2D* tgt = ((Target2D*)((RenderCtx*)ctx)->Begin2D(0));
     Vertex2D v[4];
     v[0].x = 0.0f; v[0].y = 0.0f; v[0].color = 0xffffffff; v[0].u = 0.0f; v[0].v = 0.0f;
     v[1].color = 0xffffffff; v[1].u = 1.0f; v[1].v = 0.0f;
@@ -2717,15 +2721,15 @@ uint32_t cMinimapOverlay::OnTick()
     void* pHandle;
     int tag;
     if ((uint32_t)pEventMode == 0x18c43e8) {
-        pHandle = EventAction(pTargetC, (const void*)0x18c43e8);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c43e8);
         tag = 0;
     } else if ((uint32_t)pEventMode == 0x18c6d19) {
-        pHandle = EventAction(pTargetC, (const void*)0x18c6d19);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c6d19);
         tag = 0x05b598f6;
     } else if ((uint32_t)pEventMode == 0x52aa6122) {
         if (mode != 0x1654c01)
             return 1;
-        pHandle = EventAction(pTargetC, (const void*)0x52aa6122);
+        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x52aa6122);
         tag = 0;
     } else {
         return 1;
@@ -2867,7 +2871,7 @@ void MinimapWin::Update()
         return;
     if (PlanetModel()->f24 == 0)
         return;
-    GridSub* gs = DebugDrawGrid()->f3();
+    GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
     unsigned flags = m35c;
     enum { kUndecided, kRefresh, kScroll } path = kUndecided;
     if (flags & 4) {
@@ -2928,7 +2932,7 @@ void MinimapWin::Update()
             Planet* pl = GetActivePlanet();
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
-            const float* fp = DebugDrawGrid()->f51();
+            const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
             int r = FtoI(fp[0] * kColourScale);
             int g = FtoI(fp[1] * kColourScale);
             int b = FtoI(fp[2] * kColourScale);
@@ -2937,7 +2941,7 @@ void MinimapWin::Update()
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
-                const float* fp2 = DebugDrawGrid()->f52();
+                const float* fp2 = ((DistGrid*)SP::ActiveTerrainSphere())->f52();
                 int r2 = FtoI(fp2[0] * kColourScale);
                 int g2 = FtoI(fp2[1] * kColourScale);
                 int b2 = FtoI(fp2[2] * kColourScale);
@@ -3437,7 +3441,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
                 if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                     void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
                     if (win) {
-                        void* city2 = FUN_00b1fc00(*(u32*)((char*)it + 0x28));
+                        void* city2 = FUN_00b1fc00((VObj*)(*(u32*)((char*)it + 0x28)));
                         if (city2) {
                             void* q = FUN_00c6aa30(city2);
                             if (q) {
@@ -3626,7 +3630,7 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
         };
         cRouteObjectVector& routes = SP::NounManager()->GetGameDataVector(
             (GameDataFn)CreateGameDataVector, (GameDataFn)Fn_00d3d420,
-            (GameDataFn)GameDataFn_e10060, (GameDataFn)GameDataFn_b1e500, 0x2b8a4e7)->mData;
+            (GameDataFn)GameDataFn_e10060, (GameDataFn)FUN_00b1e500, 0x2b8a4e7)->mData;
         for (uint32_t i = 0; i < routes.size(); ++i) {
             cRouteObject* route = routes[i];
             cDotStyle* style = &styles[0];

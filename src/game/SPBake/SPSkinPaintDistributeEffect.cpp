@@ -28,6 +28,9 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
@@ -213,7 +216,6 @@ struct ByteVector : ByteVectorBase {
         mpEnd = mpBegin + n;
     }
     ~ByteVector();                                                          // 0x0041e5d0
-    void resize(uint32_t n);                                                // 0x004c0410
     uint32_t size() const { uint32_t n = mpEnd - mpBegin; return n; }
     uint8_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -639,7 +641,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
     float t32 = mpDesc->mSpacing * mpDesc->mSpacing;
     UIntVector t24;
     ByteVector p12;
-    p12.resize(b);
+    ((D_004c0410*)&p12)->FUN_004c0410(b);
     NearbyVec v8;
     ScratchSlots<3>();
 

@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_005ae5d0@@YAPAUEl_005ae5d0@@PAU1@00@Z  005ae5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009a1c20@@YAPAUS_009a1c20@@PAU1@00@Z  009a1c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009b4310@@YAPAUS_009b4310@@PAU1@00@Z  009b4310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009be710@@YAPAUR009be710@@PAU1@UI009be710@@1PAUS009be710@@@Z  009be710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_005ae5d0  005ae5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009a1c20  009a1c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009b4310  009b4310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009be710  009be710  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bedb0@@YAPAUR009bedb0@@PAU1@UI009bedb0@@1PAUS009bedb0@@@Z  009bedb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bedf0@@YAPAUR009bedf0@@PAU1@UI009bedf0@@1PAUS009bedf0@@@Z  009bedf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf540@@YAPAUS_009bf540@@PAU1@00@Z  009bf540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -11,15 +11,15 @@
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009bf640@@YAPAUS_009bf640@@PAU1@00@Z  009bf640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009c0d40@@YAXPAUS_009c0d40@@0H@Z  009c0d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009c0d70@@YAXPAUS_009c0d70@@0H@Z  009c0d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009c15f0@@YGXPAUS_009c15f0@@0@Z  009c15f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009c15f0@8  009c15f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009c64c0@@YA?AUR009c64c0@@UI009c64c0@@0PAUS009c64c0@@@Z  009c64c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009cecb0@@YAPAUS_009cecb0@@PAU1@00@Z  009cecb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009d6aa0@@YAPAUS_009d6aa0@@PAU1@00@Z  009d6aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009d7ea0@@YAPAUR009d7ea0@@PAU1@UI009d7ea0@@1PAUS009d7ea0@@@Z  009d7ea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009d9ce0@@YAPAUS_009d9ce0@@PAU1@00@Z  009d9ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009da730@@YAXPAUE009da730@@0UP009da730@@@Z  009da730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009da800@@YAXPAUE009da800@@0UP009da800@@@Z  009da800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009d6aa0  009d6aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009d7ea0  009d7ea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009d9ce0  009d9ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da730  009da730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da800  009da800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009dc230@@YAPAUS_009dc230@@PAU1@00@Z  009dc230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009dc270@@YAPAUS_009dc270@@PAU1@00@Z  009dc270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_009fc390@@YAPAUS_009fc390@@PAU1@00@Z  009fc390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009fc390  009fc390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?FUN_00a09560@@YAPAUR00a09560@@PAU1@UI00a09560@@1PAUS00a09560@@@Z  00a09560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

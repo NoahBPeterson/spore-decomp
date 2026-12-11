@@ -19,7 +19,7 @@ extern "C" int  jpeg_std_error(void*);                            // 0x85f190
 extern "C" void jpeg_set_defaults(void*);                         // 0x855a30
 extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
 extern "C" void output_pass_setup(void*, void*, int) throw(...);          // 0x8505f0
-extern "C" void jpeg_destroy(void*);                              // 0x850370
+extern "C" void FUN_00850370(void*) throw(...);                              // 0x850370
 
 typedef unsigned char u8;
 
@@ -290,7 +290,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
             reinterpret_cast<JpegBufferAllocator*>(mAllocator)->Release(line, 0);
         }
         finish_pass_huff((int*)&state);
-        jpeg_destroy(&state);
+        FUN_00850370(&state);
         if (mEncodedDataCallback)
             mEncodedDataCallback(mEncodeBuffer, mEncodeBufferPos, mFrameNumber, mEncodedDataCallbackData);
         ++mFrameNumber;

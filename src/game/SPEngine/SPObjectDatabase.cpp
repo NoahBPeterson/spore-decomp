@@ -35,6 +35,13 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+struct Node00d0c930;
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
+struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00d0c930*);  // 0x00d0c930
+};
 void operator delete[](void*);  // 0x00f47380
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 bool WriteVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00693390
@@ -387,7 +394,6 @@ struct CRCBuffer {          // eastl::vector<char>
     char* mpEnd;
     char* mpCapacity;
     void* mpAllocator;
-    void resize(unsigned n);    // 0x004c0410
 };
 struct F_ec20 {
     void* mFields[0x15];
@@ -508,8 +514,7 @@ struct RBMapBase {
     uint32_t mAllocator;       // +0x18
     RBMapBase() : mAnchor() { mAnchor.mpRight = &mAnchor; mAnchor.mpLeft = &mAnchor; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0; }
     RBMapBase(const RBMapBase& x);                    // 0x0069e880
-    ~RBMapBase() { DoNukeSubtree(mAnchor.mpParent); }
-    void DoNukeSubtree(RBNodeBase* n);                // 0x00d0c930
+    ~RBMapBase() { ((Tree00d0c930*)this)->Erase((Node00d0c930*)mAnchor.mpParent); }
     RBIter find(const uint32_t& key);                 // 0x00e5c780
     RBNodeBase* begin() { return mAnchor.mpLeft; }
     RBNodeBase* end() { return &mAnchor; }
@@ -1193,7 +1198,7 @@ bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
     if (index <= 0xf4240) {
         // keep the caller's stream position and give it back at the end
         int pos = io->GetRaw()->GetPosition(0);
-        mCRCBuffer.resize(index + 1);
+        ((D_004c0410*)&mCRCBuffer)->FUN_004c0410(index + 1);
         if (io->GetRaw()->ReadBytes(mCRCBuffer.mpBegin, index)) {
             mCRCBuffer.mpBegin[index] = 0;
             char* p = mCRCBuffer.mpBegin;

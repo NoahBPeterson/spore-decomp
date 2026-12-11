@@ -374,8 +374,8 @@ void  rt_693150_K(const void*, void*);
 void  wt_695080_K(char*, void*);
 bool  uk_00b1fbf0_K();
 bool  u2_ae5720_K(void*, const char*, int);
-bool  rd_c88b60_E(void*, void*);
-bool  wr_c88b80_E(void*, void*);
+extern "C" bool  FUN_00c88b60(void*, void*) throw(...);
+extern "C" bool  FUN_00c88b80(void*, void*) throw(...);
 void  rt_c2e4e0_E(const void*, void*);
 void  wt_692fb0_E(char*, void*);
 bool  uk_00b1fbf0_E();
@@ -1089,8 +1089,8 @@ void InitSpatialObjectAttributes()
   gSpatialObjectAttributes[19] = Attribute("mMaterialType", 0x2416c6e, 0x54, rd_572810_S, wr_572840_S, rt_693090_S, wt_694f00_S, uk_00b1fbf0_S, u2_675ca0_S);
   gSpatialObjectAttributes[20] = Attribute("mbKeepPinnedToPlanet", 0x445dc86, 0xa6, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
   gSpatialObjectAttributes[21] = Attribute("mModelKey", 0x47df70d, 0x90, ReadKey_00ae3430, wr_ae3450_K, rt_693150_K, wt_695080_K, uk_00b1fbf0_K, u2_ae5720_K);
-  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
-  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, rd_c88b60_E, wr_c88b80_E, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
+  gSpatialObjectAttributes[22] = Attribute("mLocalExtents", 0x47df723, 0x38, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
+  gSpatialObjectAttributes[23] = Attribute("mOriginalLocalExtents", 0x5e8faa8, 0x20, FUN_00c88b60, FUN_00c88b80, rt_c2e4e0_E, wt_692fb0_E, uk_00b1fbf0_E, u2_ac8050_E);
   gSpatialObjectAttributes[24] = Attribute("mbIsGhost", 0x771d7b4, 0x78, FUN_00ac8750, FUN_00ac8780, rt_693090_B, wt_694fa0_B, uk_00b1fbf0_B, u2_57ce00_B);
 }
 

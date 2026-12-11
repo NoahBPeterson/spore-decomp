@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPCreatureAnim/_at_009fca70.cpp  ?copy_backward_elem@@YAPAUElem14@@PAU1@00@Z  009fca70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009fca70.cpp  _copy_backward_elem  009fca70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

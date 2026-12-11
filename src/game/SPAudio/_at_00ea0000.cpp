@@ -12,7 +12,7 @@
 typedef unsigned int   u32;
 extern "C" void* __cdecl  GetSystemAT() throw(...);                          // 0x00a206f0  EA::Audio::GetSystemAT
 void* __cdecl  KillSetiEffects(void*, void*);          // 0x00435ed0  (2-arg call site)
-bool  __cdecl  PauseSound(u32, int);                   // 0x00a37290
+extern "C" bool  __cdecl  PauseSound(u32, int) throw(...);                   // 0x00a37290
 static inline void* VT(void* obj, int off) { return ((void**) (*(void**) obj))[off / 4]; }
 typedef void  (__thiscall *Fn0)(void*);
 typedef void  (__thiscall *Fn1u)(void*, u32);

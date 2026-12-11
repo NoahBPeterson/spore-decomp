@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include <math.h>
+struct S_00a47f90;
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
+struct InstanceView_s00a6_49a0 {  // defined in SPAudio/SmallFunctions.cpp
+    void* Handle();  // 0x00a649a0
+};
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd {
@@ -258,7 +263,6 @@ namespace Eapd {
 typedef void* VoiceManager;
 struct InstanceView {
     void  Fetch(void* out);     // 0x00a649b0
-    void* Handle();             // 0x00a649a0
 };
 struct IVoiceMgr {
     virtual void v0();
@@ -692,7 +696,6 @@ bool  class_addmethod3(PgClass* c, void* fn, PgSymbol name, int a1, int a2, int 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  class_addanything(PgClass* c, void* fn);               // 0xa47f90
 }
 }
 }
@@ -723,7 +726,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* System_GetAllocator();                                 // 0xa67cb0
+extern "C" void* FUN_00a67cb0() throw(...);                                 // 0xa67cb0
 }
 }
 }
@@ -737,7 +740,7 @@ unsigned eapd_rand(unsigned n);                              // 0xa5ec90
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* Play_GetUpdateManager();                               // 0xa67ce0
+extern "C" void* FUN_00a67ce0() throw(...);                               // 0xa67ce0
 }
 }
 }
@@ -769,7 +772,7 @@ void Play::StartVoice(void* a1, void* a2, float time)
     void* p1 = pr.a;
     void* p2 = pr.b;
     InstanceDesc desc;
-    desc.p0 = ((InstanceView*)mInstance)->Handle();
+    desc.p0 = ((InstanceView_s00a6_49a0*)mInstance)->Handle();
     desc.p1 = p1;
     desc.p2 = p2;
 
@@ -928,7 +931,7 @@ t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, P
     if (!bHaveFirst && !bDynamic)
         return 0;
 
-    void* allocator = System_GetAllocator();
+    void* allocator = FUN_00a67cb0();
     void* voiceMgr = GetVoiceManager();
     void* instance = EA::Audio::Eapd::canvas_getcurrentinstance();
     t_play* x = (t_play*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpPlayClass);
@@ -956,7 +959,7 @@ void play_start(t_play* x, float time)
 {
     x->play.Start(time);
     if (!x->pUpdateCallback) {
-        PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+        PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
         x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
     }
 }
@@ -968,7 +971,7 @@ void play_startselect(t_play* x, float group, float time)
 {
     x->play.StartSelect((unsigned)group, time);
     if (!x->pUpdateCallback) {
-        PlayUpdateManager* mgr = (PlayUpdateManager*)Play_GetUpdateManager();
+        PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
         x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
     }
 }
@@ -1001,7 +1004,7 @@ bool a_play_setup()
     ok &= class_addmethod0(gpPlayClass, (void*)play_stop, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "stop"), 0);
     ok &= class_addmethod1(gpPlayClass, (void*)play_pause, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pause"), 1, 0);
     ok &= class_addmethod1(gpPlayClass, (void*)artists_play_setname, *(PgSymbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "use"), 2, 0);
-    ok &= class_addanything(gpPlayClass, (void*)play_anything);
+    ok &= FUN_00a47f90((S_00a47f90*)gpPlayClass, (void*)play_anything);
     return ok;
 }
 }

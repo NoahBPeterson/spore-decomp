@@ -407,7 +407,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
+extern cInputManager* InputManager();          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -416,7 +416,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 // ---- items of slice s00b8bb70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
+extern cInputManager* InputManager();          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -433,7 +433,7 @@ namespace SP {
     extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
 extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
-uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
+extern "C" uint32_t __cdecl Renderer_0067dd50() throw(...);                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
     virtual int32_t v1(uint32_t* key);                    // +0x04
@@ -593,7 +593,7 @@ void __stdcall RuleVecPush(void* self, void* dst, void* src);                 //
 #define PushRuleBack(pv, d, s) RuleVecPush(pv, d, s)
 void* __cdecl VarListConstruct(void* self, void* global, unsigned id);        // 0x00692f90
 char __stdcall VarListSerialize(void* self, void* stream);                    // 0x00693e10
-void __cdecl WStrFromLit(void* dst, int lit);                                 // 0x004010a0
+extern "C" void __cdecl NameGenerator(void* dst, int lit) throw(...);                                 // 0x004010a0
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CtorObj {
     void Ctor();          // 0x00ff3440 (cCivData)
@@ -795,7 +795,7 @@ bool cPropertyList::Serialize(void* stream)
         // compare the stored name against the global wstring, update if it matches
         {
             unsigned char tmp[0x30];
-            WStrFromLit(tmp, 0x7e1310a);
+            NameGenerator(tmp, 0x7e1310a);
             int* p = (int*)WStrResolve(tmp, 0x7e1310a);
             if (p[0] != p[1] && (*(unsigned char*)((int)a + 0x2c) & 1) == 0
                 && p != a + 6)
@@ -917,8 +917,8 @@ void cPlanetModel::Shutdown()
 
     cMinimapGfx* gfx2 = mpMinimapGfx;
     if (gfx2->mbActive) {
-        Renderer_0067dd50()->SetMode(9);
-        Renderer_0067dd50()->SetMode(0x19);
+        InputManager()->SetMode(9);
+        InputManager()->SetMode(0x19);
     }
     gfx2->mbActive = false;
 
@@ -944,7 +944,7 @@ void cPlanetModel::Shutdown()
     if (mpISphere != 0) {
         cPlanet* pPlanet = mpWorldEditor->v10();
         ((TerrainStateMgrLayout*)pPlanet)->SetRampEnabled(false);
-        mpISphere->SetInputManager(Renderer_0067dd50());
+        mpISphere->SetInputManager(InputManager());
         mpISphere->vAC();
         g_Renderer->SetFlag(0);
         mpISphere->vA4();
@@ -980,7 +980,7 @@ bool cPlanetModel_s00b8_d190::FUN_00b8d8a0(uint32_t a, bool refresh, uint32_t c)
 {
     bool inserted = FUN_00b8d750(a, c);
     if (refresh) {
-        mField24->v35(FUN_0067dd50());
+        mField24->v35(Renderer_0067dd50());
     }
     return inserted;
 }

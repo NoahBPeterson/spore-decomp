@@ -14,6 +14,9 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 struct Particle_s00a9_ef80;
 namespace EA { namespace Swarm { class cVisualEffect; } }
 namespace EA { namespace Swarm { struct cEffectParams; } }
@@ -63,7 +66,7 @@ struct RefNode {
 struct Vec250   { void destroy(); void erase(void* a, void* b); };  // 0x4b5440 / 0x533500
 struct SpVec    { void destroy(); void clear(int a, int b); };       // 0xa8c440 / 0xa8d020
 struct ListHead { void destroy(); };                                 // 0x620230
-struct BoolVec  { void resize(int n); };                             // 0x4c0410
+struct BoolVec  { };                             // 0x4c0410
 struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
 struct EffVec   { void push(void* p); };                             // 0xa7f430
@@ -193,15 +196,15 @@ struct cAnimationCurve {                                   // size 0x28
     }
 };
 cAnimationCurve* __cdecl uninit_copy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);  // 0x00aa1d70
-cAnimationCurve* __cdecl destroy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest);      // 0x00aa1bf0
+extern "C" cAnimationCurve* __cdecl FUN_00aa1bf0(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest) throw(...);      // 0x00aa1bf0
 void __cdecl uninit_fill_n_curves(cAnimationCurve* first, uint32_t n, const cAnimationCurve* value);               // 0x00aa1ec0
 cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd); // 0x00aa1e60
 void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value);             // 0x00aa1e10
-cAnimationCurve** __cdecl uninit_copy_it_curves(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra); // 0x00aa1d30
+extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra) throw(...); // 0x00aa1d30
 inline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
 {
     cAnimationCurve* d = uninit_copy_curves(first, last, dest);
-    destroy_curves(first, last, dest);
+    FUN_00aa1bf0(first, last, dest);
     return d;
 }
 struct IOStream {
@@ -565,7 +568,7 @@ void* GObj::pool_alloc()
             return obj;
         }
         at<int>(obj, 0x90) = (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) / at<int>(this, 0x1fc);
-        ((BoolVec*)op(this, 0x1e8))->resize(
+        ((D_004c0410*)op(this, 0x1e8))->FUN_004c0410(
             (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) + at<int>(this, 0x1fc));
     }
     return obj;
@@ -706,7 +709,7 @@ void GObj::bind_cfg(void* mgr)
         build_tables(mgr, op(cfg, 0x1b0), op(this, 0x1bc), &n,
                      op(this, 0x1fc), op(this, 0x214));
         at<uchar>(this, 0x1d0) = 0;
-        ((BoolVec*)op(this, 0x1d4))->resize(*(int*)&n);
+        ((D_004c0410*)op(this, 0x1d4))->FUN_004c0410(*(int*)&n);
     }
 }
 
@@ -728,7 +731,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
             cAnimationCurve* const pEnd = mpEnd;
             if (n < nExtra) {
                 cAnimationCurve* newEnd;
-                uninit_copy_it_curves(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
+                FUN_00aa1d30(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
                 mpEnd += n;
                 copy_backward_curves(position, pEnd - n, pEnd);
                 fill_curves(position, position + n, &temp);

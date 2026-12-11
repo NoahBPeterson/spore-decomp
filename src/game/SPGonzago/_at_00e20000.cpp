@@ -18,6 +18,23 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+struct FeedItem;
+namespace SP { class cTerrainSphere; }
+struct Target_s0059_39a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void* GetUnlockedItems();  // 0x005939a0
+};
+struct S_00662a10 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00662a10
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_006646c0(int);  // 0x006646c0
+};
+bool FUN_00e21720(void*);  // 0x00e21720
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP {
 struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void SetVisibleSlot(int);  // 0x00e18860
@@ -184,7 +201,6 @@ struct Window {
 struct Layout {
     char pad[0x14];
     Window* root;
-    Window* FindWindowByID(uint32 id, bool recursive);  // 0x008105b0 (cSPUILayout)
 };
 struct SlotList {   // this+0x4c
     char pad[0x18];
@@ -208,14 +224,11 @@ struct Eff {
     Inner* inner;          // 0xa0
 };
 struct Checker {
-    Eff* Check(uint32 id);  // 0x006646c0
 };
 struct CheckList {
-    uint32 Count();         // 0x00662a10
     Checker* At(uint32 i);  // 0x00662a20
 };
 struct Target : RC0 {
-    void* GetUnlockedItems();   // 0x005939a0
 };
 struct TribeNode {
     uint32 key;
@@ -234,7 +247,6 @@ struct Sphere {
     Target* p;
 };
 struct NounMgr {
-    Sphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 struct Holder { char pad[0x10]; Target* ref; };
 struct TestWin {
@@ -315,9 +327,9 @@ void TestWin::Refresh()
 
     Eff* eff = 0;
     if (checks) {
-        uint32 cnt = checks->Count();
+        uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 i = 0; i < cnt; ++i) {
-            eff = checks->At(i)->Check(groupId);
+            eff = ((Eff*)((cSPUIFeedListCategory*)checks->At(i))->FUN_006646c0(groupId));
             if (eff) break;
         }
     }
@@ -328,7 +340,7 @@ void TestWin::Refresh()
         target = GetDefaultTarget();
         break;
     case 0x1654c01: {
-        Sphere* s = ((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+        Sphere* s = ((Sphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
         if (s && s->p) target = s->p;
         break;
     }
@@ -350,7 +362,7 @@ void TestWin::Refresh()
 
     PList list;
     list.next = list.prev = &list;
-    if (holder->ref) list.Fill(holder->ref->GetUnlockedItems());
+    if (holder->ref) list.Fill(((Target_s0059_39a0*)holder->ref)->GetUnlockedItems());
 
     uint32 count = 0;
     uint32 nSubs = (uint32)(group->subsEnd - group->subsBegin);
@@ -418,7 +430,7 @@ void TestWin::Refresh()
 
     uint32 nEnt = (uint32)(entries.e - entries.b);
     for (uint32 k = 0; k < count; ++k) {
-        Window* win = slots.At(k)->FindWindowByID(0x60b1490, true);
+        Window* win = ((Window*)((cSPUILayout*)slots.At(k))->FindWindowByID(0x60b1490, true));
         if (!win) continue;
         RC* obj = 0;
         bool flag = false;
@@ -816,13 +828,11 @@ struct IWindow {
     virtual void      v108(void* pArg);                     // +0x108
 };
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
-void            __cdecl SPUIFrameCallbackB();              // 0x00e21720
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_kHundred;               // 0x013ec4d0 100.0f
 extern float  g_kPercent;               // 0x013eb960 0.01f
-uint32_t __cdecl GetPlayerEmpireID();                                  // 0x01021090
 class tIWindow;
 class tIWindow {
 public:
@@ -1053,9 +1063,9 @@ bool Panel12::OnMessage(uint32 msg, void* p)
         return ((PanelBase*)this)->BaseOnMessage(msg, p);
 
     uint32 i = 0;
-    uint32 n = checks ? checks->Count() : 0;
+    uint32 n = checks ? ((S_00662a10*)checks)->Count() : 0;
     for (; i < n; ++i) {
-        Eff* e = checks->At(i)->Check(groupId);
+        Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(i))->FUN_006646c0(groupId));
         if (e) {
             Inner* in = *(Inner**)((char*)e + 0xa0);
             Dispatcher* d = GetGlobalInfo()->disp;
@@ -1101,9 +1111,9 @@ void TestWinEx::UpdateSlot(uint32 v)
                         if (!it || it->a == 0) continue;
                         LNode* f = FindInList((LNode*)&headNext, it->a);
                         if (f == (LNode*)&headNext) continue;
-                        uint32 cnt = checks->Count();
+                        uint32 cnt = ((S_00662a10*)checks)->Count();
                         for (uint32 x = 0; x < cnt; ++x) {
-                            Eff* e = checks->At(x)->Check(g->id);
+                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(x))->FUN_006646c0(g->id));
                             if (e) {
                                 Inner* in = *(Inner**)((char*)e + 0xa0);
                                 Dispatcher* d = GetGlobalInfo()->disp;
@@ -1115,9 +1125,9 @@ void TestWinEx::UpdateSlot(uint32 v)
                 }
             }
         }
-        uint32 cnt = checks->Count();
+        uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 x = 0; x < cnt; ++x) {
-            Eff* e = checks->At(x)->Check(groupId);
+            Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(x))->FUN_006646c0(groupId));
             if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
         ((FeedList*)checks)->FUN_00662920(true);
@@ -1542,7 +1552,7 @@ void __fastcall PosseSetFrameCallbackA(IWindow* pThis)
 // @ 0x00e21980
 void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
 {
-    pThis->v0a0(SPUIFrameCallbackB, 0);
+    pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
 // @ 0x00e21ab0
@@ -1554,7 +1564,7 @@ int32_t SPUIInvalidIndex()
 // @ 0x00e2e6e0
 extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(...)
 {
-    uint32_t nPlayer = GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;
     if (nEmpire != 0xffffffffu && nPlayer != 0xffffffffu && nPlayer != nEmpire)
         bFriend = ((cRelationshipManager*)SP::RelationshipManager())->FUN_00d01b50(nEmpire, nPlayer) != 0;

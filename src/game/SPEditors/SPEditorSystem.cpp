@@ -15,6 +15,18 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+namespace SP { class INameGenerator; }
+namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
+void f_47410(void*, void*);  // 0x00f47410
+void NoOp();  // 0x00c2e4e0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_c660 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void Teardown();  // 0x004dcaa0
@@ -302,31 +314,31 @@ namespace SP {
 extern cAppProperties* sAppProperties;   // 0x015FD918
 }
 namespace SP {
-void SetAchievementsController(void*);   // 0x0067CBF0
+extern "C" void FUN_0067cbf0(void*) throw(...);   // 0x0067CBF0
 }
 namespace SP {
-void SetEditorObjectRegistry(void*);     // 0x0067CBC0
+extern "C" void FUN_0067cbc0(void*) throw(...);     // 0x0067CBC0
 }
 namespace SP {
-void SetAssetBrowser(void*);             // 0x004010E0
+extern "C" void SetSetting3(void*) throw(...);             // 0x004010E0
 }
 namespace SP {
-void SetSporeGuide(void*);               // 0x004010F0
+extern "C" void SetSetting4(void*) throw(...);               // 0x004010F0
 }
 namespace SP {
-void SetSkinPaintSystem(void*);          // 0x00401130
+extern "C" void SetSetting8(void*) throw(...);          // 0x00401130
 }
 namespace SP {
-void SetEditorBaker(void*);              // 0x004010C0
+extern "C" void SetSetting1(void*) throw(...);              // 0x004010C0
 }
 namespace SP {
-void SetSwatchManager(void*);            // 0x004010D0
+extern "C" void SetSetting2(void*) throw(...);            // 0x004010D0
 }
 namespace SP {
-void SetEditorEffects(void*);            // 0x00401100
+extern "C" void SetSetting5(void*) throw(...);            // 0x00401100
 }
 namespace SP {
-void SetCreatureAnimManager(void*);      // 0x0067CC20
+extern "C" void FUN_0067cc20(void*) throw(...);      // 0x0067CC20
 }
 namespace SP {
 void ShutdownEditorParts();              // 0x00458D80
@@ -337,7 +349,7 @@ struct cEditorCamera { virtual void v0(); virtual void Destroy(); };
 namespace SP {
 }
 namespace SP {
-void SetEditorCamera(void*);             // 0x00401110
+extern "C" void SetSetting6(void*) throw(...);             // 0x00401110
 }
 namespace SP {
 struct cEditorTuning { virtual ~cEditorTuning(); };
@@ -345,25 +357,23 @@ struct cEditorTuning { virtual ~cEditorTuning(); };
 namespace SP {
 }
 namespace SP {
-void SetEditorTuning(void*);             // 0x00401120
+extern "C" void SetSetting7(void*) throw(...);             // 0x00401120
 }
 namespace SP {
 struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };   // 0x005EAEF0 / 0x005EA3D0
 }
 namespace SP {
-cEditorRigblockDB* EditorRigblockDB();   // 0x004010A0
 }
 namespace SP {
-void SetEditorRigblockDB(void*);         // 0x00401150
+extern "C" void SetSetting10(void*) throw(...);         // 0x00401150
 }
 namespace SP {
 struct cEditorPartsDB { virtual ~cEditorPartsDB(); };   // 0x004DCAA0
 }
 namespace SP {
-cEditorPartsDB* EditorPartsDB();         // 0x00401090
 }
 namespace SP {
-void SetEditorPartsDB(void*);            // 0x00401140
+extern "C" void SetSetting9(void*) throw(...);            // 0x00401140
 }
 namespace SP {
 struct cEditorModelCache { virtual ~cEditorModelCache(); void Shutdown(); };   // 0x0061DFE0
@@ -372,7 +382,7 @@ namespace SP {
 extern "C" cEditorModelCache* EditorModelCache() throw(...);   // 0x0061DF20
 }
 namespace SP {
-void SetEditorModelCache(void*);         // 0x0061DF30
+extern "C" void FUN_0061df30(void*) throw(...);         // 0x0061DF30
 }
 namespace SP {
 struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); void Update(); };   // 0x00610F30 / 0x0060CEB0
@@ -381,7 +391,7 @@ namespace SP {
 extern "C" cEditorPlayModeMgr* Pollinator_0067cb30() throw(...); // 0x0067CB30
 }
 namespace SP {
-void SetEditorPlayModeMgr(void*);        // 0x0067CC30
+extern "C" void FUN_0067cc30(void*) throw(...);        // 0x0067CC30
 }
 namespace SP {
 void ShutdownEditorTemplates();          // 0x00675620
@@ -400,7 +410,7 @@ namespace SP {
 extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);   // 0x0067CB40
 }
 namespace SP {
-void SetObjectTemplateDB(void*);         // 0x0067CC40
+extern "C" void FUN_0067cc40(void*) throw(...);         // 0x0067CC40
 }
 namespace SP {
 namespace Thumbnail {
@@ -408,19 +418,19 @@ class cImportExport { public: virtual ~cImportExport(); };   // 0x005FAE40
 }
 }
 namespace SP {
-Thumbnail::cImportExport* ThumbnailImportExport(bool bCreate);   // 0x005F7920
+extern "C" Thumbnail::cImportExport* FUN_005f7920(bool bCreate) throw(...);   // 0x005F7920
 }
 namespace SP {
-int IsEditorGameDataInitialized();      // 0x00401000
+extern "C" int GetSetting0() throw(...);      // 0x00401000
 }
 namespace SP {
-void SetEditorGameData(void*);          // 0x004010B0
+extern "C" void SetSetting0(void*) throw(...);          // 0x004010B0
 }
 namespace SP {
 struct cEditorBakeQueue { void Shutdown(); };   // 0x00622F00
 }
 namespace SP {
-cEditorBakeQueue* EditorBakeQueue();    // 0x00621C70
+extern "C" cEditorBakeQueue* FUN_00621c70() throw(...);    // 0x00621C70
 }
 namespace SP {
 }
@@ -458,7 +468,7 @@ virtual void v07();
 };
 }
 namespace SP {
-IApp* App();                            // 0x00936400
+extern "C" IApp* FUN_00936400() throw(...);                            // 0x00936400
 }
 namespace SP {
 extern "C" void EditorCommandHandler() throw(...);            // 0x005CBB70
@@ -507,7 +517,7 @@ virtual void v3();
 namespace EA {
 namespace XHTML {
 namespace Resource {
-IResourceProvider* GetResourceProvider();   // 0x008FE480
+extern "C" IResourceProvider* FUN_008fe480() throw(...);   // 0x008FE480
 }
 }
 }
@@ -851,10 +861,8 @@ public:
     bool mbEnabled;   // +0x28
 };
 extern "C" void* LoadResource_005d60f0(int size, int align) throw(...);   // 0x005D60F0
-void HavokFree(void* p);                  // 0x00F47410
 extern void* (*hkSystemMalloc)(int, int); // 0x015B9A34
 extern void (*hkSystemFree)(void*);       // 0x015B9A38
-void HavokErrorReport(const char* s, void* obj);   // 0x00C2E4E0
 class hkPoolMemory { public:
     hkPoolMemory();   // 0x0107F910
 virtual void v00();
@@ -984,7 +992,6 @@ struct ResourceRequest_s0083_6bd0 {
     char mPad00[0x0c];
     const wchar_t* mPath;               // +0x0c
     void SetProperty(int value);        // 0x00a355e0
-    void SetStream(int stream);         // 0x00836480
 };
 struct ResourceProvider {
     void FinishRequest(ResourceRequest*, int);   // 0x008ffb40 (ResourceProvider::FinishRequest)
@@ -995,7 +1002,6 @@ struct UTFResource_s0083_6bd0 {
     PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
     virtual bool Lookup(ResourceKey_s0083_6bd0* key, const wchar_t* name, int a, int b);
 };
-UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
 extern "C" void __cdecl EraseEntry(int record) throw(...);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
@@ -1045,97 +1051,97 @@ bool cEditorSystem::PreShutdown()
 bool SP::cEditorSystem_s005d_61b0::Shutdown()
 {
     if (mAchievements) {
-        SP::SetAchievementsController(0);
+        SP::FUN_0067cbf0(0);
         mAchievements->Shutdown();
         mAchievements = 0;
     }
     if (mObjectRegistry) {
-        SP::SetEditorObjectRegistry(0);
+        SP::FUN_0067cbc0(0);
         mObjectRegistry->Shutdown();
         mObjectRegistry = 0;
     }
     if (mAssetBrowser) {
-        SP::SetAssetBrowser(0);
+        SP::SetSetting3(0);
         mAssetBrowser->Shutdown();
         mAssetBrowser = 0;
     }
     SP::ShutdownEditorParts();
     if (mSporeGuide) {
-        SP::SetSporeGuide(0);
+        SP::SetSetting4(0);
         mSporeGuide->Shutdown();
         mSporeGuide = 0;
     }
     if (mSkinPaintSystem) {
-        SP::SetSkinPaintSystem(0);
+        SP::SetSetting8(0);
         mSkinPaintSystem->Shutdown();
         mSkinPaintSystem = 0;
     }
     if (mEditorBaker) {
-        SP::SetEditorBaker(0);
+        SP::SetSetting1(0);
         mEditorBaker->Shutdown();
         mEditorBaker = 0;
     }
     if (mSwatchManager) {
-        SP::SetSwatchManager(0);
+        SP::SetSetting2(0);
         mSwatchManager->Shutdown();
         mSwatchManager = 0;
     }
     if (mEditorEffects) {
-        SP::SetEditorEffects(0);
+        SP::SetSetting5(0);
         mEditorEffects->Shutdown();
         mEditorEffects = 0;
     }
     if (SP::cEditorCamera* pCamera = (cEditorCamera*)SP::EditorTactilityManager()) {
-        SP::SetEditorCamera(0);
+        SP::SetSetting6(0);
         pCamera->Destroy();
         delete pCamera;
     }
     if (SP::cEditorTuning* pTuning = (cEditorTuning*)SP::EditorTuning()) {
-        SP::SetEditorTuning(0);
+        SP::SetSetting7(0);
         delete pTuning;
     }
-    if (SP::cEditorRigblockDB* pRigblocks = SP::EditorRigblockDB()) {
-        SP::SetEditorRigblockDB(0);
+    if (SP::cEditorRigblockDB* pRigblocks = (cEditorRigblockDB*)SP::NameGenerator()) {
+        SP::SetSetting10(0);
         pRigblocks->Shutdown();
         delete pRigblocks;
     }
-    if (SP::cEditorPartsDB* pParts = SP::EditorPartsDB()) {
-        SP::SetEditorPartsDB(0);
+    if (SP::cEditorPartsDB* pParts = (cEditorPartsDB*)SP::GetSpeciesManagerInstance()) {
+        SP::SetSetting9(0);
         ((SP::cSPEditorSpeciesManager_s004d_c660*)pParts)->Teardown();
         delete pParts;
     }
     if (mCreatureAnimManager) {
         mCreatureAnimManager->Shutdown();
-        SP::SetCreatureAnimManager(0);
+        SP::FUN_0067cc20(0);
         mCreatureAnimManager = 0;
     }
     if (SP::cEditorModelCache* pCache = SP::EditorModelCache()) {
         pCache->Shutdown();
-        SP::SetEditorModelCache(0);
+        SP::FUN_0061df30(0);
         delete pCache;
     }
     if (SP::cEditorPlayModeMgr* pPlayMode = SP::Pollinator_0067cb30()) {
         pPlayMode->Shutdown();
         delete pPlayMode;
-        SP::SetEditorPlayModeMgr(0);
+        SP::FUN_0067cc30(0);
     }
     SP::ShutdownEditorTemplates();
     if (SP::cObjectTemplateDB* pTemplates = SP::ObjectTemplateDB_0067cb40()) {
-        SP::SetObjectTemplateDB(0);
+        SP::FUN_0067cc40(0);
         pTemplates->Shutdown();
         pTemplates->Release();
     }
-    if (Thumbnail::cImportExport* pImportExport = SP::ThumbnailImportExport(false)) {
+    if (Thumbnail::cImportExport* pImportExport = SP::FUN_005f7920(false)) {
         ((SP::Thumbnail::cImportExport_s005f_a8d0*)pImportExport)->Shutdown();
         delete pImportExport;
     }
-    if (SP::IsEditorGameDataInitialized())
-        SP::SetEditorGameData(0);
-    if (SP::cEditorBakeQueue* pQueue = SP::EditorBakeQueue()) {
+    if (SP::GetSetting0())
+        SP::SetSetting0(0);
+    if (SP::cEditorBakeQueue* pQueue = SP::FUN_00621c70()) {
         pQueue->Shutdown();
         SetGlobalAppearance(0);
     }
-    if (EA::XHTML::Resource::IResourceProvider* pProvider = EA::XHTML::Resource::GetResourceProvider()) {
+    if (EA::XHTML::Resource::IResourceProvider* pProvider = EA::XHTML::Resource::FUN_008fe480()) {
         pProvider->Shutdown();
         SetGlobalProvider(0);
     }
@@ -1143,7 +1149,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     hkBaseSystem_quit();
     gHavokMemoryPool->Free(gHavokStackArea);
     gHavokStackArea = 0;
-    SP::App()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
+    SP::FUN_00936400()->GetCommandServer()->RemoveCommandHandler((void*)SP::EditorCommandHandler);
     mAutoMsgHandler.Unregister();
     return true;
 }
@@ -1305,14 +1311,14 @@ void InitHavokBaseSystem()
 {
     gHavokStackArea = gHavokMemoryPool->Alloc(1500000, 16, 0, 0, 0, 0, 0, 0);
     hkSystemMalloc = LoadResource_005d60f0;
-    hkSystemFree = HavokFree;
+    hkSystemFree = (void (__cdecl*)(void*))&f_47410;
     hkPoolMemory* memoryManager = new ("SP_Havok", 0, 0, 0, 0) hkPoolMemory();
     hkThreadMemoryImpl* threadMemory = new ("SP_Havok", 0, 0, 0, 0) hkThreadMemoryImpl(memoryManager, 16);
-    hkBaseSystem::init(memoryManager, threadMemory, HavokErrorReport, 0);
+    hkBaseSystem::init(memoryManager, threadMemory, (void (__cdecl*)(const char*, void*))&NoOp, 0);
     threadMemory->setStackArea(gHavokStackArea, 1500000);
     ((hkThreadMemory*)threadMemory)->removeReference();
     memoryManager->removeReference();
-    cSPHavokError* pError = new cSPHavokError(HavokErrorReport);
+    cSPHavokError* pError = new cSPHavokError((void (__cdecl*)(const char*, void*))&NoOp);
     pError->mbEnabled = false;
     hkError::replaceInstance(pError);
     hkError::getInstance().setEnabled(0x6E8D163B, false);
@@ -1323,7 +1329,7 @@ void InitHavokBaseSystem()
 // @ 0x005d6f90
 bool SP::cEditorSystem_s005d_61b0::PreInit(int)
 {
-    SP::App()->GetCommandServer()->AddCommandHandler((void*)SP::EditorCommandHandler, 0);
+    SP::FUN_00936400()->GetCommandServer()->AddCommandHandler((void*)SP::EditorCommandHandler, 0);
     InitSkinPaintCommands();
     InitHavokBaseSystem();
     return true;
@@ -1402,7 +1408,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     (void)unused;
     if (!mpProvider)
         return false;
-    if (!GetUTFResource())
+    if (!(UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager())
         return false;
 
     HandleTable_s0083_6bd0* table = &mTable;
@@ -1417,7 +1423,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     unsigned found = name.FindStr(g_utfresPrefix, 0);
     const wchar_t* handleKey = name.mBegin + g_utfresPrefixLen;
 
-    UTFResource_s0083_6bd0* res = GetUTFResource();
+    UTFResource_s0083_6bd0* res = (UTFResource_s0083_6bd0*)EA::ResourceMan::GetManager();
     bool ok = res->Lookup(&key, handleKey, 0, 0);
     if (!ok)
         ok = ReadKey(handleKey, &key);
@@ -1433,7 +1439,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
             int stream = 0;
             int record = OpenRecordAsStream_00808660(1, (int*)&key, &stream);
             if (record != -1) {
-                req->SetStream(stream);
+                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
                 mpProvider->FinishRequest((ResourceRequest*)req, 2);
                 EraseEntry(record);
                 return true;

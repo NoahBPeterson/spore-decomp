@@ -180,7 +180,7 @@ void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 re
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
 extern "C" void __cdecl ReadIntVector(void* io, void* dst) throw(...);                 // 0x007d27d0 ret-c
 extern "C" void __cdecl ReadVec3Vec(void* io, void* dst) throw(...);                 // 0x007ed920 ret-c
-extern "C" void __cdecl FUN_00a85b00(void* io, void* dst) throw(...);                 // 0x00a85b00 ret-c
+void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
@@ -609,7 +609,7 @@ extern "C" void* ReadString_005302b0(void* stream, void* out) throw(...);       
 extern void FUN_00a97830();                                               // (0xa97830)
 extern void FUN_00a78e90();                                               // (0xa78e90)
 extern void FUN_006e95a0();                                               // (0x6e95a0)
-extern void  FUN_00a983d0();                                              // (0xa983d0)
+extern "C" void  FUN_00a983d0() throw(...);                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
 float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
 float g_fTeleportThreshold = 1225.0f;  // (0x15651a8) squared-distance teleport threshold
@@ -802,7 +802,7 @@ extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
 extern "C" void ReadVec3Vec(void* stream, void* dst) throw(...);                // 0x7ed920
 extern "C" void ReadIntVector(void* stream, void* dst) throw(...);                 // 0x7d27d0
-extern "C" void __cdecl WriteRec_00a79710(void* stream, void* elem) throw(...);     // 0xa79710
+extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
@@ -859,12 +859,12 @@ extern "C" char kEastlAllocFile[];                                            //
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst) throw(...);  // 0x00a99350 (stays in the slice: not this object's)
+Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst);  // 0x00a99350 (stays in the slice: not this object's)
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
 extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
-extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
+extern "C" void  __cdecl FUN_00a87300(void* begin, void* end) throw(...);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;
@@ -971,7 +971,7 @@ extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
 extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
-extern "C" Rec7  __cdecl Elem1C_ctor_range_off14(const Rec7* first, const Rec7* last, Rec7* dst) throw(...); // 0x00a993b0
+Rec7  __cdecl Elem1C_ctor_range_off14(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
 struct RecVec {
     Rec7* mpBegin;      // 0x00
@@ -1002,7 +1002,7 @@ static inline void FreeCounted(void* p) {
 }
 void ClearVec::Clear()
 {
-    ClearElements(mpBegin, mpEnd);
+    FUN_00a87300(mpBegin, mpEnd);
 }
 // ---- items of slice s00a99640 end
 
@@ -1142,7 +1142,7 @@ struct Particle_s00a9_bf20 {
     float angle1;            // +0x58
     float angle2;            // +0x5c
 };
-float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
+extern "C" float FUN_0053c480(const float* a, const float* b) throw(...);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
 void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
@@ -1497,7 +1497,7 @@ struct SpawnRec {
     int c14;                 // +0x14
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
-Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
+extern "C" Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f) throw(...);         // cdecl
 extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in) throw(...);                  // cdecl
 Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
@@ -3048,7 +3048,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec)
     unsigned int tmp = n;
     EA_IO_WriteUint32(stream, &tmp, 1, 0);
     for (unsigned int i = 0; i < n; ++i) {
-        WriteRec_00a79710(stream, &vec->mpBegin[i]);
+        Elem1C_Write1(stream, &vec->mpBegin[i]);
     }
     return stream;}
 
@@ -3429,7 +3429,7 @@ void __cdecl FUN_00a9ae50(const float* m, float* v)
 }
 
 // @ 0x00a9af40
-extern "C" double __cdecl FUN_00a9af40(const float* p) throw(...)
+double __cdecl FUN_00a9af40(const float* p)
 {
     float b = (float)fabs((double)p[1]) + 1.0e-10f;
     float a = (float)fabs((double)p[0]);

@@ -19,7 +19,7 @@ void operator delete[](void* p);
 
 
 // Callees defined outside this object file
-int CopyWideRange(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd);  // 0x0087d5d0
+extern "C" int FUN_0087d5d0(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd) throw(...);  // 0x0087d5d0
 int __cdecl LocFieldToken(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep);
 void* __cdecl LocNew(unsigned size, const char* name, int flags, int align,
                      const char* file, int line);                                     // 0x00f473a0
@@ -38,7 +38,6 @@ extern "C" char*    __cdecl setlocale(int, const char*);
 extern "C" int      __cdecl _setmbcp(int);
 extern "C" void*            RBTreeIncrement(void*);                                   // 0x00921580
 extern void*                RBTreeDecrement(void*);                                   // 0x009215c0
-extern void                 operator_delete__(void*);                                 // 0x00f47380
 
 extern const wchar_t* g_localeEnUS[];        // 0x01548c20
 extern const wchar_t* g_localeCht[];         // 0x01548ec8
@@ -59,7 +58,7 @@ extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
 extern int      CompareWideRanges(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*); // 0x005e9260
 extern char     ParseFormatString(const wchar_t*, void*, int*, wchar_t**);                         // 0x0087d6d0
-extern char     LocaleMatchesRange(const wchar_t*, const wchar_t*);                                // 0x0087da10
+extern "C" char     FUN_0087da10(const wchar_t*, const wchar_t*) throw(...);                                // 0x0087da10
 extern void*    FindLocaleTableEntry(const wchar_t*, const wchar_t*);                              // 0x0087dc40
 extern unsigned CompareLocaleRanges(int, int);                                                     // 0x0087d9a0
 extern void*    GetCanonicalLocaleIdHelper(void*, const wchar_t*);                                 // 0x0087f210
@@ -101,7 +100,7 @@ struct FixedWString {
     {
         int byteCap = (int)((char*)mpCapacity - (char*)mpBegin);
         if ((byteCap & -2) > 2 && mpBegin != 0 && mpBegin != mpInline)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -236,7 +235,7 @@ extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int
     } while (*p != 0 && i <= limit);
     i--;
     if (i != limit) return -1;
-    return CopyWideRange(dst, cap, start, p);
+    return FUN_0087d5d0(dst, cap, start, p);
 }
 }}  // namespace EA::Locale
 
@@ -838,7 +837,7 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
     if (len == 2) {
         for (const wchar_t** p = g_localeAliases; *p != 0; ++p) {
             if (GetFieldAsString(5, *p, buf, 0x80, L'^') > 0 &&
-                LocaleMatchesRange(buf, (const wchar_t*)localeId)) {
+                FUN_0087da10(buf, (const wchar_t*)localeId)) {
                 GetFieldAsString(0, *p, buf, 0x80, L'^');
                 FixedWString<16> alias;
                 alias.Init();
@@ -1008,7 +1007,7 @@ void LocaleTree::Clear(RbtNode* n)
         RbtNode* next = n->mpRight;
         n->val.Release();
         n->key.Release();
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }

@@ -1,4 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_004bafc0_b.cpp  ?FUN_004bb490@@YAPB_WI@Z  004bb490  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004bafc0_b.cpp  ?FUN_004bb510@@YAPB_WH@Z  004bb510  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004bafc0_b.cpp  ?FUN_004bbc70@@YAIIE@Z  004bbc70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004bafc0_b.cpp  _FUN_004bb510  004bb510  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_004bafc0_b.cpp  _FUN_004bbc70  004bbc70  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

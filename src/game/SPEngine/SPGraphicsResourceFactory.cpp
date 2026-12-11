@@ -49,6 +49,16 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+struct cResourceBase_s006a_be20 {  // defined in SPEngine/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x006abe20
+};
+void operator delete[](void*);  // 0x00f47380
+int FUN_763df0(void*, void*);  // 0x00763df0
+struct EmbeddedStateView;
+struct RasterThing;
+unsigned int EmbeddedStateTextureFixup(EmbeddedStateView*, RasterThing*);  // 0x00763cb0
+void SwapRasterMode(char, int);  // 0x007632f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct Model;
 struct Stream;
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -100,9 +110,6 @@ using rw::graphics::Raster;
 // ============================================================================
 
 extern "C" void ReleaseViaSlot8() throw(...);
-extern "C" void FUN_007632f0();
-extern "C" void FUN_00763cb0();
-extern "C" void FUN_00763df0();
 extern "C" char g_140dfe0[];
 static const float g_14853e0 = 4.0f;
 
@@ -125,14 +132,10 @@ extern char g_file[];
 extern "C" unsigned char DAT_015d07a8[];        // 0x15d07a8
 
 extern "C" {
-void __cdecl EA_Delete(void* p);                                                  // 0x00f47380
-void __cdecl operator_delete_(void* p);                                           // 0x00f47380
-void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
-void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
 extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
-void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
+extern "C" void* __cdecl FUN_0067de80() throw(...);                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
@@ -143,7 +146,7 @@ bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
 bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-void __cdecl F_87cef0(void* stream, void* rec);
+extern "C" void __cdecl FUN_0087cef0(void* stream, void* rec) throw(...);
 void __cdecl F_87ce90(void* stream);
 void __cdecl F_87d070(void* stream);
 void* __cdecl F_11e2fe0(void* scope);
@@ -230,7 +233,6 @@ void __cdecl UnionDestroy(void* p, int type);
 void* __stdcall MakeObj762f30(const int* src);
 bool __stdcall CreateByType(void** out, uint32_t type, int sub);
 void* __cdecl ZoneObject_new(int size, const char* name, int a, int b, int c, int d);
-void* __cdecl TaggedNew(uint32_t size, const char* name, int a, int b, int c, int d);
 void __cdecl FreePtrs4(void* p);
 void __cdecl AllocFromDesc(void* dst, const void* desc, int n);
 void __cdecl EAString_sprintf(void* s, const char* fmt, ...);                    // 0x00472fe0
@@ -322,7 +324,7 @@ public:
     RefVec mRefs;
     EditorRes();
     virtual ~EditorRes();
-    static void operator delete(void* p) throw() { EA_Delete(p); }
+    static void operator delete(void* p) throw() { operator delete[](p); }
 };
 EditorRes::~EditorRes() {}
 
@@ -507,12 +509,12 @@ struct Stm {
 struct MemStreamWrap : Stm {
     uint8_t mBody[0x24 - 4];
     MemStreamWrap(SharedBuf* sp, uint32_t size, const char* name);
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return TaggedNew((uint32_t)n, name, a, b, c, d); }
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return operator new[]((uint32_t)n, name, a, b, (char const*)c, d); }
     static void operator delete(void*, const char*, int, int, int, int) {}
     static void operator delete(void*) {}
 };
 struct AsyncMgr { void RequestComplete(void* req, void* arg); };
-AsyncMgr* __cdecl GetAsyncMgr();
+extern "C" AsyncMgr* __cdecl FUN_0067de70() throw(...);
 
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct Ctx63620 { char Load(void* a, void* b, void* c); };
@@ -630,7 +632,7 @@ struct AsyncArenaLoader {
 
 struct MeshRecView { uint8_t mHead[8]; char* recs; };
 struct GameMeshesView { uint8_t mHead[8]; char f8[0x10]; MeshRecView** begin; MeshRecView** end; };
-bool __cdecl WriteMesh(void* s, MeshRecView* m);
+extern "C" bool __cdecl WriteMesh(void* s, MeshRecView* m) throw(...);
 int __cdecl FindEltIndex(MeshRecView* m, int a, int b, int c, int d);
 struct MatRec {
     uint32_t a, b; uint16_t c, d; RefIface* e;
@@ -844,7 +846,7 @@ struct ArenaResourceImpl : BaseP, SecP {
     void ResetAllocator(int a, int b);
     void FreeDisposable();
 };
-struct RawRes { void* AsInterface(int type); };
+struct RawRes { };
 struct AllocDesc {
     uint32_t size;
     uint32_t type;
@@ -929,7 +931,7 @@ struct PngStr {
     const char* mpCap;
     ~PngStr() {
         if ((int)(mpCap - mpBegin) > 1 && mpBegin != 0)
-            EA_Delete((void*)mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 };
 struct EditorResStub { EditorResStub(); };
@@ -1163,7 +1165,7 @@ struct VecB {
     }
     ~VecB() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Child : IObjRef {
@@ -1238,7 +1240,7 @@ static void FreeMatNames(MatNamesVec& v) {
     uint32_t* begin = *(uint32_t**)&v;
     uint32_t* inl = *(uint32_t**)((char*)&v + 0x10);
     if (begin != 0 && begin != inl)
-        EA_Delete(begin);
+        operator delete[](begin);
 }
 static void ReleaseVt(void* p) {
     if (!p) return;
@@ -1324,7 +1326,7 @@ int GraphicsHandleMap::erase(unsigned int* key)
         while (*slot != 0 && *key == **(unsigned int**)slot) {
             unsigned int* cur = (unsigned int*)*slot;
             *slot = cur[4];
-            operator_delete_(cur);
+            operator delete[](cur);
             count--;
         }
     }
@@ -1460,7 +1462,7 @@ int __fastcall ReleaseResourceDeferred(void* self)
         _InterlockedExchange((volatile long*)rc, 2);
         int tid = (int)__readfsdword(0x18);
         if (g_flags1630180 != 0 || g_word160077c != tid) {
-            HandleMap* map = (HandleMap*)GetGlobal67de80();
+            HandleMap* map = (HandleMap*)FUN_0067de80();
             int key[2];
             key[0] = (int)p;
             key[1] = (int)ReleaseViaSlot8;
@@ -1564,7 +1566,7 @@ unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
 // @ 0x00763520
 bool SP::cGraphicsResourceFactory::Shutdown()
 {
-    RemoveRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
+    RemoveRegistrationCallback(0x2f4e681b, (void*)&SwapRasterMode);
     return true;
 }
 
@@ -1618,9 +1620,9 @@ bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadSt
         s->mBpp = 0x20;
         s->mPitch = rec->mWidth * 4;
         s->mSize = s->mPitch * s->mHeight;
-        s->mData = (unsigned char*)EA_New_s0076_2d70(s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
+        s->mData = (unsigned char*)operator new[](s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
         ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        F_87cef0(&stream, rec);
+        FUN_0087cef0(&stream, rec);
     }
     F_87ce90(&stream);
     F_87d070(&stream);
@@ -1636,7 +1638,7 @@ bool __stdcall CreateRasterFromState(cGraphicsResourceFactory::cRasterFromGimexL
     if (s->mBpp == 0x20 && s->mData != 0) {
         void* r = SP_CreateRaster(s->mWidth, s->mHeight, 1, 8, 0x15);
         ((RasterMipView*)r)->SetMipLevelData(s->mData, 0);
-        EA_Delete(s->mData);
+        operator delete[](s->mData);
         s->mData = 0;
         out->mData = r;
         return true;
@@ -1891,11 +1893,11 @@ AsyncJobItem::AsyncJobItem()
 // @ 0x007641c0
 bool SP::cGraphicsResourceFactory::Init()
 {
-    SP::AddRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
+    SP::AddRegistrationCallback(0x2f4e681b, (void*)&SwapRasterMode);
     void* t = ArenaTypeRegGetType(0x20003);
-    *(void**)((char*)t + 0xc) = (void*)FUN_00763df0;
+    *(void**)((char*)t + 0xc) = (void*)&FUN_763df0;
     t = ArenaTypeRegGetType(0x2000b);
-    *(void**)((char*)t + 0xc) = (void*)FUN_00763cb0;
+    *(void**)((char*)t + 0xc) = (void*)&EmbeddedStateTextureFixup;
     void* m = SP::ResourceManager();
     ((void(__thiscall*)(void*, int, void*, int))(*(void***)m)[0x24 / 4])(m, 0x2f4e681c, kRasterRecordTypes, 3);
     return true;
@@ -1918,7 +1920,7 @@ unsigned char __stdcall ReadResourceRasterMainThread(RasterLoadStateView* s, voi
         for (uint32_t i = 0; i < s->numFaces; i++) {
             if (s->isCube) r->face = (uint8_t)i;
             r->SetMipLevelData(s->pix[idx], j);
-            EA_Delete(s->pix[idx]);
+            operator delete[](s->pix[idx]);
             s->pix[idx] = 0;
             idx++;
         }
@@ -2033,11 +2035,11 @@ bool AsyncLoader::Complete(char* a)
 {
     p10->v9();
     if (!b334) {
-        GetAsyncMgr()->RequestComplete(r1c, 0);
+        FUN_0067de70()->RequestComplete(r1c, 0);
         return false;
     }
     void* q = p14;
-    GetAsyncMgr()->RequestComplete(r1c, q);
+    FUN_0067de70()->RequestComplete(r1c, q);
     q = p14;
     return FUN_006ae2f0(a, q);
 }
@@ -2305,10 +2307,10 @@ bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
 void HandleVec::grow(unsigned n)
 {
     if (n > (unsigned)(cap - b)) {
-        Node8* newp = n ? (Node8*)EA_New(n * 8, "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
+        Node8* newp = n ? (Node8*)operator new[](n * 8, "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
         DoFreeNodes(b, e, newp);
         if (b && *(int*)((char*)b - 4) != 0)
-            EA_Delete(b);
+            operator delete[](b);
         Node8* oldb = b;
         size_t count = e - oldb;
         b = newp;
@@ -2323,12 +2325,12 @@ PaintLoadBuffers::~PaintLoadBuffers()
     int n = (int)(v78.e - v78.b);
     for (int i = 0; i < n; i++) {
         if (v78.b[i])
-            EA_Delete(v78.b[i]);
+            operator delete[](v78.b[i]);
     }
     if (v78.b && v78.b != v78.inlinebuf)
-        EA_Delete(v78.b);
+        operator delete[](v78.b);
     if (v20.b && v20.b != v20.inlinebuf)
-        EA_Delete(v20.b);
+        operator delete[](v20.b);
 }
 
 // @ 0x00765b30
@@ -2439,7 +2441,7 @@ EditorResView* EditorResView::Delete(unsigned flags)
 {
     this->~EditorResView();
     if (flags & 1)
-        EA_Delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2457,7 +2459,7 @@ void* __fastcall AsInterfaceArena(void* self, int, int type)
     }
     if (type == 0x2f4e681b)
         return self;
-    return ((RawRes*)self)->AsInterface(type);
+    return ((cResourceBase_s006a_be20*)self)->AsInterface(type);
 }
 
 // @ 0x00766070
@@ -2524,7 +2526,7 @@ void VBig::_insert(char* position, uint32_t n, char* value)
         BigUninitFill(p, n, value);
         char* ne = BigMove(position, mpEnd, p + n * 0xa0);
         if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = nb;
         mpEnd = ne;
         mpCap = nb + need * 0xa0;
@@ -2594,7 +2596,7 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
     ref.p = 0;
     if (type < 0x2cb4f30) {
         if (type == 0x2cb4f2f) {
-            void* p = EA_New(0x3fe4, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x3fe4, "RenderAsset", 0, 0, 0, 0);
             if (p) {
                 *(void**)p = (void*)0x13ebcdc;
                 _InterlockedExchange((volatile long*)((char*)p + 4), 0);
@@ -2607,18 +2609,18 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
                 ((IRef*)p)->AddRef();
             }
         } else if (type == 0xe6bce5) {
-            void* p = EA_New(0x140, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x140, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) GameModelResStub() : 0;
             SetCachingType(4, ref.p);
         } else if (type == 0x1c135da) {
-            void* p = EA_New(0x2c, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) EditorResStub() : 0;
             SetCachingType(4, ref.p);
         } else {
             return false;
         }
     } else if (type == 0x2f4e681b) {
-        void* p = EA_New(0x30, "RenderAsset", 0, 0, 0, 0);
+        void* p = operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
         if (!p)
             return false;
         void* q = (void*)new (p) ArenaResourceImpl();
@@ -2628,10 +2630,10 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
         ((IRef*)q)->AddRef();
     } else if (type == 0x2f4e681c) {
         if (sub == 0x2f4e681b) {
-            void* p = EA_New(0x20, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x20, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterFromArenaStub(0) : 0;
         } else {
-            void* p = EA_New(0x1c, "RenderAsset", 0, 0, 0, 0);
+            void* p = operator new[](0x1c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterResourceImpl() : 0;
         }
     } else {
@@ -2662,7 +2664,7 @@ void __cdecl UnionDestroy(void* p, int type)
     if (type == 1) {
         void* v = *(void**)((char*)p + 0x18);
         if (v)
-            EA_Delete(v);
+            operator delete[](v);
         *(void**)((char*)p + 0x18) = 0;
     }
 }
@@ -2691,7 +2693,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t need = size + n;
         if (need < cap)
             need = cap;
-        uint32_t* nb = need ? (uint32_t*)EA_New(need * 4, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xd1) : 0;
+        uint32_t* nb = need ? (uint32_t*)operator new[](need * 4, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xd1) : 0;
         uint32_t* p = (uint32_t*)memcpy_t(nb, mpBegin, (uint32_t)((char*)position - (char*)mpBegin));
         p = (uint32_t*)((char*)p + ((char*)position - (char*)mpBegin));
         for (uint32_t i = 0; i < n; i++)
@@ -2699,7 +2701,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
         uint32_t* r = (uint32_t*)memcpy_t(p + n, position, (uint32_t)((char*)mpEnd - (char*)position));
         uint32_t* ne = (uint32_t*)((char*)r + ((char*)mpEnd - (char*)position));
         if (mpBegin && mpBegin != mpAlloc)
-            EA_Delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = nb;
         mpEnd = ne;
         mpCap = nb + need;
@@ -2846,7 +2848,7 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         for (uint32_t j = 0; j < obj->mCount; j++) {
             if (!EA::IO::HasRoom(stream, n, 1))
                 return false;
-            void* p = EA_New(n, "Graphics", 0, 0, 0, 0);
+            void* p = operator new[](n, "Graphics", 0, 0, 0, 0);
             obj->mVec1.push_back((uint32_t&)p);
             if (!EA::IO::ReadBytes(stream, p, n))
                 return false;
@@ -2935,14 +2937,14 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
         uint32_t need = size + n;
         if (cap > need)
             need = cap;
-        char* nb = need ? (char*)EA_New(need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
+        char* nb = need ? (char*)operator new[](need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
         char* p = (char*)FUN_00757ee0(b, pos, nb);
         FUN_00757f70(b, pos, nb);
         FUN_00765230(p, (void*)(size_t)n, (void*)value, b);
         char* ne = (char*)FUN_00757ee0(pos, e, p + n * 0x7c);
         FUN_00757f70(pos, e, p + n * 0x7c);
         if (b && *(int*)(b - 4) != 0)
-            EA_Delete(b);
+            operator delete[](b);
         e = ne;
         b = nb;
         c = nb + need * 0x7c;
@@ -2974,7 +2976,7 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
 // @ 0x00767590
 bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
 {
-    int* h = (int*)EA_New(0x1c, "Graphics", 0, 0, 0, 0);
+    int* h = (int*)operator new[](0x1c, "Graphics", 0, 0, 0, 0);
     if (h)
         h = (int*)FUN_007640c0(h);
     if (!h)
@@ -3073,7 +3075,7 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
             return false;
         void* p;
         if (kind == 0x20d) {
-            p = EA_New(0x70, "Editor", 0, 0, 0, 0);
+            p = operator new[](0x70, "Editor", 0, 0, 0, 0);
             if (p) CtorEditor(p, 0);
             uint32_t n;
             if (!EA::IO::ReadBytes(stream, &n, 4) || n > 6)
@@ -3444,7 +3446,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         }
         RefHolderA info = { 0 };
         if (flag) {
-            void* mem = EA_New(0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
+            void* mem = operator new[](0x1c, "RenderAsset/GameModel_MatInfo", 0, 0, 0, 0);
             void* ob = mem ? FUN_0077d1d0(mem, 0) : 0;
             FUN_0041d8b0(&info.p, 0, ob);
             if (!FUN_007679f0(this, 0, stream, info.p, version)) {
@@ -3558,7 +3560,7 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     IStream* holder = 0;
     IStream* stream = src;
     if (src && src->GetType() == 0x34722300) {
-        void* p = EA_New(0x34, "Graphics", 0, 0, 0, 0);
+        void* p = operator new[](0x34, "Graphics", 0, 0, 0, 0);
         if (p)
             p = FUN_0093b530(0x2000, 0, src);
         if (p) {
@@ -3858,7 +3860,7 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
         return false;
     }
 
-    void* mem = EA_New(0x338, "Graphics", 0, 0, 0, 0);
+    void* mem = operator new[](0x338, "Graphics", 0, 0, 0, 0);
     ConvObj* conv = mem ? (ConvObj*)((ConvObj*)mem)->Init(res, a, b, c, d) : 0;
     if (conv)
         ((IRef*)conv)->AddRef();

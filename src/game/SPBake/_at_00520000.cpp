@@ -6,6 +6,13 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
+struct B_004c5e70 {  // defined in SPBake/SmallFunctions.cpp
+    void FUN_004c5e70();  // 0x004c5e70
+};
+namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
 struct ParticleSelectEntry;
 struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
@@ -345,7 +352,7 @@ int   RasterFill(void* r, int);                                    // rw::graphi
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
-struct Vec3Array { void FUN_00473810(int n); };       // 0x00473810
+struct Vec3Array { };       // 0x00473810
 struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
 struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
 struct PtrVec { void FUN_004cd3c0(uint32_t n); };     // 0x004cd3c0
@@ -411,7 +418,6 @@ float g_150cb04 = 0.7f;                                                         
 struct Vec3 { float x, y, z; };
 Vec3 __cdecl Vec3Sub(const Vec3& a, const Vec3& b);                 // 0041db10
 void __cdecl MakeBoneTip(Vec3* out, const Vec3* p, const Vec3* q, float r);   // 004a5c70
-float __cdecl GetExactSkinRadiusFromVertebra(float v);              // 004a5b70 (SP::EditorUtils)
 struct Row {                       // one output row: four bone bytes and four weights (0x14 bytes)
     unsigned char bone[4];
     float         weight[4];
@@ -464,7 +470,6 @@ struct PairVec_s0052_b340 {                                                     
     int     mOverflowFlag;                                                          // +0x14 (read by Free as begin[-1])
     PairIF  mBuffer[32];                                                            // +0x18
     void Construct(const char* n);                                                  // 00540470
-    void Init();                                                                    // 004c5e70
     void resize(unsigned n, const PairIF* v);                                       // 0052c570 0x0052ae30
     void insert(PairIF* pos, const PairIF* v);                                      // 0052c2e0
     void Free();                                                                    // 0045daf0
@@ -1299,13 +1304,13 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_4c = (*(int*)(md + 0x20) - *(int*)(md + 0x1c)) / 0xc;
     int local_14 = (*(int*)(md + 0x48) - *(int*)(md + 0x44)) / 0x18;
     int local_50 = (*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3;
-    ((Vec3Array*)(md + 8))->FUN_00473810(local_c + *local_10);
+    ((V_00473810*)(md + 8))->FUN_00473810(local_c + *local_10);
     for (uint32_t k = 0; k < *local_10; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)((char*)local_10 + 10) * k + local_10[1]);
         uint32_t* dst = (uint32_t*)(*(int*)(md + 8) + (local_c + k) * 0xc);
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    ((Vec3Array*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
+    ((V_00473810*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
     for (uint32_t k = 0; k < *local_54; k++) {
         uint32_t* dst = (uint32_t*)((local_4c + k) * 0xc + *(int*)(md + 0x1c));
         char tmp[12];
@@ -1483,7 +1488,7 @@ extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int 
     segWeight.Init();
     PairVec_s0052_b340 cand;
     cand.Construct(&dummyB);
-    cand.Init();
+    ((B_004c5e70*)&cand)->FUN_004c5e70();
 
     for (unsigned p = 0; p < nPoints; ++p) {
         ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
@@ -1577,7 +1582,7 @@ extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int 
                     Bone* bone = &bones[b];
                     Vec3 tip;
                     MakeBoneTip(&tip, &bone->b, &bone->a, bone->radius);
-                    float skinRadius = GetExactSkinRadiusFromVertebra(bone->radius);
+                    float skinRadius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(bone->radius);
                     Vec3 rel = Vec3Sub(*pt, tip);
                     Vec3 relCopy = rel;
                     float dist = VectorLength((Vector3_s0040_a9c0 const*)&relCopy) - skinRadius;

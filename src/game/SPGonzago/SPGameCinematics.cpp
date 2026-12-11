@@ -6,6 +6,10 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Sim {  // defined in SPGonzago/_at_00ad79d0.cpp
+    void goStop();  // 0x00ad7dc0
+    void goExit();  // 0x00ad7df0
+};
 struct cPlanetModel {  // defined in SPGonzago/_at_00b80000.cpp
     void Shutdown();  // 0x00b8c0f0
 };
@@ -41,7 +45,7 @@ void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
 int  FUN_00b3d350(int a, int b, int c);       // 0x00b3d350 (PlanetModel; 3-arg form kept for HandleSimulationUpdate)
 void FUN_00b8c0f0();                          // 0x00b8c0f0
-void FUN_00eb7010();                          // 0x00eb7010
+extern "C" void FUN_00eb7010() throw(...);                          // 0x00eb7010
 extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
 extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
 extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
@@ -79,9 +83,9 @@ struct CTriggerImpl {                                       // object embedded a
     virtual void v12(); virtual void v13();
     virtual void Update(int a, int b);                      // +0x38
 };
-struct B0    { void FUN_00ad7df0(); };
+struct B0    { };
 struct B1    { int FUN_00b26710(); };
-struct BStop { void FUN_00ad7dc0(); };
+struct BStop { };
 struct B8    { };
 namespace SP {
 class cGameCinematicsAppMode { public:
@@ -125,7 +129,7 @@ bool cGameCinematicsAppMode::OnKeyDown(int k, int v)
             return true;
         }
     } else if (k == 0x1b && v == 0) {
-        ((B0*)FUN_00b3d4d0())->FUN_00ad7df0();
+        ((Sim*)FUN_00b3d4d0())->goExit();
         ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return true;
     }
@@ -256,7 +260,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         int u = Renderer_0067dd50();
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
-        ((BStop*)FUN_00b3d4d0())->FUN_00ad7dc0();
+        ((Sim*)FUN_00b3d4d0())->goStop();
         int ur = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)ur & 0xffffff00u;
     }

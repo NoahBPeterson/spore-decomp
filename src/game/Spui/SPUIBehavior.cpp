@@ -24,6 +24,16 @@
 #include "cSPUIBehaviorValueInterpolator.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
+struct IObj;
+void* FUN_007fa750(IObj*);  // 0x007fa750
+struct Obj00606c30 {  // defined in SPEditors/SmallFunctions.cpp
+    Obj00606c30* init();  // 0x00606c30
+};
+struct S_00a16a20 {  // defined in SPAudio/SmallFunctions.cpp
+    void f();  // 0x00a16a20
+};
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct MsgRefInit {  // defined in SPGonzago/SPFruitManager.cpp
     MsgRefInit* Ctor();  // 0x0040fd50
 };
@@ -134,8 +144,6 @@ struct RefCountSubobject {
 
 struct SerializableSubobject {
   void* mpVtbl;
-  void Ctor();
-  void Dtor();
 };
 
 struct HandlerBaseSubobject {
@@ -271,8 +279,6 @@ struct TimeFunctionObj {
   float mWorkTimeFrom;                // +0x40
   float mWorkTimeTo;                  // +0x44
 
-  void BaseCtor();
-  void BaseDtor();
   void Update();    // non-virtual validate helper
   bool BaseEval();  // 0x007f9550
 
@@ -310,8 +316,6 @@ struct ValueInterpolatorObj {
   void* mpVtblPrimary;              // +0x00
   RefCountSubobject mRefCountBase;  // +0x04..+0x0b
 
-  void BaseCtor();
-  void BaseDtor();
   void* AsInterface(int id);        // 0x007f9800
   void Dtor();                      // 0x007fb000
   void* Ctor();                     // 0x007fba00
@@ -332,8 +336,6 @@ struct PredicateBaseObj {
   bool mbNotMode;                      // +0x10
   void* mpEvent;                       // +0x14
 
-  void BaseCtor();
-  void BaseDtor();
   bool SetEvent(void* event);                            // 0x007f99c0
   void* AsInterface(int id);                             // 0x007f99e0
   void GetSerializationInfo(EA::UTFWin::SerInfo* info);  // 0x007fb250
@@ -365,8 +367,6 @@ struct ActionBaseObj {
   int mLastEvaluatedPredicateCount;            // +0x34
   void* mpEvent;                               // +0x38
 
-  void BaseCtor();
-  void BaseDtor();
   void MidDtor();
   BehaviorPredicateCalls** SlotB(int i);                 // 0x007f93b0
   void SetFlag(unsigned flag, int on);                   // 0x007fd200
@@ -535,7 +535,6 @@ struct WinProcObj {
   EA::AutoRefCount<IWindow> mpWindow;    // +0x14
 
   void BaseCtor();
-  void BaseDtor();
   void* AsIHandlerRC();            // 0x007f9860
   void* AsInterface(int id);       // 0x007f9890
   void Dtor();                     // 0x007fb110
@@ -984,10 +983,8 @@ struct PluginWinProc {
 // External callees (retail addresses in comments)
 void* gBehaviorEventGlobal = 0;
 
-BehaviorGlobalSingleton* GetBehaviorGlobalSingleton();             // 0x007f93e0
-EA::Messaging::Server* GetMessagingServer();                       // 0x00883860
-void SetMessagingServer(EA::Messaging::Server* s);                 // 0x00883870
-void* GetBehaviorProcProxy(void* eventBase);                       // 0x007fa750
+extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x007f93e0
+extern "C" void FUN_00883870(EA::Messaging::Server* s) throw(...);                 // 0x00883870
 void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
@@ -995,7 +992,7 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-Pair8* PlacePair8(int size, Pair8* dst);                           // 0x008ac360
+extern "C" Pair8* FUN_008ac360(int size, Pair8* dst) throw(...);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
 
 BehaviorMsg* InitBehaviorMessage(BehaviorMsg* msg, uint32_t msgId);        // 0x007fa4c0
@@ -1591,7 +1588,7 @@ void TimeFunctionObj::Dtor()
   mpVtblPrimary = &vtblTimeFunctionDtorA;
   mRefCountBase.mpVtbl = &vtblTimeFunctionDtorB;
   mRefCountBase.mpVtbl = &vtblTimeFunctionDtorC;
-  BaseDtor();
+  ((S_00a16a20*)this)->f();
 }
 
 // @ 0x007faad0
@@ -1712,7 +1709,7 @@ void ValueInterpolatorObj::Dtor()
   mpVtblPrimary = &vtblValueInterpDtorA;
   mRefCountBase.mpVtbl = &vtblValueInterpDtorB;
   mRefCountBase.mpVtbl = &vtblValueInterpDtorC;
-  BaseDtor();
+  ((S_00a16a20*)this)->f();
 }
 
 // @ 0x007fb040
@@ -1741,8 +1738,8 @@ void WinProcObj::Dtor()
     (*pv)->Release();
   mHandlerBase.Dtor();
   mRefCountBase.mpVtbl = &vtblWinProcDtorC2;
-  mSerBase.Dtor();
-  BaseDtor();
+  ((S_00a16a20*)&mSerBase)->f();
+  ((S_00a16a20*)this)->f();
 }
 
 // @ 0x007fb1a0
@@ -1768,7 +1765,7 @@ void PredicateBaseObj::Dtor()
   mpVtblPrimary = &vtblPredicateDtorA;
   mRefCountBase.mpVtbl = &vtblPredicateDtorB;
   mRefCountBase.mpVtbl = &vtblPredicateDtorC;
-  BaseDtor();
+  ((S_00a16a20*)this)->f();
 }
 
 // @ 0x007fb2e0
@@ -1789,7 +1786,7 @@ void ActionBaseObj::Dtor()
   MidDtor();
   mHandlerBase.Dtor();
   mRefCountBase.mpVtbl = &vtblActionDtorD;
-  BaseDtor();
+  ((S_00a16a20*)this)->f();
 }
 
 // @ 0x007fb3b0
@@ -1830,7 +1827,7 @@ bool EventActivateSubobject::Activate(unsigned char active)
   if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow != 0 &&
       prev != mbActive) {
     reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->NotifyProc(
-        GetBehaviorProcProxy(reinterpret_cast<char*>(this) - 0x18));
+        FUN_007fa750((IObj*)(reinterpret_cast<char*>(this) - 0x18)));
     if (reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager() != 0) {
       reinterpret_cast<EventActivateFull*>(reinterpret_cast<char*>(this) - 0x18)->mpWindow->GetManager()->SendMessage(
           0,
@@ -1854,12 +1851,12 @@ void BehaviorPairVector::Clear()
 // @ 0x007fb7b0
 void ShutdownBehaviorWorld(IWorldHost* host)
 {
-  delete GetBehaviorGlobalSingleton();
+  delete FUN_007f93e0();
   if (sBehaviorSystemInitialized) {
     IModelWorld* modelWorld = host->GetWorld();
     modelWorld->SetCurrent(sPrevBehaviorWorld);
-    EA::Messaging::Server* server = GetMessagingServer();
-    SetMessagingServer(0);
+    EA::Messaging::Server* server = EA::Messaging::GetServer();
+    FUN_00883870(0);
     server->Shutdown();
     delete server;
   }
@@ -1868,7 +1865,7 @@ void ShutdownBehaviorWorld(IWorldHost* host)
 // @ 0x007fb880
 void* TimeFunctionObj::Ctor()
 {
-  BaseCtor();
+  ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblTimeFunctionBaseA;
   RefCountSubobject* rc = &mRefCountBase;
   rc->mpVtbl = &vtblTimeFunctionRefBase;
@@ -1898,7 +1895,7 @@ void* TimeFunctionObj::Ctor()
 // @ 0x007fba00
 void* ValueInterpolatorObj::Ctor()
 {
-  BaseCtor();
+  ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblValueInterpBaseA;
   RefCountSubobject* p = &mRefCountBase;
   p->mpVtbl = &vtblValueInterpRefBase;
@@ -1913,7 +1910,7 @@ void* WinProcObj::Ctor()
 {
   BaseCtor();
   mpVtblPrimary = &vtblWinProcBaseA;
-  mSerBase.Ctor();
+  ((Obj00606c30*)&mSerBase)->init();
   // Local names preserve the /Od stack slot order.
   RefCountSubobject* a = &mRefCountBase;
   a->mpVtbl = &vtblWinProcRefBase;
@@ -1933,7 +1930,7 @@ void* WinProcObj::Ctor()
 // @ 0x007fbb20
 void* PredicateBaseObj::Ctor()
 {
-  BaseCtor();
+  ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblPredicateBaseA;
   RefCountSubobject* p = &mRefCountBase;
   p->mpVtbl = &vtblPredicateRefBase;
@@ -1949,7 +1946,7 @@ void* PredicateBaseObj::Ctor()
 // @ 0x007fbbc0
 void* ActionBaseObj::Ctor()
 {
-  BaseCtor();
+  ((Obj00606c30*)this)->init();
   mpVtblPrimary = &vtblActionBaseA;
   RefCountSubobject* refBase = &mRefCountBase;
   refBase->mpVtbl = &vtblActionRefBase;
@@ -2207,7 +2204,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
     int newCap = cap > 0 ? cap << 1 : 1;
     Pair8* newData = newCap ? (Pair8*)EASTL_Allocate(&mAlloc, newCap << 3, 4, 0) : 0;
     Pair8* at = UninitializedCopyPair8(mBegin, pos, newData);
-    Pair8* placed = PlacePair8(8, at);
+    Pair8* placed = FUN_008ac360(8, at);
     if (placed) {
       *placed = *value;
     }
@@ -2222,7 +2219,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
   Pair8* at = value;
   if (pos <= value && value < mEnd)
     at = value + 1;
-  Pair8* placed = PlacePair8(8, mEnd);
+  Pair8* placed = FUN_008ac360(8, mEnd);
   if (placed) {
     *placed = *(mEnd - 1);
   }
@@ -2243,7 +2240,7 @@ bool EventDispatchHandler::HandleProcessQueue(int msg, void* arg)
 {
   BaseHandle(msg, arg);
   if (msg == 0xc) {
-    GetMessagingServer()->ProcessQueue();
+    EA::Messaging::GetServer()->ProcessQueue();
   }
   return false;
 }

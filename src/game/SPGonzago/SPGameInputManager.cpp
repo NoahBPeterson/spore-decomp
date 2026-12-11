@@ -3,6 +3,9 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include <string.h>
+struct cArguments {  // defined in Spui/_at_00837820.cpp
+    bool HasArgument(char const*);  // 0x00837ee0
+};
 
 // Local Variant stand-in for the non-canonical header EA/Variant.h (module SPEngine/SPPropertyList.obj).
 struct Variant {
@@ -448,7 +451,6 @@ namespace ArgScript {
 class cArguments_s00b1_c8d0 {
 public:
   const char* operator[](int i);                                      // 0x00837f20
-  bool HasArgument(const char* p);                                    // 0x00837ee0
   char** OptionArguments(const char* label, int* count, int min, int max);  // 0x00838130
   char** OptionArguments(const char* label, int n);                   // 0x00838330
 };
@@ -852,11 +854,11 @@ void cStateMachineHost::ParseLine(cArguments_s00b1_c8d0& args)
     }
 
     if (!knownMessage) {
-    } else if (args.HasArgument("Push")) {
+    } else if (((cArguments*)&args)->HasArgument("Push")) {
       args.OptionArguments("Push", 0);
       AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, toState,
                     longMouseMove, comment, 1);
-    } else if (args.HasArgument("Pop")) {
+    } else if (((cArguments*)&args)->HasArgument("Pop")) {
       args.OptionArguments("Pop", 0);
       AddTransition(fromState, eventType, keyMod, eventValue, object, objectFlags, messageId, messageParam, -3,
                     longMouseMove, comment, 0);

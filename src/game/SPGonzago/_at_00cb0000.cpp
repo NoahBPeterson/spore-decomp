@@ -9,6 +9,20 @@
 #include <new>
 #include "EA/UTFWin/Transform.h"
 #include "SP/GonzagoSystems.h"
+struct ContextInfo;
+struct cSpatialObject;
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
+struct cSPPieMenu {  // defined in SPGonzago/_at_00b70000.cpp
+    void* sub_b7c360(cSpatialObject*, void*);  // 0x00b7c360
+};
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
 };
@@ -121,8 +135,6 @@ struct Goal {
     unsigned Count();         // FUN_00ac15f0
 };
 struct Loco {                 // SP::cLocomotiveObject sub-object (at owner + 0x34)
-    Vec3* GetVelocity();      // 0xd20610
-    Goal* GetGoal();          // 0xc41ec0
     bool IsNearGoal();        // 0xc42e20
 };
 struct Mesh {
@@ -132,7 +144,6 @@ struct Mesh {
     Vec3* mpEnd;              // +0x50
 };
 struct MeshRef {
-    Mesh* GetMesh(void* a, void* b);   // 0xb7c360, thiscall ret 8
 };
 struct Obj {                  // spatial object seen through the entity's component
     void LocalToWorldTransform(Transform* xf);     // 0xc897e0
@@ -140,7 +151,6 @@ struct Obj {                  // spatial object seen through the entity's compon
 struct Creature {
 };
 struct Flag10c {
-    int Check();   // 0xc90460
 };
 struct Hit { void* first; void* second; };
 struct HitVec {               // fixed-capacity vector of 16 hits
@@ -174,10 +184,10 @@ Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r) throw(...);
 bool __cdecl FUN_0041dd30(void* sub, const Vec3* origin);
-void* __cdecl FUN_00ae6760(void* o);
+extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
 void* __cdecl FUN_00cb1210(void* o);
-void* __cdecl FUN_00ac80d0(void* o, unsigned id);
-void* __cdecl FUN_00f19200(void* o);
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
+extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
 extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);
@@ -260,7 +270,6 @@ struct SpatialPart {                 // sub-object at creature + 0x34
     PAD(12) PAD(13) PAD(14) PAD(15) PAD(16) PAD(17) PAD(18) PAD(19) PAD(20) PAD(21) PAD(22) PAD(23)
     PAD(24) PAD(25) PAD(26) PAD(27) PAD(28)
     virtual float GetRadius();                    // +0x74
-    const Vec3* GetVelocity();                    // 0x00d20610
 };
 struct Creature_s00cb_2480 {
     char pad0[0x34];
@@ -348,7 +357,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
         return t;
 
     Loco* loco = (Loco*)((char*)self + 0x34);
-    loco->GetVelocity();
+    ((Loco_s00d2_0610*)loco)->GetVelocity();
     float R = ctx->radius;
     Vec3 end0;
     end0.x = dir->x * t + origin->x;
@@ -435,7 +444,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 void* other2 = FUN_00ae6760(other);
                 if (self == other2) continue;
                 if (FUN_0041dd30(ctx->sub, origin)) {
-                    if (((Loco*)((char*)other2 + 0x34))->GetGoal()->mActive != 0) continue;
+                    if (((Goal*)((Spatial*)((char*)other2 + 0x34))->GetContext())->mActive != 0) continue;
                 }
                 if (!(0.0f < (pos->z - origin->z) * dir->z + (pos->y - origin->y) * dir->y +
                                  (pos->x - origin->x) * dir->x))
@@ -458,7 +467,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 }
                 {
                     Loco* loco2 = (Loco*)((char*)other2 + 0x34);
-                    Vec3* v = loco2->GetVelocity();
+                    Vec3* v = ((Vec3*)((Loco_s00d2_0610*)loco2)->GetVelocity());
                     velV = *v;
                     r1d = f_00c297d0((Vec3_s00c289b0 const*)origin, (Vec3_s00c289b0 const*)&vel, (Vec3_s00c289b0 const*)pos, (Vec3_s00c289b0 const*)&velV);
                     if (1.5258789e-05f >= r1d || r1d > 10.0f) continue;
@@ -476,7 +485,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                         }
                     }
                     if (!sweepNeeded) {
-                        Goal* g = loco2->GetGoal();
+                        Goal* g = ((Goal*)((Spatial*)loco2)->GetContext());
                         if (g->mActive != 0 && !loco2->IsNearGoal()) {
                             float sx = pos->x, sy = pos->y, sz = pos->z;
                             acc.x = g->target.x - sx;
@@ -541,7 +550,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             }
 
             case 0x18c88e4: {
-                void* o = FUN_00ac80d0(other, 0x18c88e4);
+                void* o = FUN_00ac80d0_00ac80d0(other, 0x18c88e4);
                 unsigned k = AT(unsigned, o, 0x228);
                 if (k != 0x2ae5ba7 && k != 0x5d97f762) continue;
                 flag13 = true;
@@ -586,8 +595,8 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 flag13 = true;
                 break;
             case 0x629bafe: {
-                void* o = FUN_00ac80d0(other, 0x629bafe);
-                if (((Flag10c*)AT(void*, o, 0x10c))->Check() == 0) {
+                void* o = FUN_00ac80d0_00ac80d0(other, 0x629bafe);
+                if (((cFoodMatState_s00c9_0460*)AT(void*, o, 0x10c))->IsEmpty() == 0) {
                     void* sub = (char*)o + 0x34;
                     float r = ((FnF0)VT(sub)[29])(sub);
                     const Vec3* sp = ((FnVec0)VT(sub)[11])(sub);
@@ -611,7 +620,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 if (flag13 && !noB71) {
                     Transform xf;
                     obj->LocalToWorldTransform(&xf);
-                    Mesh* mesh = ((MeshRef*)SP::ObstacleManager())->GetMesh(((FnP0)VT(obj)[43])(obj), ((FnP0)VT(obj)[44])(obj));
+                    Mesh* mesh = ((Mesh*)((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360((cSpatialObject*)(((FnP0)VT(obj)[43])(obj)), ((FnP0)VT(obj)[44])(obj)));
                     if (mesh == 0) continue;
                     if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) continue;
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
@@ -682,11 +691,11 @@ bool __cdecl IsPathAheadClear(Creature_s00cb_2480* self, WaypointPath* path, con
 
     SpatialPart* loco = (SpatialPart*)((char*)self + 0x34);
     const Vec3* pos = loco->GetPosition();
-    const Vec3* vel = loco->GetVelocity();
+    const Vec3* vel = ((const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity());
     Vec3 velDir;
     const Vec3* dirp;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3* v = loco->GetVelocity();
+        const Vec3* v = ((const Vec3*)((Loco_s00d2_0610*)loco)->GetVelocity());
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = v->y * k;

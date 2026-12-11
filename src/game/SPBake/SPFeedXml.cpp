@@ -19,6 +19,9 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+struct Obj42 {  // defined in SPEditors/SPURL.cpp
+    unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
+};
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -42,7 +45,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 
 namespace EA {
 namespace StdC {
-unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);            // 0x0092d710
+extern "C" unsigned __int64 FUN_0092d710(const wchar_t* s, wchar_t** end, int base) throw(...);            // 0x0092d710
 }
 }
 
@@ -214,7 +217,6 @@ struct LinkMap : public eastl::vector_map<const wchar_t*, unsigned int, AtomPars
 extern LinkMap gLinkMap;                                                         // 0x015e2f54
 
 struct LinkStringMap : public eastl::vector_map<unsigned int, eastl::string8> {
-    eastl::string8* FindOrInsert(const int* key);                                // 0x00546930
 };
 
 // Retail AtomEntry is 0x118 bytes (dev PDB AtomEntry.h is 0x80 bytes) with mLinkMap at +0x8c.
@@ -295,7 +297,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     eastl::string8 local;
                     eastl::string8* src = String8_CtorSprintf(&local, tag, "%ls", pTerm);
                     AtomEntryRetail* entry = static_cast<AtomEntryRetail*>(static_cast<void*>(mpCurEntry));
-                    eastl::string8* dst = entry->mLinkMap.FindOrInsert(&mode);
+                    eastl::string8* dst = ((eastl::string8*)((Obj42*)&entry->mLinkMap)->FUN_00546930((unsigned int*)&mode));
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
@@ -389,7 +391,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndAuthorID()
 {
     if (mpCurFeed)
-        mpCurFeed->mnAuthorID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpCurFeed->mnAuthorID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 
@@ -488,7 +490,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndNextID()
 {
     if (mpHandshakeData)
-        mpHandshakeData->mnNextID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpHandshakeData->mnNextID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 
@@ -497,7 +499,7 @@ namespace SP { namespace Feed {
 void HandshakeParserRetail::EndUserID()
 {
     if (mpHandshakeData)
-        mpHandshakeData->mnUserID = EA::StdC::StrtoU64(mCharacterData.c_str(), 0, 10);
+        mpHandshakeData->mnUserID = EA::StdC::FUN_0092d710(mCharacterData.c_str(), 0, 10);
 }
 }}  // namespace SP::Feed
 

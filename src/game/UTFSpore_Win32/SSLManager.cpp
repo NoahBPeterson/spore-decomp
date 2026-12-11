@@ -18,6 +18,12 @@
 
 #include <intrin.h>
 #include <string.h>
+struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void FUN_0089cb60(unsigned int);  // 0x0089cb60
+};
+void DynLockDestroy(EA::Thread::Mutex*);  // 0x0094f850
+namespace EA { namespace Thread { class Mutex; } }
+EA::Thread::Mutex* DynLockCreate();  // 0x0094f120
 class RbtNode;
 struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void DoNukeSubtree(RbtNode*);  // 0x00d3b370
@@ -38,8 +44,6 @@ extern "C" void FUN_0094ee60(); // 0x0094ee60
 extern "C" void FUN_0094eb40(); // 0x0094eb40
 extern "C" void FUN_0094eb50(); // 0x0094eb50
 extern "C" void FUN_0094f0f0(); // 0x0094f0f0
-extern "C" void FUN_0094f120(); // 0x0094f120
-extern "C" void FUN_0094f850(); // 0x0094f850
 extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -82,7 +86,6 @@ struct FixedMapOps {
 };
 
 struct FixedVecOps {
-    void resize(unsigned n); // 0x0089cb60
 };
 
 struct StreamSSLSocketCtor {
@@ -742,7 +745,7 @@ int __cdecl THREAD_setup()
 {
     EA::Allocator::ICoreAllocator* alloc = g_spSSLManager->mpCoreAllocator;
     unsigned n = CRYPTO_num_locks();
-    ((FixedVecOps*)&g_spSSLManager->mMutexPtrArray)->resize(n);
+    ((V_0089cb60*)&g_spSSLManager->mMutexPtrArray)->FUN_0089cb60(n);
     for (unsigned i = 0; i < n; ++i) {
         EA::Thread::Mutex* m = (EA::Thread::Mutex*)alloc->Alloc(sizeof(EA::Thread::Mutex), g_szUTFUp, 0, 8, 0);
         EA::Thread::Mutex* r;
@@ -754,9 +757,9 @@ int __cdecl THREAD_setup()
     }
     CRYPTO_set_id_callback((void*)FUN_0094eb40);
     CRYPTO_set_locking_callback((void*)FUN_0094f0f0);
-    CRYPTO_set_dynlock_create_callback((void*)FUN_0094f120);
+    CRYPTO_set_dynlock_create_callback((void*)&DynLockCreate);
     CRYPTO_set_dynlock_lock_callback((void*)FUN_0094eb50);
-    CRYPTO_set_dynlock_destroy_callback((void*)FUN_0094f850);
+    CRYPTO_set_dynlock_destroy_callback((void*)&DynLockDestroy);
     return 1;
 }
 

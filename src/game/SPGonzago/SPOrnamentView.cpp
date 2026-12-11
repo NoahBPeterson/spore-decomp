@@ -20,6 +20,11 @@ extern "C" char g_13f6b3c[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+struct cFxRecord;
+struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    cFxRecord* GetFxRecord();  // 0x009600f0
+};
 struct ILink;
 struct Quat;
 struct Vec3;
@@ -358,8 +363,8 @@ typedef unsigned int       u32;
 #define VC1(R, o, off, T1, a1)  ((R (__thiscall*)(void*, T1))VS(o, off))((void*)(o), (a1))
 typedef void (__thiscall *Fn00e8ef10)(void* self, int flag);                      // 0x00e8ef10
 typedef void* (__thiscall *Fn00c90460)(void* self);                               // 0x00c90460
-void* FUN_00ac8730(void* handle);                                                 // 0x00ac8730
-void* FUN_00d08d70();                                                             // 0x00d08d70
+extern "C" void* FUN_00ac8730(void* handle) throw(...);                                                 // 0x00ac8730
+extern "C" void* FUN_00d08d70() throw(...);                                                             // 0x00d08d70
 const u32 kKeyAnimalTrapView   = 0x061494bd;
 const u32 kKeyTribeFoodMatView = 0x0629baec;
 const u32 kKeyOrnamentView     = 0x0175cdc9;
@@ -533,15 +538,12 @@ struct cFxRecord {
     float mColor[3];    // +0x4c
 };
 struct cCommodityNode_s00e8_ffa0 {
-    cFxRecord* GetFxRecord();     // 0x009600f0: returns field at +0x1dc
     bool       sub_bfe0c0();      // 0x00bfe0c0
 };
 struct cGameNounManager_s00e8_ffa0 {
-    char* GetObject(int id);                          // 0x00b25f40 (thiscall, ret 4)
     void* GetObjectByKey(const void* key);            // 0x00b262c0 (thiscall, ret 4)
 };
 struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
-cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
@@ -1204,7 +1206,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     HandleSimulationUpdateBase(a, b);
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
-        if (!PlanetModel()->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
+        if (!((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->sub_b7e3e0((const Vec3*)VC0(void*, mpObject, 0x2c)) &&
             !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4652727)) {
             mpObject->CreateEffect(0x16dd36c1, 0, 0x4652727);
             ((Simulator::cSpatialObject*)mpObject)->F00(0x4652727, 2048.0f);
@@ -1219,7 +1221,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     cCommodityNode_s00e8_ffa0* node = (cCommodityNode_s00e8_ffa0*)VC1(void*, mpObject, 0xb8, u32, 0x403df5f);
     if (!node) return;
 
-    cFxRecord* rec = node->GetFxRecord();
+    cFxRecord* rec = ((cCommodityNode_s0096_00f0*)node)->GetFxRecord();
     if (rec) {
         ((cCommunity_s00bf_d9f0*)node)->GetPhaseRatio();
         char flag = node->sub_bfe0c0();
@@ -1229,10 +1231,10 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652727, 1);
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4652728, 1);
             }
-            int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
+            int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, (char*)node + 0x34, 0x2c));
             if (flag != 0) {
                 const char* name;
-                if (PlanetModel()->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     mpObject->CreateEffect(0xa8de65b4, 0, 0x4652727);
                     name = "object_resource_geyser_ocean_capped_icon";
                 } else {
@@ -1244,7 +1246,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 ((Simulator::cSpatialObject*)mpObject)->F00(0x4652728, 2048.0f);
             } else {
                 u32 id;
-                if (PlanetModel()->mpTable[cell] == 0) {
+                if (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) {
                     id = 0x98e0bd04;
                 } else {
                     int five = 5;
@@ -1267,7 +1269,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             XformMsg msg;
             float q[4];
             float tmp[9];
-            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
+            float* m = Matrix3FromQuaternion(tmp, ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)q, &pos));
             for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
             msg.pos[0] = pos.x;
             msg.pos[1] = pos.y;
@@ -1286,7 +1288,7 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
                 col.z = 1.0f;
                 int nid = VC0(int, node, 0x4c);
                 if (nid != -1) {
-                    char* n = NounManager()->GetObject(nid);
+                    char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nid));
                     if (n) {
                         col.x = FF32(n, 0xc4);
                         col.y = FF32(n, 0xc8);
@@ -1314,9 +1316,9 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
     cFxRecord* R = (cFxRecord*)VC0(void*, this, 0x2c);
     int mineState = FI32(node, 0x1ec);
     if (R && mineState) {
-        char* n = NounManager()->GetObject(nounId);
+        char* n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(nounId));
         if (FF32(node, 0x224) >= 100.0f)
-            n = NounManager()->GetObject(FI32(node, 0x218));
+            n = ((char*)((SP::cGameNounManager*)NounManager())->GetCivilizationById(FI32(node, 0x218)));
         Vec3 tmpc;
         const Vec3* src;
         if (nounId == -1 || !n) {
@@ -1353,8 +1355,8 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             if (FU8(node, 0x1e8)) {
                 ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x547efc1);
                 if (!mShieldFxOn) {
-                    int cell = PlanetModel()->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
-                    u32 id = (PlanetModel()->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
+                    int cell = ((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->GetContinent((const Vec3*)VC0(void*, mpObject, 0x2c));
+                    u32 id = (((cPlanetModel_s00e8_ffa0*)SP::PlanetModel())->mpTable[cell] == 0) ? 0x70df71a8 : 0x40966708;
                     mpObject->CreateEffectB(id, 0, 0x547efc1);
                     ((Simulator::cSpatialObject*)mpObject)->F00(0x547efc1, FLT_MAX);
                     ((Effects*)mpObject)->F30(0x547efc1, (int*)&mColor);

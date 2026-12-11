@@ -24,6 +24,23 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+void* FUN_00ad26d0(VObj*);  // 0x00ad26d0
+struct cCreatureList;
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ad92d0
+};
+struct cGameNounManager_s00b1_f9c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cCreatureList* GetItemID();  // 0x00b1f9c0
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
@@ -81,8 +98,6 @@ struct IVtblSlot8 {
     virtual cSpatialObject* Slot8();                 // 0x08, no stack arguments
 };
 struct NounMgr {
-    void* GetPlayerTribe();                      // 0x00bfc5f0
-    void* GetAvatar();                           // 0x00b1fdb0
     void* GetCurrentTerrainSphere();             // 0x00f67d90
 };
 struct Community {
@@ -93,7 +108,6 @@ struct Sphere {
 };
 struct AvatarProfile;
 struct SpeciesMgr {
-    AvatarProfile* GetAvatarProfile();           // 0x004df420
 };
 struct TuningObj {
     float GetBound(bool flag);                         // 0x004d3d70
@@ -169,11 +183,8 @@ struct AvatarProfile {
     uint8_t   pad00[0x6d4];
     uint32_t* mpIds;                                   // +0x6d4
 };
-void* __cdecl SP_NounManager();                     // 0x00b3d300
 extern "C" void* __cdecl DramaManagerInstance() throw(...);                       // 0x00d51660
-SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
-void* __cdecl GetSetting9();                        // 0x00401090
-extern "C" const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
+extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 // ---- items of slice s00d1df40 end
 
@@ -205,7 +216,6 @@ struct cCreatureList {
     cCreatureBase** mpEnd;                                   // +0x04
 };
 struct cGameNounManager {
-    cCreatureList* GetItemID();                              // 0x00b1f9c0
 };
 struct cBehaviorStimuli {
     void* Play(unsigned int a, unsigned int b);                   // 0x00bc96a0
@@ -258,10 +268,9 @@ struct cCreatureBase {
     void  SetStealthed(int a, int b);                        // 0x00c1aed0
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
 };
-void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
+extern "C" void* FUN_00ac80d0_00ac80d0(void* obj, void* type) throw(...);                   // 0x00ac80d0
 extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
 extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
-cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
 // ---- items of slice s00d1e930 end
@@ -304,7 +313,6 @@ struct SpatialVec {
     void** mpBegin;                            // +0x00
     void** mpEnd;                              // +0x04
     void** mpCap;                              // +0x08
-    void FUN_00ad92d0();                       // 0x00ad92d0 eastl::vector<>::~vector
 };
 struct AbilityInfo {
     char     pad00[8];
@@ -348,7 +356,7 @@ typedef int          (__thiscall *GetFieldVfn)(void*);                          
 extern AbilityInfo* g_abilityTable[];        // 0x0169de64
 ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
-extern "C" void*  Fd9f530(void* a) throw(...);                // 0x00d9f530 cdecl
+void*  Fd9f530(void* a);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
@@ -414,10 +422,10 @@ void* __cdecl FUN_00d1e610(void)
     switch ((uintptr_t)SP::GetCurrentGameMode()) {
     case 0x1654c01:
     case 0x1654c10:
-        result = static_cast<NounMgr*>(SP_NounManager())->GetAvatar();
+        result = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar());
         break;
     case 0x1654c02: {
-        void* community = static_cast<NounMgr*>(SP_NounManager())->GetPlayerTribe();
+        void* community = static_cast<NounMgr*>((void*)((SP::cGameNounManager*)(SP::NounManager()))->GetPlayerTribe());
         if (community)
             result = static_cast<Community*>(community)->GetLeader();
         break;
@@ -429,7 +437,7 @@ void* __cdecl FUN_00d1e610(void)
 // @ 0x00d1e670
 void __cdecl FUN_00d1e670(void)
 {
-    Sphere* s = (Sphere*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+    Sphere* s = (Sphere*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
     if (s) {
         s->FUN_00c77320(0x5ff7927);
         s->FUN_00c77320(0x5ff7928);
@@ -465,7 +473,7 @@ extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) thro
     if (param_2 == 0)
         return 4;
     void* key = param_2->FUN_00c0bc00();
-    int res = ((Goal*)FUN_00b3d4c0())->Resolve(key, param_2, param_1);
+    int res = ((Goal*)SP::SpeciesRelationshipManager())->Resolve(key, param_2, param_1);
     if (res == 5 && ((cAgentOrderManager*)((OrderLink*)param_2)->mpOrder)->FindSlot(2, 1, 0, 0) == -1)
         return 1;
     if (param_2->mFlagB5e != 0)
@@ -513,7 +521,7 @@ void* __cdecl FUN_00d1e830(int param_1)
     }
     if (SP::GetCurrentGameMode() != SP::kCreatureMode && SP::GetCurrentGameMode() != 0x1654c10)
         return 0;
-    AvatarProfile* profile = ((SpeciesMgr*)GetSetting9())->GetAvatarProfile();
+    AvatarProfile* profile = ((AvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
     return (void*)(uintptr_t)profile->mpIds[param_1];
 }
 
@@ -555,7 +563,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         && entry->mB115 != 0) {
         void* x = DramaManagerInstance();
         if (((*(unsigned int*)((char*)x + 0x6c) >> 4) & 1) != 0) {
-            ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+            ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
                 ->FUN_00c03190(0, 0x10, g_147a2d8, index, 0, 0, 0);
             return;
         }
@@ -576,13 +584,13 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x50: {
         if (self->FUN_00c0c120() != 0) {
             self->SetSprinting(0);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(0);
         } else {
             ((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1);
             self->SetSprinting(1);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetSprinting(1);
         }
@@ -594,7 +602,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x52: {
         if (self->FUN_00c0c130() != 0) {
             self->SetStealthed(0, 0);
-            cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+            cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
             for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
                 (*it)->SetStealthed(0, 0);
             return;
@@ -602,7 +610,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         if (((cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(index, 0, 1) != (unsigned int)index)
             break;
         self->SetStealthed(1, 0);
-        cCreatureList* list = ((cGameNounManager*)SP_NounManager())->GetItemID();
+        cCreatureList* list = ((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
         for (cCreatureBase** it = list->mpBegin; it != list->mpEnd; ++it)
             (*it)->SetStealthed(1, 0);
         return;
@@ -610,10 +618,10 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 
     // ---- 0x10 : play visual effect --------------------------------------
     case 0x10: {
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fa);
         return;
     }
@@ -665,7 +673,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             tail = TailAttack;
             break;
         }
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
         return;
     }
 
@@ -675,7 +683,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x54: case 0x55: case 0x56: {
         if (((self->mB58 >> 9) & 1) == 0)
             break;
-        cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e);
+        cCreatureBase* obj = (cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e);
         void* cb = self->mPtrB4c;
         if (*(int*)((char*)cb + 0x1d8) != 0x941bd4bf) {
             obj->FUN_00c03190(0x10000, 0, g_147a2d8, 0, 0,
@@ -695,13 +703,13 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
+            (cTerrainEditor*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
         ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x52da1fe);
         if (((SP::cSPCreatureBase*)self)->GetTargetObject() == 0)
             break;
         cAbilityEntry* entry2 = vt->fnB4(self, index);
         float rangeFactor = FUN_00d38a30(0, self);
-        cSpatialObject* z = FUN_00ad26d0(((SP::cSPCreatureBase*)self)->GetTargetObject());
+        cSpatialObject* z = (cSpatialObject*)FUN_00ad26d0((VObj*)(((SP::cSPCreatureBase*)self)->GetTargetObject()));
         float result = g_147a2d8;
         if (z != 0) {
             float bits = g_147a2d8;
@@ -712,7 +720,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             && !(((entry2->mF0f4 + entry2->mF0a8) * rangeFactor) < result)) {
             if (!(result < ((TuningObj*)entry2)->GetBound((int)((self->mB58 >> 9) & 1)))) {
                 if (((self->mB58 >> 9) & 1) != 0) {
-                    ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+                    ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
                         ->FUN_00c03c20(index);
                     return;
                 }
@@ -734,21 +742,21 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         }
         if (entry2->mMode == 1)
             self->mB5c = 1;
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x20, 0, g_147a2d8, index, 0, 0, 0);
         return;
     }
 
     // ---- 0x31..0x33 ------------------------------------------------------
     case 0x31: case 0x32: case 0x33: {
-        ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
+        ((cCreatureBase*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x8000, 0, g_147a2d8, index, 0, 0, 0);
         return;
     }
 
     // ---- 0x34..0x39 : give order to citizen ------------------------------
     case 0x34: case 0x35: case 0x36: case 0x37: case 0x38: case 0x39: {
-        cCitizen* citizen = (cCitizen*)FUN_00ac80d0(self, (void*)0x18eb4b7);
+        cCitizen* citizen = (cCitizen*)FUN_00ac80d0_00ac80d0(self, (void*)0x18eb4b7);
         if (citizen == 0)
             break;
         Variant v;
@@ -935,7 +943,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
     AbilityInfo* ability = g_abilityTable[abilitySlot];
     unsigned     group = ability->mType - 5;
     if (group > 0x36) {
-        vec.FUN_00ad92d0();
+        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         return 1;
     }
 
@@ -945,7 +953,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
             int  count = (int)(vec.mpEnd - vec.mpBegin);
             char any = 0;
             if (count <= 0) {
-                vec.FUN_00ad92d0();
+                ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                 return 14;
             }
             for (int i = 0; i < count; i++) {
@@ -962,7 +970,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                 cAbilityItem* item = (cAbilityItem*)Fd9f530(
                     ((CreatureInner*)model->mpInner600)->mpField1a8);
                 if (item->mByte51 == 0) {
-                    vec.FUN_00ad92d0();
+                    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                     return 15;
                 }
                 int      tool = ((AbilityCreature*)found)->FUN_00c22dc0();
@@ -979,12 +987,12 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                     continue;
                 float r = FUN_00d1e7f0(found, ability);
                 if (r <= 1.0f) {
-                    vec.FUN_00ad92d0();
+                    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                     return 0;
                 }
                 any = 1;
             }
-            vec.FUN_00ad92d0();
+            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
             return any ? 15 : 14;
         }
 
@@ -993,7 +1001,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
             int  count = (int)(vec.mpEnd - vec.mpBegin);
             char any = 0;
             if (count <= 0) {
-                vec.FUN_00ad92d0();
+                ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                 return 13;
             }
             for (int i = 0; i < count; i++) {
@@ -1026,17 +1034,17 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                     continue;
                 float r = FUN_00d1e7f0(found, ability);
                 if (r <= 1.0f) {
-                    vec.FUN_00ad92d0();
+                    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                     return 0;
                 }
                 any = 1;
             }
-            vec.FUN_00ad92d0();
+            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
             return any ? 15 : 13;
         }
 
     default:                                    // every other ability type
-        vec.FUN_00ad92d0();
+        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         return 1;
     }
 }
@@ -1060,7 +1068,7 @@ void F_d1fe00(unsigned int abilitySlot)
     AbilityInfo* ability = g_abilityTable[abilitySlot];
     unsigned     group = ability->mType - 5;
     if (group > 0x36) {
-        vec.FUN_00ad92d0();
+        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         return;
     }
 
@@ -1069,7 +1077,7 @@ void F_d1fe00(unsigned int abilitySlot)
         {
             int count = (int)(vec.mpEnd - vec.mpBegin);
             if (count <= 0) {
-                vec.FUN_00ad92d0();
+                ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                 return;
             }
             for (int i = 0; i < count; i++) {
@@ -1102,7 +1110,7 @@ void F_d1fe00(unsigned int abilitySlot)
                 Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
                 h->pad0c[0] = (unsigned)idx;
             }
-            vec.FUN_00ad92d0();
+            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         }
         break;
 
@@ -1110,7 +1118,7 @@ void F_d1fe00(unsigned int abilitySlot)
         {
             int count = (int)(vec.mpEnd - vec.mpBegin);
             if (count <= 0) {
-                vec.FUN_00ad92d0();
+                ((ObjVec_s00ad_92d0*)&vec)->Destroy();
                 return;
             }
             for (int i = 0; i < count; i++) {
@@ -1148,12 +1156,12 @@ void F_d1fe00(unsigned int abilitySlot)
                 Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
                 h->pad0c[0] = (unsigned)idx;
             }
-            vec.FUN_00ad92d0();
+            ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         }
         break;
 
     default:                                    // every other ability type does nothing
-        vec.FUN_00ad92d0();
+        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
         return;
     }
 }
@@ -1201,7 +1209,7 @@ float F_d200a0(int range)
         float score = FUN_00d1e7f0(found, ability);
         acc = (acc > score) ? acc : score;
     }
-    vec.FUN_00ad92d0();
+    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
     return acc;
 }
 

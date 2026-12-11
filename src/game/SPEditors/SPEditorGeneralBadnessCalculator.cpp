@@ -20,6 +20,11 @@
 #include <math.h>
 #include "SP/Accessor.h"
 namespace SP {
+class cSPEditorLimbJoint_s0048_4e40 {  // defined in SPBake/_at_00480000.cpp
+public:
+    SP::cSPEditorLimbJoint_s0048_4e40* GetUpperUpperJoint();  // 0x00485900
+}; }
+namespace SP {
 struct cSPEditorBlock_s0043_a460 {  // defined in SPBake/_at_00430000.cpp
     float Length2();  // 0x0043a500
 }; }
@@ -76,7 +81,6 @@ public:
     cSPVector3 mOriginalPosition;  // +0x34
     void GetUpperDirection(cSPVector3* out, int n);  // 0x00487e90
     void GetLowerDirection(cSPVector3* out, int n);  // 0x004878e0
-    cSPEditorLimbJoint_s005a_7d00* GetOtherJoint();             // 0x00485900
 };
 }
 namespace SP {
@@ -208,7 +212,7 @@ void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditor
     if (maxLen < up || maxLen < lo || up < minLen || lo < minLen)
         mInvalidLength = fabsf(lo * 10.0f + up);
     cSPVector3 P(j->mOriginalPosition.x, j->mOriginalPosition.y, j->mOriginalPosition.z);
-    cSPEditorLimbJoint_s005a_7d00* j2 = j->GetOtherJoint();
+    cSPEditorLimbJoint_s005a_7d00* j2 = ((cSPEditorLimbJoint_s005a_7d00*)((SP::cSPEditorLimbJoint_s0048_4e40*)j)->GetUpperUpperJoint());
     float nx = -c.x, ny = -c.y, nz = -c.z;
     float d = -((U.y * ny + nx * U.x) + nz * U.z);
     float cp = ((nx * a.x + nz * a.z) + ny * a.y) + d;

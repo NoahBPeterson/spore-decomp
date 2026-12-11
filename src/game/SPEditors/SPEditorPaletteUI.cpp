@@ -161,7 +161,6 @@ class sp_vector {
 }
 class cSPUILayout_s005c_a070 {
  public:
-  IWindow_s005c_a070* FindWindowByID(unsigned int id, bool recursive);  // 0x008105b0
 };
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
@@ -659,7 +658,7 @@ class cSPPaletteUI_s005c_b060 : public IWinProc_s005c_b060, public EA::RefCountV
 // ---- items of slice s005cb060 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* CopyImpl(void* first, void* last, void* dest);
+extern "C" void* FUN_005c9850(void* first, void* last, void* dest) throw(...);
 typedef void(__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
@@ -784,10 +783,10 @@ void cSPPaletteUI::SetVisibleChunk(int value)
 {  mVisibleChunk = value;
   int count = mVec48.size();
   unsigned int pages = (unsigned int)(count + 8) / 9;
-  IWindow_s005c_a070* w = mLayout->FindWindowByID(0x5aec4b8, true);
+  IWindow_s005c_a070* w = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b8, true));
   if (w)
     w->SetFlag(1, value > 0);
-  IWindow_s005c_a070* w2 = mLayout->FindWindowByID(0x5aec4b9, true);
+  IWindow_s005c_a070* w2 = ((IWindow_s005c_a070*)((cSPUILayout*)mLayout)->FindWindowByID(0x5aec4b9, true));
   if (w2)
     w2->SetFlag(1, value + 1 < (int)pages);
   UpdateNavigationVisiblity();
@@ -1108,7 +1107,7 @@ void* VecAutoRef::erase(void* first, void* last)
     };
     struct Ops {
         static AutoRef* copy(AutoRef* first, AutoRef* last, AutoRef* result) {
-            return (AutoRef*)CopyImpl(first, last, result);
+            return (AutoRef*)FUN_005c9850(first, last, result);
         }
         static void destruct(AutoRef* first, AutoRef* last) {
             for (; first < last; ++first)

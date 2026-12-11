@@ -29,6 +29,13 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* FUN_01029790();  // 0x01029790
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
@@ -87,7 +94,6 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl FUN_01029790();                                   // 0x01029790
 bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
 struct GameDataBase {                       // cGameData
     void  Ctor();                           // 0x00b18660
@@ -98,7 +104,6 @@ struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
-    void* AsInterface(uint32_t id);         // 0x00c884f0
 };
 struct VarListSerializer {                  // cVarListSerializer
     void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
@@ -162,7 +167,6 @@ inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); 
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
 #pragma function(memset)
 struct Object {
-    void* FUN_00b18460(int type);                // 0x00b18460 dynamic cast for other types
     void* Cast(int type);                        // 0x00bef670
 };
 // ---- items of slice s00beeb70 end
@@ -192,9 +196,9 @@ void* cCityTerritory::AsInterface(uint32_t id)
     if (id == 0x2450023) {
         r = this;
     } else {
-        r = ((Object*)this)->FUN_00b18460(id);
+        r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
         if (r == 0)
-            r = ((SpatialBase*)sub34)->AsInterface(id);
+            r = ((cSpatialObject_s00c8_84f0*)sub34)->Cast_00c884f0(id);
     }
     return r;
 }
@@ -277,9 +281,9 @@ void* cCityTerritory::AsInterface2(uint32_t id)
 {
     if (id == 0xed7fc07)
         return this;
-    void* r = ((Object*)this)->FUN_00b18460(id);
+    void* r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
     if (r == 0)
-        r = ((SpatialBase*)sub34)->AsInterface(id);
+        r = ((cSpatialObject_s00c8_84f0*)sub34)->Cast_00c884f0(id);
     return r;
 }
 

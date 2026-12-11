@@ -24,6 +24,11 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Count() const;  // 0x008d3ac0
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace ArgScript { class cArguments; } }
 namespace eastl { struct rbtree_node_base; }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
@@ -50,7 +55,6 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
 extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
@@ -751,13 +755,12 @@ virtual void v10();
 virtual void v11(int);
     virtual unsigned int v12(unsigned int);   // slot 12 (0x30), returns an id
 };
-void EDealloc(void* p);      // 0x00f47380
 struct Str {                 // EA::string8 (cString8)
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mAlloc;
-    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) EDealloc(mpBegin); }
+    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
 };
 int g_1638280;
 int gAutomateInitFlags;
@@ -784,7 +787,7 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
     void resize(unsigned int n);          // 0x004cd3c0
-    ~SimVecU() { if (mpBegin[-1] != 0) EDealloc(mpBegin); }
+    ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
 };
 struct AutomateRunner {
     char pad0[0xc];
@@ -834,7 +837,6 @@ void AutomateRunner::ListCommands2()
 }
 struct CommandLine79 {
   int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
-  int Count();                                                 // 0x008d3ac0
   void* GetArg(int index);                                     // 0x0092b1b0
 };
 void  EA_ConvertToString8(void*, void*);               // 0x0093c570
@@ -853,7 +855,6 @@ struct CommandRunner {
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
 };
-void __cdecl EDealloc(void*);                 // 0x00f47380
 // ---- items of slice s007db1b0 end
 
 // ---- items of slice s007df780 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -874,7 +875,6 @@ bool WriteUint32(void* stream, const void* value, unsigned count, int endian);  
 namespace EA {
 namespace ArgScript {
 class cArguments_s007d_f780 { public:
-    const char** MainArguments(int* count, int lo, int hi);   // 0x00838020
 };
 }
 }
@@ -1008,7 +1008,7 @@ void SerTree(void* stream, char* tree)
 {
     uint32_t v = *(uint32_t*)(tree + 0x14);
     WU32(stream, &v, 1, 0);
-    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement(n)) {
+    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement((RBNode*)n)) {
         v = *(uint32_t*)(n + 0x10);
         WU32(stream, &v, 1, 0);
     }
@@ -1769,7 +1769,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
     int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
     if (idx == -1)
         return false;
-    if (idx + 1 >= cmdLine->Count())
+    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
         return false;
     *flagOut = 1;
     WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
@@ -1954,7 +1954,7 @@ struct SwarmAnonDesc : GmeRefCount {
 void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
 {
     int count;
-    const char** av = args->MainArguments(&count, 0, 1);
+    const char** av = ((const char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 0, 1));
     if (count == 1) {
         ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;

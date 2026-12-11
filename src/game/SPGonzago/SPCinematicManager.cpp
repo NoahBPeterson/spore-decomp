@@ -35,6 +35,15 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x0045d750
+};
+struct R00540520 {  // defined in SPBake/SmallFunctions.cpp
+    void F();  // 0x00540520
+};
+struct cIMetaCommand_s0083_c7f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void OnRegister(int, int);  // 0x0083c7f0
+};
 int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
 unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
 
@@ -193,7 +202,7 @@ struct ByteFixedBuf {
     void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
     void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
-wchar16* __cdecl WFindChar(wchar16* first, wchar16* last, wchar16 c);
+extern "C" wchar16* __cdecl RFindChar(wchar16* first, wchar16* last, wchar16 c) throw(...);
 // ---- items of slice s004292a0 end
 
 // ---- items of slice s0042dee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -423,7 +432,7 @@ SlotMessage* SlotMessage::Construct(uint32_t arg)
 void Holder::Set(uint32_t a, uint32_t b)
 {
     mValue = b;
-    Apply(a, b);
+    ((cIMetaCommand_s0083_c7f0*)this)->OnRegister(a, b);
 }
 
 // @ 0x004234b0
@@ -575,11 +584,11 @@ void WStr_s0042_92a0::AllocateSelf(uint32_t n)
 wchar16* WSearch(wchar16* first1, wchar16* last1, wchar16* first2, wchar16* last2)
 {
     if (first1 == last1 || first2 == last2) return first1;
-    if (first2 + 1 == last2) return WFindChar(first1, last1, *first2);
+    if (first2 + 1 == last2) return RFindChar(first1, last1, *first2);
     if ((last2 - first2) > (last1 - first1)) return last1;
     wchar16* cur = last1 - (last2 - first2) + 1;
     while (cur != first1) {
-        wchar16* found = WFindChar(first1, cur, *first2);
+        wchar16* found = RFindChar(first1, cur, *first2);
         if (found == cur) return last1;
         wchar16* p = first2;
         while (*found++ == *p++) {
@@ -642,10 +651,10 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
 // 0x0045b9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0045b9a0/s0045b9a0.cpp
 ColladaExport::~ColladaExport()
 {
-    mPad13c.dtor64();
-    mBoneMatrices.dtor64();
-    mPad114.dtor64();
-    mBindMatrices.dtor64();
+    ((R0045d750*)&mPad13c)->F();
+    ((R0045d750*)&mBoneMatrices)->F();
+    ((R0045d750*)&mPad114)->F();
+    ((R0045d750*)&mBindMatrices)->F();
     mBoneParents.dtor4();
     mBoneNames.dtor4();
     mUVIndices.dtor4();
@@ -657,7 +666,7 @@ ColladaExport::~ColladaExport()
     mTangents.dtor12();
     mUVs.dtor8();
     mNormals.dtor12();
-    mPositions.dtorVec3();
+    ((R00540520*)&mPositions)->F();
     ((WString*)&mName)->FreeBuffer();
 }
 

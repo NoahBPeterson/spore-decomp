@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
+};
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* ApplyCombatTarget();  // 0x00c0ee90
 };
@@ -49,7 +53,6 @@ struct GUIWidget {
 extern "C" GUIWidget* GetCreatureGUIWindow(const char* name) throw(...);        // 0x00d48b50
 struct Avatar;
 struct cGameNounManager {
-    Avatar* GetAvatar();
 };
 extern "C" cGameNounManager* SP_NounManager(void);          // 0x00b3d300
 struct Avatar {
@@ -165,7 +168,6 @@ class cSPUILayout_s00d49b60 {
   cSPUILayout_s00d49b60* FUN_00810000();  // 0x00810000 (constructor, returns this)
   void Init(const cLayoutInitData_s00d49b60& key, bool visible,
             unsigned int parentID);  // 0x008120d0
-  cSPUILayout_s00d49b60* FindWindowByID(unsigned int id, bool recursive);  // 0x008105b0
 };
 
 struct cUIWindowFamily_s00d49b60 {
@@ -180,7 +182,7 @@ struct cGlobalUI_s00d49b60 {
 };
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-cSPUILayout_s00d49b60* FUN_00d39000();                                            // 0x00d39000
+extern "C" cSPUILayout_s00d49b60* FUN_00d39000() throw(...);                                            // 0x00d39000
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
 cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
@@ -228,7 +230,6 @@ struct Avatar_s00d4_a4a0 {
     virtual VerbIcon* SlotB4(int verb);            // +0xb4
 };
 struct cGameNounManager_s00d4_a4a0 {
-    Avatar_s00d4_a4a0* GetAvatar();                           // 0x00b1fdb0
 };
 struct cTribeModeStrategy {
     char pad000[0x390];
@@ -390,7 +391,7 @@ void FUN_00d49190(void)
 void FUN_00d491b0(char param)
 {
     cGameNounManager* mgr = SP_NounManager();
-    Avatar* av = mgr->GetAvatar();
+    Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
     int mode = IsHUDHidden();
     int id;
     switch (mode) {
@@ -417,7 +418,7 @@ void FUN_00d491b0(char param)
         }
     }
     cGameNounManager* mgr2 = SP_NounManager();
-    Avatar* av2 = mgr2->GetAvatar();
+    Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)mgr2)->GetAvatar());
     AbilityUI* x = (AbilityUI*)av2->SlotB4(id);
     void* img = GetImageFromLayout(x->mImage);
     FUN_00806aa0(w, img, 0);
@@ -431,7 +432,7 @@ int FUN_00d49270(int param_1)
         if (SP::GetCurrentGameMode() == 0x1654c10) {
             AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
             cGameNounManager* mgr = SP_NounManager();
-            Avatar* av = mgr->GetAvatar();
+            Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
             void* t = ((Simulator_cCreatureBase*)av)->ApplyCombatTarget();
             if (f->FUN_00f1b360(t)) {
                 return 1;
@@ -568,9 +569,9 @@ void sPlayerUseAbility(int param)
 {
     int r = FUN_00d49270((int)param);
     cGameNounManager* mgr = SP_NounManager();
-    Avatar* av = mgr->GetAvatar();
+    Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
     if (av != 0) {
-        Avatar* av2 = SP_NounManager()->GetAvatar();
+        Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)SP_NounManager())->GetAvatar());
         int m = IsHUDHidden();
         int verb1;
         if (m == 0) {
@@ -594,7 +595,7 @@ void sPlayerUseAbility(int param)
                 }
             }
         }
-        Avatar* av3 = SP_NounManager()->GetAvatar();
+        Avatar* av3 = ((Avatar*)((SP::cGameNounManager*)SP_NounManager())->GetAvatar());
         int m2 = IsHUDHidden();
         int verb2;
         if (m2 == 0) {
@@ -667,7 +668,7 @@ void sPlayerUseAbility(int param)
 bool FUN_00d49920(unsigned param)
 {
     cGameNounManager* mgr = SP_NounManager();
-    if (mgr->GetAvatar() != 0) {
+    if (((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar()) != 0) {
         sPlayerUseAbility(param);
         return true;
     }
@@ -693,10 +694,10 @@ void FUN_00d49b60(unsigned int nWinProc) {
   }
 
   // existing windows of the screen that take the new win-proc directly
-  if (cSPUILayout_s00d49b60* w = root->FindWindowByID(0x04c61dd9u, true)) {
+  if (cSPUILayout_s00d49b60* w = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x04c61dd9u, true))) {
     w->AddWinProc(nWinProc);
   }
-  if (cSPUILayout_s00d49b60* w = root->FindWindowByID(0x04c61b50u, true)) {
+  if (cSPUILayout_s00d49b60* w = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x04c61b50u, true))) {
     w->AddWinProc(nWinProc);
   }
   if (cSPUILayout_s00d49b60* w = FUN_00d48b50((const void*)0x07e495e0)) {
@@ -729,10 +730,10 @@ void FUN_00d49b60(unsigned int nWinProc) {
                 0x05b598fau);
 
   for (int i = 0; i < g_pUIWindowFamily->mnCount; ++i) {
-    cSPUILayout_s00d49b60* p0 = root->FindWindowByID(nFirstID + i, true);
-    cSPUILayout_s00d49b60* p1 = root->FindWindowByID(nSecondID + i, true);
-    cSPUILayout_s00d49b60* p2 = root->FindWindowByID(0x01012030u + i, true);
-    cSPUILayout_s00d49b60* p3 = root->FindWindowByID(0x01012040u + i, true);
+    cSPUILayout_s00d49b60* p0 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(nFirstID + i, true));
+    cSPUILayout_s00d49b60* p1 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(nSecondID + i, true));
+    cSPUILayout_s00d49b60* p2 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x01012030u + i, true));
+    cSPUILayout_s00d49b60* p3 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x01012040u + i, true));
 
     if (p0) {
       FUN_00d49950(layout0, p0);
@@ -788,7 +789,7 @@ extern "C" bool VerbTray_HandleKeyPress(int key) throw(...)
     switch ((int)SP::GetCurrentGameMode()) {
     case 0x1654c10: {
         int verb = FUN_00d4a370(IsHUDHidden(), key, 0);
-        VerbIcon* icon = ((cGameNounManager_s00d4_a4a0*)SP_NounManager_s00d4_a4a0())->GetAvatar()->SlotB4(verb);
+        VerbIcon* icon = ((Avatar_s00d4_a4a0*)((SP::cGameNounManager*)SP_NounManager_s00d4_a4a0())->GetAvatar())->SlotB4(verb);
         if (icon != 0 && icon->mKind == 2)
             verb = FUN_00d4a370(IsHUDHidden(), key, 1);
         if (verb == -1)

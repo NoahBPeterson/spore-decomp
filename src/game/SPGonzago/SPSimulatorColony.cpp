@@ -1,5 +1,21 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct Vec;
+struct City_s00bd_8120 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetCreatureCount();  // 0x00bd8120
+};
+struct S_00bd9b60 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00bd9b60
+};
+struct CColonyEntry_s00bd_9e30 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCity();  // 0x00bd9e30
+};
+struct CCityGrow_s00c7_4860 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00c74860(int);  // 0x00c74860
+};
+struct City_s00c8_e810 {  // defined in SPGonzago/SmallFunctions.cpp
+    Vec* GetMembers();  // 0x00c8e810
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
@@ -81,14 +97,10 @@ struct CCityGrow {
     int    mCount358;                    // +0x358
 
     int  __thiscall FUN_00bd8110();      // 0x00bd8110
-    int  __thiscall FUN_00bd9b60();      // 0x00bd9b60
-    int  __thiscall GetCreatureCount();  // 0x00bd8120
-    void __thiscall FUN_00c74860(int v);// 0x00c74860
     void __thiscall FUN_00be2070(int a, int b); // 0x00be2070
     void __thiscall FUN_00be5130(int v); // 0x00be5130
     void* __thiscall FUN_00bd7ef0(int v);// 0x00bd7ef0
     bool __thiscall FUN_00bdb470(int v); // 0x00bdb470
-    int** __thiscall GetMembers();       // 0x00c8e810
 };
 void* __stdcall FUN_00b3d480(void* city, int flag);   // 0x00b3d480
 struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
@@ -100,11 +112,10 @@ struct CCombatTuning {
     int __thiscall GetSecondsBetweenColonySimulatorTicks();   // 0x01029b50
 };
 struct CColonyEntry {
-    void* __thiscall GetCity();          // 0x00bd9e30
 };
 
 // Helper callees defined elsewhere in the same object file.
-void __cdecl FUN_00ff5330(int param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6);  // 0x00ff5330
+extern "C" void __cdecl FUN_00ff5330(int param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6) throw(...);  // 0x00ff5330
 void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6);  // 0x00ff5410
 
 // Growth category id the population path keys on (guess: an unscoped retail message constant).
@@ -157,7 +168,7 @@ int __cdecl SP_DetermineCityGrowth(CCityGrow* param_1, int* param_2)
             *param_2 = 0x436f315;
             return -1;
         }
-        int** members = param_1->GetMembers();
+        int** members = ((int**)((City_s00c8_e810*)param_1)->GetMembers());
         int count = (int)(members[1] - members[0]) >> 2;
         if (count > 0) {
             do {
@@ -203,12 +214,12 @@ void __thiscall cColonySimulator::DoGrowthSim(void* city)
     }
 
     int v = ((c->mCount358 - c->mCount354) >> 2) + ((c->mCount344 - c->mCount340) >> 2);
-    v -= c->FUN_00bd9b60();
+    v -= ((S_00bd9b60*)c)->Count();
     v = v * 5;
     if (v > 100)
         v = 100;
-    if (v != c->GetCreatureCount()) {
-        c->FUN_00c74860(v);
+    if (v != ((City_s00bd_8120*)c)->GetCreatureCount()) {
+        ((CCityGrow_s00c7_4860*)c)->FUN_00c74860(v);
         void* o = FUN_00b3d480(city, 0);
         ((CAc8cd0*)o)->FUN_00ac8cd0();
     }
@@ -250,7 +261,7 @@ void __thiscall cColonySimulator::OnTick(int a, int b, int c)
     int n2 = (vec[1] - vec[0]) >> 2;
     for (int i = 0; i < n2; ++i) {
         CColonyEntry* e = (CColonyEntry*)((int*)vec[0])[i];
-        void* p = e->GetCity();
+        void* p = ((CColonyEntry_s00bd_9e30*)e)->GetCity();
         if (p != 0) {
             // ask the +0x34 sub-object whether it is ready, then tick the city itself
             char ok = ((FnVp0c)((VObj*)((char*)p + 0x34))->vt[0x50 / 4])((char*)p + 0x34);

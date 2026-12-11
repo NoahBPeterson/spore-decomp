@@ -53,7 +53,6 @@ extern EA::Variant g_sNullVariant;                                            //
 extern "C" const float kDefaultFloatValue;                                             // 0x015d1168
 extern "C" const int kDefaultInt32Value;                                                 // 0x015d1160
 
-void EASTLFree(void* p);                                                      // 0x00f47380
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0x00f473a0
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
@@ -136,7 +135,7 @@ struct fixed_vector_allocator {
   const char* mpName;
   void* mpPoolBegin;
   void deallocate(void* p) {
-    if (p != mpPoolBegin) EASTLFree(p);
+    if (p != mpPoolBegin) operator delete[](p);
   }
   void* allocate(size_t n) {
     return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
@@ -381,7 +380,7 @@ struct Elem16VectorD {
   ~Elem16VectorD() {
     Elem16* const pEnd = mpEnd;
     for (Elem16* p = mpBegin; p < pEnd; ++p) p->~Elem16();
-    if (mpBegin) EASTLFree(mpBegin);
+    if (mpBegin) operator delete[](mpBegin);
   }
 };
 
@@ -453,7 +452,7 @@ struct PropMap {
   ~PropMap() {
     mVec.DestructRangeV(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin && mVec.mpBegin != mVec.mAllocator.mpPoolBegin)
-      EASTLFree(mVec.mpBegin);
+      operator delete[](mVec.mpBegin);
   }
   const PropPair* find(const uint32_t& key) const {
     const PropPair* const itEnd = mVec.mpEnd;
@@ -518,7 +517,7 @@ struct FixedUIntSet {
   eastl::fixed_vector<uint32_t, 20> mVec;
   eastl::MapCompare mCompare;
   ~FixedUIntSet() {
-    if (mVec.mpBegin && mVec.mpBegin != mVec.mpPoolBegin) EASTLFree(mVec.mpBegin);
+    if (mVec.mpBegin && mVec.mpBegin != mVec.mpPoolBegin) operator delete[](mVec.mpBegin);
   }
 };
 
@@ -868,7 +867,7 @@ void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, 
     ::new (pNewEnd) PropPair_s0061_3240(value);
     ++pNewEnd;
     pNewEnd = RelocatePairs_3240(position, mpEnd, pNewEnd);
-    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) EASTLFree(mpBegin);
+    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = pNewData;
     mpCapacity = pNewData + nNewSize;

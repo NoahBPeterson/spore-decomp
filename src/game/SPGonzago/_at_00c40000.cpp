@@ -30,6 +30,15 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+struct cSPMissionMultiDelivery_s00c4_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
+    float ReadMinRange();  // 0x00c45b80
+};
+struct cSPMissionMultiDelivery_s00c4_5bd0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float ReadMaxRange();  // 0x00c45bd0
+};
+struct H_00c45c20 {  // defined in SPGonzago/SmallFunctions.cpp
+    unsigned int f();  // 0x00c45c20
+};
 struct MissionGameObject {  // defined in SPGonzago/SPMission.cpp
     void RegisterIds_c44b80();  // 0x00c44b80
     void UnregisterIds_c44bd0();  // 0x00c44bd0
@@ -537,9 +546,6 @@ class ThisStubs
     bool  Init();            // 0x00c4ad50
     bool  IsActive();        // 0x00c44c80
     u32   ReadTargetType();  // 0x00c45b40
-    float ReadMinRange();    // 0x00c45b80
-    float ReadMaxRange();    // 0x00c45bd0
-    int   ReadNumJumps();    // 0x00c45c20
     int   CalcDuration();    // 0x00c45a10
     void  BaseInitA();       // 0x00c44b80
     void  BaseInitB();       // 0x00c44bd0
@@ -982,9 +988,9 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
     u32* p = a;
     void* chosen = 0;
     if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
-        float minR = self->ReadMinRange();
-        float maxR = self->ReadMaxRange();
-        int numJumps = self->ReadNumJumps();
+        float minR = ((cSPMissionMultiDelivery_s00c4_5b80*)self)->ReadMinRange();
+        float maxR = ((cSPMissionMultiDelivery_s00c4_5bd0*)self)->ReadMaxRange();
+        int numJumps = ((H_00c45c20*)self)->f();
         u32 r1 = p[1];
 
         // query block (0x1ff1 / r1 / 4 / -1,-1,-1 / jumps)

@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -394,7 +395,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);               // 0x00c2e4e0 (empty stub)
 }
 }
 }
@@ -953,7 +953,7 @@ extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0*
             return;
         }
     }
-    if ((*x)->c_anymethod != sys_gui) {
+    if ((*x)->c_anymethod != (void (__cdecl*)(t_pd*, t_symbol, int, t_atom_s00a4_78b0*))&NoOp) {
         (*x)->c_anymethod(x, s_list, argc, argv);
         return;
     }

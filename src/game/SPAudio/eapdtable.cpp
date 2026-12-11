@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct S_00a47f30;
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
@@ -34,14 +36,13 @@ typedef unsigned int       uint32;
 struct EapdInterned { uint32 name; uint32 id; };
 void* __cdecl FUN_00a48ea0(uint32 a, uint32 b, void* ctor, uint32 size,
                                 uint32 d, uint32 e, uint32 f, uint32 g);     // 0x00a48ea0
-bool  __cdecl FUN_00a47f30(void* cls, void* handler);                      // 0x00a47f30
 bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
                             uint32 c, uint32 d, uint32 e, uint32 f);         // 0x00a48a80
 bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
                             uint32 c, uint32 d);                              // 0x00a48a80 (6-dword class_addmethod1)
 bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
-extern "C" void FUN_00a57730();   // 0x00a57730 CollSetKey
+extern "C" void CollSetKey() throw(...);   // 0x00a57730 CollSetKey
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
 extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a48100
@@ -127,11 +128,11 @@ bool __cdecl fx_register_decal()
     void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_insert, 0, 0x30, 0, 6, 0);
     g_fxCmptMeta2_1675844 = (uint32)cls;
     bool ok = cls != 0;
-    ok &= FUN_00a47f30(cls, (void*)fx_notify_value);
+    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)fx_notify_value);
     s = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "tolist");
     ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)fx_dump, s->name, s->id, 0);
     s = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "set");
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)FUN_00a57730, s->name, s->id, 2, 0);
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)CollSetKey, s->name, s->id, 2, 0);
     return ok;
 }
 
@@ -197,16 +198,16 @@ void* __cdecl fx_alloc_insert2(uint32 a, uint32 b)
 
 // @ 0x00a62a50
 bool __cdecl fx_register_metaparticles()
-{    extern void __cdecl FUN_00a57730();
+{    extern void __cdecl CollSetKey();
     EapdInterned a;
     EapdInterned* pA = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, "tabread4");
     g_fxCmptMeta3_1675850 = (uint32)FUN_00a48ea0(pA->name, pA->id, (void*)fx_alloc_insert2, 0,
                                                  0x30, 0, 6, 0);
     bool ok = g_fxCmptMeta3_1675850 != 0;
     ok &= 1;
-    ok &= FUN_00a47f30((void*)g_fxCmptMeta3_1675850, (void*)fx_decal_update);
+    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptMeta3_1675850, (void*)fx_decal_update);
     pA = (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&a, g_fxEmptyStr_13f2ce4);
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta3_1675850, (void*)FUN_00a57730, pA->name, pA->id, 2, 0);
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta3_1675850, (void*)CollSetKey, pA->name, pA->id, 2, 0);
     return ok;
 }
 

@@ -22,6 +22,7 @@ typedef cSPUIAnimator::cAnimation cAnimation;
 using SP::cActionCircle;
 
 #include "SP/StimulusUtil.h"
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     void* Find(unsigned int, unsigned int);  // 0x00bc96a0
     void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
@@ -106,7 +107,6 @@ cSPCreatureBase* ExtinguishTarget(cSPCreatureBase* pCreature);  // 0x00d99470 (s
 
 // ---- items of slice s00d99ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-void* FUN_00b3d4c0(void);                              // 0x00b3d4c0 (argless global getter)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 struct Socialable { };            // 0x00c0e6a0
 struct GoalBlob  { }; // 0x00ba3f90 (__thiscall, ret 0xc)
@@ -188,7 +188,6 @@ struct AnimHandle {
     int   mExtra;         // +0x1c
 };
 struct BehaviorStimuli {
-    AnimHandle* Play(uint flags, uint a);                 // 0x00bc96a0 (ret 8)
     void        ClearAll(uint flags, uint a);             // 0x00bc98f0 (ret 8)
     void        SetStimulus(uint flags, uint a, float f);// 0x00bc97f0 (ret 0x10)
     void*       GetAny();                                 // 0x00d997e0 (ret)
@@ -418,7 +417,7 @@ float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
     if ((flags & 0x4000000) != 0) return 1.0f;
     Vec3* pcVar3 = &((CreatureTail*)self)->mCachedFlockGoal;
     char* pcVar4 = self;
-    int q = ((Goal*)FUN_00b3d4c0())->Resolve((float*)pcVar3, pcVar4, (void*)mem);
+    int q = ((Goal*)SP::SpeciesRelationshipManager())->Resolve((float*)pcVar3, pcVar4, (void*)mem);
     if (q == 5) {
         ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->ClearAll(0x10000, 0);
         return 0.0f;
@@ -438,7 +437,7 @@ float FUN_00d9af20(char* self)
 
 // @ 0x00d9af60
 bool FUN_00d9af60(Creature_s00d9_af60* self, void* param2, void* param3, void* param4, void* param5, uint* out)
-{    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x10000, 0);
+{    AnimHandle* h = ((AnimHandle*)((Stimuli*)&self->mpBehaviorTreeData->mStimuli)->Find(0x10000, 0));
     int r = (int)FUN_00d999d0((int)h);
     if (r != 0)
     {

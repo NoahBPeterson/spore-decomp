@@ -393,7 +393,6 @@ Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
 extern void* EffectsManager();                    // 0x0067ddd0
-extern void EASTLFree(void* p);                                                     // 0x00f47380
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
@@ -502,7 +501,7 @@ struct TerrainVector {
     void DoFree(T* p, uint32_t)
     {
         if (p && *(static_cast<const uint32_t*>(static_cast<const void*>(p)) - 1))
-            EASTLFree(p);
+            operator delete[](p);
     }
 };
 }  // namespace eastl
@@ -2138,7 +2137,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
 }  // namespace SP
 
 // @ 0x00f8e6c0
-bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out)
+extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out) throw(...)
 {
     float hi = scale * 1.001f + base;
     float lo = base - scale * 1.001f;

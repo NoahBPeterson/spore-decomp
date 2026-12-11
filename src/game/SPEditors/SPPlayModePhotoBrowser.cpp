@@ -32,6 +32,9 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 namespace eastl { struct rbtree_node_base; }
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     int CallA(int);  // 0x0087ced0
@@ -171,7 +174,7 @@ struct JobRef {
     cJob* mpObject;
     JobRef& operator=(const JobRef& rhs);
 };
-const wchar_t* FindFirstOfW(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se); // 0x00455f50
+extern "C" const wchar_t* FindFirst_00455f50(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se) throw(...); // 0x00455f50
 int CompareW(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);           // 0x005e9260
 struct wstring16 {
     wchar_t* mpBegin;
@@ -468,7 +471,6 @@ struct PixEntry {
     uint32_t height;     // +0x18
     uint32_t bytes;      // +0x1c
     uint32_t extra;      // +0x20
-    void resize(uint32_t n);   // 0x004c0410
 };
 struct PixView {   // an entry viewed at its absolute offset (0x84) from a base that is "this + idx * 0x24"
     uint32_t pad[0x84 / 4];
@@ -864,7 +866,7 @@ uint32_t wstring16::find_first_of(const wchar_t* p, uint32_t position) const
     const wchar_t* const pEnd = mpEnd;
     const wchar_t* const pStart = mpBegin;
     if (position < (uint32_t)(pEnd - pStart)) {
-        const wchar_t* const pBegin = FindFirstOfW(pStart + position, pEnd, p, p + n);
+        const wchar_t* const pBegin = FindFirst_00455f50(pStart + position, pEnd, p, p + n);
         if (pBegin != pEnd)
             return (uint32_t)(pBegin - pStart);
     }
@@ -2162,7 +2164,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
                     uint32_t w = info->width;
                     int bytesPerPixel = (int)(info->bpp + ((int)info->bpp >> 31 & 7)) >> 3;
                     uint32_t total = bytesPerPixel * w * h;
-                    e->resize(total);
+                    ((D_004c0410*)e)->FUN_004c0410(total);
                     uint32_t zero = 0;
                     if (!r.Read(info, e->mpBegin, bytesPerPixel * h))
                         total = zero;

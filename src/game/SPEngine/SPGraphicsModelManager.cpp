@@ -1023,7 +1023,7 @@ struct Property {
     }
 };
 extern "C" const Vec3f* DefaultVector3() throw(...);      // 0x006bb5e0
-const BBoxf* GetDefaultBBox();      // 0x006bb630
+extern "C" const BBoxf* FUN_006bb630() throw(...);      // 0x006bb630
 extern "C" const float* DefaultColor() throw(...);      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
 {
@@ -1038,7 +1038,7 @@ __forceinline const Vec3f* ValVec3(Property* p)
 __forceinline const BBoxf* ValBBox(Property* p)
 {
     if (p->mnType == 0x39 || p->mnType == 0x10) return (const BBoxf*)p->Items();
-    return GetDefaultBBox();
+    return FUN_006bb630();
 }
 __forceinline const float* ValVec4(Property* p)
 {
@@ -2580,7 +2580,7 @@ struct NodeRunThunk {
 // ---- hand-kept items of s00753270 end
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void FUN_007760a0(int a, int b, int c, int d, int e, void* f);        // 0x007760a0
+extern "C" void FUN_007760a0(int a, int b, int c, int d, int e, void* f) throw(...);        // 0x007760a0
 struct AutoRefSlot {
     void* p;
     void* Release();   // 0x007454f0
@@ -2676,7 +2676,7 @@ struct PickSrc {
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float g_162eb0c, g_162eb10, g_162eb14, DAT_01485720;  // 0x01485720
 extern char g_162ec4c[];
-extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
+extern "C" void __cdecl FUN_006a0c30(void* list, unsigned key, int* count, void* out) throw(...);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 extern bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags); // 0x754ba0
 extern void __cdecl Sub7340(void* obj);                              // 0x747340
@@ -5944,7 +5944,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
 
     int count = 0;
     void* data = 0;
-    PropGetTransforms(*(void**)((char*)a + 0x90), 0x2a907b6, &count, &data);
+    FUN_006a0c30(*(void**)((char*)a + 0x90), 0x2a907b6, &count, &data);
     rec = *(EffRec**)(model + 0xdc);
     if (rec->obj == 0)
         return;
@@ -6195,7 +6195,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
         if (!(flags & 4) && PropReserve(list, 0x2a907b5, &cnt1, &data1)) {
             int good = 0;
             cnt2 = 0;
-            PropGetTransforms(list, 0x2a907b6, &cnt2, &data2);
+            FUN_006a0c30(list, 0x2a907b6, &cnt2, &data2);
             cnt3 = 0;
             data3 = 0;
             PropReserve(list, 0x2a907b9, &cnt3, &data3);

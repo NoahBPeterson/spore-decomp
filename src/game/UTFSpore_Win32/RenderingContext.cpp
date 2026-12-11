@@ -12,6 +12,9 @@
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
 #include <new>
+struct Holder_008980d0 {  // defined in SPGonzago/_at_008980d0.cpp
+    bool NextFlagsRun(unsigned int*, unsigned int*);  // 0x008980d0
+};
 class RbtNode;
 namespace SP {
 struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
@@ -165,7 +168,6 @@ struct RunIter {
     LineLayout_s008e_ebb0* mpLayout;
     unsigned mPos;
     RunIter(LineLayout_s008e_ebb0* p);                              // 0x00897600
-    bool Next(unsigned* pBegin, unsigned* pEnd);         // 0x008980d0
 };
 }
 }
@@ -749,7 +751,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout_s008
     }
     EA::Text::RunIter it(pLine);
     unsigned b, e;
-    while (it.Next(&b, &e)) {
+    while (((Holder_008980d0*)&it)->NextFlagsRun(&b, &e)) {
         EA::Text::TextStyle_s008e_ebb0* style = pLine->mAnalysisInfoArray.mpBegin[b].mpTextStyle;
         if (style) {
             mpDC->SetColor(style->mColor);

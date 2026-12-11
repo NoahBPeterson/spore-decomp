@@ -125,7 +125,6 @@ using EA::ResourceMan::Key_s005f_e1d0;
 using EA::UTFWin::IWindow_s005f_e1d0;
 class cSPUILayoutManager_s005f_e1d0 {
  public:
-  IWindow_s005f_e1d0* GetWorldMainWindow(uint32_t id);  // 0x00810620
 };
 namespace SPUIHelpers {
 cSPUILayoutManager_s005f_e1d0* GetLayoutManager();                                                // 0x00805070
@@ -355,7 +354,7 @@ struct MemPool { void LockedRealloc(void* p, uint32 size, int align); };
 extern MemPool* g_memPool;
 void XML_ParserFree(void* parser);                                       // 0x009055d0
 int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
-int  FUN_00903b40(void* parser);
+extern "C" int  FUN_00903b40(void* parser) throw(...);
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
 static Token* AllocToken(XmlTextReader* t, uint32 size)
@@ -557,7 +556,7 @@ void cSPUIChoiceDialog::OnLayoutReload(void* pData, uint32_t, bool bLoaded)
       if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) window->RemoveWinProc(self);
     }
   } else {
-    IWindow_s005f_e1d0* parent = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
     self->mpLayout->SetParentWin(parent, true, 0x5b598fa);
     if (IWindow_s005f_e1d0* window = self->mpLayout->FindWindowByID(0x61b2daa, true)) {
       window->AddWinProc(self);
@@ -573,7 +572,7 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
   const Key_s005f_e1d0 key(0x90a57bfa, 0x510a95b, 0x40464100);
   mpLayout->Init(key, true, 0x5b598fa);
   mpLayout->SetReloadCallback(OnLayoutReload, this);
-  IWindow_s005f_e1d0* parent = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+  IWindow_s005f_e1d0* parent = ((IWindow_s005f_e1d0*)((cSPUILayoutManager*)SPUIHelpers::GetLayoutManager())->GetWorldMainWindow(0x5b598f7));
   mpLayout->SetParentWin(parent, true, 0x5b598fa);
   if (IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true)) {
     window->AddWinProc(this);

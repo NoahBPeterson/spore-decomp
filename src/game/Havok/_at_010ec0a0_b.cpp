@@ -82,7 +82,7 @@ struct hkGskManifold
     struct ContactPoint { hkUchar m_dimA, m_dimB; hkUint16 m_id; hkUint32 m_allVerts; } m_contactPoints[4];
 };
 
-extern void     __cdecl hkGskManifold_removePoint(hkGskManifold* manifold, int idx);                                    // 0x0110fd70
+extern "C" void     __cdecl hkGskManifold_removePoint(hkGskManifold* manifold, int idx) throw(...);                                    // 0x0110fd70
 
 static __forceinline void setTransformedPos(hkVector4& out, const hkTransform& t, const hkVector4& b)
 {

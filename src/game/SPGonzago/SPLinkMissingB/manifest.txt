@@ -3,7 +3,7 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetItemID@cNounManager@@QAEPAXXZ  00b1f9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b25ca0  00b25ca0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  _FUN_00b26930  00b26930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?FUN_00b5ca60@@YIDPAH@Z  00b5ca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  @FUN_00b5ca60@4  00b5ca60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetPos@cModelObj@@QAEPAUcVec3@@XZ  00b8d8e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?IsHidden@cPlanetInfo@@QAE_NXZ  00b8d970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetMode@cNoun@@QAEHXZ  00b8dab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -35,7 +35,7 @@
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?get@S_00c8e820@@QBEIH@Z  00c8e820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetCommContext@cPlanetRef@@QAEHXZ  00ce6950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?f@V_00d01790@@QAEXI@Z  00d01790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SPLinkMissingB.cpp  ?Fd018d0@@YIPAHPAXHPAH1@Z  00d018d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkMissingB.cpp  @Fd018d0@16  00d018d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?Has@C_00d09660@@QAE_NXZ  00d09660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?Erase@Tree00d0c930@@QAEXPAUNode00d0c930@@@Z  00d0c930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLinkMissingB.cpp  ?GetVelocity@LocoObj@@QAEPBUVec3Pod@@XZ  00d20610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

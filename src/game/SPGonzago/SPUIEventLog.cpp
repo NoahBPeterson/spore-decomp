@@ -16,6 +16,10 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Node00d0c930;
+struct Tree00d0c930 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void Erase(Node00d0c930*);  // 0x00d0c930
+};
 void operator delete[](void*);  // 0x00f47380
 struct AnimationStorage;
 namespace EA { namespace COM { class IRefCount; } }
@@ -137,7 +141,6 @@ virtual void sec();
 };
 class cSPUILayout_s00dd_5a30 {
  public:
-    IWindow* FindWindowByID(uint32_t id, bool recursive);        // 0x008105b0
 };
 struct AnimRaw {
     void* mpVtbl0;        // +0x00
@@ -347,7 +350,6 @@ struct IWindow_s00dd_6a70 {                          // a cSPUIWindow
     virtual IWindow_s00dd_6a70* SlotF0(unsigned a, int b);   // +0xf0
 };
 struct cSPUILayout_s00dd_6a70 {
-    IWindow_s00dd_6a70* FindWindowByID(unsigned id, int flag);  // 0x008105b0
     void     SetVisibility(int v);                   // 0x00810590
     void     Shutdown(unsigned);                     // 0x00811ad0
     bool     Init(void* key, int a, int b);          // 0x008120d0
@@ -413,7 +415,6 @@ struct cSPUIEventLog_s00dd_6a70 {
     cSPUIAnimator_s00dd_6a70* mpAnimator;            // +0x68
     void*          mTuningProps;          // +0x6c
 
-    cFeedbackEvent_s00dd_6a70* find_in_history(cFeedbackEvent_s00dd_6a70* ev);  // 0x00dd5dd0
 
     bool RestartTimer(unsigned id);                   // 0x00dd6a70
     void SetEventDuration(unsigned id, float dur);    // 0x00dd6ac0
@@ -518,8 +519,7 @@ struct Map_s00dd_7160 {
     int mnSize;                        // +0x14
     int mAllocator;                    // +0x18
 
-    ~Map_s00dd_7160() { DoNukeSubtree(mpNodeParent); }
-    void DoNukeSubtree(MapNode_s00dd_7160* node);  // 0x00d0c930
+    ~Map_s00dd_7160() { ((Tree00d0c930*)this)->Erase((Node00d0c930*)mpNodeParent); }
 };
 struct BaseA_s00dd_7160 {
     virtual ~BaseA_s00dd_7160() {}
@@ -577,7 +577,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
 // @ 0x00dd5a30
 void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
 {
-    IWindow* win = ev->mpItemLayout->FindWindowByID(0x4000548, 1);
+    IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x4000548, 1));
     void* helper;
     AnimRaw anim;
     SPUICreateAnimationSequence((void**)&anim, &helper);
@@ -602,7 +602,7 @@ void cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
     if (ev->m90 > g_016a0adc) {
         char helper[0x20];
         FUN_007f60d0(helper, gEventFadeDelay, 0.5f, 0.5f, 0.0f, 0.0f);
-        IWindow* win = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
+        IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
         IWindow* a = win->FindWindowByID(0x2b7a911, 1);
         IWindow* c = win->FindWindowByID(0x47d4388, 1);
         if (b)
@@ -707,13 +707,13 @@ cFeedbackEvent::cFeedbackEvent()
     mBackGroundId = 0;
     m90 = g_01477fbc;
     mFlags |= 9;
-    if (mpItemLayout->FindWindowByID(0x35ee914, 1) == 0)
+    if (((IWindow*)((cSPUILayout*)mpItemLayout)->FindWindowByID(0x35ee914, 1)) == 0)
         mFlags |= 0x100;
     else
         mFlags &= ~0x100u;
     if ((mFlags >> 8) & 1)
         return;
-    IWindow* w = mpItemLayout->FindWindowByID(0x35f06c8, 1);
+    IWindow* w = ((IWindow*)((cSPUILayout*)mpItemLayout)->FindWindowByID(0x35f06c8, 1));
     const float* r = w->GetRealArea();
     float rect[4];
     rect[0] = 0.0f;
@@ -733,7 +733,7 @@ cFeedbackEvent::cFeedbackEvent()
 // @ 0x00dd60c0
 void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 {
-    IWindow* win = ev->mpItemLayout->FindWindowByID(0x47d4388, 1);
+    IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x47d4388, 1));
     if (!win)
         return;
     IWindow* ctl = (IWindow*)win->QueryInterface(0xf15f4bd);
@@ -741,7 +741,7 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
         return;
     if (((ev->mEventString.mpEnd - ev->mEventString.mpBegin) >> 1) == 0)
         return;
-    IWindow* item = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
+    IWindow* item = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
 
     bool flag;
     if (ev->m60 != 0 ||
@@ -785,10 +785,10 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
     target->GetRealArea();
     IWindow* iconWnd = hit->FindWindowByID(0x35f06c8, 1);
     iconWnd->SetShadeColor(0xffffff);
-    IWindow* anchor = ev->mpItemLayout->FindWindowByID(0x40005d8, 1);
+    IWindow* anchor = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x40005d8, 1));
     anchor->SetShadeColor(0xffffff);
     SPUIHelpers::AnchorWindowToWindow_00807340(iconWnd, anchor, 0x300, 0);
-    IWindow* root = ev->mpItemLayout->FindWindowByID(0x35f06c8, 1);
+    IWindow* root = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35f06c8, 1));
     root->SetShadeColor(0xffffff);
     void* it;
     root->ChildrenBegin(&it);
@@ -826,9 +826,9 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 // @ 0x00dd6570
 void cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
 {
-    IWindow* icon = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
-    IWindow* item = ev->mpItemLayout->FindWindowByID(0x2b7a911, 1);
-    IWindow* text = ev->mpItemLayout->FindWindowByID(0x4000548, 1);
+    IWindow* icon = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
+    IWindow* item = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x2b7a911, 1));
+    IWindow* text = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x4000548, 1));
     item->SetFlag(1, b);
     text->SetFlag(1, 1);
     uint32_t alpha;
@@ -1070,11 +1070,11 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
 
     cSPUILayout_s00dd_6a70* layout = ev->mpLayout;
     IWindow_s00dd_6a70* wins[4];
-    wins[0] = layout->FindWindowByID(0x2b7a911, 1);
-    wins[1] = layout->FindWindowByID(0x47d4388, 1);
-    wins[2] = layout->FindWindowByID(0x4000548, 1);
+    wins[0] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x2b7a911, 1));
+    wins[1] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x47d4388, 1));
+    wins[2] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x4000548, 1));
     wins[3] = 0;
-    IWindow_s00dd_6a70* w = layout->FindWindowByID(0x35ee914, 1);
+    IWindow_s00dd_6a70* w = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x35ee914, 1));
     for (int i = 0; i < 4 && w != 0; ++i) {
         w->Slot7C(1, 1);
         unsigned wid = w->Slot1C();
@@ -1143,7 +1143,7 @@ bool cSPUIEventLog_s00dd_6a70::ModifyEventText(unsigned id, const wchar_t* text)
         if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
             cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
             if (ev != 0) {
-                IWindow_s00dd_6a70* w = ev->mpLayout->FindWindowByID(0x35ee914, 1);
+                IWindow_s00dd_6a70* w = ((IWindow_s00dd_6a70*)((cSPUILayout*)ev->mpLayout)->FindWindowByID(0x35ee914, 1));
                 if (w != 0) {
                     IWindow_s00dd_6a70* w2 = w->SlotF0(0x47d4388, 1);
                     if (w2 != 0) {
@@ -1154,7 +1154,7 @@ bool cSPUIEventLog_s00dd_6a70::ModifyEventText(unsigned id, const wchar_t* text)
                             _ReadWriteBarrier();
                             ev->mFlags |= 1;
                             ((cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
-                            cFeedbackEvent_s00dd_6a70* h = this->find_in_history(ev);
+                            cFeedbackEvent_s00dd_6a70* h = ((cFeedbackEvent_s00dd_6a70*)((cSPUIEventLog*)this)->find_in_history((cFeedbackEvent*)ev));
                             if (h != 0)
                                 this->remove_event(h->m48);
                             return true;
@@ -1170,7 +1170,7 @@ bool cSPUIEventLog_s00dd_6a70::ModifyEventText(unsigned id, const wchar_t* text)
 // @ 0x00dd6ec0
 void cSPUIEventLog_s00dd_6a70::add_to_history(cFeedbackEvent_s00dd_6a70* ev)
 {
-    cFeedbackEvent_s00dd_6a70* h = this->find_in_history(ev);
+    cFeedbackEvent_s00dd_6a70* h = ((cFeedbackEvent_s00dd_6a70*)((cSPUIEventLog*)this)->find_in_history((cFeedbackEvent*)ev));
     if (h != 0)
         this->remove_event(h->m48);
     this->mHistorySize++;

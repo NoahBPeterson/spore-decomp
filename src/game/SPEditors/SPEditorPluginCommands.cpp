@@ -37,7 +37,7 @@ extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 namespace SP {
 }
 namespace SP {
-void GetDirectory(uint32_t id, void* out, int flags);  // 0x00688830
+extern "C" void GetDirString(uint32_t id, void* out, int flags) throw(...);  // 0x00688830
 }
 namespace SP {
 inline int GetAudioSystem() {
@@ -61,7 +61,7 @@ extern "C" bool EditorCommandHandler(const char* command, void* context, uint32_
     return true;
   }
   if (strcmp(command, "GetDirectory") == 0) {
-    GetDirectory(*args, results, 0);
+    GetDirString(*args, results, 0);
     return true;
   }
   return false;

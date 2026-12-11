@@ -9,6 +9,8 @@ extern "C" char g_14996d4[];
 #include <math.h>
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
@@ -47,7 +49,6 @@ virtual void q7();
 };
 struct cPropertyList : GetsProperty {};
 bool GetPropertyAsIntArray(cPropertyList* list, uint id, int* count, int** data);       // 0x006a07d0
-bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
 struct Tribe { };                    // 0x00fe42a0
 struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
@@ -232,10 +233,10 @@ extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...)
     int   countA = 0; float* dataA = 0;
     int   countB = 0; float* dataB = 0;
     float a = 0.0f, b = 0.0f;
-    GetPropertyAsFloatArray((cPropertyList*)props, idA, &countA, &dataA);
+    SP::GetPropertyAsFloatArray((SP::cPropertyList const*)((cPropertyList*)props), idA, &countA, &dataA);
     if (countA == 0xb)
         a = dataA[tribe];
-    GetPropertyAsFloatArray((cPropertyList*)props, idB, &countB, &dataB);
+    SP::GetPropertyAsFloatArray((SP::cPropertyList const*)((cPropertyList*)props), idB, &countB, &dataB);
     if (countB == 0xb)
         b = dataB[tribe];
     float* sel1 = &a;

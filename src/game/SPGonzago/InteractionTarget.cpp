@@ -7,6 +7,9 @@ extern "C" char g_1459be8[];
 
 #include "game/types.h"
 #include "SP/cInteractionTarget.h"
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
 void operator delete[](void*);  // 0x00f47380
 struct SlotIter;
 
@@ -35,7 +38,6 @@ struct SlotEntry {
     InnerDeque mInner;                              // +0x0c
 };
 struct VecDtor_s00ac_0180 {
-    void dtor();                                    // 0xae6970
 };
 struct RefItem {
     virtual void AddRef();
@@ -154,7 +156,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
+    ((C_00ae6970*)((char*)this + 4))->Run();
 }
 
 // @ 0x00ac0540
@@ -162,7 +164,7 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
+    ((C_00ae6970*)((char*)this + 4))->Run();
     if (free & 1)
         operator delete[](this);
     return this;

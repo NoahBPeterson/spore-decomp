@@ -23,6 +23,13 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+class cVObj;
+struct S_00c0f4f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00c0f4f0
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d430(unsigned int);  // 0x00c1d430
+};
 void operator delete[](void*);  // 0x00f47380
 class cCombatant;
 struct ObjHdr;
@@ -32,6 +39,8 @@ struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     unsigned int Alloc();  // 0x00b72160
     void Free(unsigned int);  // 0x00b72260
     void Init(int, int);  // 0x00b72080
+    void* At(unsigned int);  // 0x00b72210
+    void* Next(int*);  // 0x00b72230
 };
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -241,8 +250,6 @@ struct UIEntry {                        // entry in the global win-proc list
     void   (*callback)(UIEntry*);       // +0x10
 };
 struct WinProcMgr {
-    UIEntry* GetEntry(int handle);              // 0x00b72210
-    UIEntry* NextEntry(uint32_t* key);          // 0x00b72230
     int      GetPriority();                     // 0x00e31100
 };
 extern WinProcMgr* g_WinProcMgr;                // 0x016c831c
@@ -503,7 +510,6 @@ virtual void p14();
 };
 struct EvtEntity { char pad0[0x18]; void* mpProp; };   // +0x18 property pointer
 struct CombatList {
-    int   GetCount();                // 0x00c0f4f0 thiscall
 };
 // ---- items of slice s00f20a60 end
 
@@ -551,7 +557,6 @@ virtual void v11();
 };
 struct Owner {
   Target* Find(uint32_t);
-  Target* Create(uint32_t);
   char pad[0xc0];
   Sub sub;
 };
@@ -896,8 +901,8 @@ struct EffectOwner {                           // result of FUN_00ae6740
   unsigned mPad04[9];                          // +0x04
   void* mpSlot28;                              // +0x28
 };
-void* FUN_00ae6740(void* p);                              // 0x00ae6740
-void* FUN_00f20240(void* pSlot);                          // 0x00f20240
+extern "C" void* FUN_00ae6740(void* p) throw(...);                              // 0x00ae6740
+extern "C" void* FUN_00f20240(void* pSlot) throw(...);                          // 0x00f20240
 void  FUN_00f24ae0(int* a1, int a2, float a3);            // 0x00f24ae0
 // ---- items of slice s00f24b30 end
 
@@ -1035,7 +1040,7 @@ bool __cdecl FUN_00f20350(IVObj* obj, float interval, void (*cb)(UIEntry*))
     int h = ((cObjectPool*)g_WinProcMgr)->Alloc();
     if (!h)
         return false;
-    UIEntry* e = g_WinProcMgr->GetEntry(h);
+    UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->At(h));
     IVObj* old = e->obj;
     if (obj != old) {
         if (obj)
@@ -1054,14 +1059,14 @@ bool __cdecl FUN_00f20350(IVObj* obj, float interval, void (*cb)(UIEntry*))
 bool __cdecl FUN_00f203c0(IVObj* obj, float interval, void (*cb)(UIEntry*))
 {
     uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
-    UIEntry* e = g_WinProcMgr->NextEntry(&prio);
+    UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         if (e->obj == obj && e->callback == cb) {
             e->interval = interval;
             e->elapsed = 0.0f;
             return true;
         }
-        e = g_WinProcMgr->NextEntry(&prio);
+        e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     }
     return FUN_00f20350(obj, interval, cb);
 }
@@ -1070,7 +1075,7 @@ bool __cdecl FUN_00f203c0(IVObj* obj, float interval, void (*cb)(UIEntry*))
 void __cdecl FUN_00f20440()
 {
     uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
-    UIEntry* e = g_WinProcMgr->NextEntry(&prio);
+    UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         e->callback(e);
         IVObj* o = e->obj;
@@ -1079,7 +1084,7 @@ void __cdecl FUN_00f20440()
             o->Release();
         }
         ((cObjectPool*)g_WinProcMgr)->Free(e->key);
-        e = g_WinProcMgr->NextEntry(&prio);
+        e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     }
     ((cObjectPool*)g_WinProcMgr)->Reset();
 }
@@ -1088,7 +1093,7 @@ void __cdecl FUN_00f20440()
 void __cdecl FUN_00f204c0(float dt)
 {
     uint32_t prio = (uint32_t)g_WinProcMgr->GetPriority();
-    UIEntry* e = g_WinProcMgr->NextEntry(&prio);
+    UIEntry* e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     while (e) {
         float t = e->elapsed + dt;
         e->elapsed = t;
@@ -1101,7 +1106,7 @@ void __cdecl FUN_00f204c0(float dt)
             }
             ((cObjectPool*)g_WinProcMgr)->Free(e->key);
         }
-        e = g_WinProcMgr->NextEntry(&prio);
+        e = ((UIEntry*)((cObjectPool*)g_WinProcMgr)->Next((int*)&prio));
     }
 }
 
@@ -1622,7 +1627,7 @@ int __cdecl FUN_00f217c0(int* self, void* other)
     CombatList* h = 0;
     if (self) h = (CombatList*)((V0c*)self)->q(0xce9f6639);
     if (!h) return 0;
-    int n = h->GetCount();
+    int n = ((S_00c0f4f0*)h)->Count();
     for (int i = 0; i < n; i++) {
         int* o = (int*)((Simulator_cCreatureBase*)h)->GetAt(i);
         if (!o) continue;
@@ -1639,7 +1644,7 @@ int __cdecl FUN_00f217c0(int* self, void* other)
 void FUN_00f22630(Owner* owner, uint32_t id)
 {
   Target* t = owner->Find(id);
-  if (!t) t = owner->Create(id);
+  if (!t) t = ((Target*)((cSPCreatureBase_s00c1_c9f0*)owner)->FUN_00c1d430(id));
   t->Reset(0);
   t->Begin(0);
   Msg m;

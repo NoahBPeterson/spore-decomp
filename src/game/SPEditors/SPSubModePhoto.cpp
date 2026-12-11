@@ -35,6 +35,13 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+struct UIWin;
+struct cSPPlayModePhotoBrowser_s0062_ff80 {  // defined in SPEditors/SmallFunctions.cpp
+    void FUN_0062ff80(int);  // 0x0062ff80
+};
+struct S_00cee370 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00cee370
+};
 namespace SP {
 struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
     unsigned int GetColorID() const;  // 0x006c0200
@@ -60,6 +67,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
     void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+    UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
 };
 namespace SP {
 struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
@@ -297,7 +305,6 @@ cProfScope* __stdcall BeginProfScope(int a, int b);      // 0x0067CAC0
 struct cSPPlayModeUI {   // retail layout (partial)
     uint32_t pad0[0x44 / 4];
     bool mbLayoutInit;                              // +0x44
-    IWindow* FindEditorUIWindow(uint32_t id);       // 0x00634E40
     const wchar_t* GetPhotoName();   // 0x00634E50
 };
 struct IMovieSystemObj { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -621,12 +628,10 @@ struct cSPPlayModeUIPhoto {
 }
 namespace SP {
 struct cSPPlayModePhotoBrowser_s0064_04f0 {
-    void FUN_0062ff80(int mode);        // 0x0062FF80
     bool FUN_00633430();                // 0x00633430
     void ClearPhotoList();              // 0x00634030
     void SendPhoto(int index);          // 0x00634380
     void NextPage();                    // 0x006343F0
-    uint32_t FUN_00cee370();            // 0x00CEE370
 };
 }
 namespace SP {
@@ -852,7 +857,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::CloseSendPhotoWindow()
         at->SetParam(0x3475385, v);
         at->Commit();
     }
-    IWindow* w = mUI->FindEditorUIWindow(0x3f67620);
+    IWindow* w = ((IWindow*)((cSPPlayModeUI_s0063_4490*)mUI)->FindEditorUIWindow(0x3f67620));
     if (w) {
         w->SetFlag(1, 0);
         SPUIHelpers::EndModal(w, 0, 0);
@@ -929,7 +934,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::Shutdown()
 bool cSPPlayModeSubModePhoto_s0063_e880::HandleKey(uint32_t id, int unused)
 {
     if (id == 0x1b) {
-        IWindow* w = mUI->FindEditorUIWindow(0x3f67620);
+        IWindow* w = ((IWindow*)((cSPPlayModeUI_s0063_4490*)mUI)->FindEditorUIWindow(0x3f67620));
         if (w && (w->GetFlags() & 1)) {
             CloseSendPhotoWindow();
             return true;
@@ -1110,7 +1115,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             break;
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap())
             mPhotoBrowser.ClearPhotoList();
-        if (mPhotoBrowser.FUN_00cee370() < 0x63) {
+        if (((S_00cee370*)&mPhotoBrowser)->Count() < 0x63) {
             if (mUI) {
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableTakePictureButton(false);
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(false);
@@ -1299,7 +1304,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
-        mPhotoBrowser.FUN_0062ff80(0);
+        ((cSPPlayModePhotoBrowser_s0062_ff80*)&mPhotoBrowser)->FUN_0062ff80(0);
         UIHints()->SetEnabled(false, true);
         ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
         FUN_00809db0(g_CalloutConfig, g_CalloutDeleteAll);
@@ -1312,7 +1317,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
-        mPhotoBrowser.FUN_0062ff80(2);
+        ((cSPPlayModePhotoBrowser_s0062_ff80*)&mPhotoBrowser)->FUN_0062ff80(2);
         UIHints()->SetEnabled(false, true);
         ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
         FUN_00809db0(g_CalloutConfig, g_CalloutDelete);

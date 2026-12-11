@@ -25,6 +25,15 @@ using SP::cCityWalls;
 using SP::cSpatialObject;
 #include "SP/cCity.h"
 #include "SP/GonzagoSystems.h"
+struct CAStar {  // defined in SPGonzago/_at_00ac4060.cpp
+    bool release(void*);  // 0x00ac4ef0
+};
+struct cCreatureBase_s00c0_b700 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool GetFlagB64();  // 0x00c0b700
+};
+struct cContentValidationSummarizer;
+cContentValidationSummarizer* GetContentValidationSummarizer();  // 0x00c14350
+bool FUN_00d9a9c0(void*, void*);  // 0x00d9a9c0
 void operator delete[](void*);  // 0x00f47380
 struct Rule;
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
@@ -323,7 +332,6 @@ virtual void v16();
 virtual void v17();
     virtual void AddEffect(void* effect);              // +0x48
 };
-void __cdecl EffectCallback0(void* a);                 // 0x00d9a9c0
 // ---- items of slice s00c41360 end
 
 // ---- items of slice s00c41dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -526,7 +534,6 @@ void FUN_00c88b00();                                               // 0xc88b00 c
 namespace SP {
 }
 namespace SP {
-void* __cdecl FUN_00c14350();                                      // 0xc14350 (context arrives in ecx)
 }
 // ---- items of slice s00c43c10 end
 
@@ -590,7 +597,6 @@ struct cGoalData {
     cGoalData& operator=(const cGoalData& o); // 0x00c43de0
 };
 struct cPathGraph {
-    void release(void* node);        // 0x00ac4ef0
 };
 struct cGoalCache {
     cGoalCache(const cGoalData& goal); // 0x00b46d90
@@ -763,7 +769,6 @@ struct cCreatureBase {
     // carried through a bool temporary, as an inlined accessor returning bool does.
     bool IsSteeringBlocked() const { return (mFlagsB58 >> 9) & 1; }
 
-    bool GetFlagB64();                                       // 0x00c0b700
 };
 struct cLocomotiveObject_s00c4_4610 {
     uint8_t  mPad000[0x190];                                 // +0x000 .. +0x18f
@@ -923,7 +928,7 @@ void __fastcall FUN_00c42350(cRoad* this_)
         return;
     AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
     holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
-                                                       0, (void*)EffectCallback0,
+                                                       0, (void*)&FUN_00d9a9c0,
                                                        ((IdLookupSource*)this_)->Find(0x17f243b)));
 }
 
@@ -1024,7 +1029,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
 
-    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(SP::GonzagoPhysics());
+    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))(void* (__cdecl*)())&GetContentValidationSummarizer)(SP::GonzagoPhysics());
     cRefCounted* pOld = mpRef4cc;
     if (pNew != pOld) {
         if (pNew)
@@ -1120,7 +1125,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
+            ((CAStar*)SP::GamePathManager())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;
@@ -1336,7 +1341,7 @@ void cLocomotiveObject_s00c4_4610::UpdateSteeringForMovementStyle()
     if (creature->IsSteeringBlocked())
         return;
 
-    if (creature->GetFlagB64()) {
+    if (((cCreatureBase_s00c0_b700*)creature)->GetFlagB64()) {
         if (this->DistanceSquaredToGoal() > g_GoalDistanceThreshold) {
             if (this->HasId((int)FUN_00b49a50))
                 return;

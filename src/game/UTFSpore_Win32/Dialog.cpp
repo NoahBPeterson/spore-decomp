@@ -32,6 +32,11 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 struct UIMessage;
 struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     bool HandleMessage(UIMessage*);  // 0x00950bb0
@@ -198,7 +203,6 @@ struct Batch2D {
 };
 
 struct DialogRenderContext {
-    Batch2D* Begin2D(int mode); // 0x0095bc10
 };
 
 struct WindowVt {
@@ -1306,7 +1310,7 @@ void WinDialog::GetMaxSize(float& w, float& h)
 // @ 0x0096d6d0
 void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF* area, const DrawParam* p)
 {
-    Batch2D* b = rc->Begin2D(0);
+    Batch2D* b = ((Batch2D*)((RenderCtx*)rc)->Begin2D(0));
     b->SetColor(0xffffffffu);
 
     Image* img = mComponentImage[p->index];

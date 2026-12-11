@@ -21,6 +21,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
 class IRef;
 struct Variant_s0082_8c30;
 namespace eastl { struct rbtree_node_base; }
@@ -141,7 +142,6 @@ virtual void Wd4();
 }
 class cSPUILayoutManager_s00e2_cb00 {
 public:
-    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow(uint32_t nId);      // 0x00810620
 };
 cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
@@ -355,9 +355,6 @@ virtual void v11();
 virtual void v12();
                virtual int GetEmpireId(); };  // 0x4c
 struct cGameNounManager {
-    Civ* GetPlayerCivilization();       // 0x00b25fb0 SP::cGameNounManager::GetPlayerCivilization
-    Owner* GetPlayerTribe();            // 0xbfc5f0
-    Civ* FindCivById(int id);           // 0x00b25f40 (SP::cGameNounManager::GetCivilizationById)
     Sphere* GetCurrentTerrainSphere();  // 0xf67d90
 };
 struct cRelationshipManager {
@@ -391,7 +388,6 @@ struct RelMap {   // 28-byte scored-event map / comparator
 void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
     int32_t top, uint32_t value, RelMap less); // 0x00e2d220
 void SortEvents(unsigned* b, unsigned* e, RelMap cmp);        // FUN_00e2d5f0
-void op_delete(void* p);   // 0x00f47380
 void SetNumberString(long long v, wchar_t* buf, int n);   // 0x00881ae0
 class cSPUIPropertyLayout_s00e2_d6a0 { public:
 virtual void v00();
@@ -447,7 +443,7 @@ static __forceinline void SendText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, i
     v.Set(0x13, 9, &s, 0x10, 1);
     ((cEntryMap*)t)->Set(row + 0x4d186b0, (Variant_s0082_8c30 const*)&v, 1, 0);
     if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
-    if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
+    if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
     SetValueTextForRollover(t, row + 0x4d18700, value);
 }
 static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int row, const wchar_t* text, float value) {
@@ -691,7 +687,6 @@ struct cSPUIRolloverCivCityVehicleCtor {
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-void __cdecl ea_delete(void* p);                           // 0x00f47380
 struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
 {
     uint32_t d[5];
@@ -703,13 +698,13 @@ struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
 namespace civroll {
 }
 namespace civroll {
-cString_s00e2_b9d0* F_e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c);                                  // 0x00e2a6f0
+extern "C" cString_s00e2_b9d0* FUN_00e2a6f0(cString_s00e2_b9d0* a, cString_s00e2_b9d0* b, cString_s00e2_b9d0* c) throw(...);                                  // 0x00e2a6f0
 }
 namespace civroll {
-void     F_e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra);  // 0x00e2aad0
+extern "C" void     FUN_00e2aad0(cString_s00e2_b9d0** out, cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* init, cString_s00e2_b9d0* extra) throw(...);  // 0x00e2aad0
 }
 namespace civroll {
-void     F_e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src);                         // 0x00e2aaa0
+extern "C" void     FUN_00e2aaa0(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* src) throw(...);                         // 0x00e2aaa0
 }
 namespace civroll {
 void     F_e2ad70(cString_s00e2_b9d0* dst, uint32_t n, const cString_s00e2_b9d0* src);                        // 0x00e2ad70
@@ -718,10 +713,10 @@ namespace civroll {
 cString_s00e2_b9d0* F_aed430(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed430
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed510
+extern "C" cString_s00e2_b9d0* FUN_00aed510(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed510
 }
 namespace civroll {
-cString_s00e2_b9d0* F_aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst);                         // 0x00aed470
+extern "C" cString_s00e2_b9d0* FUN_00aed470(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last, cString_s00e2_b9d0* dst) throw(...);                         // 0x00aed470
 }
 namespace civroll {
 struct cStringVec
@@ -735,7 +730,7 @@ struct cStringVec
         for (cString_s00e2_b9d0* p = mpBegin; p < end; p = (cString_s00e2_b9d0*)((char*)p + 0x14))
             p->~cString_s00e2_b9d0();
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            ea_delete(mpBegin);
+            operator delete[](mpBegin);
     }
     cString_s00e2_b9d0* Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last);                    // 0x00e2c290
     void     Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value);  // 0x00e2c2f0
@@ -899,7 +894,7 @@ namespace civroll {
 static __forceinline void WStr_Free(WStr_s00e2_b9d0& s)
 {
     if (((int)((char*)s.mpCapacity - (char*)s.mpBegin) & ~1) > 2 && s.mpBegin)
-        ea_delete(s.mpBegin);
+        operator delete[](s.mpBegin);
 }
 }
 namespace civroll {
@@ -1133,7 +1128,7 @@ namespace civroll {
 cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last)
 {
     cString_s00e2_b9d0* oldEnd = mpEnd;
-    cString_s00e2_b9d0* newEnd = F_e2a6f0(last, oldEnd, first);
+    cString_s00e2_b9d0* newEnd = FUN_00e2a6f0(last, oldEnd, first);
     cString_s00e2_b9d0* end = mpEnd;
     cString_s00e2_b9d0* p = newEnd;
     while (p < end)
@@ -1163,14 +1158,14 @@ void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2
         cString_s00e2_b9d0* buf = total ? (cString_s00e2_b9d0*)operator new[](total * 20, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         cString_s00e2_b9d0* p = F_aed430(mpBegin, pos, buf);
-        F_aed510(mpBegin, pos, buf);
+        FUN_00aed510(mpBegin, pos, buf);
         F_e2ad70(p, n, value);
         cString_s00e2_b9d0* after = (cString_s00e2_b9d0*)((char*)p + n * 20);
         cString_s00e2_b9d0* end = mpEnd;
         cString_s00e2_b9d0* q = F_aed430(pos, end, after);
-        F_aed510(pos, end, after);
+        FUN_00aed510(pos, end, after);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            ea_delete(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = q;
         mpBegin = buf;
         mpCapacity = (cString_s00e2_b9d0*)((char*)buf + total * 20);
@@ -1184,20 +1179,20 @@ void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2
         {
             cString_s00e2_b9d0* m = (cString_s00e2_b9d0*)((char*)end - n * 20);
             cString_s00e2_b9d0* out = 0;
-            F_e2aad0(&out, m, end, end, 0);
+            FUN_00e2aad0(&out, m, end, end, 0);
             cString_s00e2_b9d0* p = pos;
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + n * 20);
-            F_aed470(p, m, end);
-            F_e2aaa0(p, (cString_s00e2_b9d0*)((char*)p + n * 20), &tmp);
+            FUN_00aed470(p, m, end);
+            FUN_00e2aaa0(p, (cString_s00e2_b9d0*)((char*)p + n * 20), &tmp);
         }
         else
         {
             F_e2ad70(end, n - room2, &tmp);
             cString_s00e2_b9d0* p = pos;
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + (n - room2) * 20);
-            F_e2aad0(&p, pos, end, mpEnd, 0);
+            FUN_00e2aad0(&p, pos, end, mpEnd, 0);
             mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + room2 * 20);
-            F_e2aaa0(pos, end, &tmp);
+            FUN_00e2aaa0(pos, end, &tmp);
         }
         tmp.~cString_s00e2_b9d0();
     }
@@ -1400,7 +1395,7 @@ bool cSPUIRolloverCivRelationship::Init()
         EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
         if (!pRootWindow->GetParentWindow()) {
             cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
-            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow(0x05b598f6);
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((cSPUILayoutManager*)pLayoutManager)->GetWorldMainWindow(0x05b598f6));
             pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;
@@ -1585,7 +1580,7 @@ struct RelMap_00e2d360 {
         while (n) {
             ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)n->left);
             RelMapNode_00e2d360* r = n->right;
-            op_delete(n);
+            operator delete[](n);
             n = r;
         }
     }
@@ -1676,9 +1671,9 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 {
     SP::eGameMode mode = SP::GetCurrentGameMode();
     Civ* playerCiv = 0;
-    if (mode == SP::kCivMode) playerCiv = ((cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+    if (mode == SP::kCivMode) playerCiv = ((Civ*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     Civ* otherCiv = 0;
-    if (!SP::StarManager()->GetEmpireByID(empireId)) otherCiv = ((cGameNounManager*)SP::NounManager())->FindCivById(empireId);
+    if (!SP::StarManager()->GetEmpireByID(empireId)) otherCiv = ((Civ*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(empireId));
 
     Vector2 anchorPos;
     anchor->GetPos(&anchorPos, 0.0f, 0.0f);
@@ -1688,7 +1683,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     int myEmpire;
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-    if (mode == SP::kTribeMode) myEmpire = nm->GetPlayerTribe()->GetEmpireId();
+    if (mode == SP::kTribeMode) myEmpire = ((Owner*)((SP::cGameNounManager*)nm)->GetPlayerTribe())->GetEmpireId();
     else myEmpire = GetPlayerEmpireOrMinus1();
 
     float rel;
@@ -1785,7 +1780,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         v.Set(0x13, 9, &s, 0x10, 1);
         ((cEntryMap*)this)->Set(0x4d3f26b, (Variant_s0082_8c30 const*)&v, 1, 0);
         if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
-        if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
+        if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
     }
 
     IWindow* title = root->FindWindow(0x4d3f26b, 1);

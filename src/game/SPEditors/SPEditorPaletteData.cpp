@@ -28,6 +28,11 @@
 #include "SP/cSPPaletteItemUISelectable.h"
 #include "cSPUIPropertyLayout.h"
 #include <new>
+namespace SP {
+class cSPPaletteCategory_s005c_1d70 {  // defined in SPEditors/_at_005c0000.cpp
+public:
+    SP::cSPPaletteCategory_s005c_1d70* FindSubCategory(unsigned int);  // 0x005c1d70
+}; }
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s005c53c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -107,7 +112,6 @@ class cSPPaletteCategory_s005c_53c0 {
   cSPPaletteCategory_s005c_53c0();                                       // 0x005c2020
   void Init(Key* key, uint32_t group);                        // 0x005c1e20
   void Shutdown();                                            // 0x005c2230
-  cSPPaletteCategory_s005c_53c0* FindSubCategory(int id);                // 0x005c1d70
   bool HasSubCategory(cSPPaletteCategory_s005c_53c0* c);                 // 0x005c1d40
   void AddSubCategory(cSPPaletteCategory_s005c_53c0* c);                 // 0x005c22b0
   void AddPage(cSPPalettePage_s005c_53c0* p);                            // 0x005c2390
@@ -446,7 +450,7 @@ cSPPaletteCategory_s005c_53c0* cSPPalette_s005c_53c0::FindCategory(int id)
   for (cSPPaletteCategory_s005c_53c0** it = mCats.mBegin; it != end; ++it) {
     if ((*it)->mId == id)
       return (*it);
-    cSPPaletteCategory_s005c_53c0* r = (*it)->FindSubCategory(id);
+    cSPPaletteCategory_s005c_53c0* r = ((cSPPaletteCategory_s005c_53c0*)((SP::cSPPaletteCategory_s005c_1d70*)(*it))->FindSubCategory(id));
     if (r)
       return r;
   }

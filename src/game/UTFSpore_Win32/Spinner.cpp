@@ -9,6 +9,11 @@
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -43,7 +48,6 @@ struct Graphics2D {
 namespace EA {
 namespace UTFWin {
 struct RenderContext_s0098_6680 {
-    Graphics2D* __thiscall Begin2D(int flags);   // 0x95bc10
 };
 }
 }
@@ -422,7 +426,7 @@ namespace EA { namespace UTFWinControls {
 void __thiscall SpinnerDrawable::CreateRenderables(UTFWin::RenderContext_s0098_6680* ctx, const float* rc, const DrawState* st)
 {
     using namespace UTFWin;
-    Graphics2D* g = ctx->Begin2D(0);
+    Graphics2D* g = ((Graphics2D*)((RenderCtx*)ctx)->Begin2D(0));
     g->SetColor(0xffffffff);
     uint32_t part = st->part;
     Image_s0098_6680* img = mImages[part];

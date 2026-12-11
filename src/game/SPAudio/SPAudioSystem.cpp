@@ -16,6 +16,32 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+struct node_00a42fe0;
+struct Obj_s00a1_ad70 {  // defined in SPAudio/SmallFunctions.cpp
+    int Span();  // 0x00a1ad70
+};
+struct SoundObj_s00a1_ad80 {  // defined in SPAudio/SmallFunctions.cpp
+    int FUN_00a1ad80();  // 0x00a1ad80
+};
+struct SoundObj_s00a1_ad90 {  // defined in SPAudio/SmallFunctions.cpp
+    int FUN_00a1ad90();  // 0x00a1ad90
+};
+struct SoundObj_s00a1_ada0 {  // defined in SPAudio/SmallFunctions.cpp
+    int FUN_00a1ada0();  // 0x00a1ada0
+};
+struct Obj_s00a1_b3f0 {  // defined in SPAudio/SmallFunctions.cpp
+    int Check();  // 0x00a1b3f0
+};
+namespace SP {
+struct cSystemTuning {  // defined in SPAudio/_at_00a42cb0.cpp
+    void ReadPolyphonyCounters();  // 0x00a42cb0
+}; }
+struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a42fe0(node_00a42fe0**, unsigned int);  // 0x00a42fe0
+};
+namespace SP { namespace Audio { unsigned int StaticConvertSymbolToId(char const*); } }  // 0x00a42200
+namespace SP { namespace Audio { class cEmitterModelSound; } }
+SP::Audio::cEmitterModelSound* ConstructcEmitterModelSound();  // 0x00a42190
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
@@ -42,6 +68,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
     bool GetFloat(int, float*);  // 0x00a0fa70
+    char const* GetString8(int);  // 0x00a0fb60
 }; } }
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -133,8 +160,6 @@ extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
 extern "C" void ConstructcEmitterSndPlayer() throw(...);                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
 extern "C" void ConstructcEmitterEAPD() throw(...);                     // 0x00a42130 (ConstructcEmitterEAPD)
-extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
-extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
 static const float kEpsilon = 1e-08f;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
@@ -378,7 +403,6 @@ struct FixedHashtable {
     char*    mpEnd;
 
     void* ctor(int a, int b); // 0x00a44fc0
-    void  DoFreeNodes(void** pBucketArray, uint32_t nBucketCount); // 0x00a42fe0
     void  erase(int n);       // 0x00a42e90
     void  hashtableCtor(int bucketCount, int a, int* pb1, int* pb2, int b, int* pb3, FixedPoolBase* pool); // 0x00a43690
 };
@@ -461,7 +485,6 @@ struct EAPDSystem {
 
 struct CommandHelper {
     int   Type();                                       // 0x00fc7e50
-    char* GetString8(unsigned int id);                  // 0x00a0fb60
 };
 
 struct cEapdMessage {
@@ -695,11 +718,6 @@ struct SoundObj {
     VP8
     virtual unsigned int SoundId(); // +0x44, 0x00a1ad10 (returns the id at +0x38; no arguments)
 
-    int FUN_00a1b3f0(); // 0x00a1b3f0
-    int FUN_00a1ad70(); // 0x00a1ad70
-    int FUN_00a1ad80(); // 0x00a1ad80
-    int FUN_00a1ad90(); // 0x00a1ad90
-    int FUN_00a1ada0(); // 0x00a1ada0
 };
 
 struct CurveDesc {
@@ -1042,7 +1060,6 @@ public:
     // External non-virtual callees
     bool ReadTuningValuesBase(const EA::ResourceMan::Key* key); // 0x00a29be0
     void AddSymbolList(uint32_t id);                            // 0x00a43580
-    void ReadPolyphonyCounters();                               // 0x00a42cb0
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
 };
 
@@ -1209,23 +1226,23 @@ void SP::Audio::cAudioSystem::ResetCurveIds()
 bool SP::Audio::cAudioSystem::UpdateAndTestRunTimePolyphonyForSound(void* pSound, int count)
 {
     SoundObj* snd = (SoundObj*)pSound;
-    if (snd->FUN_00a1b3f0())
+    if (((Obj_s00a1_b3f0*)snd)->Check())
         return true;
     unsigned int diff = (unsigned int)(AddPolyphonyCount(snd->SoundId(), count) - count);
-    unsigned int q = snd->FUN_00a1ad70();
+    unsigned int q = ((Obj_s00a1_ad70*)snd)->Span();
     unsigned int* p2 = 0;
     unsigned int limit2;
-    if (snd->FUN_00a1ad90() == 0x20681cd4) {
+    if (((SoundObj_s00a1_ad90*)snd)->FUN_00a1ad90() == 0x20681cd4) {
         p2 = (unsigned int*)&mSystem.mnPolyphonyVox;
         limit2 = (unsigned int)mSystem.mnMaxVox;
-    } else if (snd->FUN_00a1ad90() == 0x6f394b77) {
+    } else if (((SoundObj_s00a1_ad90*)snd)->FUN_00a1ad90() == 0x6f394b77) {
         p2 = (unsigned int*)&mSystem.mnPolyphonyFootsteps;
         limit2 = (unsigned int)mSystem.mnMaxFootsteps;
     }
     unsigned int limit1;
     unsigned int* p1 = 0;
     if (!snd->V20(-1, 0)) {
-        switch (snd->FUN_00a1ad80()) {
+        switch (((SoundObj_s00a1_ad80*)snd)->FUN_00a1ad80()) {
         case 0:
         case 4:
             limit1 = (unsigned int)mSystem.mnMaxXAS;
@@ -1255,7 +1272,7 @@ bool SP::Audio::cAudioSystem::UpdateAndTestRunTimePolyphonyForSound(void* pSound
     }
     if (count != 0) {
         if (p1)
-            *p1 += snd->FUN_00a1ada0() * count;
+            *p1 += ((SoundObj_s00a1_ada0*)snd)->FUN_00a1ada0() * count;
         if (p2)
             *p2 += count;
     }
@@ -1341,7 +1358,7 @@ void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
         return;
     if (!((EA::Audio::Command_s00a0_f350*)cmd)->SetT1(0x347537e, 0, 0))
         return;
-    char* s = cmd->GetString8(0x347537e);
+    char* s = ((char*)((EA::Audio::Command_s00a0_f350*)cmd)->GetString8(0x347537e));
     if (!s || s[0] != 'f' || s[1] != 'o' || s[2] != 'o' || s[3] != 't')
         return;
     if (!mSystem.mpGroupHandle)
@@ -1416,7 +1433,7 @@ bool cAudioSystem::ReadTuningValues(const EA::ResourceMan::Key* key)
     if (!ReadTuningValuesBase(key)) return false;
     if (key->mGroup == gTuningGroupID) AddSymbolList(key->mInstance);
     if (mSystem.mpEventModifier.mpObject) mSystem.mpEventModifier.mpObject->ReadTuningValues(*key);
-    ReadPolyphonyCounters();
+    ((SP::cSystemTuning*)this)->ReadPolyphonyCounters();
     mSystem.mTuneA = 0.0f;
     mpTuningReader->ReadFloatById(0xdacee1bd, &mSystem.mTuneA);
     mSystem.mTuneB = 0.01f;
@@ -1995,7 +2012,7 @@ bool cAudioSystem::InitAT()
     cEventModifier_Init(mSystem.mpEventModifier.mpObject);
 
     uint32_t ids[3] = { 0x1a527db, 0x22d2c83, 0x7c05b331 };
-    uint32_t fns[3] = { (uint32_t)ConstructcEmitterSndPlayer, (uint32_t)ConstructcEmitterEAPD, (uint32_t)FUN_00a42190 };
+    uint32_t fns[3] = { (uint32_t)ConstructcEmitterSndPlayer, (uint32_t)ConstructcEmitterEAPD, (uint32_t)&ConstructcEmitterModelSound };
     for (int i = 0; i < 3; i++) {
         AudioHashIterator it;
         mSymbolTable.find(&it, &ids[i]);
@@ -2030,7 +2047,7 @@ bool cAudioSystem::InitAT()
     cfg.mMaxGroups      = 0x20;
     cfg.mpVoiceManager  = mSystem.mpVoiceManager;
     cfg.mReserved2c     = 0;
-    cfg.mpSymbolCallback = (void*)FUN_00a42200;
+    cfg.mpSymbolCallback = (void*)&SP::Audio::StaticConvertSymbolToId;
     cfg.mReserved34     = 0;
     cfg.mReserved38     = 0;
     cfg.mReserved3c     = 0;
@@ -2298,7 +2315,7 @@ cAudioSystem::~cAudioSystem()
     if ((((uintptr_t)mSystem.mAppDir.mpCapacity - (uintptr_t)mSystem.mAppDir.mpBegin) & ~1u) > 2 && mSystem.mAppDir.mpBegin)
         operator delete[](mSystem.mAppDir.mpBegin);
     FixedHashtable* ht = (FixedHashtable*)mSystem.mModelSoundIds;
-    ht->DoFreeNodes((void**)ht->mpBucketArray, ht->mBucketCount);
+    ((pool_00a42fe0*)ht)->FUN_00a42fe0((node_00a42fe0**)((void**)ht->mpBucketArray), ht->mBucketCount);
     void* d = ht->mpBucketArray;
     ht->mElementCount = 0;
     if ((unsigned int)ht->mBucketCount > 1 && d != ht->mPool) {

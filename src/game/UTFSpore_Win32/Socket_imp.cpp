@@ -34,7 +34,7 @@ extern "C" __declspec(dllimport) int __stdcall getsockname(unsigned s, void* nam
 extern "C" __declspec(dllimport) int __stdcall bind(unsigned s, const char* name, int namelen);
 extern "C" __declspec(dllimport) int __stdcall ioctlsocket(unsigned s, long cmd, unsigned long* argp);
 extern "C" __declspec(dllimport) int __stdcall select(int nfds, void* rd, void* wr, void* ex, void* to);
-extern "C" int __stdcall WSAFDIsSet(unsigned s, void* set);  // 0x0112c53c
+extern "C" int __stdcall FUN_0112c53c(unsigned s, void* set) throw(...);  // 0x0112c53c
 extern "C" __declspec(dllimport) unsigned __stdcall socket(int af, int type, int protocol);
 extern "C" __declspec(dllimport) unsigned int __stdcall accept(unsigned s, void* addr, int* addrlen);
 extern "C" __declspec(dllimport) int __stdcall connect(unsigned s, const void* name, int namelen);
@@ -537,9 +537,9 @@ int EA::Sockets::Socket::IsReadableAndOrWritable(EA::Sockets::IOType mode, unsig
         return 0x80;
     }
     int result = 0;
-    if (WSAFDIsSet(view->mSocketId, &rd) != 0)
+    if (FUN_0112c53c(view->mSocketId, &rd) != 0)
         result = 1;
-    if (WSAFDIsSet(view->mSocketId, &wr) != 0)
+    if (FUN_0112c53c(view->mSocketId, &wr) != 0)
         result |= 2;
     return result;
 }

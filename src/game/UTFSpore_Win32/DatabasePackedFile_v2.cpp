@@ -10,6 +10,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
 #include <string.h>
+struct FileStreamV2_s0092_8f70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetLastError();  // 0x00928f70
+};
 namespace eastl_shim { struct RbNode; }
 namespace eastl_shim {
 struct ChangeSet {  // defined in UTFSpore_Win32/Manager.cpp
@@ -68,7 +71,6 @@ struct AutoLock {
 
 // Retail DBPF v2 embeds a 0x434-byte 64-bit FileStream (different from 0x22c-byte EA::IO::FileStream).
 struct FileStreamV2 {
-    int GetLastError();                                             // 0x00928f70
     void SetPath(const wchar_t* path);                              // 0x00928f80
     uint64 GetSize();                                               // 0x00928fc0
     bool Flush();                                                   // 0x009290c0
@@ -666,7 +668,7 @@ bool DatabasePackedFile::WriteHeader()
 {
     if ((mnAccessFlags & 2) == 0)
         return false;
-    if (mFile.GetLastError() == -2)
+    if (((FileStreamV2_s0092_8f70*)&mFile)->GetLastError() == -2)
         return false;
     if (!mbHeaderDirty)
         return true;

@@ -9,6 +9,9 @@
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
+    Handle* Assign(Handle const*);  // 0x00424f70
+};
 void operator delete[](void*);  // 0x00f47380
 struct SpanHolder {  // defined in SPEngine/SPGraphicsMeshRenderware.cpp
     SpanHolder* Init(int const*);  // 0x0072ac10
@@ -100,7 +103,6 @@ struct EltArray_s0073_3400
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    void Assign(EltArray_s0073_3400* other);   // 0x00424F70 (thiscall, ret 4) — addrefs other->mRC
 };
 struct StreamEntry
 {
@@ -902,7 +904,7 @@ void FUN_00733f20(void* pm)
             e->mField04 = f04;
             e->mFormat = 10;
             e->mField0c = f0c;
-            e->mSrc.Assign(&localSrc);
+            ((Handle*)&e->mSrc)->Assign((Handle const*)&localSrc);
 
             if (localSrc.mRC)
                 RefRelease(localSrc.mRC);

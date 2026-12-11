@@ -3,10 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00d773c0();
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetInteractionTarget(float);  // 0x00c0b970
+};
+bool FUN_00d773c0(void*, void*);  // 0x00d773c0
 class cVObj;
 struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     void* Find(unsigned int, unsigned int);  // 0x00bc96a0
@@ -54,7 +57,6 @@ struct Creature {
     void* GetTribe();                // 0x00c22f50
     bool  Func_c0ba30();             // 0x00c0ba30
     void  Func_c17350(int, int);     // 0x00c17350
-    void  Func_c0b970(float);        // 0x00c0b970
     void  SetCurrentToolEffect(int, int); // 0x00c24f40
 };
 struct OrderMgr {
@@ -103,7 +105,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
 
     void* watched = WatchMemoryBlock((cStimulusContext*)(((Stimuli*)&((OrderMgrPlay*)self->mOrderMgr)->mApi)->Find(0x20000, 0)));
 
-    void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
+    void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)&FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
         void* n2 = ((OrderMgr*)GetOrderManager())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
@@ -116,10 +118,10 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
 
     if (!((Node*)node)->Func_bc9b50()
         && (watched == 0 || ebp == self || ebp == watched || self == watched)) {
-        ((OrderMgr*)self->mOrderMgr)->Func_bcb480(node, self, holder, (void*)FUN_00d773c0);
+        ((OrderMgr*)self->mOrderMgr)->Func_bcb480(node, self, holder, (void*)&FUN_00d773c0);
         ((void (__thiscall*)(VtblObj*, int))self->mVec.mVtbl[0x54 / 4])(&self->mVec, 0);
         holder->m0 = 1;
-        self->Func_c0b970(0.0f);
+        ((cSPCreatureCitizen_s00c0_b970*)self)->SetInteractionTarget(0.0f);
         ((CCB_s00c0_ce80*)self)->d0c0(6, 1);
         self->SetCurrentToolEffect(0, -1);
         ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d460(0x9005e011, 0x9005e011);

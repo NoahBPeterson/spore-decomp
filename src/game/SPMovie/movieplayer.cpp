@@ -6,11 +6,16 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_011e7910(int a, void* b, int c, int d, int e, int f);
-extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
 extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+namespace rw {
+namespace movie {
+struct RenderableStore {  // defined in SPMovie/_at_00fc8450.cpp
+    void Destroy();  // 0x00fc9050
+}; } }
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
     Vp6Ext* Ctor3c0();  // 0x00fcd3c0
 };
@@ -566,27 +571,27 @@ struct AVIPCMWaveFormat             // 0x10 bytes
 }
 namespace rw {
 namespace movie {
-char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId);
+extern "C" char FUN_00fc80f0(int* cursor, int* remaining, uint32_t* outId) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk);
+extern "C" char FUN_00fc8120(int* cursor, int* remaining, uint32_t* outChunk) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-char FUN_00fc8150(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8150(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-char FUN_00fc8180(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc8180(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
 namespace movie {
-char FUN_00fc81b0(int* cursor, int* remaining, void* out);
+extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out) throw(...);
 }
 }
 namespace rw {
@@ -640,7 +645,6 @@ struct MovieStreamerContext
 class EventLogger
 { public:
     void Dump();       // 0x00fc8660
-    void Destroy();    // 0x00fc9050
 };
 }
 }
@@ -742,7 +746,7 @@ class MoviePlayer_s00fc_b210
 }
 namespace rw {
 namespace movie {
-void FUN_00fc9650();                   // video-render callback
+extern "C" void FUN_00fc9650() throw(...);                   // video-render callback
 void DecodeVideoFrame();               // 0x00fc9670 (rw::movie::DecodeVideoFrame(VideoRenderable*, MovieDecoder*))
 }
 }
@@ -935,7 +939,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off, mStreamerAudioFilterFunc, 0);
         mAudioNullStream = ((rw::core::filesys::Stream*)mAudioStream)->CreateReadRequest();
         int off2 = ((rw::core::filesys::Stream*)mAudioNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* sc = &mAudioStreamingContext;
         sc->mStreamEnd = 0;
@@ -982,7 +986,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         }
         mNullStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
         int o2 = ((rw::core::filesys::Stream*)mNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* vc = &mVideoStreamingContext;
         vc->mStreamEnd = 0;
@@ -1033,7 +1037,7 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
                                               mStreamerSubtitleFilterContext);
         mSubtitleNullStream = ((rw::core::filesys::Stream*)mSubtitleStream)->CreateReadRequest();
         int o = ((rw::core::filesys::Stream*)mSubtitleNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)FUN_00b1fbf0, 0);
+        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)&SP::AlwaysTrue, 0);
 
         rw::movie::StreamContext* sc = &mSubtitleStreamingContext;
         sc->mStreamEnd = 0;
@@ -1373,7 +1377,7 @@ void rw::movie::MoviePlayer_s00fc_b210::Destroy()
     if (mEventLogger != 0)
     {
         mEventLogger->Dump();
-        mEventLogger->Destroy();
+        ((rw::movie::RenderableStore*)mEventLogger)->Destroy();
         mAllocator->Free(mEventLogger, 0);
         mEventLogger = 0;
     }

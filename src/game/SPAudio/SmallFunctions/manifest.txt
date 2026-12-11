@@ -22,13 +22,13 @@
 ../src/game/SPAudio/SmallFunctions.cpp  ??0T_00a26fa0@@QAE@ABU0@@Z  00a26fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?GetData@IVerbTray_s00a4_2730@@QAEPAUTrayData@@XZ  00a42730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a42fe0@pool_00a42fe0@@QAEXPAPAUnode_00a42fe0@@I@Z  00a42fe0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a4a470@@YAXXZ  00a4a470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a4a480@@YAXXZ  00a4a480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a4a470  00a4a470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a4a480  00a4a480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?Setup@AssetManager_s00a6_3490@@QAEXH@Z  00a63490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a647a0@@YI_NPAX@Z  00a647a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?Handle@InstanceView_s00a6_49a0@@QAEPAXXZ  00a649a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?SetParam@ParamSink_s00a6_49f0@@QAEX_N@Z  00a649f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?GetFlag@InstanceObj_s00a6_4a00@@QAE_NXZ  00a64a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a67cb0@@YAPADXZ  00a67cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a67ce0@@YAPADXZ  00a67ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a67cb0  00a67cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a67ce0  00a67ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?IsRunning@cMixModeDispatch_s00ea_8ec0@@QAE_NXZ  00ea8ec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

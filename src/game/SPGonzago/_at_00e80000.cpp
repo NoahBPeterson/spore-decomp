@@ -17,6 +17,9 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+struct cUIElement_s0081_2d90 {  // defined in Spui/SmallFunctions.cpp
+    bool FUN_00812d90();  // 0x00812d90
+};
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
@@ -44,7 +47,6 @@ public:
 };
 class cUIElement : public cHeaderPart, public cLinkBody {
 public:
-    void FUN_00812d90();                                 // 0x00812d90
 };
 class cWindow {
 public:
@@ -301,7 +303,7 @@ void __cdecl FUN_00e85190()
 {
     cLinkBody* pLink = ((cWindow*)SP::WindowManager())->GetLink();
     cUIElement* pElement = pLink ? (cUIElement*)pLink : 0;
-    pElement->FUN_00812d90();
+    ((cUIElement_s0081_2d90*)pElement)->FUN_00812d90();
 }
 
 extern const float kJacobiEps = 1e-05f;                // 0x013f89bc

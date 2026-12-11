@@ -21,6 +21,7 @@
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
+#include "SP/GonzagoSystems.h"
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -209,8 +210,6 @@ public:
 class cGameNounManager {
 public:
 };
-cGameNounManager* NounManager(int id);
-cGameNounManager* NounManager();
 bool QueryProperty(void* pDefinition, int key, void* pOut);
 bool ReadInteractableSubobject(void* pData);
 void GetPropertyAsUint32(void* pDefinition, int key, void* pOut);
@@ -344,7 +343,7 @@ void cGameplayMarker::Shutdown()
         pOld->Release();
     }
     if (state->cachedObject != nullptr) {
-        ((SP::cGameNounManager*)NounManager())->RemoveNoun((SP::cGameData*)state->cachedObject);
+        ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)state->cachedObject);
         if (state->cachedObject != nullptr) {
             GameplayCachedObject* pOld = state->cachedObject;
             state->cachedObject = nullptr;

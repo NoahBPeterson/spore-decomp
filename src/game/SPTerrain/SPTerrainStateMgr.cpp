@@ -19,6 +19,7 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -322,7 +323,6 @@ IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
 IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
-cTerrainEditor* TerrainEditor();                              // 0x00f48a70
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
@@ -1584,7 +1584,7 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (mRenderState.mpWaterPCA.mpObject)
         mRenderState.mpWaterPCA.mpObject->mShaderDataPCATexture.mFramesPerSecond = mStateParms.m1ec;
 
-    SP::cPropertyList* list = SP::TerrainEditor()->mpLightingProps;
+    SP::cPropertyList* list = ((cTerrainEditor*)SP::TerrainEditor())->mpLightingProps;
     if (list)
         list->AddRef();
     SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a103, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[0]);

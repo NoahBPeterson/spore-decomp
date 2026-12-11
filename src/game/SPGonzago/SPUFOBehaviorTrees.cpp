@@ -12,6 +12,8 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct VObj;
+extern "C" void* FUN_00ae66f0(VObj*) throw(...);  // 0x00ae66f0
 struct Stimulus;
 struct StimulusTarget;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
@@ -221,7 +223,6 @@ virtual void v17();
     bool     mbDeadB5e;                                       // +0xb5e dead / despawned
     uint8_t  padb5f[4];
     // ---- predicates / lookups (plain members, direct calls in the original) ----
-    cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
     void SetTargetPosition(const Vec3& position);             // 0x00c3be70
@@ -325,8 +326,6 @@ extern const Vec3  g_originThread;                            // 0x0169f444 (x/y
 // 0x0147c300 FLT_MAX
 class cGameNounManager_s00dc_2720 {
 public:
-    cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0
-    cCommunity_s00dc_2720*     GetPlayerTribe();                         // 0x00bfc5f0
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 class cBehaviorStimuli {
@@ -368,8 +367,6 @@ public:
 extern "C" cSPDramaManager* DramaManagerInstance() throw(...);                           // 0x00d51660
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
 bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
-cSpatialObject_s00dc_2720* CastCreature(void* noun);                     // 0x00ae66f0
-cSpatialQuery*  GetSpatialQuery();                            // 0x00b3d240
 class cPlanetModel_s00dc_2720 {
 public:
     void Project(Vec3* out, const Vec3* in);                  // 0x00b81630
@@ -413,9 +410,9 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     cSpatialObject_s00dc_2720* leader;
     int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
-        leader = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetAvatar();
+        leader = ((cSpatialObject_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     } else if (mode == kGameTribe) {
-        cCommunity_s00dc_2720* tribe = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetPlayerTribe();
+        cCommunity_s00dc_2720* tribe = ((cCommunity_s00dc_2720*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
         leader = tribe->GetLeader();
         if (leader == 0 || leader->mbDeadB5e) {
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* members = tribe->GetMembers();
@@ -510,16 +507,16 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     case 3: {
         cCombatant_s00dc_2720* found = 0;
         if (!bLowState) {
-            cCombatant_s00dc_2720* exclude = leader->GetCombatantTarget();
+            cCombatant_s00dc_2720* exclude = ((cCombatant_s00dc_2720*)((SP::cSPCreatureBase*)leader)->GetTargetObject());
             const Vec3* pos = loco->GetPosition();
             EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> buffer[32];
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> > hits(buffer, buffer, buffer + 32);
             float rangeSq = speed * speed;
             // 0x00d9a9c0: the per-noun filter callback handed to cSpatialQuery::FindObjects.
-            if (GetSpatialQuery()->FindObjects(pos, searchRange, &hits, 0, (void*)0x00d9a9c0, leader)) {
+            if (((cSpatialQuery*)SP::GameViewManager())->FindObjects(pos, searchRange, &hits, 0, (void*)0x00d9a9c0, leader)) {
                 int count = (int)(hits.mpEnd - hits.mpBegin);
                 for (int i = 0; i < count; ++i) {
-                    cSpatialObject_s00dc_2720* candidate = CastCreature(hits.mpBegin[i].Get());
+                    cSpatialObject_s00dc_2720* candidate = (cSpatialObject_s00dc_2720*)FUN_00ae66f0((VObj*)(hits.mpBegin[i].Get()));
                     if (candidate == 0)
                         continue;
                     if (candidate->mbDeadB5e)

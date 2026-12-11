@@ -2589,7 +2589,7 @@ bool cDialog2::Init()
     key[1] = 0x510a95b;
     key[2] = 0x40464100;
     if (mLayout.Init(key, true, 0x5b598fa)) {
-        IWindow* w = mLayout.FindWindowByID(0x431e538, true);
+        IWindow* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
         if (w) {
             w->AddWinProc(this);
             return true;
@@ -2602,10 +2602,10 @@ bool cDialog2::Init()
 // @ 0x0063b640
 void cConnectingDialog::SetDialogText(int state)
 {
-    IWindow* a = mLayout.FindWindowByID(0x5d2bdf8, true);
+    IWindow* a = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5d2bdf8, true));
     a->SetFlag(1, false);
     a->SetFlag(2, false);
-    IWindow* t = mLayout.FindWindowByID(0x5006000, true);
+    IWindow* t = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5006000, true));
     if (t) {
         cString s;
         switch (state) {
@@ -2736,10 +2736,10 @@ void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 void cConnectingDialog_s0063_ba50::Show(int a)
 {
     SetDialogText(a);
-    IWindow_s0063_ba50* w = mLayout.FindWindowByID(0x42e2e38, true);
+    IWindow_s0063_ba50* w = ((IWindow_s0063_ba50*)((cSPUILayout*)&mLayout)->FindWindowByID(0x42e2e38, true));
     if (w)
         w->SetCaption((const wchar_t*)gDialogText);
-    w = mLayout.FindWindowByID(0x431e538, true);
+    w = ((IWindow_s0063_ba50*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
     if (w)
         BeginModal(w, 0, 1);
 }
@@ -2807,10 +2807,10 @@ void cSPPlayModeSubModeMovie_s0063_ba50::ShowLoginToYouTubeDialog()
 {
     GetUIHints_0067cac0()->SetFlag_0067c420(0, 1);
     cSPUILayout_s0063_ba50* layout = &gConnectingDialog.mpObject->mLayout;
-    IWindow_s0063_ba50* w = layout->FindWindowByID(0x5d2bdf8, true);
+    IWindow_s0063_ba50* w = ((IWindow_s0063_ba50*)((cSPUILayout*)layout)->FindWindowByID(0x5d2bdf8, true));
     w->SetFlag(1, 0);
     w->SetFlag(2, 0);
-    IWindow_s0063_ba50* t = layout->FindWindowByID(0x5006000, true);
+    IWindow_s0063_ba50* t = ((IWindow_s0063_ba50*)((cSPUILayout*)layout)->FindWindowByID(0x5006000, true));
     if (t) {
         cString_s0063_ba50 s;
         s.Load(0x7518573e, 0x5496b24, L"*Log In...*");
@@ -2823,10 +2823,10 @@ void cSPPlayModeSubModeMovie_s0063_ba50::ShowYouTubeUploadVideoDialog()
 {
     GetUIHints_0067cac0()->SetFlag_0067c420(0, 1);
     cSPUILayout_s0063_ba50* layout = &gConnectingDialog.mpObject->mLayout;
-    IWindow_s0063_ba50* w = layout->FindWindowByID(0x5d2bdf8, true);
+    IWindow_s0063_ba50* w = ((IWindow_s0063_ba50*)((cSPUILayout*)layout)->FindWindowByID(0x5d2bdf8, true));
     w->SetFlag(1, 0);
     w->SetFlag(2, 0);
-    IWindow_s0063_ba50* t = layout->FindWindowByID(0x5006000, true);
+    IWindow_s0063_ba50* t = ((IWindow_s0063_ba50*)((cSPUILayout*)layout)->FindWindowByID(0x5006000, true));
     if (t) {
         cString_s0063_ba50 s;
         s.Load(0x7518573e, 0x55aa305, L"*Upload Video...*");
@@ -2944,7 +2944,7 @@ cSPPlayModeSubModeMovie_s0063_ba50::~cSPPlayModeSubModeMovie_s0063_ba50()
 // @ 0x0063c590
 void cSPPlayModeSubModeMovie_s0063_ba50::SetStatusText(bool withArg, int arg)
 {
-    IWindow_s0063_ba50* w = mUI->FindPlayModeUIWindow(0x42cadb8);
+    IWindow_s0063_ba50* w = ((IWindow_s0063_ba50*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x42cadb8));
     if (w) {
         if (withArg) {
             char buf[0x100];
@@ -3009,7 +3009,7 @@ void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
     Sprintf16((short*)wbuf, g_13f5c04, ((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
     EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrPathname, gFmtS, cbuf);
-    IWindow_s0063_ba50* w = mUI->FindPlayModeUIWindow(0x42cadb8);
+    IWindow_s0063_ba50* w = ((IWindow_s0063_ba50*)((SP::cSPPlayModeUI*)mUI)->FindPlayModeUIWindow(0x42cadb8));
     if (w) {
         char buf[0x100];
         sprintf(buf, gFmtMsg, mCurrFilename);
@@ -3721,11 +3721,11 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
 void cGalaxyGameEntryUIStateMachine::FUN_00df5430(int mode)
 {
     GalaxyView* view = (GalaxyView*)this;
-    IWindow_s00df_47b0* window = view->mLayout54.FindWindowByID(0x5d2bdf8, true);
+    IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&view->mLayout54)->FindWindowByID(0x5d2bdf8, true));
     window->SetFlag(1, true);
     window->SetFlag(2, true);
 
-    IWindow_s00df_47b0* textWindow = view->mLayout54.FindWindowByID(0x5006000, true);
+    IWindow_s00df_47b0* textWindow = ((IWindow_s00df_47b0*)((cSPUILayout*)&view->mLayout54)->FindWindowByID(0x5006000, true));
     if (!textWindow)
         return;
 
@@ -3758,7 +3758,7 @@ long double cGalaxyGameEntryUIStateMachine::FUN_00df54f0(float offset)
 void cGalaxyGameEntryUIStateMachine::FUN_00df5540()
 {
     GalaxyView0c* view = (GalaxyView0c*)this;
-    IWindow_s00df_47b0* window = view->mLayout0c.FindWindowByID(0x6383590, true);
+    IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&view->mLayout0c)->FindWindowByID(0x6383590, true));
     if (window)
         FUN_008099a0(window, 0, 1);
 }
@@ -3785,11 +3785,11 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df55b0(int mode)
     FUN_00df5430(mode);
     GalaxyView* view = (GalaxyView*)this;
 
-    IWindow_s00df_47b0* window = view->mLayout54.FindWindowByID(0x42e2e38, true);
+    IWindow_s00df_47b0* window = ((IWindow_s00df_47b0*)((cSPUILayout*)&view->mLayout54)->FindWindowByID(0x42e2e38, true));
     if (window)
         window->SetText((const wchar_t*)g_13ec468);
 
-    window = view->mLayout54.FindWindowByID(0x431e538, true);
+    window = ((IWindow_s00df_47b0*)((cSPUILayout*)&view->mLayout54)->FindWindowByID(0x431e538, true));
     if (window)
         FUN_008099a0(window, 0, 1);
 }

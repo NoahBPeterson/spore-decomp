@@ -108,7 +108,7 @@ void trixie_free(void);  // 0x00a3fdc0
 
 TrackEntry** __cdecl UninitCopyTrackEntriesOut(TrackEntry** out, TrackEntry* first, TrackEntry* last,
                                                TrackEntry* dst, const void* ctx);   // 0x00a3f660
-void* __cdecl DestroyItemRange(tItem* first, tItem* last, tItem* dst);              // 0x00bda890
+extern "C" void* __cdecl FUN_00bda890(tItem* first, tItem* last, tItem* dst) throw(...);              // 0x00bda890
 TrackEntry* __cdecl CopyBackwardTrackEntries(TrackEntry* first, TrackEntry* last,
                                              TrackEntry* dst);                      // 0x00a3fcd0
 TrackEntry* __cdecl CopyForwardTrackEntries(TrackEntry* first, TrackEntry* last,
@@ -117,7 +117,7 @@ TrackEntry* __cdecl UninitCopyTrackEntries(TrackEntry* first, TrackEntry* last,
                                            TrackEntry* dst);                        // 0x00a3f6e0
 int __cdecl DestroyTrackEntryRange(TrackEntry* first, TrackEntry* last, int acc);   // 0x00a3f3f0
 Track* __cdecl UninitCopyTracks(Track* first, Track* last, Track* dst);             // 0x00a3fc40
-int __cdecl DestroyTrackRange(Track* first, Track* last, int acc);                  // 0x00a3f840
+extern "C" int __cdecl FUN_00a3f840(Track* first, Track* last, int acc) throw(...);                  // 0x00a3f840
 Track* __cdecl CopyBackwardTracks(Track* first, Track* last, Track* dst);           // 0x00a401d0
 
 struct RawStr {
@@ -455,7 +455,7 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     }
     tItem* p = mpBegin;
     tItem* endp = UninitCopyItems(p, pos, nd);
-    DestroyItemRange(p, pos, nd);
+    FUN_00bda890(p, pos, nd);
     if (endp) {
         endp->a = value->a;
         endp->b = value->b;
@@ -464,7 +464,7 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     }
     tItem* save = mpEnd;
     tItem* ni = UninitCopyItems(pos, save, endp + 1);
-    DestroyItemRange(pos, save, endp + 1);
+    FUN_00bda890(pos, save, endp + 1);
     tItem* ob = mpBegin;
     if (ob != 0 && ((int*)ob)[-1] != 0) operator delete(ob);
     mpBegin = nd;
@@ -724,12 +724,12 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
     }
     Track* oldBegin = mpBegin;
     Track* endp = UninitCopyTracks(oldBegin, pos, nd);
-    DestroyTrackRange(oldBegin, pos, reinterpret_cast<int>(nd));
+    FUN_00a3f840(oldBegin, pos, reinterpret_cast<int>(nd));
     if (endp)
         ::new (endp) Track(value);
     Track* oldEnd = mpEnd;
     Track* ni = UninitCopyTracks(pos, oldEnd, endp + 1);
-    DestroyTrackRange(pos, oldEnd, reinterpret_cast<int>(endp + 1));
+    FUN_00a3f840(pos, oldEnd, reinterpret_cast<int>(endp + 1));
     if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
     mpEnd = ni;
     mpBegin = nd;

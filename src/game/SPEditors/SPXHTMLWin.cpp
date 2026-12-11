@@ -23,6 +23,17 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+struct Element;
+struct RefObj;
+struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetControl(RefObj*);  // 0x008e4b60
+};
+struct WinTextEditObj_s0098_96c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetMode(int);  // 0x009896c0
+};
+struct Node {  // defined in UTFSpore_Win32/Node.cpp
+    Element* AsElement();  // 0x008e52f0
+};
 void operator delete[](void*);  // 0x00f47380
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
     bool CheckFlag(bool);  // 0x008e29e0
@@ -360,7 +371,6 @@ class cSPUILayout_s0062_2f20 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const ResourceKey& key, int a, uint32_t b);                // 0x008120d0
-  EA::UTFWin::IWindow_s0062_2f20* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
   uint32_t pad[5];
 };
 namespace SP {
@@ -380,7 +390,6 @@ struct DomNodeBase {
 struct DomElement;
 struct DomNode : DomNodeBase, DomHook {  // hook at +4 (placed after the vptr)
   int Type();                // 0x00fc7e50
-  DomElement* AsElement();   // 0x008e52f0
 };
 struct DomNodeList {
   uint32_t pad;
@@ -398,7 +407,6 @@ struct DomElement : DomNode {
   uint32_t pad3[(0x44 - 0x2c) / 4];
   IControlHolder* mpControl;  // +0x44
   const wchar_t* GetAttrValue(const wchar_t* name);  // 0x008e45b0
-  void SetControl(void* p);                          // 0x008e4b60
   DomElement* GetParent();                           // 0x00ff0420
 };
 inline unsigned int WStrLen(const wchar_t* s) {
@@ -700,7 +708,7 @@ extern "C" PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
 }
 namespace SP {
 namespace Pollen {
-void GetCursorPosition(float* pX, float* pY);  // 0x00804ed0
+extern "C" void HelpWFun(float* pX, float* pY) throw(...);  // 0x00804ed0
 }
 }
 namespace SP {
@@ -792,7 +800,6 @@ struct Element : DomNode_s0062_3f90 {
     const wchar_t* GetAttrValue(const wchar_t* name);   // 0x8e45b0
 };
 struct FormControl : Element {
-    void SetControl(void* pWindow);       // 0x8e4b60
 };
 struct IWinObj {
     virtual void AddRef();
@@ -973,7 +980,6 @@ struct cSPUILayout_s0062_3f90 {   // 0x810000 ctor ... (24 bytes of state)
     cSPUILayout_s0062_3f90();
     ~cSPUILayout_s0062_3f90();
     bool Init(const unsigned* key, int a, int b);                  // 0x8120d0
-    IWinObj* FindWindowByID(int id, int recurse);                  // 0x8105b0
 };
 template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is not inlined in this build)
     T* mp;
@@ -983,7 +989,7 @@ template <class T> struct AutoRef {   // EA::AutoRefCount<T> (AsPPTypeParam is n
     void Assign(T* p);   // operator=(T*): AddRef new, Release old (0xb5f950)
 };
 bool __cdecl CreateXHTMLButton(IWinObj** pOut);    // SP::Pollen::CreateXHTMLButton (0x6230b0)
-cSPUIPopupMenuWin_s0062_3f90* __cdecl InterfaceCastPopup(AutoRef<IWinObj>* p);   // 0x623090
+extern "C" cSPUIPopupMenuWin_s0062_3f90* __cdecl FUN_00623090(AutoRef<IWinObj>* p) throw(...);   // 0x623090
 struct WinXHTMLBase {
     bool ShouldCreate(FormControl* pCtl);          // 0x623000
     void CreateFormControlBase(FormControl* pCtl); // 0x994c80  EA::UTFWinExtras::WinXHTML::CreateFormControl
@@ -994,7 +1000,6 @@ struct WinTextEditObj {
     char pad5[0x20c - 8];
     ITextCtl mText;                                // +0x20c
     WinTextEditObj();                              // 0x98c110
-    void SetMode(int mode);                        // 0x9896c0
 };
 struct FormControlRef_s0062_3f90 {   // 12-byte ref object stored as a window property
     void* vtbl;
@@ -1124,7 +1129,7 @@ bool CreateXHTMLButton(IWindow_s0062_2f20** ppButton)
   bool ok = false;
   ResourceKey key = ResourceKey::Make(0xceb6dd52, 0x510a95b, 0x40464100);
   if (layout.Init(key, 0, 0x5b598fa)) {
-    AutoRefCount_s0062_2f20<IWindow_s0062_2f20> w(layout.FindWindowByID(0, true));
+    AutoRefCount_s0062_2f20<IWindow_s0062_2f20> w(((EA::UTFWin::IWindow_s0062_2f20*)((cSPUILayout*)&layout)->FindWindowByID(0, true)));
     if (w.mpObject) {
       *ppButton = w.mpObject;
       w.mpObject->AddRef();
@@ -1221,7 +1226,7 @@ void cXHTMLWin::DestroyFormControl(DomElement* e)
     IWindow_s0062_2f20* w = h->GetWindow(0xeeee8218);
     if (w) {
       if (w->GetParent()) mpFormHost->DisposeWindowFamily(w);
-      e->SetControl(0);
+      ((RegElement_s008e_4b60*)e)->SetControl(0);
     }
   }
 }
@@ -1284,7 +1289,7 @@ DomElement* FindSubmitChild(DomElement* e)
 {
   DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
   while (n != (e ? (DomNode*)&e->mChildren : (DomNode*)&e->mChildren)) {
-    DomElement* c = n->AsElement();
+    DomElement* c = ((DomElement*)((Node*)n)->AsElement());
     if (c) {
       int tag = c->mTag;
       if (tag == 0x17 || tag == 0x1b) {
@@ -1307,7 +1312,7 @@ DomElement* FindFormChild(DomElement* e)
 {
   DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
   while (n != (e ? (DomNode*)&e->mChildren : (DomNode*)&e->mChildren)) {
-    DomElement* c = n->AsElement();
+    DomElement* c = ((DomElement*)((Node*)n)->AsElement());
     if (c) {
       if (c->mTag == 0x15) return c;
       DomElement* r = FindFormChild(c);
@@ -1384,7 +1389,7 @@ void cSPHoverTitle::Layout()
     }
   }
   SPPoint pos;
-  GetCursorPosition(&pos.x, &pos.y);
+  HelpWFun(&pos.x, &pos.y);
   mpParent.mpObject->ToLocalCoordinates2(pos, &pos);
   const float* prc = mpParent.mpObject->GetRealArea();
   const float* rc = mpTitleWin.mpObject->GetArea();
@@ -1421,7 +1426,7 @@ void cSPHoverTitle::Load()
   }
   ((cSPUILayout*)mpLayout.mpObject)->SetVisibility(false);
   ((cSPUILayout*)mpLayout.mpObject)->SetParentWin((EA::UTFWin::IWindow*)mpParent.mpObject, true, 0x5b598fa);
-  mpTitleWin = mpLayout.mpObject->FindWindowByID(0x7db2908, true);
+  mpTitleWin = ((EA::UTFWin::IWindow_s0062_2f20*)((cSPUILayout*)mpLayout.mpObject)->FindWindowByID(0x7db2908, true));
   IWindow_s0062_2f20* wt = mpTitleWin.mpObject;
   if (wt) wt->SetFlag(0x10, true);
 }
@@ -1640,7 +1645,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             win.Assign(pText->GetWindow());
             float margins[4] = { gTextMarginUnit, gTextMarginUnit, gTextMarginUnit, gTextMarginUnit };
             pText->SetMargins(margins);
-            pEdit->SetMode(2);
+            ((WinTextEditObj_s0098_96c0*)pEdit)->SetMode(2);
             if (pValue)
                 pEdit->mWin.SetCaption(pValue);
             if (pReadonly)
@@ -1674,9 +1679,9 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             AutoRef<cSPUIPopupMenuWin_s0062_3f90> popup;
             unsigned layoutKey[3] = { 0x7b9fba30, 0x510a95b, 0x40464100 };
             if (layout.Init(layoutKey, 0, 0x5b598fa)) {
-                win.Assign(layout.FindWindowByID(0, 1));
+                win.Assign(((IWinObj*)((cSPUILayout*)&layout)->FindWindowByID(0, 1)));
                 if (win.mp)
-                    popup.Assign(InterfaceCastPopup(&win));
+                    popup.Assign(FUN_00623090(&win));
             }
             ((cSPUILayout*)&layout)->Shutdown(true);
             if (popup.mp) {
@@ -1722,7 +1727,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         float margins[4] = { gTextMarginUnit, gTextMarginUnit, gTextMarginUnit, gTextMarginUnit };
         pText->SetMargins(margins);
         pText->SetMaxLength(0xff);
-        pEdit->SetMode(2);
+        ((WinTextEditObj_s0098_96c0*)pEdit)->SetMode(2);
         pText->SetAlign(2);
         if (pReadonly)
             pText->SetFlags(1, 1);
@@ -1732,7 +1737,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             pText->SetFont(1, mpFontEdit->GetFont());
         if (mpFontBody)
             pText->SetFont(0, mpFontBody->GetFont());
-        pCtl->SetControl(win.mp);
+        ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pDisabled)
@@ -1767,7 +1772,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
     }
 
     if (finalize && win.mp) {
-        pCtl->SetControl(win.mp);
+        ((RegElement_s008e_4b60*)pCtl)->SetControl((RefObj*)win.mp);
         FormControlRef_s0062_3f90* pRef = new("UI/FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pCtl->GetAttrValue(gAttrDisabled))

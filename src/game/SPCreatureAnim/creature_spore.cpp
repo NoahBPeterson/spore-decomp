@@ -402,12 +402,12 @@ void BodyCopyConstruct(RetailBodyStaticData* dst, const RetailBodyStaticData* sr
 void BodyFillN(RetailBodyStaticData* dst, unsigned long n, const RetailBodyStaticData* value);   // 0x009c0a70
 RetailBodyStaticData* BodyCopyRange(const RetailBodyStaticData* first, const RetailBodyStaticData* last,
                                     RetailBodyStaticData* dst);                                  // 0x009c84d0
-void BodyMoveRange(void* a, void* b, void* c, void* d, void* e);                                 // 0x009be710
+extern "C" void FUN_009be710(void* a, void* b, void* c, void* d, void* e) throw(...);                                 // 0x009be710
 void BodyCopyBackward(RetailBodyStaticData* dst, RetailBodyStaticData* first,
                       RetailBodyStaticData* last);                                               // 0x009c8580
 void BodyFillRange(RetailBodyStaticData* first, RetailBodyStaticData* last,
                    const RetailBodyStaticData* value);                                           // 0x009ca480
-void __cdecl BodyMoveBackward(void* first, void* last, void* dst);                               // 0x009b4310
+extern "C" void __cdecl FUN_009b4310(void* first, void* last, void* dst) throw(...);                               // 0x009b4310
 
 void WiggleMoveRange(WiggleStaticData* dst, WiggleStaticData* first, WiggleStaticData* last);    // 0x009be750
 void __cdecl WiggleMoveBackward(void* first, void* last, void* dst);                             // 0x009bed40
@@ -420,7 +420,7 @@ struct BodyStaticVec {
 
   void insert(RetailBodyStaticData* position, unsigned long n, const RetailBodyStaticData& value);  // 0x009caee0
   void erase(RetailBodyStaticData* first, RetailBodyStaticData* last) {
-    BodyMoveBackward(last, last, first);
+    FUN_009b4310(last, last, first);
     mpEnd -= last - first;
   }
   void resize(unsigned long n);                                                                     // 0x009cb840
@@ -1568,7 +1568,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
     unsigned long roomAtEnd = mpEnd - position;
     if (n < roomAtEnd) {
         RetailBodyStaticData* split = oldEnd - n;
-        BodyMoveRange(&tmp, oldEnd, oldEnd, split, &tmp);
+        FUN_009be710(&tmp, oldEnd, oldEnd, split, &tmp);
         mpEnd += n;
         BodyCopyBackward(position, split, oldEnd);
         BodyFillRange(position, position + n, &tmp);
@@ -1576,7 +1576,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
     }
     BodyFillN(oldEnd, n - roomAtEnd, &tmp);
     mpEnd += (n - roomAtEnd);
-    BodyMoveRange(&tmp, position, oldEnd - n, oldEnd, &tmp);
+    FUN_009be710(&tmp, position, oldEnd - n, oldEnd, &tmp);
     mpEnd += roomAtEnd;
     BodyFillRange(position, oldEnd, &tmp);
 }

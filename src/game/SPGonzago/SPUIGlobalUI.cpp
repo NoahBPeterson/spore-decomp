@@ -21,6 +21,13 @@ extern "C" char g_147f198[];
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+extern "C" unsigned char FUN_00e09540();  // 0x00e09540
+extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
+struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
+    void f();  // 0x005725a0
+};
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace SP {
 class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
@@ -187,7 +194,6 @@ virtual void* v0fc();
 };
 class cSPUILayout_s00e0_1750 {
 public:
-    cVtblObj* FindWindowByID(uint32_t id, int a);       // va 008105b0 0x008105b0
 };
 class cSPUITooltipWinProc_s00e0_1750 {
 public:
@@ -430,7 +436,6 @@ char gRootWinProcName[] = "Simulator/cSPUIGlobalUIRootWinProc";  // 0x0147f214 "
 char gGlobalOptionsName[] = "UI/cSPUIGlobalOptions";// 0x0147f1fc "UI/cSPUIGlobalOptions"
 typedef unsigned short wchar16;
 typedef unsigned int   uint32;
-void*     FUN_00b3d410();                              // 0x00b3d410
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
@@ -558,7 +563,7 @@ public:
 // ---- items of slice s00e02580 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
+extern "C" void FUN_00e02c40() throw(...);  // 0x00e02c40 (stays in the slice: not this object's)
 
 // ---- items of slice s00e033d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f01bc[];
@@ -574,8 +579,6 @@ extern "C" void* __cdecl StatusDisplay() throw(...);                        // 0
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820() throw(...);                        // 0x00b5b820 FUN_00b5b820
-extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
-extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
 extern "C" void  __cdecl FUN_00dd14b0();                        // 0x00dd14b0
 extern "C" void  __cdecl FUN_00dd12f0();                        // 0x00dd12f0
@@ -641,7 +644,6 @@ struct BanTranslator {
     BanVec   mList;      // +0x30
 
     bool __thiscall Format(const wchar_t* key, wchar_t* out);      // 0x00e03b80
-    void __thiscall DestroyTokens();                               // 0x005725a0
     void __thiscall InitTokens();                                  // 0x006b5870 cStringTokenTranslator ctor
 };
 struct BanContent {
@@ -724,10 +726,8 @@ static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(SP::GameTi
 // ---- items of slice s00e033d0 end
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d4d0();                 // 0x00b3d4d0
 extern "C" void* __cdecl GetHud() throw(...);                 // 0x01015df0 universe context
 extern "C" void* __cdecl FUN_00ffbe50();                 // 0x00ffbe50
-extern "C" void* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 extern "C" void  __cdecl FUN_00b32280();
 extern "C" void  __cdecl FUN_00b32250();
 extern "C" void  __cdecl FUN_00b32220();
@@ -942,7 +942,7 @@ char FUN_00e00c40_impl()
     bool b1 = m && (((TC*)((char*)((TC*)FUN_00ffbe50())->F_00a1ad60() + 0x508))->F_008e7f80() == 2);
     bool bv = m && (((uint8_t*)FUN_00ffbe50())[0x18] != 0);
     if (b0 || b1 || bv || (b2 && prop == 0) ||
-        (FUN_00b3d4a0() != 0 && ((TC*)FUN_00b3d4a0())->F_00ae9390()))
+        (SP::GetCommManager() != 0 && ((TC*)SP::GetCommManager())->F_00ae9390()))
         return 1;
     return 0;}
 
@@ -1252,8 +1252,8 @@ char GlobalUI::IsVisible()
 // @ 0x00e01390
 char FUN_00e01390_impl()
 {
-    if (FUN_00b3d4d0() != 0) {
-        int v = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
+    if (SP::TribeRelationshipManager() != 0) {
+        int v = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
         if (v == 1 || v == 2) return 0;
     }
     void* wm = SP::WindowManager();
@@ -1453,18 +1453,18 @@ void cSPUIGlobalOptions::Enable(char on)
 void cSPUIGlobalOptions::Update()
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    AssignWindow(&mWin14, mLayout->FindWindowByID(0xffffffffu, 1));
-    AssignWindow(&mWin18, mLayout->FindWindowByID(0x615b50du, 1));
+    AssignWindow(&mWin14, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0xffffffffu, 1)));
+    AssignWindow(&mWin18, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x615b50du, 1)));
 
     uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if (mode == (uint32_t)kModeC00) {
-        cVtblObj* a = mLayout->FindWindowByID(0x62025f9u, 1);
+        cVtblObj* a = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x62025f9u, 1));
         if (a) MakeTooltip(a, 0x678c04a);
-        cVtblObj* b = mLayout->FindWindowByID(0x44ea79eu, 1);
+        cVtblObj* b = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x44ea79eu, 1));
         if (b) MakeTooltip(b, 0x678c04b);
     }
 
-    AssignWindow(&mWin1c, mLayout->FindWindowByID(0x64c23f8u, 1));
+    AssignWindow(&mWin1c, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x64c23f8u, 1)));
 
     mode = (uint32_t)SP::GetCurrentGameMode();
     {
@@ -1474,7 +1474,7 @@ void cSPUIGlobalOptions::Update()
         if (attach) attach->v104(this);
     }
 
-    cVtblObj* net = mLayout->FindWindowByID(0x10ed852u, 1);
+    cVtblObj* net = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x10ed852u, 1));
     if (net) {
         if (mode == (uint32_t)kModeC00) net->v104(this);
         void* obj = operator new[](0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
@@ -2014,7 +2014,7 @@ char UIThing::FUN_00e02af0()
 }
 
 // @ 0x00e02c40
-void FUN_00e02c40()
+extern "C" void FUN_00e02c40() throw(...)
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);
@@ -2258,10 +2258,10 @@ char UIThing::FUN_00e02f00(int a, void* msg)
         }
     }
     {
-        char cVar2 = FUN_00e36fa0(FUN_00b3d410());
+        char cVar2 = FUN_00e36fa0(SP::Adjectives());
         char bVar4;
         if (((((GameTimeManager*)SP::GameTimeManager())->m48 >> 1) & 1) != 0 &&
-            FUN_00e393b0(FUN_00b3d410()) == 0)
+            FUN_00e393b0(SP::Adjectives()) == 0)
             bVar4 = 1;
         else
             bVar4 = 0;
@@ -2507,7 +2507,7 @@ void BanContent::Dtor()
         this->mTokens.mText.mpBegin != 0)
         operator delete[](this->mTokens.mText.mpBegin);
 
-    this->mTokens.DestroyTokens();
+    ((S_005725a0*)&this->mTokens)->f();
 }
 
 // @ 0x00e039d0

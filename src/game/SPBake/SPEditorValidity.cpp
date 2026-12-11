@@ -28,6 +28,9 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
 };
@@ -1794,7 +1797,6 @@ struct PropHolderG4e {                      // owning pointer to a property list
     IRef* mp;
     PropHolderG4e() : mp(0) {}
     ~PropHolderG4e() { if (mp) mp->Release(); }
-    IRef** Reset();                         // 0x0041d870 (releases the old list, returns the slot)
 };
 
 // @ 0x004e9ca0
@@ -1804,7 +1806,7 @@ void FUN_004e9ca0(Vec* out)
 {
     PropHolderG4e holder;
     int modelType = SP::Editor::GetConfigFromModelType((int)0xdfad9f51);
-    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, holder.Reset());
+    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, ((IRef**)((OwnPtrV1*)&holder)->Reset()));
     if (holder.mp) {
         DeclareParam key;
         key.key = 0;
@@ -1913,7 +1915,6 @@ struct SpecialListHolder {                  // AutoRefCountV<cVirtualRefCounted>
     IRef* mp;
     SpecialListHolder(IRef* p) : mp(p) { if (mp) mp->AddRef(); }
     ~SpecialListHolder();                   // 0x004a9b10
-    IRef** Reset();                         // 0x0041d870
 };
 static inline uint32_t MakeSpecialFlags(unsigned b, unsigned c)
 {
@@ -1934,7 +1935,7 @@ void AddSpecialPaints(int id, VSet* out, int flag)
     SpecialListHolder list(0);
     if (flag == 0)
         flag = SP::Editor::GetConfigFromModelType(id);
-    ((PropMgr*)PropertyManager())->GetResource(flag, g_15daa00, list.Reset());
+    ((PropMgr*)PropertyManager())->GetResource(flag, g_15daa00, ((IRef**)((OwnPtrV1*)&list)->Reset()));
     if (list.mp) {
         IRef* l = list.mp;
         if (l) {

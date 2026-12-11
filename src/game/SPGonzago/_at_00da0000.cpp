@@ -35,7 +35,7 @@ typedef unsigned int       u32;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Quat { float x, y, z, w; };
-void* __cdecl FUN_00b3d510();                      // 0x00b3d510: returns a global
+extern "C" void* __cdecl FUN_00b3d510() throw(...);                      // 0x00b3d510: returns a global
 void* __cdecl FUN_01021080();                      // 0x01021080: GetUniverseContext
 void* __cdecl FUN_00d999d0(void* block);           // 0x00d999d0: WatchMemoryBlock
 void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10

@@ -18,6 +18,9 @@ using SP::cSPPlanetaryArtifact;
 using SP::cInputStrategy;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
+struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
+    bool IsActive();  // 0x00a98020
+};
 namespace SP { class cGameData; }
 namespace SP {
 struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
@@ -383,7 +386,6 @@ public:
 };
 class cUniverseContext {
 public:
-    bool IsAvailable();          // 0x00a98020
 };
 extern "C" cUniverseContext* GetHud() throw(...); // 0x01015df0
 // ---- items of slice s0107b260 end
@@ -423,7 +425,7 @@ public:
 // @ 0x0107bf40
 bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (!GetHud()->IsAvailable())
+    if (!((cHud_s00a9_8020*)GetHud())->IsActive())
         return false;
 
     cMissionCard* pCard = 0;

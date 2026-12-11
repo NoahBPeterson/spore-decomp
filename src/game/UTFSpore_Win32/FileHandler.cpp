@@ -10,6 +10,10 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
 void operator delete[](void*);  // 0x00f47380
 struct ResourceRequest;
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
@@ -106,7 +110,6 @@ struct FileReq {
     char pad0[0xc];
     const char* mUrl;       // +0xc
     void SetContentType(const wchar_t* t);  // 0xa355e0
-    void SetStream(FSStream* s);            // 0x836480
 };
 struct ReqProvider {
 };
@@ -173,7 +176,7 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
             if (fs) {
                 fs->AddRef();
                 if (fs->Open(1, 6, 1, 0)) {
-                    req->SetStream(fs);
+                    ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)fs);
                     ((ResourceProvider*)mpProvider)->FinishRequest((ResourceRequest*)req, 2);
                     fs->Release();
                     return true;

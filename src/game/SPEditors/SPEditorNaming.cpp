@@ -30,6 +30,8 @@
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPUIAssetGrid.h"
 #include <intrin.h>
+namespace SP { class INameGenerator; }
+namespace SP { extern "C" SP::INameGenerator* NameGenerator() throw(...); }  // 0x004010a0
 namespace EA { namespace UTFWin { class IWindow; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
@@ -406,7 +408,6 @@ class INameGenerator {
 };
 }
 namespace SP {
-INameGenerator* NameGenerator();  // FUN_004010a0
 }
 namespace SP {
 namespace Audio {
@@ -712,7 +713,7 @@ bool cSPEditorNaming_s005b_fb90::HandleUIMessage(IWindow_s005b_fb90* window, con
       if (msg->mParam1 == 2) {
         Audio::ISystem* sys = GetSystemAT();
         RecordEvent2(0xa03e74b2, sys ? sys->GetSoundContext() : 0);
-        eastl::wstring name = NameGenerator()->GenerateName(mNameType);
+        eastl::wstring name = SP::NameGenerator()->GenerateName(mNameType);
         SetDisplayText(name.c_str());
         return true;
       }

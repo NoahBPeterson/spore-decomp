@@ -7,6 +7,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
+void FUN_01133460();  // 0x01133460
+void FUN_01133450();  // 0x01133450
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 struct System {  // defined in cmn/system.cpp.cpp
@@ -115,14 +117,12 @@ struct Stream { void ReleaseChunk(void* chunk); };                             /
 namespace rw {
 namespace audio {
 namespace core {
-void  FUN_01133450(void);                                                      // 0x01133450
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void  FUN_01133460(void);                                                      // 0x01133460
 }
 }
 }

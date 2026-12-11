@@ -18,6 +18,23 @@ extern "C" char g_147bdb0[];
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct ContextInfo;
+struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsValidTarget_c232c0();  // 0x00c232c0
+};
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+struct cTribe_s00c8_e7d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetParty(bool);  // 0x00c8e7d0
+};
+class cTool;
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cTribe {  // defined in SPGonzago/SPTribe.cpp
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
+};
 namespace SP { class cGameData_s00af_9aa0; }
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
@@ -363,7 +380,6 @@ struct cLocomotionState {
 namespace SP {
 class cLocomotiveObject_s00d7_9470 : public cSpatialObject_s00d7_9470 {
 public:
-    cLocomotionState* GetState();          // 0x00c41ec0
     bool IsNearGoal();                     // 0x00c42e20
 };
 }
@@ -382,7 +398,6 @@ public:
     enum eSpeedState { kSpeedRun = 2 };
     void MoveToPointAndFacingAtSpeed(eSpeedState speed, const cSPVector3& point,
                                      const cSPVector3& facing, float f1, float f2);   // 0x00c1c5c0
-    bool IsInSubInteraction();                                     // 0x00c232c0 (field +0x1014 != 0)
     bool IsIdle(int a, int b);                                     // 0x00c25480
     bool AnimationFinished(int a);                                 // 0x00c123f0
 };
@@ -436,7 +451,6 @@ virtual void va8();
     virtual class cPartyTarget* GetLeader();  // +0xac
     uint32_t pad04[0x99];
     float mPartyRadius;                    // +0x268
-    void SetParty(bool b);                 // 0x00c8e7d0
 };
 }
 namespace SP {
@@ -981,7 +995,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         // place every participant on the action circle around the party target
         cTribe_s00d7_9470* pTribe = pTarget->GetTribe();
         mUpdateConfiguration = false;
-        pTribe->SetParty(true);
+        ((cTribe_s00c8_e7d0*)pTribe)->SetParty(true);
         int count = ((SlotVector*)&mAgentList)->size();
         float slotRadius = pTribe->mPartyRadius;
         float radius = pTarget->mSpatial.GetBoundingRadius() + slotRadius;
@@ -1032,7 +1046,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                 cSPVector3 facing = (center - pSlot->mPosition).Normalized();
                 ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pCreature);
                 // (re)send the creature unless it is already heading to this slot
-                cLocomotionState* pState = pCreature->mLocomotion.GetState();
+                cLocomotionState* pState = ((cLocomotionState*)((Spatial*)&pCreature->mLocomotion)->GetContext());
                 if (pState->field_5c == 0 || (pState->GetGoal() - pSlot->mPosition).LengthSquared() > 1.5258789e-05f) {
                     pCreature->MoveToPointAndFacingAtSpeed(cSPCreatureBase_s00d7_9470::kSpeedRun, pSlot->mPosition, facing,
                                                            kPartyWalkSpeedA, gGroupMaxSpeed);
@@ -1051,7 +1065,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
     for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
         cInteractionAgentObject* pAgent = it.Get();
         cSPCreatureBase_s00d7_9470* pCreature;
-        if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&
+        if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
             IsActiveAgent(&pCreature->mAgent)) {
             cAgentInfo& info = mAgentInfoMap[&pCreature->mAgent];
             switch (info.mState) {
@@ -1106,7 +1120,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
             cInteractionAgentObject* pAgent = it2.Get();
             cSPCreatureBase_s00d7_9470* pCreature;
-            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && pCreature->IsInSubInteraction() &&
+            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
                 IsActiveAgent(&pCreature->mAgent))
                 mAgentInfoMap[&pCreature->mAgent].mState = kStartDancing;
         }

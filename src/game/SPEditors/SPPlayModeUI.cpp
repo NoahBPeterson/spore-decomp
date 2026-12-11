@@ -30,6 +30,13 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
+    void FUN_0063ece0(bool);  // 0x0063ece0
+};
+struct S_00cee370 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Count() const;  // 0x00cee370
+};
+void operator delete[](void*);  // 0x00f47380
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -284,7 +291,6 @@ struct IWindow_s0063_6320;
 struct IOther;
 struct IControl;
 struct cSPEditorUI;
-extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete
 namespace eastl {
 extern wchar_t gEmptyString16[2];   // 0x01667BAC
 }
@@ -303,7 +309,7 @@ template <> struct EmptyStr<char>    { static char*    Get() { return gEmptyStri
 namespace eastl {
 template <typename T>
 struct allocator_s0063_6320 {
-    void deallocate(void* p) { FUN_00f47380(p); }
+    void deallocate(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -488,12 +494,11 @@ struct cAppModeEditorBase_s0063_6560 {
     IPaletteObject* mpPaintPalette;                           // +0x358
     void ShowTutorial();                                      // 0x00572260
 };
-struct cPhotoQueue { uint32_t Count(); };                     // 0x00CEE370
+struct cPhotoQueue { };                     // 0x00CEE370
 struct cSPPlayModeSubModePhoto_s0063_6560 {
     uint32_t pad00[0x50 / 4];
     cPhotoQueue mQueue;                                       // +0x50
     cPhotoQueue* GetQueue() { return &mQueue; }
-    void FUN_0063ece0(int a);                                 // 0x0063ECE0
 };
 struct cSPPlayMode_s0063_6560 {
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
@@ -558,7 +563,7 @@ template <> struct EmptyStr_s0063_73e0<char>    { static char*    Get() { return
 namespace eastl {
 template <typename T>
 struct allocator_s0063_73e0 {
-    void deallocate(void* p) { FUN_00f47380(p); }
+    void deallocate(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -605,7 +610,6 @@ struct cSPEditorUI_s0063_73e0 {
 struct cSPUILayout_s0063_73e0 {
     char pad[0x18];
     bool IsVisible();                                         // 0x00810070
-    IWindow_s0063_73e0* FindWindowByID(uint32_t id, bool recurse);       // 0x008105B0
     void Shutdown(bool b);                                    // 0x00811AD0
 };
 struct IOther_s0063_73e0 {
@@ -883,7 +887,6 @@ struct UIObjVec {
 struct cSPUILayout_s0063_4490 {
     uint32_t pad[6];
     cSPUILayout_s0063_4490();                                   // 0x00810000
-    UIWin* FindWindowByID(uint32_t id, bool recurse);   // 0x008105b0
     UIObjVec* GetObjects();                          // 0x008100c0
 };
 struct cSPEditorNaming_s0063_4490 {
@@ -1111,7 +1114,7 @@ cSPPlayModeUI_s0063_4490::cSPPlayModeUI_s0063_4490()
 // @ 0x00634c80
 void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
 {
-    UIWin* w = mLayout2.FindWindowByID(0x4cab570, true);
+    UIWin* w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab570, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1120,7 +1123,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->Zoom(gBtnFx0);
         }
     }
-    w = mLayout2.FindWindowByID(0x4cab571, true);
+    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab571, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1129,7 +1132,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->Zoom(gBtnFx1);
         }
     }
-    w = mLayout2.FindWindowByID(0x4cab56f, true);
+    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab56f, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1138,7 +1141,7 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
                 ((SP::cCreatureCameraBase*)fx)->RotateLeftRight(gBtnFx2);
         }
     }
-    w = mLayout2.FindWindowByID(0x4cab56e, true);
+    w = ((UIWin*)((cSPUILayout*)&mLayout2)->FindWindowByID(0x4cab56e, true));
     if (w) {
         UIProc* p = w->QueryProc(0x8ed27e7a);
         if (p->GetState() & 2) {
@@ -1918,12 +1921,12 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x445ea50:
         RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x445ea18));
-        mpPlayMode->GetPhotoMode()->FUN_0063ece0(0);
+        ((cSPPlayModeSubModePhoto_s0063_ece0*)mpPlayMode->GetPhotoMode())->FUN_0063ece0(0);
         if (((SP::cSPPlayModeUI*)this)->IsUIGroupEnabled(0x445ea18)) {
             IWindow_s0063_6560* w = FindPlayModeUIWindow(0x5ac71db);
             if (w) w->SetFlag(2, false);
             ((SP::cSPPlayModeUI*)this)->SetSelected(0x445ea50, true);
-            if (mpPlayMode->GetPhotoMode()->GetQueue()->Count() > 0)
+            if (((S_00cee370*)mpPlayMode->GetPhotoMode()->GetQueue())->Count() > 0)
                 ((SP::cSPPlayModeUI*)this)->SetUIGroupVisible(0x4463e78, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetEditorUIGroupVisible(0x447c040, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)this)->SetEditorUIGroupVisible(0x447c4e8, true);
@@ -2018,7 +2021,7 @@ bool cSPPlayModeUI_s0063_73e0::Shutdown()
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x4816f20);
     typedef void (__thiscall* V55)(IWindow_s0063_73e0*, IWindow_s0063_73e0*);
     void** vt = *(void***)w + 0x37;
-    ((V55)*vt)(w, mLayout.FindWindowByID(0xffffffff, true));
+    ((V55)*vt)(w, ((IWindow_s0063_73e0*)((cSPUILayout*)&mLayout)->FindWindowByID(0xffffffff, true)));
 
     w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
     w->SetFlag(1, 0);
@@ -2065,7 +2068,7 @@ struct EmailStr_s0063_75e0 {
     int mAllocator;
     EmailStr_s0063_75e0() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
     EmailStr_s0063_75e0(const EmailStr_s0063_75e0& x);                      // 0x0057CB10
-    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     int sprintf(const char* fmt, ...);                                      // 0x00472FE0
 };
 
@@ -2154,7 +2157,7 @@ struct WStr_s0063_7860 {
     wchar_t* mpCapacity;
     int mAllocator;
     WStr_s0063_7860(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
-    ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     void RangeInitialize(const wchar_t* p);   // 0x00579A90
     const wchar_t* c_str() const { return mpBegin; }
 };

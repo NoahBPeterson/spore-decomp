@@ -28,20 +28,30 @@ extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b699
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+struct VObjQ;
+extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
+struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* F_bddd10();  // 0x00bddd10
+};
+struct SpaceTool_s0104_bdc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float Get0b();  // 0x0104bdc0
+};
+struct cEmpire_s0108_db30 {  // defined in Havok/SmallFunctions.cpp
+    void* GetShipList();  // 0x0108db30
+};
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -81,17 +91,14 @@ extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
     int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
-    void* F_bddd10();                          // 0x00bddd10
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
-extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
-extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
-extern bool  F_b187d0(void* obj);                                    // 0x00b187d0, cdecl
-extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
-extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
-extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern int   GetPlayerEmpireID();                                    // 0x01021090
+extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
+extern "C" bool  FUN_00b18810(void* obj) throw(...);                                    // 0x00b18810, cdecl
+extern "C" bool  FUN_00b187d0(void* obj) throw(...);                                    // 0x00b187d0, cdecl
+extern "C" bool  FUN_00b18830(void* obj) throw(...);                                    // 0x00b18830, cdecl
+extern "C" bool  FUN_00b18760(void* obj) throw(...);                                    // 0x00b18760, cdecl
+extern "C" bool  FUN_00b18870(void* obj) throw(...);                                    // 0x00b18870, cdecl
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
 extern float g_defPoint[3];                                          // 0x0168cb6c, 0x0168cb70, 0x0168cb74
 struct Timer {
@@ -259,8 +266,6 @@ extern "C" void*  SpaceGameGet() throw(...);                                    
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
     void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
-    float  FUN_0104bdc0();                                          // 0x0104BDC0
-    void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
@@ -538,19 +543,19 @@ static bool TrikeCheck(VtObj* self, int arg)
         return false;
     }
     case 0x1654c02:
-        if (F_b18850(self))
+        if (FUN_00b18850(self))
             return true;
-        if (F_b187b0(self))
+        if (FUN_00b187b0((VObjQ*)self))
             return true;
         return false;
     case 0x1654c04:
-        if (F_b18810(self))
+        if (FUN_00b18810(self))
             return true;
-        if (F_b187d0(self))
+        if (FUN_00b187d0(self))
             return true;
-        if (F_b18830(self))
+        if (FUN_00b18830(self))
             return true;
-        if (F_b18760(self))
+        if (FUN_00b18760(self))
             return true;
         return false;
     case 0x1654c05: {
@@ -559,11 +564,11 @@ static bool TrikeCheck(VtObj* self, int arg)
         AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
         if (o == 0)
             return false;
-        if (!F_b187d0(self) && !F_b18870(self) && !F_b18760(self))
+        if (!FUN_00b187d0(self) && !FUN_00b18870(self) && !FUN_00b18760(self))
             return false;
-        int empire = GetPlayerEmpireID();
+        int empire = SP::GetPlayerEmpireID();
         if (arg != empire) {
-            if (o != (AnimObj*)((Opaque*)GetUFOSimulator())->F_bddd10())
+            if (o != ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
                 return false;
         }
         return true;
@@ -746,16 +751,16 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                     if (id != -1 && ((SP::cSPTimer*)timer)->IsRunning()) {
                         int elapsed = (int)((SP::cSPTimer*)timer)->GetElapsedTime();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
+                            void* sim = ((cEmpire_s0108_db30*)GetUFOSimulator())->GetShipList();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
-                            if (emp != GetPlayerEmpireID()) {
+                            if (emp != SP::GetPlayerEmpireID()) {
                                 void* key = ((GetAccessor)(*(void***)source)[4])(source);
                                 void* hit = FUN_00d61ce0(&key, (unsigned)(uintptr_t)sim, sim, &key);
                                 unchanged = (*(void**)hit == sim);
                             }
                             if (!unchanged)
-                                amount = tool->FUN_0104bdc0() * amount;
+                                amount = ((SpaceTool_s0104_bdc0*)tool)->Get0b() * amount;
                         }
                     }
                 }

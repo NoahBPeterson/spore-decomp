@@ -13,11 +13,13 @@ extern "C" char g_14a43a4[];
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+struct hkCollisionDispatcherOps_s010c_cbc0 {  // defined in Havok/SmallFunctions.cpp
+    void setFlag(bool);  // 0x010ccbc0
+};
 
 // ---- items of slice s010c19a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct hkCollisionDispatcherOps
 {
-    void setFlag(char v);                       // 0x010ccbc0
     static void registerAlternateShapeTypes(hkCollisionDispatcherOps* d);         // 0x010e7d70
     static void reg010e7ce0(hkCollisionDispatcherOps* d);                         // 0x010e7ce0
     static void reg010e6a70(hkCollisionDispatcherOps* d);                         // 0x010e6a70
@@ -733,20 +735,20 @@ void FUN_010c25a0(void* mgr_)
     hkCollisionDispatcherOps::registerAlternateShapeTypes(mgr);
     hkCollisionDispatcherOps::reg010e7ce0(mgr);
     hkCollisionDispatcherOps::reg010e6a70(mgr);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010e5540(mgr);
     hkCollisionDispatcherOps::reg010e1c70(mgr);
     hkCollisionDispatcherOps::reg010ceee0(mgr);
     hkCollisionDispatcherOps::reg010e1720(mgr);
-    mgr->setFlag(1);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010e1510(mgr);
-    mgr->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
     hkCollisionDispatcherOps::reg010e0500(mgr);
     hkCollisionDispatcherOps::reg010df500(mgr);
-    mgr->setFlag(0);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(0);
     hkCollisionDispatcherOps::reg010df2c0(mgr);
-    mgr->setFlag(1);
+    ((hkCollisionDispatcherOps_s010c_cbc0*)mgr)->setFlag(1);
     hkCollisionDispatcherOps::reg010de080(mgr);
     hkCollisionDispatcherOps::reg010cef70(mgr);
     hkCollisionDispatcherOps::reg010dcfc0(mgr);

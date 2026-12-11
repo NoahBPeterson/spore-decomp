@@ -9,6 +9,14 @@
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { struct Vec3; }
+struct IVM02_s00c0_3170 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00c03170(int);  // 0x00c03170
+};
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
 class cVObj;
 struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
     void FUN_00acd2d0(void*);  // 0x00acd2d0
@@ -35,13 +43,11 @@ struct IVM00 : VPad<3, IEmpty>  { virtual void* FUN_0c(u32); };              // 
 struct IVM01 : VPad<7, IVM00>   { virtual bool  FUN_2c(); };                  // +0x2c
 struct IVM02 : VPad<9, IVM01>   {
     virtual void  FUN_54();                                                   // +0x54
-    void FUN_00c03170(u32);                                                   // 0x00c03170 (ret 4)
 };
 struct cVO {
 };
 struct IBehaviorMgr : VPad<14, IEmpty> { virtual void FUN_38(void*); };       // +0x38 (slot 14)
 struct cNearNoun {
-    const cSPVector3* GetPosition();                     // 0x00c6acc0
 };
 // ---- items of slice s00fef140 end
 
@@ -59,11 +65,11 @@ void AddInfectedAnimalsToHerd(void* param1, void* param2, int count, u32 param4,
     if (count > 0) {
         int n = count;
         do {
-            cSPVector3 pos = planet->MakeRandomWorldPosition(*((cNearNoun*)param2)->GetPosition(), 0.0f, kTen);
+            cSPVector3 pos = planet->MakeRandomWorldPosition(*((const cSPVector3*)((SP::cNearNoun*)param2)->GetPosition()), 0.0f, kTen);
             int r = (int)sMathRandom.RandomUint32Uniform(10);
             IVM02* o = (IVM02*)FUN_00c099e0(&pos, param1, r >= 2 ? 1 : 0, param2, 0, 1);
             if (o != 0) {
-                o->FUN_00c03170(param4);
+                ((IVM02_s00c0_3170*)o)->FUN_00c03170(param4);
                 *(u8*)((u8*)o + 0xb62) = 1;
                 ((cSPCreatureBase_s00c1_c9f0*)o)->FUN_00c1d430(param5);
                 ((VO*)u1)->FUN_00acd2d0(o);

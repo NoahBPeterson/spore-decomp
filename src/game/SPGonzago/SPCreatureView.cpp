@@ -18,6 +18,15 @@ extern "C" char g_16c45b4[];
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
 #include "SP/GameMode.h"
+struct S_00a02c30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x00a02c30
+};
+struct cAnimatingCreature_s00c0_c300 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetLOD(int);  // 0x00c0c300
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* e580();  // 0x00c0e580
+};
 class cVObj;
 struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
     cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
@@ -209,7 +218,6 @@ cTerrainMgr* GetTerrainMgr();                               // 0x00b3d320
 struct cGameState { char pad[0xcc]; int mMode; };
 extern cGameState* gGameState;                              // 0x016c7aa4
 struct cIVisualEffect {
-    void AddRef();                    // 0x00a02c30
     char pad[0x80];
     float mAlpha;                     // +0x80
     char pad2[0x128 - 0x84];
@@ -348,8 +356,6 @@ public:
     char pad8[0xf90 - 0xe69];
     bool mbF90;                                   // +0xf90
 
-    void SetLOD(int lod);                         // 0x00c0c300
-    const Vec3* GetBasePosition();                // 0x00c0e580
     void SetEffectParam(bool v, u32 hash, u32 id);   // 0x00c201a0
     cMsgTarget* FindEffect(u32 id);               // 0x00c14e70
     void KillEffect(u32 id, int flag);            // 0x00c17350
@@ -434,7 +440,7 @@ static __forceinline void AssignEffect(cIVisualEffect*& dst, cIVisualEffect* src
 {
     cIVisualEffect* old = dst;
     if (src != old) {
-        if (src) src->AddRef();
+        if (src) ((S_00a02c30*)src)->f();
         dst = src;
         if (old) ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
@@ -729,7 +735,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
             lod = 0;
         else if (distSq > gLodMidSq)
             lod = 1;
-        mpCreature->SetLOD(lod);
+        ((cAnimatingCreature_s00c0_c300*)mpCreature)->SetLOD(lod);
     }
 
     // Ground-contact effect for selected / interactable creatures.
@@ -739,7 +745,7 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         if (es && Bit(es->mFlags, 14) && !Bit(es->mFlags, 18)
             && mpCreature->IsReady() && mpCreature->mbF90) {
             Transform tr;
-            Vec3 p = *mpCreature->GetBasePosition();
+            Vec3 p = *((const Vec3*)((CCM_s00c0_ddb0*)mpCreature)->e580());
             if (Vector3Equal(&p, &gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;

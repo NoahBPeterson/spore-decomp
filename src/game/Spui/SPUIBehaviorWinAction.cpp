@@ -90,7 +90,7 @@ struct AutoRefSlot {
 
 void MultiHeapObject_operator_delete(void* p); // 0x00951330
 void SList_SetAllocator(void* p, void* a);
-void* __cdecl FUN_005ca960(void* o);           // 0x005ca960 interface_cast
+extern "C" void* __cdecl FUN_005ca960(void* o) throw(...);           // 0x005ca960 interface_cast
 
 struct SListObj { void SetAllocator(void* a); }; // 0x00985db0
 struct CastObj {

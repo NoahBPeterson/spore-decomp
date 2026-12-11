@@ -10,6 +10,23 @@
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct ContextInfo;
+struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    CamInfo* initDefault(void*);  // 0x00ad7a30
+};
+struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Dtor();  // 0x00ad7ad0
+};
+struct cCreature_s00c0_2c70 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetValue2c70();  // 0x00c02c70
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cGameObject;
 struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
     void Fn_00b48770(cGameObject*, bool);  // 0x00b48770
@@ -59,7 +76,6 @@ extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, f
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
-extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
 // ---- items of slice s00d6ca50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -78,7 +94,6 @@ typedef void* (__thiscall *VFn_pii)(void*, int, int);
 extern "C" float kOffsetBase;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern "C" void*        __cdecl   DramaManagerInstance() throw(...);                         // 0xd51660
-extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
@@ -89,8 +104,6 @@ struct Engine {
     void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
 };
 struct ActionTarget {
-    ActionTarget* FUN_00ad7a30(void* a);          // 0xad7a30 ctor
-    void          FUN_00ad7ad0();                 // 0xad7ad0 dtor
 };
 struct Container { uint32_t* mBegin; uint32_t* mEnd; };
 struct BehaviorStimuli {
@@ -139,7 +152,6 @@ struct StateNode {
 struct Locomotive {
     Vtbl*   mpVtable;                   // +0x00
     uint8_t mPad04[0x60];               // methods only; layout is opaque
-    void* FUN_00c41ec0();               // 0xc41ec0 GetGoal
     char  FUN_00c42e20();               // 0xc42e20 IsNearGoal
 };
 struct CreatureFlags {
@@ -172,9 +184,7 @@ struct Creature {
     void  FUN_00c1aed0(int a, int b);                // 0xc1aed0 SetStealthed
     void  FUN_00c1ad10(int a);                       // 0xc1ad10 SetSprinting
     char  FUN_00c0e0c0(int a);                       // 0xc0e0c0
-    int   FUN_00c02c70();                            // 0xc02c70
     void  FUN_00c02c20(int a);                       // 0xc02c20
-    void* FUN_00c04590();                            // 0xc04590 Get
     void  FUN_00c1c1d0(int a, float* pos, float s1, float s2);               // 0xc1c1d0
     void  FUN_00c1c5c0(int a, float* pos, float* facing, float s, float a5); // 0xc1c5c0
 };
@@ -340,7 +350,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
     Creature* cr = (Creature*)c;
     BehaviorState* st = (BehaviorState*)state;
 
-    if (cr->FUN_00c02c70() <= 0 && st->mFlag04 == 0)
+    if (((cCreature_s00c0_2c70*)cr)->GetValue2c70() <= 0 && st->mFlag04 == 0)
         return 0;
 
     Locomotive* loco = &cr->mLoco;
@@ -384,14 +394,14 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 if (b9v) {
                     count = 0;
                 } else {
-                    int n = cr->FUN_00c02c70() - 1;
+                    int n = ((cCreature_s00c0_2c70*)cr)->GetValue2c70() - 1;
                     count = (n > 0) ? n : 0;
                 }
                 cr->FUN_00c02c20(count);
 
                 short flag9 = cr->mFlags.mBit9;
                 void* v = ((VFn_pii)VSLOT(loco, 0x30))(loco, flag9, 6);
-                st->mEgg = ((Engine*)cr->FUN_00c04590())->FUN_00c6cf10(
+                st->mEgg = ((Engine*)((COps_s00c0_4590*)cr)->FUN_00c04590())->FUN_00c6cf10(
                     (float*)((VFn_p)VSLOT(loco, 0x2c))(loco), v, 0);
 
                 void* mm = SP::ModelManager();
@@ -410,9 +420,9 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 if (b9b) {
                     void* actSub = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                     ActionTarget target_;
-                    ActionTarget* pat = target_.FUN_00ad7a30(actSub);
-                    ((Engine*)FUN_00b3d4d0())->FUN_00ae09b0(0x28930a2c, pat, 0);
-                    target_.FUN_00ad7ad0();
+                    ActionTarget* pat = ((ActionTarget*)((CamInfo*)&target_)->initDefault(actSub));
+                    ((Engine*)SP::TribeRelationshipManager())->FUN_00ae09b0(0x28930a2c, pat, 0);
+                    ((CActTarget_s00ad_7ad0*)&target_)->Dtor();
                     void* ms = SP::MessageServer();
                     ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);
                 }
@@ -462,7 +472,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
     float radius = kOffsetBase;
 
     if ((p4 & 0x4000) != 0) {
-        void* nearNoun = cr->FUN_00c04590();
+        void* nearNoun = ((COps_s00c0_4590*)cr)->FUN_00c04590();
         float* q = ((Engine*)nearNoun)->FUN_00c6acc0();
         float* p2f = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
         float dx = p2f[0] - q[0];
@@ -477,7 +487,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
     }
 
     Locomotive* loco = &cr->mLoco;
-    void* goal = loco->FUN_00c41ec0();
+    void* goal = ((Spatial*)loco)->GetContext();
     bool doMove = (*(int*)((char*)goal + 0x5c) == 0);
     if (!doMove) {
         float dx = *(float*)((char*)goal + 0x14) - pos[0];
@@ -562,7 +572,7 @@ char __cdecl FUN_00d6d460(void* c, int p2, int p3, int p4, int p5, void* state, 
         return 1;
     } else {
         st->mMode = 0;
-        cr->FUN_00c1c1d0(2, ((Engine*)cr->FUN_00c04590())->FUN_00c6acc0(), 0.5f, 2.0f);
+        cr->FUN_00c1c1d0(2, ((Engine*)((COps_s00c0_4590*)cr)->FUN_00c04590())->FUN_00c6acc0(), 0.5f, 2.0f);
     }
     return 1;
 }

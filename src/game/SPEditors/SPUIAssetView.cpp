@@ -12,6 +12,9 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IRefCount; } }
 struct cIntVec {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -1391,7 +1394,6 @@ extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   
 extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, void* win, char flag) throw(...);   // 0x00808d20
 int g_15263ec = 1080033536;                                                         // 0x015263ec
 struct PPTypeParam_av {
-    void** AsPPTypeParam();                                                   // 0x00a16f40 (this = the slot)
 };
 struct PaletteCategory_av {
     void* GetPage(int index);                                                 // 0x005c1ce0
@@ -1431,7 +1433,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
         void* props = 0;
         void* pm = SP::PropertyManager();
         ((void(__thiscall*)(void*, int, int, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(
-            pm, id, g_15263ec, ((PPTypeParam_av*)&props)->AsPPTypeParam());
+            pm, id, g_15263ec, ((void**)((AutoRefCount*)&props)->AsPPTypeParam()));
         if (props) {
             int ka[3] = { 0, 0, 0 };
             int kb[3] = { 0, 0, 0 };
@@ -1447,7 +1449,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
             }
             if (ka[0] && kb[0])
                 ((cSPUIAssetView*)this)->m57640((void*)kb[0], (void*)kb[1], (void*)kb[2], (void*)ka[0], (void*)ka[1], (void*)ka[2],
-                       mP78, ((PPTypeParam_av*)&mP88)->AsPPTypeParam(), asset);
+                       mP78, ((void**)((AutoRefCount*)&mP88)->AsPPTypeParam()), asset);
             vc0(props, 4);
         }
     }
@@ -1461,7 +1463,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
             int k2 = g[0x1d8 / 4];
             if (((char*)SP_AssetBrowser())[0x1c] && k0 && mP80 && mP84)
                 ((cSPUIAssetView*)this)->m57640((void*)k0, (void*)k1, (void*)k2, 0, 0, 0,
-                       mP80, ((PPTypeParam_av*)&mP8c)->AsPPTypeParam(), asset);
+                       mP80, ((void**)((AutoRefCount*)&mP8c)->AsPPTypeParam()), asset);
         }
         if (!mP8c)
             return;

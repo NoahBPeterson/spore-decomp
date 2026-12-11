@@ -19,6 +19,10 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
+    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 #pragma intrinsic(sqrt)
@@ -179,7 +183,7 @@ struct OwnerObject {                         // swatch owner (EA::AutoRefCount<I
 };
 extern cSPColorRGB_s005a_5ec0 gWhiteColor;               // 0x0150F470 {1,1,1}
 cSPColorRGB_s005a_5ec0* __cdecl HSLToRGB(cSPColorRGB_s005a_5ec0* out, float h, float s, float l);   // 0x0067FE30
-bool __cdecl GetPropertyArray(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData); // 0x006A0A70
+extern "C" bool __cdecl FUN_006a0a70(cPropertyList* list, uint32_t id, int* pCount, cSPColorRGB_s005a_5ec0** pData) throw(...); // 0x006A0A70
 struct PropertyManager {
 virtual void p0();
 virtual void p1();
@@ -656,7 +660,7 @@ struct cPropertyList_s005a_51c0;
 bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id, uint32_t* out);   // 0x006a12a0 (cdecl)
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
-struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
+struct LayoutMgr { };   // 0x00810620
 LayoutMgr* GetLayoutManager();   // 0x00805070
 struct EffectSub {
     PV(0) PV(1) PV(2) PV(3)
@@ -1250,7 +1254,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         SetArea(mOriginalArea, false);
 
         if (hasExpansion && mOwner && ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119)) {
-            IWindow_s005a_51c0* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
+            IWindow_s005a_51c0* world = ((IWindow_s005a_51c0*)((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa));
             mWinExpansion = SPUIHelpers::CreateImageWindow(Key3(key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
             if (mWinExpansion) {
                 ((cSPColorSwatch_s005a_4250*)this)->SetExpansionArea(false);
@@ -1393,7 +1397,7 @@ bool cSPEditorColorPicker::Init(IWindow_s005a_5ec0* winRoot, uint32_t configId, 
             mNumColors = colors->size();
             colorData = colors->mpBegin;
         } else {
-            GetPropertyArray(mColorPickerConfig, 0xd29675ec, &mNumColors, &colorData);
+            FUN_006a0a70(mColorPickerConfig, 0xd29675ec, &mNumColors, &colorData);
         }
 
         bool hasCustom = true;

@@ -3,6 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct VObj3;
+struct VSink;
+bool FUN_00ae97b0(VSink*, VObj3**);  // 0x00ae97b0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadObjectPtr_ee9b2232(Simulator::ISerializerReadStream*, void*); }  // 0x00ae9e00
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s00553cc0 begin (verbatim: the EASTL reconstruction the class instantiation needs)
 // Slice s00553cc0: EASTL template instances used by SP::Pollen (cAssetDirectory / cAssetMetadata):
@@ -679,7 +686,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -698,7 +704,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -741,7 +747,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -833,10 +839,8 @@ namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ae9e00(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);
@@ -866,7 +870,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00ae9ed0();
+extern "C" bool visit_vec() throw(...);
 }
 namespace Simulator {
 extern "C" bool FUN_00b6f550() throw(...);
@@ -902,7 +906,7 @@ namespace Simulator {
 #define PTR_ATTR(T, R, W, V)  /* T: pointee, for reading only */ R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
 }
 namespace Simulator {
-#define LIST_ATTR  Read_00aeba50, Write_00ae9e60, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ae9ed0, ToXml_00aeacc0
+#define LIST_ATTR  Read_00aeba50, Write_00ae9e60, ReadText_00c2e4e0, WriteText_00692fb0, visit_vec, ToXml_00aeacc0
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommEvent_sAttributes[IDX] = a; }
@@ -926,7 +930,7 @@ namespace Simulator {
 
 // ---- items of slice s01313370 begin (verbatim: InitCommAttributes' callbacks and table)
 namespace Simulator {
-bool Read_00ae9dd0(ISerializerReadStream* pStream, void* pData);   // 0x00ae9dd0
+extern "C" bool FUN_00ae9dd0(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ae9dd0
 }
 namespace Simulator {
 bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0
@@ -952,7 +956,7 @@ namespace Simulator {
 namespace Simulator {
 void InitCommAttributes()
 {
-    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, Read_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
+    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, FUN_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXml_00ac8050)
     ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, Read_00aeabe0, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f860, FUN_00c6c390)
 }
 }  // namespace Simulator
@@ -967,10 +971,10 @@ void InitCommEventAttributes()
     ADD(3,  "mPlanetKey", 0x037add3d, 0x34, UINT_ATTR(UInt_mPlanetKey))
     ADD(4,  "mFileID", 0x037add3e, 0x38, INT_ATTR(Int_mFileID))
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
-    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, Read_00ae97b0, FUN_00bca960, FUN_00b6f550))
+    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ae97b0, FUN_00bca960, FUN_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
-    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
-    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Read_00ae9e00, FUN_00bca960, FUN_00b6f550))
+    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))
+    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::ReadObjectPtr_ee9b2232, FUN_00bca960, FUN_00b6f550))
     ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
     ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, Read_00ae9e30, FUN_00bca960, FUN_00b6f550))
     ADD(12, "mbVisibleInGalaxy", 0x037add47, 0x30, BOOL_ATTR)

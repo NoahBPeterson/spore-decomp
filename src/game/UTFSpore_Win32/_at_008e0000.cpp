@@ -31,6 +31,9 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+struct StylesheetQueue_s008e_2900 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Fn8e2900(unsigned int);  // 0x008e2900
+};
 namespace SP {
 struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
@@ -142,7 +145,6 @@ struct DocumentVec {
 };
 struct StylesheetQueue {
     void Fn8e42e0(void* arg);       // @ 0x008e42e0 (thiscall)
-    void Fn8e2900(int id);          // 0x008e2900 (thiscall)
 };
 // ---- items of slice s008e2dd0 end
 
@@ -1663,7 +1665,7 @@ extern "C" void __fastcall Fn8e42d0(void* p) throw(...)
 {
     void* sub = *(void**)((char*)p + 0x10);
     int   id  = *(int*)((char*)p + 0x2c);
-    ((StylesheetQueue*)sub)->Fn8e2900(id);
+    ((StylesheetQueue_s008e_2900*)sub)->Fn8e2900(id);
 }
 
 // @ 0x008e42e0

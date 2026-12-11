@@ -11,6 +11,9 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
 void operator delete[](void*);  // 0x00f47380
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
@@ -43,7 +46,6 @@ char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-void __cdecl FreeArray(void* p);                             // 0x00f47380
 
 struct VTableObj {
   void** vt;
@@ -75,7 +77,7 @@ struct HintConditionVector {
   }
   ~HintConditionVector() {
     if (mpBegin) {
-      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) FreeArray(mpBegin);
+      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
   }
 };
@@ -88,7 +90,7 @@ struct WStr {
   WStr() { mpBegin = kEmptyWideRep; mpEnd = kEmptyWideRep; mpCapacity = kEmptyWideRep + 1; }
   ~WStr() {
     int n = static_cast<int>(reinterpret_cast<char*>(mpCapacity) - reinterpret_cast<char*>(mpBegin)) & ~1;
-    if (n > 2 && mpBegin) FreeArray(mpBegin);
+    if (n > 2 && mpBegin) operator delete[](mpBegin);
   }
   void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
   void AppendSz(const wchar_t* s);                     // 0x005c3d90
@@ -164,7 +166,6 @@ struct IHintImage {
 struct ImageRef {
   IHintImage* p;
   ImageRef() : p(0) {}
-  void** AsPPTypeParam(); // 0x00a16f40
   ~ImageRef() { if (p) p->Release(); }
 };
 
@@ -302,7 +303,7 @@ extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
-extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
+extern "C" void __cdecl FUN_00806230(Key* key, void** ppOut, int a, int b, int c) throw(...);        // 0x00806230
 
 template <class T>
 inline void ReadProp(PropertyListRef& plr, unsigned int id, unsigned short type, T* out) {
@@ -854,7 +855,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       IWindowOps* p = w5->GetChildImage();
       IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
-        CreateImageFromResource(&h->mIcon, img.AsPPTypeParam(), 0, -1, -1);
+        FUN_00806230(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();

@@ -12,6 +12,13 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace EA { namespace Audio { class Command_s00a0_f350; } }
+struct PlanetModel_s00b7_ec40 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool GetIsPlanetLoaded();  // 0x00b7ec40
+};
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    EA::Audio::Command_s00a0_f350* BeginRead();  // 0x00a0f9f0
+};
 namespace SP { class cSPCreatureAnimal; }
 namespace SP {
 class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
@@ -86,14 +93,13 @@ u32   GetEditorSurfaceType(float h);                                            
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
-void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
+extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
 extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
 };
 struct DbHandleRef {
-    PackedFileRef* GetPackedFile();   // 0x00a0f9f0
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
@@ -278,7 +284,6 @@ struct PlanetModel {
     float GetWaterHeight();                             // 0x00b7e390
     bool  CheckAbove(float h);                          // 0x00b7e3e0
     float GetWaterDepth(float h, int o);                // 0x00b7e430
-    bool  GetIsPlanetLoaded();                          // 0x00b7ec40
     float* DirectionToSurfaceOrWaterPosition(void* out, const float* dir); // 0x00b81630
 };
 
@@ -812,7 +817,7 @@ void Prim::Update2(float dt, u32 id)
         return;
     float pos[3];
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
-    TimeOfDay* tod = (TimeOfDay*)SP_TimeOfDayInstance();
+    TimeOfDay* tod = (TimeOfDay*)FUN_00bc30b0();
     if (tod == 0)
         return;
     float dayLen = tod->m24;
@@ -877,7 +882,7 @@ void Prim::Update4(float dt, u32 id)
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     float dist = 0.0f;
     if (viewer != 0 && planet != 0) {
-        if (planet->GetIsPlanetLoaded()) {
+        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
             ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
@@ -952,7 +957,7 @@ void Prim::Update9(float dt, u32 id)
     PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     float v = 0.0f;
     if (viewer != 0 && planet != 0) {
-        if (planet->GetIsPlanetLoaded()) {
+        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
             ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
@@ -1040,7 +1045,7 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((DbHandleRef*)(size_t)h)->GetPackedFile()->GetAccessFlags();
+            u32 flags = ((PackedFileRef*)((CmdQueue*)(size_t)h)->BeginRead())->GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);

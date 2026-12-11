@@ -10,6 +10,11 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+struct cMixModeDispatch_s00ea_8ec0 {  // defined in SPAudio/SmallFunctions.cpp
+    bool IsRunning();  // 0x00ea8ec0
+};
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -275,7 +280,6 @@ struct IResourceManager {
 
 IResourceManager* GetManager();     // 0x0067dcd0
 extern "C" SystemAT*         GetSystemAT() throw(...);    // 0x00a206f0
-Server*           GetServer();      // 0x00883860
 
 extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
 extern "C" char g_014880b0[];   // the mix-mode factory's vtable
@@ -350,7 +354,6 @@ public:
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
-    bool IsRunning();         // 0x00ea8ec0
 };
 inline bool MixMode_Start(cMixMode* mode) {
     return ((cMixModeDispatch*)mode)->Start();
@@ -359,7 +362,7 @@ inline bool MixMode_Stop(cMixMode* mode, bool flag) {
     return ((cMixModeDispatch*)mode)->Stop(flag);
 }
 inline bool MixMode_IsRunning(cMixMode* mode) {
-    return ((cMixModeDispatch*)mode)->IsRunning();
+    return ((cMixModeDispatch_s00ea_8ec0*)mode)->IsRunning();
 }
 
 // Retail allocates 0x74 bytes for a cMixMode (Init pushes 0x74 at 0x00eab12e; the constructor 0x00ea9320 writes up
@@ -865,7 +868,7 @@ bool cMixModeManagerImpl::Init()
     sMessageModes3.at(0xa56567f7) = 0x9e189fb8;
     sMessageModes3.at(0x96b24187) = 0x9e189fb8;
 
-    Server* server = GetServer();
+    Server* server = EA::Messaging::GetServer();
     mAutoHandler.mpServer = server;
     mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
     mAutoHandler.mpIdArray = (unsigned int*)kHandlerIds;

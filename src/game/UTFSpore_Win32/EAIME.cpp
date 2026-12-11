@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
 void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
@@ -52,7 +55,6 @@ inline void FreeWString(WString& s) {
 struct ByteVector {      // eastl::vector<unsigned char>
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
     ByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void resize(unsigned n);          // 0x004c0410
     void clear();
 };
 inline void ByteVector::clear() {
@@ -579,7 +581,7 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
         return;
     if (flags & 0x10) {
         LONG n = ImmGetCompositionStringW(h, 0x10, 0, 0);
-        mCompData.mTextAttributeData.resize((unsigned)n);
+        ((D_004c0410*)&mCompData.mTextAttributeData)->FUN_004c0410((unsigned)n);
         if (n > 0)
             ImmGetCompositionStringW(h, 0x10, mCompData.mTextAttributeData.mpBegin,
                                      (unsigned)(mCompData.mTextAttributeData.mpEnd - mCompData.mTextAttributeData.mpBegin));

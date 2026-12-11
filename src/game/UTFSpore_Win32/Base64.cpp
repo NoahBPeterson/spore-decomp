@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
+    int FUN_0047bf30(int, int);  // 0x0047bf30
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
@@ -15,7 +18,6 @@ static const char kBase64Chars[] =
 struct EAString {
     char* begin;                                                  // +0x00
     char* end;                                                    // +0x04
-    void FUN_0047BF30(unsigned n, char c);                        // 0x0047BF30 resize
     void FUN_005306C0(char c);                                    // 0x005306C0 push_back
     void FUN_00455D60(const char* first, const char* last);       // 0x00455D60 append
 };
@@ -162,7 +164,7 @@ bool Base64DecodeString(int* srcStr, int* dstStr)
             dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
         }
     } else if (dlen < need) {
-        ((EAString*)dstStr)->FUN_0047BF30((unsigned)(need - dlen), 0);
+        ((D_0047bf30*)dstStr)->FUN_0047bf30((unsigned)(need - dlen), 0);
     }
     extern bool DecodeBase64Core(const uint8_t*, int, char*, int*);
     int written = 0;
@@ -175,7 +177,7 @@ bool Base64DecodeString(int* srcStr, int* dstStr)
             dstStr[1] = (int)(to + (dstStr[1] - (int)dstStr[1]));
         }
     } else if (dlen2 < written) {
-        ((EAString*)dstStr)->FUN_0047BF30((unsigned)(written - dlen2), 0);
+        ((D_0047bf30*)dstStr)->FUN_0047bf30((unsigned)(written - dlen2), 0);
     }
     return true;
 }

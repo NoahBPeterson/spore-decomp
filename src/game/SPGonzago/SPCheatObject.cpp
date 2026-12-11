@@ -45,6 +45,16 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+struct Strm;
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cGameData_s00b1_8600 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Read(Strm*);  // 0x00b18600
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
@@ -153,10 +163,8 @@ class cGameData_s00bd_5ea0 : public IRef {
   uint GetPoliticalID() const;                            // 0x00804830
   uint GetNounID() const;                                 // vtable slot 0x20
   uint GetNounKey() const;                                // vtable slot 0x4c
-  void ReadData(void* s);                                 // 0x00b18600
   void WriteTagged(void* s);                              // 0x00bd6230
   void DtorBody();                                        // 0x00b184c0
-  void* AsInterfaceQuery(uint id);                        // 0x00b18460
 };
 }
 namespace SP {
@@ -240,7 +248,6 @@ virtual void v28();
 virtual void v29();
 
   cSpatialObject_s00bd_5ea0();                                 // 0x00c89630
-  void* AsInterfaceQuery(uint id);                  // 0x00c884f0
   char pad80[0x6c];
   bool mbSpatialFlag;                               // +0x70 (retail)
   char pad71[0x63];                                 // -> retail size 0xd4
@@ -341,9 +348,9 @@ void* SP::cCheatObject::QueryInterface(uint id)
     return this;
   void* r = ((cInteractionTarget_s00bd_5ea0*)((char*)this + 0x108))->QueryInterfaceHere(id);
   if (r == 0) {
-    r = ((cGameData_s00bd_5ea0*)this)->AsInterfaceQuery(id);
+    r = ((cGameData_s00b1_8460*)this)->AsInterface(id);
     if (r == 0)
-      r = ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->AsInterfaceQuery(id);
+      r = ((cSpatialObject_s00c8_84f0*)((char*)this + 0x34))->Cast_00c884f0(id);
   }
   return r;
 }
@@ -363,7 +370,7 @@ void SP::cCheatObject::ReadBody(void* stream)
 {
   cVarListSerializer_s00bd_5ea0 s;
   ((cSpatialObject_s00bd_5ea0*)((char*)this + 0x34))->ReadSpatial(stream);
-  ((cGameData_s00bd_5ea0*)this)->ReadData(stream);
+  ((cGameData_s00b1_8600*)this)->Read((Strm*)stream);
   s.ctor(this, gVarTable_A, 0x1a80d26);
   s.Read(stream);
 }

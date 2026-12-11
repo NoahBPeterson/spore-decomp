@@ -26,6 +26,21 @@ extern "C" char g_1499a30[];
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+namespace eastl { class allocator; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -90,7 +105,6 @@ public:
     void* mpVtable;                                             // 0x000
     uint8_t mPad004[0xa10];                                     // 0x004
 };
-uint32_t cSPLivingUniverse_GetPlayerEmpireID();                 // 0x01021090
 void EA_IO_WriteUint32(void* pStream, const uint32_t* pValue,
                        int nCount, int nFlags);                 // 0x0093aa70
 struct cSerializerList {
@@ -412,7 +426,7 @@ bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
 // @ 0x01037d30
 bool cSpaceTradeRouteManager::IsTradeRouteBetween(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
          pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
@@ -442,7 +456,7 @@ bool cSpaceTradeRouteManager::HasTradeRouteWithPlayer(uint32_t nSystem)
 // @ 0x01037dd0
 float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
          pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
@@ -458,7 +472,7 @@ float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, u
 // @ 0x01037e40
 void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     if (pNode == pEnd)
@@ -478,7 +492,7 @@ void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, ui
 // @ 0x01037eb0
 void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire, float fProgress)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     if (pNode == pEnd)
@@ -498,7 +512,7 @@ void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, 
 // @ 0x01037f20
 int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     int nCount = 0;
@@ -518,7 +532,7 @@ struct cStarManager_01037f60 {
 // @ 0x01037f60
 cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     while (pNode != pEnd) {
@@ -640,7 +654,7 @@ bool cSpaceTradeRouteManager::Read(cStreamHandle* pStream)
 // @ 0x01038300
 int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
     int nRemoved = 0;
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;

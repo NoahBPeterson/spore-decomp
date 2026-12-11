@@ -11,6 +11,9 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
 void operator delete[](void*);  // 0x00f47380
 struct WinXHTMLRetail {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetDefaultCursor(int);  // 0x00992e60
@@ -174,7 +177,6 @@ struct WString {
     wchar_t* mpCapacity;
     int      mAlloc;
 
-    void Append(const wchar_t* str);                                     // 0x00599bb0
 };
 
 struct FormOps {
@@ -183,8 +185,8 @@ struct FormOps {
 };
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
-extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
-extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
+extern "C" IResourceProvider* FUN_008fe480(void) throw(...);                                                     // 0x008fe480
+extern "C" void               FUN_00997720(void) throw(...);                                                // 0x00997720
 extern "C" FrameMapEntry* __cdecl LowerBoundId(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare) throw(...); // 0x00d01260
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
@@ -517,7 +519,7 @@ static inline void EraseFrameMapRange(FrameMapVector& vec, FrameMapEntry* first,
 // @ 0x00997140
 bool cXHTMLFrameSet::Reset()
 {
-    IResourceProvider* provider = GetResourceProvider();
+    IResourceProvider* provider = FUN_008fe480();
     if (provider != 0) {
         JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
@@ -690,7 +692,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
         if (it != end)
             win = it->window;
     }
-    IResourceProvider* prov = GetResourceProvider();
+    IResourceProvider* prov = FUN_008fe480();
     if (win == 0 || prov == 0)
         return false;
     WinXHTMLControl* ctrl = (WinXHTMLControl*)win;
@@ -713,7 +715,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     }
     JobEntry je(win, reload);
     mJobQueue.push_back(je);
-    prov->RequestResource(&mJobQueue.back(), uri, LoadRequestCallbackThunk, this, 0, reload);
+    prov->RequestResource(&mJobQueue.back(), uri, FUN_00997720, this, 0, reload);
     return true;
 }
 
@@ -734,7 +736,7 @@ bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Fo
         s.mpEnd = 0;
         s.mpCapacity = 0;
         ((cWString*)&s)->RangeInitialize(fs.mpBegin);
-        s.Append(L"?");
+        ((UrlString_s0059_9bb0*)&s)->AppendString(L"?");
         formOps->GatherFormData(FormParamCallback, &s);
         HandleLocationChange(p, s.mpBegin, 0, 0);
         if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)

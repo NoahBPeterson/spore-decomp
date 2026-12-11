@@ -18,6 +18,10 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP {
 class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
@@ -47,14 +51,12 @@ float g_k13f9428 = 0.001f;        // 0x013f9428
 float g_k13f26dc = 0.33333334f;        // 0x013f26dc
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
 };
 struct GameTimeOps {
 };
 extern "C" void* __cdecl AppModeSpace() throw(...);                                       // 0x00fd9c60
-void* __cdecl FUN_01021300();                                       // 0x01021300
 struct EmpireOps {
     V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
 };
@@ -328,7 +330,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
+    void* world = ((void*(__stdcall*)(void*, const void*))(void* (__cdecl*)())&SP::GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 
@@ -337,7 +339,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
         m->mField0a++;
         m->mField18 = DAT_01485720;
         m->mFlags |= 4;
-        V3 col = ((EmpireOps*)FUN_01021300())->GetColor();
+        V3 col = ((EmpireOps*)SP::GetPlayerEmpire())->GetColor();
         m->mColor.x = col.x;
         m->mColor.y = col.y;
         m->mColor.z = col.z;
@@ -394,7 +396,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     p.z = ((float*)pos)[2];
     v->mColor = p;
 
-    void* world = ((void*(__stdcall*)(void*, const void*))SP_GonzagoModelWorld)
+    void* world = ((void*(__stdcall*)(void*, const void*))(void* (__cdecl*)())&SP::GonzagoModelWorld)
                       ((char*)this + 0x18, &p);
     ((void(__thiscall*)(void*, void*, void*))VF(v, 0x28))(v, gamedata, world);
 

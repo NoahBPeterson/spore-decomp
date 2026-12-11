@@ -12,6 +12,9 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
@@ -49,7 +52,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t*, wchar_t
 #pragma intrinsic(_ReadWriteBarrier)
 #define VT(p) (*(void***)(p))
 #define VFN(p, off, T) ((T)(VT(p)[(off) / 4]))
-void  __cdecl operator_delete__(void* p);                    // 00f47380
 struct IRef { virtual void r0(); virtual void Release(); };
 struct cTranslatorBase {
     int mBase4;
@@ -60,7 +62,7 @@ struct cTranslatorBase {
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStr(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { ((cWString*)this)->RangeInitialize(s); }
-    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStr() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
     void append(const wchar_t* s);                               // 005c3d90
     void assign(const wchar_t* b, const wchar_t* e);             // 00423650
     unsigned size() const { return mpEnd - mpBegin; }
@@ -68,14 +70,12 @@ struct WStr {
 struct WStrEmpty {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStrEmpty() : mpBegin((wchar_t*)0x1667bac), mpEnd((wchar_t*)0x1667bac), mpCap((wchar_t*)0x1667bae) {}
-    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
-bool __cdecl WStrEquals(const WStrEmpty* s, const wchar_t* lit);  // 006ab760
-void* __cdecl SP_StringDetokenizer();                            // 0067de50
+extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
 void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
-void __cdecl SetNumberStringD(double v, wchar_t* buf, unsigned cap, int flags);  // 00881ea0
 void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
 struct cTokenTranslator : cTranslatorBase {
     IRef* mpPropList;                                            // +8
@@ -131,12 +131,12 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         WStrEmpty str2;
         const wchar_t* t2 = s.mpBegin + idx[0] + 1;
         if (!Lookup(t2, &str2)) {
-            void* det = SP_StringDetokenizer();
+            void* det = FUN_0067de50();
             void* d2 = VFN(det, 0x10, void*(__thiscall*)(void*))(det);
             if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
                 return result;
         }
-        if (WStrEquals(&str2, L"1"))
+        if (FUN_006ab760(&str2, L"1"))
             out->append(s.mpBegin + idx[1] + 1);
         else
             out->append(s.mpBegin + idx[2] + 1);
@@ -164,7 +164,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             unsigned id = wcstoul(tok + 13, 0, 16);
             float fv;
             if (GetFloatProperty(mpPropList, id, &fv)) {
-                SetNumberStringD((double)fv, buf, 0x100, 0);
+                EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
                 out->append(buf);
                 result = true;
             }

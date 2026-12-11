@@ -38,6 +38,7 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -291,7 +292,6 @@ extern cTribeToolData* gTribeTools[12];              // 01699a14
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void* FUN_00b18460(void* p);                         // 00b18460
 uint32_t FUN_011e0810(float f);                      // 011e0810
-cPlanetModel* PlanetModel_s00c9_c1b0();                         // 00b3d350
 class cTribeTool_s00c9_c1b0 {
 public:
     // --- vtable (this+0x00)
@@ -493,7 +493,6 @@ virtual void v16();
 virtual void v17();
     virtual bool GetPropertyListIDs(uint32_t groupID, UIntVector& result);                      // +0x48
 };
-void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380   // 00f47380
 struct UIntVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -503,7 +502,7 @@ struct UIntVector {
     {
         uint32_t* p = mpBegin;
         if (p) {
-            if (((uint32_t*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); }
+            if (((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); }
         }
     }
 };
@@ -854,7 +853,7 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x00c9d030
 void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 {
-    Worm* p = PlanetModel_s00c9_c1b0() ? PlanetModel_s00c9_c1b0()->mp24 : 0;
+    Worm* p = (cPlanetModel*)SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->mp24 : 0;
     _ReadWriteBarrier();
     if (p && mpField248) {
         p->vf58(mpField248, 1);
@@ -1306,7 +1305,7 @@ void DestroyTribeToolData()
                     delete pAbility;
                 }
             }
-            EASTL_allocator_deallocate(pTool);
+            operator delete[](pTool);
         }
         gTribeTools_s00c9_de50[i] = 0;
     }

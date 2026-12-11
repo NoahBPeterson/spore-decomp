@@ -40,7 +40,7 @@ void  class_addmethod(int cls, void* fn, t_symbol_00a3d380 sym, int c, int d);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  class_addanything(int cls, void* fn);
+extern "C" void  FUN_00a47f90(int cls, void* fn) throw(...);
 }
 }
 }
@@ -62,6 +62,6 @@ extern "C" bool SP_Audio_Mixer_Register(void) throw(...)
                                               (void*)FUN_00a3d2a0, (void*)FUN_00a3d360,
                                               0x30, 0, 9, 0);
     EA::Audio::Eapd::class_addmethod(spMixerClass, (void*)FUN_00a3ced0, s_use, 2, 0);
-    EA::Audio::Eapd::class_addanything(spMixerClass, (void*)FUN_00a3d120);
+    EA::Audio::Eapd::FUN_00a47f90(spMixerClass, (void*)FUN_00a3d120);
     return true;
 }

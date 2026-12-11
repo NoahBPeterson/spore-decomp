@@ -11,6 +11,14 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+class hkGenericConstraintDataScheme;
+class hkpContactMgrFactory;
+struct hkGenericConstraintData_s008d_c790 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    hkGenericConstraintDataScheme* getScheme();  // 0x008dc790
+};
+struct hkCollisionDispatcher {  // defined in Havok/_at_010cca60.cpp
+    void registerContactMgrFactoryWithAll(hkpContactMgrFactory*, int);  // 0x010ccbd0
+};
 void f010aa180(float*, float*, int*);  // 0x010aa180
 int f010aa3c0(int*, float*, int*);  // 0x010aa3c0
 
@@ -1355,9 +1363,9 @@ void hkWorld_registerContactMgrFactories(hkWorld_s0108_2350* world, hkCollisionD
     hkReactiveContactMgrFactory* reactive = new hkReactiveContactMgrFactory(world);
     hkNullContactMgrFactory* nullF = new hkNullContactMgrFactory();
     nullF->m_type = 1;
-    d->registerContactMgrFactory(simple, 1);
-    d->registerContactMgrFactory(reactive, 2);
-    d->registerContactMgrFactory(nullF, 3);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)simple, 1);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)reactive, 2);
+    ((hkCollisionDispatcher*)d)->registerContactMgrFactoryWithAll((hkpContactMgrFactory*)nullF, 3);
     simple->removeReference();
     reactive->removeReference();
     nullF->removeReference();
@@ -1542,7 +1550,7 @@ void hkEntity_s0108_8960::deallocateInternalArrays()
 // @ 0x01089280
 void hkConstraintConstructionKit::begin(hkGenericConstraintData* data)
 {
-    m_scheme = data->getScheme();                // FUN_008dc790: lea eax,[ecx+0xc]
+    m_scheme = ((hkGenericConstraintData_s008d_c790*)data)->getScheme();                // FUN_008dc790: lea eax,[ecx+0xc]
     m_constraint = data;
     m_stiffnessReference = 0;
     m_dampingReference = 0;

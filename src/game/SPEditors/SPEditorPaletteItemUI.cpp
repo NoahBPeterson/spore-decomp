@@ -27,6 +27,15 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+struct cSPPaletteItem_s005c_6620 {  // defined in SPEditors/SmallFunctions.cpp
+    bool IsHidden();  // 0x005c6620
+};
+struct cSPPaletteItem_s0064_1770 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetPriority();  // 0x00641770
+};
+namespace SP { class cSPSwatchManager; }
+namespace SP { SP::cSPSwatchManager* SwatchManager(); }  // 0x00401020
+int GetRecorderState();  // 0x00435e90
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
@@ -226,7 +235,6 @@ namespace SP {
 bool IsDescendant(IWindow_s005c_6340* window, IWindow_s005c_6340* child);                                 // 0x00805150
 }
 namespace SP {
-int GetAudioSystem();                                                               // 0x00435e90
 }
 namespace SP {
 }
@@ -537,10 +545,8 @@ class cSPPaletteItem_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
   AutoRefCount_s005c_7500<EA::COM::IUnknown32_s005c_7500> mpData;  // +0x50
   void Shutdown();                        // 0x005c6710
   // Out-of-line trivial accessors / checks called by cSPOLDPaletteItemUI::Init.
-  int GetPriority();                      // 0x00641770: return [this+0x28]
   EA::ResourceMan::Key_s005c_7500* GetPlanetKey();   // 0x00b7e380: return &[this+0x2c]
   EA::ResourceMan::Key_s005c_7500* GetCities();      // 0x005c65e0: return &[this+0x3c]
-  bool IsHidden();                        // 0x005c6620: return mbHidden
   bool CheckInfo(struct SwatchInfo* info);  // 0x005c65f0, ret 4
 };
 }
@@ -684,7 +690,6 @@ class cSPSwatchManager {
 };
 }
 namespace SP {
-cSPSwatchManager* GetSwatchManager();                                       // 0x00401020
 }
 namespace SP {
 uint64_t MakeKey64(uint32_t hi, uint32_t lo);                                // 0x00593980
@@ -842,7 +847,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
     case 7:
       if (message.mButton == 1000) {
         OnMouseUp();
-        RecordEvent2(0xa03e74b2, GetAudioSystem());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
       }
       break;
   }
@@ -1025,7 +1030,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         iconValue = ((SP::cCityData*)item)->GetSize();
         key = *item->GetCities();
       } else {
-        iconValue = item->GetPriority();
+        iconValue = ((cSPPaletteItem_s0064_1770*)item)->GetPriority();
         key = *item->GetPlanetKey();
       }
       if (key.mInstance != 0) {
@@ -1063,7 +1068,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
   if (win) {
     win->SetField60(arg3);
     if (isHidden) {
-      if (item && item->IsHidden()) {
+      if (item && ((cSPPaletteItem_s005c_6620*)item)->IsHidden()) {
         win->AddWinProc((char*)this + 8);
         win->SetFlag(0x10, false);
         win->SetFlag(2, true);
@@ -1092,7 +1097,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         case 0x2b885df4:
         case 0xe73759f3:
           if (swatch) {
-            obj = GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
+            obj = SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
             if (obj)
               obj->AddRef();
             create = true;
@@ -1102,7 +1107,7 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         case 0xc9db779b:
           if (swatch) {
             DragAndBuyRef r(
-                GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
+                SP::SwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
             obj = r.mpObject;
             create = true;
           }

@@ -3,7 +3,7 @@ struct il2c_gm0 { void m(unsigned int, unsigned int); };
 typedef void (il2c_gm0::*il2c_gp0)(unsigned int, unsigned int);
 
 struct C_00b8d8e0 { int FUN_00b8d8e0(); };
-extern "C" int __cdecl FUN_00f48a80(...);
+extern "C" int __cdecl PlanetGenerator(...) throw(...);
 
 extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused)
 {
@@ -28,7 +28,7 @@ extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused)
         if (t1004 >= (float)(0.0f)) {
             return (float)(v_l24);
         }
-        t1007 = (int)FUN_00f48a80();
+        t1007 = (int)PlanetGenerator();
         t1010 = (int)(*(int*)((char*)(t1002) + 316));
         t1011 = (int)(t1007);
         t1012 = (int)(*(int*)((char*)(t1011)));

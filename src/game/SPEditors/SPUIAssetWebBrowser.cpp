@@ -12,6 +12,9 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct FeedList_s005f_ebb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_005febb0(int, int);  // 0x005febb0
+};
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
@@ -151,7 +154,6 @@ struct cXHTMLFrameSet {
   char pad[0x60];
   __declspec(nothrow) cXHTMLFrameSet(void* fn);
   __declspec(nothrow) ~cXHTMLFrameSet();
-  bool HandleLocationChange(void* win, const wchar_t* url, int a, int b);
 };
 struct ILayoutObj {
 virtual void a0();
@@ -241,7 +243,6 @@ struct FeedList {
   void FUN_005fec90();
   void FUN_005fed90(void* p);
   int  FUN_005fedb0(void* p);
-  void FUN_005febb0(int a, int b);
   void FUN_005ff0d0();
   void FUN_005ff180(void* p);   // 0x005ff180
   void* FUN_00ef4470();
@@ -498,7 +499,7 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
   if (!mpFeedList)
     return;
   mpFeedList->FUN_005ff0d0();
-  mpFeedList->FUN_005febb0(a, b);
+  ((FeedList_s005f_ebb0*)mpFeedList)->FUN_005febb0(a, b);
   void* tbl = Pollinator_0067cb30();
   FeedEntryVec* vec = (FeedEntryVec*)((char*)tbl + 0xb4);
   FeedList* fl = mpFeedList;
@@ -520,7 +521,7 @@ void cSPUIAssetWebBrowser::FUN_0065b440(int a, int b)
 void cSPUIAssetWebBrowser::FUN_0065b510()
 {
   extern const wchar_t* g_empty_1526598;
-  mFrameSet.HandleLocationChange(mpContentWin, g_empty_1526598, 0, 0);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->HandleLocationChange((EA::UTFWin::IWindow*)mpContentWin, g_empty_1526598, 0, 0);
 }
 
 // @ 0x0065b530
@@ -742,7 +743,7 @@ bool cSPUIAssetWebBrowser::LoadPage(void* url)
     return false;
   eastl::wstring tmp;                       // SSO wide-string temp (release at scope exit)
   SP_Pollen_GetURL(url, (void*)&tmp);       // 0x6214c0
-  return mFrameSet.HandleLocationChange(mpContentWin, tmp.mpBegin, 0, 0);  // 0x997730
+  return ((EA::UTFWinExtras::cXHTMLFrameSet*)&mFrameSet)->HandleLocationChange((EA::UTFWin::IWindow*)mpContentWin, tmp.mpBegin, 0, 0);  // 0x997730
 }
 
 // @ 0x0065bcb0
@@ -778,7 +779,7 @@ bool cSPUIAssetWebBrowser::HandleMessage(int id, void* data)
         if (doc) {
           void* d = ((void*(__thiscall*)(void*))WinXHTML_GetDocument)(doc);  // 0xcd8000 (thiscall)
           void* url = *(void**)((char*)d + 0x48);
-          self->mFrameSet.HandleLocationChange(self->mpContentWin, (const wchar_t*)url, 0, 0);  // 0x997730
+          ((EA::UTFWinExtras::cXHTMLFrameSet*)&self->mFrameSet)->HandleLocationChange((EA::UTFWin::IWindow*)self->mpContentWin, (const wchar_t*)url, 0, 0);  // 0x997730
         }
       }
       }
@@ -826,7 +827,7 @@ char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be2
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
 extern "C" char FUN_00809db0(void* owner, const void* text) throw(...);                   // 0x00809db0 callout message box
 extern "C" void* StatusDisplay() throw(...);                                               // 0x0067de40
-unsigned long long FUN_0092d710(const wchar_t* p, int a, int b);    // 0x0092d710 StrtoU64
+extern "C" unsigned long long FUN_0092d710(const wchar_t* p, int a, int b) throw(...);    // 0x0092d710 StrtoU64
 struct FeedEditWStr {                                               // 12-byte eastl wstring
   void* a; void* b; void* c;
 };
@@ -959,7 +960,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           return false;
         }
       } else {
-        return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleLocationChange((EA::UTFWin::IWindow*)data[0], s, (wchar_t const*)arg[1], 0);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleLocationChange((EA::UTFWin::IWindow*)((EA::UTFWin::IWindow*)data[0]), s, (wchar_t const*)((wchar_t const*)arg[1]), 0);
       }
     } else if (kind == 0x3326e8b) {
       return ((EA::UTFWinExtras::cXHTMLFrameSet*)(p + 0x20))->HandleFormSubmit((EA::UTFWin::IWindow*)data[0], (EA::XHTML::DOM::Form*)data[6]);

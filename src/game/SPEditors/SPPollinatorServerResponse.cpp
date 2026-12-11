@@ -18,6 +18,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+void f_47410(void*, void*);  // 0x00f47410
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -42,7 +43,7 @@ struct XML_ParserStruct_s0061_4050;
 typedef XML_ParserStruct_s0061_4050* XML_Parser;
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int XML_GetErrorCode(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00926020 (ZoneObject::operator new)
@@ -291,7 +292,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
 extern "C" void XML_ParserFree(XML_Parser p);
-extern "C" int XML_GetErrorCode(XML_Parser p);
+extern "C" int FUN_00903b40(XML_Parser p) throw(...);
 extern HandlerMap gElementHandlers;   // 0x015f5088
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -591,7 +592,7 @@ int SP::Pollen::cServerResponse::GetAccessFlags() const
 int SP::Pollen::cServerResponse_s0061_4050::GetState() const
 {
     if (mbOpen) {
-        if (mParseStatus != 1) return XML_GetErrorCode(mpXMLParser);
+        if (mParseStatus != 1) return FUN_00903b40(mpXMLParser);
         return 0;
     }
     return -2;
@@ -881,7 +882,6 @@ void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
 // the game's allocator entry points that XML_ParserCreate_MM is given
 extern "C" void* __cdecl FUN_006abeb0(size_t size) throw(...);                  // 0x006abeb0
 extern "C" void* __cdecl FUN_00900b10(void* p, size_t size) throw(...);       // 0x00900b10
-extern void __cdecl XMLFree(void* p);                        // 0x00f47410
 
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
@@ -905,7 +905,7 @@ void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
     gEndHandlers.insert(p);
     gXMLMemorySuite.malloc_fcn = FUN_006abeb0;
     gXMLMemorySuite.realloc_fcn = FUN_00900b10;
-    gXMLMemorySuite.free_fcn = XMLFree;
+    gXMLMemorySuite.free_fcn = (void (__cdecl*)(void*))&f_47410;
     gbDictInit = true;
 }
 

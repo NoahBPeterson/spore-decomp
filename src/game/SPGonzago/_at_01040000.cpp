@@ -20,6 +20,7 @@
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void Index(unsigned int);  // 0x00e2ca70
@@ -211,7 +212,7 @@ namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
-void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag); // 0x00ac9310
+extern "C" void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag) throw(...); // 0x00ac9310
 }
 namespace SP {
 Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
@@ -224,7 +225,6 @@ namespace SP {
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
-CommScreen_1044920* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 }
 namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
@@ -759,7 +759,7 @@ bool __cdecl FUN_01044920()
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!((CommScreen_1044920*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();

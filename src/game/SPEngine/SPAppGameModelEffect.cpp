@@ -21,6 +21,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
+    bool GetIntParam(int, int**, unsigned int*);  // 0x00a826c0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cSplitControllerElem;
@@ -66,7 +69,7 @@ struct cMessageServer {
     virtual void Send(uint32_t id, void* data, int z);  // +0x14
 };
 cMessageServer* __cdecl GetServer();  // 0x00883860
-double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float* p) throw(...);  // 0x007cdb90
 
 struct Obj {
     virtual void s0();
@@ -505,11 +508,10 @@ struct GmeRefVec {
     void push_back(GmeRefCount* const& ref);                       // 0x004e0e80
     void DoInsertValue(void** pos, GmeRefCount* const& ref);       // 0x004e3260
 };
-struct cSafeDynamicKernelStorage { void* FUN_007df780(); };  // 0x007df780
+struct cSafeDynamicKernelStorage { void* CreateRandomKernel(); };  // 0x007df780
 int   Sub_79ab90(int a, void* b, void* c, int d);
 extern Obj* (__cdecl* g_01675ef8)(int a, int b);                   // creates a split component object
 struct EffectParamsHelper {
-    bool __thiscall GetIntParam(int n, void** outPtr, int* outCount);  // 0x00a826c0
 };
 
 // @ 0x007d4620
@@ -1226,7 +1228,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
             char* entry = mDesc->mCmdBegin + cmd * 8;
             void* comp = ((void* (__thiscall*)(void*, int, void*, int))
                           (*(void***)desc)[0x74 / 4])(desc, 0x10, *(void**)entry, mPackageID);
-            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->FUN_007df780();
+            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->CreateRandomKernel();
             GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, *(void**)((char*)comp + 8), (int)entry[5]);
             if (ref != 0)
                 ref->mnRefCount += 1;
@@ -1250,7 +1252,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
     if (value != 0) {
         void* outPtr;
         int outCount;
-        if (((EffectParamsHelper*)(void*)value)->GetIntParam(6, &outPtr, &outCount)) {
+        if (((EffectParamsRetail*)(void*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
             mGameModelInstanceID = *(unsigned*)outPtr;
             if (outCount > 1)
                 mGameModelGroupID = *(unsigned*)((char*)outPtr + 4);

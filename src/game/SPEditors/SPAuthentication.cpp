@@ -1808,7 +1808,7 @@ namespace SP { namespace Pollen {
 void cAuthManager_s0060_68c0::EndLoginDialog()
 {
   MessageServer()->PostMSG(0x4fd2bd3, 0, 0);
-  SPUIHelpers::EndModal(mpLoginLayout->FindWindowByID(0x40cf9b0, true), 0, true);
+  SPUIHelpers::EndModal(((IWindow_s0060_68c0*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true)), 0, true);
   ((cSPUILayout*)mpLoginLayout)->Shutdown(true);
   delete mpLoginLayout;
   mpLoginLayout = 0;
@@ -1820,8 +1820,8 @@ namespace SP { namespace Pollen {
 void cAuthManager_s0060_68c0::SetLoginDialogVisible(bool visible)
 {
   if (mpLoginLayout) {
-    mpLoginLayout->FindWindowByID(0x40cf9b0, true)->SetFlag(1, visible);
-    IWindow_s0060_68c0* w = mpLoginLayout->FindWindowByID(0x40cf9b0, true);
+    ((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true)->SetFlag(1, visible);
+    IWindow_s0060_68c0* w = ((IWindow_s0060_68c0*)((cSPUILayout*)mpLoginLayout)->FindWindowByID(0x40cf9b0, true));
     if (visible)
       SPUIHelpers::BeginModal(w, 0, true);
     else
@@ -1885,10 +1885,10 @@ namespace SP { namespace Pollen {
 bool cOfflineConfirmationDialog::Init()
 {
   if (mLayout.Init(ResourceKey(0xf69e2034, 0x510a95b, 0x40464100), true, 0x5b598f7)) {
-    IWindow_s0060_68c0* message = mLayout.FindWindowByID(0x50fad88, true);
+    IWindow_s0060_68c0* message = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50fad88, true));
     if (message) {
       SPUIHelpers::AutoSizeWindowForText(message, 1, 0);
-      IWindow_s0060_68c0* button = mLayout.FindWindowByID(0x50fb5d0, true);
+      IWindow_s0060_68c0* button = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50fb5d0, true));
       if (button) {
         SPUIHelpers::AutoSizeWindowForText(button, 0, 0);
         const EA::UTFWin::Rect* area = &button->GetArea();
@@ -1897,7 +1897,7 @@ bool cOfflineConfirmationDialog::Init()
         button->SetLocation(x, area->top);
       }
     }
-    IWindow_s0060_68c0* root = mLayout.FindWindowByID(0x50f92d8, true);
+    IWindow_s0060_68c0* root = ((IWindow_s0060_68c0*)((cSPUILayout*)&mLayout)->FindWindowByID(0x50f92d8, true));
     if (root) {
       root->AddWinProc(this);
       return true;

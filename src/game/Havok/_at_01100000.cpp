@@ -8,6 +8,9 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+struct hkTriangleUtil {  // defined in Havok/_at_0110c160.cpp
+    void sortFeatureIndices(void*);  // 0x0110cd00
+};
 struct hkBoxBoxOriginCache {  // defined in Havok/_at_010d0000.cpp
     void update();  // 0x010d93e0
 };
@@ -1125,7 +1128,6 @@ struct GskFeatureQuery {
     int padC;
     int valid;          // +0x10 -> [esp+0x30]? used as the 0x110cd00 guard
     void getClosestFeature(void* shapeA, void* shapeB, void* transform, float* closest);   // 0x0110e510 hkGsk::getClosestFeature
-    void sortFeatureIndices(void* shape);                                                  // 0x0110cd00 hkTriangleUtil::sortFeatureIndices
 };
 static inline void* VSlot(void* obj, int byte_offset)
 {
@@ -3755,7 +3757,7 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
     query.getClosestFeature(objA, objB, (void*)q[0], closest);
 
     if (query.pad8 != 0)
-        query.sortFeatureIndices(shape);
+        ((hkTriangleUtil*)&query)->sortFeatureIndices(shape);
 
     float dist = closest[3] - *(float*)((char*)objA + 0xc) - *(float*)((char*)objB + 0xc);
 
@@ -3859,7 +3861,7 @@ void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p)
 struct hkRemovePointSink { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void addCdPoint(int idx); };
 
 // @ 0x0110fdd0
-void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work)
+extern "C" void FUN_0110fdd0(unsigned char* p, hkRemovePointSink* work) throw(...)
 {
     for (int i = 0; i < p[2]; i++) {
         unsigned short cur = *(unsigned short*)(p + 6 + i * 8);

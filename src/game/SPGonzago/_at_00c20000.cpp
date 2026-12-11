@@ -37,6 +37,20 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct ContextInfo;
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct Spatial {  // defined in SPGonzago/SPLinkMissingB.cpp
+    ContextInfo* GetContext();  // 0x00c41ec0
+};
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct SPShape {  // defined in SPGonzago/SweepQueries.cpp
     SPShape* InitDefault();  // 0x00af4da0
 };
@@ -180,7 +194,6 @@ public:
 };
 class cBodyObject {
 public:
-    void* FUN_00c41ec0();                       // 0x00c41ec0 -> this+0x1f4
 };
 class cCreatureBase {
 public:
@@ -188,7 +201,6 @@ public:
     void FUN_00c1c8e0();                        // 0x00c1c8e0
     i32  FUN_00c0c2f0();                        // 0x00c0c2f0
     void* FUN_00c0b750();                       // 0x00c0b750
-    void* FUN_00c04590();                       // 0x00c04590
     void* FUN_00c41ec0();                       // 0x00c41ec0
     void funcC4h();                             // 0x00c27b70
     void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
@@ -348,7 +360,6 @@ struct Pm_s00c289b0 {
 	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
 };
 struct Chunk_s00c296b0 { char _pad[0x100]; };   // 0x00af4da0
-void*  __cdecl F_GetTriggerMgr();                        // 0x00b3d4d0
 void*  __cdecl F_GetCurrentGameMode();                   // 0x00b5b800
 extern Vec3_s00c289b0 g_168dd78_s00c2_89b0;   // 0x0168dd78
 struct C_s00c296b0
@@ -374,7 +385,6 @@ typedef unsigned char uchar;
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
 extern "C" float* Slerp_005b2500(void* out, void* a, void* b, float t) throw(...);          // 0x005b2500  Slerp
 extern "C" void*  SlerpWrap(void* out, void* a, void* b, float t) throw(...);          // 0x005b26f0  SlerpWrap
-void*  operator_delete__(void*);                                    // 0x00f47380
 struct cOrientSub {
     void* vtbl;   // +0x00
 };
@@ -423,7 +433,6 @@ struct TraceCache
 {
 	Hit   hits[8];               // +0x000 .. +0x7ff
 	void* objects[8];            // +0x800 .. +0x81f
-	TraceCache* Init();          // 0x00c296b0
 };
 struct Value                   // what the table stores: the key plus the mapped cache
 {
@@ -592,9 +601,7 @@ struct Loco {
     virtual void pad53();
     virtual void pad54();
     virtual void V_dc(void* p);                      // slot 55 (+0xdc)
-    Vector3* GetVelocity();   // 0xd20610
     bool IsNearGoal();   // 0xc42e20
-    St* GetState();                                  // 0xC41EC0
     bool Within(float a, float b);                   // 0xC41ED0
     float* F421f0();   // 0xc421f0
     void F44080(Vector3* out);   // 0xc44080
@@ -638,7 +645,6 @@ struct Creature {
     virtual void pad7();
     virtual unsigned GetType();    // slot 8 (+0x20)
     int GetStyle();                      // 0xC0C2F0
-    Obj1* F0ee60();                      // 0xC0EE60
     Vector3* F290d0(Vector3* out, St* st);   // 0xC290D0 (thiscall, ret 8; retail also passes the position in eax, which C++ cannot express)
 };
 struct Ctx {
@@ -789,7 +795,6 @@ class cLocomotiveObject : public cSpatialObject {
 public:
     const Vector3& GetVelocity();                                        // 0x00d20610
     bool IsNearGoal();                                                   // 0x00c42e20
-    cLocomotionGoal* GetGoal();                                          // 0x00c41ec0
 };
 class cRider {
 public:
@@ -810,7 +815,6 @@ virtual void v1c();
     virtual uint32_t GetNounID();                                        // 0x20
 
     int    GetAvoidanceLevel();                                          // 0x00c0c2f0
-    cRider* GetRider();                                                  // 0x00c0ee60
 
     uint32_t pad04[(0xc0 - 0x04) / 4];
     cLocomotiveObject mLocomotion;                                       // +0x0c0
@@ -901,13 +905,13 @@ struct cEgg             { uint8_t pad[0x1f4]; struct cEggOwner* mpOwner; };
 struct cEggOwner        { uint8_t pad[0xa4]; void* mpTribe; };
 struct cNest            { void* GetTribe(); };                           // 0x00c6aa30
 struct cInteractiveOrnament { uint8_t pad[0x108]; cCreatureBase_s00c2_b170* mpUser; };
-struct cFoodMatState    { int IsEmpty(); };                              // 0x00c90460
+struct cFoodMatState    { };                              // 0x00c90460
 struct cTribeFoodMat    { uint8_t pad[0x34]; cSpatialObject mSpatial; uint8_t padx[0x10c - 0x34 - sizeof(cSpatialObject)]; cFoodMatState* mpState; };
 struct cBuilding        { cCollisionMeshList* GetCollisionMeshes(); };   // 0x00bd6180
 struct cCreatureGroup   { void* pad; cCreatureBase_s00c2_b170* mpLeader; };
-void*           GameDataCast(cGameData* obj, uint32_t noun);             // 0x00ac80d0
-cCreatureBase_s00c2_b170*  GameDataToCreature(cGameData* obj);                      // 0x00f19200
-cBuilding*      GameDataToBuilding(cGameData* obj);                      // 0x00c0c340
+extern "C" void*           FUN_00ac80d0_00ac80d0(cGameData* obj, uint32_t noun) throw(...);             // 0x00ac80d0
+extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj) throw(...);                      // 0x00f19200
+extern "C" cBuilding*      FUN_00c0c340(cGameData* obj) throw(...);                      // 0x00c0c340
 cCreatureGroup* GetCreatureGroup(cCreatureBase_s00c2_b170* creature);               // 0x00c2b110
 bool            IsPointInSweepIgnoreZone(void* zone, const Vector3* pos);// 0x0041dd30
 Vector3 normalized_safe(const Vector3& v);                               // 0x00449c20
@@ -1063,7 +1067,6 @@ struct LocoPart {                    // SP::cLocomotiveObject, sub-object at cre
     virtual bool IsFlagSet();                     // +0x58
     PAD(23) PAD(24) PAD(25) PAD(26) PAD(27) PAD(28)
     virtual float GetRadius();                    // +0x74
-    const Vec3_s00c2_c7b0* GetVelocity();                    // 0x00d20610
 };
 struct Creature_s00c2_c7b0 {
     char pad0[0x330];
@@ -1272,7 +1275,7 @@ extern "C" u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
 
     bResult = 1;
     void* pBody = (u8*)self + 0xc0;
-    void* pField = ((cBodyObject*)pBody)->FUN_00c41ec0();
+    void* pField = ((Spatial*)pBody)->GetContext();
     float fLimit = *(float*)((u8*)pField + 0x6c);
 
     if ((nFlags & 2) != 0 && 2.0f < fLimit && !bMode10) {
@@ -1292,7 +1295,7 @@ extern "C" u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self) throw(...)
             return bResult;
 
         cCreatureBase* pCitizen = (cCreatureBase*)FUN_00ac80d0(self, (void*)&DAT_018eb45e);
-        cCreatureList* pList = (cCreatureList*)pCitizen->FUN_00c04590();
+        cCreatureList* pList = (cCreatureList*)((COps_s00c0_4590*)pCitizen)->FUN_00c04590();
 
         Vec3 v;
         float fDist;
@@ -1429,7 +1432,7 @@ extern "C" u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos,
 
             void* pPlan = self->FUN_00c0b750();
             ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, 0);
-            void* pField = ((cBodyObject*)((u8*)self + 0xc0))->FUN_00c41ec0();
+            void* pField = ((Spatial*)((u8*)self + 0xc0))->GetContext();
             *(i32*)((u8*)pField + 0x5c) = nField;
             *(i32*)((u8*)pField + 0x50) = pVec[0x14];
             *(i32*)((u8*)pField + 0x54) = pVec[0x15];
@@ -1509,7 +1512,7 @@ extern "C" bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3
 
 	if ((self->m110 & 0x1000) == 0)
 	{
-		int st = *(int*)((char*)F_GetTriggerMgr() + 0x2c);
+		int st = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
 		bool skip = (st == 1 || st == 2) || (iVar8 < 2 && self->mF90 == 0);
 		if (skip)
 		{
@@ -1899,7 +1902,7 @@ int ConstraintTable::remove(uint* keyPtr)
                 ((cNodeSub*)q)->Destroy();
             }
 
-            operator_delete__(node);
+            operator delete[](node);
             count--;
         }
     }
@@ -2110,7 +2113,7 @@ TraceCache* Ht::FindOrInsert(const unsigned* key)
 	if (out.res.mpNode != mpBuckets[mBucketCount])
 		return &out.res.mpNode->mValue;
 
-	Value* pValue = value.CopyFrom(key, temp.Init());
+	Value* pValue = value.CopyFrom(key, ((TraceCache*)((C_s00c296b0*)&temp)->Init()));
 	out.bExisting = false;
 	Insert(&out.res, pValue, out.flags);
 	((SimPanel*)&value.mValue)->Shutdown();
@@ -2162,7 +2165,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     if (creature)
         creature->GetNounID();          // unused cast
 
-    cRider* rider = creature->GetRider();
+    cRider* rider = ((cRider*)((SP::cSPCreatureBase*)creature)->GetTargetObject());
     cSpatialObject* riderObject = rider ? rider->GetObject() : 0;
 
     cLocomotiveObject* loco = &creature->mLocomotion;
@@ -2260,7 +2263,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 
         case kOrnament:
         {
-            cOrnament* ornament = (cOrnament*)GameDataCast(gameObj, noun);
+            cOrnament* ornament = (cOrnament*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (ornament->mKind == 1) {
                 if (ornament->mType == 0xb || ornament->mType == 0xf)
                     break;
@@ -2287,7 +2290,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (bIgnoreObjects || bPlayer)
                 continue;
-            cEgg* egg = (cEgg*)GameDataCast(gameObj, noun);
+            cEgg* egg = (cEgg*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (egg->mpOwner && egg->mpOwner->mpTribe == tribe) {
                 radiusScale = 2.0f;
                 break;
@@ -2308,7 +2311,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             }
             if (!obj->mbIsStatic)
                 continue;
-            cInteractiveOrnament* orn = (cInteractiveOrnament*)GameDataCast(gameObj, kInteractiveOrnament);
+            cInteractiveOrnament* orn = (cInteractiveOrnament*)FUN_00ac80d0_00ac80d0(gameObj, kInteractiveOrnament);
             if (orn && orn->mpUser == creature)
                 continue;
             bUseMesh = true;
@@ -2321,8 +2324,8 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 
         case kTribeFoodMat:
         {
-            cTribeFoodMat* mat = (cTribeFoodMat*)GameDataCast(gameObj, kTribeFoodMat);
-            if (mat->mpState->IsEmpty() != 0)
+            cTribeFoodMat* mat = (cTribeFoodMat*)FUN_00ac80d0_00ac80d0(gameObj, kTribeFoodMat);
+            if (((cFoodMatState_s00c9_0460*)mat->mpState)->IsEmpty() != 0)
                 break;
             cSpatialObject* matSpatial = &mat->mSpatial;
             float matRadius = matSpatial->GetBoundingRadius();
@@ -2341,7 +2344,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (bIgnoreObjects || bPlayer)
                 continue;
-            cNest* nest = (cNest*)GameDataCast(gameObj, noun);
+            cNest* nest = (cNest*)FUN_00ac80d0_00ac80d0(gameObj, noun);
             if (nest->GetTribe() == tribe)
                 continue;
             float dx = endPos.x - objPos->x;
@@ -2363,7 +2366,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 bUseMesh = true;
                 break;
             }
-            cBuilding* building = GameDataToBuilding(gameObj);
+            cBuilding* building = FUN_00c0c340(gameObj);
             if (!building)
                 break;
             cCollisionMeshList* meshes = building->GetCollisionMeshes();
@@ -2400,13 +2403,13 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         {
             if (obj == &creature->mLocomotion || obj == riderObject)
                 continue;
-            cCreatureBase_s00c2_b170* other = GameDataToCreature(gameObj);
+            cCreatureBase_s00c2_b170* other = FUN_00f19200(gameObj);
             if (bPlayer || other->mbB5E) {
                 if (!((C_s00c0_bd70*)other)->Flag388())
                     continue;
             }
             if (IsPointInSweepIgnoreZone(ctx->mIgnoreZone, pos)) {
-                if (other->mLocomotion.GetGoal()->mGoalType != 0)
+                if (((cLocomotionGoal*)((Spatial*)&other->mLocomotion)->GetContext())->mGoalType != 0)
                     continue;
             }
 
@@ -2480,7 +2483,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
             else
             {
                 bSameWay = false;
-                cLocomotionGoal* goal = otherLoco->GetGoal();
+                cLocomotionGoal* goal = ((cLocomotionGoal*)((Spatial*)otherLoco)->GetContext());
                 if (goal->mGoalType == 0 || otherLoco->IsNearGoal())
                     trySlowDown = false;
                 else
@@ -2673,10 +2676,10 @@ extern "C" bool __cdecl FUN_00c2c7b0(Creature_s00c2_c7b0* self, WaypointPath* pa
     const Vec3_s00c2_c7b0* pos = loco->GetPosition();
 
     // trace direction
-    const Vec3_s00c2_c7b0* vel = loco->GetVelocity();
+    const Vec3_s00c2_c7b0* vel = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
     Vec3_s00c2_c7b0 velDir;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3_s00c2_c7b0* v = loco->GetVelocity();
+        const Vec3_s00c2_c7b0* v = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = v->y * k;
@@ -2749,10 +2752,10 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
     }
 
     // trace direction
-    const Vec3_s00c2_c7b0* vel = loco->GetVelocity();
+    const Vec3_s00c2_c7b0* vel = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
     Vec3_s00c2_c7b0 velDir;
     if (vel->x != kZeroVector.x || vel->y != kZeroVector.y || vel->z != kZeroVector.z) {
-        const Vec3_s00c2_c7b0* v = loco->GetVelocity();
+        const Vec3_s00c2_c7b0* v = ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity());
         float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
         velDir.x = v->x * k;
         velDir.y = k * v->y;
@@ -2791,7 +2794,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
          hits[0].normal.z != kZeroVector.z)) {
         bool lower = true;
         if (hits[0].id >= (unsigned)self)
-            lower = Dot3(&hits[0].normal, loco->GetVelocity()) > 0.0f;
+            lower = Dot3(&hits[0].normal, ((const Vec3_s00c2_c7b0*)((Loco_s00d2_0610*)loco)->GetVelocity())) > 0.0f;
         if (lower && *pScale > 0.5f) {
             *pScale = 0.5f;
             *pKind = 2;
@@ -2871,7 +2874,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
         }
     }
     if (vec.mpBegin && ((int*)vec.mpBegin)[-1] != 0)
-        operator_delete__(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     } else if (path->mode & 2) {
         self->flags &= 0xffffffe4;
     } else {
@@ -2903,7 +2906,7 @@ void __stdcall F00c2d220(Ctx* ctx)
 
     uint8_t flagA = F(uint8_t, c, 0x137);
     bool flagB = (F(unsigned, c, 0x110) & 0x1000) == 0x1000;
-    St* st = ctx->obj->GetState();
+    St* st = ((St*)((Spatial*)ctx->obj)->GetContext());
     bool isMode = SP::GetCurrentGameMode() == 0x1654c10;
 
     if (!flagA) {
@@ -2912,13 +2915,13 @@ void __stdcall F00c2d220(Ctx* ctx)
             return;
         }
         if (TestBit(F(unsigned, c, 0xb58), 9) && st->mode == 0 && !g_169e381) {
-            Vector3* v = LO->GetVelocity();
+            Vector3* v = ((Vector3*)((Loco_s00d2_0610*)LO)->GetVelocity());
             ctx->out = *v;
             return;
         }
     }
 
-    ctx->obj->GetVelocity();
+    ((Loco_s00d2_0610*)ctx->obj)->GetVelocity();
     int style = c->GetStyle();
     Vector3* pp = ctx->obj->GetPosition();
     Vector3 pos;
@@ -3097,15 +3100,15 @@ void __stdcall F00c2d220(Ctx* ctx)
         goal.y = p->y + st->dir.y;
         goal.z = p->z + st->dir.z;
     } else {
-        bool followTarget = F(uint8_t, c, 0xb5c) && c->F0ee60();
+        bool followTarget = F(uint8_t, c, 0xb5c) && ((Obj1*)((SP::cSPCreatureBase*)c)->GetTargetObject());
         if (followTarget && !isMode) {
-            Obj2* o2 = c->F0ee60()->Get8();
+            Obj2* o2 = ((Obj1*)((SP::cSPCreatureBase*)c)->GetTargetObject())->Get8();
             Vector3* p2 = o2->GetPosition();
             Vector3* mp = LO->GetPosition();
             goal.x = mp->x - p2->x;
             goal.y = mp->y - p2->y;
             goal.z = mp->z - p2->z;
-            Obj3* o3 = (Obj3*)c->F0ee60()->Get8();
+            Obj3* o3 = (Obj3*)((Obj1*)((SP::cSPCreatureBase*)c)->GetTargetObject())->Get8();
             float r1 = o3->V74();
             float r0 = LO->GetRadius();
             float d = maxDist - (r0 + r1);
@@ -3114,7 +3117,7 @@ void __stdcall F00c2d220(Ctx* ctx)
                 followTarget = false;
         }
         if (followTarget) {
-            Vector3* gp = c->F0ee60()->Get8()->GetPosition();
+            Vector3* gp = ((Obj1*)((SP::cSPCreatureBase*)c)->GetTargetObject())->Get8()->GetPosition();
             goal = *gp;
             reached = true;
         } else if (near_) {
@@ -3159,7 +3162,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         if (cc) {
             bool ok = true;
             if (reached && !g_169e37e) {
-                if (!cc->F0ee60() || !F(uint8_t, cc, 0xb5c))
+                if (!((Obj1*)((SP::cSPCreatureBase*)cc)->GetTargetObject()) || !F(uint8_t, cc, 0xb5c))
                     ok = false;
             }
             if (ok) {
@@ -3224,7 +3227,7 @@ void __stdcall F00c2d220(Ctx* ctx)
             float dot2 = h->y * goal.y + h->z * goal.z + h->x * goal.x;
             doReset = dot2 > st->f64;
             if (!doReset) {
-                Vector3* sp = &ctx->obj->GetState()->pos;
+                Vector3* sp = &((St*)((Spatial*)ctx->obj)->GetContext())->pos;
                 sp->x = pos.x; sp->y = pos.y; sp->z = pos.z;
                 if (F(int, ctx->obj, 0x1f0) == 0 && F41dd30(&pos, &g_168dd78_s00c2_d220)) {
                     float d3 = st->dir.z * up.z + st->dir.y * up.y + up.x * st->dir.x;

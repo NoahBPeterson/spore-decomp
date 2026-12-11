@@ -608,7 +608,6 @@ struct SampleVec
 };
 struct cObMgr_s00e9_f480 {
 };
-cObMgr_s00e9_f480* __cdecl FUN_00b3d3c0();                 // 0x00b3d3c0
 struct LARGE_INTEGER_T { __int64 QuadPart; };
 extern "C" int __stdcall QueryPerformanceCounter_(LARGE_INTEGER_T* p);   // kernel32
 struct EAStopwatch
@@ -1139,7 +1138,7 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         pLayerProxy->v00();
 
     SampleVec samples;
-    ((cObstacleManager*)FUN_00b3d3c0())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
+    ((cObstacleManager*)SP::ObstacleManager())->Query((ObstaclePoint*)&mCentre, (PointerVec*)&samples, 7, mfRingRadius, 0, 0);
     unsigned nSamples = (unsigned)(samples.mpEnd - samples.mpBegin);
 
     for (; mItSamplePts != mItSamplePtsEnd; ++mItSamplePts)

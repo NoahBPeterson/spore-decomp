@@ -15,6 +15,9 @@
 #include "SP/cJob.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -398,7 +401,7 @@ struct IResManager6 {
   virtual bool RegisterDatabase(int priority, void* db, int timeout);   // 0x50
 };
 extern IRef6* LRUCacheCreate(void* db, uint32_t arg);            // 0x006b0ed0
-extern DbService* F_6b00a0(void* db, IRef6* cache);              // 0x006b00a0
+extern "C" DbService* FUN_006b00a0(void* db, IRef6* cache) throw(...);              // 0x006b00a0
 void* __cdecl operator new(size_t, const char*, int, int, int, int);   // EA::Allocator::ZoneObject::operator_new (0x926020)
 void __cdecl operator delete(void* p);                                 // 0x00f47380
     void operator delete(void*); // 0x00f47380
@@ -441,7 +444,6 @@ struct WStr6 {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
   WStr6() : b(0), e(0), cap(0) {}
   int rfind(wchar_t c, int pos);   // 0x0041dfc0
-  void append(const wchar_t* s);   // 0x00599bb0
   ~WStr6() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }   // byte capacity, signed compare
 };
 struct Key3 { uint32_t inst, type, group; };
@@ -811,7 +813,7 @@ extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_
         files->ref.Release();
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -882,7 +884,7 @@ extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -932,7 +934,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = F_6b00a0(files, cache);
+    DbService* srv = FUN_006b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -1221,7 +1223,7 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
       if (ext) r2->SetName(ext, k.type);
     }
     ((wstring*)&str)->push_back(L'.');
-    if (ext) str.append(ext);
+    if (ext) ((UrlString_s0059_9bb0*)&str)->AppendString(ext);
     else FormatHex6(&str, L"0x%08x", k.type);
   }
   SPKeyFromName(&k.inst, str.b, k.type, k.group);

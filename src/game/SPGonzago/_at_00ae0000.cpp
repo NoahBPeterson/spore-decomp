@@ -285,7 +285,7 @@ public:
 };
 }
 namespace SP {
-void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     // 0x00B4D8E0
+extern "C" void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body) throw(...);                     // 0x00B4D8E0
 }
 namespace SP {
 class D961 {
@@ -326,7 +326,7 @@ void* cDebugBehavior::GetOwner()
 // @ 0x00aef2f0
 void cDebugBehavior::ReleaseOwner()
 {    if (((hkRigidBody_s00ae_f610*)mpOwnerRef)->m_field08 != 0) {
-        ((hkEntity_s0108_8960*)mpOwnerRef)->removeCollisionListener((hkCollisionListener*)((uint8_t*)this + 0x58));
+        ((hkEntity_s0108_8960*)mpOwnerRef)->removeCollisionListener((hkCollisionListener*)((hkCollisionListener*)((uint8_t*)this + 0x58)));
         bool bFlag;
         ((hkWorld_s00ae_f610*)mpOwner)->removeEntity(&bFlag, (hkRigidBody_s00ae_f610*)mpOwnerRef);
     }

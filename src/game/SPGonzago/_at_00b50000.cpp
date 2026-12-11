@@ -46,6 +46,20 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct node_00a1b6c0;
+struct node_00a42fe0;
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct pool_00a42fe0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a42fe0(node_00a42fe0**, unsigned int);  // 0x00a42fe0
+};
 struct Vec4;
 struct hkPhantom_s0108_3400;
 struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
@@ -394,7 +408,7 @@ struct ResObj : RefObj {
     virtual RefObj* Query(u32 id);                              // 0xc
 };
 struct hkShape_s00b5_09b0;
-hkShape_s00b5_09b0* __cdecl GetShapeFromPackfile(hkBinaryPackfileReader* pk);   // 0xb63fb0
+extern "C" hkShape_s00b5_09b0* __cdecl FUN_00b63fb0(hkBinaryPackfileReader* pk) throw(...);   // 0xb63fb0
 void __cdecl BuildShapeBody(hkShape_s00b5_09b0* shape, float scale, void* dst);   // 0x1127680
 __declspec(align(16)) struct ShapeInit {
     RefObj* out;                                                // 0
@@ -445,7 +459,6 @@ class hkWorld_s00b5_09b0 { public:
     void updateCollisionFilterOnWorld(int a, int b);            // 0x10869e0
 };
 struct PlanetModelB { char pad[0x24]; };
-PlanetModelB* __cdecl GetPlanetModel();                         // 0xb3d350
 hkRigidBody_s00b5_09b0* __cdecl CreateRigidBody(hkRigidBodyCinfo* info);   // 0xb4d880
 extern hkWorld_s00b5_09b0*     g_hkWorld;                                  // 0x167ecd0
 extern hkRigidBody_s00b5_09b0* g_planetBody;                               // 0x167ecd4
@@ -646,7 +659,6 @@ struct Big {
 // ---- items of slice s00b537f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  FUN_00b53940(void*);
 extern "C" void FUN_00b4d8e0(void*, int);
-extern "C" void FUN_00b4e1d0(void*, int);
 extern "C" void FUN_00b658c0(void*, void*);
 extern "C" void   FUN_00b55680(void*, void*, int);
 extern "C" void operator_delete(void*);
@@ -1079,7 +1091,6 @@ struct HkPtrConverter {
 };
 void* __cdecl opnew_f473a0(void* allocator, const char* name, int a, int b,
                            const char* file, unsigned size);  // 0x00f473a0
-void __cdecl opdel_f47380(void* p);                          // 0x00f47380
 struct HkNodeData {
     uint32_t m_a;   // +0x0
     uint32_t m_b;   // +0x4
@@ -1120,7 +1131,7 @@ struct AllocVec {
 };
 void AllocVec::Clear()
 {
-    Deallocate(m_begin, m_capacity);
+    ((pool_00a42fe0*)this)->FUN_00a42fe0((node_00a42fe0**)m_begin, m_capacity);
     void* p = m_begin;
     m_size = 0;
     if (m_capacity > 1 && p != m_empty) {
@@ -1128,7 +1139,7 @@ void AllocVec::Clear()
             *(void**)p = m_freeList;
             m_freeList = p;
         } else {
-            opdel_f47380(p);
+            operator delete[](p);
         }
     }
 }
@@ -1479,7 +1490,6 @@ public:
     PV2 PV
     virtual cModel* FindModelAt(float x, float z, int);                      // 0x0c
 };
-cGonzagoModelWorld* GonzagoModelWorld();                                     // 0x00b3d520
 struct cCollisionRequest {
     void* mpOwner;                                                           // 0x00
     float mA;                                                                // 0x04
@@ -1522,7 +1532,6 @@ public:
 struct cModelInfo_s00b5_a750 { u8 pad[4]; u32 mModelKey; u8 pad08[0x20 - 8]; u32 mFlags; };   // size 0x24
 struct cModelInfoList { cModelInfo_s00b5_a750* mpBegin; cModelInfo_s00b5_a750* mpEnd; };
 struct cModelInfoOwner { u8 pad[0x17c]; cModelInfoList mList; };
-cModelInfoOwner* ModelInfoOwner();                                           // 0x00b3d3b0
 struct CityNode { u32 key[2]; cCityObject* mpObject; u32 pad; CityNode* mpNext; };
 struct CityIterator {
     CityNode* mpNode;
@@ -1548,7 +1557,6 @@ public:
 };
 cCityObjects* CityObjects();                                                 // 0x00b3d3c0
 struct cTerrainInfo { u8 pad[0x20]; int mWaterMode; };
-cTerrainInfo* TerrainInfo();                                                 // 0x00b3d310
 class cITerrainSphere_s00b5_a750 {
 public:
     PV32 PV8 PV4
@@ -1560,7 +1568,6 @@ public:
     cITerrainSphere_s00b5_a750* mpISphere;                                              // 0x24
     void BuildSurfaceOrientation(Quaternion& orientation, const cSPTransform_s00b5_a750& transform);   // 0x00b7f190
 };
-cPlanetModel_s00b5_a750* PlanetModel();                                                 // 0x00b3d350
 struct BodyNode { u32 mKey; hkRigidBody_s00b5_a750* mpBody; BodyNode* mpNext; };
 struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; };
 struct BodyMap : FixedHashTable<BodyNode> {
@@ -1574,7 +1581,7 @@ struct BodyMap : FixedHashTable<BodyNode> {
     BodyNode* endNode() { return mpBucketArray[mnBucketCount]; }
     void clear()
     {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
+        ((pool_00a1b6c0*)this)->FUN_00a1b6c0((node_00a1b6c0**)mpBucketArray, mnBucketCount);
         mnElementCount = 0;
     }
     ~BodyMap()
@@ -1893,8 +1900,6 @@ struct ObjLike {
     void dtorA();           // 0x00aef2f0
     void dtorB();           // 0x00aefae0
 };
-void __cdecl FreeMem(void* p);                                           // 0x00f47380
-void* __cdecl AllocMem(int size, const char* name, int a, int b, const char* file, int line);
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int right) throw(...);   // 0x009216a0
 struct HKThreadMemory {
@@ -1909,7 +1914,6 @@ struct Vec12 {
     void* mpCap;            // +0x08
     void Insert(Item12* pos, const Item12* value);                        // 0x00b535d0
 };
-Item12* __cdecl Copy12(Item12* first, Item12* last, Item12* dest);       // 0x00a11310
 class HkContactCollector {
 public:
     void* mpVtable;         // +0x00
@@ -2256,7 +2260,7 @@ extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
             hkReferencedObject_s00b5_09b0* contents = pk->getContents();
             if (contents->memSize)
                 ++contents->refCount;
-            hkShape_s00b5_09b0* shape = GetShapeFromPackfile(pk);
+            hkShape_s00b5_09b0* shape = FUN_00b63fb0(pk);
             delete pk;
             if (rd)
                 delete rd;
@@ -2290,9 +2294,9 @@ extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
 // @ 0x00b512f0
 void CreatePlanetBody()
 {
-    if (g_hkWorld && !g_planetBody && GetPlanetModel()) {
+    if (g_hkWorld && !g_planetBody && (PlanetModelB*)SP::PlanetModel()) {
         hkRigidBodyCinfo info;
-        hkShape2* shape = new hkShape2(GetPlanetModel());
+        hkShape2* shape = new hkShape2((PlanetModelB*)SP::PlanetModel());
         info.v[1] = 1.0f;
         info.v[0] = 1.0f;
         info.v[2] = 1.0f;
@@ -2308,7 +2312,7 @@ void CreatePlanetBody()
         zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
         body->setPosition(zero);
         g_planetBody->addProperty(0, 1);
-        g_planetBody->addProperty(1, (u32)GetPlanetModel());
+        g_planetBody->addProperty(1, (u32)(PlanetModelB*)SP::PlanetModel());
         g_hkWorld->addEntity(body, 1);
         g_hkWorld->updateCollisionFilterOnWorld(0, 1);
     }
@@ -2338,9 +2342,9 @@ void PlanetWatcher::Update()
     if (g_hkWorld) {
         if (g_planetBody) {
             PlanetBodyData* d = *(PlanetBodyData**)((char*)g_planetBody + 0x1c);
-            bool diff = d->planet != GetPlanetModel();
+            bool diff = d->planet != (PlanetModelB*)SP::PlanetModel();
             if (!diff) {
-                PlanetModelC* pm = (PlanetModelC*)GetPlanetModel();
+                PlanetModelC* pm = (PlanetModelC*)SP::PlanetModel();
                 PlanetMapOwner* ow = pm->owner;
                 MapObj* m = (MapObj*)ow->GetMap();
                 diff = d->mapOwner != m->ptr;
@@ -2676,7 +2680,7 @@ void Big::M_b51df0(unsigned a, unsigned b)
 int* __cdecl FUN_00b51e30(int* out, unsigned a)
 {
     int local[4];
-    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a);
+    int* p = ((int*)((TblA*)g_1569c98)->equal_range((RangeOut*)local, (unsigned int const*)a));
     int a1 = p[1];
     int a0 = p[0];
     _ReadWriteBarrier();
@@ -2700,7 +2704,7 @@ int* __cdecl FUN_00b51e30(int* out, unsigned a)
 extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2) throw(...)
 {
     int local[4];
-    int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a1);
+    int* p = ((int*)((TblA*)g_1569c98)->equal_range((RangeOut*)local, (unsigned int const*)a1));
     int* __restrict p3 = p;
     int r0 = p[0];
     int r1 = p[1];
@@ -3222,7 +3226,7 @@ void UnregisterCell(void* key, int kind)
             if (v) {
                 ((cDebugBehavior*)v)->ReleaseOwner();
                 ((SP::cHavokLocomotiveController*)v)->FUN_00aefae0();
-                FreeMem(v);
+                operator delete[](v);
             }
         }
     }
@@ -3299,16 +3303,16 @@ void Vec12::Insert(Item12* pos, const Item12* value)
 
     int cnt = (int)((char*)end - (char*)mpBegin) / 0xc;
     int m = (cnt == 0) ? 1 : cnt * 2;
-    Item12* mem = m ? (Item12*)AllocMem(m * 0xc, "Simulator", 0, 0,
+    Item12* mem = m ? (Item12*)operator new[](m * 0xc, "Simulator", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                  0xd1) : 0;
-    Item12* at = Copy12((Item12*)mpBegin, pos, mem);
+    Item12* at = (Item12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)((Item12*)mpBegin), (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)mem);
     if (at != 0)
         *at = *value;
-    Item12* newEnd = Copy12(pos, (Item12*)mpEnd, at + 1);
+    Item12* newEnd = (Item12*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)((Item12*)mpEnd), (rw::audio::core::PlugInConfig*)(at + 1));
     void* old = mpBegin;
     if (old != 0 && *(int*)((char*)old - 4) != 0)
-        FreeMem(old);
+        operator delete[](old);
     mpBegin = mem;
     mpEnd = newEnd;
     mpCap = (char*)mem + m * 0xc;
@@ -3324,7 +3328,7 @@ void** RBTree::InsertNode(void** __restrict out, void* parent, const u32* key, u
         *(void**)((char*)this + 0x18) = *(void**)node;
     else {
         int size = *(int*)((char*)this + 0x28);
-        node = AllocMem(size, "Simulator", 0, 0,
+        node = operator new[](size, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                         0xd1);
     }
@@ -3377,7 +3381,7 @@ extern "C" void FUN_00b539e0(void* p)
     uint k = (uint)p;
     EIt it = HT_1682a48.find(k);
     if (it.node != HT_1682a48.buckets[HT_1682a48.bucketCount])
-        FUN_00b4e1d0(p, *(int*)((char*)it.node + 4));
+        FUN_00b4e1d0((char*)p, (char*)(*(int*)((char*)it.node + 4)));
     if (p == 0)
         { FUN_00b523e0(p, 0); return; }
     int e = ((CObj*)p)->m46(0x116dd1b);
@@ -3605,7 +3609,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         FUN_00b55680(res, (void*)child, 1);
     }
     if (ph != 0)
-        ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
+        ((hkWorld_s0108_3400*)HKWORLD_S_INSTANCE)->removePhantom((hkPhantom_s0108_3400*)ph);
 }
 
 // @ 0x00b54200
@@ -3868,7 +3872,7 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
 {    LookupRec it;
     LookupRec local;
-    ((PairTimerTable*)this)->M_b51bb0((void**)((void**)&local), (int*)((int*)key));
+    ((PairTimerTable*)this)->M_b51bb0((void**)((void**)((void**)&local)), (int*)((int*)((int*)key)));
     if (local.m00 == mpTable[mnIndex]) {
         local.m00 = key->lo;
         local.m04 = key->hi;
@@ -4315,7 +4319,7 @@ void RebuildStaticCollision()
     if (!sRebuildBuildingBodies)
         return;
     sRebuildBuildingBodies = false;
-    if (TerrainInfo()->mWaterMode != 0)
+    if (((cTerrainInfo*)SP::GonzagoPhysics())->mWaterMode != 0)
         return;
 
     BodyMap oldBodies(sBuildingBodies);
@@ -4328,7 +4332,7 @@ void RebuildStaticCollision()
     info.m_shape = 0;
     info.m_collisionFilterInfo = 7;
 
-    cModelInfoList* modelInfos = &ModelInfoOwner()->mList;
+    cModelInfoList* modelInfos = &((cModelInfoOwner*)SP::GamePlantManager())->mList;
     cCityObjects* cityObjects = CityObjects();
     CityMap* objectMap = cityObjects->GetObjectMap();
     CityIterator it = objectMap->begin();
@@ -4433,7 +4437,7 @@ void RebuildStaticCollision()
     if (sPlanetBodies.empty() || sRebuildPlanetBodies)
     {
         sRebuildPlanetBodies = false;
-        cPlanetModel_s00b5_a750* planet = PlanetModel();
+        cPlanetModel_s00b5_a750* planet = (cPlanetModel_s00b5_a750*)SP::PlanetModel();
         ModelManager()->GetResource(0x3fbae24);
         cPlanetObject** planetObjects;
         int count;
@@ -4464,7 +4468,7 @@ void RebuildStaticCollision()
             if (snapped)
             {
                 position = *snapped;
-                found = GonzagoModelWorld()->FindModelAt(position.x, position.z, 0);
+                found = ((cGonzagoModelWorld*)SP::GonzagoModelWorld())->FindModelAt(position.x, position.z, 0);
                 cPlanetObject* foundObject = (cPlanetObject*)found.mpModel;
                 if (!foundObject)
                 {

@@ -27,6 +27,9 @@
 #include "eastl/map.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
     void FreeNodes(void*);  // 0x004e8a30
 };
@@ -49,7 +52,7 @@ class cIModelWorld;
 }  // namespace SP
 
 // ---- External helpers and retail globals ----
-extern "C" char GetPropertyAsBoolArray(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr); // 0x006a0760
+extern "C" char FUN_006a0760(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr) throw(...); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
 extern "C" void GetFloatProperty(SP::cPropertyList* list, uint32_t id, float* out);                 // 0x0040cf10
@@ -179,7 +182,6 @@ struct PropertyListRef {
         }
         return &mpObject;
     }
-    SP::cPropertyList** AsPPVoidParam();                                    // 0x0041d870
 };
 
 struct PropertyListVec {
@@ -1056,7 +1058,7 @@ struct PropertyListAddRef_004b2bb0 {
     SP::cPropertyList* operator->() const { return mpObject; }
     SP::cPropertyList** AsPPVoidParam() {
         return reinterpret_cast<SP::cPropertyList**>(
-            reinterpret_cast<PropertyListRef*>(this)->AsPPVoidParam());
+            reinterpret_cast<PropertyListRef*>((SP::cPropertyList**)((OwnPtrV1*)(this))->Reset()));
     }
 };
 
@@ -1244,7 +1246,7 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld*
     int maskCount = 0;
     uint8_t* maskFlags = 0;
     if (propList != 0)
-        GetPropertyAsBoolArray(propList, 0xf21a7bdc, &maskCount, &maskFlags);
+        FUN_006a0760(propList, 0xf21a7bdc, &maskCount, &maskFlags);
     if (model == 0 || world == 0)
         return;
     eastl::vector<int, eastl::sp_vector_allocator> regions;
@@ -1600,7 +1602,7 @@ void SP::cSPEditorPaintThemeRetail::SetRegionColor(cSPColorRGB color, uint32_t r
         uint8_t* regionMask;
         regionMask = 0;
         count = 0;
-        GetPropertyAsBoolArray(list.mpObject, 0xf21a7bdc, &count, &regionMask);
+        FUN_006a0760(list.mpObject, 0xf21a7bdc, &count, &regionMask);
         for (int i = 0; i < count; i++) {
             if (regionMask[i] == 1) {
                 PaintMapEntry* node = reinterpret_cast<PaintRegionMapOps_004b3c70*>(&mPropTheme)->find(i);
@@ -1785,7 +1787,7 @@ struct PropReqBits_004b4930 {
     uint32_t d : 6;
     uint32_t e : 2;
 };
-static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return l.AsPPVoidParam(); }
+static __forceinline SP::cPropertyList** OutParam_004b4930(PropertyListRef& l) { return ((SP::cPropertyList**)((OwnPtrV1*)&l)->Reset()); }
 static __forceinline uint32_t MakePropGroup_004b4930(uint32_t cc, uint32_t bb) {
     PropReqBits_004b4930 bits;
     *(uint32_t*)&bits = 0;
@@ -1911,7 +1913,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* m
         PropertyListRef p21(n30[j]);
         uint8_t* p6 = 0;
         int n6 = 0;
-        GetPropertyAsBoolArray(p21.mpObject, 0xf21a7bdc, &n6, &p6);
+        FUN_006a0760(p21.mpObject, 0xf21a7bdc, &n6, &p6);
         for (int k = 0; k < n6; ++k) {
             if (p6[k] == 1) {
                 SP::tSPEditorPaint entry;

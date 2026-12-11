@@ -30,6 +30,13 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
+struct cBiomeSub_s00fb_7ba0 {  // defined in SPTerrain/SmallFunctions.cpp
+    float GetA();  // 0x00fb7ba0
+};
+namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
     float GetGalaxyWarpMultiplier(int, int);  // 0x00c3b880
 };
@@ -311,7 +318,6 @@ void* __cdecl FindGameDataContext();                                      // 0x0
 extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
 int32_t __cdecl GetUniverseContext();                                     // 0x01021080
 cUniverseContext* __cdecl GetUniverseContextObject();                     // 0x01021230
-cGameContext* __cdecl GetGameContext();                                   // 0x00b3d4d0
 void __cdecl PhysicsMoveUFO(cSPVector3_s0105_f2d0* pPosition, cSPVector3_s0105_f2d0* pVelocity,
                             const cSPVector3_s0105_f2d0* pTarget, float fMaxPlump,
                             float fPush, float fDeltaSeconds);            // 0x010426a0
@@ -446,7 +452,6 @@ namespace SP {
 class cUFOKinestheticsTuning_s0106_0df0 {
 public:
     static cUFOKinestheticsTuning_s0106_0df0* Get();          // 0x00C37360 (global 0x0168DF68)
-    float GetMinAltitude();                        // 0x00FB7BA0 (+0x0C)
     float GetBrakeAcceleration();                  // 0x00C37440 (+0xB0)
     float GetDescendFactor();                      // 0x00C37450 (+0xBC)
     float GetAscendFactor();                       // 0x00C37460 (+0xC0)
@@ -597,7 +602,6 @@ public:
 namespace SP {
 class cSpaceGame {
 public:
-    cAvatar* GetAvatar();                          // 0x00B1FDB0
 };
 }
 namespace SP {
@@ -692,7 +696,6 @@ namespace SP {
 cGameTimeManager*  GameTimeManager();              // 0x00B3D380
 }
 namespace SP {
-cGameModeState*    GameModeState();                // 0x00B3D4D0
 }
 namespace SP {
 cPlanetModel_s0106_0df0*      PlanetModel();                  // 0x00B3D350
@@ -712,10 +715,9 @@ namespace SP {
 extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D420
 }
 namespace SP {
-void  GameDataTypeFn2();                           // 0x00ACDFF0
 }
 namespace SP {
-void  GameDataTypeFn3();                           // 0x00B1E500
+extern "C" void  FUN_00b1e500() throw(...);                           // 0x00B1E500
 }
 namespace SP {
 extern uint32_t kNearbyNounTypeData;               // 0x018C43E8
@@ -964,10 +966,10 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
     if (nContext == 1) {
         cUniverseContext* pUniverse = GetUniverseContextObject();
         if (!((Obj48*)pUniverse)->CanHavePlanets()) {
-            cGameContext* pContext = GetGameContext();
+            cGameContext* pContext = (cGameContext*)SP::TribeRelationshipManager();
             int32_t nMode = pContext->mnGameMode;
             if ((nMode == 1 || nMode == 2) &&
-                GetGameContext()->mnModeToken == 0x2f7c7bda)
+                ((cGameContext*)SP::TribeRelationshipManager())->mnModeToken == 0x2f7c7bda)
                 return;
             this->UpdateCourse(pState, nDeltaMs);
             return;
@@ -1302,15 +1304,15 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     if (ufo->mIgnoreLocomotion)
         return;
 
-    float minAltitude = pTuning->GetMinAltitude();
+    float minAltitude = ((cBiomeSub_s00fb_7ba0*)pTuning)->GetA();
 
     // A nearby noun (within twice its radius) raises the minimum altitude toward 30.
     if (ufo->mUFOType == 0 && minAltitude < kNearbyMinAltitude) {
         float minDistSq = 3.402823466e+38F;
         SP::cNearbyNoun* pNearest = NULL;
         SP::tGameDataVector_s0106_0df0* pVec = SP::NounManager()->GetGameDataVector(
-            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)SP::GameDataTypeFn2,
-            (void*)SP::GameDataTypeFn3, &SP::kNearbyNounTypeData);
+            (void*)SP::CreateGameDataVector, (void*)SP::Fn_00d3d420, (void*)&FUN_00acdff0,
+            (void*)SP::FUN_00b1e500, &SP::kNearbyNounTypeData);
         for (SP::cNearbyNoun** it = pVec->mpBegin; it != pVec->mpEnd; ++it) {
             SP::cNearbyNoun* pNoun = *it;
             const Vector3_s0106_0df0& myPos = ufo->GetPosition();
@@ -1339,7 +1341,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     // Paused game (outside game-mode states 1 and 2): only settle vertically, then return.
     if ((SP::GameTimeManager()->mFlags & 1) != 0) {
-        int state = SP::GameModeState()->mState;
+        int state = ((cGameModeState*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             Vector3_s0106_0df0 oldPos = ufo->mNextPosition;
             ClampAltitude(ufo, &ufo->mDestination, minAltitude);
@@ -1475,7 +1477,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     SP::cSpaceGame* pSpaceGame = SP::SpaceGameGet();
     if (pSpaceGame != NULL) {
-        SP::cAvatar* pAvatar = pSpaceGame->GetAvatar();
+        SP::cAvatar* pAvatar = ((cAvatar*)((SP::cGameNounManager*)pSpaceGame)->GetAvatar());
         if (pAvatar != NULL)
             ((cSPSimPlanetHighLOD_s00ff_5d20*)pAvatar)->FUN_00ff6520(ufo, dt);
     }

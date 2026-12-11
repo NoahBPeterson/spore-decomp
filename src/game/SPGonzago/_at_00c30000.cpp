@@ -70,6 +70,22 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+struct Owner;
+struct Src;
+void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Get34b(unsigned int) const;  // 0x00c41d00
+};
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
@@ -155,9 +171,8 @@ extern "C" void* DAT_016dda8c;         // 0x016dda8c  background-sim manager glo
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
-uint32_t __cdecl FUN_01021090();                     // 0x01021090 (GetPlayerEmpireID)
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
-uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
+extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
@@ -275,8 +290,8 @@ struct CastTarget {                                     // vtable slot 8 (0x20)
     virtual StreamWrite* GetStream();
 };
 struct CallTarget0320 { void* Func(uint32_t key); };  // 0x00ac0320
-struct CallTargetB18460 { void* Func(uint32_t key); }; // 0x00b18460
-struct CallTargetC884f0 { void* Func(uint32_t key); }; // 0x00c884f0
+struct CallTargetB18460 { }; // 0x00b18460
+struct CallTargetC884f0 { }; // 0x00c884f0
 struct VObj {
     virtual void v0();
     virtual void v1();   // slot 1 (+0x04)
@@ -299,7 +314,7 @@ struct C0AC79D0 { uint32_t Get(); };         // 0x00ac79d0 thiscall on FUN_00b3d
 struct C0B25C30 { uint32_t Get(); };         // 0x00b25c30 thiscall on NounManager()
 struct C0BFC5F0 { uint32_t Get(); };         // 0x00bfc5f0 thiscall on NounManager()
 struct C0C88870 { };            // 0x00c88870 thiscall base func
-struct C0C90460 { uint32_t Test(); };        // 0x00c90460 thiscall test
+struct C0C90460 { };        // 0x00c90460 thiscall test
 struct Obj274 { uint8_t pad[0x274]; void* p274; };  // object exposing +0x274
 struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
@@ -494,8 +509,7 @@ u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
 extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
-void   __cdecl FUN_00ace0f0();
-void   __cdecl FUN_00b1e500();
+extern "C" void   __cdecl FUN_00b1e500() throw(...);
 struct GDVec {
   u32  pad00;
   u32* mBegin;                 // +0x004
@@ -548,10 +562,8 @@ void* __cdecl FUN_00401090(void*);                             // 0x00401090 Get
 void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
 struct C3eac0 { void* f(void* other); };                       // 0x00c3eac0
 struct CQueryCast {                                            // cGamePlant base query interface
-    void* Query(int type);                                     // 0x00b18460
 };
 struct CNotifyOwner {                                          // spatial notify
-    void Notify(int type);                                     // 0x00c41d00
 };
 struct CCastOwner {                                            // cGamePlant::Cast
     void* Cast(int type);
@@ -760,7 +772,7 @@ bool cEmpire::Remove(void* planet)
 {
     if (planet == 0)
         return false;
-    if (mEmpireId == FUN_01021090())
+    if (mEmpireId == SP::GetPlayerEmpireID())
         ((C01021AB0*)DAT_016dda8c)->Notify(planet);
 
     uint32_t star = ((cBioElemSort*)planet)->SortBanners();
@@ -797,7 +809,7 @@ bool cEmpire::Remove(void* planet)
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
 
-    uint32_t pid = FUN_01021090();
+    uint32_t pid = SP::GetPlayerEmpireID();
     int32_t an = (int32_t)(((int32_t)mAlliesEnd - (int32_t)mAlliesBegin) >> 2);
     if (an > 0)
     {
@@ -895,10 +907,10 @@ void* cGameBundle::CastTo(uint32_t key)
     void* r = ((CallTarget0320*)mInteract)->Func(key);
     if (r)
         return r;
-    r = ((CallTargetB18460*)this)->Func(key);
+    r = ((cGameData_s00b1_8460*)this)->AsInterface(key);
     if (r)
         return r;
-    return ((CallTargetC884f0*)mSpatial)->Func(key);
+    return ((cSpatialObject_s00c8_84f0*)mSpatial)->Cast_00c884f0(key);
 }
 
 // @ 0x00c35b20
@@ -1121,13 +1133,13 @@ void FF360F0::Push()
         return;
 
     float scale = g_f15812f4;
-    if (((C0C90460*)obj)->Test() != 0)
+    if (((cFoodMatState_s00c9_0460*)obj)->IsEmpty() != 0)
         scale = g_f15812f8;
     else
     {
         typedef uint32_t (__thiscall* FnId)(void*);
         uint32_t e = ((FnId)(*(void***)obj)[19])(obj);
-        if (e == FUN_01021090())
+        if (e == SP::GetPlayerEmpireID())
             scale = g_f15812f8;
     }
 
@@ -1468,9 +1480,9 @@ void* CCastOwner::Cast(int type)
         if (this != 0) return (char*)this + 0x504;
         return 0;
     }
-    void* r = ((CQueryCast*)this)->Query(type);
+    void* r = ((cGameData_s00b1_8460*)this)->AsInterface(type);
     if (r != 0) return r;
-    ((CNotifyOwner*)((char*)this + 0x34))->Notify(type);
+    ((PropHost_s00c4_1d00*)((char*)this + 0x34))->Get34b(type);
     return 0;
 }
 

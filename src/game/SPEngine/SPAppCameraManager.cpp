@@ -29,7 +29,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
-extern "C" void  operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -426,7 +425,7 @@ struct CheatWString {                       // eastl::basic_string<wchar_t>, bui
     ~CheatWString()
     {
         if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 namespace EA {
@@ -637,7 +636,7 @@ struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
     ~NameString_s007c_7270()
     {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct NamesVec_s007c_7270 {                 // vector<basic_string<wchar_t>, sp_vector_allocator>

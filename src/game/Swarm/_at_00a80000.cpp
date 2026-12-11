@@ -28,6 +28,13 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+struct V_00a6f010 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a6f010(unsigned int);  // 0x00a6f010
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
+void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -69,7 +76,6 @@ struct ExtCallees {
     void* __thiscall ctorSurfaceDecals();              // 0x00a80ac0
     void* __thiscall mapInsert(u32 key);               // 0x00a810a0
     void* __thiscall mapFind(void** out, u32 key);     // 0x00a7bf40  (ret 8)
-    void  __thiscall resize(int n);                    // 0x004c0410  (ret 4)
     void* __thiscall assign(const void* src);          // 0x00537dc0  (ret 4)
     void* __thiscall insert(void* pos, void** val);    // 0x00a80dd0  (ret 8)
 };
@@ -101,7 +107,7 @@ inline bool WriteV16(IOStream* s, uint16_t v) { return EA::IO::WriteUint16((EA::
 inline bool WriteBool(IOStream* s, bool v) { return EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }
 void  operator delete(void* p);                                // 0x00f47380
 inline void  operator delete(void*, void*) {}
-struct ResizableVec { void __thiscall resize(int n); };                 // 0xa6f010
+struct ResizableVec { };                 // 0xa6f010
 struct Rec84 {                                                          // 0x84-byte description record
     char    pad0[0x44];
     int*    mpArray;                                                    // +0x44, counted array (count at [-1])
@@ -116,12 +122,12 @@ struct DescRecVec {                                                     // EASTL
     void    Insert(char* pos, u32 n, const Rec84* value);               // 0x00a84a80
 };
 extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
-void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
-void  FUN_00a6eab0(void* a, void* b, void* c);
+extern "C" void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d) throw(...);
+extern "C" void  FUN_00a6eab0(void* a, void* b, void* c) throw(...);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
-void  FUN_00a6e460(void* a, void* b, void* c);
+extern "C" void  FUN_00a6e460(void* a, void* b, void* c) throw(...);
 void  FUN_00a847f0(void* dst, u32 n, const void* src);
-void  FUN_00a84820(void* a, void* b, void* c);
+extern "C" void  FUN_00a84820(void* a, void* b, void* c) throw(...);
 void* WriteTransform(IOStream* s, void* v);                    // 0x00a84460
 void  WriteRec(IOStream* s, void* v);                          // 0x00a84510
 void* WriteRecList(IOStream* s, void* v);                      // 0x00a846c0
@@ -151,11 +157,10 @@ virtual void v11();
 // ---- items of slice s00a83c00 end
 
 // ---- items of slice s00a84ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
-struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
+struct Xf    { void __thiscall PreRotateX(float);
  };                           // 0x7d1ac0/0x5a2d90/0x6b9050
 struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
 struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
@@ -335,7 +340,7 @@ struct SimVectorF {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
-    __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+    __declspec(nothrow) ~SimVectorF() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct SimVector58 {
     Elem* mpBegin;
@@ -350,7 +355,7 @@ struct SimVector58 {
     {
         FreeRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Sim_s00a8_6b30 {
@@ -412,7 +417,7 @@ extern Elem* __cdecl UninitCopy(Elem* first, Elem* last, Elem* dst);        // 0
 extern void  __cdecl DestroyRange3(Elem* first, Elem* last, Elem* mem);     // 0x00a87240
 extern Elem* __cdecl FillElems(Elem* dst, unsigned count, const Elem* v);   // 0x00a87440
 extern Elem* __cdecl CopyCtorElem(Elem* dst, const Elem* src);              // 0x00a87280
-extern Elem* __cdecl CopyRange3(Elem* first, Elem* last, Elem* dst);        // 0x00a87470
+extern "C" Elem* __cdecl FUN_00a87470(Elem* first, Elem* last, Elem* dst) throw(...);        // 0x00a87470
 extern void  __cdecl CopyBack3(Elem* first, Elem* last, Elem* dst);         // 0x00a874b0
 extern void  __cdecl DestroyLocal3(Elem* first, Elem* last, const Elem* v); // 0x00a87810
 extern Elem* __cdecl AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
@@ -652,7 +657,7 @@ void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
 
     int count = ((int(__thiscall*)(void*))(*(void***)s)[7])(s);                   // slot 0x1c
     char* vec = self + 0x70;
-    ((ExtCallees*)vec)->resize(count);
+    ((D_004c0410*)vec)->FUN_004c0410(count);
 
     float* data = *(float**)(self + 0x70);
     void** vt = *(void***)s;
@@ -893,7 +898,7 @@ void* ReadLODScales(IOStream* s, void* v)
 {
     uint32_t n;
     EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&n, 1, 0);
-    ((ResizableVec*)v)->resize((int)n);                        // 0x00a6f010
+    ((V_00a6f010*)v)->FUN_00a6f010((int)n);                        // 0x00a6f010
     for (uint32_t i = 0; i < n; ++i) {
         char* e = *(char**)v + i * 0xc;
         EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)e, 1, 0);
@@ -988,7 +993,7 @@ void __thiscall Vec84::Reserve(uint32_t n)
         ((DescRecVec*)this)->Insert((char*)this->end,
                    n - (uint32_t)(((char*)this->end - (char*)this->begin) / 0x84), (Rec84 const*)p);
         if (tmp.p44 != 0 && *(int32_t*)((char*)tmp.p44 - 4) != 0)
-            operator_delete__(tmp.p44);
+            operator delete[](tmp.p44);
     } else {
         this->Erase((char*)this->begin + n * 0x84, this->end);
     }
@@ -1015,19 +1020,19 @@ extern "C" void FUN_00a84da0(EA::IO::IStream* s, void* unused, int32_t* d)
 void __fastcall Cfg::Release()
 {
     if (this->arr8c != 0 && *(int32_t*)((char*)this->arr8c - 4) != 0)
-        operator_delete__(this->arr8c);
+        operator delete[](this->arr8c);
     if (this->arr78 != 0 && *(int32_t*)((char*)this->arr78 - 4) != 0)
-        operator_delete__(this->arr78);
+        operator delete[](this->arr78);
     if (this->arr64 != 0 && *(int32_t*)((char*)this->arr64 - 4) != 0)
-        operator_delete__(this->arr64);
+        operator delete[](this->arr64);
     if (this->arr50 != 0 && *(int32_t*)((char*)this->arr50 - 4) != 0)
-        operator_delete__(this->arr50);
+        operator delete[](this->arr50);
     if (this->arr3c != 0 && *(int32_t*)((char*)this->arr3c - 4) != 0)
-        operator_delete__(this->arr3c);
+        operator delete[](this->arr3c);
     if (this->arr28 != 0 && *(int32_t*)((char*)this->arr28 - 4) != 0)
-        operator_delete__(this->arr28);
+        operator delete[](this->arr28);
     if (this->arr14 != 0 && *(int32_t*)((char*)this->arr14 - 4) != 0)
-        operator_delete__(this->arr14);
+        operator delete[](this->arr14);
     *(void**)this = (void*)g_13ef094;
 }
 
@@ -1215,7 +1220,7 @@ void __thiscall Sim::Build()
 
     Cfg* c = this->cfg;
     if (c->arr14 != c->e14)
-        local.RotateZ(Curve(c->arr14, c->e14, this->f1c) * *(float*)0x1677e14);
+        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr14, c->e14, this->f1c) * *(float*)0x1677e14);
 
     c = this->cfg;
     if (c->arr28 != c->e28)
@@ -1358,15 +1363,15 @@ extern "C" EA::IO::IStream* FUN_00a85b00(EA::IO::IStream* s, cCurveKeyIO* d)
 void __fastcall Heap5::Release()
 {
     if (this->p84 != 0 && *(int32_t*)((char*)this->p84 - 4) != 0)
-        operator_delete__(this->p84);
+        operator delete[](this->p84);
     if (this->p70 != 0 && *(int32_t*)((char*)this->p70 - 4) != 0)
-        operator_delete__(this->p70);
+        operator delete[](this->p70);
     if (this->p5c != 0 && *(int32_t*)((char*)this->p5c - 4) != 0)
-        operator_delete__(this->p5c);
+        operator delete[](this->p5c);
     if (this->p48 != 0 && *(int32_t*)((char*)this->p48 - 4) != 0)
-        operator_delete__(this->p48);
+        operator delete[](this->p48);
     if (this->p34 != 0 && *(int32_t*)((char*)this->p34 - 4) != 0)
-        operator_delete__(this->p34);
+        operator delete[](this->p34);
     *(void**)this = (void*)g_13ef094;
 }
 
@@ -1613,7 +1618,7 @@ void* cDistributeSimulator::Destroy(uint32 flags)
     mVtbl00 = (int)g_13f21d4;
     mVtbl04 = (int)g_13ef094;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1936,7 +1941,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         }
         void* tb = (void*)tmp.tail.a;
         if (tb && ((int*)tb)[-1] != 0)
-            operator_delete__(tb);
+            operator delete[](tb);
         }
     } else {
         unsigned size = (unsigned)(mpEnd - mpBegin);
@@ -1958,7 +1963,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
         Elem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
         FUN_00a87240(pos, oldEnd, fillEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newMem;
         mpEnd = newEnd;
         mpCapacity = newMem + newCap;
@@ -1976,7 +1981,7 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
         Elem* nb = AllocCopyRange(srcCount, src->mpBegin, src->mpEnd);
         FreeRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = nb + srcCount;
         mpBegin = nb;
         mpCapacity = nb + srcCount;
@@ -1984,11 +1989,11 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
     }
     unsigned myCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
     if (myCount < srcCount) {
-        CopyRange3(src->mpBegin, src->mpBegin + myCount, mpBegin);
+        FUN_00a87470(src->mpBegin, src->mpBegin + myCount, mpBegin);
         VecDoAssign((void**)&src, src->mpBegin + myCount, src->mpEnd, mpEnd, src->mpEnd);
         mpEnd = mpBegin + srcCount;
     } else {
-        Elem* e = CopyRange3(src->mpBegin, src->mpEnd, mpBegin);
+        Elem* e = FUN_00a87470(src->mpBegin, src->mpEnd, mpBegin);
         FreeRange(e, mpEnd);
         mpEnd = mpBegin + srcCount;
     }

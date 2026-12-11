@@ -17,6 +17,9 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    bool HasBackground();  // 0x008fba70
+};
 namespace EA {
 namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
@@ -93,7 +96,6 @@ public:
     StyleState(const StyleState& src);
     ~StyleState();                       // 0x008e8650
     bool HasBorder() const;              // 0x008fba80
-    bool HasBackground() const;          // 0x008fba70
 
     StyleState* mpBase;                  // +0x000
     uint32_t mHeader04[2];               // +0x004
@@ -514,10 +516,10 @@ void __stdcall BorderDrawGradientRamp(RenderingContext* rc, float* a, float* b, 
                                       unsigned char flags);                                                      // 0x008e9fe0
 
 void MoveMemoryBytes(void* dest, void* src, int nbytes);                                                         // 0x011e0744 (memmove)
-void CopyColumnsOverlap(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
-TableColumn* UninitializedCopyColumns(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
-void MoveColumnsBackward(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
-void FillColumnRange(TableColumn* first, TableColumn* last, const TableColumn* value);                           // 0x00f96e70
+extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst) throw(...);                                // 0x00951bf0
+extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst) throw(...);      // 0x00951bb0
+extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd) throw(...);                            // 0x00c50ad0
+extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value) throw(...);                           // 0x00f96e70
 void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* src);                             // 0x008f0640
 GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
                                               GenericIterator<const TableColumn> last,
@@ -1088,7 +1090,7 @@ void Block::SetUpBox(RenderingContext& ctx, EA::XHTML::Style::StyleState& style)
     if (mpBorder != 0)
         mpBorder->Compute(&style, ctx.mContextRect.mRight - ctx.mContextRect.mLeft);
 
-    if (mpBackground == 0 && style.HasBackground()) {
+    if (mpBackground == 0 && ((StyleState_s008f_ba70*)&style)->HasBackground()) {
         void* p = static_cast<TableStackAllocator&>(mpPage->mAllocator).MallocRetail(sizeof(Background));
         mpBackground = p ? new (p) Background(&mpPage->mAllocator) : 0;
     }
@@ -1705,9 +1707,9 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1));
 
-        TableColumn* mid = EA::XHTML::Layout::UninitializedCopyColumns(mpBegin, pos, mem);
+        TableColumn* mid = EA::XHTML::Layout::uninitialized_copy_Rec20(mpBegin, pos, mem);
         EA::XHTML::Layout::FillTableColumns(mid, n, value);
-        TableColumn* tail = EA::XHTML::Layout::UninitializedCopyColumns(pos, mpEnd, mid + n);
+        TableColumn* tail = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, mid + n);
 
         if (EA::XHTML::Layout::IsHeapAllocated(mpBegin))
             EA::XHTML::Layout::operator_delete(mpBegin);
@@ -1728,8 +1730,8 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                                                 FalseType());
             end += n;
             mpEnd = end;
-            EA::XHTML::Layout::MoveColumnsBackward(pos, last, end);
-            EA::XHTML::Layout::FillColumnRange(pos, pos + n, &val);
+            EA::XHTML::Layout::FUN_00c50ad0(pos, last, end);
+            EA::XHTML::Layout::FUN_00f96e70(pos, pos + n, &val);
             return;
         }
 
@@ -1741,7 +1743,7 @@ void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const Table
                                             GenericIterator<TableColumn>(mpEnd),
                                             FalseType());
         mpEnd += have2;
-        EA::XHTML::Layout::FillColumnRange(pos, end, &val);
+        EA::XHTML::Layout::FUN_00f96e70(pos, end, &val);
     }
 }
 
@@ -1794,7 +1796,7 @@ void TableRow::Dispose()
 // @ 0x008f1850
 void Table::Dispose()
 {
-    EA::XHTML::Layout::CopyColumnsOverlap(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
+    EA::XHTML::Layout::copy_Rec20(mCols.mpEnd, mCols.mpEnd, mCols.mpBegin);
     mCols.mpEnd -= (mCols.mpEnd - mCols.mpBegin);
     EA::XHTML::Layout::MoveMemoryBytes(mRows.mpBegin, mRows.mpEnd, 0);
     mRows.mpEnd -= (mRows.mpEnd - mRows.mpBegin);
@@ -1817,7 +1819,7 @@ void TableColumnVector::resize(uint32_t n)
         return;
     }
     TableColumn* newEnd = mpBegin + n;
-    EA::XHTML::Layout::CopyColumnsOverlap(end, end, newEnd);
+    EA::XHTML::Layout::copy_Rec20(end, end, newEnd);
     mpEnd -= (end - newEnd);
 }
 

@@ -27,6 +27,49 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+struct WString_00694c80;
+void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
+struct cCityData_s00b8_d9a0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsAlerted();  // 0x00b8d9a0
+};
+struct cCity_s00bd_81d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetVehicleSpecialty();  // 0x00bd81d0
+};
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00ae5720
+void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693150
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace Simulator { bool ToXmlKeyList(void*, char const*, int); }  // 0x00ae5700
+void FormatVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695040
+void ParseVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693120
+namespace Simulator { bool ToXmlBoolFlag(void*, char const*, int); }  // 0x00595a50
+void FormatUInt8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f80
+void ParseUChar(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693070
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+namespace Simulator { bool ToXmlInt32x4(void*, char const*, int); }  // 0x00acbbc0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();  // 0x00c2e4e0
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+void FormatVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695010
+namespace eastl { class allocator; }
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32x3(Simulator::ISerializerReadStream*, void*); }  // 0x00b6e3a0
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
@@ -121,8 +164,8 @@ extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
 char gTextObjVarList[8];   // variable list read by TextObj::fn28c50
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
-int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
-int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
+extern "C" int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
+extern "C" int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type) throw(...);
 struct String16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 struct WStr {
   wchar_t* b; wchar_t* e; wchar_t* c;
@@ -504,7 +547,6 @@ public:
     void RemoveTurret();                                   // 0x00ff07e0
     int  GetNumBuildings() const;                          // 0x00ff0870
     void SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pCity);   // 0x00ff08b0
-    bool IsAlerted();                                      // 0x00b8d9a0
 };
 }
 namespace SP {
@@ -881,7 +923,6 @@ virtual void v8c();
     u32   Query8110();
     u32   Query8b80();
     float Query7d00();
-    u32   GetVehicleSpecialty();
     // 0x00bd8130 -- the ornament entity vector (thiscall).
     VecHolder* OrnamentVec();
     // 0x00bd9e20 -- the packed-tile entity (thiscall).
@@ -1608,7 +1649,6 @@ struct cOrnamentDataA_s00ff_1530 {
     float mF08;                    // 0x08
     cOrnamentTail_s00ff_1530 mTail;           // 0x0c
 };
-void FreeArray(void* p);                                                                          // 0x00f47380
 cOrnamentDataA_s00ff_1530* CopyOrnamentRange(cOrnamentDataA_s00ff_1530* first, cOrnamentDataA_s00ff_1530* last, cOrnamentDataA_s00ff_1530* dest); // 0x00ff1290
 static const char* const kAllocName = "cOrnamentDataA";
 static const char* const kAllocFile =
@@ -2261,7 +2301,7 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
         ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(true);
         return;
     }
-    if (!pCity->IsAlerted())
+    if (!((cCityData_s00b8_d9a0*)pCity)->IsAlerted())
         return;
     uint32_t nBlocks = (uint32_t)(pCity->mpBlocksEnd - pCity->mpBlocksBegin);
     if (nBlocks > 0) {
@@ -2492,7 +2532,7 @@ void OrnamentVector::reserve(uint32_t n)
     CopyOrnamentRange(mpBegin, mpEnd, p);
 
     if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-        FreeArray(mpBegin);
+        operator delete[](mpBegin);
 
     uint32 oldSize = (uint32)(mpEnd - mpBegin);
     mpBegin = p;
@@ -2720,7 +2760,7 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
                   + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
     ecx_this->u2c = city->Query8b80();
     ecx_this->f30 = city->Query7d00();
-    ecx_this->u34 = city->GetVehicleSpecialty();
+    ecx_this->u34 = ((cCity_s00bd_81d0*)city)->GetVehicleSpecialty();
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->f748;
     ecx_this->f1c = 0.0f;

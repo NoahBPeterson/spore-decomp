@@ -718,7 +718,7 @@ virtual void v9c();
     bool WaitForAnimEventOrEnd(int id, void* out, int a, int handle, int b); // 0x00c14ef0
     void OneShotOverheadEffect(int id);          // 0x00c11920
 };
-void   F4797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
+extern "C" void   FUN_004797a0(void* self, void* a, void* b, void* c, const void* d) throw(...); // 0x004797a0
 void   Fabced0(void* a, void* b, void* c);                      // 0x00abced0 copy_backward
 void   Fa177f0(void* a, void* b, const void* c);                // 0x00a177f0 fill
 void Fd9d9a0(void* first, int hole, int len, int extra, int a, int b, int c, int d,
@@ -1144,7 +1144,7 @@ struct cSocialBandEntry {
     cSocialBandEntry* Assign(const cSocialBandEntry& rhs);                   // 0x00da5550
 };
 void* FUN_00da55c0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest); // 0x00da55c0
-void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
+extern "C" void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd) throw(...); // 0x00da5620
 void  FUN_00d9b7f0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest);  // 0x00d9b7f0
 struct cSocialBandPool_s00da_49f0 {
     cSocialBandEntry* mpBegin;                                               // +0x00
@@ -1694,7 +1694,7 @@ struct Creature_s00da_1330 : Entity {
     void FUN_00c0b2f0(int anim, void* obj, int* out);  // 0x00c0b2f0 (thiscall, ret 0xc)
     int InterruptAnimation(int anim, int a, int b);    // 0x00c12310 (thiscall, ret 0xc)
 };
-Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e);             // 0x00c0c380
+extern "C" Creature_s00da_1330* __cdecl FUN_00c0c380(Entity* e) throw(...);             // 0x00c0c380
 TribeHolder* FUN_00b3d310();                           // 0x00b3d310 (no arguments)
 struct Owner {                                         // object at band +0x0c
     char pad00[0x550];
@@ -1733,7 +1733,7 @@ struct ReactRunner {
 float __cdecl RandomInRange(const float* range);       // 0x004df2d0
 void __cdecl FUN_00d9b480();                           // 0x00d9b480 (address used only)
 void* __cdecl FUN_00c8ea70(void* info);                // 0x00c8ea70
-void __cdecl FUN_00e26de0(void* begin, void* end, void* fn);   // 0x00e26de0
+extern "C" void __cdecl FUN_00e26de0(void* begin, void* end, void* fn) throw(...);   // 0x00e26de0
 struct SocialBand {
     char pad00[4];
     int mState04;                                      // +0x04 (6 = done)
@@ -2048,7 +2048,7 @@ struct SomeGlobal {
 };
 extern SomeGlobal* gSomeGlobal;               // 0x016c7aa4
 void* GetAnimalFromStimulus(AnimRecord* anim);                    // 0x00d99980
-CreatureEx* FUN_00d99500(void* animal);                            // 0x00d99500
+extern "C" CreatureEx* BuildingTarget(void* animal) throw(...);                            // 0x00d99500
 BehaviorMemory* FUN_00bc9b00();                                  // 0x00bc9b00 (the agent-order manager)
 void FUN_00da1010(Obj*** targets, int count);                     // 0x00da1010
 void* FUN_005e1fc0(void* object);                                 // 0x005e1fc0
@@ -3206,7 +3206,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         if (n < elems) {
             Vec3Data* p = cur - n;
             Vec3Data* out;
-            F4797a0(&out, p, cur, cur, pos);
+            FUN_004797a0(&out, p, cur, cur, pos);
             self->mpEnd += n;
             Fabced0(out, p, cur);
             Fa177f0(out, out + n, &tmp);
@@ -3216,7 +3216,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         CopyVec12(cur, extra, &tmp);
         self->mpEnd += extra;
         Vec3Data* out;
-        F4797a0(&out, pos, cur, self->mpEnd, pos);
+        FUN_004797a0(&out, pos, cur, self->mpEnd, pos);
         self->mpEnd += elems;
         Fa177f0(pos, cur, &tmp);
     }
@@ -4195,7 +4195,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     {
         // No active proposal: attach SOCIAL_RESPOND to the current stimulus
         // target and let the respond state machine take over.
-        CreatureEx* target = FUN_00d99500(GetAnimalFromStimulus(anim));
+        CreatureEx* target = BuildingTarget(GetAnimalFromStimulus(anim));
         if (!target)
             return false;
 
@@ -4221,7 +4221,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     }
 
     // Active proposal path.
-    CreatureEx* target = FUN_00d99500(GetAnimalFromStimulus(anim));
+    CreatureEx* target = BuildingTarget(GetAnimalFromStimulus(anim));
     if (!target)
         return false;
 
@@ -4309,7 +4309,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
             if (obj->mVtable->mGetType(sub) != 0x18eb45e)
                 continue;
 
-            CreatureEx* other = FUN_00d99500(sub);
+            CreatureEx* other = BuildingTarget(sub);
             if (!other || other == owner)
                 continue;
             if (other->mLoco.mVtable->mIsMoving(&other->mLoco))

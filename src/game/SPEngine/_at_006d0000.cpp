@@ -155,7 +155,6 @@ struct TreeInsert
 };
 struct VecElem
 {
-    void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
 extern "C" void* __cdecl CopyRange_006c2b10(void* first, void* last, void* dst) throw(...);
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
@@ -840,7 +839,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
         if (end != 0)
             ((Rec16*)(uint32_t)end)->CopyFrom((Rec16 const*)((end - 0x10)));
         CopyBackwardElem16((Elem16*)position, (Elem16*)((self[1] - 0x10)), (Elem16*)self[1]);
-        ((VecElem*)(uint32_t)position)->Assign((const void*)value);
+        ((Handle*)(uint32_t)position)->Assign((Handle const*)value);
         self[1] = self[1] + 0x10;
         return;
     }

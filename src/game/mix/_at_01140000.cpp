@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+void FUN_01133450();  // 0x01133450
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;     // 0x16e8174
@@ -91,8 +92,7 @@ struct MixVoice {            // 0x5c bytes
 void  FUN_01158b10(void*, void*, int, int);        // 0x1158b10
 void* FUN_011e0744(void*, const void*, uint32_t);// 0x11e0744  (memcpy thunk)
 extern "C" void  SNDMEMI_alloc(void*, int) throw(...);                   // 0x113ec90
-void  FUN_011741b0(void*);                         // 0x11741b0
-void  FUN_01133450(void);                          // 0x1133450
+extern "C" void  FUN_011741b0(void*) throw(...);                         // 0x11741b0
 void  FUN_01156780(void);                          // 0x1156780
 void  FUN_01133460(void);                          // 0x1133460
 extern "C" void FUN_01142270(float, float, float*, float*);  // 0x1142270
