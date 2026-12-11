@@ -22,7 +22,6 @@ extern "C" char g_1453948[];
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
 #include "rw/math/fpu/VectorTemplates.h"
-extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
 struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     bool GetMaxInput(float*);  // 0x00a1a1a0
     bool GetMinInput(float*);  // 0x00a1a1c0
@@ -33,9 +32,10 @@ struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Mat3Target;
 struct Matrix3;
-extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*) throw(...);  // 0x0041ded0
+Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -187,7 +187,7 @@ class cEapdMessage { public:
 
 // ---- items of slice s00a34e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-extern "C" void* __cdecl GetSystemAT(void) throw(...);                    // 0x00a206f0
+void* __cdecl EA_Audio_GetSystemAT(void);                    // 0x00a206f0
 // ---- items of slice s00a34e80 end
 
 // ---- items of slice s00a35d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -477,7 +477,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define VP virtual void CAT(pad_, __COUNTER__)();
 void SetGlobalProperty(int a, float b);
-extern "C" int  GetVoiceManager(void) throw(...);
+int  FUN_00a67d00(void);
 struct HTable28Ctor {
     void ctor(int* a, int* b);   // 0x00a144c0
 };
@@ -513,7 +513,7 @@ struct generic_iterator_00a3db50 {
     explicit generic_iterator_00a3db50(T* x) : mIterator(x) {}
     T* base() const { return mIterator; }
 };
-extern "C" generic_iterator_00a3db50<TrackCopyElem_00a3db50> TrackUninitCopy(
+generic_iterator_00a3db50<TrackCopyElem_00a3db50> FUN_00a3d810_00a3db50(
     generic_iterator_00a3db50<const TrackCopyElem_00a3db50> first,
     generic_iterator_00a3db50<const TrackCopyElem_00a3db50> last,
     generic_iterator_00a3db50<TrackCopyElem_00a3db50> dest,
@@ -528,6 +528,7 @@ struct EObj;   // entry object destroyed by Mixer::Release (defined below)
 namespace EA {
 namespace ArgScript {
 class cArguments_s00a3_cbb0 { public:
+    int* MainArguments(int* outCount, int mn, int mx);   // 0x00838020
 };
 }
 }
@@ -597,7 +598,7 @@ struct Mixer {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int   pd_new(void* cls) throw(...);
+int   pd_new(void* cls);
 }
 }
 }
@@ -707,21 +708,21 @@ extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int   __cdecl symbolinlet_new(void* self, void* s) throw(...);                                  // 0x00a49ab0
+int   __cdecl symbolinlet_new(void* self, void* s);                                  // 0x00a49ab0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  __cdecl outlet_list(void* o, int a, int b, int n, void* list) throw(...);                 // 0x00a49e40
+void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);                 // 0x00a49e40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  __cdecl outlet_bang(void* o) throw(...);                                                  // 0x00a49da0
+void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
 }
 }
 }
@@ -873,7 +874,7 @@ void __fastcall FUN_00a34e80(int* self)
 // @ 0x00a34e90
 int __cdecl FUN_00a34e90(void)
 {
-    char* p = (char*)GetSystemAT();
+    char* p = (char*)EA_Audio_GetSystemAT();
     if (p != 0) {
         typedef int (__thiscall* Fn)(void*);
         return ((Fn)(*(void***)p)[0x24 / 4])(p);
@@ -1105,7 +1106,7 @@ cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
 void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
 {
     int count;
-    int* a = ((int*)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 1, 3));
+    int* a = args->MainArguments(&count, 1, 3);
     if (!a) return;
     MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
     if (d) new (d) MapDescription();
@@ -1263,7 +1264,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d)
     if (m) {
         *m = r;
         m[1] = 0;
-        m[2] = GetVoiceManager();
+        m[2] = FUN_00a67d00();
         ((HTable28Ctor*)(m + 3))->ctor(&c, &c);
     } else {
         m = 0;
@@ -1323,7 +1324,7 @@ TrackCopy::TrackCopy(const TrackCopy& src)
     : TrackCopyBase_00a3db50(src.size(), src.mAllocator)
 {
     const generic_iterator_00a3db50<TrackCopyElem_00a3db50> i(
-        TrackUninitCopy(
+        FUN_00a3d810_00a3db50(
             generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpBegin),
             generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpEnd),
             generic_iterator_00a3db50<TrackCopyElem_00a3db50>(mpBegin),

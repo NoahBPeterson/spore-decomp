@@ -12,12 +12,6 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
-struct StrNode_s0061_4f20;
-struct StrMap_s0061_4f20 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
-    void DoNukeSubtree(StrNode_s0061_4f20*);  // 0x00615110
-};
-int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -49,6 +43,7 @@ void ThreadSleep(uint32_t* ms);
 }
 
 extern "C" void* __cdecl operator_new_ea(unsigned, const char*, int, int, const char*, int);
+extern "C" unsigned Vsnprintf16(wchar_t*, unsigned, const wchar_t*, void*);
 extern "C" int EA_Text_ConvertBinaryDataToASCIIArray(void*, unsigned, void*);
 extern "C" int EA_Text_GetCharacterSize(int);
 extern "C" void EA_Text_ConvertEncoding(void*, int, int, void*, int*, int);
@@ -66,6 +61,7 @@ extern char gEmptyString16B;
 
 typedef unsigned short char16_t;
 
+void* operator new[](unsigned, const char*, int, int, int, int);
 void  operator delete[](void*);
 
 template <typename T, int N>
@@ -220,6 +216,7 @@ struct NameMap {
     uint32_t  mAlloc;         // +0x18
 
     NameIter find(const WideStr& k);                            // 0x005e96f0
+    void DoNukeSubtree(NameNode* node);                         // 0x00615110
     char* end() { return reinterpret_cast<char*>(&mpAnchorSelf); }
 };
 
@@ -450,10 +447,10 @@ bool IniFileImpl::WriteEntryFormatted(void* a, unsigned n, void* args)
     buf.mpData = buf.mData;
     buf.mpDataEnd = 0;
     buf.mCapacity = 0x100;
-    unsigned len = Vsnprintf16((short*)buf.mpData, 0x100, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
+    unsigned len = Vsnprintf16(buf.mpData, 0x100, static_cast<const wchar_t*>(a), args);
     if (len > buf.mCapacity) {
         buf.Resize(len);
-        Vsnprintf16((short*)buf.mpData, buf.mCapacity, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
+        Vsnprintf16(buf.mpData, buf.mCapacity, static_cast<const wchar_t*>(a), args);
     }
     bool r = reinterpret_cast<bool(__fastcall*)(void*, void*)>(V(0x2c))(this, buf.mpData) != 0;
     if (buf.mpData != buf.mData && buf.mpDataEnd != buf.mpData) operator delete[](buf.mpData);
@@ -737,7 +734,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
         side = kRight;
 
     node_type* const node = static_cast<node_type*>(
-        operator new[](sizeof(node_type), g_13f2150, 0, 0, (char const*)g_13ebb38, 0xd1));
+        operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
     RBTreeInsert_009216a0(node, parent, &mAnchor, side);
     ++mnSize;
@@ -809,7 +806,7 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
             NameIter it = mSectionNameMap.find(node->mKey);
             NameNode* nameNode = it.p;
             SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
-                (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+                reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1));
             pList->mValue.mpBegin = 0;
             pList->mValue.mpEnd = 0;
             pList->mValue.mpCapacity = 0;
@@ -868,7 +865,7 @@ void PairVec::insert(PairStr* position, const PairStr& value)
     }
     if (newCap != 0) {
         newBuf = static_cast<PairStr*>(operator new[](newCap << 5, "EASTL", 0, 0,
-            (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+            reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1));
     }
     PairStr* newPos = uninitialized_move(mpBegin, position, newBuf);
     eastl_do_move_commit(mpBegin, position, newBuf);
@@ -889,7 +886,7 @@ IniFileImpl::~IniFileImpl()
     VTableHeader* pHeader = reinterpret_cast<VTableHeader*>(this);
     NameMap* pNameMap = &mSectionNameMap;
     pHeader->mpVTable = g_143e7d8;
-    ((::StrMap_s0061_4f20*)pNameMap)->DoNukeSubtree((StrNode_s0061_4f20*)pNameMap->mpRoot);
+    pNameMap->DoNukeSubtree(pNameMap->mpRoot);
     PosMap* pMap = &mSectionPositionMap;
     pMap->DoNukeSubtree(pMap->mpRoot);
     mFileStream.dtor();
@@ -964,7 +961,7 @@ IniFileImpl* IniFileImpl::scalar_deleting_destructor(uint8_t flag)
 {
     reinterpret_cast<VTableHeader*>(this)->mpVTable = &IniFile_vtable;
     NameMap* pNameMap = &mSectionNameMap;
-    ((::StrMap_s0061_4f20*)pNameMap)->DoNukeSubtree((StrNode_s0061_4f20*)pNameMap->mpRoot);
+    pNameMap->DoNukeSubtree(pNameMap->mpRoot);
     PosMap* pPosMap = &mSectionPositionMap;
     pPosMap->DoNukeSubtree(pPosMap->mpRoot);
     mFileStream.dtor();

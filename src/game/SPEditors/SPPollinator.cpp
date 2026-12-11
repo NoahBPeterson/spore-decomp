@@ -33,36 +33,12 @@
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
 #include "SP/Accessor.h"
-namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { namespace Pollen { struct PollEvent; } }
-namespace SP {
-namespace Pollen {
-struct cPollinatorJobHost {  // defined in SPEditors/_at_00610000.cpp
-    bool QueueEvent(void*, SP::Pollen::PollEvent*);  // 0x0061fdb0
-    bool QueueEvent4(void*, void*, void*, SP::Pollen::PollEvent*);  // 0x0061fee0
-}; } }
-struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
-    void Init();  // 0x0061faf0
-};
-namespace SP { struct KeyModePair; }
-struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
-    void* f();  // 0x005507a0
-};
-namespace SP {
-struct KeyModeMap {  // defined in SPAudio/SPAudioMixModeManager.cpp
-    SP::KeyModePair* find(unsigned int const&) const;  // 0x00ea9bb0
-}; }
-void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct RBNode;
-RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP {
 namespace Pollen {
 struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
     void PurgePendingAssets();  // 0x005502b0
     bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
-    bool GetServerId(EA::ResourceMan::Key const&, unsigned __int64*, bool) const;  // 0x0054e530
 }; } }
 struct VecBits {  // defined in SPGonzago/_at_00470000.cpp
     void reserve(unsigned int);  // 0x004756f0
@@ -88,6 +64,9 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 using SP::Pollen::cITransaction;
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
+extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
+                                          const char* file, int line);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (0x011e0744)
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -102,7 +81,7 @@ extern const char kJobResultMessageType[];  // 0x0164d214
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
-extern "C" void* FUN_006158b0(size_t n) throw(...);
+void* FUN_006158b0(size_t n);
 void* FUN_00615a90(size_t n);
 void* FUN_00615af0(size_t n);
 void* FUN_00615b20(size_t n);
@@ -326,7 +305,7 @@ struct DequeBase {
   Iterator mItEnd;           // +0x18
 
   void DoFreeSubarray(StreamPtr* p) {
-    if (p) operator delete[](p);
+    if (p) EASTL_allocator_deallocate(p);
   }
   __forceinline void DoDestroyRange(StreamPtr* pBegin, StreamPtr* const& pEnd) {
     for (; pBegin < pEnd; ++pBegin) pBegin->~StreamPtr();
@@ -437,8 +416,8 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 namespace eastl {
 struct allocator_s0060_ea40 {
-    void* allocate(size_t n) { return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
-    void deallocate(void* p) { operator delete[](p); }
+    void* allocate(size_t n) { return EASTL_allocator_allocate((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 };  // namespace eastl
 }
 struct RefCounted {
@@ -624,8 +603,8 @@ void RBTreeErase();      // 0x00921880
 // ---- items of slice s0060f910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
 struct allocator_s0060_f910 {
-    void* allocate(size_t n) { return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
-    void deallocate(void* p) { operator delete[](p); }
+    void* allocate(size_t n) { return EASTL_allocator_allocate((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 };  // namespace eastl
 }
 template <class T>
@@ -769,8 +748,8 @@ struct cPollinator_s0060_f910 {
 // ---- items of slice s006108a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
  struct allocator_s0061_08a0 {
-    void* allocate(size_t n) { return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
-    void deallocate(void* p) { operator delete[](p); }
+    void* allocate(size_t n) { return EASTL_allocator_allocate((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 }; 
 }
 template <class T, int N = 64>
@@ -792,6 +771,7 @@ extern "C" void FUN_0060dbd0();   // 0x0060dbd0 deque::DoPushBackSlow
 extern "C" void FUN_0060f700();   // 0x0060f700 deque::erase(iterator)
 extern "C" void FUN_0060f4a0();   // 0x0060f4a0 deque::erase(iterator, iterator)
 extern "C" void FUN_00610e90();   // 0x00610e90 deque::PopFront
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 EASTL allocate
 template <class T, int N = 64>
 struct deque_s0061_08a0 {
     typedef DequeIterator_s0061_08a0<T, N> iterator;
@@ -823,6 +803,7 @@ struct deque_s0061_08a0 {
 };
 typedef deque_s0061_08a0<AutoRefCount<cITransaction>, 64> TransactionDeque_s0061_08a0;
 struct RbNodeBase { RbNodeBase* mpRight; RbNodeBase* mpLeft; RbNodeBase* mpParent; char mColor; };
+RbNodeBase* RBTreeIncrementNode(RbNodeBase* node);  // 0x00921580
 struct TxnMem_s0061_08a0 {
     cITransaction* GetAssetFeedEx(void* a, void* b);  // 0x0061a8b0
 };
@@ -909,7 +890,7 @@ struct TxQueue {
 struct cTxKind2 : public ITx {
     cTxKind2* Construct(int kind, uint32_t a, uint32_t b);  // 0x00618da0 (ret 0xc)
 };
-extern "C" void* __cdecl FUN_006158b0(uint32_t size) throw(...);                 // 0x006158b0
+void* __cdecl PoolAllocKind2(uint32_t size);                 // 0x006158b0
 struct U64FixedVec20;
 struct cTxFeedGet : public ITx {
     cTxFeedGet* Construct(U64FixedVec20* pIds);              // 0x0061c5e0 (ret 4)
@@ -929,6 +910,7 @@ class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
     bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
     bool IsPending(u64 serverId) const;  // 0x0054e740
+    bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
 }
 }
@@ -1214,8 +1196,8 @@ struct QueuedPtr {
 };
 namespace eastl {
 class allocator_s0060_d860 { public:
-    void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
-    void deallocate(void* p) { operator delete[](p); }
+    void* allocate(size_t n) { return EASTL_allocator_allocate(n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+    void deallocate(void* p) { EASTL_allocator_deallocate(p); }
 };
 }
 namespace eastl {
@@ -1299,6 +1281,7 @@ class cAssetMetadata_s0060_d860 { public:
     virtual int Release();
     virtual void v2();
     virtual void* Cast(uint32_t typeID);  // +0xc
+    const EA::U64Pair* GetServerId();  // 0x005507a0 (not virtual)
     void SetAssetId(uint64_t id);      // 0x00551af0 (not virtual)
 };
 }
@@ -1318,6 +1301,8 @@ class cAssetDirectory_s0060_d860 { public:
 }
 namespace SP {
 class cPropertyManager_s0060_d860 { public:
+    void SetProperty(uint32_t id, EA::Variant* v);                              // 0x0061fdb0
+    void SetProperty2(uint32_t id, uint32_t lo, uint32_t hi, EA::Variant* v);   // 0x0061fee0
 };
 }
 namespace SP {
@@ -1528,6 +1513,7 @@ struct UIntVectorMap {
     UIntPair* mpBegin;
     UIntPair* mpEnd;
     uint32_t pad[3];
+    UIntPair* find(const uint32_t& key);                         // 0x00ea9bb0
     UIntInsertResult insert(const UIntPair& value);              // 0x00564960
     UIntPair* end() const { return mpEnd; }
 };
@@ -1659,6 +1645,7 @@ struct cHTTPClient { };          // 0x00943a30
 }
 namespace SP {
 struct cFeedManager {
+    void Init();                                                 // 0x0061faf0
 };
 }
 namespace SP {
@@ -1991,7 +1978,7 @@ cPollinatorCheat_s0060_c780* cPollinatorCheat_s0060_c780::DeletingDtor(unsigned 
 {
   mpVtbl10 = gPaintSystemVtbl;
   cCommandBase::~cCommandBase();
-  if (flags & 1) operator delete[](this);
+  if (flags & 1) EASTL_allocator_deallocate(this);
   return this;
 }
 }  // namespace SP
@@ -2052,11 +2039,11 @@ void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocat
   if (mnPtrArraySize <= nRequiredPtrSpace * 2) {
     const unsigned int nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
     StreamPtr** const pNewPtrArray =
-        (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+        (StreamPtr**)EASTL_allocator_allocate(nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
     pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) +
                      ((allocationSide == kSideFront) ? nAdditionalCapacity : 0);
     if (mpPtrArray) memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, USED_PTR_SPACE);
-    if (mpPtrArray) operator delete[](mpPtrArray);
+    if (mpPtrArray) EASTL_allocator_deallocate(mpPtrArray);
     mpPtrArray = pNewPtrArray;
     mnPtrArraySize = nNewPtrArraySize;
   } else {
@@ -2138,11 +2125,11 @@ void cPollinator::UpdateProperty(uint32_t id, const EA::ResourceMan::Key& key)
     if (mpAsssetDirectory) {
         uint64_t serverId = (uint64_t)-1;
         Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
-        if (Pollen::GetAssetMetadata(key, &pMetadata)) serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
+        if (Pollen::GetAssetMetadata(key, &pMetadata)) serverId = *(const uint64_t*)pMetadata->GetServerId();
         if (serverId != (uint64_t)-1) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
                 EA::Variant v(serverId);
-                ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent((void*)(id), (SP::Pollen::PollEvent*)(&v));
+                pMgr->SetProperty(id, &v);
             }
         }
         if (pMetadata) pMetadata->Release();
@@ -2156,9 +2143,9 @@ void cPollinator::UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, 
 {
     Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*key, &pMetadata)) {
-        EA::U64Pair serverId = *((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
+        EA::U64Pair serverId = *pMetadata->GetServerId();
         if ((serverId.hi & serverId.lo) != 0xffffffff) {
-            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent4((void*)(id), (void*)(serverId.lo), (void*)(serverId.hi), (SP::Pollen::PollEvent*)(v));
+            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) pMgr->SetProperty2(id, serverId.lo, serverId.hi, v);
         }
     }
     if (pMetadata) pMetadata->Release();
@@ -2231,7 +2218,7 @@ void cPollinator::UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key
 // @ 0x0060ea40
 void* __stdcall MakeNode(const NodeValue* src)
 {
-    char* const pNode = (char*)operator new[](0x20, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    char* const pNode = (char*)EASTL_allocator_allocate(0x20, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
     NodeValue* const pValue = (NodeValue*)(pNode + 0x10);
     if (pValue) ::new (pValue) NodeValue(*src);
     return pNode;
@@ -2336,7 +2323,7 @@ void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key
     if (!mpAsssetDirectory) return;
     Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
     if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
-        const uint64_t serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
+        const uint64_t serverId = *(const uint64_t*)pMetadata->GetServerId();
         if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
             if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
                 U64Vector_s0060_f370 ids;
@@ -2354,8 +2341,8 @@ void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key
                         &tmp, 0xc, 0x18, pIds, 8, 2);   // Variant::Construct(kTypeUint64, kfConstruct | kfCArray, ...)
                     v = tmp;
                 }
-                ((SP::Pollen::cPollinatorJobHost*)pMgr)->QueueEvent((void*)(propID), (SP::Pollen::PollEvent*)(&v));
-                if (pIds && ((int*)pIds)[-1] != 0) operator delete[](pIds);
+                pMgr->SetProperty(propID, &v);
+                if (pIds && ((int*)pIds)[-1] != 0) EASTL_allocator_deallocate(pIds);
             }
         }
     }
@@ -2408,7 +2395,7 @@ RbNode* RbTreeEraseNode(RbTree* self, RbNode* node)
         }
     }
     if (*(void**)node->mVal) ((IObj4*)node->mVal)->Release8();
-    operator delete[](node);
+    EASTL_allocator_deallocate(node);
     return pNext;
 }
 
@@ -2426,7 +2413,7 @@ void RbTreeNukeSubtree(RbTree* self, RbNode* node)
             }
         }
         if (*(void**)node->mVal) ((IObj4*)node->mVal)->Release8();
-        operator delete[](node);
+        EASTL_allocator_deallocate(node);
         node = pLeft;
     }
 }
@@ -2696,7 +2683,7 @@ namespace SP {
 __declspec(noinline) void cPollinator_s0061_08a0::CancelTransactions(int id)
 {
     // Walk the active-transaction rbtree and remove entries whose transaction id matches.
-    for (RbNodeBase* p = mActiveAnchor.mpLeft; p != &mActiveAnchor; p = (RbNodeBase*)RBTreeIncrement((RBNode*)p)) {
+    for (RbNodeBase* p = mActiveAnchor.mpLeft; p != &mActiveAnchor; p = RBTreeIncrementNode(p)) {
         (void)p;
         (void)id;
     }
@@ -2797,7 +2784,7 @@ void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
 {
     mTransactionQueue.PopFront();
     ((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->PurgePendingAssets();
-    void* const mem = operator new[](0xa8, "Pollinator", 0, 0, 0, 0);
+    void* const mem = FUN_00f473a0(0xa8, "Pollinator", 0, 0, 0, 0);
     cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
     if (t) {
         AutoRefCount<cITransaction> ref(t);
@@ -2886,27 +2873,27 @@ void PollinatorRaw_s0061_1580::Destroy()
     {
         char* const beg = *(char**)(p + 0x110);
         const int n = (int)(*(char**)(p + 0x118) - beg);
-        if (n > 1 && beg) operator delete[](beg);
+        if (n > 1 && beg) EASTL_allocator_deallocate(beg);
     }
-    if (*(void**)(p + 0xf4)) operator delete[](*(void**)(p + 0xf4));
+    if (*(void**)(p + 0xf4)) EASTL_allocator_deallocate(*(void**)(p + 0xf4));
 #define TEARDOWN_FEEDVEC(OFF)                                                                  \
     {                                                                                          \
         PollinatorFeedDesc_s0061_1580* const end = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF) + 4); \
         PollinatorFeedDesc_s0061_1580* it = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF));     \
         while (it < end) { it->~PollinatorFeedDesc_s0061_1580(); ++it; }                       \
         char* const beg = *(char**)(p + (OFF));                                                \
-        if (beg && *(int*)(beg - 4) != 0) operator delete[](beg);                     \
+        if (beg && *(int*)(beg - 4) != 0) EASTL_allocator_deallocate(beg);                     \
     }
     TEARDOWN_FEEDVEC(0xdc)
     TEARDOWN_FEEDVEC(0xc8)
     TEARDOWN_FEEDVEC(0xb4)
 #undef TEARDOWN_FEEDVEC
-    if (*(void**)(p + 0x98)) operator delete[](*(void**)(p + 0x98));
+    if (*(void**)(p + 0x98)) EASTL_allocator_deallocate(*(void**)(p + 0x98));
     {
         ((FreeCtx*)(p + 0x7c))->FreeNodes(*(void**)(p + 0x88));
     }
     if (*(void**)(p + 0x68) && *(int*)(*(char**)(p + 0x68) - 4) != 0)
-        operator delete[](*(void**)(p + 0x68));
+        EASTL_allocator_deallocate(*(void**)(p + 0x68));
     {
         ((PollinatorRbAnchor34_s0061_1580*)(p + 0x34))->Release(*(void**)(p + 0x40));
     }
@@ -2946,7 +2933,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         cFeedManager* pFeedManager = EditorModelCache();
         if (pFeedManager) {
             uint32_t i = 0;
-            ((::cFeedManager*)pFeedManager)->Init();
+            pFeedManager->Init();
             while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
                 ProcessTransactionQueue();
                 MessageServer_s0061_1860()->Update();
@@ -2974,7 +2961,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         IResponseCallback* pCallback = pRequest->GetCallback();
         eastl::string feedID(*EA::VariantT<eastl::string>(pRequest->GetRequest()->GetValue(0)).Get());
         uint32_t id = strtoul(feedID.c_str(), 0, 0);
-        UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mFeedStatus)->find(id));
+        UIntPair* it = mFeedStatus.find(id);
         if (it != mFeedStatus.end() && it->second != 0)
             pCallback->Complete(0);
         else
@@ -3029,7 +3016,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         if (mbPollinationEnabled && !sAppProperties->mpData->mbOffline) {
             uint32_t assetID = *(uint32_t*)pMessage;
             uint32_t status = 5;
-            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(assetID));
+            UIntPair* it = mAssetStatus.find(assetID);
             if (it != mAssetStatus.end())
                 status = it->second;
             mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(0, assetID, status, 0), false);
@@ -3140,7 +3127,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndB = (JobRecord*)mpRecordsBEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsB; r != pEndB; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = FUN_006158b0(0xf0);
+            void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             mQueue.Push(pTx, r->mState == 0xb);
         }
@@ -3148,7 +3135,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndA = (JobRecord*)mpRecordsAEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsA; r != pEndA; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = FUN_006158b0(0xf0);
+            void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
         }
@@ -3156,7 +3143,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
     JobRecord* const pEndC = (JobRecord*)mpRecordsCEnd;
     for (JobRecord* r = (JobRecord*)mpRecordsC; r != pEndC; ++r) {
         if (r->mPendingBegin != r->mPendingEnd && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetAuthorB(r->mKey) < now) {
-            void* const pMem = FUN_006158b0(0xf0);
+            void* const pMem = PoolAllocKind2(0xf0);
             cTxKind2* const pTx = pMem ? ((cTxKind2*)pMem)->Construct(2, r->mPendingBegin, r->mKey) : 0;
             if (pTx) { AutoTx tx(pTx); mQueue.push_back(tx); }
         }
@@ -3182,7 +3169,7 @@ void SP::cPollinator_s0061_2270::ProcessTransactionTick()
             ((VecBits*)&ids)->reserve(results.size());
             for (uint32_t i = 0; i < results.size(); ++i) {
                 u64 id;
-                if (((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetServerId((*(EA::ResourceMan::Key const*)(&results.mpBegin[i])), &id, false)) ids.push_back(id);
+                if (mpAsssetDirectory->GetServerId(&results.mpBegin[i], &id, false)) ids.push_back(id);
             }
             U64FixedVec20 batch;
             const uint32_t n = (uint32_t)ids.size();

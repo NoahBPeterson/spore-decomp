@@ -687,6 +687,7 @@ struct XformMsg {
 namespace SP {
 struct EAutoRef {
     void* mp;                       // +0x00
+    void* AsPPTypeParam();          // 0x00a16f40
 };
 }
 namespace SP {
@@ -830,6 +831,7 @@ struct cTribeHolderObj {
 struct cOwnerLink {
     char  pad[0x40];
     void* mpOwner;                                    // +0x40
+    bool  Check9660();                                // 0x00d09660
     int   Check9670();                                // 0x00d09670
 };
 struct cHolder {
@@ -1077,6 +1079,7 @@ PAD_VIRT(45);
     void Init(void* owner);                                     // 0x00e92910
     void HandleSimulationUpdate(void* a, void* b);              // 0x00e92ca0
     void StopEffect(u32 id, bool bImmediate);                   // 0x00c8ad30
+    IEffect_s00e8_7cf0* GetEffect(u32 id);                                 // 0x00c888e0
     bool HasEffect(u32 id);                                     // 0x00c88910 (PDB: GetEffect)
     IEffect_s00e8_7cf0* CreateEffect(u32 key, int flags, u32 id);          // 0x00c8b060
     bool CheckEffectMode(u32 a, u32 b, int c, int d);           // 0x00c8b220
@@ -1095,6 +1098,7 @@ struct cPlayerInventory {
     void Refresh();                                             // 0x00ff3f00 (result unused)
 };
 struct cSPSimulatorSpaceGame {
+    cPlayerInventory* GetPlayerInventory();                     // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350
@@ -1344,6 +1348,7 @@ struct cEffectPlacement_00e893a0 {
     cEffectPlacement_00e893a0();       // 0x00434040
 };
 struct cUFOSimulator_00e893a0 {
+    void* GetPlayerShip();             // 0x00ffc320
 };
 void* GetUFOSimulator();                                        // 0x00ffbe50
 Mat33_00e893a0* QuatToMatrix(Mat33_00e893a0* out, const float* quat);  // 0x0059c190
@@ -1424,6 +1429,7 @@ PAD_VIRT_s00e8_97a0(21);
     u8 pad04[0x34 - 4];
     IObjectBounds_s00e8_97a0 mBounds;                        // +0x34
 
+    bool IsCombatant();                           // 0x00bebb20
 };
 struct cCityObject {
 PAD_VIRT_s00e8_97a0(0);
@@ -1584,7 +1590,10 @@ public:
     u8   mF90;                  // +0xf90
 
     // direct (non-virtual) members -------------------------------------------
+    bool FUN_00c8b220(u32 a, u32 b, u32 c, u32 d);   // 0x00c8b220
+    void FUN_00c88a00(u32 a, float f);               // 0x00c88a00
     void FUN_00c8a020(u32 a, float f);               // 0x00c8a020
+    void FUN_00c88a30(u32 a, void* b);               // 0x00c88a30
     void* FUN_00c14e70(u32 id);                      // 0x00c14e70
     void FUN_00c17350(u32 id, u32 b);                // 0x00c17350
     void FUN_00c1d400(u32 a, u32 b);                 // 0x00c1d400
@@ -1602,6 +1611,7 @@ public:
 class cCivSub {
 public:
     void* mpVtbl;
+    bool FUN_00d09660();        // 0x00d09660
     bool FUN_00d096e0(void* p); // 0x00d096e0
 };
 class cCivStrategy {
@@ -3123,7 +3133,8 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
             if (CivModeStrategy() != 0
                 && ((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0() != 0
                 && ((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80 != 0
-                && ((CommunityEditor_s00d0_9660*)((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80)->IsActive() != 0
+                && ((cCivSub*)((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80)
+                       ->FUN_00d09660() != 0
                 && !((cCommunityEditor_s00d0_91c0*)((cCivStrategy*)CivModeStrategy())->FUN_00cf74f0()->mp80)->FUN_00d096e0(pCtx)) {
                 pInfo->mFlags04 |= 8u;
                 pInfo->mState5c = 2;
@@ -3189,9 +3200,9 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     // ---- combat / effect parameter push ----
     cCombatSub* pCombat = &pCtx->mCombat;
     bool bFile2 = (pCombat->FUN_008e7f80() == 2);
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x23e2af64, 0x4c9bd57, bFile2, 0);
+    mpObject->FUN_00c8b220(0x23e2af64, 0x4c9bd57, bFile2, 0);
     u32 v1 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
+    if (mpObject->FUN_00c8b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
         cPtrVec* pVec = (cPtrVec*)((cNounMgr*)FUN_00b3d300())->FUN_00b21340(
             (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
             (void*)&FUN_00b1e500, (void*)0x018c6de8u);
@@ -3203,7 +3214,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
                 u32 id = vint0(pItem, 0x4c);
                 cNoun* pNoun = (cNoun*)((cNounMgr*)FUN_00b3d300())->FUN_00b25f40(id);
                 if (pNoun != 0)
-                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)(pNoun + 0xc4));
+                    mpObject->FUN_00c88a30(0x4acb33c, (char*)pNoun + 0xc4);
             }
         }
     }
@@ -3211,8 +3222,8 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     FUN_00e87600(this);
 
     bool bFlag800 = ((pCtx->m84 & 0x800) == 0x800);
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, bFlag800, 0)) {
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, g_1486370);
+    if (mpObject->FUN_00c8b220(0x56192017, 0x30e8811, bFlag800, 0)) {
+        mpObject->FUN_00c88a00(0x30e8811, g_1486370);
         float f74 = vfloat0((char*)pCtx + 0x34, 0x74);
         mpObject->FUN_00c8a020(0x30e8811, f74);
     }
@@ -3220,8 +3231,8 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
 
     u32 hash = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
     bool bCombat = pCombat->FUN_00bfc600();
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(hash, 0x5f8d750, bCombat, 0);
+    mpObject->FUN_00c8b220(hash, 0x5f8d750, bCombat, 0);
     u32 v2 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6dcfc3d2, 0x13bdd20b, v2, 0))
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, g_1486370);
+    if (mpObject->FUN_00c8b220(0x6dcfc3d2, 0x13bdd20b, v2, 0))
+        mpObject->FUN_00c88a00(0x13bdd20b, g_1486370);
 }

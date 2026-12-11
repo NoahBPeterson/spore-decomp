@@ -161,6 +161,7 @@ struct EffectPtr {
     }
 };
 struct EffectVector : vector<EffectPtr> {
+    void resize(int n);                                        // 0x00a730c0
 };
 struct cIEffectWorld {
     virtual void v00();
@@ -675,7 +676,7 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
 
     if (mEffectName) {
         if (mID >= mTestEffects.size()) {
-            ((IntVector*)&mTestEffects)->resize(mID + 1);
+            mTestEffects.resize(mID + 1);
         } else if (mTestEffects[mID]) {
             mTestEffects[mID]->SetIsPaused(false);
             if (Flag(kHard))

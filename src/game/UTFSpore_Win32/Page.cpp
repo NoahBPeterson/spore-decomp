@@ -21,15 +21,6 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
-struct RectF;
-struct node_008ebbe0;
-struct pool_008ebbe0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
-    void FUN_008ebbe0(node_008ebbe0**, unsigned int);  // 0x008ebbe0
-};
-struct StackingContext {  // defined in UTFSpore_Win32/_at_008e0000.cpp
-    void SetContextRect(RectF const&);  // 0x008efc80
-};
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     int LookupStyle();  // 0x008e24a0
 };
@@ -398,6 +389,7 @@ public:
     struct UniqueTag { UniqueTag() {} };   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
+    void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
     TextStyleHashNode** DoAllocateBuckets(uint32_t n);                           // external
     void CommitInit(void* pBuckets, const HashTag& a2, const EmptyFunctor& a3,
                     const EmptyFunctor& a4, const EqTag& a5,
@@ -421,6 +413,7 @@ public:
 class StackingContext {
 public:
     StackingContext(Item* pOwner);                   // 0x008efad0
+    void SetContextRect(const EA::RectT<float>& r);  // 0x008efc80
 
     Item* mpOwner;                   // +0x000
     EA::Text::Typesetter mTypesetter; // +0x004
@@ -495,8 +488,8 @@ public:
 };
 
 // External helpers called by Page methods.
-extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
-extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
+Resource::IResourceProvider* GetResourceProvider();                                      // 0x008fe480
+void ImageRequestCallbackThunk();                                                        // 0x008ec010
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
@@ -519,6 +512,8 @@ unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);     
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
+void* EAAllocate(unsigned int nSize, const char* pName, int a, int b,
+                 const char* pFile, int line);
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
                              unsigned int nBucketCount, unsigned int nSize, int a);
 
@@ -910,7 +905,7 @@ EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::All
 {
     void* pMem = mpFreeList;
     if (!pMem) {
-        pMem = operator new[](mnNodeSize, "EASTL", 0, 0,
+        pMem = EAAllocate(mnNodeSize, "EASTL", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
                           "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                           0xd1);
@@ -1041,7 +1036,7 @@ void EA::XHTML::Layout::Page::Layout()
     rect.mTop = 0.0f;
     rect.mRight = static_cast<float>(vp1.mX);
     rect.mBottom = static_cast<float>(vp1.mY);
-    ((::StackingContext*)&ctx)->SetContextRect((*(RectF const*)&(rect)));
+    ctx.SetContextRect(rect);
 
     Style::StyleState state(this);
     mpRootItem->LayoutFlow(&ctx, &state);
@@ -1190,7 +1185,7 @@ EA::XHTML::Layout::Page::Page()
     mpRootItem = 0;
     PageResourceTable(this)->InitInPlace();
     mpImagesLoading = 0;
-    mpResourceProvider = FUN_008fe480();
+    mpResourceProvider = GetResourceProvider();
     mpActiveLink = 0;
     mpHoverNode = 0;
     mCursorPos = 0;
@@ -1212,7 +1207,7 @@ EA::XHTML::Layout::Page::~Page()
     table->Erase(table->mpBegin, table->mpEnd);
     mAllocator.Reset();
 
-    ((::pool_008ebbe0*)cache)->FUN_008ebbe0((node_008ebbe0**)cache->mpBuckets, cache->mnBucketCount);
+    cache->DoFreeNodes(cache->mpBuckets, cache->mnBucketCount);
 
     void* pBuckets = cache->mpBuckets;
     cache->mnSize = 0;

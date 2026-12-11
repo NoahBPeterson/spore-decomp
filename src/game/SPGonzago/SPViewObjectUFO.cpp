@@ -37,19 +37,6 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
-struct DirtyStateKey;
-struct cSPMission_s00c5_f3b0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int FUN_00c5f3b0();  // 0x00c5f3b0
-};
-struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
-    int GetField78();  // 0x00414e10
-};
-struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
-    void SetKey(DirtyStateKey const&);  // 0x00571d40
-};
-struct Mission {  // defined in SPGonzago/SPMissionStory201.cpp
-    int FUN_00c5f3d0();  // 0x00c5f3d0
-};
 struct Owner;
 struct Src;
 void FUN_00ad4930(Owner*, Src*);  // 0x00ad4930
@@ -216,6 +203,7 @@ public:
 };
 class cSPMissionManager_s00e9_8bd0 {
 public:
+    cMissionList* GetMissionList();              // 0x00fedd50
 };
 class cSpatialObject {
 public:
@@ -397,6 +385,7 @@ virtual void V28();
     virtual void V30();
     virtual float GetScaleV34();                 // +0x34
 
+    Vector3* GetVelocity();                      // 0x00d20610
 };
 class cAudioSystem {
 public:
@@ -480,6 +469,7 @@ public:
 };
 class cNearNoun {
 public:
+    Vector3* GetPosition();                      // 0x00c6acc0
 };
 class cTerraformingInfo {
 public:
@@ -955,6 +945,7 @@ struct WStr {
     }
 };
 struct IWinText : IRefObject {
+    const wchar_t* GetText();                                            // 0x00414e10
 };
 struct AutoRefText {                                                      // EA::AutoRefCount<IWinText>
     IWinText* mpObject;
@@ -1273,6 +1264,7 @@ struct XformMsg_s00e9_a7c0 {
     float mScale;                                                        // +0x10
     Matrix33T mMatrix;                                                   // +0x14
     XformMsg_s00e9_a7c0();                                                          // 0x00434040
+    void SetTarget(const void* target);                                  // 0x00571d40 (ret 4)
 };
 class cUfoTransform {
 public:
@@ -1319,8 +1311,7 @@ virtual void v48();
     int mMode;                                                           // +0x714
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
-    public: bool HasPendingCollisions();  // 0x00c38260
-    public: int GetNextCollision(rw::math::fpu::Vector3Template<float, 0>*);  // 0x00c3c4d0
+    bool GetVisible();                                                   // 0x00c37170
 };
 class IGameObject {
 public:
@@ -1634,6 +1625,7 @@ public:
     cIVisualEffect_s00e9_b2b0* mEffectBc;                  // +0xbc
     VecUFO mEffects;                            // +0xc0
 
+    void SetVisible(bool visible);              // 0x00E98DB0
     void erase(UFOCollisionEffectInfo* position)
     {
         if (position + 1 < mEffects.mpEnd)
@@ -1804,6 +1796,8 @@ class cSPGameDataUFO_s00e9_bb40 { public:
     cLocomotiveIface_s00e9_bb40 mLoco;                             // +0x34
     char pad38[0x714 - 0x38];
     int mbShielded;                                     // +0x714
+    bool HasCollisions();                               // 0x00c38260 (list at +0x770 not empty)
+    int GetNextCollision(Vector3_s00e9_bb40* pos);                 // 0x00c3c4d0
 };
 }
 namespace SP {
@@ -1964,9 +1958,9 @@ void cSPUFOGfx_s00e9_bb40::CreateHitEffects()
 {
     cGameObject* object = mpObject;
     cSPGameDataUFO_s00e9_bb40* ufo = object ? (cSPGameDataUFO_s00e9_bb40*)object->Cast(0xb033b403) : 0;
-    while (((::cSPGameDataUFO*)ufo)->HasPendingCollisions()) {
+    while (ufo->HasCollisions()) {
         Vector3_s00e9_bb40 hitPos;
-        int type = ((::cSPGameDataUFO*)ufo)->GetNextCollision((rw::math::fpu::Vector3Template<float, 0>*)&hitPos);
+        int type = ufo->GetNextCollision(&hitPos);
         Vector3_s00e9_bb40 up = RotateByQuaternion(*ufo->mLoco.GetOrientation(), kUFOUpAxis);
 
         EffectID hullEffects[11] = {
@@ -2178,6 +2172,8 @@ virtual void* v61();
     virtual bool IsFlagged();                            // +0xf8
 
     bool IsActive();                                     // 0x00c44c80
+    void* FUN_00c5f3d0();                                // 0x00c5f3d0
+    void* FUN_00c5f3b0();                                // 0x00c5f3b0
 };
 }
 namespace SP {
@@ -2207,6 +2203,7 @@ public:
     NounVector* GetGameDataVector(NounFilterFn f1, NounFilterFn f2,
                                   NounFilterFn f3, NounFilterFn f4,
                                   uint32_t typeID);      // 0x00b21340
+    cHashTableD* GetCurrentTerrainSphere();           // 0x00f67d90
     NounObjectVector* FUN_00c5fd60();                    // 0x00c5fd60
 };
 }
@@ -3208,7 +3205,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
         return true;
 
     XformMsg_s00e9_a7c0 msg;
-    ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)(ufo->mTransform.GetPosition())));
+    msg.SetTarget(ufo->mTransform.GetPosition());
     Matrix33T matrix;
     Matrix3FromQuaternion(matrix, *ufo->mTransform.GetOrientation());
     msg.mScale = ufo->mTransform.GetScale();
@@ -3341,7 +3338,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             }
             if (text.mpObject) {
                 WStr name(0, 0);
-                ((cWString*)&name)->RangeInitialize(((const wchar_t*)((::EditorObject*)text.mpObject)->GetField78()));
+                ((cWString*)&name)->RangeInitialize(text.mpObject->GetText());
                 ((UFO*)ufo)->func3dac0(&name);
                 text.mpObject->Release();
             } else {
@@ -3471,7 +3468,7 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
 // @ 0x00e9b8e0
 void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 {
-    ((cSPUFOGfx*)this)->SetVisible(false);
+    SetVisible(false);
 
     VecUFO& vector = mEffects;
     int count = (int)(vector.mpEnd - vector.mpBegin);
@@ -3567,9 +3564,9 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
                 bActive = false;
             if (bActive) {
                 void* planetRecord = GetActivePlanetRecord();
-                if (planetRecord != ((void*)((::Mission*)context)->FUN_00c5f3d0())
+                if (planetRecord != context->FUN_00c5f3d0()
                     || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
-                    if (planetRecord != ((void*)((::cSPMission_s00c5_f3b0*)context)->FUN_00c5f3b0())
+                    if (planetRecord != context->FUN_00c5f3b0()
                         || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
                         bActive = false;
                 }

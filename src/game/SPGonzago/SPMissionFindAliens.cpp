@@ -8,13 +8,6 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cEmpire.h"
-#include "SP/GonzagoSystems.h"
-struct MissionWideString;
-struct RefObj4;
-struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
-};
-namespace SP { unsigned int GetActiveStarID(); }  // 0x01021230
 namespace SP {
 struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsActive() const;  // 0x00c44c80
@@ -26,7 +19,6 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
-    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -35,6 +27,7 @@ extern "C" void  __cdecl FUN_00c471c0(void* self);
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_01021230();
 extern "C" void* __cdecl FUN_01021260();
 extern "C" void  __cdecl FUN_01041c50(const char* name, int key, int flag);
 typedef unsigned int u32;
@@ -136,11 +129,13 @@ public:
     void* GetTargetRecord(uint32_t nType);
     void* UpdateBase(void* pParam);
     void BaseCtor();
+    void GetText(uint32_t nPropertyId, void* pParam); // 0x00c487d0
     void GetUIMediumDescription(void* pParam);
     void GetUILongDescription(void* pParam);
     void GetUIShortDescription(eastl::string16* description);
     char Init();
     virtual bool HandleMessage(unsigned message, void* data);
+    void SetTargetPlanet(void* planet); // 0x00c45cf0
     void Update(void* pParam);
     void ReturnForRewards();
     char BindTarget();
@@ -163,6 +158,7 @@ int32_t GetUniverseContext();
 void* GetActivePlanet();
 int32_t GetPlayerEmpire();
 void* GetTargetPlanet(void* pMission);
+void* NounManager();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
 char BaseMissionInit(void* pMission);
@@ -204,7 +200,7 @@ void __fastcall FUN_00c4e1a0(void* ecx_this, void* edx, int which)
     case 3:
         if (((SP::cSPMission*)ecx_this)->IsActive()) {
             if (((SP::ThisStubs*)ecx_this)->GetTargetPlanet()) {
-                int x = *(int*)((char*)SP::GetActiveStarID() + 0x48);
+                int x = *(int*)((char*)FUN_01021230() + 0x48);
                 if (x == (int)(*(cBioElemSort**)((char*)((SP::ThisStubs*)ecx_this)->GetTargetPlanet() + 0x13c))->SortBanners())
                     FUN_01041c50("SPG_ColonizeMissionSolar", (int)0x45a6efc2, 1);
             }
@@ -235,13 +231,13 @@ void cMissionFindAliens::GetUIMediumDescription(void* pParam)
     if (IsActive()) {
         switch (mnFindAliensState) {
         case 0:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x5953ec8a), (int)(pParam));
+            GetText(0x5953ec8a, pParam);
             break;
         case 1:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xbe14a87a), (int)(pParam));
+            GetText(0xbe14a87a, pParam);
             break;
         case 2:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x81128ae1), (int)(pParam));
+            GetText(0x81128ae1, pParam);
             break;
         }
     }
@@ -253,13 +249,13 @@ void cMissionFindAliens::GetUILongDescription(void* pParam)
     if (IsActive()) {
         switch (mnFindAliensState) {
         case 0:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xd84d826d), (int)(pParam));
+            GetText(0xd84d826d, pParam);
             break;
         case 1:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xbdc423cd), (int)(pParam));
+            GetText(0xbdc423cd, pParam);
             break;
         case 2:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xba93258e), (int)(pParam));
+            GetText(0xba93258e, pParam);
             break;
         }
     }
@@ -287,7 +283,7 @@ void cMissionFindAliens::Update(void* pParam)
         } else {
             if (GetActivePlanet() == nullptr)
                 return;
-            if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
+            if (CheckAliensComplete() != (char)(intptr_t)NounManager())
                 return;
         }
         if (mnNumAliensToFind != 0) {
@@ -311,7 +307,7 @@ void cMissionFindAliens::Update(void* pParam)
     } else {
         if (GetActivePlanet() == nullptr)
             return;
-        if (CheckAliensComplete() != (char)(intptr_t)SP::NounManager())
+        if (CheckAliensComplete() != (char)(intptr_t)NounManager())
             return;
     }
     if (SetMissionState(this)) {
@@ -366,13 +362,13 @@ bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
         if (GetActivePlanet() != nullptr && !IsFailed()) {
             if (mbContactGrob) {
                 if (empire->IsGrob()) {
-                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
+                    SetTargetPlanet(GetActivePlanet());
                     ReturnForRewards();
                 }
             } else {
                 ++mnNumAliensFound;
                 if (mnNumAliensFound >= mnNumAliensToFind) {
-                    ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)(GetActivePlanet()));
+                    SetTargetPlanet(GetActivePlanet());
                     ReturnForRewards();
                 }
             }
@@ -393,13 +389,13 @@ void cMissionFindAliens::GetUIShortDescription(eastl::string16* description)
     if (mUIShortDescription.empty()) {
         switch (mnFindAliensState) {
         case 0:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xb3426f5f), (int)(description));
+            GetText(0xb3426f5f, description);
             break;
         case 1:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x5886769f), (int)(description));
+            GetText(0x5886769f, description);
             break;
         case 2:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(description));
+            GetText(0x4e1f8fa8, description);
             break;
         }
         AssignMissionDescription(mUIShortDescription, *description);

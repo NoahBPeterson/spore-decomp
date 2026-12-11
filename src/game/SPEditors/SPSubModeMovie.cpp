@@ -56,13 +56,6 @@ using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct cSPPlayModeUI_s0063_4af0 {  // defined in SPEditors/MoreSmallFunctions.cpp
-    void FUN_00634af0();  // 0x00634af0
-};
-namespace SP {
-struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
-    void AutoTest(unsigned int, int);  // 0x00676e90
-}; }
 struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
@@ -95,7 +88,6 @@ struct UI_s00f0_31a0 {  // defined in SPEditors/_at_00f00000.cpp
     void f03e20();  // 0x00f03e20
     void f03e40();  // 0x00f03e40
     void f03fa0();  // 0x00f03fa0
-    void f040e0(int);  // 0x00f040e0
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowEditor();  // 0x00635380
@@ -228,6 +220,8 @@ public:
 class cSPUILayout_s0063_aa90 {
 public:
     ~cSPUILayout_s0063_aa90();                                                     // 0x00811FE0
+    bool Init(const uint32_t* key, bool a, uint32_t b);                 // 0x008120D0
+    IWindow* FindWindowByID(uint32_t id, bool recursive);               // 0x008105B0
     void Shutdown(bool b);                                              // 0x00811AD0
     uint32_t pad[6];
 };
@@ -407,6 +401,7 @@ struct IWindow_s0063_ba50 {   // UTFWin window (slots used by this module)
 };
 struct cSPUILayout_s0063_ba50 {   // 0x18 bytes (retail)
     uint32_t pad[6];
+    IWindow_s0063_ba50* FindWindowByID(uint32_t id, bool recurse);   // 0x008105B0
     void Shutdown(bool b);                                // 0x00811AD0
     cSPUILayout_s0063_ba50();                                        // 0x00810000
 };
@@ -477,6 +472,7 @@ struct cSPPlayModeUI_s0063_ba50 {
     void FUN_006353e0(int a);                       // 0x006353e0
     void FUN_00635380();                            // 0x00635380
     void SetEnabled(uint32_t id, bool on);          // 0x00634EF0
+    IWindow_s0063_ba50* FindPlayModeUIWindow(uint32_t id);     // 0x00634DC0
     void ShowYouTubeLoginDialog();                  // 0x006360E0
     void SetYTPrompt(bool b);                       // 0x00635310
     void SetUIGroupVisible(uint32_t id, bool on);   // 0x00635760
@@ -1030,6 +1026,7 @@ struct cSPPlayModeSubModeMovie_s0063_caf0 : cSubModeBase {
     void LoadYouTubeCredentials();     // 0x0063C7F0
     void OnMovieRecorded();            // 0x0063C8F0
     void ShowMovieSavedDialog();       // 0x0063C640
+    void ShowYouTubeLoginDialog();     // 0x0063BEC0
     void SetStateB();                  // 0x0063B910
     static bool GetYTPrompt();         // 0x0063B890
 };
@@ -1037,7 +1034,7 @@ struct cStrObj { char pad[0xc]; const char* mStr; };
 struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
 void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
-struct CAch { };         // 0x00676E90
+struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
 extern "C" CAch* GetController_00675250() throw(...);                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
 struct WStr16 {
@@ -1631,6 +1628,7 @@ struct IWindow_s00df_47b0 {
 };
 class cSPUILayout_s00df_47b0 { public:
     uint32_t pad[3];
+    IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
 namespace SP {
 struct cGalaxyGameEntryUIStateMachine {
@@ -2021,6 +2019,7 @@ struct cSPUILayout_s00f0_4140 {
     void Release() { mpVtbl->Release(this); }
     IWindow_s00f0_4140* FindWindowByID(uint32_t id, bool recurse);                        // 0x008105B0
     void     Shutdown(uint32_t a);                                            // 0x00811AD0
+    bool     Init(const EA::ResourceMan::Key_s00f0_4140& key, bool b, uint32_t c);       // 0x008120D0
     bool     SetParentWin(IWindow_s00f0_4140* w, bool b, uint32_t c);                    // 0x008121B0
 };
 struct Property;
@@ -2168,6 +2167,7 @@ struct cScenarioYouTube {
     char mPadFa[6];
     char mStopwatch[0x28];     // +0x100 EA::LimitStopwatch
 
+    void  FUN_00f040e0(const eastl::string_s00f0_4140* s);   // 0x00f040e0
     void  FUN_00f04140(const eastl::string_s00f0_4140* s);
     void  FUN_00f041a0();
     void  FUN_00f043d0();
@@ -2458,6 +2458,7 @@ struct WStr {                   // SP::WString, 16 bytes (eastl string + allocat
     unsigned int   mAllocator;  // +0x0c
     void append(const wchar_t* s);              // 0x005c3d90
     void DeallocateSelf();                      // 0x00933960
+    void F_0057cb60(const WStr& src);           // 0x0057cb60  operator=
 };
 struct CharStr {                // eastl::basic_string<char>, 12 bytes
     char* mBegin;
@@ -2587,7 +2588,7 @@ bool cDialog2::Init()
     key[0] = 0x834b03af;
     key[1] = 0x510a95b;
     key[2] = 0x40464100;
-    if (((::cSPUILayout*)&mLayout)->Init((*(EA::ResourceMan::Key const*)(key)), true, 0x5b598fa)) {
+    if (mLayout.Init(key, true, 0x5b598fa)) {
         IWindow* w = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x431e538, true));
         if (w) {
             w->AddWinProc(this);
@@ -2686,7 +2687,7 @@ void cSPPlayModeSubModeMovie::CheckServer()
 {
     cString s;
     if (!mUI->SendVideoURLInfoToServer()) {
-        ((::cSPPlayModeUI_s0063_4af0*)mUI)->FUN_00634af0();
+        mUI->FUN_00634af0();
         ((cUIHints*)GetYTMgr())->SetEnabled(false, true);
         FUN_00809db0(g152481c, (void const*)g15247f8);
         mState = 0xa;
@@ -3222,7 +3223,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             return false;
         }
         if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-            ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+            Movie()->ShowYouTubeLoginDialog();
             gApp15e4ef0->v58();
             return false;
         }
@@ -3253,7 +3254,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
                     CalloutMessageBox(&gCalloutWhere, gKey15247e0_s0063_caf0);
                 } else {
                     if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-                        ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                        Movie()->ShowYouTubeLoginDialog();
                         return true;
                     }
                     CreateConnectingDialog();
@@ -3269,7 +3270,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             case 0x5107b19:
                 CLOSE_DIALOG;
             case 0x5107b1a:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 return true;
             default:
                 return true;
@@ -3309,10 +3310,10 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         case 12:
             switch (btn) {
             case 0x5107b19:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 break;
             case 0x5107b1a:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
                 break;
             }
@@ -3346,7 +3347,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             mStatusMsg.sprintf("%s", ((cStrObj*)msg->f18)->mStr);
         }
         if (((cAppPropsX*)gAppProperties_s0063_caf0)->p3c->f118 == 0)
-            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb4c2a66b, 1);
+            GetController_00675250()->AutoTest_00676e90(0xb4c2a66b, 1);
         mb2310 = true;
         return true;
     }
@@ -3361,7 +3362,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         if (mb234a) {
             mb234a = false;
             if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 gApp15e4ef0->v58();
                 return false;
             }
@@ -3982,7 +3983,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     key.mType = 0x784e37b4;
     key.mName = 0x510a95b;
     key.mInstance = 0x40464100;
-    ((::cSPUILayout*)mLayout)->Init((*(EA::ResourceMan::Key const*)&(key)), false, 0x5b598fa);
+    mLayout->Init(key, false, 0x5b598fa);
 
     cSPUILayout_s00f0_4140* lay = layout;
     ((cSPUILayout*)lay)->SetParentWin((EA::UTFWin::IWindow*)(lay->FindWindowByID(0xffffffff, true)), true, 0x5b598fa);
@@ -4033,7 +4034,7 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
     }
 
     FUN_00f043d0();
-    ((::UI_s00f0_31a0*)this)->f040e0((int)(&mStr8c));
+    FUN_00f040e0(&mStr8c);
     FUN_00f04140(&mStr9c);
 
     bool bPrompt = GetYTPrompt();
@@ -4942,7 +4943,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         F_0041e050(&url, (const wchar_t*)0x13f5c04,
                    (const wchar_t*)((SubMsg*)msg->m10.p)->m0c);
         if (!F_0063d170(&url, &m_a4))
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&m_a4)->assign((*(eastl::basic_string<wchar_t, eastl::allocator> const*)&(url)));
+            m_a4.F_0057cb60(url);
         g_015f7cf4->m30 = m_a4.mBegin;
         ((WideStr*)&url)->DeallocateSelf();
         m_bc = true;

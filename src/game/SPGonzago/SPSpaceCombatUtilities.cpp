@@ -1682,7 +1682,7 @@ struct cSpaceObject {
 };
 
 // @ 0x0102c600
-extern "C" char IsHostileToAll(void* pPlanet) throw(...)
+char IsHostileToAll(void* pPlanet)
 {
     if (ResolveSpaceObject(pPlanet) == 0)
         return 0;

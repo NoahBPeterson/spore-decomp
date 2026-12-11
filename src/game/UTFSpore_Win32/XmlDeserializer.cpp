@@ -22,17 +22,6 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
-struct XmlReader {  // defined in UTFSpore_Win32/_at_00900410_b.cpp
-    int FUN_00900720(unsigned short const*);  // 0x00900720
-    void FUN_009007b0();  // 0x009007b0
-};
-struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
-    int Name();  // 0x00900690
-};
-namespace SP {
-struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
-    unsigned int GetPropThemeID();  // 0x0113ae10
-}; }
 namespace EA { namespace COM { class IUnknown32; } }
 struct XmlReader_s0090_0680 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int FUN_00900680();  // 0x00900680
@@ -146,6 +135,7 @@ virtual void pv02();
 virtual void pv03();
     virtual void* v10();                 // +0x10
     virtual void* v14();                 // +0x14
+    void* FUN_0113ae10();                // 0x113ae10
 };
 }
 }
@@ -207,7 +197,12 @@ struct XmlReader {
     virtual bool Next();                                   // +0x0c  0x9013e0
     virtual const void* GetPos(void* ctx);                 // +0x10
     virtual void* GetLine(const void* pos);                // +0x14
+    const wchar_t* GetAttribute(const wchar_t* name);      // 0x900720
     int            GetNodeType();                          // 0x900660
+    const wchar_t* GetName();                              // 0x900690
+    void           EndElement();                           // 0x9007b0
+    uint32_t       GetErrorCode();                         // 0xfcc210
+    int            FUN_00900680();                         // 0x900680
     const wchar_t* FUN_009008f0();                         // 0x9008f0
     const wchar_t* ReadString(void* alloc, void* pOut);    // 0x900800
 };
@@ -472,7 +467,11 @@ virtual void v1();
   virtual bool Next();                                   // +0xc
   virtual const void* GetPos(void* ctx);                 // +0x10
   virtual void* GetLine(const void* pos);                // +0x14 (ctx -> pos)
+  const wchar_t* GetAttribute(const wchar_t* name);      // 0x00900720
   int            GetNodeType();                          // 0x00900660  (1 = element, 2 = end element)
+  const wchar_t* GetName();                              // 0x00900690
+  void           EndElement();                           // 0x009007b0
+  uint32_t       GetErrorCode();                         // 0x00fcc210
 };
 extern "C" bool __cdecl ReadResKey(const wchar_t* s, ResKey* key);   // 0x008de0c0
 struct HNode { uint32_t key; void* value; HNode* next; };
@@ -488,6 +487,8 @@ struct SerCollection_s0099_afe0 {
   HMap idMap;                                            // +0x1c
   char pad2[0x3c - 0x1c - sizeof(HMap)];
   void RemoveAll();                                      // 0x00999000
+  bool Check(int n);                                     // 0x00998fb0
+  void Add(IUnknown32_s0099_afe0* obj);                             // 0x00998fc0
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -635,7 +636,7 @@ void XmlReaderState::ReportResult(void* param_2)
     if (*(void**)((char*)this + 0x4c) != 0) {
         ((void(__cdecl*)(void*, void*, void*, void*, void*))(*(void**)((char*)this + 0x4c)))(
             Result(),
-            ((void*)((SP::cSPEditorPaintTheme*)(*(XmlObj094**)((char*)this + 0x94)))->GetPropThemeID()),
+            (*(XmlObj094**)((char*)this + 0x94))->FUN_0113ae10(),
             (*(XmlObj094**)((char*)this + 0x94))->v10(),
             (*(XmlObj094**)((char*)this + 0x94))->v14(),
             *(void**)((char*)this + 0x50));
@@ -651,7 +652,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
     const unsigned  count = *(unsigned*)((char*)(uintptr_t)param_2 + 0x30);
     XmlReader* r = Reader();
 
-    const wchar_t* valAttr = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"value")));
+    const wchar_t* valAttr = r->GetAttribute(L"value");
     if (count == 1 && valAttr != 0) {
         if (wcscmp(valAttr, L"null") == 0)
             return 1;
@@ -666,8 +667,8 @@ bool XmlReaderState::ReadObjectArray(int param_2)
         for (;;) {
             r = Reader();
             if (r->GetNodeType() == 1) {
-                if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"value") != 0) {
-                    if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"object") != 0) {
+                if (wcscmp(r->GetName(), L"value") != 0) {
+                    if (wcscmp(r->GetName(), L"object") != 0) {
                         ReportResult((void*)0x2fc50001);
                         return 0;
                     }
@@ -678,9 +679,9 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                         ids[n] = localId;
                     ++n;
                 } else {
-                    const wchar_t* typeAttr = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"type")));
-                    const wchar_t* va       = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"value")));
-                    const wchar_t* keyAttr  = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"key")));
+                    const wchar_t* typeAttr = r->GetAttribute(L"type");
+                    const wchar_t* va       = r->GetAttribute(L"value");
+                    const wchar_t* keyAttr  = r->GetAttribute(L"key");
 
                     if (n >= count) {
                         ReportResult((void*)0x2fc50007);
@@ -692,7 +693,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                     }
                     if (keyAttr != 0) {
                         ids[n] = 0;
-                        ((::XmlReader*)r)->FUN_009007b0();
+                        r->EndElement();
                         ++n;
                     } else {
                         if (va == 0) {
@@ -705,7 +706,7 @@ bool XmlReaderState::ReadObjectArray(int param_2)
                         unsigned v = wcstoul(va, 0, 0);
                         if (v != 0)
                             ids[n] = v;
-                        ((::XmlReader*)r)->FUN_009007b0();
+                        r->EndElement();
                         ++n;
                     }
                 }
@@ -737,7 +738,7 @@ bool XmlReaderState::ReadStructArray(int* param_2, unsigned param_3)
     if (Reader()->Next()) {
     while (true) {
         if (Reader()->GetNodeType() == 1) {
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)Reader())->Name()), L"struct") != 0) {
+            if (wcscmp(Reader()->GetName(), L"struct") != 0) {
                 ReportResult((void*)0x2fc50001);
                 return 0;
             }
@@ -935,14 +936,14 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
     for (;;) {
         r = Reader();
         if (r->GetNodeType() == 1) {
-            if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)r)->Name()), L"value") != 0) {
+            if (wcscmp(r->GetName(), L"value") != 0) {
                 Result() = (void*)0x2fc50001;
                 codeSet = true;
                 break;
             }
-            const wchar_t* va      = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"value")));
-            const wchar_t* typeAttr = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"type")));
-            const wchar_t* keyAttr = ((const wchar_t*)((::XmlReader*)r)->FUN_00900720((unsigned short const*)(L"key")));
+            const wchar_t* va      = r->GetAttribute(L"value");
+            const wchar_t* typeAttr = r->GetAttribute(L"type");
+            const wchar_t* keyAttr = r->GetAttribute(L"key");
 
             if (idx >= count) {
                 Result() = (void*)0x2fc50007;
@@ -958,7 +959,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                 }
                 if (!FUN_0099a3f0(t, typeCode)) {
                     ReportResult((void*)0x2fc50005);
-                    ((::XmlReader*)r)->FUN_009007b0();
+                    r->EndElement();
                     return 1;
                 }
             }
@@ -990,7 +991,7 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
                 }
                 if (!ParsePropertyValue((double*)(uintptr_t)item.w[1], typeCode, (wchar_t*)s)) {
                     ReportResult(Result());
-                    ((::XmlReader*)r)->FUN_009007b0();
+                    r->EndElement();
                     return 1;
                 }
             }
@@ -1104,11 +1105,11 @@ LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, Pro
 // @ 0x0099b1f0
 bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outRef)
 {
-  const wchar_t* propid = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"propid")));
-  const wchar_t* typeStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"type")));
-  const wchar_t* valueStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"value")));
-  const wchar_t* countStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"count")));
-  const wchar_t* keyStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"key")));
+  const wchar_t* propid = mReader->GetAttribute(L"propid");
+  const wchar_t* typeStr = mReader->GetAttribute(L"type");
+  const wchar_t* valueStr = mReader->GetAttribute(L"value");
+  const wchar_t* countStr = mReader->GetAttribute(L"count");
+  const wchar_t* keyStr = mReader->GetAttribute(L"key");
   if (propid == 0) { Report(0x2fc50003); return false; }
   int typeCode = 0;
   if (typeStr == 0 || (typeCode = EA::UTFWinTools::UTFWinToolsInternal::FUN_0099a380(typeStr)) == 0) { Report(0x2fc50004); return false; }
@@ -1139,7 +1140,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
           if (list.anchor.prev == &list.anchor) {
             if (!info->Commit(&prop, (unsigned int*)&val, (int*)this)) {
               Report(0x2fc5000a);
-              ((::XmlReader*)mReader)->FUN_009007b0();
+              mReader->EndElement();
               return true;
             }
           } else {
@@ -1147,7 +1148,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
             *outRef = lr;
             ((EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)&list)->Splice(&lr->children);
           }
-          ((::XmlReader*)mReader)->FUN_009007b0();
+          mReader->EndElement();
           return true;
         } else {
         if (countStr != 0) {
@@ -1174,7 +1175,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
       }
     }
   }
-  ((::XmlReader*)mReader)->FUN_009007b0();
+  mReader->EndElement();
   return true;
 }
 
@@ -1245,7 +1246,7 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
   for (;;) {
     int t = mReader->GetNodeType();
     if (t == 1) {
-      if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)mReader)->Name()), L"prop") == 0) {
+      if (wcscmp(mReader->GetName(), L"prop") == 0) {
         char* mark = Temp()->objBegin;
         LazyReference* ref = 0;
         if (!ReadProperty(base, &ref)) {
@@ -1278,8 +1279,8 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
 // @ 0x0099b8a0
 IUnknown32_s0099_afe0* XmlReaderState_s0099_afe0::ReadObject(uint32_t* outId)
 {
-  const wchar_t* idStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"id")));
-  const wchar_t* clsidStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"clsid")));
+  const wchar_t* idStr = mReader->GetAttribute(L"id");
+  const wchar_t* clsidStr = mReader->GetAttribute(L"clsid");
   if (clsidStr == 0) {
     Report(0x2fc50002);
     return 0;
@@ -1318,7 +1319,7 @@ IUnknown32_s0099_afe0* XmlReaderState_s0099_afe0::ReadObject(uint32_t* outId)
 // @ 0x0099b9e0
 bool XmlReaderState_s0099_afe0::ReadBindings()
 {
-  const wchar_t* handlerStr = ((const wchar_t*)((::XmlReader*)mReader)->FUN_00900720((unsigned short const*)(L"handler")));
+  const wchar_t* handlerStr = mReader->GetAttribute(L"handler");
   if (handlerStr == 0) {
     Report(0x2fc50008);
     return false;
@@ -1344,14 +1345,14 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
 {
   while (mReader->Next()) {
     if (mReader->GetNodeType() == 1) {
-      if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)mReader)->Name()), L"object") == 0) {
+      if (wcscmp(mReader->GetName(), L"object") == 0) {
         uint32_t id = 0;
         IUnknown32_s0099_afe0* obj = ReadObject(&id);
         if (!obj)
           return false;
         ((Misc34*)mCollection)->f98fc0(obj);
       } else {
-        if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)mReader)->Name()), L"prologue") != 0) {
+        if (wcscmp(mReader->GetName(), L"prologue") != 0) {
           Report(0x2fc50001);
           return false;
         }
@@ -1376,21 +1377,21 @@ uint32_t XmlReaderState_s0099_afe0::Read()
   while (more && mReader->GetNodeType() != 1)
     more = mReader->Next();
   if (!more) {
-    Report(((cEapdMessage*)mReader)->GetType());
+    Report(mReader->GetErrorCode());
     ok = false;
   } else {
     bool parsed = false;
-    if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)mReader)->Name()), L"graph") == 0) {
+    if (wcscmp(mReader->GetName(), L"graph") == 0) {
       parsed = ReadGraph();
     } else {
-      if (wcscmp(((const wchar_t*)((::XmlReader_s0090_0690*)mReader)->Name()), L"object") != 0) {
+      if (wcscmp(mReader->GetName(), L"object") != 0) {
         Report(0x2fc50001);
         return 0;
       }
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        ((Misc34*)mCollection)->f98fc0(obj);
+        mCollection->Add(obj);
         parsed = true;
       }
     }

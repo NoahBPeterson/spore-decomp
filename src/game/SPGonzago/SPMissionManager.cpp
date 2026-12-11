@@ -2744,7 +2744,7 @@ cSPMission_s00fe_d430* cSPMissionManager_s00fe_d430::FindMissionByTargetPlanet(v
 }
 
 // @ 0x00fee2b0
-extern "C" Record38* CopyRecords(Record38* first, Record38* last, Record38* dest) throw(...)
+Record38* CopyRecords(Record38* first, Record38* last, Record38* dest)
 {
     if (first == last)
         goto done;

@@ -15,10 +15,6 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
-void FUN_01133450();  // 0x01133450
-void F_0113fc50(void*);  // 0x0113fc50
-extern "C" void F_0113fec0(int) throw(...);  // 0x0113fec0
-int F_0113f1c0(int);  // 0x0113f1c0
 
 // Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
 // stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
@@ -36,8 +32,9 @@ extern "C" int     g_numChannels;             // 0x015bfe38  output channel coun
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
+extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
-extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
+extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
@@ -45,13 +42,14 @@ extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
-extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
+extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
-extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
+extern int   __cdecl FUN_01141150(int);                // 0x01141150
+extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
-extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
+extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
 extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
@@ -62,8 +60,9 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
+extern void  __cdecl FUN_01133450(void);               // 0x01133450
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
-extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
+extern void  __cdecl SNDSTRMI_Destroy(int);            // 0x01132a10
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SNDSTREAMSTATE;
@@ -82,8 +81,9 @@ extern "C" int     g_numChannels;             // 0x015bfe38  output channel coun
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
+extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
-extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
+extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
@@ -91,13 +91,14 @@ extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
-extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
+extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
-extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
+extern int   __cdecl FUN_01141150(int);                // 0x01141150
+extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
-extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
+extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
 extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
@@ -108,8 +109,9 @@ void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);   // 0
 void SndStream_parseChunk();                                            // 0x011328c0
 } } }
 extern "C" void* __cdecl SNDMEMI_alloc(void*, int) throw(...);        // 0x0113ec90
+extern void  __cdecl FUN_01133450(void);               // 0x01133450
 extern void  __cdecl FUN_01133460(void);               // 0x01133460
-extern "C" void  __cdecl SndStream_destroy(int) throw(...);            // 0x01132a10
+extern void  __cdecl SNDSTRMI_Destroy(int);            // 0x01132a10
 class RwStream
 {
 public:
@@ -233,8 +235,9 @@ void  __cdecl Sub_11564e0(int a);                      // 0x11564e0
 int   __cdecl SNDVOICEI_alloc(int a, int b, int* out, int c, int d); // 0x1140cb0
 int   __cdecl Sub_1140b70(int a, int b, int c, int d, void* e);      // 0x1140b70
 void  __cdecl SNDVOICEI_free(int a);                   // 0x1141020
+void  __cdecl Sub_113fc50(void* p);                    // 0x113fc50 (slice 17)
 void  __cdecl Sub_11433b0(int a);                      // 0x11433b0
-extern "C" int   __cdecl FUN_01141150(int a) throw(...);                      // 0x1141150
+int   __cdecl Sub_1141150(int a);                      // 0x1141150
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
 extern "C" void  __cdecl F_01140890(int a) throw(...);                      // 0x1140890
 struct PktCursor {
@@ -256,9 +259,9 @@ struct PktCursor2 {
 // ---- items of slice s0113ec90 end
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl F_0113fec0(int) throw(...);                          // 0x113fec0 (slice 16)
-extern "C" void  __cdecl FUN_011406d0(int) throw(...);                         // 0x11406d0
-extern "C" void  __cdecl FUN_01140650(int) throw(...);                         // 0x1140650
+void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
+void  __cdecl Sub_11406d0(int);                         // 0x11406d0
+void  __cdecl Sub_1140650(int);                         // 0x1140650
 void  __cdecl Sub_1143210(int);                         // 0x1143210
 #define D  (A32(0x16e7c78))
 #define NCH (A32(0x15bfe38))
@@ -464,7 +467,7 @@ int __cdecl SNDSTRMI_destroyall(void)
 {
 	for (int i = 0; i < g_numStreams; i++)
 	{
-		SndStream_destroy(i);
+		SNDSTRMI_Destroy(i);
 	}
 	return 0;
 }
@@ -486,7 +489,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				int base = g_numChannels * 4 + 0x208;
 				char* region = (char*)state + base;
 				char* trackArea = region + numTracks * 0x28;
-				int avail = F_0113f1c0(a3);
+				int avail = FUN_0113f1c0(a3);
 
 				SNDMEMI_alloc(state, 0x208);
 				FUN_01141190(state->m_list114);
@@ -496,7 +499,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					FUN_011411a0(state->m_list120, region + i * 0x28);
 
 				int res = FUN_0113f1d0((void*)&rw::audio::core::SndStream_releaseCallback, (void*)&rw::audio::core::SndStream_releaseLine,
-				                       state, trackArea, F_0113f1c0(a3));
+				                       state, trackArea, FUN_0113f1c0(a3));
 				state->m_result = res;
 				if (res < 0)
 				{
@@ -667,7 +670,7 @@ int __cdecl FUN_01132fe0(uint8_t* p)
 int __cdecl FUN_01133020(int a, int b)
 {
 	int t = g_numChannels + (a * 5 + 0x41) * 2;
-	return F_0113f1c0(b) + t * 4;
+	return FUN_0113f1c0(b) + t * 4;
 }
 
 // @ 0x011330e0
@@ -724,7 +727,7 @@ void __cdecl FUN_011332c0(void)
 					t->m_68 = 0;
 				t->m_7e = 0;
 				FUN_011433b0(i);
-				F_01140890(i);
+				FUN_01140890(i);
 			}
 
 			bool changed = false;
@@ -787,7 +790,7 @@ void __cdecl FUN_011332c0(void)
 			if (changed)
 			{
 				FUN_01143210(i);
-				F_0113fec0(i);
+				FUN_0113fec0(i);
 			}
 		}
 		off += 0x84;
@@ -944,7 +947,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					F_0113fec0(s);
+					FUN_0113fec0(s);
 				}
 			}
 		}
@@ -962,7 +965,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					F_0113fec0(s);
+					FUN_0113fec0(s);
 				}
 			}
 		}
@@ -1125,7 +1128,7 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) thr
         if (*(unsigned char*)((char*)desc + 2) == 1) {
             *(unsigned short*)(base + 0x1c) = *(unsigned short*)(param4 + 6);
         } else {
-            F_0113fc50((void*)base);
+            Sub_113fc50((void*)base);
         }
         *(unsigned short*)(base + 0x12) = 0xffff;
         *(unsigned short*)(base + 0x4c) = 0;
@@ -1250,7 +1253,7 @@ void PktCursor2::Decode2(int srcs, int maxCount)
 extern "C" int F_0113fba0(int a, unsigned b) throw(...)
 {
     if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    int handle = Sub_1141150(a);
     if (handle < 0) return handle;
     int local = -1;
     int r = Sub_1156660(handle, &local);
@@ -1316,7 +1319,7 @@ int F_0113fca0(void* o)
 int F_0113fd00(int a, unsigned char b)
 {
     if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    int handle = Sub_1141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -1328,7 +1331,7 @@ int F_0113fd00(int a, unsigned char b)
                 do {
                     short v = *ps;
                     *(unsigned char*)(v * 0x84 + D + 0x63) = b;
-                    FUN_011406d0(v);
+                    Sub_11406d0(v);
                     i++;
                     ps++;
                 } while (i < (int)*(unsigned char*)(o + 0x23));
@@ -1343,7 +1346,7 @@ int F_0113fd00(int a, unsigned char b)
 int F_0113fdd0(int a, int ch, int val)
 {
     if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    int handle = Sub_1141150(a);
     if (handle >= 0) {
         int local = -1;
         int r = Sub_1156660(handle, &local);
@@ -1368,9 +1371,9 @@ int F_0113fdd0(int a, int ch, int val)
 }
 
 // @ 0x0113fec0
-extern "C" void F_0113fec0(int a) throw(...)
+void F_0113fec0(int a)
 {
-    FUN_01140650(a);
+    Sub_1140650(a);
     int i = 0;
     if (g_numChannels > 0) {
         do {
@@ -1385,7 +1388,7 @@ extern "C" void F_0113fec0(int a) throw(...)
 int F_0113ff00(int a, int val)
 {
     if (g_16e7c1c == 0) return -10;
-    int handle = FUN_01141150(a);
+    int handle = Sub_1141150(a);
     if (handle >= 0) {
         float f = (float)val * 0.007874016f;
         int local = -1;
@@ -1402,7 +1405,7 @@ int F_0113ff00(int a, int val)
                     if (*(float*)(vo + 0x38) != f) {
                         *(float*)(vo + 0x38) = f;
                         Sub_1143210(v);
-                        FUN_01140650(v);
+                        Sub_1140650(v);
                         int k = 0;
                         if ((int)NCH > 0) {
                             do {

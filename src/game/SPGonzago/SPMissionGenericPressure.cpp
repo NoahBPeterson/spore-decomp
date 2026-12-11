@@ -17,16 +17,6 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
-struct MissionWideString;
-struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
-    int FUN_00c710c0();  // 0x00c710c0
-};
-struct cSimItem_s00ff_0370 {  // defined in SPGonzago/MoreSmallFunctions.cpp
-    void FUN_00ff0370(float);  // 0x00ff0370
-};
-struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
-    void GetText(MissionWideString*, int);  // 0x00c487d0
-};
 struct RefObj4;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
@@ -270,6 +260,7 @@ public:
 namespace SP {
 class cSimItem {
 public:
+    void FUN_00ff0370(float value);                    // 0x00ff0370
 };
 }
 namespace SP {
@@ -295,6 +286,7 @@ public:
     uint8_t         pad140[0x78];
     uint8_t         mPendingEventCount;                // +0x1b8
     void FUN_00c71430(int32_t a, int32_t b);           // 0x00c71430
+    int32_t FUN_00c710c0();                            // 0x00c710c0 item group count
     void* FUN_00c71030(int32_t index);                 // 0x00c71030 item group by index
 };
 }
@@ -423,7 +415,10 @@ public:
     void   SetState(int32_t state);                    // 0x00c47cc0
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
+    void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
+    void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     void   FUN_00c46b80();                             // 0x00c46b80
+    void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
 };
 }
 namespace SP {
@@ -458,7 +453,7 @@ void cSPGenericPressureEvent_s00c5_62b0::OnComplete()
     mEventID = 0;
 
     WString text;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xa4742587), (int)(&text));
+    GetText(0xa4742587, &text);
 
     uint32_t eventID = EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
     EventLog()->ModifyEventText(eventID, text.mpBegin);
@@ -482,7 +477,7 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     ((cMissionFindAliens_s00c4_5cf0*)this)->SetTargetPlanet((RefObj4*)mpActivePlanet);
 
     WString text;
-    ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xf5e91374), (int)(&text));
+    GetText(0xf5e91374, &text);
     mEventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
     EventLog()->ModifyEventText(mEventID, text.mpBegin);
     mEventIDList.push_back((uint32_t)mEventID);
@@ -511,18 +506,18 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
             mEventID = 0;
 
             WString text;
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x40951cd1), (int)(&text));
+            GetText(0x40951cd1, &text);
             uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
             EventLog()->ModifyEventText(eventID, text.mpBegin);
-            ((O_00c48e50*)this)->push(eventID);
+            FUN_00c48e50(eventID);
             mEventID = (int32_t)eventID;
 
-            int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
+            int32_t numGroups = mpActivePlanet->FUN_00c710c0();
             for (int32_t i = 0; i < numGroups; ++i) {
                 tItemGroup* pGroup = (tItemGroup*)mpActivePlanet->FUN_00c71030(i);
                 int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
                 for (int32_t j = 0; j < numObjects; ++j)
-                    ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
+                    pGroup->mpObjects[j]->FUN_00ff0370(0.0f);
             }
             mPressureTarget = -1;
             text.Release();
