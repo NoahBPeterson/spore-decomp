@@ -4661,3 +4661,23 @@ Quat* cPlanetModel_s00b7_ea80::BuildSurfaceOrientation(Quat* out, const Vec3* a)
     out->w = g_156b614[3];
     return out;
 }
+
+// @ 0x00b7e390
+float SP::cPlanetModel::GetWaterHeight() const
+{
+    if (mpISphere != 0) {
+        cTerrainMapSet* t = mpISphere->GetMapSet();
+        return t->mWaterHeight * t->mMaxHeight + t->mRadius;
+    }
+    return 0.0f;
+}
+
+// @ 0x00b7e4d0
+float SP::cPlanetModel::GetMinAltitude() const
+{
+    if (mpISphere != 0) {
+        if (mpISphere->GetMapSet() != 0)
+            return mpISphere->GetMapSet()->mRadius;
+    }
+    return 500.0f;
+}
