@@ -61,7 +61,7 @@ struct Vid {  // defined in SPMovie/videorenderer_rw4.cpp
     Vid* f9680();  // 0x00fd9680
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // cMovieSystem's three bases (vtables at +0x00/+0x04/+0x08); the third is the message handler.
@@ -313,7 +313,7 @@ IMessageServer* SP_MessageServer();                  // 0x0067dcc0
 ICheatManager*  SP_CheatManager();                   // 0x0067de20
 IHud*           FUN_0067dd50();                      // 0x0067dd50
 IFeedback*      FUN_0067dda0();                      // 0x0067dda0
-extern "C" IAudioSystem*   GetSystemAT() throw(...);              // 0x00a206f0
+IAudioSystem*   EA_Audio_GetSystemAT();              // 0x00a206f0
 void            Font_SetUserData(void* thisp, void* user); // 0x00fd9450
 void            FileStream_ctor(void* p, int);       // 0x00931da0
 void            FileStream_dtor(void* p);            // 0x00931e70
@@ -347,10 +347,10 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
     int Lock(void* tag);
 };
 void* GetSaveArea(const char* name);                        // 0x006b1f90
-extern "C" int   FUN_009309b0(void* buf, int a, int b, int c) throw(...);         // 0x009309b0
-extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                // 0x0041df40
-extern "C" void* Renderer_0067dd50() throw(...);                                       // 0x0067dd50
-extern "C" void* GraphicsSystem_0067dda0() throw(...);                                       // 0x0067dda0
+int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
+void* GetDefaultAllocator();                                // 0x0041df40
+void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
+void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
@@ -809,7 +809,7 @@ bool cMovieSystem::Shutdown()
     SP_CheatManager()->RunCheat("movie");
     ((IWindowCtl*)this)->v20();
     ((IWindowCtl*)this)->v38();
-    IAudioSystem* au = GetSystemAT();
+    IAudioSystem* au = EA_Audio_GetSystemAT();
     if (au != 0)
         au->v60();
     if (mVideoDecoder != 0) {
@@ -976,7 +976,7 @@ bool cMovieSystem::EndRecording()
         mFeedback = FeedbackId(-1, -1);
         operator delete[](mField30c);
         mField30c = 0;
-        IAudioSystem* au = GetSystemAT();
+        IAudioSystem* au = EA_Audio_GetSystemAT();
         if (mAudio && au != 0) {
             ((IVideoOps*)mField68)->v08();
             au->v38_set(0x4503efa);
@@ -1064,7 +1064,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Ff1)Vt(enc)[0x34 / 4])(enc, *(float*)(p + 0xc0));
     ((F1)Vt(enc)[0x24 / 4])(enc, *(int*)(p + 0xb8));
     ((F1)Vt(enc)[0x2c / 4])(enc, *(int*)(p + 0xbc));
-    ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator_009512c0());
+    ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator());
 
     void* rec = operator new[](0x74, "Graphics", 0, 0, 0, 0);
     if (rec) rec = ((rw::movie::MovieEncoder_Avi*)rec)->Ctor(0x4000);
@@ -1094,7 +1094,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
             ((F0)Vt(au)[0x58 / 4])(au);
 
             void* ar = *(void**)(p + 0x68);
-            ((Fv)Vt(ar)[0x04 / 4])(ar, GetDefaultAllocator_009512c0());
+            ((Fv)Vt(ar)[0x04 / 4])(ar, GetDefaultAllocator());
             ((F1)Vt(ar)[0x24 / 4])(ar, *(int*)(p + 0x328));
             ((F1)Vt(ar)[0x2c / 4])(ar, 2);
             ((Fv)Vt(rec)[0x2c / 4])(rec, *(void**)(p + 0x68));
@@ -1103,11 +1103,11 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 
     {
         void* ar2 = *(void**)(p + 0x68);
-        ((Fv)Vt(ar2)[0x04 / 4])(ar2, GetDefaultAllocator_009512c0());
-        ((Fv)Vt(rec)[0x04 / 4])(rec, GetDefaultAllocator_009512c0());
+        ((Fv)Vt(ar2)[0x04 / 4])(ar2, GetDefaultAllocator());
+        ((Fv)Vt(rec)[0x04 / 4])(rec, GetDefaultAllocator());
     }
 
-    void* fb = GraphicsSystem_0067dda0();
+    void* fb = FUN_0067dda0_s00fd_8190();
     int probe[2];
     void* r = ((Fp7)Vt(fb)[0x10 / 4])(fb, (int)&probe,
                                       *(int*)(p + 0xb8), *(int*)(p + 0xbc),
@@ -1132,10 +1132,10 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((WAppendFn)0x005c3d90)((void*)(p + 0xa4), (const wchar_t*)pInfo);
 
     if (!*(bool*)(p + 0xcd)) {
-        void* hud = Renderer_0067dd50();
+        void* hud = FUN_0067dd50_s00fd_8190();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x25, 0);
     } else if (*(void**)(p + 0x34) == 0) {
-        void* hud = Renderer_0067dd50();
+        void* hud = FUN_0067dd50_s00fd_8190();
         ((F3)Vt(hud)[0x4c / 4])(hud, (int)(p + 4), 0x1b, 0);
     }
 
@@ -1197,7 +1197,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
         ((Fp0)Vt(res)[0x28 / 4])(res);
     }
 
-    void* alloc = GetDefaultAllocator_009512c0();
+    void* alloc = GetDefaultAllocator();
     void* player = operator new[](0x248, "Graphics", 0, 0, 0, 0);
     *(void**)(p + 0x34) = player;
     (void)alloc; (void)n2; (void)namebuf;

@@ -279,8 +279,8 @@ bool     WriteString(EA::IO::IStream* s, const wchar_t* str, TokenIOContext* ctx
 bool     ReadString(EA::IO::IStream* s, FixedWStr256* out, TokenIOContext* ctx);               // 0x9027b0
 bool     ReadToken(EA::IO::IStream* s, TokenNode** ppOut, TokenIOContext* ctx);                // 0x902950
 int      WriteToken(EA::IO::IStream* s, TokenNode* p, TokenIOContext* ctx);                    // 0x902c20
-extern "C" bool     ReadTokenList(EA::IO::IStream* s, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx) throw(...); // 0x902d40
-extern "C" bool     WriteTokenList(EA::IO::IStream* s, TokenNode* p, unsigned flags, TokenIOContext* ctx) throw(...); // 0x902fc0
+bool     ReadTokenList(EA::IO::IStream* s, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx); // 0x902d40
+bool     WriteTokenList(EA::IO::IStream* s, TokenNode* p, unsigned flags, TokenIOContext* ctx); // 0x902fc0
 
 inline void ClearHashtable(Hashtable* h)
 {

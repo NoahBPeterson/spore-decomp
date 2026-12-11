@@ -4,7 +4,7 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Shutdown@cAppStateManager@SP@@UAE_NXZ  007e1650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?StateOccurredPreviously@cAppStateManager@SP@@UBE_NI@Z  007e1710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Forward@cForwarderView@@QAEXHH@Z  007e1760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppStateManager.cpp  _RefEntryUninitCopy  007e17a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?RefEntryUninitCopy@@YA?AURefEntryIt@@U1@00@Z  007e17a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cStateFlagCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e1910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cStateFlag2Command@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e1930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cSetStateCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e1a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
