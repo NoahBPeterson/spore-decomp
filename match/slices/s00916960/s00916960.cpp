@@ -212,6 +212,7 @@ static void PTRCALL unknown_toUtf8(const ENCODING *enc, const char **fromP, cons
 }
 
 // @ 0x00916a00
+// claim: mauselol (OpenCode controller + subagent worktree wt-00916a00)
 static void PTRCALL unknown_toUtf16(const ENCODING *enc, const char **fromP, const char *fromLim,
                                     XML_Char **toP, const XML_Char *toLim)
 {
@@ -220,7 +221,7 @@ static void PTRCALL unknown_toUtf16(const ENCODING *enc, const char **fromP, con
     XML_Char c = uenc->utf16[(unsigned char)**fromP];
     if (c == 0) {
       c = (XML_Char)uenc->convert(uenc->userData, *fromP);
-      *fromP += (int)(latin1_type[(unsigned char)**fromP] - 3);
+      *fromP += (int)(uenc->normal.type[(unsigned char)**fromP] - 3);
     }
     else
       ++*fromP;
