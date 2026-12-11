@@ -2817,6 +2817,7 @@ RBNode* __cdecl RBTreeIncrement(RBNode* n);             // 0x921580
 extern uint32_t g_15673a4;                 // 0x015673a4 (state-2 timeout)
 extern uint32_t g_167b550;                 // 0x0167b550 (state-4 timeout)
 extern uint32_t g_167afa8;                 // 0x0167afa8
+extern const float g_1485720;              // 0x01485720 (_HK_REAL_ONE)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define CAT2_(a, b) a##b
 #define CAT_(a, b) CAT2_(a, b)
@@ -8019,7 +8020,7 @@ void cCreatureHitBoxes::FUN_00b091d0()
             }
             ModelInst* inst = mList.mpBegin[i];
             inst->mData1c = g_167b554;
-            inst->mF18 = 1.0f;
+            inst->mF18 = g_1485720;
             inst->mPos = g_167af5c;
             inst->mWord08 = 0;
             inst->mWord0a = 0;
@@ -9928,7 +9929,7 @@ struct SimCivObject_c7 {
     int   Func705c0(int amount);                             // 0x00c705c0
     void  SetPlanetTechLevel(int level);                     // 0x00c706d0
 };
-static const float DAT_013f4fd0_c7 = 4294967300.0f;                            // 4294967296.0f (uint->float bias)
+extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
 void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
 struct SimSingletonOps {

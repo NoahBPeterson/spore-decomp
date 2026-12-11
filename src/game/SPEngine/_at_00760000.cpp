@@ -54,6 +54,7 @@ extern float g_16f8c0c, g_16f8c00, g_16f8c1c, g_16f8c10;
 extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
 extern float g_16f8be4, g_16f8bf4, g_16f8c04, g_16f8c14;
 extern float g_16f8c80, g_16f8c84, g_16f8c88, g_16f8c8c;
+extern float g_13eb1bc, g_1485720;
 extern int g_15fd918, g_16fa5b8;
 extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
@@ -1112,8 +1113,8 @@ void __cdecl FUN_00761dc0()
 {
     if (*(int*)(*(int*)(g_15fd918 + 0x3c) + 0x110) != 0 && g_16fa5b8 != 0 &&
         *(int*)(g_16fa5b8 + 0x40) != 0) {
-        float f1 = (-1.0f) / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xc);
-        float f2 = 1.0f / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
+        float f1 = g_13eb1bc / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xc);
+        float f2 = g_1485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
         g_16f8be0 = g_16f8bec * f1 + g_16f8be0;
         g_16f8c70 = g_16f8bec * f1 + g_16f8c70;
         g_16f8bf0 = g_16f8bfc * f1 + g_16f8bf0;

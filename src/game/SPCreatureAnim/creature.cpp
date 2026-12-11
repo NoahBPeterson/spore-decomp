@@ -2340,6 +2340,7 @@ using nSPCreatureAnim::SpatialObject;
 // ---- items of slice s009b8720 end
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float g_1485720;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
@@ -5197,7 +5198,7 @@ void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
         float len = sqrtf(((body->mVelX * body->mVelX + body->mVelY * body->mVelY) +
                            body->mVelZ * body->mVelZ) + body->mVelW * body->mVelW);
         if (len != 0.0f) {
-            float inv = 1.0f / len;
+            float inv = g_1485720 / len;
             body->mVelX = body->mVelX * inv;
             body->mVelY = body->mVelY * inv;
             body->mVelZ = body->mVelZ * inv;
