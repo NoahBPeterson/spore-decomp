@@ -16,6 +16,24 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* ApplyCombatTarget();  // 0x00c0ee90
+    int CountValid();  // 0x00c0f570
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSpatialObject;
 
@@ -75,7 +93,6 @@ namespace SP {
 struct BehaviorStimuli {
     uint32_t pad[0x1d0 / 4];
     Stimulus* Play(int a, unsigned flags);            // 0x00bc96a0
-    void      ClearAll(int a, unsigned flags);        // 0x00bc98f0
     void      Slot7f0(int a, int b, float f, void* c);// 0x00bc97f0
 };
 }
@@ -134,18 +151,14 @@ public:
     int8_t   mF90;                                    // 0xf90
 
     cSPCreatureBase_s00d7_0080* GetTargetAsCreature();           // 0x00c0ee70
-    void* ApplyCombatTarget();                        // 0x00c0ee90
     bool  FUN_00c0b770();                             // 0x00c0b770
     HomeInfo* GetHomeInfo();                          // 0x00c04590
     float FUN_00c0bb10();                             // 0x00c0bb10
     float FUN_00c0b9c0();                             // 0x00c0b9c0
-    int   CountValid();                               // 0x00c0f570
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
     void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
     void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
-    int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
-    int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
     bool  AnimationFinishedHandle(int x) const;                           // 0x00c12400
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
@@ -549,9 +562,9 @@ struct NavigationGoal {
 void FUN_00d70340(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
     self->FUN_00c0b370(0xffffffff);
-    self->mpBehaviorTree->mStimuli.ClearAll(0, 0x40000000);
+    ((Stimuli*)&self->mpBehaviorTree->mStimuli)->ClearAll(0, 0x40000000);
     void* saved = (void*)st[2];
-    void* cur = self->ApplyCombatTarget();
+    void* cur = ((Simulator_cCreatureBase*)self)->ApplyCombatTarget();
     if (saved == cur)
         self->AssignInteractor(0, 0, 0);
     SP::RefObj* r = (SP::RefObj*)st[2];
@@ -593,7 +606,7 @@ bool SP::WARN_AVATAR_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, in
             if (arg.m00 && *(int*)((char*)arg.m00 - 4) != 0)
                 operator delete[](arg.m00);
 
-            int h = self->InterruptAnimation(0x92314082, -1, 0);
+            int h = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x92314082, -1, 0);
             st[1] = h;
             st[0] = 0;
             return true;
@@ -614,9 +627,9 @@ float FUN_00d704f0(SP::cSPCreatureBase_s00d7_0080* self)
 // @ 0x00d70510
 bool FUN_00d70510(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    if (self->CountValid() > 0) {
+    if (((Simulator_cCreatureBase*)self)->CountValid() > 0) {
         st[0] = 0;
-        st[1] = self->PlayAnimation(0x3a74a08, 1, -1);
+        st[1] = ((CreatureBase*)self)->PlayAnimation(0x3a74a08, 1, -1);
         return true;
     }
     st[0] = 1;

@@ -21,6 +21,26 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Stimulus;
+struct StimulusTarget;
+struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int CurrentId();  // 0x00bc9b10
+};
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void cff0(int);  // 0x00c0cff0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e070(int);  // 0x00c0e070
+};
+struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e0c0(int);  // 0x00c0e0c0
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* GetTargetAsCreature();  // 0x00c0ee70
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 class cSPCreatureBase;
 struct cStimulusContext;
@@ -176,8 +196,6 @@ virtual void v04();
                                      const cSPVector3* facing, float f1, float f2); // 0x00c1c5c0
     void MoveToPointAtSpeed(int speed, const cSPVector3* pt, float f1, float f2);  // 0x00c1c1d0
     bool  QueryFlagB770();                                             // 0x00c0b770
-    void  FuncC0CFF0(int a);                                           // 0x00c0cff0
-    bool  FuncC0E0C0(int a);                                           // 0x00c0e0c0
 
     char pad00[0xc0];
     cLocomotiveObject_s00d7_1f80 mLoco;            // +0xc0
@@ -258,9 +276,9 @@ cPlanetModel* PlanetModel();                                   // 0x00b3d350
 // ---------------------------------------------------------------------------
 class Stimuli {
 public:
-    void ClearAll(int mask, int flags);    // 0x00bc98f0
-    void* Play(int flags, int a);          // 0x00bc96a0
-    void* Make(int a, int b, float c, int d);  // 0x00bc97f0
+    void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);          // 0x00bc96a0
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearStimulus(int a);             // 0x00bc9770
 };
 
@@ -331,8 +349,6 @@ public:
     virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4();
     virtual void ve8(int a); virtual void vec(); virtual void vf0();
 
-    void* GetTargetAsCreature();                         // 0x00c0ee70
-    void  UpdateLocomotion(int a);                       // 0x00c14750
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimation(int id, int a, int b);           // 0x00c12190
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
@@ -342,7 +358,6 @@ public:
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    bool  AnimValid(int anim);                           // 0x00c0e070
     bool  SomeBool();                                    // 0x00c0b770
     float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
@@ -394,7 +409,6 @@ public:
 
 class cAgentOrderNode {
 public:
-    int CurrentId();                                     // 0x00bc9b10
 };
 
 class cAgentOrderManager {
@@ -533,8 +547,8 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
         ((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->GetSteerParams(&s);
         if (s.mpVec != 0 && *(int*)((char*)s.mpVec - 4) != 0)
             operator delete[](s.mpVec);
-        citizen->FuncC0CFF0(0);
-        if (!citizen->FuncC0E0C0(0x2fc3667))
+        ((CCB_s00c0_ce80*)citizen)->cff0(0);
+        if (!((CCM*)citizen)->e0c0(0x2fc3667))
             citizen->PlayAnimation(0x2fc3667, 1, 0xffffffff);
         return true;
     }
@@ -564,7 +578,7 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &pt);
             ((SP::cTribeMember*)citizen)->MoveToPointAtSpeed(3, &surf, kOneF, kOneF);
         }
-        if (!citizen->FuncC0E0C0(0x2c38d92))
+        if (!((CCM*)citizen)->e0c0(0x2c38d92))
             citizen->PlayAnimation(0x2c38d92, 1, 0xffffffff);
         return true;
     }
@@ -576,7 +590,7 @@ void FUN_00d71f50(cSPCreatureBase* self)
 {
     Stimuli* stimuli = (Stimuli*)((char*)self->mpStimuliMgr + 8);
     stimuli->ClearAll(0, 0x100);
-    self->UpdateLocomotion(0);
+    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
 }
 
 // @ 0x00d71eb0
@@ -591,7 +605,7 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
     cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)RingNodeMatches, self);
     if (node)
     {
-        int id = node->CurrentId();
+        int id = ((EntryState*)node)->CurrentId();
         if (id)
             self->GetTribe()->SetStimuli(0, 0x4000, 25.0f, (void*)id);
     }
@@ -607,7 +621,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
     if (!ctx->mTarget.mp || !ctx->mTarget.mp->mbB5e || !ctx->mTarget.mp->mb135)
         return false;
 
-    cSPCreatureBase* found = (cSPCreatureBase*)self->GetTargetAsCreature();
+    cSPCreatureBase* found = (cSPCreatureBase*)((Simulator_cCreatureBase*)self)->GetTargetAsCreature();
     if (found && found->mbB5e && found->mb135 && found != ctx->mTarget.mp)
     {
         ctx->mState = 0;
@@ -735,7 +749,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         return true;
 
     case 2:
-        if (self->BehaviourFlag() && self->AnimValid(ctx->mAnimId))
+        if (self->BehaviourFlag() && ((CCM_s00c0_ddb0*)self)->e070(ctx->mAnimId))
             FUN_00d70b10(dt, (SP::cSPCreatureBase_s00d7_0080*)self, (SP::EatCtx*)ctx);
         if (self->AnimationFinished(ctx->mAnimId))
             ctx->mState = 3;
@@ -744,7 +758,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
     case 3:
     {
         Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Play(0x400, 0);
+        void* stim = s->Find(0x400, 0);
         if (stim)
         {
             cStimulusPayload* payload = ((cStimulus*)stim)->mpPayload;
@@ -764,7 +778,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
 
         if (!self->BehaviourFlag())
         {
-            void* s2 = s->Make(0, 0x20000000, 0x40a00000, 0);
+            void* s2 = s->Add(0, 0x20000000, 0x40a00000, 0);
             ((cStimulus*)s2)->mField0c = -1;
             ctx->mState = 4;
             return true;
@@ -831,7 +845,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     if (((self->mFlagsB58 >> 9) & 1) == 0)
     {
         Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Play(0x400, 0);
+        void* stim = s->Find(0x400, 0);
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
             cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
@@ -871,7 +885,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 0:
         if (food->mField1e8 == 4 || food->mField1e8 == 5 || food->mField1e8 == 3)
             return false;
-        self->UpdateLocomotion(0);
+        ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         {
             Vector3* selfPos = (Vector3*)loco->v2c();
             cLocomotiveObject* foodLoco = (cLocomotiveObject*)food->mpField34;
@@ -953,7 +967,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 2:
         if (self->AnimationFinished(ctx->mAnimId))
         {
-            self->UpdateLocomotion(0);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
             return false;
         }
         break;

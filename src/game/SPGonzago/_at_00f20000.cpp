@@ -24,6 +24,50 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+class cCombatant;
+struct ObjHdr;
+namespace eastl { struct rbtree_node_base; }
+struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
+    void Reset();  // 0x00b72110
+    unsigned int Alloc();  // 0x00b72160
+    void Free(unsigned int);  // 0x00b72260
+    void Init(int, int);  // 0x00b72080
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    bool HasEffect(int);  // 0x00c88910
+    void StartEffect(int, int);  // 0x00c88980
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d0c0(unsigned int, char);  // 0x00c0d0c0
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    cCombatant* GetAt(unsigned int);  // 0x00c0f8a0
+};
+struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
+    void StopEffect(int, int);  // 0x00c889c0
+};
+namespace Simulator {
+struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
+    void FUN_00f1a7f0(ObjHdr*);  // 0x00f1a7f0
+}; }
+struct cSPEditorVerbTray {  // defined in SPGonzago/_at_00f10000.cpp
+    bool Step();  // 0x00f1c4b0
+};
+namespace eastl {
+struct DramaEventMultiMap {  // defined in SPGonzago/SPDramaManager.cpp
+    void equal_range(void**, unsigned int const*);  // 0x00f21cd0
+}; }
 void FUN_00f211f0(int*);  // 0x00f211f0
 struct Noun;
 struct Quaternion;
@@ -177,8 +221,6 @@ struct Comp {
     char flagB10;                                                       // +0xb10
     char padb11[0xb18 - 0xb11];
     char flagB18;                                                       // +0xb18
-    void SetFlags(int a, int b);                                        // 0x00c0d0c0
-    bool Flag388();                                                     // 0x00c0c0e0
 };
 struct Tele { void Apply(void* target, void* dir, int z); };             // 0x00b452f0
 Tele* __cdecl FUN_00b3d310();
@@ -199,11 +241,8 @@ struct UIEntry {                        // entry in the global win-proc list
     void   (*callback)(UIEntry*);       // +0x10
 };
 struct WinProcMgr {
-    int      FindFirst();                       // 0x00b72160
     UIEntry* GetEntry(int handle);              // 0x00b72210
     UIEntry* NextEntry(uint32_t* key);          // 0x00b72230
-    void     RemoveByKey(uint32_t key);         // 0x00b72260
-    void     ClearAll();                        // 0x00b72110
     int      GetPriority();                     // 0x00e31100
 };
 extern WinProcMgr* g_WinProcMgr;                // 0x016c831c
@@ -211,7 +250,6 @@ struct ScenarioSub {
     char pad000[0xb8];
     int  fB8;                                   // +0xb8
     int  ByIndex(void* arg);                    // 0x00f19840
-    void Attach(void* ctl);                     // 0x00f1a7f0
 };
 struct UIRoot2 { char pad000[0x78]; ScenarioSub* sub; };
 extern char g_16c8328;                          // 0x016c8328
@@ -252,7 +290,6 @@ void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
 float __cdecl   sub_getprop_f(void* prop, int key, float def);
 struct Ctx {
-    int   getNode();                 // 0x00b18530 reads [ecx+0x1c]
     void* getWorld();                // 0x006c0200 reads [ecx+0x18]
 };
 struct Mgr {
@@ -263,7 +300,6 @@ struct SimCtx {
     void  b720e0();                  // 0x00b720e0
     void  c2e4e0();                  // 0x00c2e4e0
     void  ctor743b50();              // 0x00743b50
-    void  b72080(int, int);          // 0x00b72080
 };
 struct V4   { virtual void p0(); virtual void* q(); };                    // +4
 struct RefObj { virtual void v0(); virtual void v1(); };                  // +4 void/void (AddRef/Release)
@@ -412,7 +448,7 @@ void* __cdecl FUN_00f20de0(float* out, V4* self) {
     Ctx*    c  = (Ctx*)self->q();
     World*  w  = (World*)c->getWorld();
     Ctx*    c2 = (Ctx*)self->q();
-    Node48* n  = (Node48*)c2->getNode();
+    Node48* n  = (Node48*)((SP::cGameData_s00b1_81d0*)c2)->GetDefinition();
     if (n->v48 == 0) {
         VacP* av = (VacP*)self->q();          // placeholder; real site uses v8
         (void)av;
@@ -470,7 +506,6 @@ virtual void p14();
 struct EvtEntity { char pad0[0x18]; void* mpProp; };   // +0x18 property pointer
 struct CombatList {
     int   GetCount();                // 0x00c0f4f0 thiscall
-    void* GetAt(unsigned i);         // 0x00c0f8a0 thiscall
 };
 // ---- items of slice s00f20a60 end
 
@@ -560,7 +595,6 @@ struct Fns {
     void*  b20c60(void* type);                   // 0x00b20c60  CreateNoun
     void   f1be10(void* a, void* b);             // 0x00f1be10  AddObj
     void   f1b260(void* a, void* b, void* c);    // 0x00f1b260  q3
-    void   f1c4b0();                             // 0x00f1c4b0  End
     void   d00f80(void** out, void* key);        // 0x00d00f80  tree find
     void   d25e00();                             // 0x00d25e00
 };
@@ -671,7 +705,6 @@ static inline int FieldAt(int iVar2)
     return *(char*)(iVar5 * 0x4e0 + 2 + *(int*)(iVar3 + 0x70)) != 0;
 }
 struct DramaEventMultiMap {
-    void equal_range(void** out, const unsigned int* key);   // 0x00f21cd0
 };
 struct cDramaEventInstance {
     virtual int  AddRef();                  // +0x00  (slot 0)
@@ -815,7 +848,6 @@ struct LayoutTree {          // 0x1c-byte Simulator event-tree header
   unsigned char mPad11[3];   // +0x11
   void*  mpSize;             // +0x14
   unsigned mPad18;           // +0x18
-  void DoNukeSubtree(void* pNode);   // 0x009a9600
   void Destroy(void* pNode);         // 0x00f240d0
 };
 struct LayoutGlobal {        // 0x38-byte Simulator layout singleton
@@ -984,7 +1016,7 @@ void __cdecl FUN_00f202b0(IVObj* ctl, void* arg)
     int v = s->ByIndex(arg);
     _ReadWriteBarrier();
     ctl->SetOnView(v);
-    s->Attach(ctl);
+    ((Simulator::cScenarioPlayMode_s00f1_9e70*)s)->FUN_00f1a7f0((ObjHdr*)ctl);
 
     void* q = ctl->GetInterface(0x70704db);
     if (q)
@@ -1004,7 +1036,7 @@ void __cdecl FUN_00f202b0(IVObj* ctl, void* arg)
 // @ 0x00f20350
 bool __cdecl FUN_00f20350(IVObj* obj, float interval, void (*cb)(UIEntry*))
 {
-    int h = g_WinProcMgr->FindFirst();
+    int h = ((cObjectPool*)g_WinProcMgr)->Alloc();
     if (!h)
         return false;
     UIEntry* e = g_WinProcMgr->GetEntry(h);
@@ -1050,10 +1082,10 @@ void __cdecl FUN_00f20440()
             e->obj = 0;
             o->Release();
         }
-        g_WinProcMgr->RemoveByKey(e->key);
+        ((cObjectPool*)g_WinProcMgr)->Free(e->key);
         e = g_WinProcMgr->NextEntry(&prio);
     }
-    g_WinProcMgr->ClearAll();
+    ((cObjectPool*)g_WinProcMgr)->Reset();
 }
 
 // @ 0x00f204c0
@@ -1071,7 +1103,7 @@ void __cdecl FUN_00f204c0(float dt)
                 e->obj = 0;
                 o->Release();
             }
-            g_WinProcMgr->RemoveByKey(e->key);
+            ((cObjectPool*)g_WinProcMgr)->Free(e->key);
         }
         e = g_WinProcMgr->NextEntry(&prio);
     }
@@ -1116,7 +1148,7 @@ void __cdecl FUN_00f205d0(UIEntry* e)
         q = (Comp*)o->GetInterface(0xce9f6639);
     else
         q = (Comp*)0;
-    q->SetFlags(7, 0);
+    ((CCB_s00c0_ce80*)q)->d0c0(7, 0);
 }
 
 // @ 0x00f20620
@@ -1155,7 +1187,7 @@ void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, 
     if (target) {
         Comp* c = (Comp*)target->Cast(0xce9f6639);
         if (c)
-            flag = c->Flag388() ? 1 : 0;
+            flag = ((C_s00c0_bd70*)c)->Flag388() ? 1 : 0;
     }
 
     if (target) {
@@ -1356,7 +1388,7 @@ void __cdecl FUN_00f20de0(float* out, MarkerCtx* ctx)
 {
     Ctx* src = ctx->WorldSource();
     World* w = (World*)src->getWorld();
-    Node48* node = (Node48*)src->getNode();
+    Node48* node = (Node48*)((SP::cGameData_s00b1_81d0*)src)->GetDefinition();
     if (node->v48 == 0) {
         RadiusSource* rs = ctx->RadiusSourceObj();
         RadiusInfo* pm = rs->mpVtbl->GetRadiusInfo(rs);
@@ -1389,10 +1421,7 @@ struct EffectObj_00f20ef0 {
     virtual void v24();
     virtual void v28();
     virtual float* GetPosition(); // +0x2c
-    bool HasEffect(int id);            // 0x00c88910
     void AddEffect(int id);            // 0x00c8b080
-    void StartEffect(int id, int a);   // 0x00c88980
-    void StopEffect(int id, int a);    // 0x00c889c0
 };
 
 struct Self_00f20ef0 {
@@ -1413,7 +1442,7 @@ void __cdecl FUN_00f20ef0(V4* self)
 {
     Self_00f20ef0* s = (Self_00f20ef0*)self;
     Ctx* c = s->GetCtx();
-    Node24_00f20ef0* n = (Node24_00f20ef0*)c->getNode();
+    Node24_00f20ef0* n = (Node24_00f20ef0*)((SP::cGameData_s00b1_81d0*)c)->GetDefinition();
     if (n->mState != 0)
         return;
 
@@ -1423,7 +1452,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     EffectObj_00f20ef0* obj = s->GetObj();
     Mgr* mgr = (Mgr*)SP::NounManager();
     char* av = (char*)mgr->GetAvatar();
-    if (!obj->HasEffect(fxId)) {
+    if (!((Simulator::cSpatialObject*)obj)->HasEffect(fxId)) {
         obj->AddEffect(fxId);
     }
     if (av != 0) {
@@ -1435,11 +1464,11 @@ void __cdecl FUN_00f20ef0(V4* self)
         double z2 = dz * dz;
         double d2 = z2 + dx * dx;
         if (sqrt(d2 + dy * dy) < dist) {
-            obj->StartEffect(fxId, 1);
+            ((Simulator::cSpatialObject*)obj)->StartEffect(fxId, 1);
             return;
         }
     }
-    obj->StopEffect(fxId, 0);
+    ((Effects*)obj)->StopEffect(fxId, 0);
 }
 
 // @ 0x00f20fe0
@@ -1448,7 +1477,7 @@ void __cdecl FUN_00f20fe0(void)
     SimCtx* p = (SimCtx*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
     SimCtx* s = p ? (p->ctor743b50(), p) : 0;
     g_pSimCtor = s;
-    s->b72080(0x14, 0x80);
+    ((cObjectPool*)s)->Init(0x14, 0x80);
 }
 
 // @ 0x00f21080
@@ -1482,7 +1511,7 @@ void __cdecl FUN_00f211f0(int* self)
     V2cC* r = (V2cC*)((V4*)self)->q();
     if (r->q() != 0) return;
     Ctx*   c = (Ctx*)((V4*)self)->q();
-    Node48* n = (Node48*)c->getNode();
+    Node48* n = (Node48*)((SP::cGameData_s00b1_81d0*)c)->GetDefinition();
     if (n->v48 == 0) {
         int tmp[3];
         FUN_00f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
@@ -1599,7 +1628,7 @@ int __cdecl FUN_00f217c0(int* self, void* other)
     if (!h) return 0;
     int n = h->GetCount();
     for (int i = 0; i < n; i++) {
-        int* o = (int*)h->GetAt(i);
+        int* o = (int*)((Simulator_cCreatureBase*)h)->GetAt(i);
         if (!o) continue;
         int r = (int)((Vb8P*)o)->q(0x3a25119);
         if (!r || *(int*)((char*)r + 0x134) != 0xc) continue;
@@ -1757,7 +1786,7 @@ void FUN_00f23be0(void* a, int* b, int* c)
     ((Fns*)mgr)->f1b260(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
     ((Fns*)a)->c15d50(((Evt*)b)->v08(), 1, 0);
     ((Fns*)SP_NounManager())->b225d0(((Evt*)b)->v04());
-    ((Fns*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->f1c4b0();
+    ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
 
 // @ 0x00f23c80
@@ -1787,7 +1816,7 @@ int FUN_00f24060(int* ev)
         p->AddRef();
 
     struct { void* first; void* second; } range;
-    ((DramaEventMultiMap*)DAT_016c8318)->equal_range(&range.first, &key);
+    ((eastl::DramaEventMultiMap*)DAT_016c8318)->equal_range(&range.first, &key);
 
     int iVar2 = 0;
     void* it = range.first;
@@ -2175,7 +2204,7 @@ void fn24d90()
   LayoutGlobal* g = gLayoutManager;
   if (g) {
     LayoutTree& c = g->collections;
-    c.DoNukeSubtree(c.mpRoot);                             // free the world tree
+    ((WorldMapStorage*)&c)->DoNukeSubtree((eastl::rbtree_node_base*)c.mpRoot);                             // free the world tree
     LayoutTree& w = g->worlds;
     w.Destroy(w.mpRoot);                                   // destroy the collection tree
     operator delete[](g);

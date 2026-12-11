@@ -10,6 +10,15 @@ extern "C" char g_14996d4[];
 #include "SP/cEmpire.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    int FUN_00fe42a0() const;  // 0x00fe42a0
+}; }
 float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 
@@ -23,8 +32,6 @@ typedef unsigned int uint;
 struct Prop {
     char pad[0x12];
     unsigned short type;                    // +0x12
-    int*   GetInt();                        // 0x0041e990
-    float* GetFloat();                      // 0x0041ea70
 };
 struct GetsProperty {
 virtual void q0();
@@ -42,7 +49,7 @@ struct cPropertyList : GetsProperty {};
 bool GetPropertyAsIntArray(cPropertyList* list, uint id, int* count, int** data);       // 0x006a07d0
 bool GetPropertyAsFloatArray(cPropertyList* list, uint id, int* count, float** data);   // 0x006a08b0
 struct cEmpire;
-struct Tribe { int GetUniverse(); };                    // 0x00fe42a0
+struct Tribe { };                    // 0x00fe42a0
 struct cGameData { Tribe* GetPlayerTribe(); };          // 0x00bfc5f0
 void* SpaceGameGet();                                   // 0x01002bd0
 struct VtableDtor2 {
@@ -137,7 +144,7 @@ int cSPSpaceEconomyTuning::GetHomeWorldBuildingMultiplier()
     if (pl && pl->GetProperty(0x4ab4745, (void**)&prop)) {
         Prop* p = prop;
         if (p->type == 9)
-            return *p->GetInt();
+            return *((EA::Variant*)p)->GetInt();
     }
     return (int)prop;
 }
@@ -149,7 +156,7 @@ int cSPSpaceEconomyTuning::GetEnergyRechargeDelayMS()
     float value = DAT_01485720;
     Prop* prop;
     if (pl && pl->GetProperty(0x5b14971, (void**)&prop) && prop->type == 0xd)
-        return (int)(*prop->GetFloat() * 1000.0f);
+        return (int)(*((EA::Variant*)prop)->GetFloat() * 1000.0f);
     return (int)(value * 1000.0f);
 }
 
@@ -161,7 +168,7 @@ float cSPSpaceEconomyTuning::GetEnergyRechargePerMS()
     Prop* prop;
     if (pl) {
         if (pl->GetProperty(0x5b14955, (void**)&prop) && prop->type == 0xd)
-            value = *prop->GetFloat();
+            value = *((EA::Variant*)prop)->GetFloat();
     }
     return value * 0.001f;
 }
@@ -175,7 +182,7 @@ int cSPSpaceEconomyTuning::GetTradeCaptureCostForPlanet(int index)
     Prop* prop;
     if (pl) {
         if (pl->GetProperty(keys[index], (void**)&prop) && prop->type == 9)
-            result = *prop->GetInt();
+            result = *((EA::Variant*)prop)->GetInt();
     }
     return result;
 }
@@ -192,7 +199,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x5d4db2b, (void**)&prop) && prop->type == 0xd)
-            turretMul = *prop->GetFloat();
+            turretMul = *((EA::Variant*)prop)->GetFloat();
     }
 
     float buildingMul = DAT_01485720;
@@ -200,7 +207,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x5d4db30, (void**)&prop) && prop->type == 0xd)
-            buildingMul = *prop->GetFloat();
+            buildingMul = *((EA::Variant*)prop)->GetFloat();
     }
 
     int base = (int)(((float)buildings * buildingMul + (float)turrets * turretMul) * g_0_04);
@@ -210,7 +217,7 @@ int cSPSpaceEconomyTuning::CalcAttackRequestCost(int placeBits)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x5d64754, (void**)&prop) && prop->type == 0xd)
-            add = *prop->GetFloat();
+            add = *((EA::Variant*)prop)->GetFloat();
     }
     return base * 0x19 + (int)add;
 }
@@ -221,7 +228,7 @@ float f010307a0(void* props, uint idA, uint idB)
     float value = DAT_01485720;
     if (props == 0)
         return value;
-    int tribe = ((cGameData*)SpaceGameGet())->GetPlayerTribe()->GetUniverse();
+    int tribe = ((SP::cSPBadgeManager*)((cGameData*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe42a0();
     int   countA = 0; float* dataA = 0;
     int   countB = 0; float* dataB = 0;
     float a = 0.0f, b = 0.0f;
@@ -292,7 +299,7 @@ int cSPSpaceEconomyTuning::GetPeaceBadOfferDelta(cEmpire* e)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x565605e, (void**)&prop) && prop->type == 9)
-            value = *prop->GetInt();
+            value = *((EA::Variant*)prop)->GetInt();
         void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);
@@ -308,7 +315,7 @@ int cSPSpaceEconomyTuning::GetPeaceVeryBadOfferDelta(cEmpire* e)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x5656063, (void**)&prop) && prop->type == 9)
-            value = *prop->GetInt();
+            value = *((EA::Variant*)prop)->GetInt();
         void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);
@@ -324,7 +331,7 @@ int cSPSpaceEconomyTuning::GetPeaceGoodOfferDelta(cEmpire* e)
     if (pl) {
         Prop* prop;
         if (pl->GetProperty(0x5656066, (void**)&prop) && prop->type == 9)
-            value = *prop->GetInt();
+            value = *((EA::Variant*)prop)->GetInt();
         void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);

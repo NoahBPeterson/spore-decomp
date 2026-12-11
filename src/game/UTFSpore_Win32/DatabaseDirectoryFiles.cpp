@@ -14,6 +14,13 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetDirectory(wchar_t*, unsigned int);  // 0x00930c30
+}; } }
+struct HoleSet_s008d_a140 {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
+    void Erase(void**, void*);  // 0x008dae70
+};
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 namespace EA { namespace IO { namespace File { unsigned int GetSize(wchar_t const*); } } }  // 0x00932060
@@ -79,7 +86,6 @@ class FilePath {
 public:
     FilePath(const wchar_t* pPath);                                                      // 0x00930f60
     wchar_t* GetExtension();                                                             // 0x00930c10
-    unsigned int GetDirectory(wchar_t* pDirectory, unsigned int nLength);                // 0x00930c30
 private:
     wchar_t mPath[520];                                                                  // +0x000
 };
@@ -207,7 +213,6 @@ struct RBTree {
 
     void Find(RBNode** ppOut, const Key* pKey);                            // 0x00a21dc0
     void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
-    void HoleErase(void** ppOut, RBNode* pNode);                           // 0x008dae70
     void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
     void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
     void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
@@ -484,7 +489,7 @@ bool DatabaseDirectoryFiles::OpenRecordFromPath(const wchar_t* pPath, void* pRes
     EA::IO::FilePath filePath(pPath);
     wchar_t* pExtension = filePath.GetExtension();
     wchar_t sDirectory[0x104];
-    filePath.GetDirectory(sDirectory, 0x100);
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(sDirectory, 0x100);
     return OpenRecord(sDirectory, pExtension, const_cast<wchar_t*>(pPath), static_cast<RecordOpenResult*>(pResult));
 }
 }}  // namespace EA::ResourceMan
@@ -733,7 +738,7 @@ bool HoleSetInsertRemove(HoleSet* pThis, HoleSetEntry* pEntry, bool bAdd)
             {
                 {
                     void* pEraseOut;
-                    pThis->mMap.HoleErase(&pEraseOut, pNode);
+                    ((HoleSet_s008d_a140*)&pThis->mMap)->Erase(&pEraseOut, pNode);
                 }
                 pEntry->Release();
             }
@@ -1296,7 +1301,7 @@ bool DatabaseDirectoryFiles::AddFileRecord(const Key& key, const wchar_t* pFileN
 
     EA::IO::FilePath filePath(pFileName);
     const wchar_t* pExt = filePath.GetExtension();
-    filePath.GetDirectory(directory, 0x100);
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(directory, 0x100);
 
     if (_wcsicmp(directory, L"DDFMap") == 0)
         return false;
@@ -1448,7 +1453,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
 
     Key key;
     wchar_t directory[260];
-    filePath.GetDirectory(directory, 0x100);
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDirectory(directory, 0x100);
 
     if (_wcsicmp(directory, L"DDFMap") != 0 &&
         _wcsicmp(directory, L"DDFList") != 0 &&

@@ -8,6 +8,10 @@
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
 void operator delete[](void*);  // 0x00f47380
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    bool RemoveMissionCard(void*);  // 0x00e17fb0
+    void* SetupMissionCard(void*, unsigned int, unsigned int, char);  // 0x00e18200
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void fn_00692ca0();
@@ -115,9 +119,7 @@ struct LocalInputState {
 };
 struct CPanel {
     unsigned char HasMissionCard(void* card);   // 0x00e15cd0 thiscall ret 4
-    void RemoveMissionCard(void* card);          // 0x00e17fb0 thiscall ret 4
     void ExpandMissionCard(void* card);          // 0x00e15b90 thiscall ret 4
-    void AddMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
     void SetupMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
 };
 struct TM {
@@ -268,7 +270,7 @@ void TM::F_cd3610()
     void* panel = FUN_00b3d400();
     if (panel != 0 && mpTribeToTribeMission != 0) {
         if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
-            ((CPanel*)panel)->AddMissionCard(mpTribeToTribeMission, 0, 1, 0);
+            ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
     }
 }
 
@@ -289,7 +291,7 @@ void TM::F_cd3670(void* a)
     M_b6f820(a);
     if (a == mpTribeToTribeMission) {
         if (FUN_00b3d400() != 0) {
-            ((CPanel*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
+            ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
         }
         void* p = mpTribeToTribeMission;
         if (p != 0) {

@@ -15,6 +15,12 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GiveOrder(void*, void*, void*);  // 0x00c275b0
+};
+struct Class12 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void FUN_00d12fc0();  // 0x00d12fc0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -118,7 +124,6 @@ struct TcRefObj                                                      // refcount
     virtual void Release();                                          // +0x04
     virtual void Slot8();                                            // +0x08
     virtual void Release3();                                         // +0x0c
-    void Reset();                                                    // 0x00d12fc0
 };
 struct Stopwatch                                                     // EA::Stopwatch at +0xa8
 {
@@ -134,7 +139,6 @@ struct TcTerrain                                                     // the plan
 };
 struct Citizen                                                       // SP::cSPCreatureCitizen
 {
-    void* GiveOrder(void* a, void* b, void* c);                      // 0x00c275b0 (ret 0xc)
 };
 u32 g_msgToken169b1c4;                                               // 0x0169b1c4
 class cSPUITCCCursorStrategy
@@ -328,7 +332,7 @@ void cSPUITCCCursorStrategy::FUN_00cce5e0()
 void cSPUITCCCursorStrategy::FUN_00cce940()
 {
     if (mpRef5c) {
-        mpRef5c->Reset();
+        ((Class12*)mpRef5c)->FUN_00d12fc0();
         if (mpRef5c) {
             TcRefObj* old = mpRef5c;
             mpRef5c = 0;
@@ -354,7 +358,7 @@ u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
     do {
         void* o = *it;
         Citizen* cit = o ? (Citizen*)V1<void*>(o, 0xb8, (void*)0x4f176642) : 0;
-        cit->GiveOrder(a, b, c);
+        ((cCreatureCitizen*)cit)->GiveOrder(a, b, c);
         ++it;
     } while (it != end);
     return 0;

@@ -37,6 +37,24 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct Variant;
+struct Vec3;
+struct cSPMission_s00fe_e3d0;
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cSPGameDataUFO_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void UpdateDestinationFromTarget();  // 0x00c3b4d0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3dac0(void*);  // 0x00c3dac0
+};
+struct cSPMissionBiosphere_s00c4_cb90 {  // defined in SPGonzago/SPMissionBiosphere.cpp
+    char FindClosestDiseasedAnimal(void*, Vec3*);  // 0x00c4cb90
+};
+struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_e3d0* GetMissionByID(int);  // 0x00fee480
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
@@ -804,7 +822,6 @@ struct cSPMissionManager
 };
 struct cSPMissionBiosphere
 {
-    char FindClosestDiseasedAnimal(void* a, void* b);      // 0x00c4cb90
 };
 struct cSPMissionEradicate
 {
@@ -852,7 +869,7 @@ struct Variant {
     __forceinline ~Variant() { if (mFlags & 4) Destruct(0); }
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
     void Destruct(int arg);                                             // 0x0093db80 (ret 4)
-    void SetU32(const uint32_t* value);                                  // 0x00422eb0 (ret 4)
+    Variant* SetU32(unsigned int const*);                                  // 0x00422eb0 (ret 4)
 };
 class cPropertyList {
 public:
@@ -897,7 +914,6 @@ struct WStr {
         if ((mpCapacity - mpBegin) * 2 > 2 && mpBegin)
             operator delete[](mpBegin);
     }
-    void RangeInitialize(const wchar_t* psz);                            // 0x00579a90 (ret 4)
 };
 struct IWinText : IRefObject {
     const wchar_t* GetText();                                            // 0x00414e10
@@ -1267,8 +1283,6 @@ virtual void v48();
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
     bool GetVisible();                                                   // 0x00c37170
-    void Refresh();                                                      // 0x00c3b4d0
-    void SetName(const WStr* name);                                      // 0x00c3dac0 (ret 4)
 };
 class IGameObject {
 public:
@@ -2136,7 +2150,6 @@ virtual void* v61();
 namespace SP {
 class cSPMissionManager_s00e9_bb40 {
 public:
-    cSPMission_s00e9_bb40* GetMissionByID(int id);                  // 0x00fee480
 };
 }
 namespace SP {
@@ -2227,7 +2240,7 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     if (pEradicate != 0)
         bResult = ((cSPMissionEradicate*)pEradicate)->GetClosestDiseasedAnimal(param_1, param_2);
     else if (pBiosphere != 0)
-        bResult = ((cSPMissionBiosphere*)pBiosphere)->FindClosestDiseasedAnimal(param_1, param_2);
+        bResult = ((cSPMissionBiosphere_s00c4_cb90*)pBiosphere)->FindClosestDiseasedAnimal(param_1, (Vec3*)param_2);
     return bResult;
 }
 
@@ -3266,7 +3279,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             world->SetModelParam(model, 0x13, &zero, 1, 0);
         }
 
-        ufo->Refresh();
+        ((cSPGameDataUFO_s00c3_ae70*)ufo)->UpdateDestinationFromTarget();
         const bool visible = !((model->mFlags >> 14) & 1);
         mbModelVisible = visible;
         if (visible)
@@ -3298,13 +3311,13 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             }
             if (text.mpObject) {
                 WStr name(0, 0);
-                name.RangeInitialize(text.mpObject->GetText());
-                ufo->SetName(&name);
+                ((cWString*)&name)->RangeInitialize(text.mpObject->GetText());
+                ((UFO*)ufo)->func3dac0(&name);
                 text.mpObject->Release();
             } else {
                 WStr name;
                 SP::GetPropertyAsString16((SP::cPropertyList const*)model->mpPropertyList, 0x43afa7e, (eastl::basic_string<wchar_t, eastl::allocator>*)&name);
-                ufo->SetName(&name);
+                ((UFO*)ufo)->func3dac0(&name);
             }
         }
         if (model->mRefCount > 1)
@@ -3512,7 +3525,7 @@ namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
     bool bResult = false;
-    cMission* mission = (cMission*)GetMissionManager()->GetMissionByID(0x7bdbb97d);
+    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)GetMissionManager())->GetMissionByID(0x7bdbb97d);
     bool bActive = false;
     if (mission) {
         cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);

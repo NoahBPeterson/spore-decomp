@@ -8,6 +8,10 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool GetUint32(int, unsigned int*);  // 0x00a0fab0
+}; } }
 
 // unnamed retail callees and globals (address in the comment)
 extern char gStrEmpty[];   // 0x1667bac (shared empty eastl string)
@@ -101,7 +105,6 @@ struct IConfiguration_s00a3_af80;
 namespace EA {
 namespace Audio {
 struct Command_s00a3_af80 {
-    bool GetUint32(uint32 nKey, uint32* pValue);                             // 0x00a0fab0
 };
 }
 }
@@ -168,17 +171,17 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
 {
     EA::Audio::AudioSystem* pSystem = EA::Audio::GetSystemAT();
     uint32 v0;
-    if (pCmd->GetUint32(0x39fb001u, &v0) && v0 != 0) {
+    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fb001u, &v0) && v0 != 0) {
         StrIter it = mTable.find(v0);
         if (it != mTable.end())
             Append(pDst, nCapacity, it.mpNode->mValue.second.mpBegin, true);
         return;
     }
     uint32 u;
-    pCmd->GetUint32(0x39f9e01u, &u);
+    ((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39f9e01u, &u);
     if (u == 0) return;
     uint32 w = 0;
-    pCmd->GetUint32(0x39f9e08u, &w);
+    ((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39f9e08u, &w);
     char* pName;
     if (u != 1 && w < 5) {
         pName = pSystem->GetNameById(u);
@@ -200,9 +203,9 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     Append(pDst, nCapacity, pName, false);
     Append(pDst, nCapacity, (w < 5) ? gMouthNameA : gMouthNameB, false);
     uint32 b = 1;
-    if (pCmd->GetUint32(0x44d63a2u, &b) && b == 0) pDst[0] = 'b';
+    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x44d63a2u, &b) && b == 0) pDst[0] = 'b';
     uint32 e = 0;
-    if (pCmd->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
+    if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
 }
 }}  // namespace SP::Audio
 

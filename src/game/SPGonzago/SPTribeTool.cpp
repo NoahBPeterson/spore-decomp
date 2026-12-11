@@ -38,6 +38,10 @@ extern "C" char g_14747c0[];
 #include "SP/cVehicle.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
@@ -163,7 +167,6 @@ struct cSpatialObject {
     bool Write(Stream* s);                         // 0x00c88a90
     bool Read(Stream* s);                          // 0x00c88b00
     void FUN_00c8a420();                           // 0x00c8a420
-    void FUN_00c8b2e0();                           // 0x00c8b2e0
     void* Cast_00c884f0(int typeID);               // 0x00c884f0 (ret 4)
 };
 struct cSpatialObjectV {                           // no-argument +0x2c form
@@ -1030,7 +1033,7 @@ void cTribeTool::FUN_00c9d4d0()
         ((DefObj*)t)->Release();
     }
 
-    spatial.FUN_00c8b2e0();
+    ((Simulator::cSpatialObject*)&spatial)->sub_b2e0();
 }
 
 // @ 0x00c9d570

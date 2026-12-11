@@ -14,6 +14,14 @@
 #pragma warning(disable: 4100)
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
+    void OnAccept();  // 0x00c47a10
+    void SetState(unsigned int);  // 0x00c47cc0
+};
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c46ab0();  // 0x00c46ab0
+}; }
 using SP::cEmpire;
 
 // ---- items of slice s00c59540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -45,11 +53,8 @@ struct CMissionOps {
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
-    void  FUN_00c46ab0();                      // 0xc46ab0
-    void  FUN_00c47cc0(int a);                 // 0xc47cc0 SetState
     void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
     void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
-    void  FUN_00c47a10();                      // 0xc47a10 SP::cSPMission::OnAccept
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
 #define MOPS(p) ((CMissionOps*)(p))
@@ -269,7 +274,7 @@ void cMissionMultiStep::FUN_00c59dc0()
 void cMissionMultiStep::FUN_00c59e20()
 {
     MOPS(GetCurrSubMission())->FUN_00c485d0();
-    MOPS(this)->FUN_00c46ab0();
+    ((SP::cSPMission_s00c4_6ab0*)MOPS(this))->FUN_00c46ab0();
 }
 
 // @ 0x00c59e70
@@ -370,7 +375,7 @@ void cMissionMultiStep::FUN_00c5a0b0()
         } else {
             if (SUBV(m)->GetStateId() == 0) {
                 SUBV(m)->Complete();
-                MOPS(m)->FUN_00c47cc0(3);
+                ((cSPMission_s00c4_7a10*)MOPS(m))->SetState(3);
             }
             SUBV(m)->Finish();
         }
@@ -572,7 +577,7 @@ void cMissionMultiStep_s00c5_a580::CompleteStep()
 // @ 0x00c5a790
 void cMissionMultiStep_s00c5_a580::OnAccept()
 {
-    MOPS(this)->FUN_00c47a10();
+    ((cSPMission_s00c4_7a10*)MOPS(this))->OnAccept();
     cMissionMultiStep* self = (cMissionMultiStep*)this;
     void* pFirst = 0;
     self->mCurrSub = 0;

@@ -43,6 +43,25 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();  // 0x00421cf0
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    unsigned int GetDefinition();  // 0x00b18530
+}; }
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+};
+struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
+    bool fn25330();  // 0x00f25330
+    bool fn25370();  // 0x00f25370
+};
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    int FUN_0104bde0();  // 0x0104bde0
+}; }
 class cSPCreatureBase;
 struct cStimulusContext;
 cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
@@ -57,8 +76,6 @@ extern void  FUN_00b69930(void* obj, float value, int extra);        // 0x00b699
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
-    int   F_b18530();                          // 0x00b18530
-    bool  F_f25330();                          // 0x00f25330
     int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
     void* F_bddd10();                          // 0x00bddd10
 };
@@ -237,18 +254,13 @@ void   FUN_00b69930(void* a, float f);                          // 0x00B69930
 void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
-    void*  FUN_00bc96a0(unsigned a, int b);                         // 0x00BC96A0 Stimuli::Find (ret 8)
     void*  GetPlayerInventory();                                    // 0x00A1AD60
-    void*  FUN_00ff3d40(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
-    int    FUN_0104bde0();                                          // 0x0104BDE0
+    void*  GetToolFromToolID(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
     float  FUN_0104bdc0();                                          // 0x0104BDC0
     bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
     unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
     void*  FUN_0108db30();                                          // 0x0108DB30
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
-    bool   FUN_00f25370();                                          // 0x00F25370
-    void*  FUN_00421c80(unsigned z);                                // 0x00421C80 SlotMessage::Construct (ret 4)
-    void   FUN_00421cf0();                                          // 0x00421CF0 SlotMessage::Destruct
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
 void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
@@ -512,7 +524,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             return true;
         if (o->flags & 0x100)
             return true;
-        void* anim = ((ThisCall*)((char*)o->p_b4c + 8))->FUN_00bc96a0(0x400, 0);
+        void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
         if (anim == 0)
             return false;
         AnimObj* w = (AnimObj*)WatchMemoryBlock((cStimulusContext*)anim);
@@ -599,8 +611,8 @@ double Sim::SimValue()
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (g_16c7aa4->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
-            int g = ((Opaque*)o)->F_b18530();
-            if (g && ((Opaque*)g)->F_f25330() && g_16c7aa4->p74->F_f3f950(o))
+            int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
+            if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
                 return F_eec5c0(o);
         } else if (g_16c7aa4->mMode == 1) {
             return this->m_038;
@@ -727,8 +739,8 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
             if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
                 void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
                 if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->FUN_00ff3d40((void*)0x168d064);
-                    int id = tool->FUN_0104bde0();
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->GetToolFromToolID((void*)0x168d064);
+                    int id = ((SP::cSPSpaceToolData_s0104_bcc0*)tool)->FUN_0104bde0();
                     ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
                     if (id != -1 && timer->FUN_00feba90()) {
                         int elapsed = (int)timer->FUN_00bc3190();
@@ -757,7 +769,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         void* gd = ((GetAccessor2)(*(void***)self)[0x17])(self, (void*)0x17f243b);   // +0x5c
         if (gd != 0) {
             void* d = ((ThisCall*)gd)->FUN_00b18530();
-            if (d != 0 && !((ThisCall*)d)->FUN_00f25370())
+            if (d != 0 && !((Obj*)d)->fn25370())
                 return;
         }
     }
@@ -806,12 +818,12 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         self->mHealth38 = 0.0f;
         self->mField34 = 2;
         Msg5 msg;
-        ((ThisCall*)&msg)->FUN_00421c80(0);
+        ((SlotMessage*)&msg)->Construct(0);
         msg.mData08 = self;
         msg.mField10 = (uint32_t)(uintptr_t)source;
         ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
         FUN_00f24b30(((GetAccessor2)(*(void***)self)[3])(self, (void*)(uintptr_t)type));
-        ((ThisCall*)&msg)->FUN_00421cf0();
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 
@@ -843,7 +855,7 @@ void SP::cCombatant::PartialRepair(float amount)
         msg.vftable = (void**)0x13eb844;
         msg.mField0c = 0;
         ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
-        ((ThisCall*)&msg)->FUN_00421cf0();
+        ((SlotMessage*)&msg)->Destruct();
     }
 }
 

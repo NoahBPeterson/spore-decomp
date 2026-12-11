@@ -1245,7 +1245,7 @@ void* __cdecl   FUN_00aed3f0_474b0(void*);               // 0x00aed3f0
 void* __stdcall FUN_00b3d2a0_474b0(void*);               // 0x00b3d2a0
 void* __stdcall GetMissionManager474b0(void*);           // 0x00feb9f0
 }
-void* __thiscall cSPMission_s00c4_6ab0::FUN_00c474b0(uint32_t nType)
+void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t nType)
 {
     cSPMission_s00c4_6ab0* self = this;
     void* result = 0;

@@ -425,7 +425,7 @@ virtual void m068();
     void ExportPlanet(uint32_t targetType, void* pOut);  // 0x00c47350 (SP::cSPMission::ExportPlanet)
     void ExportSpecies(uint32_t speciesData, uint32_t itemType);  // 0x00c473f0 (SP::cSPMission::ExportSpecies)
     void StartCompletedFeedbackTimer();  // 0x00c47440 (SP::cSPMission::StartCompletedFeedbackTimer)
-    void* FUN_00c474b0(uint32_t nType);
+    void* GetPlanetRecordFromTargetType(uint32_t nType);
     void FUN_00c47610();
     void Update(int deltaMs);  // 0x00c478b0 (SP::cSPMission::Update)
 };

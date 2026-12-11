@@ -21,6 +21,12 @@
 #include <math.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
+    void assignTo(Mat44*) const;  // 0x007779e0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
@@ -54,7 +60,6 @@ extern "C" void  _ReadWriteBarrier(void);
 // ---- Local helpers and retail-vtable views
 
 struct CameraOps : public Camera {
-    void  AssignTo(void* out);                   // 0x007779e0
     int   Check();                               // 0x011f3f20
     void  SetTexture(void* t);                   // 0x007c3b70
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
@@ -82,7 +87,7 @@ struct Renderer {
     virtual void v20(int pageID, int allocID, EA::RectT<int>* out);
 };
 extern Renderer* GetRenderer();          // 0x0067dda0
-struct Basis3 { void Build(void* owner); };  // 0x006b9440
+struct Basis3 { };  // 0x006b9440
 
 // ---- Havok / Physics local types (no clean header or /Od codegen sensitive)
 #pragma pack(push, 4)
@@ -636,7 +641,7 @@ __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform
 // @ 0x007c4d00
 __declspec(noinline) void cViewerOps::SetBasisPtr(void* basis)
 {
-    ((Basis3*)basis)->Build(this);
+    ((BasisM*)basis)->Build((float*)this);
     SetTransform(mCameraToWorldTransform);
 }
 
@@ -754,7 +759,7 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     mCamera->m_viewOffset.y = sc->m_viewOffset.y;
 
     char local[0x40];
-    ((CameraOps*)sc)->AssignTo(local);
+    ((Mat44*)sc)->assignTo((Mat44*)local);
     ((CameraOps*)mCamera)->SetTexture(local);
 
     float* dstC2W = &mCameraToWorldTransform.xAxis.x;

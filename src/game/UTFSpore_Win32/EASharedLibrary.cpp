@@ -39,6 +39,9 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cString.h"
 #include "EA/Random/RandomMersenneTwister.h"
 void operator delete[](void*);  // 0x00f47380
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -197,7 +200,6 @@ struct WPathString {
     WPathString(const WPathString& other);          // 0x0056e2d0
     WPathString& append(const wchar_t* s);          // 0x005c3d90
     WPathString& operator=(const WPathString& o);   // 0x0057cb60
-    void DeallocateSelf();                          // 0x00933960
     __forceinline void DeallocateSelfInline() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
@@ -627,7 +629,7 @@ bool EA::SharedLibrary_s0093_6090::SetPath(const wchar_t* path, bool flag)
                     return true;
                 }
                 p = temp;
-                temp.DeallocateSelf();
+                ((WideStr*)&temp)->DeallocateSelf();
             }
         }
     }

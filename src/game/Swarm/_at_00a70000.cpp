@@ -9,6 +9,10 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -437,7 +441,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00a7_8ce0 {                                  // 0x009360d0
 public:
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -1876,7 +1879,7 @@ __declspec(noinline) double RandomRangeAboutZero(float range)
 {
     const double lo = -range;
     const double hi = range;
-    const double v = lo + (hi - lo) * g_Random.RandomDoubleUniform();
+    const double v = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
     if (v >= hi)
         return hi;
     if (v < lo)
@@ -1913,13 +1916,13 @@ void cRWState::Update(cRandomWalk& walk)
     {
         double lo = walk.mTime.x;
         double hi = walk.mTime.y;
-        float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
+        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
         mNextTime = mNextTime + v;
     }
     {
         double lo = walk.mStrength.x;
         double hi = walk.mStrength.y;
-        float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
+        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
         if (walk.mMix < 0.5f) {
             mStrengthH = v;
             mStrengthV = walk.mMix * v * 2.0f;

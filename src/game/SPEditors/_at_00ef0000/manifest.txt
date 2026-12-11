@@ -66,7 +66,7 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc910@@YAHXZ  00efc910  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe240@@YAHXZ  00efe240  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe610@@YA_NPAX@Z  00efe610  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe930@Scene@@QAEXPAX@Z  00efe930  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?SetSelectedWindow@Scene@@QAEXPAX@Z  00efe930  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efeaa0@@YIHPAD@Z  00efeaa0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efeac0@@YG_NH@Z  00efeac0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efebb0@Scene@@QAEXPAX@Z  00efebb0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

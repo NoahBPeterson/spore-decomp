@@ -22,7 +22,7 @@ struct hkGskManifold_0110fd70
 void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* p);   // 0x0110fc50
 
 // @ 0x0110fd70
-void FUN_0110fd70(unsigned char* p, int index)
+void hkGskManifold_removePoint(unsigned char* p, int index)
 {
     hkGskManifold_0110fd70* m = (hkGskManifold_0110fd70*)p;
     unsigned char last = m->m_numContactPoints - 1;

@@ -8,6 +8,9 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -198,7 +201,6 @@ namespace SP {
   };
 }
 struct EStringLite {
-  void assign(const char* first, const char* last);              // 0x00454cb0
 };
 struct AppPropsFields {
   AppPropsFields();                                              // 0x0083cdd0
@@ -438,7 +440,7 @@ void cVolumeEffectCommand::Execute(void* args)
   const char* s = a[0];
   const char* e = s;
   while (*e != 0) ++e;
-  ((EStringLite*)((char*)this + 0x130))->assign(s, e);
+  ((BasicString*)((char*)this + 0x130))->assign(s, e);
   SP::cVolumeDescription_s007e_ed10 tmp;
   void* t = &tmp;
   mVolumeState.InitDesc(t);

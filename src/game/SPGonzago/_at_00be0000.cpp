@@ -35,6 +35,22 @@ using SP::cSPTimer;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    void UpdateTurretLayout(void*);  // 0x00bd94a0
+};
+struct FeedbackMgr {  // defined in SPGonzago/SPGameNounManager.cpp
+    int ClassifyById(unsigned int);  // 0x00b20790
+};
+struct City {  // defined in SPGonzago/SPCity.cpp
+    void Fn6f90();  // 0x00be6f90
+};
+struct Sim_s00be_a930 {  // defined in SPGonzago/SPCity.cpp
+    void sub_beaa30();  // 0x00beaa30
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 struct Float3;
@@ -140,7 +156,6 @@ public:
     void sub_be92e0(int, int, int, int, int);   // 0x00be92e0
     void sub_bd9a00(void*);                     // 0x00bd9a00
     void sub_bea930();
-    void sub_beaa30();
     void sub_beabb0();
     void sub_beb090(int id, int count);
     void sub_beb1c0(int idx, int p);
@@ -210,7 +225,6 @@ struct SpatialBase {                        // cSpatialObject
     bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
     void* AsInterface(uint32_t id);         // 0x00c884f0
-    void  Teardown();                       // 0x00c8b2e0
 };
 struct NounMgr {                            // cGameNounManager
     void  RemoveNoun(void* noun);           // 0x00b225d0
@@ -290,7 +304,7 @@ struct S {
   void  FUN_00becd70(char param_2);                           // 0x00becd70
   void* FUN_00bed1c0(void* p);                                // 0x00bed1c0  "City Wall" assign
   void  FUN_00bed200(void* pos, unsigned n, void* val);       // 0x00bed200 vector<0xc>::insert
-  void  FUN_00bed3c0(void* p);                                // 0x00bed3c0 Zone::FillPoints
+  void  FillPoints(void* p);                                // 0x00bed3c0 Zone::FillPoints
   void  FUN_00bed460();                                       // 0x00bed460 ScriptSetSeedOverride
 };
 struct Fill145 { void FUN_00473500(void* arg); };  // 0x00473500
@@ -494,7 +508,6 @@ struct CityWalls {
 }
 namespace SP {
 struct City {
-    void FUN_00bd94a0(void* vec);            // 0x00bd94a0
     void FUN_00be5280(void* vec);            // 0x00be5280
     void FUN_00bd9620(void* vec);            // 0x00bd9620
     void FUN_00be5320(void* vec);            // 0x00be5320
@@ -584,7 +597,6 @@ struct Model {
 struct Civilization { uint32_t pad[0x31]; Raw3 mColor; };   // +0xc4
 struct cCity {
     Civilization* GetCivilization();    // 0x00bd9bf0 (returns [this+0x590])
-    void FUN_00be6f90();                // 0x00be6f90
 };
 struct cPlanetModel {
     void FUN_00b83c40(int arg);   // 0x00b83c40
@@ -920,7 +932,6 @@ void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
-    int   FUN_00b20790(int id);                        // 0x00b20790 ClassifyById ret 4
     void  FUN_00b23560(void* a);                       // 0x00b23560 ret 4
     void* FUN_00b25ca0();                              // 0x00b25ca0 GetCivilizationList ret 0
 };
@@ -935,7 +946,7 @@ static inline TerrainSphereStub* GetTerrainSphere()
     return ((PlanetMgrStub*)SP::NounManager())->FUN_00f67d90();
 }
 struct CityStub {
-    int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
+    int GetContinent();                                // 0x00bd8210 GetContinent ret 0
     int FUN_00bd81d0();                                // 0x00bd81d0 GetVehicleSpecialty ret 0
     int FUN_00bd9bf0();                                // 0x00bd9bf0 GetCivilization ret 0
     void* FUN_00bd92d0();                              // 0x00bd92d0 ret 0
@@ -1077,7 +1088,7 @@ void Sim::sub_beb090(int id, int count)
         this->map1[VGETID(this->p590)] -= v;
     }
     GetNotifier()->RemoveListener(this, 0);
-    this->sub_beaa30();
+    ((Sim_s00be_a930*)this)->sub_beaa30();
 }
 
 // @ 0x00bec060
@@ -1112,7 +1123,7 @@ void cCityWalls::FUN_00bec060()
         *(void**)(self + 0x2c) = 0;
         ((IObj*)m)->Release();
     }
-    ((SpatialBase*)(self + 0x34))->Teardown();
+    ((Simulator::cSpatialObject*)(self + 0x34))->sub_b2e0();
 }
 
 // @ 0x00bec190
@@ -1563,7 +1574,7 @@ void S::FUN_00bed200(void* pos, unsigned n, void* val)
 }
 
 // @ 0x00bed3c0
-void S::FUN_00bed3c0(void* p)
+void S::FillPoints(void* p)
 {
   ((Fill145*)p)->FUN_00473500((char*)this + 0x198);
 }
@@ -1776,7 +1787,7 @@ void CityWalls::FUN_00bee150()
             --n;
         } while (n);
     }
-    ((City*)(field_264))->FUN_00bd94a0(&field_170);
+    ((cCity_s00bd_91e0*)(field_264))->UpdateTurretLayout(&field_170);
 }
 }  // namespace SP
 
@@ -1938,7 +1949,7 @@ bool Spatial::LoadModelWalls(int arg)
         void* unused;
         int r = v2c(mOuterRadius, unused, 0x10000000, 0);
         PlanetModel_s00be_e450()->FUN_00b83c40(r);
-    mpCity->FUN_00be6f90();
+    ((City*)mpCity)->Fn6f90();
     }
     }
     return ok;
@@ -2123,7 +2134,7 @@ void CStub::FUN_00befc40(CivObject* src)
     int specialty = (**(int(__thiscall**)(CivObject*))(*(void***)src + 0x4c / 4))(src);
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
-    if (nm->FUN_00b20790(specialty) < 5)
+    if (((FeedbackMgr*)nm)->ClassifyById(specialty) < 5)
         nm->FUN_00b23560(this);
 
     m40 = src->m234;

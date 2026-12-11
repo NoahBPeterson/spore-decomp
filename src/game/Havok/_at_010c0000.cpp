@@ -1806,7 +1806,7 @@ struct hkSymmetricBvTreeStreamAgent_s010c_eaf0 : public hkBvTreeStreamAgent_s010
 };
 
 // @ 0x010ceea0
-void* FUN_010ceea0(int a, int b, int* c, int d)
+void* createBvTreeShapeAgent(int a, int b, int* c, int d)
 {
     return new hkSymmetricBvTreeStreamAgent_s010c_eaf0(b, a, c, d);
 }
@@ -1946,7 +1946,7 @@ struct MRayAgentInit {
 };
 
 // @ 0x010cfc70
-void* FUN_010cfc70(int a, int b, int c, int d)
+void* createMultiRayConvexAgent(int a, int b, int c, int d)
 {
     // the original tests EAX (the allocation result) here, not this; it allocates through
     // [HKMEM]->v10(0x20, 0x1c) and hands the block straight to FUN_010cf850

@@ -12,6 +12,9 @@ extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>:
 #include <math.h>
 #include "sse_helpers.h"
 #include "EA/Text/GlyphLayoutInfo.h"
+struct vbvec {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void resize(unsigned int);  // 0x006eea80
+};
 using EA::Text::GlyphLayoutInfo;
 #pragma intrinsic(sqrt)
 double __cdecl iat_floor(double x);   // 0x011e0906 (jumps to the CRT floor)
@@ -36,7 +39,6 @@ struct ShadowDesc {
 };
 struct BoolVec {
     void* v[3];
-    void FUN_006eea80(unsigned n);   // 0x6eea80 vector resize (thiscall)
 };
 struct GlyphVec {
     unsigned v[3];
@@ -117,7 +119,7 @@ void __cdecl cDropShadowDescriptor_SetQuality(int quality, int index)
 // @ 0x0096e740
 void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsigned color, short flag, unsigned char mode)
 {
-    ((BoolVec*)g_vec1c0)->FUN_006eea80(count);
+    ((vbvec*)g_vec1c0)->resize(count);
     ((GlyphVec*)g_vec1d4)->resize(count);
     FUN_011e0744(g_vec1c0[0], a, count * 2);
     {

@@ -23,6 +23,9 @@ extern "C" char g_vtblWinStateC[];     // 0x1415fc4
 #include <math.h>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+struct ActionBaseObj {  // defined in Spui/SPUIBehavior.cpp
+    void Dtor();  // 0x007fb320
+};
 
 using EA::Stopwatch;
 
@@ -73,7 +76,6 @@ struct BehaviorActionBase {
     void Ctor();                              // 0x7fbbc0
     bool HandleMessageBase(int, void*);       // 0x7f9b80
     bool SetEnabled(int);                     // 0x7fb3b0
-    void BaseDtor();                          // 0x7fb320
 };
 
 struct EvBase {
@@ -429,7 +431,7 @@ void* Interp::DeletingDtor(unsigned char flags)
         b->Release();
         mpValueInterp = 0;
     }
-    ((BehaviorActionBase*)this)->BaseDtor();
+    ((ActionBaseObj*)this)->Dtor();
     if (flags & 1) MultiHeapObject_operator_delete(this);
     return this;
 }
@@ -450,7 +452,7 @@ void* State::DeletingDtor(unsigned char flags)
     if (p) {
         p->Release();
     }
-    ((BehaviorActionBase*)this)->BaseDtor();
+    ((ActionBaseObj*)this)->Dtor();
     if (flags & 1) MultiHeapObject_operator_delete(this);
     return this;
 }

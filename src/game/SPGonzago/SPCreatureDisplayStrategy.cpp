@@ -27,6 +27,23 @@ using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+class cVObj;
+struct PHNode;
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* GetTargetAsCreature();  // 0x00c0ee70
+};
+struct PHTable {  // defined in SPAudio/AudioSystem.cpp
+    void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d400(unsigned int, unsigned int);  // 0x00c1d400
+};
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    char FUN_12d0(void*, float);  // 0x00e012d0
+};
+struct cSPUISocialRainbow_s00e3_3270 {  // defined in SPGonzago/SPUISocialRainbow.cpp
+    bool ReleaseResources();  // 0x00e33a00
+};
 namespace Simulator { struct cCreatureBase; }
 bool __fastcall FUN_00c0b780(Simulator::cCreatureBase*);  // 0x00c0b780
 struct IV_s00b6_94a0;
@@ -481,7 +498,6 @@ struct cPHTable {
     void*    mpPoolEnd;                                      // +0x28
     uint32_t mPad2c;                                         // +0x2c
     void*    mpSentinel;                                     // +0x30
-    void FreeBuckets(void** buckets, uint32_t count);        // 0x00a24480
 };
 }
 namespace SP {
@@ -528,7 +544,6 @@ struct cRoundedQueue {
 }
 namespace SP {
 struct cListHolder_00e33a00 {
-    void ReleaseResources();                                 // 0x00e33a00
 };
 struct cCreatureDisplayStrategy_s00d2_cea0 {
     void*    mpVtable;                                       // +0x00
@@ -775,10 +790,8 @@ virtual void vD4();
     void*  FUN_00c04590();                            // 0x00c04590
     double FUN_00c0b9c0();                            // 0x00c0b9c0  st0 result
     void*  FUN_00c0ee60(unsigned char slot, int flag);   // 0x00c0ee60
-    cAvatar_s00d2_dd20* FUN_00c0ee70();                          // 0x00c0ee70  GetTargetAsCreature
     cAvatar_s00d2_dd20* FUN_00c0ee90();                          // 0x00c0ee90  ApplyCombatTarget
     bool   FUN_00c0b770();                            // 0x00c0b770
-    void   FUN_00c1d400(unsigned int id, unsigned int guid);  // 0x00c1d400
     void*  FUN_00c14e70(unsigned int guid);           // 0x00c14e70
 
     unsigned char  mPad04[0xc0 - 0x04];
@@ -842,7 +855,6 @@ public:
 class cPosseUI {
 public:
     cSPUILayout_s00d2_dd20* GetBuffer(unsigned int id, int flag);        // 0x0093b6c0
-    void         FUN_00e012d0(const void* label, float value); // 0x00e012d0
 };
 class cSPUINewProgressBar {
 public:
@@ -1424,7 +1436,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
     FUN_00d2bef0(gUnusedA, gUnusedB);
     gUnusedC = 0;
     if (mpList) {
-        ((cListHolder_00e33a00*)mpList)->ReleaseResources();
+        ((cSPUISocialRainbow_s00e3_3270*)mpList)->ReleaseResources();
         void* list = mpList;
         mpList = 0;
         (*(void (__thiscall**)(void*))((void**)*(void**)list)[0x04 / 4])(list);
@@ -1554,7 +1566,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Destroy()
     mpVtableB = (void*)0x0147a4dc;
     mMessenger = (void*)0x0147a4cc;
 
-    mTable.FreeBuckets((void**)mTable.mpBuckets, mTable.mBucketCount);
+    ((PHTable*)&mTable)->FreeBuckets((PHNode**)((void**)mTable.mpBuckets), mTable.mBucketCount);
     mTable.mEntryCount = 0;
     if (mTable.mBucketCount > 1 && mTable.mpBuckets != mTable.mpSentinel) {
         if ((uint8_t*)mTable.mpBuckets < (uint8_t*)mTable.mpPoolBegin
@@ -1738,7 +1750,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
     }
 
     float hintAlpha = (float)avatar->mMood.FUN_00bfc490();
-    mpPosseUI->FUN_00e012d0(&g_018ac46e, hintAlpha);
+    ((GlobalUI*)mpPosseUI)->FUN_12d0(&g_018ac46e, hintAlpha);
     {
         cUIWindow_s00d2_dd20* win = mpPosseUI->GetBuffer(0x685a85e, 1)->FindWindowByID(0x685a85e, 1);
         if (win != 0)
@@ -1747,7 +1759,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
 
     {
         float mad = (float)avatar->FUN_00c0b9c0();
-        mpPosseUI->FUN_00e012d0(&g_018ac464, mad * kInv100);
+        ((GlobalUI*)mpPosseUI)->FUN_12d0(&g_018ac464, mad * kInv100);
         cUIWindow_s00d2_dd20* win = mpPosseUI->GetBuffer(0x685a85f, 1)->FindWindowByID(0x685a85f, 1);
         if (win != 0)
             win->SetState(2, (float)avatar->FUN_00c0b9c0() < kMadMax);
@@ -1767,7 +1779,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
 
     cAvatar_s00d2_dd20* target = 0;
     if (mbDisplayEnabled) {
-        if (avatar->FUN_00c0ee70() != 0) {
+        if (((Simulator_cCreatureBase*)avatar)->GetTargetAsCreature() != 0) {
             cAvatar_s00d2_dd20* cand = avatar->FUN_00c0ee90();
             if (cand != 0) {
                 if (!(cand->mFlagsB58.mFlag4 != 0
@@ -1835,7 +1847,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             }
 
             if (id != 0)
-                newTarget->FUN_00c1d400(id, 0x5418c78);
+                ((cSPCreatureBase_s00c1_c9f0*)newTarget)->FUN_00c1d400(id, 0x5418c78);
 
             void* msg = newTarget->FUN_00c14e70(0x5418c78);
             if (msg != 0) {

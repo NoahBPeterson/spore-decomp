@@ -16,6 +16,39 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
+namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool SetT1(int, int*, int*);  // 0x00a0fa50
+    bool GetUint32(int, unsigned int*);  // 0x00a0fab0
+    bool SetUint64(int, unsigned int);  // 0x00a0fcf0
+}; } }
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+}; } }
+struct System_s00a2_4e10 {  // defined in SPAudio/AudioSystem.cpp
+    bool Init();  // 0x00a252b0
+};
+struct System_s00a3_1f20 {  // defined in SPAudio/AudioSystem.cpp
+    bool DoCommandMainThread(EA::Audio::Command_s00a3_1f20*);  // 0x00a31f20
+};
+namespace SP { namespace Audio {
+struct cEventModifier_s00a3_8e40 {  // defined in SPAudio/SPAudioEventModifier.cpp
+    bool RemovePrimitive(unsigned int);  // 0x00a392d0
+}; } }
+struct cListener_s00a3_af80 {  // defined in SPAudio/_at_00a30000.cpp
+    bool Shutdown();  // 0x00a3bb60
+};
+namespace rw { namespace audio { namespace core {
+struct PlugInRegistry_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    void RegisterBuiltInPlugIns();  // 0x0112dbd0
+}; } } }
+namespace rw { namespace audio { namespace core {
+struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
+}; } } }
 int FUN_00921340(unsigned int);  // 0x00921340
 int FUN_00a34e90();  // 0x00a34e90
 unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
@@ -412,11 +445,8 @@ struct EAPDSystem {
 
 struct CommandHelper {
     int   Type();                                       // 0x00fc7e50
-    bool  SetT(unsigned int id, int a, int b);          // 0x00a0fa50
     char* GetString8(unsigned int id);                  // 0x00a0fb60
     bool  GetBool(unsigned int id, void* out);          // 0x00a0fa70
-    bool  GetUint32(uint32_t id, uint32_t* out);        // 0x00a0fab0
-    void  SetUint64(unsigned int id, unsigned int val); // 0x00a0fcf0
 };
 
 struct cEapdMessage {
@@ -525,7 +555,6 @@ class FilePath {
 public:
     wchar_t mPath[520];
     wchar_t* Set(const wchar_t* pPath); // 0x00930f60
-    unsigned int GetDriveAndDirectory(wchar_t* pBuffer, unsigned int maxLen); // 0x00930d20
 };
 bool EnsureTrailingPathSeparator(wchar_t* pPath, int maxLen); // 0x0092fe00
 } // namespace IO
@@ -625,7 +654,6 @@ struct EventMod {
 
 struct HandlerTable {
     bool Register(unsigned int index, void* obj); // 0x00a39280
-    bool Unregister(unsigned int index);          // 0x00a392d0
 };
 
 struct SoundInit {
@@ -641,12 +669,10 @@ struct RwVoiceList {
 };
 
 struct RwDecoderRegistry {
-    void RegisterBuiltInPlugIns(); // 0x0112dbd0
 };
 
 struct RwAudioSystem {
     RwVoiceList*       GetVoiceList();       // 0x0112ce00
-    RwDecoderRegistry* GetDecoderRegistry(); // 0x0112dc80
 };
 
 struct SoundObj {
@@ -724,7 +750,6 @@ struct TuningReader {
 struct AudioCache : RefCountedObj {
     AudioCache();      // 0x00a3c970
     void Initialize(); // 0x00a3c710
-    void Stop();       // 0x00a3bb60
     uint8_t mData[0x734 - 0x08];
 };
 
@@ -1004,9 +1029,7 @@ public:
     bool ReadTuningValuesBase(const EA::ResourceMan::Key* key); // 0x00a29be0
     void AddSymbolList(uint32_t id);                            // 0x00a43580
     void ReadPolyphonyCounters();                               // 0x00a42cb0
-    bool InitBase();                                            // 0x00a252b0
     bool ShutdownBase();                                        // 0x00a207d0
-    bool SysDoCommandMainThread(void* cmd);                     // 0x00a31f20
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
     void Map_26530();                                           // 0x00a26530
     void RegisterBuiltInModules();                              // 0x00a21170
@@ -1284,7 +1307,7 @@ void SP::Audio::cAudioSystem::RegisterModules()
     RegisterBuiltInModules();
     if (mpRwAudioSystem) {
         mpRwAudioSystem->GetVoiceList()->RegisterBuiltIn();
-        mpRwAudioSystem->GetDecoderRegistry()->RegisterBuiltInPlugIns();
+        ((rw::audio::core::PlugInRegistry_s0112_ce20*)((rw::audio::core::System_s0112_ce20*)mpRwAudioSystem)->GetDecoderRegistry())->RegisterBuiltInPlugIns();
     }
 }
 
@@ -1305,7 +1328,7 @@ void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
     CommandHelper* cmd = (CommandHelper*)pCommand;
     if (cmd->Type() != 0x3475365)
         return;
-    if (!cmd->SetT(0x347537e, 0, 0))
+    if (!((EA::Audio::Command_s00a0_f350*)cmd)->SetT1(0x347537e, 0, 0))
         return;
     char* s = cmd->GetString8(0x347537e);
     if (!s || s[0] != 'f' || s[1] != 'o' || s[2] != 'o' || s[3] != 't')
@@ -1321,7 +1344,7 @@ void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
     tmp[1] = b;
     tmp[2] = c;
     unsigned int r = ((EventMod*)mSystem.mpGroupHandle)->V08(tmp);
-    cmd->SetUint64(0x39fa376, r);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->SetUint64(0x39fa376, r);
 }
 
 struct EventModifierCaller {
@@ -1371,7 +1394,7 @@ bool SP::Audio::cAudioSystem::RegisterHandler(unsigned int index, void* obj)
 bool SP::Audio::cAudioSystem::UnregisterHandler(unsigned int index)
 {
     if (mpHandlerTable)
-        return mpHandlerTable->Unregister(index);
+        return ((SP::Audio::cEventModifier_s00a3_8e40*)mpHandlerTable)->RemovePrimitive(index);
     return false;
 }
 
@@ -1403,7 +1426,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
     wchar_t appPath[0x104];
     EA::IO::FilePath filePath;
     filePath.Set((*pCommandLine)[0].c_str());
-    filePath.GetDriveAndDirectory(appPath, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&filePath)->GetDriveAndDirectory(appPath, 0x104);
     EA::IO::EnsureTrailingPathSeparator(appPath, -1);
 
     wchar_t* pEnd = appPath;
@@ -1451,7 +1474,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         pProperty->mType == 1)
         pAudioSystem->mbPropertyBool = *pProperty->GetBool();
 
-    if (!pAudioSystem->InitBase())
+    if (!((System_s00a2_4e10*)pAudioSystem)->Init())
         return false;
 
     PublishAudioSystem(pAudioSystem);
@@ -1679,7 +1702,7 @@ bool cAudioSystem::ShutdownSystem()
     }
 
     if (mSystem.mpCache) {
-        mSystem.mpCache->Stop();
+        ((cListener_s00a3_af80*)mSystem.mpCache)->Shutdown();
         mSystem.mpCache->Release();
         mSystem.mpCache = 0;
     }
@@ -2116,7 +2139,7 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
     switch (type) {
     case 0x3a0fcce: {
         uint32_t key;
-        if (cmd->GetUint32(0x3475385, &key)) {
+        if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x3475385, &key)) {
             AudioHashTable& t = self->mSystem.mPlaying;
             void* pNode;
             {
@@ -2126,15 +2149,15 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
             }
             if (pNode != t.mpBucketArray[t.mnBucketCount]) {
                 uint32_t sub, val;
-                cmd->GetUint32(0x3a0fce5, &sub);
-                cmd->GetUint32(0x39e3c9f, &val);
+                ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x3a0fce5, &sub);
+                ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39e3c9f, &val);
                 switch (sub) {
                 case 0x3a0fd6e:
                     self->UnregisterCurve((int)key);
                     break;
                 case 0x617208b:
                     self->UpdateCurve((int)key, (int)val);
-                    self->SysDoCommandMainThread(cmdRaw);
+                    ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
                     return;
                 }
             }
@@ -2148,14 +2171,14 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
         if (srv) {
             if (msg.Init((Command*)cmd)) {
                 srv->MessageSend(0x41638ca, &msg, 0);
-                self->SysDoCommandMainThread(cmdRaw);
+                ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
                 return;
             }
         }
         break;
     }
     }
-    self->SysDoCommandMainThread(cmdRaw);
+    ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
 }
 
 // @ 0x00a458b0

@@ -9,6 +9,9 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
+    void SetFlag(bool);  // 0x00b73de0
+};
 void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -152,7 +155,6 @@ struct ObstacleData {
     u8  pad_58[0x24];                                  // 0x58..0x7b
     void* mpKey_7c;                                    // +0x7c
     void FUN_00b73de0(int a);                          // 0x00b73de0 ret 4
-    void SetFlag(bool on);                             // 0x00b73de0
     void FUN_00b73e70_desc(void* out);                 // 0x00b73e70 ret 4
 };
 struct PlantDesc {
@@ -212,7 +214,7 @@ void cSPSimulatorWalkAround::RemoveHighLODPlant(void* plant, char flag)
                 q->Release();
             ObstacleData* ob = (ObstacleData*)*o;
             if (!((WalkObstacle_01016540*)ob)->IsStatic() && ob->mFlag_54 != 0) {
-                ob->SetFlag(flag == 0);
+                ((cObstacle*)ob)->SetFlag(flag == 0);
                 if (flag == 0)
                     ob->mFlags_34 |= 2;
                 else

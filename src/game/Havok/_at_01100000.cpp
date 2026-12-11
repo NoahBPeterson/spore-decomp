@@ -809,7 +809,7 @@ struct BoxBoxDetector {
   void FUN_01108c30(ProcessCdPoint* cp, FeaturePair* fp,
                     FeaturePointCache* d);               // 0x01108c30
 
-  int  FUN_0110ad70(FeaturePairList* list, unsigned char* out,
+  int  findClosestPoint(FeaturePairList* list, unsigned char* out,
                     FeaturePointCache* d);
   void FUN_0110b260(unsigned char* out, CdPoint* result);
 };
@@ -3119,7 +3119,7 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_
 }
 
 // @ 0x0110ad70
-int BoxBoxDetector::FUN_0110ad70(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
+int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
 {
   int counter = 8;
   do {
@@ -3240,7 +3240,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
   FUN_010d93e0();
 
   if (FUN_01109460(&mInput) == 0) {
-    if (FUN_0110ad70(&list, pair.mFeature, &data) != 2) {
+    if (findClosestPoint(&list, pair.mFeature, &data) != 2) {
       *out = 0;
       return;
     }

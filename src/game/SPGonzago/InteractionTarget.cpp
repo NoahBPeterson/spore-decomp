@@ -8,6 +8,7 @@ extern "C" char g_1459be8[];
 #include "game/types.h"
 #include "SP/cInteractionTarget.h"
 void operator delete[](void*);  // 0x00f47380
+struct SlotIter;
 
 // unnamed retail callees and globals (address in the comment)
 
@@ -93,7 +94,7 @@ SP::cInteractionTarget::cInteractionTarget()
 struct SlotIter {
     int* mpOwner;
     u32  mIndex;
-    void increment();   // 0x00abe9b0
+    SlotIter& increment();   // 0x00abe9b0
 };
 
 // @ 0x00ac03f0

@@ -16,6 +16,12 @@
 #include "SP/cJob.h"
 #include "EA/UTFWin/IWindow.h"
 void operator delete[](void*);  // 0x00f47380
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 using EA::UTFWin::IWindow;
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -29,9 +35,7 @@ struct cString_s0063_7f80 {
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
     void assign(const wchar_t* b, const wchar_t* e);                    // 0x00423650
-    void RangeInitialize(const wchar_t* s);                             // 0x00579A90
     int find(const WStr& needle, int pos);                              // 0x00608340
-    void erase(int pos, int n);                                         // 0x004228E0
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 namespace SPUIHelpers {
@@ -162,16 +166,16 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
     IWindow* wa = mApp->mpEditorUI->FindWindowByID(0x5e51108);
     IWindow* wb = mApp->mpEditorUI->FindWindowByID(0x5daa660);
     WStr marker = {0, 0, 0};
-    marker.RangeInitialize(L"<youtubeicon>");
+    ((cWString*)&marker)->RangeInitialize(L"<youtubeicon>");
     WStr before = {0, 0, 0};
     WStr after = {0, 0, 0};
     int pos = text.find(marker, 0);
     if (pos != -1) {
         before.assign(text.mpBegin, text.mpEnd);
-        text.erase(pos, before.size());
+        ((WString*)&text)->Erase(pos, before.size());
         after.assign(before.mpBegin, before.mpEnd);
         // text now holds the part before the marker, 'before' the full string
-        before.erase(0, pos + marker.size());
+        ((WString*)&before)->Erase(0, pos + marker.size());
         if (((text.mpEnd - text.mpBegin) & ~1) == 0) {
             after.assign(before.mpBegin, before.mpEnd);
         } else {

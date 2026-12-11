@@ -14,6 +14,9 @@
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
 #include "EA/UTFWin/IWindow.h"
+struct cCityMusicEditor {  // defined in SPGonzago/SPAudioCityMusicViewer.cpp
+    void UpdatePulseWindows();  // 0x00ea4610
+};
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 using EA::UTFWin::IWindow;
@@ -172,7 +175,6 @@ struct cSPUILayout_s00ea_28f0 {
 };
 struct cCityMusicViewer_s00ea_28f0 {
     u8   mPad_00[0x04];
-    void Redraw();                                                 // 0x00ea4610
 };
 struct cCityMusicLoadSave_s00ea_28f0 {
     void** mpVtbl_00;                    // +0x00
@@ -605,7 +607,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
 
     mpLayout_1c->SetParentWin(0, true, 0x5b598fa);
     mpLayout_1c->SetVisibility(true);
-    ((cCityMusicViewer_s00ea_28f0*)mpViewer_18)->Redraw();
+    ((cCityMusicEditor*)mpViewer_18)->UpdatePulseWindows();
     mpLayout_1c->SetParentWin(0, false, 0x5b598fa);
 
     // ask the window manager for the thumbnail-sized rect of the music viewer

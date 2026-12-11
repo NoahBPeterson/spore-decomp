@@ -15,6 +15,9 @@
 #include "SP/cSPGenericPressureEvent.h"
 #include "SP/cSPMission.h"
 #include "SP/cTerrainSphere.h"
+struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    unsigned int SortBanners();  // 0x00b8de30
+};
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c562b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -132,7 +135,6 @@ public:
     uint8_t       pad000[0x15c];
     tCivDataList  mCivDataList;                        // +0x15c
     bool    FUN_00b8e040(uint32_t key);                // 0x00b8e040 loyalty booster present
-    int32_t FUN_00b8de30();                            // 0x00b8de30 star record handle
     bool    FUN_00b8d970();                            // 0x00b8d970
     int32_t FUN_00b8dab0();                            // 0x00b8dab0
     void*   GetCommContext();                          // 0x00ce6950
@@ -300,7 +302,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
     cStarRecordRef* pStarRecord = GetTargetPlanet()->mpStarRecord;
     cStarRecordRef* pContextRecord = GetTargetPlanet()->mpStarRecord;
     uint32_t empireKey = pOwnerEmpire->mKey;
-    mpCommTarget = CommManager()->FUN_00aeb3e0(empireKey, pContextRecord->FUN_00b8de30(),
+    mpCommTarget = CommManager()->FUN_00aeb3e0(empireKey, ((cBioElemSort*)pContextRecord)->SortBanners(),
                                                pStarRecord->GetCommContext(), GetSlotId(),
                                                0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
 }

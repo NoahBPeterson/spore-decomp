@@ -18,6 +18,15 @@ extern "C" char g_szR[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+    bool GetFloat(int, float*);  // 0x00a0fa70
+    bool GetUint32(int, unsigned int*);  // 0x00a0fab0
+    bool SetFloat(int, float);  // 0x00a0fd30
+}; } }
+struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
+    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -171,9 +180,6 @@ namespace EA {
 namespace EA {
 namespace Audio {
 struct Command_s00a3_9ce0 {
-    bool GetUint32(uint32_t key, uint32_t* out);  // 0x00a0fab0 (EA::Audio::Command::GetUint32)
-    bool GetFloat(uint32_t key, float* out);   // 0x00a0fa70 (named GetBool in symbols; reads a float)
-    void SetFloat(uint32_t key, float v);  // 0x00a0fd30 (EA::Audio::Command::SetFloat)
 };
 }
 }
@@ -389,7 +395,6 @@ namespace EA {
 namespace Audio {
 struct ResponseCurve_s00a3_af80 {
     unsigned char mData[0x364];           // inline fixed_vector<ResponseCurveData,42>
-    bool InitFromConfiguration(IConfiguration_s00a3_af80* pConfiguration, uint32 nId);  // 0x00a1a9d0
     void SetResponseCurveData(float* pData, int nCount);                      // 0x00a1a590
 };
 }
@@ -435,25 +440,25 @@ namespace SP { namespace Audio {
 void cEventModifierPrimitiveFootTypeBase::ModifyEventWithFootName(char* footName, Command_s00a3_9ce0* cmd, int unused, char* dst, int capacity)
 {
     uint32_t hasName = 0;
-    if (!cmd->GetUint32(0x48def6d, &hasName) || hasName == 0) {
+    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x48def6d, &hasName) || hasName == 0) {
         uint32_t id;
-        cmd->GetUint32(0x39fa0ab, &id);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0ab, &id);
         GetSystemAT()->GetFootName(id);
     }
     if (!footName) footName = gDefaultFootName;
     Append(dst, capacity, footName, true);
     uint32_t surface;
-    cmd->GetUint32(0x39fa0b1, &surface);
-    char* s = (surface & 1) ? gStrSurfaceA : g_szR;
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0b1, &surface);
+    char* s = (surface & 1) ? gStrSurfaceA : gStrSurfaceB;
     Append(dst, capacity, s, true);
     GetSystemAT();
     uint32_t speed;
     float b1, b2, b3, b4;
-    cmd->GetUint32(0x39fa0b8, &speed);
-    cmd->GetFloat(0x39fa0be, &b1);
-    cmd->GetFloat(0x39fa0c4, &b2);
-    cmd->GetFloat(0x39fa0ca, &b3);
-    cmd->GetFloat(0x39fa0cf, &b4);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0b8, &speed);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0be, &b1);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0c4, &b2);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0ca, &b3);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x39fa0cf, &b4);
     float r1 = Curve(0x18)->GetOutputValue((float)speed);
     float r2 = Curve(0x6e0)->GetOutputValue(b1);
     float r3 = Curve(0xa44)->GetOutputValue(b2);
@@ -464,9 +469,9 @@ void cEventModifierPrimitiveFootTypeBase::ModifyEventWithFootName(char* footName
     float r8 = Curve(0x1e9c)->GetOutputValue(b2);
     float r9 = Curve(0x110c)->GetOutputValue(b1);
     float r10 = Curve(0x1470)->GetOutputValue(b2) * r9;
-    cmd->SetFloat(0x25df0108, r5 * r4 * r3 * r2 * r1);
-    cmd->SetFloat(0x71bc3009, r10);
-    cmd->SetFloat(0xa26a765f, r8 * r7 * r6);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0x25df0108, r5 * r4 * r3 * r2 * r1);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0x71bc3009, r10);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->SetFloat(0xa26a765f, r8 * r7 * r6);
 }
 }}  // namespace SP::Audio
 
@@ -475,9 +480,9 @@ namespace SP { namespace Audio {
 void cEventModifierPrimitiveFootType::ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* dst, int capacity)
 {
     uint32_t hasName = 0;
-    if (!cmd->GetUint32(0x48def6d, &hasName) || hasName == 0) {
+    if (!((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x48def6d, &hasName) || hasName == 0) {
         uint32_t id;
-        cmd->GetUint32(0x39fa0ab, &id);
+        ((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x39fa0ab, &id);
         char* name = GetSystemAT()->GetFootName(id);
         ModifyEventWithFootName(name, cmd, a, dst, capacity);
     }
@@ -489,7 +494,7 @@ namespace SP { namespace Audio {
 void cEventModifierPrimitiveEpicFootType::ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* dst, int capacity)
 {
     uint32_t hasName = 0;
-    if (cmd->GetUint32(0x48def6d, &hasName) && hasName != 0)
+    if (((EA::Audio::Command_s00a0_f350*)cmd)->GetUint32(0x48def6d, &hasName) && hasName != 0)
         ModifyEventWithFootName(gEpicFootName, cmd, a, dst, capacity);
 }
 }}  // namespace SP::Audio
@@ -501,25 +506,25 @@ bool SP::Audio::cEventModifierPrimitiveFootTypeBase_s00a3_af80::ReadTuningValues
     if (cEventModifierPrimitive_s00a3_af80::ReadTuningValues(pKey)) {
         float v[2];
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[0].InitFromConfiguration(mConfiguration, 0x39b853a3u)) mCurves[0].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[0])->InitFromConfiguration(mConfiguration, 0x39b853a3u)) mCurves[0].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[1].InitFromConfiguration(mConfiguration, 0x7f30f249u)) mCurves[1].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[1])->InitFromConfiguration(mConfiguration, 0x7f30f249u)) mCurves[1].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[2].InitFromConfiguration(mConfiguration, 0x61e3ee74u)) mCurves[2].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[2])->InitFromConfiguration(mConfiguration, 0x61e3ee74u)) mCurves[2].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[3].InitFromConfiguration(mConfiguration, 0xa1d9e5f7u)) mCurves[3].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[3])->InitFromConfiguration(mConfiguration, 0xa1d9e5f7u)) mCurves[3].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[4].InitFromConfiguration(mConfiguration, 0x04db21b5u)) mCurves[4].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[4])->InitFromConfiguration(mConfiguration, 0x04db21b5u)) mCurves[4].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[5].InitFromConfiguration(mConfiguration, 0x0a15b885u)) mCurves[5].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[5])->InitFromConfiguration(mConfiguration, 0x0a15b885u)) mCurves[5].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = _HK_REAL_ONE;
-        if (!mCurves[6].InitFromConfiguration(mConfiguration, 0xd9534bb0u)) mCurves[6].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[6])->InitFromConfiguration(mConfiguration, 0xd9534bb0u)) mCurves[6].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!mCurves[7].InitFromConfiguration(mConfiguration, 0xd7e85196u)) mCurves[7].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[7])->InitFromConfiguration(mConfiguration, 0xd7e85196u)) mCurves[7].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!mCurves[8].InitFromConfiguration(mConfiguration, 0x917ee1dbu)) mCurves[8].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[8])->InitFromConfiguration(mConfiguration, 0x917ee1dbu)) mCurves[8].SetResponseCurveData(v, 1);
         v[0] = 0.0f; v[1] = 0.0f;
-        if (!mCurves[9].InitFromConfiguration(mConfiguration, 0x6f5b6da8u)) mCurves[9].SetResponseCurveData(v, 1);
+        if (!((ResponseCurve_s00a1_a590*)&mCurves[9])->InitFromConfiguration(mConfiguration, 0x6f5b6da8u)) mCurves[9].SetResponseCurveData(v, 1);
         bResult = true;
     }
     return bResult;

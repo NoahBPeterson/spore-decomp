@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "cSPUILayout.h"
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Scale(float const*);  // 0x0095ea30
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern int gChildNodeOff;   // 0x1440aec: node-to-object offset of the child list
@@ -93,7 +96,7 @@ virtual void s58();
 virtual void s59();
     virtual IWin* FindWindowByID(u32 id, int flag);     // 0xf0
 };
-struct Xform { char pad[0x40]; int dirty; char pad2[0x10]; void __thiscall Scale(const float* v); };  // 0x95ea30
+struct Xform { char pad[0x40]; int dirty; char pad2[0x10]; };  // 0x95ea30
 struct WinMsg {
     IWin* source;     // +0
     u32   pad4;
@@ -196,7 +199,7 @@ u8 __thiscall cSPUILaunchScreenWinProc::DoMessage(IWin* window, WinMsg* msg)
         if (sx > sy) sx = sy;
         float v[3];
         v[0] = sx; v[1] = sx; v[2] = 1.0f;
-        msg->xform->Scale(v);
+        ((Mat4*)msg->xform)->Scale(v);
         window->SetFlag(1, 1);
         window->Invalidate();
         return 0;

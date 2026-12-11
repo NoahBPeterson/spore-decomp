@@ -19,6 +19,10 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace EA { namespace Random {
+struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    double GenerateDouble();  // 0x009362d0
+}; } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_symbol(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49590
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -98,7 +102,6 @@ public:
 };
 
 struct CppRandom {
-    double GenerateDouble();
 };
 
 struct LocData {
@@ -974,7 +977,7 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
                                 uint32_t probBits = nSPCreatureAnim::GetEventDataAs32Bits(
                                     eventData->mEventType, &eventData->mField4c, 1, 0, owner, 0,
                                     FloatAsBits(1.0f), evalCtx);
-                                if (gRandom_166b4b8.GenerateDouble() > BitsAsFloat(probBits))
+                                if (((EA::Random::RandomMersenneTwister_s0093_6090*)&gCreatureEventRandom)->GenerateDouble() > BitsAsFloat(probBits))
                                     probOk = false;
                             }
                             if (probOk) {

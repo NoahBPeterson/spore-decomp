@@ -30,6 +30,15 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
+    float GetGalaxyWarpMultiplier(int, int);  // 0x00c3b880
+};
+struct Obj48 {  // defined in SPGonzago/SPStar.cpp
+    bool CanHavePlanets() const;  // 0x00c8b800
+};
+struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void FUN_00ff6520(void*, float);  // 0x00ff6520
+};
 using rw::math::vpu::Quaternion;
 using SP::cSPTimer;
 using SP::cCivData;
@@ -260,7 +269,6 @@ public:
     float mGalaxyMinPlumpDistance;  // +0x118
     float mGalaxyMaxPlumpDistance;  // +0x11c
     float mBaseUFODamagePush;       // +0x120
-    float GetGalaxyWarpMultiplier(int32_t nWarpGroup, int32_t nTarget);  // 0x00c3b880
 };
 class cGameContext {
 public:
@@ -271,7 +279,6 @@ public:
 };
 class cUniverseContext {
 public:
-    bool IsPlayerControlled();                           // 0x00c8b800
 };
 class cUFOState {
 public:
@@ -590,7 +597,6 @@ public:
 namespace SP {
 class cAvatar {
 public:
-    void UpdateUFOLocomotion(cGameDataUFO* ufo, float dt);  // 0x00FF6520
 };
 }
 namespace SP {
@@ -962,7 +968,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
 
     if (nContext == 1) {
         cUniverseContext* pUniverse = GetUniverseContextObject();
-        if (!pUniverse->IsPlayerControlled()) {
+        if (!((Obj48*)pUniverse)->CanHavePlanets()) {
             cGameContext* pContext = GetGameContext();
             int32_t nMode = pContext->mnGameMode;
             if ((nMode == 1 || nMode == 2) &&
@@ -1009,7 +1015,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
     }
     else {
         this->UpdateSolarCourse(pShip, &target);
-        float fMultiplier = pTuning->GetGalaxyWarpMultiplier(pShip->mnWarpGroup,
+        float fMultiplier = ((cUFOKinestheticsTuning_s00c3_ae70*)pTuning)->GetGalaxyWarpMultiplier(pShip->mnWarpGroup,
                                                              pShip->mnSolarTarget);
         fMaxPlump = pTuning->mGalaxyMaxPlumpDistance * fMultiplier;
         fPush = pTuning->mBaseUFODamagePush * fMultiplier;
@@ -1476,7 +1482,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     if (pSpaceGame != NULL) {
         SP::cAvatar* pAvatar = pSpaceGame->GetAvatar();
         if (pAvatar != NULL)
-            pAvatar->UpdateUFOLocomotion(ufo, dt);
+            ((cSPSimPlanetHighLOD_s00ff_5d20*)pAvatar)->FUN_00ff6520(ufo, dt);
     }
 
     // ---- orientation

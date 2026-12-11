@@ -22,6 +22,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
+    void SetImageColor(unsigned int, unsigned int);  // 0x00831170
+};
 namespace SP { class cString; }
 namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -653,7 +656,6 @@ struct IStdDrawable {
     virtual void* GetImage(int index);                                   // +0x10
 };
 class cSPUIStdDrawable : public IStdDrawableBase0, public IStdDrawable { public:   // IStdDrawable at +0xc
-    void SetImageColor(int index, uint32_t color);                     // 0x00831170
 };
 struct IDrawable {
     virtual void v00();
@@ -1557,7 +1559,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                                 if (d) {
                                     cSPUIStdDrawable* sd = d->Cast(0x53eb526);
                                     if (sd && sd->GetImage(0) && a.mpPropList->HasProperty(0x631704a))
-                                        sd->SetImageColor(0, ColorRGBAToU32(a.mVerbIconColor));
+                                        ((SPUIStdDrawable*)sd)->SetImageColor(0, ColorRGBAToU32(a.mVerbIconColor));
                                 }
                                 SPUIHelpers::SetImageIcon(pipImageWin, pipImg, 0);
                             }

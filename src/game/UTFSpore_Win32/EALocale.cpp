@@ -1156,7 +1156,7 @@ __declspec(noinline) void SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, in
 }
 
 // @ 0x008822e0
-void __cdecl FUN_008822e0(double a, int p2, int p3, int p4, int p5)
+void __cdecl SetMoneyString(double a, int p2, int p3, int p4, int p5)
 {
     uint16_t buf[128];
     uint16_t* p = buf;

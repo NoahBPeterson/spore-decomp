@@ -12,6 +12,22 @@
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Stimulus;
+struct StimulusTarget;
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+namespace SP {
+struct cSPDramaManager_s00d4_bc60 {  // defined in SPGonzago/SPDramaManager.cpp
+    void* GetActiveEventTuning(unsigned int);  // 0x00d4cb50
+}; }
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 
@@ -206,11 +222,9 @@ virtual void v17();
     uint8_t  padb5f[4];
     // ---- predicates / lookups (plain members, direct calls in the original) ----
     bool          IsBaby();                                   // 0x00c0b770
-    bool          IsEpic();                                   // 0x00c0c0e0
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
-    void SetTargetDistance(float distance);                   // 0x00c3daa0
     void SetTargetPosition(const Vec3& position);             // 0x00c3be70
 };
 }
@@ -318,8 +332,6 @@ public:
 };
 class cBehaviorStimuli {
 public:
-    void ClearAll(int zero, int flags);                       // 0x00bc98f0
-    void PostEvent(uint32_t id, uint32_t zero, float range, void* who);   // 0x00bc97f0
 };
 class cBehaviorEnv {
 public:
@@ -353,7 +365,6 @@ virtual void v11();
 class cSPDramaManager {
 public:
     int   GetState();                                         // 0x00d516a0
-    void* GetActiveEventTuning(int which);                    // 0x00d4cb50
 };
 cSPDramaManager* GetDramaManager();                           // 0x00d51660
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
@@ -439,7 +450,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
 
     cBehaviorEnv* env = (cBehaviorEnv*)self->mpEnv;
     if (mem->mbDone) {
-        env->mStimuli.ClearAll(2, 0);
+        ((Stimuli*)&env->mStimuli)->ClearAll(2, 0);
         return false;
     }
 
@@ -450,7 +461,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     // ---- read the tuning block ------------------------------------------
     cSPDramaManager* drama = GetDramaManager();
     bool bLowState = drama->GetState() <= 0;
-    void* tuning = drama->GetActiveEventTuning(2);
+    void* tuning = ((SP::cSPDramaManager_s00d4_bc60*)drama)->GetActiveEventTuning(2);
 
     float targetDistance = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropTargetDistance, 5.0f);
     SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, 20.0f);
@@ -519,7 +530,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
                         continue;
                     if (candidateLoco->IsFlying())
                         continue;
-                    if (candidate->IsEpic())
+                    if (((C_s00c0_bd70*)candidate)->Flag388())
                         continue;
                     if (&candidate->mCombatant5a8 == exclude)
                         continue;
@@ -540,7 +551,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
             hits.~vector_s00dc_2720();
             if (found != 0) {
                 cSpatialObject_s00dc_2720* who = found->GetOwnerNoun();
-                env->mStimuli.PostEvent(1, 0, g_floatMax, who);
+                ((Stimuli*)&env->mStimuli)->Add(1, 0, g_floatMax, (StimulusTarget*)who);
                 return false;
             }
         }
@@ -564,11 +575,11 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     float distance = (float)sqrt((double)distSq);
 
     if (!bLowState) {
-        self->SetTargetDistance(targetDistance * 10.0f + distance);
+        ((UFO*)self)->func3daa0(targetDistance * 10.0f + distance);
         mem->mMovementTimer = planTime * 3.0f;
         mem->mbDone = true;
     } else {
-        self->SetTargetDistance(distance + targetDistance);
+        ((UFO*)self)->func3daa0(distance + targetDistance);
     }
     self->SetTargetPosition(projected);
     self->mbDirty624 = 1;

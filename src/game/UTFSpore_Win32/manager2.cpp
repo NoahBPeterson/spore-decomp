@@ -32,6 +32,23 @@
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "eastl/list.h"
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void SetIdentity();  // 0x0095e7a0
+    void SetScaleTranslate(float const*, float const*);  // 0x0095e810
+    void Translate(float const*);  // 0x0095e890
+};
+struct CM {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void TransformPoint3(float*, float const*);  // 0x0095eeb0
+    float* TransformPoint4(float*, float const*);  // 0x0095f1c0
+    void Multiply(float const*);  // 0x0095f860
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void RemoveAllProcs();  // 0x00961ae0
+};
+namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
+struct XmlReaderState {  // defined in UTFSpore_Win32/XmlDeserializer.cpp
+    void Splice(void*);  // 0x0099a9d0
+}; } } }
 struct RLChunk;
 void FreeRenderableListChunks(RLChunk*, RLChunk*);  // 0x00956e30
 void FreeDisplayListEntry(int*);  // 0x00956e90
@@ -214,12 +231,6 @@ struct WinProcNode : public ListNode {
 };
 
 struct TransformHelper : public EA::UTFWin::Transform {
-    void __thiscall TransformPoint3(float* out, const float* in);            // 0x0095eeb0
-    void __thiscall TransformPoint4(float* out, const float* in);            // 0x0095f1c0
-    void __thiscall SetIdentityFn();                                         // 0x0095e7a0
-    void __thiscall SetTranslationAndScaleFn(const float* t, const float* s);// 0x0095e810
-    void __thiscall PreTranslateFn(const float* t);                          // 0x0095e890
-    void __thiscall PostMultiplyFn(const EA::UTFWin::Transform* other);      // 0x0095f860
 };
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; differs from dev PDB EA/UTFWin/Window.h at 0x1f8).
@@ -270,7 +281,6 @@ public:
 
     char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
     RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
-    void __thiscall FlushRemovedProcs();                 // 0x00961ae0
 
     static inline RetailWindow* FromChild(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<ChildListNode*>(n));
@@ -383,7 +393,6 @@ struct IntrusiveListHead {
     ListNode mAnchor;
     IntrusiveListHead() { mAnchor.mpPrev = &mAnchor; mAnchor.mpNext = &mAnchor; }
     ~IntrusiveListHead();                                                                       // 0x00620230
-    void __thiscall SpliceFrom(IntrusiveListHead* other);                                       // 0x0099a9d0
 };
 
 struct SendEventNode {
@@ -878,19 +887,19 @@ void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
                 TransformHelper* xform = &win->mRenderXform;
                 if (xform->mType < EA::UTFWin::Transform::kTypeRigid4x3) {
                     float pt0[4] = { 0, 0, 0, 0 }, out0[4];
-                    xform->TransformPoint3(out0, pt0);
+                    ((CM*)xform)->TransformPoint3(out0, pt0);
                     float pt1[4] = { w, h, 0, 0 }, out1[4];
-                    xform->TransformPoint3(out1, pt1);
+                    ((CM*)xform)->TransformPoint3(out1, pt1);
                     pxmin = out0[0] < out1[0] ? out0[0] : out1[0];
                     pymin = out0[1] < out1[1] ? out0[1] : out1[1];
                     pxmax = out0[0] > out1[0] ? out0[0] : out1[0];
                     pymax = out0[1] > out1[1] ? out0[1] : out1[1];
                 } else {
                     float pt[4] = { 0, 0, 0, 0 }, c0[4], c1[4], c2[4], c3[4];
-                    xform->TransformPoint4(c0, pt);
-                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; xform->TransformPoint4(c1, pt);
-                    pt[0] = w; pt[1] = 0; xform->TransformPoint4(c2, pt);
-                    pt[0] = 0; pt[1] = h; xform->TransformPoint4(c3, pt);
+                    ((CM*)xform)->TransformPoint4(c0, pt);
+                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; ((CM*)xform)->TransformPoint4(c1, pt);
+                    pt[0] = w; pt[1] = 0; ((CM*)xform)->TransformPoint4(c2, pt);
+                    pt[0] = 0; pt[1] = h; ((CM*)xform)->TransformPoint4(c3, pt);
                     pxmin = c0[0]; if (c1[0] < pxmin) pxmin = c1[0]; if (c2[0] < pxmin) pxmin = c2[0]; if (c3[0] < pxmin) pxmin = c3[0];
                     pymin = c0[1]; if (c1[1] < pymin) pymin = c1[1]; if (c2[1] < pymin) pymin = c2[1]; if (c3[1] < pymin) pymin = c3[1];
                     pxmax = c0[0]; if (c1[0] > pxmax) pxmax = c1[0]; if (c2[0] > pxmax) pxmax = c2[0]; if (c3[0] > pxmax) pxmax = c3[0];
@@ -1009,7 +1018,7 @@ void RetailWindowMgr::UpdateDisplayList()
         PatchDisplayList(&mDisplayList.mAnchor, &mPendingDisplayList.mAnchor, &mCondemnedDisplayList.mAnchor);
         return;
     }
-    mDisplayList.SpliceFrom(&mPendingDisplayList);
+    ((EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)&mDisplayList)->Splice(&mPendingDisplayList);
     for (ListNode* it = mDisplayList.mAnchor.mpNext; it != &mDisplayList.mAnchor; it = it->mpNext) {
         EA::UTFWin::DisplayListEntry* entry = static_cast<EA::UTFWin::DisplayListEntry*>(it);
         if (entry->mpPrevEntry != 0 && !entry->mbReplace) {
@@ -1153,7 +1162,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
     for (;;) {
         if (it == &win->mWinProcListHead) {
             win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) win->FlushRemovedProcs();
+            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
@@ -1169,7 +1178,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
             handled = 1;
             if (proc) proc->Release();
             win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) win->FlushRemovedProcs();
+            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
@@ -1873,7 +1882,7 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
     char shadeDirty = 0;
     if ((win->mStateBits0 & 0x20) != 0) {
         win->mStateBits0 &= 0xdf;
-        win->mLocalXform.SetIdentityFn();
+        ((Mat4*)&win->mLocalXform)->SetIdentity();
         WindowMsg ev;
         ev.mType = 0x15;
         ev.mArgs[3].p = &win->mLocalXform;
@@ -1891,27 +1900,27 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
         float cy = (win->mArea.mBottom + win->mArea.mTop) * 0.5f;
         win->mRenderXform = win->mLocalXform;
         float center[3] = { cx, cy, 0.0f };
-        win->mRenderXform.PreTranslateFn(center);
+        ((Mat4*)&win->mRenderXform)->Translate(center);
         RetailWindow* parent = win->mpWinParent;
         if (parent != 0 && parent->mpRenderer == 0) {
-            win->mRenderXform.PostMultiplyFn(&parent->mRenderXform);
+            ((CM*)&win->mRenderXform)->Multiply((float const*)&parent->mRenderXform);
         }
         if (win->mpWinParent == 0) {
             float one[3] = { 1.0f, 1.0f, 1.0f };
             float neg[3] = { -cx, -cy, -0.0f };
-            win->mInvGlobalXform.SetTranslationAndScaleFn(neg, one);
+            ((Mat4*)&win->mInvGlobalXform)->SetScaleTranslate(neg, one);
         } else {
             win->mInvGlobalXform = win->mpWinParent->mInvGlobalXform;
             float neg[3] = { -cx, -cy, -0.0f };
-            win->mInvGlobalXform.PreTranslateFn(neg);
+            ((Mat4*)&win->mInvGlobalXform)->Translate(neg);
         }
         if (win->mInvLocalXform.mType != EA::UTFWin::Transform::kTypeNonInvertible) {
-            win->mInvGlobalXform.PostMultiplyFn(&win->mInvLocalXform);
+            ((CM*)&win->mInvGlobalXform)->Multiply((float const*)&win->mInvLocalXform);
         }
         float halfW = (win->mArea.mRight - win->mArea.mLeft) * 0.5f;
         float halfH = (win->mArea.mBottom - win->mArea.mTop) * 0.5f;
         float halfExtent[3] = { halfW, halfH, 0.0f };
-        win->mInvGlobalXform.PreTranslateFn(halfExtent);
+        ((Mat4*)&win->mInvGlobalXform)->Translate(halfExtent);
         if (win->mRenderXform.mType == EA::UTFWin::Transform::kTypeIdentity)
             win->mRenderXform.mType = EA::UTFWin::Transform::kTypeTranslationAndScale;
         rw::math::fpu::Matrix44Template<float, 0>& m = win->mRenderXform.mTransform;

@@ -6,6 +6,10 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Audio { namespace Eapd {
+struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
+    void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
+}; } } }
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
@@ -514,7 +518,6 @@ public:
 class InstanceObj {
 public:
     bool                 GetFlag();               // 0x00a64a00
-    void                 SetX(uint32_t p);        // 0x00a64aa0
     InstanceInputTarget* GetSub();                // 0x00ff5b80
 };
 
@@ -1036,7 +1039,7 @@ bool EapdSystemImpl::SetInstanceX(uint32_t a, uint32_t b)
     bool r = false;
     InstanceObj* o = mInstanceManager.Find(a);
     if (o) {
-        o->SetX(b);
+        ((EA::Audio::Eapd::EapdAssetManager_s00a6_3dd0*)o)->MakeFloatHandler2(b);
         r = true;
     }
     return r;

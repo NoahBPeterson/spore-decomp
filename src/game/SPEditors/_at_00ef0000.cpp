@@ -338,7 +338,7 @@ void* PosseSim_Instance();  // 0xd539d0 SP::cPosseSimulator::Instance
 extern "C" void   FUN_00ec94d0();                                       // 0xec94d0
 extern "C" void   FUN_00f0c290();                                       // 0xf0c290
 struct Obj_00ed63a0 {
-    void FUN_00ed63a0();                                                       // 0x00ed63a0
+    void UpdateModes();                                                       // 0x00ed63a0
 };
 struct Obj_00f03d80 {
     void FUN_00f03d80();                                                       // 0x00f03d80
@@ -3334,7 +3334,7 @@ struct SceneState {                                         // the checklist sin
 };
 struct Scene {
     void FUN_00efe8d0(int, int);
-    void FUN_00efe930(void*);
+    void SetSelectedWindow(void*);
     bool FUN_00efeae0(int);
     void FUN_00efebb0(void*);
     void FUN_00efec90(void*);
@@ -4250,7 +4250,7 @@ void __thiscall Strategy::FUN_00ef1460()
         }
     }
     if (this_->mp14 != 0) {
-        ((Obj_00ed63a0*)this_->mp14)->FUN_00ed63a0();
+        ((Obj_00ed63a0*)this_->mp14)->UpdateModes();
         void* o = this_->mp14;
         this_->mp14 = 0;
         ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 8))))(o);
@@ -9180,7 +9180,7 @@ void Scene::FUN_00efe8d0(int a, int b)
 }
 
 // @ 0x00efe930
-void Scene::FUN_00efe930(void* obj)
+void Scene::SetSelectedWindow(void* obj)
 {
     SceneState* g = g_016c7b88_s00ef_dee0;
     if (g == 0 || (int)g->mpField20 == 0)

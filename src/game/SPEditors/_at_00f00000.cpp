@@ -25,7 +25,7 @@ extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
-struct cViewer { void FUN_007c4900(void*, void*); };   // 0x007c4900 (this = the viewer in ecx)
+struct cViewer { };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
@@ -42,6 +42,26 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
+struct cSPVector3;
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c4900
+}; }
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10260();  // 0x00b10260
+};
+struct PathObj {  // defined in SPGonzago/_at_00c60000.cpp
+    void Fn64940(void*);  // 0x00c64940
+};
+struct PathObj_s00c6_7560__g7 {  // defined in SPGonzago/_at_00c60000.cpp
+    bool Fn68250(void*);  // 0x00c68250
+};
+struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
+    char Ed20(int*);  // 0x00c68d20
+};
+struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
+    char fn253e0();  // 0x00f253e0
+};
 struct Obj;
 struct V3_s00ef_d020;
 V3_s00ef_d020* ObjPlaneVec(Obj*, V3_s00ef_d020*);  // 0x00efd8e0
@@ -77,7 +97,6 @@ extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 struct Container {                                     // object at g_mgr+0x30
     void F_00c688a0(void*, char*);   // 0x00c688a0 (element, &flag)
-    void F_00c68d20(void*);          // 0x00c68d20
 };
 struct B34Obj { void F_eeff40(); };                    // 0x00eeff40
 extern "C" B34Obj   g_016c7b34obj;    // 0x016c7b34
@@ -216,7 +235,7 @@ struct UI {
     char  AddObject(void*);            // 0x00f01090 ret 4
 };
 struct GD { void* F_B18530(); char dummy; };   // 0x00b18530 object accessor
-struct CGameData { char F_F253E0(); };         // 0x00f253e0
+struct CGameData { };         // 0x00f253e0
 struct Rec { int f0; float f1, f2, f3, f4, f5, f6, f7; };
 typedef void  (__thiscall *ThV0)(void*);
 typedef void  (__thiscall *ThV1)(void*, int);
@@ -267,7 +286,6 @@ static inline float fabsf_(float v) { return (float)fabs((double)v); }
 struct V3 { float x, y, z; };
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct Viewer {
-  void GetCameraRay(V3* origin, V3* dir);               // 0x007c4900 (ret 8)
 };
 struct cTutorialHost;
 struct AppObj {
@@ -450,7 +468,7 @@ virtual void h30();
 virtual void h34();
   virtual cTutorialEntry* GetEntry();                     // +0x38
 };
-void __stdcall FUN_00efe930(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
+void __stdcall SetSelectedWindow(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
 void __stdcall FUN_00f00bd0(uint32_t handle);             // 0x00f00bd0 CommitPlacement
 extern "C" void __fastcall SetPlacement(void* thing);      // 0x00efccd0 (thing in eax, no arguments)
 extern "C" void __fastcall Finish(void* query);            // 0x00b16270 (query in ecx, no arguments)
@@ -529,7 +547,6 @@ struct GObj_s00f0_2160 {
     GObj_s00f0_2160* f3e8a0(void*);          // 0x00f3e8a0 ret 4
     void  f3da90(void*, int);     // 0x00f3da90 ret 8
     void  f3bbd0(void*, int);     // 0x00f3bbd0 ret 8
-    char  f253e0();               // 0x00f253e0
 };
 struct Sim {
     char  pad00[0x74];            // +0x00 .. +0x73
@@ -578,9 +595,7 @@ struct VecBox {
 };
 struct Vec30 {
     char  pad[4];
-    bool  f_c68250(void*);        // 0x00c68250 ret 4
     void  check(void*, bool*);    // 0x00c688a0 ret 8
-    void  f_c64940(void*);        // 0x00c64940 ret 4
 };
 struct Mgr_s00f0_2160 {
     int   curIdx;                 // +0x00
@@ -765,7 +780,6 @@ struct Vec30_s00f0_31a0 {
     void clear();                     // 0x00c68840
 };
 struct CamObj {
-    float* f_b10260();                // 0x00b10260
     float* f_644a70();                // 0x00644a70
     float  f_c37540();                // 0x00c37540
 };
@@ -942,7 +956,7 @@ char UI::ApplyPlacement(void* p)
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
     void* gd = ((GD*)r)->F_B18530();
-    if (gd != 0 && ((CGameData*)gd)->F_F253E0())
+    if (gd != 0 && ((Obj*)gd)->fn253e0())
         ((UI*)r)->F_efcde0();
     g_016c7b34obj.F_eeff40();
     void* gim = SP::GameInputManager();
@@ -960,7 +974,7 @@ char UI::ApplyPlacementEx(void* p)
         if (t == 0) return 0;
         if (t == (int)m->mp28) return 0;
         if (m->mpSelected != p) F_efec90(p);
-        ((Container*)m->mVec30)->F_00c68d20((void*)t);
+        ((COrn*)m->mVec30)->Ed20((int*)t);
         Node* n = (Node*)FUN_00eebf80(m->mp4);
         SNode* s = (SNode*)pGame->F3E8A0(n->vtable);
         char* base = n->p28;
@@ -1261,7 +1275,7 @@ void BuildScene()
     Vec3 dirA, dirB;
     // the main viewer comes from slot 0x58; the two vectors are the arguments of its member
     cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
-    viewer->FUN_007c4900(&dirB, &dirA);
+    ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&dirB), (cSPVector3*)((cSPVector3*)&dirA));
     FUN_00efd8e0();
 
     // probe point: base + dirA
@@ -1332,7 +1346,7 @@ void DragObjectToSurface()
   f00eed720((cNoun*)e, (SpinOwner*)thing, (SpinOut*)&q);
   bool lead = ((q.flags >> 4) & 1) != 0;
   V3 origin, dir;
-  AppGet()->GetViewer()->GetCameraRay(&origin, &dir);
+  ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
   V3 from;
   from.x = plane.x + origin.x;
   from.y = origin.y + plane.y;
@@ -1496,7 +1510,7 @@ void PL::f02160()
         WndC* wp = (WndC*)m->f10;
         ((void(__thiscall*)(void*))((void**)wp->vtable)[0x5c / 4])(wp);
         GObj_s00f0_2160* sc = ((GObj_s00f0_2160*)pGame)->f3e8a0(eso->h0);
-        if (sc->f253e0() != 0) {
+        if (((Obj*)sc)->fn253e0() != 0) {
             void* sub = ((void*(__thiscall*)(void*))((void**)wp->sub34.vtable)[0x2c / 4])(&wp->sub34);
             Quat4 q;
             SP_QuaternionFromDirections(&q, eso->v1e8, sub);
@@ -1509,7 +1523,7 @@ void PL::f02160()
             FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
             return;
         }
-        VEC30->f_c64940(wp);
+        ((PathObj*)VEC30)->Fn64940(wp);
         if (sc->b20 == 0) {
             char* e = eso->begin + m->curIdx * 0x34;
             bool ok;
@@ -1600,7 +1614,7 @@ void PL::f02700()
     void* app = SP::App();
     V3 a, b;
     cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
-    viewer->FUN_007c4900(&a, &b);
+    ((SP::cViewer*)viewer)->GetWorldRayFromCursor((cSPVector3*)((cSPVector3*)&a), (cSPVector3*)((cSPVector3*)&b));
     a.x += plane.x; a.y += plane.y; a.z += plane.z;
 
     void* pm = (Planet*)SP::PlanetModel();
@@ -1845,7 +1859,7 @@ void PL::f02e00()
     if (wf8) {
         void* w = ((void*(__thiscall*)(void*, unsigned))((void**)wf8->vtable)[0x0c / 4])(wf8, 0x76c67df);
         if (w && w != MGR->f28) {
-            if (!VEC30->f_c68250(w)) return;
+            if (!((PathObj_s00c6_7560__g7*)VEC30)->Fn68250(w)) return;
             (*(GObj_s00f0_2160*)pGame).f45970();
             if (scene->b20 == 0) {
                 char* e = obj->begin + MGR->curIdx * 0x34;
@@ -2257,7 +2271,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
             if (c) {
                 void* g = (void*)*(void**)((char*)g_Simulator + 0x74);
                 void* cam = *(void**)((char*)g + 0x10);
-                float* p1 = ((CamObj*)c)->f_b10260();
+                float* p1 = ((cTerrainCameraController_s00b1_0200*)c)->FUN_00b10260();
                 *(float*)((char*)cam + 0x2c30) = p1[0];
                 *(float*)((char*)cam + 0x2c34) = p1[1];
                 *(float*)((char*)cam + 0x2c38) = p1[2];

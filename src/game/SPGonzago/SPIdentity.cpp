@@ -12,6 +12,9 @@ extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocat
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -60,7 +63,6 @@ struct WStr {
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
   void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
-  void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
   static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
@@ -374,7 +376,7 @@ void RegisterDirectory(unsigned key, const wchar_t* path)
       s.mpBegin[i] = 0x2f;
   }
   if (*(wchar_t*)((char*)s.mpBegin + n * 2 - 2) != 0x2f)
-    s.push_back(0x2f);
+    ((wstring*)&s)->push_back(0x2f);
   WStr* v = g_dirMap.OpBr(&key);
   if ((WStrRange*)&s != (WStrRange*)v)
     v->Assign((const wchar_t*)s.mpBegin, (const wchar_t*)s.mpEnd);

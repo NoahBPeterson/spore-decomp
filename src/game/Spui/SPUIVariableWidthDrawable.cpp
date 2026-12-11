@@ -19,6 +19,12 @@ extern "C" char g_154877c[];
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/MultiHeapObject.h"
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
 using EA::UTFWin::MultiHeapObject;
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void *, void *, void *); // 0x807d30
 extern "C" void __cdecl VisitCallback_30020();                             // 0x830020
@@ -35,8 +41,6 @@ struct CustomDrawable : IDrawable, ISerializable2, MultiHeapObject {
     CustomDrawable() : mRefCount(0) {}
 };
 struct RenderContext {
-    void* Begin2D(int);   // 0x0095bc10
-    void  End2D();        // 0x0095bb20
 };
 struct DrawableImage {
     uint32_t pad0[7];   // +0x00
@@ -53,7 +57,7 @@ class cSPUIVariableWidthDrawable : public CustomDrawable { public:
 // @ 0x00835fe0
 void cSPUIVariableWidthDrawable::Draw(RenderContext* ctx, float* rect, int)
 {
-    void* painter = ctx->Begin2D(0);
+    void* painter = ((RenderCtx*)ctx)->Begin2D(0);
     if (mpImage == 0) {
         VFn<void(__thiscall*)(void*, uint32_t)>(painter, 4)(painter, mFillColor);
         VFn<void(__thiscall*)(void*, float, float, float, float)>(painter, 0x38)(
@@ -116,7 +120,7 @@ void cSPUIVariableWidthDrawable::Draw(RenderContext* ctx, float* rect, int)
             }
         }
     }
-    ctx->End2D();
+    ((RenderCtx*)ctx)->End2D();
 }
 
 // @ 0x00836420

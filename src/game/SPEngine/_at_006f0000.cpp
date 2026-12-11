@@ -17,6 +17,9 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
+    void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
+};
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
@@ -191,7 +194,6 @@ struct cColorCtx {
 };
 struct Vec4f;
 struct cBlob {
-    void F77ca20(int a, float b, float c, float d, float e);
     void F77ca20v(int a, Vec4f v);       // same function, Vec4 passed by value
 };
 struct RKey { unsigned lo, hi; };
@@ -261,7 +263,7 @@ struct cState {
     void W6270(int a0, cColorCtx* ctx, int p3, int p4, int p5, int p6, int p7);
 };
 static inline void BlobCall(cState* self, int a, float b, float c, float d, float e) {
-    ((cBlob*)((char*)self + 0x10))->F77ca20(a, b, c, d, e);
+    ((GfxConst*)((char*)self + 0x10))->FUN_0077ca20(a, b, c, d, e);
 }
 struct Elem0C { unsigned d[3]; };   // Text::AnalysisInfo, 0xc bytes
 struct Vec0C {
@@ -312,7 +314,6 @@ struct cHashMap16 {
     int& Subscript(const unsigned short& k);       // operator[] (named so the checker can find it)
 };
 struct cShConstBlock {
-    void SetShConst(int idx, float a, float b, float c, float d);   // 0x77ca20 (thiscall)
 };
 struct cVec3 {
     float x, y, z;
@@ -1504,7 +1505,7 @@ void cState_s006f_6430::ColorBE(cTables* t, cDesc* d, int p3, int p4, int p5, in
         cVec3 v(t->vec3s[i]);
         r = v.x; g = v.y; b = v.z;
     }
-    sh.SetShConst(0, r, g, b, 0.0f);
+    ((GfxConst*)&sh)->FUN_0077ca20(0, r, g, b, 0.0f);
     F54a0(0xbe, p3, p4, p5, 0, 0, p6, p7);
 }
 
@@ -1516,7 +1517,7 @@ void cState_s006f_6430::ColorDC(cTables* t, cDesc* d, int p3, int p4, int p5, in
     if (i != 0xff) x = t->floats[i];
     unsigned short j = d->idx[1];
     if (j != 0xff) y = t->floats[j];
-    sh.SetShConst(0, x, y, 0.0f, 0.0f);
+    ((GfxConst*)&sh)->FUN_0077ca20(0, x, y, 0.0f, 0.0f);
     F54a0(0xdc, p3, p4, p5, 0, 0, p6, p7);
 }
 

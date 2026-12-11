@@ -196,7 +196,7 @@ struct IWindowText_s0060_53a0 {
   virtual void SetVisible(int v);   // +0x1c
 };
 struct IBoundsMgr_s0060_53a0 {
-  void FUN_0080d710(void* w, int a, int b);   // 0x0080d710
+  void SetHighlight(void* w, int a, int b);   // 0x0080d710
 };
 IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w);   // 0x005994b0
 IBoundsMgr_s0060_53a0* __cdecl FUN_0067cad0();                          // 0x0067cad0
@@ -270,7 +270,7 @@ void cSPVerbIconRollover_s0060_4890::Layout()
   rect.y1 = rect.y0 + y;
   root->SetArea(&rect.x0);
   if (FUN_0067cad0())
-    FUN_0067cad0()->FUN_0080d710(root, 1, 1);
+    FUN_0067cad0()->SetHighlight(root, 1, 1);
 }
 
 // @ 0x00605320

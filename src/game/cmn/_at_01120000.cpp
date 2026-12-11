@@ -7,6 +7,11 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+}; } } }
 
 // ---- items of slice s0112ce20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
@@ -93,7 +98,6 @@ class System_s0112_dca0
     u16    mNumActiveVoices;     // +0xf0
     u16    mMaxActiveVoices;     // +0xf2
 
-    void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
     void  Free(void* p, void* allocator);                       // 0x0112c850
     void  RemoveTimer(void* timerHandle);                       // 0x0112dad0
     void  FUN_0112c590();                                       // 0x0112c590
@@ -330,7 +334,7 @@ namespace rw { namespace audio { namespace core {
 void FUN_0112e980(void* p1, int p2)
 {
     extern System_s0112_dca0* g_pAudioSystem; // 0x016e61a8
-    g_pAudioSystem->Alloc(p2, (const char*)p1, 0x10, 0);
+    ((rw::audio::core::System*)g_pAudioSystem)->Alloc(p2, (const char*)p1, 0x10, 0);
 }
 }}}  // namespace rw::audio::core
 

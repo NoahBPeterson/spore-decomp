@@ -8,6 +8,10 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+struct DrawStats;
+struct Rec16 {  // defined in SPEngine/_at_006c0000.cpp
+    Rec16* CopyFrom(Rec16 const*);  // 0x006c2ad0
+};
 struct Rec24_s006c_4a70;
 void QuickSort(Rec24_s006c_4a70*, Rec24_s006c_4a70*);  // 0x006c4c20
 struct Model;
@@ -147,7 +151,6 @@ struct TreeInsert
 };
 struct VecElem
 {
-    void Destroy(void* elem);   // out-of-line helper 0x006c2ad0
     void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
 void* __cdecl FUN_006c2b10(void* first, void* last, void* dst);
@@ -577,7 +580,7 @@ int* gBufferDrawImpl = 0;           // cBufferDrawImpl singleton
 void __fastcall CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
 void __fastcall FUN_006dd8b0(void* self);
-struct CBufferDraw { void IssueDraw(int param_2); int Lock(int count, void* out, uint32_t* stride, int flag); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
+struct CBufferDraw { void IssueDraw(int param_2); int Lock(int, void**, unsigned int*, DrawStats*); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
 // ---- items of slice s006dd250 end
 
 // ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -832,7 +835,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
         if (position <= value && value < end)
             value += 0x10;
         if (end != 0)
-            ((VecElem*)(uint32_t)end)->Destroy((void*)(end - 0x10));
+            ((Rec16*)(uint32_t)end)->CopyFrom((Rec16 const*)((end - 0x10)));
         CopyBackwardElem16((Elem16*)position, (Elem16*)((self[1] - 0x10)), (Elem16*)self[1]);
         ((VecElem*)(uint32_t)position)->Assign((const void*)value);
         self[1] = self[1] + 0x10;
@@ -859,7 +862,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
     void* mid = FUN_006c2b10((void*)begin, (void*)position, newBlock);
     FUN_0047d3f0((void*)begin, (void*)position, newBlock);
     if (mid != 0)
-        ((VecElem*)mid)->Destroy((void*)value);
+        ((Rec16*)mid)->CopyFrom((Rec16 const*)value);
 
     uint32_t oldEnd = self[1];
     void* newEnd = FUN_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
@@ -1132,7 +1135,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) // @ 0x006ddcc0
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
-    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void*)param_3, (uint32_t*)param_4, 0);
+    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
     if (param_2 == iVar1)
         return true;
     FUN_006dd8b0(gBufferDrawImpl);
@@ -1165,7 +1168,7 @@ void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dde30
 // @ 0x006dde90
 void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) // @ 0x006dde90
 {
-    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void*)param_2, (uint32_t*)param_3, param_4);
+    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void**)param_2, (uint32_t*)param_3, (DrawStats*)param_4);
 }
 
 // @ 0x006de350

@@ -34,6 +34,10 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 struct F4;
 struct UIWindowInterface;
@@ -284,7 +288,6 @@ ICanvas* Canvas();
 namespace SP {
 class cPropertyList_s005f_f230 {
  public:
-  bool HasProperty(uint32_t id);  // 0x6a25a0
 };
 }
 namespace SP {
@@ -1180,7 +1183,6 @@ struct cPropertyListData { char pad[0x118]; int mField118; };
 namespace SP {
 class cPropertyList_s0060_1fd0 {
  public:
-  bool GetDescription(uint32_t id);               // 0x006a25a0
   char pad[0x3c];
   cPropertyListData* mpData;                      // +0x3c
 };
@@ -2364,7 +2366,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
   if (w) {
     IButton* button = (IButton*)w->Cast(0x8ed27e7a);
     if (button) {
-      if (SP::gAppProperties->HasProperty(0x63ab656)) {
+      if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x63ab656)) {
         button->ToWindow()->SetFlag(2, enabled);
         button->SetButtonStateFlag(4, mInitialSpeakerMode == 4);
       } else {
@@ -2377,7 +2379,7 @@ void SP::cAudioTab_s005f_f230::Init(uint32_t layoutID, IWinProc_s005f_f230* winP
   if (w) {
     IButton* button = (IButton*)w->Cast(0x8ed27e7a);
     if (button) {
-      if (SP::gAppProperties->HasProperty(0x63ab656)) {
+      if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x63ab656)) {
         button->ToWindow()->SetFlag(2, enabled);
         button->SetButtonStateFlag(4, mInitialSpeakerMode == 5);
       } else {
@@ -2695,7 +2697,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     b->SetButtonStateFlag(4, true);
 
   SP::cString text;
-  if (SP::gAppProperties_s0060_1fd0->GetDescription(0x61b67b6)) {
+  if (((SP::cDirectPropertyList*)SP::gAppProperties_s0060_1fd0)->BoolProp(0x61b67b6)) {
     text.Load(0xad7b2086, 0x6318d68, 0);
   } else {
     WString path;
@@ -3085,7 +3087,7 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
 }
 
 // @ 0x00603a10
-void FUN_00603a10()
+void on_data_changed()
 {}
 
 // @ 0x00603de0
@@ -3510,7 +3512,7 @@ bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
       k1->vt7c(1, true);
       k5->vt7c(1, true);
       k6->vt7c(1, true);
-      textId = SP::gAppProperties->HasProperty(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
+      textId = ((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
     }
     break;
   case 0x67a0a75:
@@ -3610,10 +3612,10 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
   init_profile_data();
   load_config_options(true, false);
   on_data_changed();
-  if (SP::gAppProperties->HasProperty(0x5dd4647)) {
+  if (((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x5dd4647)) {
     InitWin14* root = (InitWin14*)mLayout.FindWindowByID(mId, 1);
     InitWin14* panel = root->vtf0(0x61c90b8, true);
-    bool bShow = SP::gAppProperties->HasProperty(0x61b67b6);
+    bool bShow = ((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6);
     InitWin14* a = panel->vtf0(0x695b460, true);
     if (a) a->vt7c(1, bShow);
     if (bShow) {
@@ -3648,7 +3650,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 }
 
 // @ 0x00604520
-void FUN_00604520()
+void set_profile()
 {}
 
 // @ 0x00604860

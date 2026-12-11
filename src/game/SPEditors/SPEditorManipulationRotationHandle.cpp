@@ -18,6 +18,13 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
+    void C0e0(int&, int&, int&);  // 0x0044c0e0
+    bool C4d0(int);  // 0x0044c4d0
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void Apply(float const*);  // 0x006ba870
+};
 struct Vec3_s0044_e460;
 struct Vec4_s0044_e460;
 bool IntersectRayPlane(Vec3_s0044_e460 const*, Vec3_s0044_e460 const*, Vec4_s0044_e460 const*, float*);  // 0x0044e640
@@ -367,7 +374,6 @@ struct Transform {
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
     void PreRotate(const Matrix3& m);                // 0x005b51b0
     void RotateAxisAngle(const Vector3& axis, float angle);   // 0x006baba0
-    void ApplyTo(Matrix3* m);                        // 0x006ba870 (XForm2::Apply)
 };
 Vector3 Normalize(const Vector3& v);                                     // 0x00436ce0
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to);         // 0x0069b1c0
@@ -490,7 +496,6 @@ struct PileList { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator
 namespace SP {
 class cSPEditorBlock_s005b_5a30 {
 public:
-    void GetDirectionIndices(int& axis, int& a, int& b);   // 0x0044c0e0
     char pad00[0x28];
     cSPEditorModel_s005b_5a30* mEditorModel;               // +0x28
     char pad2c[0x48 - 0x2c];
@@ -514,7 +519,6 @@ public:
     int  IsPinned();                            // 0x0044f220
     int  CalculateSymmetrySign();               // 0x0044f240
     void SetSymmetrySign(int sign);             // 0x0044e980
-    bool HasSymmetricBlock(int a);              // 0x0044c4d0
     void SetModelBasedOnSymmetrySign(int sign, bool a, bool b, bool c, bool d);   // 0x00439110
     cSPEditorHandle_s005b_5a30* GetRotationRingHandle(int axis);   // 0x0044aa10
     void SetOrientation(Matrix3 m);             // 0x0043ffa0
@@ -1041,7 +1045,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         Transform xf;
         xf.SetRotation(mGeometryOrientation.Mul(mInitialUserOrientation));
         xf.RotateAxisAngle(mRotationAxis, mTargetRoll * 0.017453292f);
-        xf.ApplyTo(&mBlock->mBaseOrientation);
+        ((XForm2*)&xf)->Apply((float const*)&mBlock->mBaseOrientation);
 
         Vector3 axis = kZeroVector;
         uint32_t ringAxis = ring->mRingAxis;
@@ -1104,7 +1108,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             Vector3 center(handlePos.x, mBlock->mPosition.y, mBlock->mPosition.z);
             int symAxis;
             int symA, symB;
-            mBlock->GetDirectionIndices(symAxis, symA, symB);
+            ((Blk_s0044_bcf0*)mBlock)->C0e0(symAxis, symA, symB);
             ballAxis[symAxis] = 0.0f;
             down = -kUpVector;
             ballOrientation = RotationBetween(down, Normalize(ballAxis));
@@ -1185,7 +1189,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     mBlock->SetSymmetrySign(sign);
     if (!symmetryOk)
         return;
-    if (!AdjacentDir(pinned, sign, mBlock->HasSymmetricBlock(0)))
+    if (!AdjacentDir(pinned, sign, ((Blk_s0044_bcf0*)mBlock)->C4d0(0)))
         return;
 
     if (sign == 0)

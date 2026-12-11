@@ -56,6 +56,22 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <float.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct HashStrNode;
+namespace eastl { struct cString8; }
+struct string_s0053_00d0 {  // defined in SPGonzago/InteractionAgent.cpp
+    void push_back(char);  // 0x005306c0
+};
+struct HTable {  // defined in SPEngine/SPAppStateManager.cpp
+    void DoFreeNodes(HashStrNode**, unsigned int);  // 0x006a85b0
+};
+namespace EA { namespace ArgScript {
+struct cParser {  // defined in UTFSpore_Win32/Parser.cpp
+    void SubstituteVariables(eastl::cString8*, int);  // 0x00843650
+}; } }
+namespace SP { namespace Audio {
+struct SoundHashTable {  // defined in SPAudio/SPAudioEventModifier.cpp
+    void DoFreeNodes(void**, unsigned int);  // 0x00a39c20
+}; } }
 int* Unique(int*, int*);  // 0x0050e4b0
 bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
 void SortDefault(int*, int*);  // 0x0050f0d0
@@ -319,7 +335,6 @@ struct String8Local {
     String8Local& append(const char* first, const char* last); // 0x00455d60
     String8Local& append(const String8Local& x) { return append(x.mpBegin, x.mpEnd); }
     String8Local& append(const struct String8InlDtor& x);
-    void push_back(char c);                            // 0x005306c0
     String8Local& sprintf(const char* fmt, ...);       // 0x00472fe0
     String8Local& append_sprintf(const char* fmt, ...); // 0x005f9450
     String8Local& operator=(const char* p) { return assign(p); } // 0x006a4380
@@ -922,8 +937,6 @@ struct HMap {
     void Find2(void* out, const void* key);             // 0x0041fb20
     uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
     HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
-    void DoFreeNodesH(void** b, uint32_t n);       // 0x06a85b0 (thiscall)
-    void DoFreeNodesSound(void** b, uint32_t n);   // 0x0a39c20 (thiscall)
     void ClearBuckets(void** b, uint32_t n);       // 0x042a7b0 (thiscall)
 };
 struct HashMapKey8 {
@@ -931,7 +944,6 @@ struct HashMapKey8 {
 };
 
 struct cParser8 {
-    void SubstituteVariables(void* s, int b);   // 0x0843650 (thiscall)
 };
 struct StreamBuffer {
     uint32_t mData[12];
@@ -2632,7 +2644,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
             GetKeyDisplayName(keys[i], (String16Local*)&name, 0);
             out->append("\n   ");
             out->append(EA::ConvertToString8Inl(name));
-            out->push_back(' ');
+            ((string_s0053_00d0*)out)->push_back(' ');
         }
         out->append("\nend");
         return;
@@ -3240,11 +3252,11 @@ bool cPropertyManager::Shutdown()
     h->mnElementCount = 0;
 
     h = (HMap*)&mPropertyGroupNameToIDMap;
-    h->DoFreeNodesH(h->mpBuckets, h->mnBucketCount);
+    ((HTable*)h)->DoFreeNodes((HashStrNode**)h->mpBuckets, h->mnBucketCount);
     h->mnElementCount = 0;
 
     h = (HMap*)&mPropertyGroupIDToNameMap;
-    h->DoFreeNodesSound(h->mpBuckets, h->mnBucketCount);
+    ((SP::Audio::SoundHashTable*)h)->DoFreeNodes(h->mpBuckets, h->mnBucketCount);
     h->mnElementCount = 0;
 
     {
@@ -3327,14 +3339,14 @@ void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIPa
             lineStr->Fun_0047d570(arrayName);
             arrayName->clear();
         } else {
-            arrayName->push_back(' ');
+            ((string_s0053_00d0*)arrayName)->push_back(' ');
             arrayName->append(lineStr->mpBegin, lineStr->mpEnd);
             return;
         }
     }
 
     ParseTmpStr tmp(lineStr, g_wsDelim_01401864);
-    ((cParser8*)parser)->SubstituteVariables(lineStr, 1);
+    ((EA::ArgScript::cParser*)parser)->SubstituteVariables((eastl::cString8*)lineStr, 1);
     const char* lineBegin = lineStr->mpBegin;
     if ((size_t)lineBegin & 0x100)
         mArguments.SplitIntoArguments(lineBegin);
@@ -3587,7 +3599,7 @@ bool cPropertyManager::ReadResource(EA::ResourceMan::Record* obj, EA::ResourceMa
         }
 
         HMap* h = (HMap*)&mLocalPropertyNameToIDMap;
-        h->DoFreeNodesH(h->mpBuckets, h->mnBucketCount);
+        ((HTable*)h)->DoFreeNodes((HashStrNode**)h->mpBuckets, h->mnBucketCount);
         h->mnElementCount = 0;
 
         ok = true;

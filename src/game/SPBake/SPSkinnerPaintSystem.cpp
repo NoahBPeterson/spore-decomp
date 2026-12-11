@@ -44,6 +44,16 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace nSPSkinner {
+struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    void Unload();  // 0x00516d30
+}; }
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
+struct VectorElem40 {  // defined in SPBake/_at_00520000.cpp
+    void set_capacity(unsigned int);  // 0x005264d0
+};
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
@@ -662,10 +672,8 @@ struct cJobEx_ec70 : public SP::cJob {
     bool IsActiveInline() const { return ((1 << (int)GetStatus()) & 0x3c) != 0; }
 };
 struct cMeshAORenderEx_ec70 : public nSPSkinner::cMeshAORender {
-    void Unload();                                                           // 0x00516d30
 };
 struct cBoneVecEx_ec70 {
-    void Resize(int n);                                                      // 0x005264d0
 };
 struct cRefCountedThiscall_ec70 {
     void* vtbl;
@@ -721,7 +729,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
     SetRefCounted_ec70(*(EA::AutoRefCount<cRefCountedThiscall_ec70>*)&mScratchMesh, (cRefCountedThiscall_ec70*)0);
     SetCreatureSkin(0, false);
     if (mpMeshAORender) {
-        ((cMeshAORenderEx_ec70*)(nSPSkinner::cMeshAORender*)mpMeshAORender)->Unload();
+        ((nSPSkinner::cMeshAORenderRetail*)(nSPSkinner::cMeshAORender*)mpMeshAORender)->Unload();
         mpMeshAORender->Release();
         SetRefPtr_ec70<nSPSkinner::cMeshAORender>(mpMeshAORender, 0);
     }
@@ -731,7 +739,7 @@ void nSPSkinner::cPaintSystem::Shutdown()
     SetRefPtr_ec70<EA::Swarm::cIEffectsWorld>(mFXWorld, 0);
     GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
     gVarBlockAllocator.Shutdown();
-    ((cBoneVecEx_ec70*)&gBoneInfos)->Resize(0);
+    ((VectorElem40*)&gBoneInfos)->set_capacity(0);
     SP::MessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
     SP::MessageServer()->RemoveHandler(this, 0x247ca7b, 0xffffd8f1);
 }
@@ -1145,7 +1153,6 @@ struct cBatchVecEx_1d70 {
     void Transfer(cBatchVecEx_1d70* dst);                                    // 0x00526230
 };
 struct cPaintListEx_1d70 : public nSPSkinner::cPaintList {
-    bool IsEmpty() const;                                                    // 0x00526430
     void Clear();                                                            // 0x005123b0
     void TransferVertices(nSPSkinner::cPaintList* dst);                      // 0x00526070
 };
@@ -1211,7 +1218,7 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
             mIsRendering = false;
         }
     }
-    if (!((cPaintListEx_1d70*)mpMaterial->mpPaintList)->IsEmpty())
+    if (!((VectorU32*)mpMaterial->mpPaintList)->empty())
         mNeedsRender = true;
     if (mNeedsFinalRender && !isTicking && !((const cPaintSystemBusyView*)this)->IsEffectRunning() && mpCurrentEffect == 0) {
         if (mScriptIndex == mScriptQueue.size()) {

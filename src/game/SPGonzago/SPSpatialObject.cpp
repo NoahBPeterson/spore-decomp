@@ -20,6 +20,10 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -122,7 +126,6 @@ void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; void Assign(const Matrix3* src) const; };  // 0x0041cb40
 struct BBoxShim { Vec3 mn; Vec3 mx; void TransformBy(const Transform* t) const; };  // 0x00409dd0
 struct cPropertyF {
-    float* GetFloat();                                 // 0x0041ea70
 };
 void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
 struct AutoRef { void Assign(int a); };                         // 0x00478db0 (thiscall ret 4)
@@ -522,7 +525,7 @@ void cSO::SetLocalExtents(float* e, float scale)
             void* prop = 0;
             char ok = ((char(__thiscall*)(void*, unsigned int, void**))(vt[0x24 / 4]))(p, 0x0579ef6c, &prop);
             if (ok && prop != 0 && *(unsigned short*)((char*)prop + 0x12) == 0xd) {
-                float* f = ((cPropertyF*)prop)->GetFloat();
+                float* f = ((EA::Variant*)prop)->GetFloat();
                 m60 = *f;
             }
         }

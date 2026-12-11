@@ -21,6 +21,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -311,7 +314,6 @@ struct Civ {
     int Index();   // 0x00bf0f40
 };
 struct Sphere {
-    bool Check();   // 0x00c75650
 };
 struct Owner { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
@@ -1695,7 +1697,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         }
     } else if (mode == SP::kSpaceMode) {
         if (empireId != myEmpire && rel < 0.0f) {
-            if (((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) n = 1;
+            if (((cPlayer*)((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) n = 1;
         }
     }
 
@@ -1740,7 +1742,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
             }
         }
         if (pass == 0 && mode == SP::kSpaceMode && empireId != myEmpire) {
-            if (rel < 0.0f && ((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->Check()) {
+            if (rel < 0.0f && ((cPlayer*)((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive()) {
                 AddRow(this, rows, mTerrain.GetText(), -rel);
                 rows++;
             }

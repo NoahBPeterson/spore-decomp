@@ -15,6 +15,13 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+namespace TE {
+struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
+    void ResetEditor();  // 0x00f6bc10
+}; }
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void Reset(bool);  // 0x00fc04b0
+};
 void FUN_006b4840();  // 0x006b4840
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
@@ -89,13 +96,11 @@ typedef void  (__thiscall *VCallV2)(void*, void*);
 struct cRefCountedObj {
     void AddRef();                                         // slot 0
     void Release();                                        // slot 1
-    void SetState(int);                                    // 0x00fc04b0
     void InitPlanet(int, int, int, int, int);              // 0x00f9b8c0
 };
 
 struct cEditorObj {
     bool IsInitialized();                                  // 0x00f699a0
-    void Initialize();                                     // 0x00f6bc10
     void Reset();                                          // 0x00f678a0
 };
 
@@ -197,7 +202,7 @@ void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, floa
     void* stateMem = operator new[](0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);
     cTerrainStateMgr* state = (stateMem != 0) ? new (stateMem) cTerrainStateMgr((SP::cTerrainSphere*)sphere) : 0;
     *(cTerrainStateMgr**)((char*)sphere + 0x20c) = state;
-    ((cRefCountedObj*)state)->SetState(0);
+    ((TerrainStateMgrLayout*)state)->Reset(0);
     *(int*)((char*)sphere + 0x1cc) = v2;
     void** mvt = *(void***)sphere;
     ((void(__thiscall*)(void*, void*))mvt[0x114 / 4])(sphere, this);
@@ -248,7 +253,7 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
     cEditorObj* editor = (cEditorObj*)SP_TerrainEditor();
     if (!editor->IsInitialized()) {
         editor = (cEditorObj*)SP_TerrainEditor();
-        editor->Initialize();
+        ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
     editor = (cEditorObj*)SP_TerrainEditor();
     editor->Reset();

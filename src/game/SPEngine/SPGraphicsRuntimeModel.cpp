@@ -9,6 +9,21 @@
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace SP { struct cMDBoneTransform; }
+struct ComplexityBlock {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    int GetEntryCount();  // 0x00572b10
+};
+struct Obj13 {  // defined in SPEngine/SPGraphicsMeshData.cpp
+    bool func_dc90(int);  // 0x0071dc90
+};
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    bool GetMeshes(void*);  // 0x0073eb90
+}; }
+namespace SP {
+struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    int GetBoneTransforms(SP::cMDBoneTransform*);  // 0x00740550
+}; }
 struct Model;
 struct Stream;
 Stream* FindStream(Model const*, int, int, int, int);  // 0x0071de40
@@ -56,8 +71,6 @@ struct ResPtr {
 struct ResKey3 { uint32_t inst, type, group; };
 struct Mesh : RCObj {
     char pad08[0x14]; char* part;                             // +0x1c: sub-part table
-    int sub_572b10();                                         // part count
-    bool sub_71dc90(int idx);                                 // ret 4
 };
 struct RefVec {                                               // vector of intrusive refs
     RCObj** b; RCObj** e; RCObj** cap;
@@ -91,14 +104,13 @@ struct SInfo {
     int M; int count; short w0, w1; IRefObj* ref;
     ~SInfo() { if (ref) ref->Release(); }
 };
-struct Drawer { void sub_740550(void* boneBuf); };            // ret 4
+struct Drawer { };            // ret 4
 struct ArenaRes {                                             // GetArenaResource record
     char pad08[8];
     uint32_t keyInst, keyType, keyGroup;                      // +0x08, +0x0c, +0x10
 };
 struct Inst {
     char pad[0xf0]; Drawer* draw;
-    bool sub_73eb90(RefVec* out);                             // GetMeshes, ret 4
     ArenaRes* sub_73d160();                                   // GetArenaResource
     void sub_73ba50(void (*fn)());                            // ret 4
 };
@@ -614,7 +626,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     RefVec v1;
     RefVec v2;
     FUN_0072fff0(sub, &v1);
-    if (!inst->sub_73eb90(&v2)) return 3;
+    if (!((SP::cModelInstanceRetail*)inst)->GetMeshes(&v2)) return 3;
     int n = (int)(v2.e - v2.b);
     if (n != (int)(v1.e - v1.b)) return 4;
 
@@ -625,11 +637,11 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         int s1 = FUN_0071ddc0(a, 1, -1, 3, 0xe);
         int s2 = FUN_0071ddc0(b, 1, -1, 3, 0xe);
         if (s1 < 0 || s2 < 0) return 5;
-        int parts = a->sub_572b10();
+        int parts = ((ComplexityBlock*)a)->GetEntryCount();
         uint32_t* q = (uint32_t*)(a->part + 0x44);
         for (int j = 0; j < parts; ++j, q += 0x23) {
             if (q[0] != q[1]) return 5;
-            if (b->sub_71dc90(j)) return 5;
+            if (((Obj13*)b)->func_dc90(j)) return 5;
         }
     }
 
@@ -670,7 +682,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             Obj15_20070(&S);
             FUN_00774110(&S, *out4, FUN_0076fb10(sub), arg8);
         } else {
-            inst->draw->sub_740550(D.b);
+            ((SP::cModelAnimData*)inst->draw)->GetBoneTransforms((SP::cMDBoneTransform*)D.b);
         }
     }
 

@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void UpdateMinimap(int, int, int);  // 0x00b8c330
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 namespace SP { class cILightingManager; }
 namespace SP { ::SP::cILightingManager* LightingManager(); }  // 0x0067dd90
@@ -65,7 +68,7 @@ virtual void v4();
 virtual void v5();
     virtual void m(int a);
 };
-struct CPlanetModel { void UpdateMinimap(int x, int y, int z); };  // 0x00b8c330
+struct CPlanetModel { };  // 0x00b8c330
 struct CTriggerImpl {                                       // object embedded at TriggerMgr+4
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
     virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
@@ -135,7 +138,7 @@ void cGameCinematicsAppMode::HandleSimulationUpdate(float a, float b)
     int iVar2 = SseRoundToInt(a * 1000.0f);
     int trigger = FUN_00b3d4d0();
     ((CTriggerImpl*)(trigger + 4))->Update(iVar1, iVar2);
-    ((CPlanetModel*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
+    ((cPlanetModel_s00b8_c330*)PLANETMODEL())->UpdateMinimap(iVar1, 0, 0);
 }
 }  // namespace SP
 

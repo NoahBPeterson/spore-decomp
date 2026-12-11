@@ -9,6 +9,10 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetViewWindowArgs(float, float);  // 0x007c4b00
+    void SetCameraToWorldFromBasis(float*);  // 0x007c4d20
+};
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // ---- items of slice s006e1db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -136,10 +140,8 @@ IGfxService* GetGfxService();                                            // 0x00
 IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
     void SetFarClip(float f);                                             // 0x007c4bc0
-    void SetTransform(const Xform* x);                                    // 0x007c4d20
     void SetTarget(void* raster);                                         // 0x007c3cc0
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
-    void SetFrustum(float a, float b);                                    // 0x007c4b00
     void SetClearColor(const float* rgba);                                // 0x007c3c20
     void Func7c3ce0(int a, int b);                                        // 0x007c3ce0
     void Func7c3c50(int mode);                                            // 0x007c3c50
@@ -237,7 +239,6 @@ struct IEffectsManager {                              // SP::EffectsManager()
     virtual void SetTime(float a, float b);           // +0x40 (slot 16)
 };
 struct IRenderTarget {                                // pOut[i]
-    void SetViewMatrix(const float* m);               // 0x007c4d20
     void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
     void Clear(const float* rgba);                    // 0x007c3c20
 };
@@ -464,10 +465,10 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         xf.m[3][1] = py + d.y * farClip;
         xf.m[3][2] = pz + d.z * farClip;
 
-        cam->SetTransform(&xf);
+        ((cViewerOps*)cam)->SetCameraToWorldFromBasis((float*)&xf);
         cam->SetTarget(raster);
         cam->SetViewportRect(0, 0, surface->w, surface->h);
-        cam->SetFrustum(half, half);
+        ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         cam->SetClearColor(clear);
         cam->Func7c3ce0(p10, 0);
@@ -668,7 +669,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         memcpy(M, pM, 64);
 
         IRenderTarget* pTarget = (IRenderTarget*)pOut[face];
-        pTarget->SetViewMatrix(M);
+        ((cViewerOps*)pTarget)->SetCameraToWorldFromBasis(M);
         pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         pTarget->Clear(clear);

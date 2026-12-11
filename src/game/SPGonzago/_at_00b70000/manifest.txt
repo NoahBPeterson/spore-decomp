@@ -31,7 +31,7 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?ClearFlag2@cFlagObject@@QAEXXZ  00b72880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?advance@HIt@@QAEPAU1@PAU1@H@Z  00b72d80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b72dc0@@YAPAUK12@@PAU1@0P6A_NPBU1@1@Z@Z  00b72dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b72f10@@YGPAULNode@@PAU1@PBII@Z  00b72f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FindNode@@YGPAULNode@@PAU1@PBII@Z  00b72f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b73010@@YGPAUNode1c@@PBUKey24@@@Z  00b73010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b73350@@YAXPAPAUOp@@0MMM@Z  00b73350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b73780@@YAPAUE18@@PAU1@00@Z  00b73780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

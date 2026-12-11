@@ -4,6 +4,9 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // unnamed retail callees and globals (address in the comment)
@@ -22,7 +25,7 @@ extern void* g_vtblBcb8;                 // 0x013ebcb8
 struct AtomicRefCounted {
     int vtbl;
     int mCount;
-    void Release();              // 0x00402420 (thiscall)
+    int Release();              // 0x00402420 (thiscall)
 };
 struct ThreadedObject {
     void Release();              // 0x00404f90 Resource::ThreadedObject::Release (thiscall)
@@ -79,7 +82,6 @@ Singleton* GetSingleton();                                           // 0x004010
 struct Filler { void Fill(S6* out, float t, int a, int b, int id); };// 0x00515710
 struct ItemVec {
     RC** mBegin; RC** mEnd;
-    bool Probe();                                                     // 0x00526430
 };
 float Frac(float v, float* whole);                                    // 0x004fa520 (cdecl)
 Vec3f HSVtoRGB(Vec3f hsv);                                            // 0x0052a030 (cdecl)
@@ -226,7 +228,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 {
     unsigned local_20 = a->flags;
     int local_1c = a->f28;
-    if (!mItems.Probe()) {
+    if (!((VectorU32*)&mItems)->empty()) {
         if (mItems.mBegin == mItems.mEnd - 1) {
             p7->f0 = *mItems.mBegin;
         } else {

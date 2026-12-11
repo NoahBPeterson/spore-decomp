@@ -2428,7 +2428,7 @@ unsigned W69e0::next(unsigned idx)
 }
 
 // @ 0x00706ab0
-__m128* FUN_00706ab0(__m128* first, __m128* last, __m128* out)
+__m128* UninitCopyVec4(__m128* first, __m128* last, __m128* out)
 {    struct S {
         __m128 m;
         S(const S& o) : m(o.m) {}

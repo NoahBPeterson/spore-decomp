@@ -48,6 +48,11 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
+struct hkEntityListener;
+struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
+    void removeEntityListener(hkEntityListener*);  // 0x01088a20
+    void addEntityListener(hkEntityListener*);  // 0x01088c20
+};
 struct C103;
 void FUN_00b66ed0(float const*, void*, unsigned int, C103*);  // 0x00b66ed0
 class cPlanetModel;
@@ -181,8 +186,6 @@ public:
     cEntityHolder* mpHolder58;   // +0x58
 
     int* Find(int* out, int value);              // 0x00496140
-    void AddEntityListener(void* listener);           // 0x01088c20
-    void RemoveEntityListener(void* listener);        // 0x01088a20
 };
 void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
                        cContactRecord* out, int zero);                                    // 0x00b669b0
@@ -569,13 +572,13 @@ void cContactProxy::SetEntity(void* owner, D961* entity, const Vector4* pos)
                     : 0;
                 ((void (__thiscall*)(void*, void*))(*(void***)obj)[2])(obj, this);
             }
-            mpEntity->RemoveEntityListener(&m_listenerVtbl);
+            ((hkEntity_s0108_8960*)mpEntity)->removeEntityListener((hkEntityListener*)&m_listenerVtbl);
         }
         mpEntity = entity;
         if (entity != 0)
         {
             m_type4c = 3;
-            entity->AddEntityListener(&m_listenerVtbl);
+            ((hkEntity_s0108_8960*)entity)->addEntityListener((hkEntityListener*)&m_listenerVtbl);
             ((void (__thiscall*)(void*, void*))(*(void***)owner)[1])(owner, this);
         }
     }

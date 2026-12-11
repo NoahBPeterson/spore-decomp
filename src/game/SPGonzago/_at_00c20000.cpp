@@ -37,6 +37,28 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Stimulus;
+struct StimulusTarget;
+struct Vec3f;
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void SetClampedRestY(float);  // 0x009ce740
+}; }
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct Vector003c {  // defined in SPGonzago/SPCreatureBase.cpp
+    void reserve(unsigned int);  // 0x00c199e0
+};
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeedPathPlan(void*, Vec3f*, float, float, char);  // 0x00c1c310
+};
+struct cLocomotiveObject_s00c4_4610 {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    void UpdateSteeringForMovementStyle();  // 0x00c44610
+};
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cIModelWorld; }
@@ -166,7 +188,6 @@ public:
     void* FUN_00c41ec0();                       // 0x00c41ec0
     void funcC4h();                             // 0x00c27b70
     void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
-    void MoveToPointAtSpeedPathPlan(void* pPlan, i32* pTarget, f32 s0, f32 s1, i32 nZero); // 0x00c1c310
 
     u8   mPad000[0x110];                        // +0x000
     u32  m110;                                  // +0x110
@@ -223,7 +244,6 @@ public:
 };
 class cOtherMgr {
 public:
-    void FUN_00bc97f0(u32 a, u32 b, f32 c, void* d);   // 0x00bc97f0
 };
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
@@ -574,14 +594,12 @@ struct Loco {
     virtual void V_dc(void* p);                      // slot 55 (+0xdc)
     Vector3* GetVelocity();   // 0xd20610
     bool IsNearGoal();   // 0xc42e20
-    void UpdateSteeringForMovementStyle();   // 0xc44610
     St* GetState();                                  // 0xC41EC0
     bool Within(float a, float b);                   // 0xC41ED0
     float* F421f0();   // 0xc421f0
     void F44080(Vector3* out);   // 0xc44080
 };
 struct Sub15b8 {
-    void F9ce740(float f);   // 0x9ce740
 };
 struct Anim {
     virtual void pad0();
@@ -794,7 +812,6 @@ virtual void v1c();
 
     int    GetAvoidanceLevel();                                          // 0x00c0c2f0
     cRider* GetRider();                                                  // 0x00c0ee60
-    bool   IsPlayerControlled();                                         // 0x00c0c0e0
 
     uint32_t pad04[(0xc0 - 0x04) / 4];
     cLocomotiveObject mLocomotion;                                       // +0x0c0
@@ -986,7 +1003,6 @@ struct LocalWaypoints {              // fixed_vector<Waypoint, 8>
     int       pad10;
     int       mAlloc;
     uint32_t  storage[8 * 15];
-    void reserve(unsigned n);                                            // 0x00c199e0
     void DoInsertValue(Waypoint* where, const Waypoint& v);              // 0x00ac45e0
     void push_back(const Waypoint& v)
     {
@@ -1311,8 +1327,8 @@ u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
             float fSum = fOther + fDist;
             if ((v.z - oz) * (v.z - oz) + (v.y - oy) * (v.y - oy) +
                 (v.x - ox) * (v.x - ox) < fSum * fSum)
-                ((cOtherMgr*)((u8*)pOther + 0xb4c + 8))->FUN_00bc97f0(
-                    (u32)0x2000000, 0, 5.0f, pCitizen);
+                ((Stimuli*)((u8*)pOther + 0xb4c + 8))->Add(
+                    (u32)0x2000000, 0, 5.0f, (StimulusTarget*)pCitizen);
         }
     }
     else if (pClass == (void*)&DAT_018eb4b7) {
@@ -1413,7 +1429,7 @@ u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec)
             pOut->z = 0.0f;
 
             void* pPlan = self->FUN_00c0b750();
-            self->MoveToPointAtSpeedPathPlan(pPlan, pVec + 5, fA, fB, 0);
+            ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeedPathPlan(pPlan, (Vec3f*)(pVec + 5), fA, fB, 0);
             void* pField = ((cBodyObject*)((u8*)self + 0xc0))->FUN_00c41ec0();
             *(i32*)((u8*)pField + 0x5c) = nField;
             *(i32*)((u8*)pField + 0x50) = pVec[0x14];
@@ -2163,7 +2179,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
     Vector3 hitPos = endPos;
     float curDist = dist;
 
-    bool bPlayer = creature->IsPlayerControlled();
+    bool bPlayer = ((C_s00c0_bd70*)creature)->Flag388();
     void* tribe = creature->mpTribe;
     float maxSpeed = loco->GetMaxSpeed();
     Vector3 velocity;
@@ -2344,7 +2360,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
 
         case kBuildingScenario:
         {
-            if (creature->IsPlayerControlled()) {
+            if (((C_s00c0_bd70*)creature)->Flag388()) {
                 bUseMesh = true;
                 break;
             }
@@ -2387,7 +2403,7 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
                 continue;
             cCreatureBase_s00c2_b170* other = GameDataToCreature(gameObj);
             if (bPlayer || other->mbB5E) {
-                if (!other->IsPlayerControlled())
+                if (!((C_s00c0_bd70*)other)->Flag388())
                     continue;
             }
             if (IsPointInSweepIgnoreZone(ctx->mIgnoreZone, pos)) {
@@ -2789,7 +2805,7 @@ unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec3_s00c2_c7b
     vec.mAlloc = 0;
     vec.mpEnd = vec.mpBegin;
     vec.mpCapacity = (Waypoint*)(vec.storage + 8 * 15);
-    vec.reserve(n);
+    ((Vector003c*)&vec)->reserve(n);
     float limit = cache->f08;
     int kind = cache->f0c;
     if (cache->f04 != 0 && limit < *pScale) {
@@ -2939,7 +2955,7 @@ void __stdcall F00c2d220(Ctx* ctx)
     if (flagA && x532 && x532->fcc == 3) f7c = true; else f7c = false;
     if (!isMode0)
         FUN_00c28290((cCreatureBase*)c, &st->pos, &dist);
-    ((Sub15b8*)(F(char*, F(Anim*, c, 0xb54), 0x17c) + 0x15b8))->F9ce740(0.0f);
+    ((nSPCreatureAnim::RetailDynamicsFoot*)(F(char*, F(Anim*, c, 0xb54), 0x17c) + 0x15b8))->SetClampedRestY(0.0f);
     if (F(unsigned, c, 0x330) & 4) {
         ctx->out.x = 0.0f; ctx->out.y = 0.0f; ctx->out.z = 0.0f;
         return;
@@ -3031,7 +3047,7 @@ void __stdcall F00c2d220(Ctx* ctx)
     Vector3 tmp;
     float retSpeed;
     bool reached;
-    ctx->obj->UpdateSteeringForMovementStyle();
+    ((cLocomotiveObject_s00c4_4610*)ctx->obj)->UpdateSteeringForMovementStyle();
     ctx->obj->F44080(&dir);
     {
         float len = (float)sqrt(dir.y * dir.y + dir.z * dir.z + dir.x * dir.x);

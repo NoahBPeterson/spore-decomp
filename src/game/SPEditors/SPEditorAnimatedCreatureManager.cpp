@@ -39,6 +39,20 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool Attach(int);  // 0x00a02ab0
+    bool QueryA(int);  // 0x00a02b40
+};
+struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool FUN_00a04940(int);  // 0x00a04940
+    void FUN_00a04ca0(unsigned char);  // 0x00a04ca0
+};
+struct RefPtr {  // defined in SPEngine/_at_006d0000.cpp
+    RefPtr& AssignRefPtr(RefPtr const*);  // 0x006df280
+};
+struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
+    void SelectPending(unsigned int);  // 0x00a006f0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cModelListObj;
@@ -95,15 +109,15 @@ public:
     float mField80;                 // +0x80
     bool mField84;                  // +0x84
 
-    void FUN_0059ae20(cAnimatingCreature* p, int a);   // 0x0059ae20
+    void Init(cAnimatingCreature* p, int a);   // 0x0059ae20
     void FUN_0059ae60();                               // 0x0059ae60
-    bool FUN_0059ae80();                               // 0x0059ae80
+    bool IsAnimationInterruptible();                               // 0x0059ae80
     void FUN_0059aea0(char b);                         // 0x0059aea0
     void* FUN_0059ace0();                              // 0x0059ace0
     void* FUN_0059b0b0(char flags);                    // 0x0059b0b0
-    void FUN_0059b2f0(float angle, char update);       // 0x0059b2f0
+    void SetTargetAngle(float angle, char update);       // 0x0059b2f0
     void FUN_0059b390();                               // 0x0059b390
-    void FUN_0059b420(bool b);                         // 0x0059b420
+    void SetLastAnimationPlayed(bool b);                         // 0x0059b420
     void SetTargetPosition(const float* pos, bool updatePosition, bool groundClamp);  // 0x0059b0f0
 };
 }
@@ -712,7 +726,6 @@ public:
 namespace SP {
 class cIAnimWorldCreatureHelper {
 public:
-    void OnAnimationStarted(int anim);                   // 0x00A006F0
 };
 }
 namespace SP {
@@ -729,12 +742,8 @@ public:
     void AddRef();
     void Release();  // 0x00a05270 (SP::cAnimatingCreature::Release)
 
-    void SetIdle(int);                                 // 0x00A02AB0
     bool IsAnimationDone(int);                         // 0x00A02B20
-    bool IsAnimationQueued(uint32_t animID);           // 0x00A02B40
-    bool IsAnimationLooping(int);                      // 0x00A04940
     void SetTurnRate(int);                             // 0x00A04C80
-    void SetMoving(bool);                              // 0x00A04CA0
 
     cSPVector3_s0059_c4c0 mPosition;                              // +0x4
     char pad_10[0x54 - 0x10];
@@ -816,7 +825,7 @@ namespace SP {
 struct cCreatureBlockData { char pad_0[0x38]; cSPVector3_s0059_c4c0 mBounds[3]; };
 }
 namespace SP {
-struct cCreatureRigData { void Assign(const void* src); };            // 0x006DF280
+struct cCreatureRigData { };            // 0x006DF280
 }
 namespace SP {
 struct RefVector { RefVector& operator=(const void* src); };          // 0x0041EBE0
@@ -1136,7 +1145,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
 }
 
 // @ 0x0059ae20
-void Simulator::cAnimatedData::FUN_0059ae20(Simulator::cAnimatingCreature* p, int a)
+void Simulator::cAnimatedData::Init(Simulator::cAnimatingCreature* p, int a)
 {
     mField0c = a;
     AssignCreatureReference(mpCreature, p);
@@ -1156,7 +1165,7 @@ void Simulator::cAnimatedData::FUN_0059ae60()
 }
 
 // @ 0x0059ae80
-bool Simulator::cAnimatedData::FUN_0059ae80()
+bool Simulator::cAnimatedData::IsAnimationInterruptible()
 {
     if (mpCreature->IsSomething(0))
         return true;
@@ -1167,7 +1176,7 @@ bool Simulator::cAnimatedData::FUN_0059ae80()
 SP::cSPVector3 gCreatureRotationAxis;
 
 // @ 0x0059b2f0
-void Simulator::cAnimatedData::FUN_0059b2f0(float angle, char update)
+void Simulator::cAnimatedData::SetTargetAngle(float angle, char update)
 {
     mField44 = angle;
     if (update) {
@@ -1181,7 +1190,7 @@ void Simulator::cAnimatedData::FUN_0059b2f0(float angle, char update)
 }
 
 // @ 0x0059b420
-void Simulator::cAnimatedData::FUN_0059b420(bool b)
+void Simulator::cAnimatedData::SetLastAnimationPlayed(bool b)
 {
     Simulator::cAnimatingCreature* p = mpCreature;
     if (p) {
@@ -1335,7 +1344,7 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(cEditorSki
         if (fromModel) {
             BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
             SP::BuildCreatureRig(model, skin->m10, model->mFC, model->m100);
-            block.mRig.Assign(model->mRig);
+            ((RefPtr*)&block.mRig)->AssignRefPtr((RefPtr const*)model->mRig);
             block.mRefs = model->mRefs;
         } else
             BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
@@ -1414,7 +1423,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddDelayedEvent(EA::AutoRe
 void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureIdle(uint32_t id)
 {    SP::cAnimatingCreature_s0059_c4c0* __restrict creature = GetCreature(id);
     if (mAnimManager && creature)
-        creature->SetIdle(0);
+        ((cAnimatingCreature_s00a0_27a0*)creature)->Attach(0);
 }
 
 // @ 0x0059cc40
@@ -1428,8 +1437,8 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsAnimationPlaying(uint32_
             uint32_t currentID = 0;
             creature->GetCurrentAnimation(&currentID, 0, 0, 0);
             if (currentID == animID)
-                return !creature->IsAnimationLooping(0);
-            return creature->IsAnimationQueued(animID) != 0;
+                return !((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04940(0);
+            return ((cAnimatingCreature_s00a0_27a0*)creature)->QueryA(animID) != 0;
         }
     }
     return false;
@@ -1553,7 +1562,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::SetCreatureMoving(uint32_t
 {
     SP::cAnimatingCreature_s0059_c4c0* creature = GetCreature(id);
     if (creature)
-        creature->SetMoving(moving);
+        ((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04ca0(moving);
 }
 
 // @ 0x0059d240
@@ -1564,7 +1573,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::ResetCreature(uint32_t id)
         SetCreatureTargetPosition(id, kZeroVector_15e5b8c, true, true);
         int anim = creature->PlayAnimation(0x4330667, 0);
         if (creature->mpHelper)
-            creature->mpHelper->OnAnimationStarted(anim);
+            ((QueuedBlender*)creature->mpHelper)->SelectPending(anim);
     }
 }
 

@@ -13,6 +13,10 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+}; }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 struct cSPColorRGBA;
@@ -27,7 +31,6 @@ struct cSPColorRGBA_s005d_bd20 { float r, g, b, a; };
 namespace App {
 class Property {
 public:
-    float* GetValueFloat();          // 0x0041EA70
     uint16_t pad[9];
     uint16_t mnType;                 // +0x12 (0xd = float)
 };
@@ -58,7 +61,7 @@ inline bool GetPropertyAsFloat(App::PropertyList* pList, uint32_t propertyID, fl
 {
     App::Property* pProp;
     if (pList && pList->GetProperty(propertyID, pProp) && pProp->mnType == 0xd) {
-        value = *pProp->GetValueFloat();
+        value = *((EA::Variant*)pProp)->GetFloat();
         return true;
     }
     return false;

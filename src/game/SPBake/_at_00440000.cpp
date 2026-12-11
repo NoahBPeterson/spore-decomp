@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 
 // ---- items of slice s00448380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -124,7 +127,6 @@ struct BlockList {
     int mAllocator;
     int size() const { return (int)(mpEnd - mpBegin); }
     AutoRefCount_s0044_8380<cSPEditorBlock_s0044_8380>& operator[](int i) { return mpBegin[i]; }
-    bool empty();                               // 0x00526430
 };
 }
 namespace SP {
@@ -328,7 +330,7 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsA()
 namespace SP {
 bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
 {
-    if (mChildBlockList.empty() == false) {
+    if (((VectorU32*)&mChildBlockList)->empty() == false) {
         int i = 0;
         int count = mChildBlockList.size();
         for (; i < count; i++) {

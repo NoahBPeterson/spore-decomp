@@ -5290,7 +5290,7 @@ void __cdecl FUN_00bd8200()
 }
 
 // @ 0x00bd8210
-void __fastcall FUN_00bd8210(IObj* ecx_this, void* edx)
+void __fastcall GetContinent(IObj* ecx_this, void* edx)
 {
     Float3 buf;
     ((cPlanetModel*)FUN_00b3d350())->GetContinent(ecx_this->Slot58(&buf));

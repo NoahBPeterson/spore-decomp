@@ -16,6 +16,12 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Reset();  // 0x00409c00
+};
+struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
+    void Reset188();  // 0x00451ed0
+};
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s004aa760 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -363,7 +369,6 @@ class cSPEditorBlock_s004a_c610 { public:
     int GetUIState() const { return mUIState; }
     int GetPartType() const { return mPartType; }
     bool IsPaintable();                                      // @ 0x44c030
-    void OnRemoved();                                        // @ 0x451ed0
     void OnDeleted();                                        // @ 0x451400
     bool HasAnimation();                                     // @ 0x44b780
     bool IsAnimating(bool b);                                // @ 0x43e8d0
@@ -488,7 +493,6 @@ struct cSPBoundingBox_s004a_d550 {
     cSPBoundingBox_s004a_d550& operator=(const cSPBoundingBox_s004a_d550& b) { mMax = b.mMax; mMin = b.mMin; return *this; }
     cSPBoundingBox_s004a_d550();                                        // 0x409c00 (folded with Reset)
     cSPBoundingBox_s004a_d550(const cSPBoundingBox_s004a_d550& b);                 // 0x511140
-    void Reset();                                            // 0x409c00
     void Add(const cSPBoundingBox_s004a_d550& b);                       // 0x43f050
     void Transform(const cSPTransform_s004a_d550& t);                   // 0x409dd0
 };
@@ -826,7 +830,7 @@ void cSPEditorModel_s004a_c610::RemoveBlock(cSPEditorBlock_s004a_c610* block, bo
     if (it != mBlockList.end()) {
         if ((block->mFlags.test(0xb) || block->mFlags.test(7)) && block->IsPaintable() && block->mFlags.test(0xa))
             mSkinNeedsUpdating = true;
-        if (notify) block->OnRemoved();
+        if (notify) ((Block2*)block)->Reset188();
         mBlockList.erase(it);
         ScratchSlots<4>();
         SetChanged(true);
@@ -974,7 +978,7 @@ namespace SP {
 cSPBoundingBox_s004a_d550 cSPEditorModel_s004a_d550::GetBoundingBox(bool selectableOnly)
 {
     cSPBoundingBox_s004a_d550 bbox;
-    bbox.Reset();
+    ((BoundingBox*)&bbox)->Reset();
     ScratchSlots<12>();
     uint32_t count = mBlockList.size();
     if (count > 0) {

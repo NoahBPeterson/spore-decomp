@@ -27,6 +27,9 @@
 using SP::cString;
 #include "EA/COM/IRefCount.h"
 #include "SP/Accessor.h"
+struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
+    String8Local& assign(char const*);  // 0x006a4380
+};
 void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
@@ -399,7 +402,6 @@ public:
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
             operator delete(mpBegin);
     }
-    EAString& assign(const char* pText);   // 0x006a4380
     EAString& append(const char* pText);   // 0x0060c4e0
     const char* c_str() const { return mpBegin; }
 };
@@ -732,11 +734,11 @@ int ChangeEnvironmentMode(int fromMode, int toMode)
     EAString modeName;
     modeName.Init();
     switch (toMode) {
-    case 0x01654c00: modeName.assign("CellGame"); break;
-    case 0x01654c01: modeName.assign("CreatureGame"); break;
-    case 0x01654c02: modeName.assign("TribeGame"); break;
-    case 0x01654c04: modeName.assign("CivilisationGame"); break;
-    case 0x01654c05: modeName.assign("SpaceGame"); break;
+    case 0x01654c00: ((String8Local*)&modeName)->assign("CellGame"); break;
+    case 0x01654c01: ((String8Local*)&modeName)->assign("CreatureGame"); break;
+    case 0x01654c02: ((String8Local*)&modeName)->assign("TribeGame"); break;
+    case 0x01654c04: ((String8Local*)&modeName)->assign("CivilisationGame"); break;
+    case 0x01654c05: ((String8Local*)&modeName)->assign("SpaceGame"); break;
     }
     switch (fromMode) {
     case 0x01654c00: modeName.append("FromCellGame"); break;

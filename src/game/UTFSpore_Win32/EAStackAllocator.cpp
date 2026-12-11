@@ -203,7 +203,7 @@ StackAllocator_s0092_8b00::StackAllocator_s0092_8b00(void* pBlock, uint32 blockS
 
 // @ 0x00928dc0
 namespace EA { namespace Allocator {
-void __fastcall FUN_00928dc0(StackAllocator_s0092_8b00* self)
+void __fastcall Reset(StackAllocator_s0092_8b00* self)
 {
     self->Reset(0);
 }

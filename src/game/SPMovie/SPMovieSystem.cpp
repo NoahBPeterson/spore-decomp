@@ -30,6 +30,27 @@ extern "C" void* g_pMutexTag;                            // 0x01493900
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace rw { namespace movie {
+struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
+    void Decode();  // 0x00fcb490
+    void Tick();  // 0x00fcb6e0
+}; } }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace rw { namespace movie {
+class MovieEncoder_Avi {  // defined in SPMovie/movieencoder_avi.cpp
+public:
+    rw::movie::MovieEncoder_Avi* Ctor(unsigned int);  // 0x00fca2c0
+}; } }
+struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
+    Vp6Ext* Ctor940(int);  // 0x00fcd940
+};
+struct Vid {  // defined in SPMovie/videorenderer_rw4.cpp
+    Vid* f9680();  // 0x00fd9680
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
@@ -189,9 +210,7 @@ struct MoviePlayer {
     virtual bool IsPlaying() = 0;                      // +0x38
     virtual void v3c() = 0;
     bool CanPlay();                                    // 0x00fcb470
-    void Decode();                                     // 0x00fcb490
     void Render();                                     // 0x00fcb5e0
-    void Play();                                       // 0x00fcb6e0
     void Stop();                                       // 0x00fcb710
     void Kill();                                       // 0x00fcb740
     void Shutdown();                                   // 0x00fcb860
@@ -330,7 +349,6 @@ void* FUN_0067dda0_s00fd_8190();                                       // 0x0067
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
-    void* FUN_00fca2c0(unsigned size);                      // 0x00fca2c0
 };
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
@@ -414,8 +432,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void  ArgScript_Output(void* parser, const char* filler, ...);  // 0x00820f10
 bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
 struct PropAcc {
-    float* GetFloat();                                          // 0x0041ea70
-    int*   GetUInt();                                           // 0x0041ea00
     bool*  GetBool();                                           // 0x0041e920
 };
 void  SPKeyFromName(void* key, const char* name, int, int);      // 0x0068d5a0
@@ -485,8 +501,6 @@ void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
-    void* FUN_00fcd940(int);                  // 0x00fcd940 ctor helper
-    void* FUN_00fd9680();                     // 0x00fd9680 ctor
     void* FUN_00fc7dd0(void*);                // 0x00fc7dd0 ctor
     void* FUN_00fc8080();                     // 0x00fc8080 ctor
     void* FUN_00fd95e0();                     // 0x00fd95e0 ctor
@@ -619,7 +633,7 @@ void cMovieSystem::DrawLayer(int, int, int, int arg3)
             SP_MessageServer()->PostMsg(0x49731a9, 0, 0);
         }
         if (!pl->CanPlay()) {
-            pl->Decode();
+            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Decode();
             float one = kFloat_1485720;
             float v = one;
             if (*(float*)(p + 0x3c) > 0.0f) {
@@ -656,7 +670,7 @@ char cMovieSystem::OnMovieMsg(int msg, int)
     case 0x44edd9a: {
         MoviePlayer* pl = (MoviePlayer*)mField2c;
         if (pl != 0 && !mField324.mField325) {
-            pl->Play();
+            ((rw::movie::MoviePlayer_s00fc_b210*)pl)->Tick();
             mField324.mField325 = 1;
         }
         return 1;
@@ -1049,7 +1063,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator());
 
     void* rec = operator new[](0x74, "Graphics", 0, 0, 0, 0);
-    if (rec) rec = ((MovieEncoderAvi*)rec)->FUN_00fca2c0(0x4000);
+    if (rec) rec = ((rw::movie::MovieEncoder_Avi*)rec)->Ctor(0x4000);
     *(void**)(p + 0xb4) = rec;
 
     ((Fvv)Vt(rec)[0x1c / 4])(rec, (void*)0x00fd71e0, p + 0xd0);
@@ -1231,19 +1245,19 @@ void cMovieCheat::Execute(int argc)
         void* prop = 0;
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f974, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x104) = *((PropAcc*)prop)->GetFloat();
+            *(float*)(p + 0x104) = *((EA::Variant*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f975, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xf8) = *((PropAcc*)prop)->GetUInt();
+            *(int*)(p + 0xf8) = *((EA::Variant*)prop)->GetUint32();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f976, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xfc) = *((PropAcc*)prop)->GetUInt();
+            *(int*)(p + 0xfc) = *((EA::Variant*)prop)->GetUint32();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f977, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x100) = *((PropAcc*)prop)->GetFloat();
+            *(float*)(p + 0x100) = *((EA::Variant*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f978, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x108) = *((PropAcc*)prop)->GetFloat();
+            *(float*)(p + 0x108) = *((EA::Variant*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f979, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 1)
             *(bool*)(p + 0x10c) = *((PropAcc*)prop)->GetBool();
@@ -1299,12 +1313,12 @@ bool MovieSys::Init()
         mm, 4, &DAT_01493980, raw + 0x24);
 
     void* p;
-    p = operator new[](0x20, (const char*)g_13eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fcd940(4) : 0;
+    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = p ? ((Vp6Ext*)E(p))->Ctor940(4) : 0;
     *(void**)(raw + 0x0c) = p;
 
-    p = operator new[](0x3c, (const char*)g_13eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fd9680() : 0;
+    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = p ? ((Vid*)E(p))->f9680() : 0;
     *(void**)(raw + 0x10) = p;
 
     p = operator new[](0x1c, (const char*)g_13eb8a4, 0, 0, 0, 0);

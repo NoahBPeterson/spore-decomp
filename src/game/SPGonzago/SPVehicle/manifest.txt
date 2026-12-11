@@ -38,8 +38,8 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetStance@CStub@@QAEXID@Z  00c9fa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fb10@CStub@@QAEHPAX@Z  00c9fb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fc60@CStub@@QAEXPAX@Z  00c9fc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fe40@CStub@@QAEEPAUVehicleFields@@@Z  00c9fe40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fee0@CStub@@QAEPAXXZ  00c9fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?CanTargetCity@CStub@@QAEEPAUVehicleFields@@@Z  00c9fe40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?GetChaseTarget@CStub@@QAEPAXXZ  00c9fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9ff40@CStub@@QAEXHPAM0@Z  00c9ff40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?TimerExpired@Obj@@QAEHXZ  00ca0340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetArrayCount@Obj@@QAEHXZ  00ca0380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -11,6 +11,10 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct ResourceRequest;
+struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
+    void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 wchar_t* ComponentAt(wchar_t*, wchar_t*, int);  // 0x00920da0
 #pragma function(memcpy)
@@ -105,7 +109,6 @@ struct FileReq {
     void SetStream(FSStream* s);            // 0x836480
 };
 struct ReqProvider {
-    void Complete(FileReq* r, int status);  // 0x8ffb40
 };
 struct HIt {
     void* node;
@@ -171,7 +174,7 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
                 fs->AddRef();
                 if (fs->Open(1, 6, 1, 0)) {
                     req->SetStream(fs);
-                    mpProvider->Complete(req, 2);
+                    ((ResourceProvider*)mpProvider)->FinishRequest((ResourceRequest*)req, 2);
                     fs->Release();
                     return true;
                 }
@@ -179,6 +182,6 @@ bool FileHandler::ProcessRequest(FileReq* req, int unused)
             }
         }
     }
-    mpProvider->Complete(req, 3);
+    ((ResourceProvider*)mpProvider)->FinishRequest((ResourceRequest*)req, 3);
     return false;
 }

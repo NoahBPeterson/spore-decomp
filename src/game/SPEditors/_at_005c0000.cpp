@@ -44,6 +44,10 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+    void SetVisibility(bool);  // 0x005c2960
+}; }
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -716,7 +720,6 @@ class cSPPaletteSubCategoryUI {
 };
 struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
   void Update(unsigned int dt);         // 0x005c28b0
-  void SetVisibility(bool visible);     // 0x005c2960
 };
 // ---- items of slice s005c9230 end
 
@@ -878,7 +881,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       if (weight != kRealOne)
         weight = (weight - alpha) * delta * kHalf + alpha;
       SPUIHelpers::SetWindowAlpha((EA::UTFWin::IWindow*)window, weight);
-      ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
+      ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
     }
   }
 

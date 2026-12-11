@@ -15,6 +15,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
 using SP::cGameNounManager;
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -119,7 +122,6 @@ public:
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     cSPCreatureBase* GetTargetAsCreature();   // 0x00c0ee70
-    u32     PlayAnimation(u32 id, int a, int b);   // 0x00c12190 (ret 0x0c)
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
     void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
@@ -335,7 +337,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
     case 1: {
         AnimPlayRes* r = c->mpBTree->mStimuli.Play(0, 0x10);
         if (r != 0)
-            c->PlayAnimation(r->mAnimId, 1, -1);
+            ((CreatureBase*)c)->PlayAnimation(r->mAnimId, 1, -1);
         c->mpBTree->mStimuli.ClearAll(0, 0x10);
         return true;
     }

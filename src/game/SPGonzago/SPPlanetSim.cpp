@@ -28,6 +28,9 @@ extern "C" char g_13f09b4[];
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8d980(bool);  // 0x00b8d980
+};
 struct Vertex3D;
 Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
 struct AssetRef;
@@ -499,7 +502,6 @@ public:
     void RemoveTurret();                                   // 0x00ff07e0
     int  GetNumBuildings() const;                          // 0x00ff0870
     void SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pCity);   // 0x00ff08b0
-    void SetAlert(bool bAlert);                            // 0x00b8d980
     bool IsAlerted();                                      // 0x00b8d9a0
 };
 }
@@ -2259,7 +2261,7 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
     if (pCity == 0)
         return;
     if (fLevel <= 20.0f) {
-        pCity->SetAlert(true);
+        ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(true);
         return;
     }
     if (!pCity->IsAlerted())
@@ -2276,7 +2278,7 @@ void cCityData_s00fe_ff80::SetThreatLevel(float fLevel, cCityData_s00fe_ff80* pC
             ++ppThing;
         }
     }
-    pCity->SetAlert(false);
+    ((cPlanetModel_s00b8_d190*)pCity)->FUN_00b8d980(false);
 }
 }  // namespace SP
 

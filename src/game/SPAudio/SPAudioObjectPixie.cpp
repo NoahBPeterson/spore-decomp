@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct tItem;
 tItem* CopyForwardItems(tItem*, tItem*, tItem*);  // 0x00a3f4d0
@@ -111,7 +114,6 @@ struct TeString {
     int   mAlloc;       // +0x0c
 
     void RangeInitialize(const char* s);   // 0x0057cc10
-    void Assign(char* first, char* last);  // 0x00454cb0
     void RangeInit(int n);                 // 0x00475ab0
     void TrimLeft();                       // 0x0061eba0
     void TrimRight();                      // 0x0061ec30
@@ -556,7 +558,7 @@ PixieSlot* CopyBackwardPixieSlot(PixieSlot* first, PixieSlot* last, PixieSlot* d
             dst->mItems.AssignItems(&last->mItems);
             dst->mNumber = last->mNumber;
             if (&last->mName != &dst->mName)
-                dst->mName.Assign(last->mName.mpBegin, last->mName.mpEnd);
+                ((BasicString*)&dst->mName)->assign(last->mName.mpBegin, last->mName.mpEnd);
         } while (last != first);
     }
     return dst;
@@ -574,7 +576,7 @@ void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
         pos->mItems.AssignItems(&v->mItems);
         pos->mNumber = v->mNumber;
         if (&pos->mName != &v->mName)
-            pos->mName.Assign(v->mName.mpBegin, v->mName.mpEnd);
+            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
         mpEnd = end + 1;
         return;
     }
@@ -691,7 +693,7 @@ bool Pixie::Read()
     {
         TeString str8;
         TeString* s = static_cast<TeString*>(EA::ConvertToString8(&str8, &s16));
-        if (s != &mResourceName) mResourceName.Assign(s->mpBegin, s->mpEnd);
+        if (s != &mResourceName) ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
     }
     EA::Audio::Eapd::PdObj* obj = node->Slot22(this);
     if (obj) {

@@ -10,6 +10,13 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/Record.h"
 #include <string.h>
+struct HoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
+    void FUN_006bff10(HoleTable*);  // 0x006bff10
+    bool FUN_006bff90(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x006bff90
+};
+struct PFHoleTable {  // defined in UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp
+    void FUN_006bef70(unsigned int, unsigned int);  // 0x006bef70
+};
 
 using EA::Allocator::ICoreAllocator;
 using EA::ResourceMan::Key;
@@ -78,12 +85,9 @@ struct PFHoleTableV2 {
     char mStorage[0x24];
 
     ~PFHoleTableV2();                                               // 0x006bef60
-    void Reset(uint32 lo, uint32 hi);                               // 0x006bef70
     void Init();                                                    // 0x006bf5a0
     int64_t Allocate(uint32 lo, uint32 hi);                         // 0x006bfc50
     void Free(uint32 posLo, uint32 posHi, uint32 sizeLo, uint32 sizeHi); // 0x006bfda0
-    void MergeFrom(PFHoleTableV2* other);                           // 0x006bff10
-    bool AllocateAt(uint32 posLo, uint32 posHi, int sizeLo, int sizeHi); // 0x006bff90
 };
 
 struct PFHeader {
@@ -569,7 +573,7 @@ bool DatabasePackedFile::Save()
             if (result) {
                 result = mFile.Flush();
                 if (result) {
-                    mHoleTable0.MergeFrom(&mHoleTable1);
+                    ((HoleTable*)&mHoleTable0)->FUN_006bff10((HoleTable*)&mHoleTable1);
                     mpIndex->SetIsSaved();
                 }
             }
@@ -855,22 +859,22 @@ void DatabasePackedFile::RebuildHoleTable()
     uint64 pos = mFile.GetSize();
     uint32 lo = pos;
     uint32 hi = pos >> 32;
-    mHoleTable0.Reset(lo, hi);
-    mHoleTable1.Reset(lo, hi);
+    ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(lo, hi);
+    ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(lo, hi);
     if ((mnHoleFlags & 2) != 0) {
-        mHoleTable0.Reset(0, 0);
-        mHoleTable0.AllocateAt(0, 0, 0x78, 0);
+        ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(0, 0);
+        ((HoleTable*)&mHoleTable0)->FUN_006bff90(0, 0, 0x78, 0);
         if ((mnHoleFlags & 8) != 0) {
             WriteFileSpan("BUSY", 0, 0, 4);
             mbHeaderDirty = true;
             mbIndexDirty = true;
             return;
         }
-        if (mHoleTable0.AllocateAt(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0) &&
+        if (((HoleTable*)&mHoleTable0)->FUN_006bff90(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0) &&
             mpIndex->PopulateHoleTable(&mHoleTable0, 0x78, 0, lo, hi))
             return;
-        mHoleTable0.Reset(lo, hi);
-        mHoleTable1.Reset(lo, hi);
+        ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(lo, hi);
+        ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(lo, hi);
         mnHoleFlags &= ~2;
     }
 }
@@ -938,8 +942,8 @@ char DatabasePackedFile::Close(char flush)
     }
     DestroyIndexV(mpIndex);
     mpIndex = 0;
-    mHoleTable0.Reset(0, 0);
-    mHoleTable1.Reset(0, 0);
+    ((PFHoleTable*)&mHoleTable0)->FUN_006bef70(0, 0);
+    ((PFHoleTable*)&mHoleTable1)->FUN_006bef70(0, 0);
     return ok;
 }
 

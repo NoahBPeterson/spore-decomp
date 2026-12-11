@@ -18,7 +18,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_006291d0@cSPPlayMode@@QAEII@Z  006291d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabySpawned@cSPPlayMode@@QAEXIE@Z  00629380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabySocialCallState@cSPPlayMode@@QAEXIIM@Z  006293d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629590@cSPPlayMode@@QAE_NXZ  00629590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SwitchToCrouchAnim@cSPPlayMode@@QAE_NXZ  00629590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?ForceBabiesToIdle@cSPPlayMode@@QAEXH@Z  006296e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_006298b0@cSPPlayMode@@QAEXI@Z  006298b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629bd0@cSPPlayMode@@QAEMPAUCreatureStruct@@@Z  00629bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -34,6 +34,6 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetAllBabySitState@cSPPlayMode_s0062_9c50@@QAEXXZ  0062ab80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetAllBabySitUp@cSPPlayMode@@QAEXXZ  00629220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?BabiesReachedTargetAngle@cSPPlayMode@@QAE_NXZ  00629a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FUN_00629960@cSPPlayMode@@QAEXH@Z  00629960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?UpdateBabyButtonEventState@cSPPlayMode@@QAEXH@Z  00629960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062ace0@@YGMPAXD@Z  0062ace0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseDown@cSPPlayMode_s0062_9c50@@QAE_NIMMI@Z  0062a7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

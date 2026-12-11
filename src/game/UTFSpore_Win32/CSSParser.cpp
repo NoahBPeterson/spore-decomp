@@ -14,6 +14,9 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void __fastcall Fn8e2ed0(void*);  // 0x008e2ed0
 
@@ -150,7 +153,6 @@ static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
 }
 
 struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
-    void push_back(wchar_t c);                                                // 0x004f6510
     void trim();                                                              // 0x0057eda0
 
     void swap(cWideString& x)
@@ -1543,7 +1545,7 @@ char CSSTokenReader::MatchCharPush(int c)
     if (mpScanPos < mpScanEnd) {
         wchar_t ch = *mpScanPos;
         if (c == static_cast<int>(ch)) {
-            mMatchText.push_back(ch);
+            ((wstring*)&mMatchText)->push_back(ch);
             mpScanPos = mpScanPos + 1;
             return 1;
         }
@@ -1558,7 +1560,7 @@ char CSSTokenReader::MatchDigitPush(int)
         wchar_t ch = *mpScanPos;
         int t = ch;
         if (t >= 0x30 && t <= 0x39) {
-            mMatchText.push_back(ch);
+            ((wstring*)&mMatchText)->push_back(ch);
             mpScanPos = mpScanPos + 1;
             return 1;
         }
@@ -1573,7 +1575,7 @@ void CSSTokenReader::MatchDigitsPush(int)
         wchar_t ch = *mpScanPos;
         int t = ch;
         if (t < 0x30 || t > 0x39) break;
-        mMatchText.push_back(ch);
+        ((wstring*)&mMatchText)->push_back(ch);
         mpScanPos = mpScanPos + 1;
     }
 }
@@ -1607,7 +1609,7 @@ char CSSTokenReader::MatchString(T c)
         if (MatchEscape()) continue;
         p = mpScanPos;
         if (p >= mpScanEnd) return 0;
-        mMatchText.push_back(*p);
+        ((wstring*)&mMatchText)->push_back(*p);
         mpScanPos = p + 1;
     }
 }
@@ -1679,64 +1681,64 @@ bool CSSParser::Advance()
         switch (static_cast<wchar_t>(ch)) {
         case L'#':
             mToken = TokenPound;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'@':
             mToken = TokenAt;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'!':
             mToken = 8;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L':':
             mToken = TokenColon;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L';':
             mToken = TokenSemicolon;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'(':
             mToken = TokenOpenParen;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L')':
             mToken = 0xc;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'{':
             mToken = 0xd;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'}':
             mToken = 0xe;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'[':
             mToken = TokenOpenBracket;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L']':
             mToken = TokenCloseBracket;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'.':
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
                 mReader.MatchDigitsPushPred(digitPred);
                 mToken = TokenNumber;
                 return true;
             }
             mToken = TokenDot;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L',':
             mToken = TokenComma;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'+':
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
                 mReader.MatchDigitsPushPred(digitPred);
                 if (mReader.MatchCharPush(L'.'))
@@ -1745,46 +1747,46 @@ bool CSSParser::Advance()
                 return true;
             }
             mToken = 0x14;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'*':
             mToken = TokenStar;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'/':
             mToken = 0x17;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'%':
             mToken = TokenPercent;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'>':
             mToken = 0x15;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'=':
             mToken = TokenEquals;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'~':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenIncludes;
-                mReader.mMatchText.push_back(ch);
+                ((wstring*)&mReader.mMatchText)->push_back(ch);
                 return true;
             }
             break;
         case L'|':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenDashMatch;
-                mReader.mMatchText.push_back(ch);
+                ((wstring*)&mReader.mMatchText)->push_back(ch);
                 return true;
             }
             break;
         }
 
         ErrorCode(0x23b0000);
-        mReader.mMatchText.push_back(ch);
+        ((wstring*)&mReader.mMatchText)->push_back(ch);
         return true;
     }
 
@@ -1920,7 +1922,7 @@ bool CSSParser::MatchURL()
                                 ErrorCode(0x23b0000);
                                 break;
                             }
-                            r->mMatchText.push_back(*r->mpScanPos);
+                            ((wstring*)&r->mMatchText)->push_back(*r->mpScanPos);
                             r->mpScanPos += 1;
                         }
                         if (r->mpScanPos >= r->mpScanEnd)
@@ -1945,7 +1947,7 @@ bool CSSParser::MatchURL()
                             ErrorCode(0x23b0000);
                             break;
                         }
-                        r->mMatchText.push_back(*r->mpScanPos);
+                        ((wstring*)&r->mMatchText)->push_back(*r->mpScanPos);
                         r->mpScanPos += 1;
                     }
                 }
@@ -2087,7 +2089,7 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
                     if (!(c - 0x61 < 0x1a || c - 0x41 < 0x1a || c == 0x5f || c - 0x30 < 10 || c - 0xa1 < 0x5f ||
                           c == 0x2d))
                         break;
-                    mReader.mMatchText.push_back(static_cast<wchar_t>(c));
+                    ((wstring*)&mReader.mMatchText)->push_back(static_cast<wchar_t>(c));
                     mReader.mpScanPos += 1;
                 }
             } while (mReader.MatchEscape());

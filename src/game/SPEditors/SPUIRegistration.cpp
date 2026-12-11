@@ -26,6 +26,11 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+namespace EA { namespace XHTML { namespace DOM {
+struct Element {  // defined in UTFSpore_Win32/Document.cpp
+    void ReleaseChildren();  // 0x008e48a0
+    void ReleaseChildren2();  // 0x008e48f0
+}; } } }
 void set896(unsigned char);  // 0x00809930
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -795,8 +800,6 @@ struct Element : Node {       // sizeof 0x44
     __declspec(noinline) u16* GetAttrValue(const u16* name); // 0x008e45b0
     int     SetAttrValue(const u16*, const u16*, u8);  // 0x008e45d0
     void    SetAttrChecked(const u16*, const u16*);    // 0x008e46e0
-    void    ReleaseChildren();                         // 0x008e48a0
-    void    ReleaseChildren2();                        // 0x008e48f0
     void    CollectText(void* wstr);                   // 0x008e49e0
     void    OnAdded();                                 // 0x008e4a70
     void    OnRemoved();                               // 0x008e4a90
@@ -1253,7 +1256,7 @@ int TOSDialog_DoMessage(int param_1, void* param_2, int* msg)
 void Element::OnAdded()
 {
     Element* self = this;
-    self->ReleaseChildren();
+    ((EA::XHTML::DOM::Element*)self)->ReleaseChildren();
     void* l = *(void**)((char*)self->mpDocument + 0x38);
     ((void (__thiscall*)(void*, Element*))(*(void***)l)[0x10 / 4])(l, self);
 }
@@ -1262,7 +1265,7 @@ void Element::OnAdded()
 void Element::OnRemoved()
 {
     Element* self = this;
-    self->ReleaseChildren2();
+    ((EA::XHTML::DOM::Element*)self)->ReleaseChildren2();
     void* l = *(void**)((char*)self->mpDocument + 0x38);
     ((void (__thiscall*)(void*, Element*))(*(void***)l)[0x14 / 4])(l, self);
 }

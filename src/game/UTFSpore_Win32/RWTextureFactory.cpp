@@ -10,6 +10,9 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
 void operator delete[](void*);  // 0x00f47380
+struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
+    bool CloseB();  // 0x0087cff0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];
@@ -68,7 +71,6 @@ struct ImgWriter {
     void   __thiscall Open(void* stream);                  // 0x87cf60
     char   __thiscall Init(unsigned base, int a);          // 0x87d2a0
     char   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
-    void   __thiscall Finish();                            // 0x87cff0
     void   __thiscall Close();                             // 0x87d260
 };
 struct RWTexResource {
@@ -309,7 +311,7 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
         int rb = hdr.bpp * hdr.w;
         char r = wr.Write(&hdr, buf, (rb + ((rb >> 31) & 7)) >> 3);
         operator delete[](buf);
-        wr.Finish();
+        ((Stream*)&wr)->CloseB();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
         wr.Close();

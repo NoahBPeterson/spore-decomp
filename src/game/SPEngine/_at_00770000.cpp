@@ -26,6 +26,9 @@ extern "C" char g_140e698[];
 #include <math.h>
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
@@ -629,7 +632,6 @@ struct cViewer {
     ~cViewer();   // 0x7c4000
     void Copy(uint32_t v, int a, int b);   // 0x7c50b0
     void GetXform(Xform* out);             // 0x7c40f0
-    void SetXform(const Xform* in);        // 0x7c4d00
     bool Update();                         // 0x7c4fd0
     void Finish();                         // 0x7c3c10
     void Init(int a);                      // 0x7c4dd0
@@ -1158,7 +1160,7 @@ extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
 extern const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
-extern "C" void* __cdecl FUN_00706ab0(const void* first, const void* last, void* dst);      // 0x00706ab0
+extern "C" void* __cdecl UninitCopyVec4(const void* first, const void* last, void* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0
 extern "C" void  __cdecl FUN_0047cae0(void* dst, unsigned n, const void* value, void* pos);  // 0x0047cae0
 extern "C" void  __cdecl FUN_0047a500(void** out, const void* first, const void* last,
@@ -1173,7 +1175,7 @@ struct GfxConst {
     void FUN_0077c970(float a, float b, float c, float d);
     void FUN_0077ca20(unsigned idx, float a, float b, float c, float d);
     int  FUN_0077cad0(short id);
-    int  FUN_0077cb10(unsigned a, unsigned b);
+    int  InsertResource(unsigned a, unsigned b);
 };
 struct ImgElt { void GetImageResource(unsigned arg); };  // 0x00576650
 struct CtorObj { void* vtbl; volatile long refcount; int field2; int field3; int field4; };
@@ -1960,7 +1962,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         xf.m.Assign(&g_identityB);
         viewer->GetXform(&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        viewer->SetXform(&xf);
+        ((cViewerOps*)viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;
@@ -2984,7 +2986,7 @@ int GfxConst::FUN_0077cad0(short id)
     return -1;}
 
 // @ 0x0077cb10
-int GfxConst::FUN_0077cb10(unsigned a, unsigned b)
+int GfxConst::InsertResource(unsigned a, unsigned b)
 {
     int n1 = *(int*)((char*)this + 0xc) + 1;
     char* elem = (char*)this + n1 * 0x10;
@@ -3242,7 +3244,7 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
 void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
 {
     void* p = n ? operator new[](n << 4, 0x10, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
-    FUN_00706ab0(first, last, p);
+    UninitCopyVec4(first, last, p);
     return p;
 }
 

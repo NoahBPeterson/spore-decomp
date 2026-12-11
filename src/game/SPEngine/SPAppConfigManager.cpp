@@ -35,6 +35,9 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+struct DateTime {  // defined in UTFSpore_Win32/EADateTime.cpp
+    unsigned int SetDate(unsigned int, unsigned int, int, int, int, unsigned int);  // 0x0092e200
+};
 
 using EA::AutoRefCount;
 using EA::Variant;
@@ -81,7 +84,6 @@ int __cdecl FindWideCharInTable(const void* table, int start, int end);         
 // the date object (a 64-bit seconds count); thiscall members, as in UTFSpore_Win32/EADateTime.cpp
 struct DateTime_s0092_e3d0 {
     long long mnSeconds;
-    void SetDate(int year, int month, int day, int hour, int minute, int second);   // 0x0092e200
     void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
 };
@@ -1169,7 +1171,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             int second = 0;
             int timeMatch = swscanf(str + dateIdx + 1, L"%d:%d:%d", &hour, &minute, &second);
             if (timeMatch == 3) {
-                dt.SetDate(year, month, day, hour, minute, second);
+                ((DateTime*)&dt)->SetDate(year, month, day, hour, minute, second);
                 unsigned short* time12End = gCfgTime12;
                 while (*time12End != 0) time12End++;
                 int tzIdx = FindWideCharInTable(gCfgTime12, dateIdx, (int)(time12End - gCfgTime12));

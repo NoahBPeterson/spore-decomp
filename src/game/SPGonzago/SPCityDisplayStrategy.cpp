@@ -364,7 +364,7 @@ void* __cdecl FUN_00b3d400();                        // 0x00b3d400 mission card 
 void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCardPanel::SetCardsVisibility
 // Window id looked up in the global civ UI by FindGlobalCivUIWindow (the window's role is unknown).
 enum { kCivWindowId = 0x5e66e88 };
-void* __fastcall FUN_00e24c90(void* self, void* edx, int a);                          // 0x00e24c90 cSPUIPosse::FindItem
+void* __fastcall FindItem(void* self, void* edx, int a);                          // 0x00e24c90 cSPUIPosse::FindItem
 namespace Simulator { class cCityDisplayStrategy; }
 Simulator::cCityDisplayStrategy* gActiveCityDisplayStrategy;  // the strategy built last, cleared when it is destroyed
 extern "C" char g_1477fa8[];                                       // vtable
@@ -2312,7 +2312,7 @@ void Simulator::cCityDisplayStrategy::RefreshCivUI()
     int n = 4;
     do {
         if (*posses != 0) {
-            void* item = FUN_00e24c90(*posses, 0, 0);
+            void* item = FindItem(*posses, 0, 0);
             (void)item;
         }
         posses++;

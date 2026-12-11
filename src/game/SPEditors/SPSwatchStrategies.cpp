@@ -54,6 +54,22 @@
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
 void operator delete[](void*);  // 0x00f47380
+struct LayeredObject;
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+    void AddBox(int);  // 0x005ed320
+}; }
+namespace SP {
+class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+public:
+    void Clear();  // 0x004ad330
+}; }
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void PreRotateY(float);  // 0x006baa70
+};
+struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
+    bool RemoveObject(LayeredObject*);  // 0x0080f7c0
+};
 namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
@@ -1693,7 +1709,6 @@ extern "C" float DAT_015f1cec;  // 0x015f1cec
 namespace SP {
 struct cEditorModelObj_s005f_36d0 {
   void FUN_004ae260(void* v, int a, int b, int c);   // 0x004ae260
-  void FUN_004ad330();                               // 0x004ad330 (Clear)
 };
 struct cRefModelPtr_s005f_36d0 {
   cEditorModelObj_s005f_36d0* mpObject;
@@ -1702,7 +1717,6 @@ struct cRefModelPtr_s005f_36d0 {
   ~cRefModelPtr_s005f_36d0();                        // 0x004a9ae0
 };
 struct cSPTransformX_s005f_36d0 : ::cSPTransform {
-  void PreRotateY_006baa70(float angle);             // 0x006baa70 (XForm2::PreRotateY)
 };
 }
 namespace SP {
@@ -2481,7 +2495,6 @@ class cSPPaletteItemRollover_s005f_4310 { public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   virtual void Update(void* layout, const Key_s005f_4310* key, void* info);  // +0x28
   void Hide();                     // 0x005ed6c0
-  void FUN_005ed320(int a);        // 0x005ed320
   void FUN_005ee480(void* layout, void* info, void* obj, int a);  // 0x005ee480
   void FUN_008283a0(float x, float y, float ox, float oy);        // 0x008283a0
 };
@@ -2556,7 +2569,7 @@ cInputManager_s005f_4310* InputManager_s005f_4310();  // 0x00804500
 namespace SP {
 class cRenderManager_s005f_4310 {
  public:
-  void FUN_0080d710(IWindow_s005f_4310* window, int a, int b);  // 0x0080d710 (SetHighlight, ret 12)
+  void SetHighlight(IWindow_s005f_4310* window, int a, int b);  // 0x0080d710 (SetHighlight, ret 12)
 };
 }
 namespace SP {
@@ -3137,7 +3150,6 @@ class cSwatchTexture_s005f_5f20 {
 namespace SP {
 class cBoundingBoxList {
  public:
-  void FUN_0080f7c0(void* a);      // 0x0080f7c0 (thiscall, ret 4)
 };
 }
 namespace SP {
@@ -4557,7 +4569,7 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     model->mScale = 1.0f / scale;
   }
   cSPTransformX_s005f_36d0 t;
-  t.PreRotateY_006baa70(DAT_0151c568);
+  ((XForm2*)&t)->PreRotateY(DAT_0151c568);
   Matrix3 mtx;
   mtx.Assign_0041cb40(&t.mRotation);
   model->mDirtyFlags |= 2;
@@ -4577,7 +4589,7 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     v[0] = q[0];
     v[1] = q[1];
     v[2] = q[2];
-    ref.mpObject->FUN_004ad330();
+    ((SP::cSPEditorModel*)ref.mpObject)->Clear();
   }
   model->mDirtyFlags |= 4;
   model->mModificationCount += 1;
@@ -4753,15 +4765,15 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
       if (obj != 0)
         obj->FUN_0059f068();
     }
-    rollover->FUN_005ed320(2);
+    ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->AddBox(2);
     RectT_s005f_4310 area = WindowManager_s005f_4310()->GetMainWindow()->GetWindowArea();
     rollover->FUN_008283a0(mActualViewportCenter.x, mActualViewportCenter.y,
                            (area.right - area.left) * 0.05f, (area.bottom - area.top) * 0.0f);
   }
 
-  AddBoundingBox()->FUN_0080d710(GetWindow(), 1, 1);
+  AddBoundingBox()->SetHighlight(GetWindow(), 1, 1);
   if (mCostWindow != 0)
-    AddBoundingBox()->FUN_0080d710(mCostWindow, 1, 1);
+    AddBoundingBox()->SetHighlight(mCostWindow, 1, 1);
 
   cSwatchMessage_s005f_4310 msg;
   msg.mpSwatch = this;
@@ -4841,9 +4853,9 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
         rollover = rollover2;
       rollover->Hide();
     }
-    AddBoundingBox()->FUN_0080d710(GetWindow(), 0, 1);
+    AddBoundingBox()->SetHighlight(GetWindow(), 0, 1);
     if (mCostWindow != 0)
-      AddBoundingBox()->FUN_0080d710(mCostWindow, 0, 1);
+      AddBoundingBox()->SetHighlight(mCostWindow, 0, 1);
     return;
   }
 
@@ -5408,7 +5420,7 @@ void cSwatch3DView_s005f_5f20::Shutdown()
     if (cSPBoundingBox_AddBoundingBox2()) {
       cUILayeredObject_s005f_5f20* boxed = mLayeredObject;
       cBoundingBoxList* list = cSPBoundingBox_AddBoundingBox2(boxed);
-      list->FUN_0080f7c0(boxed);
+      ((cSPUILayerManager*)list)->RemoveObject((LayeredObject*)boxed);
     }
     cUILayeredObject_s005f_5f20* layered = mLayeredObject;
     if (layered) {

@@ -25,6 +25,8 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct Batch2D;
+struct IRenderMode;
 struct Rec20;
 Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
 class IProv;
@@ -388,7 +390,7 @@ class cSPUISocialRainbow_s00e3_3270 : public IWinProc, public IViewBehavior, pub
 class RenderCtx {
  public:
     void AddRenderable(IRenderable* pRenderable);        // 0x0095bbc0
-    void* Begin2D(void* pRenderMode);                    // 0x0095bc10
+    Batch2D* Begin2D(IRenderMode*);                    // 0x0095bc10
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);

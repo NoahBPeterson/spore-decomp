@@ -59,7 +59,7 @@ class hkShape_s010c_fcf0 {  // 0xc bytes
 };
 struct hkCollisionInput_s010c_fcf0 { int pad[2]; float m_tolerance; };   // tolerance +8
 class hkContactPoint_s010c_fcf0 { public: hkVector4_s010c_fcf0 m_position; hkVector4_s010c_fcf0 m_separatingNormal;
-    void FUN_010d0040(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
+    void setSeparatingNormal(const hkVector4_s010c_fcf0& normal, float w);   // w = distance
     void setFlipped(const hkContactPoint_s010c_fcf0& other); };       // 0x010cecf0
 struct hkCollideTriangleUtil
 {

@@ -22,6 +22,9 @@ typedef cSPUIAnimator::cAnimation cAnimation;
 using SP::cActionCircle;
 
 #include "SP/StimulusUtil.h"
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
 // ---- items of slice s00d990a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class cStimulusAttrA {
 public:
@@ -299,7 +302,6 @@ virtual void s3f();
     int    GetTribe();                                    // 0x00c22f50 (citizen)
     bool   IsLeader();                                    // 0x00c232d0 (citizen)
     bool   IsAnimFinished(void* h);                       // 0x00c12400 (ret 0x1c)
-    uint   InterruptAnim(uint a, int b, int c);           // 0x00c12310
     void   FUN_00c14750(bool v);                          // 0x00c14750
     int    FUN_00c0c1a0();                                // 0x00c0c1a0
 };
@@ -441,7 +443,7 @@ bool FUN_00d9af60(Creature_s00d9_af60* self, void* param2, void* param3, void* p
         CombatBase* target = (CombatBase*)(Deriv*)r;
         typedef void (__thiscall *SetTargetFn)(Creature_s00d9_af60*, void*, int, int);
         ((SetTargetFn)(*(void***)self)[0x84 / 4])(self, target, 1, 0);
-        uint v = (uint)self->InterruptAnim(0x6496897, -1, 0);
+        uint v = (uint)((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x6496897, -1, 0);
         *out = v;
         (void)param2;
         return true;

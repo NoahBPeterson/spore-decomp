@@ -11,6 +11,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Swarm {
+struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
+    __int64 LookupRes(int, char const*);  // 0x00a6ec40
+}; } }
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -244,7 +248,6 @@ struct cEffectsParser {
     virtual void   v40();                               // +0xa0
     virtual Vec2f* ParseVec2(Vec2f* out, const char* s);// +0xa4
     virtual Vec3f* ParseVec3(Vec3f* out, const char* s);// +0xa8
-    __int64 LookupRes(int a, const char* s);            // 0x00a6ec40
 };
 
 struct cBrushCommandDesc {
@@ -475,7 +478,7 @@ void cBrushCommand::Texture(cArguments* args)
     const char* const* a = args->MainArguments(&count, 0, 1);
     mDesc->mDesc.mLevelVary = 0.0f;
     if (count > 0)
-        mDesc->mDesc.mTexture = static_cast<uint64>(mDesc->mParser->LookupRes(0, a[0]));
+        mDesc->mDesc.mTexture = static_cast<uint64>(((EA::Swarm::cEffectsParser*)mDesc->mParser)->LookupRes(0, a[0]));
 
     const char* const* d = args->OptionArguments("draw", &count, 1, 3);
     if (d != 0) {

@@ -17,6 +17,19 @@ extern "C" char g_1601760[];
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include <float.h>
 #include "SP/GonzagoSystems.h"
+struct SVector3;
+struct cUIHints {  // defined in Spui/SPHints.cpp
+    void UpdateHints(char, char);  // 0x0067c350
+};
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPPlanetModel.cpp
+    bool FindClosestWater(SVector3 const*, float, SVector3*);  // 0x00b8bb70
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e070(int);  // 0x00c0e070
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* ApplyCombatTarget();  // 0x00c0ee90
+};
 
 // ---- items of slice s00d61c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -228,7 +241,6 @@ namespace SP {
 class cSPCreatureBase_s00d6_3560 : public CreatureHead, public Loco_s00d6_3560 {
 public:
     Herd* GetHerd();                                   // 0x00c04590
-    cSPCreatureBase_s00d6_3560* FUN_00c0ee90();                   // 0x00c0ee90 (thiscall, no args)
     void FUN_00c14750(int a);                          // 0x00c14750 (thiscall, ret 4)
     void MoveToPointAtSpeed(int mode, const Vec3_s00d6_3560* p, float s0, float s1);                        // 0x00c1c1d0
     void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d6_3560* p, const Vec3_s00d6_3560* facing, float s0, float s1);   // 0x00c1c5c0
@@ -286,7 +298,6 @@ class cPlanetModel_s00d6_3560 {
 public:
     Vec3_s00d6_3560* DirectionToSurfacePosition(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* dir);   // 0x00b815a0
     Vec3_s00d6_3560* MakeRandomWorldPosition(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* center, float minR, float maxR);   // 0x00b81780 (ret 0x10)
-    bool FindClosestWater(const Vec3_s00d6_3560* pos, float radius, Vec3_s00d6_3560* out);   // 0x00b8bb70 (ret 0xc)
     void PrepareSurface(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* in);   // 0x00b81630 (ret 8)
 };
 }
@@ -365,7 +376,6 @@ struct cSPCreatureBase_s00d6_3fd0 {
     int PlayAnimationWithTarget(uint32_t id, void* p, int x);   // 0x00c14910
     int StartAnimationAt(uint32_t id, void* p, int x);          // 0x00c14990
     uint32_t GetCurrentAnimationGUID();                         // 0x00c0e040
-    bool FUN_00c0e070(int h);
     cSPCreatureBase_s00d6_3fd0* GetTargetAsCreature();                     // 0x00c0ee70
     void MoveToPointAtSpeed(int mode, Vec3_s00d6_3fd0* p, float speed, float arg);                    // 0x00c1c1d0
     void MoveToPointAndFacingAtSpeed(int mode, Vec3_s00d6_3fd0* p, Vec3_s00d6_3fd0* f, float speed, float arg);  // 0x00c1c5c0
@@ -389,7 +399,7 @@ struct Node {                                // FUN_00d51660 result
     cSPCreatureBase_s00d6_3fd0* GetOwner();              // 0x00ff0420
 };
 struct TuningObj {
-    uint32_t GetActive();                     // 0x004d3d40
+    int GetActive();                     // 0x004d3d40
     void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
@@ -481,7 +491,6 @@ struct cGameNounManager_s00d626d0 {
 
 class cUIHints_s00d626d0 {
 public:
-    void UpdateHints(bool a, bool b);                  // 0x0067c350 (ret 8)
 };
 cUIHints_s00d626d0* FUN_0067cac0();                              // 0x0067cac0
 
@@ -859,7 +868,7 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
     st->mTimer = 0.0f;
     st->mFlag = false;
 
-    FUN_0067cac0()->UpdateHints(false, true);
+    ((cUIHints*)FUN_0067cac0())->UpdateHints(false, true);
     return true;
 }
 
@@ -955,7 +964,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
     Vec3_s00d6_3560* leaderPos = leader->GetPosition();
     const Vec3_s00d6_3560& lv = leader->GetVelocity();
 
-    bool following = lv.x * lv.x + lv.y * lv.y + lv.z * lv.z > 0.1f && leader->FUN_00c0ee90() != self;
+    bool following = lv.x * lv.x + lv.y * lv.y + lv.z * lv.z > 0.1f && ((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() != self;
     if (following) {
         if (st->mActive == 0) {
             float dx = leaderPos->x - st->mAnchor.x;
@@ -1031,7 +1040,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
         Vec3_s00d6_3560* f = leader->GetFacing(&fb);
         if (!(f->z * d.z + f->y * d.y + f->x * d.x > 0.0f))
             return true;
-        if (leader->FUN_00c0ee90() == self)
+        if (((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() == self)
             return true;
         st->mAnchor = *leader->GetPosition();
         if (!self->PrepareMove())
@@ -1106,7 +1115,7 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
     PlanetModel_s00d6_3560()->MakeRandomWorldPosition(&randomPos, leaderPos, radius, searchRadius);
 
     Vec3_s00d6_3560 water = randomPos;
-    PlanetModel_s00d6_3560()->FindClosestWater(&randomPos, 20.0f, &water);
+    ((cPlanetModel_s00b8_bb70*)PlanetModel_s00d6_3560())->FindClosestWater((SVector3 const*)&randomPos, 20.0f, (SVector3*)&water);
 
     Vec3_s00d6_3560* selfPos = self->GetPosition();
     float dx = water.x - selfPos->x;
@@ -1192,7 +1201,7 @@ bool BehaviorTick_00d63fd0(cSPCreatureBase_s00d6_3fd0* c, double d, unsigned a, 
         return true;
     switch (m->state) {
     case 1:
-        if (c->FUN_00c0e070(m->anim) || c->AnimationFinished(m->anim)) {
+        if (((CCM_s00c0_ddb0*)c)->e070(m->anim) || c->AnimationFinished(m->anim)) {
             Loco_s00d6_3fd0* loco = c->L();
             void(__thiscall** slot)(Loco_s00d6_3fd0*, float) = (void(__thiscall**)(Loco_s00d6_3fd0*, float))&VT(loco, 0x40);
             float v = c->V80(0);

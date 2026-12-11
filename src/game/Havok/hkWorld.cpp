@@ -12,6 +12,9 @@ extern "C" char g_14a181c[];
 #include <math.h>
 #include <new>
 #include <intrin.h>
+struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
+    void firePhantomRemoved();  // 0x0108e300
+};
 
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -337,7 +340,6 @@ struct hkPhantom_s0108_3400 {
     ushort mFlags;                                            // +0x04
     char  mPad06[2];                                          // +0x06
     int   m08;                                                // +0x08
-    void  firePhantomRemoved();                               // 0x0108e300
     void  removeReference();                                  // 0x0109ae60
 };
 struct hkSimulationIsland_s0108_3400 : hkReferencedObject_s0108_3400 {
@@ -962,7 +964,7 @@ void hkWorld_s0108_3400::removePhantom(hkPhantom_s0108_3400* pPhantom)
     }
     ++m8c;
     hkWorldCallbackUtil_firePhantomRemoved(this, pPhantom);
-    pPhantom->firePhantomRemoved();
+    ((hkPhantom_s0108_e080*)pPhantom)->firePhantomRemoved();
     hkWorldOperationUtil_removePhantomBP(this, pPhantom);
     int nIndex = mPhantoms.indexOf(pPhantom);
     int nLast = mPhantoms.mSize - 1;

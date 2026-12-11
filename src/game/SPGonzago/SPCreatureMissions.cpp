@@ -59,6 +59,13 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
 void operator delete[](void*);  // 0x00f47380
+struct cTribeModeStrategy_s00cd_ab10 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
+    void FUN_00cdab10();  // 0x00cdab10
+    void FUN_00cdb3a0(unsigned int, unsigned int);  // 0x00cdb3a0
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    void AddTraitProgress(float, bool);  // 0x00c756a0
+};
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int FUN_00b6e270(int);  // 0x00b6e270
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -223,7 +230,7 @@ struct GoalMgrStub {                                    // FUN_00b3d4c0()
     int FUN_00ba3f90(void* key, int, int);              // 0x00ba3f90
 };
 struct CreatureKeyStub { int FUN_00c0bc00(); };          // 0x00c0bc00
-struct TerrainStub { void FUN_00c756a0(float, int); };   // 0x00c756a0
+struct TerrainStub { };   // 0x00c756a0
 struct NounMgrStub {                                    // FUN_00b3d300()
     int FUN_00b1fdb0();                                 // 0x00b1fdb0 avatar accessor
     TerrainStub* FUN_00f67d90();                        // 0x00f67d90
@@ -231,8 +238,6 @@ struct NounMgrStub {                                    // FUN_00b3d300()
 struct PollStub { void FUN_0060d860(unsigned int, void*); };  // 0x0060d860
 struct PosseStub { int FUN_00d52e10(); };                // 0x00d52e10
 struct TribeStub {                                      // FUN_00cd40b0()
-    void FUN_00cdb3a0(int, int);                        // 0x00cdb3a0
-    void FUN_00cdab10();                                // 0x00cdab10
 };
 struct ActionTargetStub {
     char mData[0x30];
@@ -722,7 +727,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             FUN_00d2e8a0(fv);
 
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
-            noun->FUN_00f67d90()->FUN_00c756a0(fv, 1);
+            ((cPlayer*)noun->FUN_00f67d90())->AddTraitProgress(fv, 1);
 
             PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
             poll->FUN_0060d860(0xcdb3f5d8, p80);
@@ -750,7 +755,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             FUN_00d2e8a0(fv);
 
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
-            noun->FUN_00f67d90()->FUN_00c756a0(fv, 0);
+            ((cPlayer*)noun->FUN_00f67d90())->AddTraitProgress(fv, 0);
         }
     }
 
@@ -1106,7 +1111,7 @@ char MissionStub::FUN_00c2f690()
     s1->HintClear(0xdcdf2f2f);
 
     TribeStub* s2 = FUN_00cd40b0();
-    s2->FUN_00cdb3a0(code, *(int*)(self + 0x80));
+    ((cTribeModeStrategy_s00cd_ab10*)s2)->FUN_00cdb3a0(code, *(int*)(self + 0x80));
 
     if (code == 1)
     {
@@ -1126,7 +1131,7 @@ char MissionStub::FUN_00c2f690()
         tgt.FUN_00ad7ad0();
 
         TribeStub* s3 = FUN_00cd40b0();
-        s3->FUN_00cdab10();
+        ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();
     }
 
     return 1;

@@ -12,6 +12,9 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -77,7 +80,6 @@ public:
 	virtual void* onStackOverflow(int nbytes);   // 3 (+0xc) 0x0107dc10
 	virtual void onStackUnderflow(void* p);      // 4 (+0x10) 0x0107db90
 
-	void deallocateChunk(void* p, int nbytes, int cl);   // 0x0107db10
 
 	static __forceinline hkThreadMemory_s010f_add0& getInstance() { return *(hkThreadMemory_s010f_add0*)TlsGetValue(g_hkThreadMemoryTls_s010f_add0); }
 
@@ -119,7 +121,7 @@ class hkArray_s010f_add0
 	__forceinline ~hkArray_s010f_add0()
 	{
 		if (m_capacityAndFlags >= 0)
-			hkThreadMemory_s010f_add0::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s010f_add0::getInstance())->deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	T* begin() { return m_data; }
