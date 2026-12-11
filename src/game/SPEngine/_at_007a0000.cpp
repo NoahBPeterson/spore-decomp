@@ -98,7 +98,7 @@ extern "C" long _InterlockedDecrement(long volatile*);
 extern unsigned g_renderStateDirty;     // 0x16fa38c
 extern int g_drawFlag;                  // 0x16f9238
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement)
-void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*) throw();
 static __forceinline unsigned ByteDiff(const void* last, const void* first) { return (unsigned)((const char*)last - (const char*)first); }
 #define MOVE(d, s, n) memmove_thunk_11e0744((d), (s), (n))
@@ -961,8 +961,8 @@ void __fastcall FreeArrayBlock(void** pp)
 struct cStaticBufferDrawNew_7a41c0 {
   char mData[0x44];
   cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
-  static void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 // @ 0x007a41c0

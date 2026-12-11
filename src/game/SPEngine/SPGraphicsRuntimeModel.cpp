@@ -37,7 +37,7 @@ bool BuildElementIndex(void*, void*);  // 0x007754d0
 
 // ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) int FUN_00776320(int a, int b, int c, int d, int e);   // @ 0x00776320
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete(void*, const char*, int, int, int, int) {}
 struct RCObj { void** vptr; volatile long rc; };
 inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }

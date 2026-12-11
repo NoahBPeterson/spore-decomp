@@ -20,8 +20,7 @@ extern float kDefaultHairAngle;     // 0x015e0574
 extern const char* kSPSkinPaintClearName;       // "spSkinPaintClear"
 extern const char* kSPSkinPaintSettingsName;    // "spSkinPaintSettings"
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                            // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                            // 0x00f473a0
 namespace EA {
 struct RefCountTemplateInt {        // EA::RefCountTemplate<int>
     virtual ~RefCountTemplateInt();

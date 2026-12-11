@@ -127,10 +127,10 @@ static uint32_t gPhotoGlobal;          // 0x01524A10
 extern "C" const wchar_t g_13f5c04[];          // 0x013F5C04
 extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(__rdtsc)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 void* operator new(size_t size, int align, const char* name, void* alloc);   // 0x009512D0
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00F473A0 (EASTL allocator_allocate)
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0 (EASTL allocator_allocate)
 void operator delete(void* p);                                                  // 0x00F47380
 inline void* operator new(size_t, void* p) { return p; }
 namespace eastl {

@@ -175,7 +175,7 @@ class cSPEditorNaming_s005b_eaf0 : public cSPEditorNamingWinProc {
 // ---- items of slice s005beaf0 end
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 extern wchar_t gEmptyString[2];
 }

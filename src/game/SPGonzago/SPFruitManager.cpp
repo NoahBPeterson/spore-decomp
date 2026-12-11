@@ -131,7 +131,7 @@ extern void* vtMsgBase[];      // 0x013EB918  (base message class vtable)
 extern "C" void* vtbl_UI_BehaviorMessage[];       // 0x013EB90C  (refcounted message vtable)
 extern "C" void* vtbl_SlotMessage[];       // 0x013EB844  (concrete 0x40-byte message vtable)
 #pragma intrinsic(_InterlockedExchange)
-void* __cdecl operator new(size_t size, const char* tag, int, int, int, int) throw();  // EASTL_allocator_allocate
+void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // EASTL_allocator_allocate
 struct Variant { uint32_t value; uint32_t tag; };       // 8-byte argument slot
 struct ArgList {
     Variant v[1];

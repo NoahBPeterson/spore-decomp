@@ -164,9 +164,9 @@ extern void U_01353800_8_38();   // 0x0057ce00
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t   kItemMessageIDs[1];            // 0x01473528
-extern "C" void*      kItemSerializerList;           // 0x01579f50
-extern "C" void*      kSpaceInventorySerializerList; // 0x01579ed8
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+extern void*      kItemSerializerList;           // 0x01579f50
+extern void*      kSpaceInventorySerializerList; // 0x01579ed8
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace EA {
 namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);
@@ -526,7 +526,7 @@ struct cVarListSerializer {
 // ---- items of slice s00c86aa0 end
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct cResource {
     virtual void v00();     // 0x00
     virtual void AddRef();  // 0x04

@@ -707,8 +707,7 @@ extern "C" void* vtbl_UI_BehaviorMessage[];                   // 0x013eb90c
 extern "C" void* vtbl_SlotMessage[];                       // 0x013eb844
 static const float g_clickThreshold = 0.25f;                             // 0x01480568 (0.25f)
 void* g_pMsgRef = 0;                                    // 0x016ac278 (pending message)
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Msg40 {
   void*    vptr;                                            // +0x00
   long     refcount;                                        // +0x04

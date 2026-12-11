@@ -39,7 +39,7 @@ int gSplitControllerGuiFunc = 0;                 // 0x016763e0
 int gSplitControllerFlagA = 0;                   // 0x016763e8
 int gSplitControllerFlagB = 0;                   // 0x016763ec
 
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 namespace EA {
 namespace ArgScript {

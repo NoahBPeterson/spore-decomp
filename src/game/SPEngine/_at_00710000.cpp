@@ -18,7 +18,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 void operator delete[](void*);  // 0x00f47380
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* DestroyRes50(void*, void*, char*);  // 0x00714a20
 void* DestroyRes28(void*, void*, char*);  // 0x00714c70
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -859,8 +859,7 @@ struct Vec28_s0071_9e10 {
 // ---- items of slice s00719e10 end
 
 // ---- items of slice s0071ac50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);             // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);             // 0x00f473a0
 // ---- items of slice s0071ac50 end
 
 // ---- items of slice s0071c900 begin (TODO(rewrite): local stubs, replace by canonical classes)

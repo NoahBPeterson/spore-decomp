@@ -238,8 +238,8 @@ struct Vec3f_s00b7_1a60 { float x, y, z; };
 Vec3f_s00b7_1a60 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
 extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
-void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line);
-void  operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 int   __cdecl SP_ReadInt32(void* pStream, void* pDest, int nCount, int nStride);   // 0x0093a780

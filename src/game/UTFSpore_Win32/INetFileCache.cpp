@@ -34,8 +34,8 @@ int GetTempDirectoryPath(wchar_t*);  // 0x00932190
 void* __cdecl memcpy(void*, const void*, unsigned int);
 inline void* operator new(unsigned int, void* p) { return p; }
 #define kEastlFile "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);   // EASTL form
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EASTL form
 int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x009399c0
 struct str8 {
     char* mpBegin;

@@ -37,7 +37,7 @@ using rw::math::vpu::Quaternion;
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
 // ---- items of slice s005b4170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace rw {
 namespace math {
 namespace fpu {
@@ -247,7 +247,7 @@ class RotationHandle : public BaseManip, public EA::RefCountVTemplate_s005b_4170
 extern const float kSnapThresholds[6] = { 0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f };  // 0x013f7608
 extern float kPi;                       // 0x01512d60
 float kTwoPi = 0.0f;                    // 0x015e9fd8
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 namespace eastl {

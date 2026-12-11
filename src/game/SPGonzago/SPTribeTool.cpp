@@ -539,8 +539,7 @@ struct AbilityRef {
         }
     }
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
-                   const char* file, int line);      // 00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 00f473a0
 struct cTribeToolData_s00c9_de50 {
     ResourceKey mListKey;       // +0x00 key of the property list
     uint32_t mTypeIndex;        // +0x0c

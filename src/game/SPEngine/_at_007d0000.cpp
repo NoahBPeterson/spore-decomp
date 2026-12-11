@@ -71,7 +71,7 @@ extern "C" const float g_vecInitB[3];                     // 0x1637118
 extern "C" const float DAT_01485720;                             // 0x1485720
 void* operator new[](size_t size);
 void  operator delete[](void* p) throw();                // 0xf47380
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 void  operator delete(void* p) throw();                  // 0xf47380 (same EA allocator free)
 inline void* operator new(size_t, void* p) throw() { return p; }
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -397,7 +397,7 @@ struct cMapResB : GmeEditorResBase, GmeRefCount {                  // 0x7d6440 c
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define ALLOC_NAME "App"
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 struct cElement;
@@ -559,7 +559,7 @@ struct cSwarmThis {
     void Sub_7d6c10(int arg);
     void FindGameModel();   // 0x007d5e60
 };
-    void* operator new[](unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007d67e0 end
 
 // ---- items of slice s007d76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)

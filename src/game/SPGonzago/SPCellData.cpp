@@ -177,7 +177,7 @@ extern char  g_15a774c[];           // 0x015a774c
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
 static inline void** Vt(void* p) { return *(void***)p; }
-void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // 0xf473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280

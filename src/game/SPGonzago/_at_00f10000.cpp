@@ -807,8 +807,7 @@ Element** CopyConstructSaved(Element** result, Element* first, Element* last,
 void     FillUninitialized(Element* dst, unsigned int n, const Element* value); // 0x00f16230
 void     FillAssigned(Element* first, Element* last, const Element* value);  // 0x00f16300
 void     FreeRawBlock(void* block);                                          // 0x00f47380
-void* operator new(unsigned int size, const char* name, int flags, int align,
-                   const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* AllocElementBlock(unsigned int size, int line)
 {
     return ::operator new(size, "Simulator", 0, 0, "EASTL/allocator.h", line);
@@ -1420,7 +1419,7 @@ struct GBlock {                     // *0x016c7aa4
 };
 
 extern GBlock* g_16c7aa4;                                     // 0x016c7aa4 globals struct
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  __cdecl operator delete(void* p);                                                       // 0x00f47380
 struct IWin_s00f1_70c0 {
 	virtual void AddRef();                                   // +0x00

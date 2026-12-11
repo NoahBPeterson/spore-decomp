@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_data_13f6b3c;

@@ -505,8 +505,7 @@ struct MapFindInsert {
     void insert(InsertResult* out, const uint32_t* key, EmptyTag tag);
     uint32_t* FindOrInsert(uint32_t* key);
 };
-void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                           const char* file, int line);                         // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                         // 0x00f473a0
 struct Key { uint32_t instance, type, group; };
 struct ResObj {                       // Resource::ResourceObject
     virtual int AddRef();             // +0x00
@@ -815,7 +814,7 @@ struct IRef_s0064_acd0  {
     virtual int Release();
 };
 struct IRef2 { virtual void s0(); virtual int AddRef(); virtual int Release(); };
-void* operator new(unsigned int n, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl operator delete(void* p);
 #define S(n) virtual void s##n();
 struct IMessageServer {
@@ -1259,7 +1258,7 @@ __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 extern char g_allocTag[];                       // 0x13f6b3c
 extern char g_animTargetVtbl[];                 // 0x13f6400
 extern char g_animTargetVtbl2[];                // 0x13f63fc
-void* __cdecl operator new(unsigned size, const void* tag, int, int, int, int);   // 0xf473a0
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct IRefCounted {
     virtual int AddRef();
     virtual int Release();
@@ -1429,7 +1428,7 @@ void __cdecl SetScale(IWindowS* win, float sx, float sy);                       
         cISPLargeAssetView* old = slot; \
         if (p != old) { if (p) p->AddRef(); slot = p; if (old) old->Release(); } }
 #define NEXT_P() { LargeAssetView* t = view; p = t ? static_cast<cISPLargeAssetView*>(t) : 0; }
-    void* operator new(unsigned int, void*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 extern "C" const float g_13eb8c8;   // 0.3f
 extern "C" const float g_13ef74c;   // 0.15f
 extern "C" const float g_1471064;   // 0.5f

@@ -51,7 +51,7 @@ extern const char kJobResultMessageType[];  // 0x0164d214
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement)
 
 // ---- items of slice s0060c780 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 void* FUN_006158b0(size_t n);
@@ -1319,8 +1319,8 @@ struct ActiveTransactionMap {
     ActiveIter find(const uint32_t& key);                                           // 0x00e5c780
     ActiveIter erase(ActiveIter position);                                          // 0x0060f820
 };
-void* operator new(size_t, const char*, int, int, const char*, int);
-void operator delete(void*, const char*, int, int, const char*, int);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct MessageBase {
     virtual ~MessageBase() {}
     EA::AtomicInt mRefCount;

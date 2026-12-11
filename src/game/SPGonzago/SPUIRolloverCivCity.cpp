@@ -26,7 +26,7 @@ struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
 };
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct IdVec;
 IdVec* GetRelationshipEvents();  // 0x00d026d0
 struct UIWindowInterface;

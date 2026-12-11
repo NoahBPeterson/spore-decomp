@@ -56,7 +56,7 @@ static inline Vec3 NormalizeSafe(const Vec3& v)
 }
 static inline Vec3 Neg(const Vec3& v) { return V3(-v.x, -v.y, -v.z); }
 struct Xform { float m[4][4]; };
-void* operator new(size_t, const char* name, int, int, int, int);        // EA 6-arg new (0x00f473a0)
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // EA 6-arg new (0x00f473a0)
 struct Handle {                  // {object, id} pair returned by the device; default is {-1,-1}
     void* p; int id;
     Handle() : p((void*)-1), id(-1) {}
@@ -161,7 +161,7 @@ struct Matrix44_s006e_3f70 {
 // ---- items of slice s006e3f70 end
 
 // ---- items of slice s006e4210 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct TargetHandle { unsigned a, b; };               // render-target id pair (two dwords)
 struct TargetInfo { char pad[0xc]; unsigned short width, height; };   // +0xc / +0xe
 struct IGraphicsDevice {                              // FUN_0067dda0
@@ -260,7 +260,7 @@ namespace SP {
 void CaptureCubeMap(int* pOut, float* pPosition, float* pRotation,
                     unsigned short size, int arg5, int arg6, bool flip, int arg8);  // namespace SP
 }
-    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s006e4210 end
 
 // ---- items of slice s006e51b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -273,7 +273,7 @@ extern int   __cdecl FUN_00688cf0(int a);
 extern char g_sentinel;   // 0x1667bac (shared empty-string sentinel)
 #pragma function(memcpy)
 void __cdecl operator delete[](void*);   // 0xf47380
-void* operator new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0xf473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
 struct CubeFace {

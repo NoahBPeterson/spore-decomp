@@ -37,7 +37,7 @@ void* PtrVec::Find(int key)
 extern void* vtPropFilter[];                  // 0x013f662c
 extern void* vtIMsgHandler[];                 // 0x013eb394
 extern int g_153ed8c;                         // filter argument
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int) throw(); // 0x00f473a0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw(); // 0x00f473a0
 struct PackKey3 { uint32_t a, b, c; PackKey3() { a = 0; b = 0; c = 0; } };
 struct PackCString {                          // SP::cString (0x14 bytes)
     uint32_t d[5];

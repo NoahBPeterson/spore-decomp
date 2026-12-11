@@ -8,7 +8,7 @@
 #include <xmmintrin.h>
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void FUN_006de530(int, int, int, int);  // 0x006de530
 void FUN_006de4e0(int, int, int, int);  // 0x006de4e0
 

@@ -52,7 +52,7 @@ using rw::math::fpu::Vector3Template;
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 extern "C" void* __stdcall arrElemCopy(void* dst, void* src);                   // 0xac8980
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
 

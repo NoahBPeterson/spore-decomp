@@ -19,8 +19,8 @@ extern "C" __declspec(dllimport) double __cdecl strtod(const char* s, char** end
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void*);
 void  operator delete[](void*);
 inline void* operator new(unsigned int, void* p) { return p; }

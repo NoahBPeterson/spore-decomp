@@ -2048,7 +2048,7 @@ extern char vtbl_13f585c[]; extern char vtbl_13f5858[]; extern char g_01667bac[]
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
 void operator_delete__(void* p);                  // 0x00f47380
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
 struct Bits128 {
     unsigned w[4];
     Bits128() { w[0] = 0; w[1] = 0; w[2] = 0; w[3] = 0; }
@@ -2523,7 +2523,7 @@ public:
 // ---- items of slice s0057af00 end
 
 // ---- items of slice s0057bfb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
@@ -3173,8 +3173,7 @@ struct cSPEditorBlock {
     bool TestFlagDC8(int bit) const { return ((mFlagsDC8 >> bit) & 1) != 0; }
     bool TestFlagDCC(int bit) const { return ((mFlagsDCC >> bit) & 1) != 0; }
 };
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);                   // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                   // 0x00f473a0
 struct cEditorPhysics {
     void* World();                                                // 0x004b91c0
 };
@@ -3237,8 +3236,7 @@ void SnapBlockPosition(cSPEditorBlock* block, float z, int a, int b);  // 0x0049
 void FUN_004a0bf0(cSPEditorBlock* block);                          // 0x004a0bf0
 Matrix3_s0057_d710 MirrorMatrix(const Matrix3_s0057_d710& m, int axis);                  // 0x004a8e10
 void RepinBlockToTorso(cSPEditorBlock* block, Vector3 pos, Matrix3Data orientation, bool b);  // 0x0049fbd0
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                     const char* file, int line);                 // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                 // 0x00f473a0
 #define EASTL_ALLOCATOR_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct false_type_s0057_d710 { false_type_s0057_d710() {} };
@@ -3403,7 +3401,7 @@ public:
 namespace eastl {
 template class basic_string_s0057_e480<wchar_t, allocator_s0057_e480>;
 }
-void* __cdecl operator new(unsigned int, const char*, int, unsigned int, const char*, int);   // 0x00F473A0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 template <class T> inline T& At(void* base, int off) { return *(T*)((char*)base + off); }
 struct RC0 { virtual int AddRef(); virtual int Release(); };                        // slots at +0 / +4
 struct RC1 { virtual void s0(); virtual int AddRef(); virtual int Release(); };     // slots at +4 / +8
@@ -6837,7 +6835,7 @@ struct Plane {
 struct Rect {
     float x1, y1, x2, y2;
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern char gEmptyString_s0059_1fa0[];   // 0x01667bac, shared empty buffer of eastl strings
 namespace eastl {
 struct string_s0059_1fa0 {

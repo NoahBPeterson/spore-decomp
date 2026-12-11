@@ -22,7 +22,7 @@ struct CSplitCtor { int *copy(int *src); };
 // ---- items of slice s00798d30 end
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct Matrix33 { float m[9]; void Assign(const Matrix33& o); };
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
@@ -106,7 +106,7 @@ virtual void v4();
 virtual void v5();
     virtual void v6(int a, int b);   // +0x18
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007e06b0 end
 
 // @ 0x00799450

@@ -134,7 +134,7 @@ extern "C" void  TextureMapFindEntry(int* out, void* key);                      
 extern "C" void  TextureMapInsertOrGet(int* out, int* key, int* extra);                     // 0x008338c0
 extern "C" bool  UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5);      // 0x00833ba0
 
-void* __cdecl operator new(unsigned int sz, const char* name, int, int, int, int);          // 0x00f473a0
+void* __cdecl operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 template <class T> void* operator new(unsigned int, T* p) { return p; }
 
 typedef int  (__thiscall* cJobReleaseFn)(void*);

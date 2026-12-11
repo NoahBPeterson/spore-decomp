@@ -52,8 +52,7 @@ namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA:
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
 // ---- items of slice s005f07e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 #define EASTL_ALLOCATOR_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define PV(n) virtual void pv##n();
@@ -641,7 +640,7 @@ bool GetPropertyAsKeyArray(cPropertyList_s005f_07e0* list, uint32_t id, int& cou
 
 // ---- items of slice s005f16d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV_s005f_16d0(n) virtual void _pv##n();
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SW {
 template <typename T>
 class ARC {  // EA::AutoRefCount with inline operator=
@@ -1010,7 +1009,7 @@ class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
   ARC<cSPPaletteInfo> mInfo;     // +0x68
 };
 }
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s005f16d0 end
 
 // @ 0x005f0d80

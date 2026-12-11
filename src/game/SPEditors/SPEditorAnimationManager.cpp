@@ -24,7 +24,7 @@ namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s0059d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {

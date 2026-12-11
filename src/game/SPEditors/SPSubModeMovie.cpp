@@ -279,7 +279,7 @@ const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
 extern "C" const wchar_t g_13f5c04[];    // 0x013F5C04
 static const char gFmtS[] = "%s";       // 0x013F5B98
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 void* operator new(size_t size, int align, const char* name, void* alloc);   // 0x009512D0
 inline void* operator new(size_t, void* p) { return p; }

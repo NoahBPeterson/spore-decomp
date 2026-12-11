@@ -424,7 +424,7 @@ template <class T> struct SPVec4
         }
     }
 };
-void* operator new(unsigned size, const char* tag, int a, int b, void* c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                  // 0x00f47380
 struct cSPVector3_s00e9_ed80
 {

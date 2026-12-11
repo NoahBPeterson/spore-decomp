@@ -59,7 +59,7 @@ int FUN_00e7ba30(void* self, float dt);       // 0x00e7ba30 (the TU defines it a
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** Vt(void* p) { return *(void***)p; }
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d); // 0xf473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
 void* FUN_00e56d40(void* out, void* v);                 // 0x00e56d40
 void  FUN_00a04ce0(int a);                              // 0x00a04ce0
@@ -827,7 +827,7 @@ struct cCellGame {
 };
 extern cCellGame*   gspCellGame_s00e6_1000;     // 0x016b3c04
 void FUN_00e611b0(void);
-void* operator new(unsigned, const char*, int, int, const char*, int);
+void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct B1 { virtual void b1(); };
 struct B2 { virtual void b2(); };
 struct CellAbility : B1, B2 {

@@ -29,7 +29,7 @@ void SetImageFromKey(tIWindow*, unsigned int*);  // 0x00e2f5c0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* FUN_010666a0();  // 0x010666a0
 void SetGlobalProperty(int, float);  // 0x005ca880
 int GetRecorderState();  // 0x00435e90

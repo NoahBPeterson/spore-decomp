@@ -24,8 +24,7 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 
 // ---- items of slice s005e9440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                     const char* file, int line);  // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace eastl {
 struct true_type {};
 }
@@ -500,7 +499,7 @@ typedef unsigned int uint;
 typedef unsigned short ushort;
 #define VSLOT(obj, idx) ((*(void***)(obj))[idx])
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* operator new(unsigned int, const char*, int, int, const char*, int);   // 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void  operator delete[](void*);   // 0x00f47380
 struct WStr {
     wchar_t* b;
@@ -652,12 +651,12 @@ struct U16Map {
     InsertResult* DoInsertValue(InsertResult* ret, const MapValueType* v, UniqueKeysTag);          // 005ebdb0
     MapNode** insert(MapNode** ret, MapIter pos, const MapValueType* v, UniqueKeysTag);           // 005ebf10
 };
-    void* operator new(unsigned int, char*, int, int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s005eb160 end
 
 // ---- items of slice s005ec030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyWStr[2];                                                   // @ 0x01667bac
-void* operator new(unsigned int, const char*, int, int, int, int);               // @ 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);               // @ 0x00f473a0
 void* memcpy_thunk(void* d, const void* s, unsigned n);                          // @ 0x011e0744
 static inline void SpFree(void* p) {
   if (p && ((int*)p)[-1] != 0) operator delete[](p);

@@ -37,8 +37,8 @@ extern char g_vtbl_cCreatureAbility[];  // 0x013ef094
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 __declspec(dllimport) void __cdecl memmove(void*, const void*, unsigned);
-void* __cdecl operator new(unsigned size, const char* name, int, int, int, int);
-void __cdecl operator delete(void* p, const char* name, int, int, int, int);
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // ---- Shared graphics & morph model types ----
 
@@ -114,8 +114,8 @@ struct Ctor7ff0 {
   virtual void Slot0();
   char storage[0x24];
   Ctor7ff0(MorphBuilder* a2, At6* a3);  // 0x00757ff0
-  static void* operator new(size_t n, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 struct Holder841 {
@@ -467,8 +467,8 @@ struct MorphDrawOwner {
 struct MorphObj70 {
   MorphObj70(void* owner);  // 0x00759c80
   char d[0x70];
-  static void* operator new(size_t n, const char* name, int a, int b, int c, int d);    // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);    // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 // ---- External callees ----

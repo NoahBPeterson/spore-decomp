@@ -1040,10 +1040,8 @@ bool __cdecl BakeSpritesCreate(RefVector* vecA, uint32_t f24, uint32_t f28, uint
 // ---- items of slice s00403af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned int kMessageIDs[13] = { 0x29d57f4, 0x2458018, 0x67b65f1, 0x67b65f2, 0x245801e, 0x29d252f, 0x29d3c4c, 0x3f32d78, 0x522264d, 0x52deb99, 0x5302b02, 0x530781e, 0x52deb9e };  // 0x0150C008
 int kSortTableCount = 91;      // 0x013EC430
-void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                     const char* pFile, int line);
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                   const char* pFile, int line);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline unsigned int HashString(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 template <class T> struct intrusive_ptr_s0040_3af0 {
     T* mpObject;
@@ -1528,7 +1526,7 @@ public:
     uint32_t mField38;
     uint32_t mField3C;
 };
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline uint32_t MakeGroupSubtype(uint32_t groupID, uint32_t subtype) { return (groupID & 0xffff00ff) | ((subtype & 0xff) << 8); }
 inline uint32_t SetGroupSubtype(uint32_t groupID, uint32_t subtype) { groupID = MakeGroupSubtype(groupID, subtype); return groupID; }
 IResourceManager_s0040_4660* ResourceManager_s0040_4660();     // 0x0067dcd0
@@ -2417,7 +2415,7 @@ virtual void v9();
     void Init(uint32_t extra);                       // 0x6A1710
     void Load(PropertyHolder* props) { LoadImpl(props); }
 };
-inline void* operator new(size_t size, const char* tag, int a, int b, int c, int d);
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ResourceManager_s0040_a9c0 {
 virtual void v0();
 virtual void v1();
@@ -3564,7 +3562,7 @@ struct EditorMessage_s0041_6990 : Message {
     virtual void vf0();
     inline void SetField(unsigned i, int v) { *(int*)((char*)this + i * 8 + 8) = v; }
 };
-void* __cdecl operator new(unsigned sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* __cdecl operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Dispatcher_s0041_6990 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void v3(); virtual void v4(); virtual void v5();

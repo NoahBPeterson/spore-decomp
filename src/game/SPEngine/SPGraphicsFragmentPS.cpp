@@ -24,8 +24,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e074
 extern "C" void* __cdecl memset(void*, int, unsigned);  // 0x011e073e
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p) throw();         // 0x00f47380
 void* operator new[](unsigned int size, int flags, const void* p);
 

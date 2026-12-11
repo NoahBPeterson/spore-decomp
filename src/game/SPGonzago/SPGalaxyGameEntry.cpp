@@ -1785,8 +1785,7 @@ extern "C" const uint32_t kAssetKey;                // 0x015a3e90
 extern "C" const uint32_t kNotFoundText;            // 0x015a3dc8
 extern uint32_t gDeferredWindowMask[];          // 0x016a1848
 extern void* gpTestSystem;                      // 0x015fd928
-void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
-                   const char* file, int line);            // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);            // 0x00f473a0
 void operator delete[](void* p);                            // 0x00f47380
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -8510,7 +8509,7 @@ inline void UpdateMouse(cGalaxyGameEntryScreen_s00df_8730* self)
     self->OnMouseMove(x, y, 0);
 }
 struct cBaseCtor { void Construct(); };                    // 0x00810000
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void GameFree(void* p);                                    // 0x00f47380
 namespace SP {
 struct cString_s00df_8730 {

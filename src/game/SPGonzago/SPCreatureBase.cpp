@@ -560,8 +560,7 @@ static inline float WrapAngleMod(float a)
 // ---- items of slice s00c19b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_CooldownThreshold;                         // 0x015716d4
 inline void* operator new(size_t, void* p) { return p; }
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                          // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 struct RefObj {
     virtual int AddRef();       // 0x00
     virtual int Release();      // 0x04
@@ -1438,7 +1437,7 @@ struct AgentOrderManager {
 struct ModifiersCtorHelper {
   void* __thiscall Exist(AllocRec*);
 };
-void* __cdecl operator new(size_t, const char*, int, int, int, int);
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 bool __cdecl WriteUint32(void* stream, const void* data, int count, int flags);
 bool __cdecl WriteUint64(void* stream, const void* data, int count, int flags);
 bool __cdecl ReadUint64(void* stream, void* data, int count, int flags);

@@ -56,7 +56,7 @@ extern void* g_vtbl_PaintVarModifierBase;                                   // 0
 void* operator new[](size_t);
 void operator delete[](void*);                                              // 0x00f47380
 void operator delete[](void*, size_t);
-void* operator new[](size_t, const char*, int, unsigned, const char*, int);
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t n, const char* name, int f, unsigned d, const char* file, int line) {
     return operator new[](n, name, f, d, file, line);
 }

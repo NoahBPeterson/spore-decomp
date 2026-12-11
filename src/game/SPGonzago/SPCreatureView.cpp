@@ -29,8 +29,7 @@ typedef int            i32;
 extern void* g_vtbl_014863cc[];   // 0x014863cc  SP::cCreatureView vftable
 extern void* g_vtbl_01455648[];   // 0x01455648  view base vftable
 extern u32   g_15a881c;           // 0x015a881c
-void* operator new(u32 size, const char* pName, int flags, unsigned dbgFlags,
-                   const char* pFile, int line);                       // 0x00f473a0
+void* operator new(u32 size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                       // 0x00f473a0
 void  operator delete(void* p);                                        // 0x00f47380
 __forceinline void* vcall1(void* p, u32 off, void* a)
 { return ((void*(__thiscall*)(void*, void*))(*(void***)p)[off >> 2])(p, a); }

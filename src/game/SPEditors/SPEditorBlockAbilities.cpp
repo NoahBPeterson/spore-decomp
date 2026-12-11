@@ -34,7 +34,7 @@ namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA:
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) { return p; }
 struct ResourceKey {
@@ -377,7 +377,7 @@ extern char vtbl_BlockAbilities0[];      // 0x013f6914
 extern char vtbl_BlockAbilities1[];      // 0x013f6910
 extern char vtbl_BlockAbilitiesBase0[];  // 0x013f68c4
 extern char vtbl_BlockAbilitiesBase1[];  // 0x013ef094
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class cSPUILayout_s0059_f510 { public:
     char pad[0x18];
     cSPUILayout_s0059_f510();                          // 0x00810000

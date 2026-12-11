@@ -33,7 +33,7 @@ struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
 }; }
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void AudioSetListener3v(int, float*);  // 0x009fbe50
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void AudioSetFlag(void*, char);  // 0x009fbd10
 char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00

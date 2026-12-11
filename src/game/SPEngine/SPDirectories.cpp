@@ -13,10 +13,8 @@ extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimpor
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
-void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
-                     const char* pFile, int line);    // matching placement delete (EH cleanup)
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);    // matching placement delete (EH cleanup)
 struct WStr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -77,7 +75,7 @@ struct PairUW {
   static void* operator new(unsigned int n) { return ::operator new(n); }
   static void* operator new(unsigned int n, void* p, int) { return p; }
   static void operator delete(void*, void*, int) {}
-  static void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags,
+  static void* operator new(unsigned int n, const char* pName, int flags, int debugFlags,
                             const char* pFile, int line) {
     return ::operator new(n, pName, flags, debugFlags, pFile, line);
   }

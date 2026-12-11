@@ -74,7 +74,7 @@ void* __cdecl EAlloc8(size_t n, unsigned a, int b, int c, const char* d, int e, 
 void __cdecl EFree(void* p) throw();
 void __cdecl EastlFree(void* p) throw();
 void __cdecl operator delete[](void*);
-void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
+void* __cdecl operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 void* __cdecl PropertyManager(void);
 // the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)

@@ -31,7 +31,7 @@ extern const float kHierGridRadiusScale;                            // 0x0153550
 extern unsigned gEmptyBucket[1];                                    // 0x0154df28
 extern void* gSpApp;                                                // 0x015fd918
 
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void operator delete(void* p);                                      // 0x00f47380
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 {

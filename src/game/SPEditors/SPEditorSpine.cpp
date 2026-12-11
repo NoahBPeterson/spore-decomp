@@ -42,8 +42,7 @@ void HavokAlignedRoutine(void*, void*);  // 0x004a92c0
 namespace SP { int AddTwo(int); }  // 0x005efd70
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 class hkMemory_s005c_cc90 {
  public:
   virtual void v0();
@@ -886,7 +885,7 @@ struct hkThreadMem {
     void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
-void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
 template <class T> struct AutoRef {
     T* mp;
@@ -1153,7 +1152,7 @@ struct cSPEditorHandleSpine {
   cSPEditorHandleSpine();  // @ 0x005a8ad0
   void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
-void* operator new(unsigned int, const char*, int, int, int, int);  // @ 0x00f473a0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // @ 0x00f473a0
 struct Tuning { uint32_t pad[7]; float f1c; };
 struct VNodeBase { VNodeBase* right; VNodeBase* left; VNodeBase* parent; uint32_t color; };
 struct VNode : VNodeBase { cSPEditorBlock* key; hkRigidBody_s005d_36e0* body; uint32_t pad[3]; };
@@ -1290,7 +1289,7 @@ struct PathCurve {
 
   float* Walk(float* out, float t);
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00F473A0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 void operator delete(void* p);                                                                                           // 0x00F47380
 namespace SPB {
 struct Vec2_s005d_4630 { float x, y; };
@@ -1477,8 +1476,7 @@ char FindEnd(CircleVec_s005d_4630* v, Vec2_s005d_4630* dir, Circle_s005d_4630* f
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744
 extern float kTwoPi;  // 0x015ee798
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags, const char* file,
-                     int line);
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vector2 {
   float x, y;
   Vector2() {}

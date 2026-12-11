@@ -837,8 +837,8 @@ PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 
 // ---- items of slice s00e47930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t* g_015a5b30;
-extern "C" wchar_t* g_015a5b50;  // 0x015a5b50
-void* operator new(unsigned int, const char*, int, int, int, int);
+extern wchar_t* g_015a5b50;
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*);   // 0x00f47380
 struct Key3 { uint32_t a, b, c; };
 struct KeyPtr { int a, b, c; void* d; };

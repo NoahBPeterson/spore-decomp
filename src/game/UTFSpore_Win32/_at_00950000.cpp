@@ -108,7 +108,7 @@ typedef Float4 (__thiscall *GetFloat4Fn)(void* pObj);
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00F473A0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00F473A0
 struct VTab {
     virtual void  v00();
     virtual void  v04();

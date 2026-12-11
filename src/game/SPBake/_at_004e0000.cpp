@@ -19,7 +19,7 @@ void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x004
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004e5d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 struct PropertyList {
     virtual void AddRef();   // +0
     virtual void Release();  // +4
@@ -150,7 +150,7 @@ struct PctItem {
     float pad2;
     float pct;        // +0x20
 };
-void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0
+void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // 0x00f473a0
 struct IRefObj {
     virtual int AddRef();
     virtual int Release();

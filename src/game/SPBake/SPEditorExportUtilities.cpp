@@ -232,10 +232,8 @@ extern "C" size_t __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
 
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line); // 0x00f473a0
-void* operator new[](unsigned int size, const char* name, int flags, int debugFlags,
-                     int file, int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* __cdecl EAAllocate(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                          const char* file, int line);   // 0x00f473a0
 void operator delete[](void* p);

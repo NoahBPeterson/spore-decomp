@@ -35,7 +35,7 @@ struct EntryFindData {
     int64_t  mWriteTime;        // +0x670
     EntryFindData() { memset(this, 0, sizeof(*this)); }
 };
-void* operator new(unsigned, const char*, int, int, int, int);
+void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void*);   // 0x00f47380
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
 extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
@@ -73,7 +73,7 @@ struct WString {
 };
 wchar_t* CharStringUninitializedFillN(wchar_t* p, unsigned n, wchar_t c);   // 0x00571e20
 void     fill_n(wchar_t* p, unsigned n, wchar_t c);                         // 0x00674170
-void* operator new(unsigned size, const char* name, int flags, int dbgFlags, const char* file, int line);
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator {
     virtual void  v0();
     virtual void  v1();

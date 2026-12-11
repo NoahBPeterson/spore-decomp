@@ -40,8 +40,7 @@ using SP::cSPPaletteCategory;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n); // 0x011e0744
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 #define PV(n) virtual void pv##n();
 struct Vector2_s005c_a070;
 struct Pt2;
@@ -266,7 +265,7 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
   }
 };  // namespace eastl
 }
-    void* operator new(unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s005ca070 end
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)

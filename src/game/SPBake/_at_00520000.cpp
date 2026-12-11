@@ -481,8 +481,7 @@ void __cdecl SkinBoneWeights(Row* src, Row* dst, ScratchVec* tmp, PointSet* pts,
 // ---- items of slice s0052c230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s0052_c230() { uint32_t slots[N]; }
 template <> inline void ScratchSlots_s0052_c230<0>() {}
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                            // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                            // 0x00f473a0
 struct sp_vector_allocator_s0052_c230 {
     uint32_t mFlags[2];
     sp_vector_allocator_s0052_c230() {}

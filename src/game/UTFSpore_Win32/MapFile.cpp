@@ -29,8 +29,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const ch
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 extern "C" int __cdecl strcmp(const char* a, const char* b);
-void* operator new(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file,
-                   int line);                   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                   // 0x00f473a0
 void operator delete(void* p);                  // 0x00f47380
 extern char gEmptyString;  // 0x01667bac (eastl empty-string sentinel, 2 bytes)
 namespace {

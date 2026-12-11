@@ -716,8 +716,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern int g_1440aec;
 #pragma intrinsic(memcpy)
 __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
-void* operator new[](unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                     const char* file, int line);
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 extern char gEmptyString[];   // 0x01667bac
 }
@@ -1876,7 +1875,7 @@ public:
     uint32_t pad34[3];
     explicit MessageBasicRC5(int a);  // 0x00421c80
 };
-void* operator new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 class cCommandGameplayMarker_s00d1_97a0 {
 public:
     uint32_t pad00[0x108 / 4];

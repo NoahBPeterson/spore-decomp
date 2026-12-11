@@ -100,9 +100,9 @@ void operator_delete__(void* p); // 0x00f47380
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
 void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
-void* operator new(unsigned int sz, void* alloc, int a, int b, int c, int d); // 0x00f473a0
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void operator delete(void* p, const char* name, int a, int b, int c, int d); // 0x00f47410
+void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f47410
 
 struct MServer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();

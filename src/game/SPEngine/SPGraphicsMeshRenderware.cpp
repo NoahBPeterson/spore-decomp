@@ -63,7 +63,7 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned db
 {
     return EA_New((unsigned)size, pName, flags, (int)dbg, file, line);
 }
-void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 extern "C" void __cdecl ConstructRange48(void* buf, int n, void* scratch, int count); // @ 0x0042f0a0
 extern "C" void* __cdecl AllocElementBuffer(int size);                          // @ 0x00720010

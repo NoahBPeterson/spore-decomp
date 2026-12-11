@@ -92,7 +92,7 @@ struct HMFactory {
 const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const unsigned short* last, const unsigned int* pKey);  // 0x00957080 (stays in the slice: not this object's)
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 int* __cdecl _DoInsertValue_(void*, void*, int);          // 0x11e0744 memcpy thunk (vector DoInsertValue)
 void* __cdecl operator new(unsigned int, void* p) { return p; }
 struct UShortVec : eastl::VectorBase<unsigned short> {

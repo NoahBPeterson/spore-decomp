@@ -69,10 +69,8 @@ template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}
 
 inline void operator delete(void*, void*) {}
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                          // 0x00f473a0
-void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
-                     const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void* p);                                           // 0x00f47380
 
 bool ReadInt32(IStream* s, int32_t* p, uint32_t count, int endian);             // 0x0093a780

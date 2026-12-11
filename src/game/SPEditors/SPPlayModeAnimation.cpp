@@ -246,7 +246,7 @@ struct IPropertyManager {
   virtual void GetPropertyList(uint32_t instance, uint32_t group, IPropertyList** out);  // +0x2c
 };
 bool GetPropertyAsKeys(IPropertyList* l, uint32_t id, ResourceKey** keys, int* count);  // 0x006a0ae0
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // EA allocator
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EA allocator
 void FUN_00806aa0(UIWindowInterface* w, RefObj* image, int v);
 void FUN_00806b20(UIWindowInterface* w, const void* data, int n);
 class cSPPlayModeAnimLoadInfo : public RefCountVTemplate {

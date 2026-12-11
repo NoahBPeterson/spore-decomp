@@ -79,7 +79,7 @@ struct cSPVector3_s00dd_0230 {
     cSPVector3_s00dd_0230(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     cSPVector3_s00dd_0230(const cSPVector3_s00dd_0230& v) { x = v.x; y = v.y; z = v.z; }
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete[](void* p);                                                   // 0x00f47380
 struct IRefCounted {
     virtual void AddRef();                     // +0x00

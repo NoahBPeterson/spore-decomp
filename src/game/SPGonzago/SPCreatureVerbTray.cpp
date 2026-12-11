@@ -179,7 +179,7 @@ struct cGlobalUI_s00d49b60 {
   cSPUILayout_s00d49b60* FUN_00ef0dc0();  // 0x00ef0dc0 (thiscall)
 };
 
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 cSPUILayout_s00d49b60* FUN_00d39000();                                            // 0x00d39000
 cSPUILayout_s00d49b60* FUN_00cc8990();                                            // 0x00cc8990
 cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50

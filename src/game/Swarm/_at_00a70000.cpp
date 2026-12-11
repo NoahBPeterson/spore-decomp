@@ -19,7 +19,7 @@ namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned in
 void Copy24(unsigned int*, unsigned int*, unsigned int const*);  // 0x007144b0
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Swarm { void cMapInfo_SortRect3R(float*, float const*, float const*); } }  // 0x00a75480
 namespace EA { namespace Swarm { void cMapInfo_SortRect3(float*, float const*, float const*); } }  // 0x00a75410
 namespace EA { namespace Swarm { void cMapInfo_SortRect2(float*, float const*, float const*); } }  // 0x00a753b0
@@ -297,7 +297,7 @@ extern void* g_MaterialFns[8];   // 0x01675a24
 extern const float kSineScale;       // 0x016770d8
 extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain cdecl)
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
