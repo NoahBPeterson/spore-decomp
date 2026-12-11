@@ -3088,3 +3088,9 @@ void __cdecl FUN_01398420()
     { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, F_01398420_3_5); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
     { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, F_01398420_4_0, F_01398420_4_1, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
 }
+
+// @ 0x006c0200
+unsigned int SP::cCivData::GetColorID() const
+{
+    return mColorID;
+}

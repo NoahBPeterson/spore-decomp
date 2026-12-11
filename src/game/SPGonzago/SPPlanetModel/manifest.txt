@@ -31,3 +31,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f710@@YAPAUS24a@@PBU1@0PAU1@@Z  00b7f710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f800@@YAXPAUS24b@@IPBU1@@Z  00b7f800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Vec3f_ReverseSwap@@YAXPAUVec3f@@0@Z  00b85570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildSurfaceOrientation@cPlanetModel_s00b7_ea80@@QAEPAUQuat@@PAU2@PBUVec3@@@Z  00b7f190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
