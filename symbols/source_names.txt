@@ -903,3 +903,14 @@
 008f0640 _FillTableColumns
 00a50e00 _text_save
 009ff880 _UpdateGoalWeight
+01002bd0 _SpaceGameGet
+00c761c0 _WriteU32Vector
+00d38840 _CreatureModeStrategy
+00a49740 _inlet_new
+00646370 _CloneModelAsset@24
+00a50c70 _text_shouldvis
+00a514d0 _text_eraseborder
+00a48910 _class_addfloat
+0062e010 ?FindPath@cSPCasual_Path@@QAE_NMMMM@Z
+0062de30 ?GetNextPathPoint@cSPCasual_Path@@QAE_NPAUVec2@@@Z
+007df780 ?CreateRandomKernel@cSafeDynamicKernelStorage@@QAEPAXXZ
