@@ -6,6 +6,8 @@
 #include "SP/cStarManager.h"
 #include "SP/cTerrainEditor.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include "EA/ResourceMan/Key.h"
 
 // The living-universe singleton (retail global 0x016dda8c; SPEmpire.cpp defines it).
 extern "C" SP::cSPLivingUniverse * DAT_016dda8c;
@@ -76,3 +78,40 @@ cSPDramaManagerObject * SP::DramaManagerInstance()
     return g_169e43c;
 }
 
+
+// Singletons and constants the link pass reads (relocated addresses).
+extern "C" void * g_168b56c;           // the agent order manager
+extern "C" void * g_15f1f38;           // the import/export helper
+extern "C" cSPVector3 g_1606b50;       // the default zero vector
+extern "C" EA::ResourceMan::Key g_1531cdc;   // the default resource key
+
+namespace SP {
+void * GetOrderManager();
+void * GetImportExport();
+cSPVector3 const & DefaultVector3();
+}
+namespace EA { namespace ResourceMan { Key const & DefaultKey(); } }
+
+// @ 0x00bc9b00
+void * SP::GetOrderManager()
+{
+    return g_168b56c;
+}
+
+// @ 0x005f7930
+void * SP::GetImportExport()
+{
+    return g_15f1f38;
+}
+
+// @ 0x006bb5e0
+cSPVector3 const & SP::DefaultVector3()
+{
+    return g_1606b50;
+}
+
+// @ 0x006bb640
+EA::ResourceMan::Key const & EA::ResourceMan::DefaultKey()
+{
+    return g_1531cdc;
+}
