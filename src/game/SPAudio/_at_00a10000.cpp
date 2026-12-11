@@ -214,6 +214,7 @@ extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
 struct FixedPoolB {
     void* mpHead;
+    void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260
 };
 extern "C" const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
 extern "C" const float g_1470f1c;   // 0x01470f1c (2.0f)
@@ -625,7 +626,7 @@ HTable28::HTable28(unsigned& a, unsigned& b)
 {
     FixedPoolB fb;
     fb.mpHead = 0;
-    ((::FixedPool*)&fb)->init((unsigned char*)(this + 0x104), 600, 0xc, 4, 0);
+    fb.init((char*)this + 0x104, 600, 0xc, 4, 0);
     u32 h = FUN_00921340(0x33);
     ctorBase(h, &a, &b, &b, &a, &b, &fb);
     PrimePolicyH policy;

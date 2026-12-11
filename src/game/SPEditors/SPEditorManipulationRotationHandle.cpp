@@ -18,19 +18,12 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
-struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
-    V_0066aec0* init(unsigned int, int);  // 0x0066aec0
-};
-struct Blk_s0044_9ed0 {  // defined in SPBake/SPEditorBlock.cpp
-    int A4aa10(int);  // 0x0044aa10
-};
 struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
     void C0e0(int&, int&, int&);  // 0x0044c0e0
     bool C4d0(int);  // 0x0044c4d0
 };
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void Apply(float const*);  // 0x006ba870
-    void SetA(int, float);  // 0x006baba0
 };
 struct Vec3_s0044_e460;
 struct Vec4_s0044_e460;
@@ -380,6 +373,7 @@ struct Transform {
     __forceinline Transform() : mFlags(0), mChangeCount(0), mTranslation(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix) {}
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
     void PreRotate(const Matrix3& m);                // 0x005b51b0
+    void RotateAxisAngle(const Vector3& axis, float angle);   // 0x006baba0
 };
 Vector3 Normalize(const Vector3& v);                                     // 0x00436ce0
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to);         // 0x0069b1c0
@@ -478,6 +472,7 @@ public:
 namespace SP {
 class cViewer_s005b_5a30 {
 public:
+    bool GetWorldRayFromScreenCoords(float x, float y, Vector3* origin, Vector3* dir);   // 0x007c4730
 };
 }
 namespace SP {
@@ -525,6 +520,7 @@ public:
     int  CalculateSymmetrySign();               // 0x0044f240
     void SetSymmetrySign(int sign);             // 0x0044e980
     void SetModelBasedOnSymmetrySign(int sign, bool a, bool b, bool c, bool d);   // 0x00439110
+    cSPEditorHandle_s005b_5a30* GetRotationRingHandle(int axis);   // 0x0044aa10
     void SetOrientation(Matrix3 m);             // 0x0043ffa0
 };
 }
@@ -543,7 +539,7 @@ void MoveBlock(cSPEditorBlock_s005b_5a30* block, Vector3* pos, Matrix3* oldOrien
                bool a, float scale, bool b, bool c);                    // 0x00498470
 }
 namespace SP {
-void UpdatePile(cSPEditorBlock_s005b_5a30* block, PileList* pile, int a, int b, int c, int d, int e, int f);   // 0x004a6d20
+extern "C" void FUN_004a6d20(cSPEditorBlock_s005b_5a30* block, PileList* pile, int a, int b, int c, int d, int e, int f) throw(...);   // 0x004a6d20
 }
 namespace SP {
 }
@@ -617,7 +613,7 @@ extern "C" const Matrix3_s005b_5110 kIdentityMatrix_s005b_5110;   // 0x015e9f94
 void  BuildPileList(void* block, void* pile, int flag);                        // 0x0048c790
 void  PileSetup(char* block, void* pile);                                      // 0x004961d0
 Matrix3_s005b_5110* MatMul(Matrix3_s005b_5110* out, const Matrix3_s005b_5110* a, const Matrix3_s005b_5110* b);             // 0x0041de20
-void  CopyAddRefPtrs(void** pOutEnd, void** first, void** last, void** dest, void* owner);  // 0x004b2220
+extern "C" void  FUN_004b2220(void** pOutEnd, void** first, void** last, void** dest, void* owner) throw(...);  // 0x004b2220
 Vector3_s005b_5110 MulVecMat_s005b_5110(const Vector3_s005b_5110& v, const Matrix3_s005b_5110& m)
 {
     return Vector3_s005b_5110(v.x * m.row[0].x + v.z * m.row[2].x + v.y * m.row[1].x,
@@ -628,6 +624,7 @@ class Block;
 struct PileList_s005b_5110 {
     void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator;
     void Dtor();                                        // 0x00453eb0 (thiscall)
+    void VectorCtor(int count, void* alloc);            // 0x0066aec0 (thiscall)
 };
 class Handle {
 public:
@@ -690,6 +687,7 @@ struct AutoRefCount_s005b_5110 {
 };
 class cViewer {
 public:
+    bool GetWorldRayFromScreenCoords(float x, float y, Vector3_s005b_5110* origin, Vector3_s005b_5110* dir);   // 0x007c4730
 };
 class cApp_s005b_5110 {
 public:
@@ -927,7 +925,7 @@ void RotationHandle_s005b_5110::Update(float x, float y)
     mRotationModifier = kIdentityMatrix_s005b_5110;
 
     Vector3_s005b_5110 origin, dir;
-    ((SP::cViewer*)App_s005b_5110()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
+    App_s005b_5110()->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
 
     if (mRotationHandle->GetType() != 0x50a2ed2)
         return;
@@ -976,8 +974,8 @@ PileList_s005b_5110* RotationHandle_s005b_5110::GetPileCopy(PileList_s005b_5110*
 {
     int count = (int)((char*)mPileList.mpEnd - (char*)mPileList.mpBegin) >> 2;
     PileList_s005b_5110* p = out;
-    ((::V_0066aec0*)p)->init(count, (int)((void*)&mPileList.mAllocator));
-    CopyAddRefPtrs((void**)&out, (void**)mPileList.mpBegin, (void**)mPileList.mpEnd, (void**)p->mpBegin, out);
+    p->VectorCtor(count, (void*)&mPileList.mAllocator);
+    FUN_004b2220((void**)&out, (void**)mPileList.mpBegin, (void**)mPileList.mpEnd, (void**)p->mpBegin, out);
     p->mpEnd = out;
     return p;
 }
@@ -1006,7 +1004,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     float dt = deltaMs * 0.001f;
     Vector3 dir;
     Vector3 origin;
-    ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords(mX, mY, (cSPVector3*)&origin, (cSPVector3*)&dir);
+    App()->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &origin, &dir);
     Matrix3 newOrientation(mBlock->mUserOrientation);
 
     if (mRotationHandle->GetType() == kHandleRotationRing) {
@@ -1045,7 +1043,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         float speed = 14.0f;
         Transform xf;
         xf.SetRotation(mGeometryOrientation.Mul(mInitialUserOrientation));
-        ((::XForm2*)&xf)->SetA((int)(&(mRotationAxis)), mTargetRoll * 0.017453292f);
+        xf.RotateAxisAngle(mRotationAxis, mTargetRoll * 0.017453292f);
         ((XForm2*)&xf)->Apply((float const*)&mBlock->mBaseOrientation);
 
         Vector3 axis = kZeroVector;
@@ -1093,7 +1091,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         }
 
         xf.SetRotation(mInitialUserOrientation);
-        ((::XForm2*)&xf)->SetA((int)(&(mRotationAxis)), mActualRoll);
+        xf.RotateAxisAngle(mRotationAxis, mActualRoll);
         newOrientation = xf.mRotation;
     } else if (mRotationHandle->GetType() == kHandleRotationBall) {
         // ---------------------------------------------------------------- ball
@@ -1178,7 +1176,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
 
     EditorUtils::RepinBlockToTorso(mBlock, mBlock->mPosition, mBlock->mBaseOrientation, 0);
     EditorUtils::SetSymmetricBlocksUIState(mBlock, &mPileList, 0);
-    UpdatePile(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
+    FUN_004a6d20(mBlock, &mPileList, 0, 0, 0, 0, 1, 1);
 
     int pinned = mBlock->IsPinned();
     int sign = mBlock->CalculateSymmetrySign();
@@ -1213,7 +1211,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             else if (ringAxis == 0x3bc16bcd)
                 ringIndex = 1;
         }
-        mRotationHandle = ((cSPEditorHandle_s005b_5a30*)((::Blk_s0044_9ed0*)mBlock)->A4aa10(ringIndex));
+        mRotationHandle = mBlock->GetRotationRingHandle(ringIndex);
         mRotationHandle->SetState(2, 0);
     }
     ((RotationHandle_s005b_5110*)this)->Update(mX, mY);

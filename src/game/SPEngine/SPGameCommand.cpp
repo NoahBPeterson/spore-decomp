@@ -11,17 +11,9 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
-struct Node00eb6280;
-struct Tree00eb6280 {  // defined in SPGonzago/SmallFunctions.cpp
-    void Erase(Node00eb6280*);  // 0x00eb6280
-};
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-    void AllocateSelf(unsigned int);  // 0x00429760
 };
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
 struct cStrCmp;
@@ -161,6 +153,7 @@ struct WStr {
         void* mpAlloc;
     };
 
+    void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
@@ -215,7 +208,7 @@ struct WStr {
     }
     void RangeInit(const wch* b, const wch* e) {
         unsigned n = (unsigned)(e - b);
-        ((::WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+        AllocateSelf(n + 1);
         mpEnd = (wch*)((char*)MemcpyT(mpBegin, b, n * 2) + n * 2);
         *mpEnd = 0;
     }
@@ -510,6 +503,7 @@ struct RbTreeBase {
     RbNode mAnchor;
     uint32 mnSize;
 
+    void DoNuke(RbNode* node);
     void Find(void* out, void* key);
     void* Insert(void* a, void* b, void* c);
     __forceinline void reset() {
@@ -601,13 +595,14 @@ struct UintVec {
     unsigned* mpCapacity;
     void* mAllocator;
 
+    void DoInsertValue(unsigned* pos, const unsigned& v);
     __forceinline void push_back(const unsigned& v) {
         unsigned* e = mpEnd;
         if (e < mpCapacity) {
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            ((::SpUIntVector*)this)->DoInsertValue(e, v);
+            DoInsertValue(e, v);
         }
     }
 };
@@ -626,7 +621,7 @@ public:
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
-        ~GenSet() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpParent); }
+        ~GenSet() { DoNuke(mAnchor.mpParent); }
     };
 
     CmdMap mCommandInfoMap;
@@ -673,7 +668,8 @@ struct CmdGenSetView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
-    ~CmdGenSetView() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mpRoot); }
+    void DoNuke(void* node);
+    ~CmdGenSetView() { DoNuke(mpRoot); }
 };
 struct CmdSrvDtorBase { virtual void v0(); ~CmdSrvDtorBase() { (void)this; } };
 struct CommandServerDtorView : CmdSrvDtorBase {
@@ -1539,7 +1535,7 @@ bool CommandServerImpl::Shutdown()
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {
-            ((::Tree00eb6280*)p)->Erase((Node00eb6280*)p->mAnchor.mpParent);
+            p->DoNuke(p->mAnchor.mpParent);
             p->reset();
         }
     };
