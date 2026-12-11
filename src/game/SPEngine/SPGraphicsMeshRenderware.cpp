@@ -55,7 +55,7 @@ extern int gActivePrimType;                                                     
 extern unsigned gSoftStateUpdated;                                              // @ 0x016f9110
 extern void* g_bspNodeFreeList;                                                 // @ 0x0162b1f0
 
-extern "C" void* __cdecl EA_New(unsigned size, const char* name, int f, int df, const char* file, int line) throw(...); // @ 0x00f473a0
+extern "C" void* __cdecl EA_New(unsigned size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
 void __cdecl EA_Free(void* p);                                                  // @ 0x00f47380
 void __cdecl EA_FreeNoThrow(void* p) throw();                                   // @ 0x00f47380
 void operator delete[](void* p);                                                // @ 0x00f47380
@@ -75,7 +75,7 @@ extern "C" void* __cdecl LockIndexSpan(int n);                                  
 extern "C" void __cdecl UnlockIndexSpan();                                      // @ 0x011fd820
 extern "C" void __cdecl IndexSpanEnd();                                         // @ 0x011fd7d0
 extern "C" void __cdecl D3D9Sync();                                             // @ 0x011f21a0
-extern "C" void __cdecl CollectMaterials(uint32_t* ids, int count, void* out) throw(...);  // @ 0x00714260
+extern "C" void __cdecl CollectMaterials(uint32_t* ids, int count, void* out);  // @ 0x00714260
 
 const char kEastlAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -463,7 +463,7 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 }
 void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
 void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
-extern "C" IndexBuffer* __cdecl FUN_00762c60(const char* fmt, int a, int count, int b, int prim, int c) throw(...); // @ 0x00762c60
+IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
 extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
 extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
 void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
@@ -808,6 +808,7 @@ struct cKDBuildNode {
     cKDBuildNode(const cAABBox& bbox, uint32_t count)
     : mBBox(bbox), mFirst(0), mCount(count), mAxis(0), mpLeft(0), mpRight(0) { mSplit[0] = 0; mSplit[1] = 0; }
     ~cKDBuildNode() { delete mpLeft; delete mpRight; }
+    uint32_t Build(cAABBoxVector* pBoxes, uint32_t* pOrder, int maxLeafSize, int maxDepth); // @ 0x0072a8c0
 };
 void WriteKDTree(cKDBuildNode* pRoot, rw::collision::KDTree* pTree); // @ 0x00729990
 struct __declspec(align(16)) cAABBox4 {
@@ -1477,7 +1478,7 @@ void __fastcall ReleaseSmallVector(int* self)
 {
     int* p = (int*)self[0];
     if (p != 0 && p != (int*)self[4])
-        operator delete[](p);
+        EA_Free(p);
 }
 
 // @ 0x0072a1a0
@@ -1589,9 +1590,9 @@ int BspNode::Build(Box* const* items, unsigned* idx, unsigned n, int depth)
 
             --depth;
             mpLeft->mLevel = mLevel + 1;
-            int c1 = mpLeft->Build((Box* const const*)items, idx, n, depth);
+            int c1 = mpLeft->Build(items, idx, n, depth);
             mpRight->mLevel = mpLeft->mLevel + c1 + 1;
-            int c2 = mpRight->Build((Box* const const*)items, idx, n, depth);
+            int c2 = mpRight->Build(items, idx, n, depth);
             return c2 + c1 + 2;
         }
     }
@@ -1649,7 +1650,7 @@ void Vec4::DoInsertValue(int* pos, const int* value)
         if (writePos) *writePos = *rd;
     }
     if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
+        EA_Free(mpBegin);
     mpBegin = buf;
     mpEnd = writePos;
     mpCap = buf + newCap;
@@ -1992,7 +1993,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             const PrimitiveGroup& prim = cmesh->mPrims[p];
             bool b32 = sm.mVertexCount > 0x10000;
             int primType = kRwPrimTypes[prim.mPrimType];
-            IndexBuffer* ib = FUN_00762c60(b32 ? kIndexFormat32 : kIndexFormat16, 1,
+            IndexBuffer* ib = CreateIndexBuffer(b32 ? kIndexFormat32 : kIndexFormat16, 1,
                                                 prim.mEnd - prim.mStart, 8,
                                                 primType, 0);
             IndexLock il;
@@ -2176,7 +2177,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         *pBBoxOut = bbox;
 
     cKDBuildNode root(bbox, numTris);
-    uint32_t numNodes = ((BspNode*)&root)->Build((Box* const const*)&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
+    uint32_t numNodes = root.Build(&boxes, order.mpBegin, maxLeafSize, 0x20) + 1;
     for (int i = 0; i < (int)numTris; i++) {
         if (order[i] < numTris)
             remap[order[i]] = i;
@@ -2403,7 +2404,7 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
             model->mElems.PushBack(GmeElem32(0x15, 0, 6, 8, res->GetView()));
             GmeElem32* last = model->mElems.mpEnd - 1;
             RefPtr<GmeMatList> mat;
-            CollectMaterials((unsigned int*)res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), (void**)&mat);
+            CollectMaterials(res->mIds.mpBegin, (int)(res->mIds.mpEnd - res->mIds.mpBegin), &mat);
             if (mat.mpObject) {
                 mat.mpObject->Remove(last->mView.mVB.mpObject);
                 last->mView.mVB = mat.mpObject;

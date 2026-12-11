@@ -31,17 +31,6 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
-namespace EA {
-namespace Swarm {
-struct cHaltonSequence2 {  // defined in Swarm/_at_00a70000.cpp
-    int inc();  // 0x00a7c350
-    void set(int);  // 0x00a7c3d0
-}; } }
-struct Halton3 {  // defined in Swarm/_at_00a70000.cpp
-    int Next();  // 0x00a7c450
-};
-void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double RandomRange(float, float);  // 0x007d45d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 #pragma intrinsic(_InterlockedExchange)
@@ -117,7 +106,7 @@ static const float kRingAngleOffset6 = 6.0f;                        // 0x0147b9f
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
-extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line) throw(...); // 0x00f473a0
+extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
 
@@ -418,6 +407,8 @@ struct cHalton2D {
     int mDigits3;            // +0x0c
     cHalton2D() : mValue(kVector2Zero), mIndex(0), mDigits3(0) {}
     explicit cHalton2D(int) : mIndex(0), mDigits3(0) { mValue.x = kVector2Zero.x; mValue.y = kVector2Zero.y; }
+    void Seed(int index);    // 0x00a7c3d0
+    int Next();              // 0x00a7c350
 };
 
 struct cHalton3D {
@@ -428,6 +419,7 @@ struct cHalton3D {
     cHalton3D() : mValue(kVector3Zero), mIndex(0), mDigits3(0), mDigits5(0) {}
     explicit cHalton3D(int) : mIndex(0), mDigits3(0), mDigits5(0) { mValue.x = kVector3Zero.x; mValue.y = kVector3Zero.y; mValue.z = kVector3Zero.z; }
     void Seed(int index);    // 0x00a7c540
+    int Next();              // 0x00a7c450
 };
 
 static __forceinline float SamplePosition(const cDistributeSample& s, float invCount)
@@ -551,11 +543,11 @@ void* UninitCopySamplesToOut(cDistributeSample** out, const cDistributeSample* f
                              const cDistributeSample* last, cDistributeSample* dst, const void* alloc); // 0x00a89e40
 void* VectorDoAllocate(void* self, unsigned n, const void* alloc);                                      // 0x00a89840
 cSurfaceRec* UninitCopySurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst);      // 0x00a88250
-extern "C" cIComponent** FUN_00a882a0(cIComponent** first, cIComponent** last, cIComponent** dst) throw(...);         // 0x00a882a0
-extern "C" cIComponent** FUN_00a882f0(cIComponent** first, cIComponent** last, cIComponent** dstEnd) throw(...);  // 0x00a882f0
+cIComponent** MoveComponents(cIComponent** first, cIComponent** last, cIComponent** dst);         // 0x00a882a0
+cIComponent** MoveBackComponents(cIComponent** first, cIComponent** last, cIComponent** dstEnd);  // 0x00a882f0
 void CopyBackSurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dstEnd);             // 0x00cc8b50
-extern "C" void FUN_00a898a0(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst) throw(...); // 0x00a898a0
-extern "C" void FUN_00a898f0(cIComponent** first, cIComponent** last, cIComponent* const* value) throw(...);    // 0x00a898f0
+void UninitMoveComponents(cIComponent*** out, cIComponent** first, cIComponent** last, cIComponent** dst); // 0x00a898a0
+void CopyAssignComponents(cIComponent** first, cIComponent** last, cIComponent* const* value);    // 0x00a898f0
 void CopySamplesWithAddRef(cIComponent** dst, unsigned count, cIComponent* const* src);           // 0x00a89940
 cIComponent* MakeVisualEffect(uint8_t type, int effectIndex, int collectionIndex, cEffectParams* params); // 0x00a714f0
 void ReserveSubdivBounds(int count);                                                              // 0x00a8cc40
@@ -629,11 +621,11 @@ __forceinline void cDistributeEffect::CreateSphereSamples(const cTransform& tf, 
                                                           bool bReseed, int count, int first, int last)
 {
     cHalton2D gen;
-    ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + first);
+    gen.Seed(mDesc->mSeed + first);
     for (int i = first; i < last; ++i) {
-        ((EA::Swarm::cHaltonSequence2*)&gen)->inc();
+        gen.Next();
         if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
-            ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + i + 1);
+            gen.Seed(mDesc->mSeed + i + 1);
         Vec2f r;
         r.x = mSubdivScale.x * (gen.mValue.x * 2.0f - kVector2One.x);
         r.y = (gen.mValue.y * 2.0f - kVector2One.y) * mSubdivScale.y;
@@ -2133,7 +2125,7 @@ void cDistributeSampleVector::CopyInit(const cDistributeSampleVector& src)
 namespace EA { namespace Swarm {
 cIComponent** cComponentVector::erase(cIComponent** first, cIComponent** last)
 {
-    cIComponent** p = FUN_00a882a0(last, mpEnd, first);
+    cIComponent** p = MoveComponents(last, mpEnd, first);
     cIComponent** end = mpEnd;
     while (p < end) {
         if (*p)
@@ -2173,7 +2165,7 @@ void cSurfaceRecVector::insert(cSurfaceRec* position, const cSurfaceRec& value)
     } else {
         unsigned nPrev = size();
         unsigned nNew = (nPrev > 0) ? (2 * nPrev) : 1;
-        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(operator new[](nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
+        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(EAAllocate(nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
         cSurfaceRec* pNewEnd = UninitCopySurfaceRecs(mpBegin, position, pNew);
         ::new (pNewEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(&value));
         ++pNewEnd;
@@ -2195,7 +2187,7 @@ void cComponentVector::insert(cIComponent** position, unsigned n, cIComponent* c
         unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
         unsigned nGrow = (nPrev > 0) ? nPrev * 2 : 1;
         unsigned nNew = (nPrev + n > nGrow) ? (nPrev + n) : nGrow;
-        cIComponent** pNew = nNew ? static_cast<cIComponent**>(operator new[](nNew * sizeof(cIComponent*), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
+        cIComponent** pNew = nNew ? static_cast<cIComponent**>(EAAllocate(nNew * sizeof(cIComponent*), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
         unsigned nPre = static_cast<unsigned>(position - mpBegin);
         unsigned nPost = static_cast<unsigned>(mpEnd - position);
         cIComponent** p = static_cast<cIComponent**>(MemMove(pNew, mpBegin, nPre * sizeof(cIComponent*))) + nPre;
@@ -2219,16 +2211,16 @@ void cComponentVector::insert(cIComponent** position, unsigned n, cIComponent* c
     unsigned nExtra = static_cast<unsigned>(mpEnd - position);
     if (n < nExtra) {
         cIComponent** newEnd = mpEnd + n;
-        FUN_00a898a0(&newEnd, mpEnd - n, mpEnd, mpEnd);
+        UninitMoveComponents(&newEnd, mpEnd - n, mpEnd, mpEnd);
         mpEnd += n;
-        FUN_00a882f0(position, mpEnd - n, newEnd);
-        FUN_00a898f0(position, position + n, &value);
+        MoveBackComponents(position, mpEnd - n, newEnd);
+        CopyAssignComponents(position, position + n, &value);
     } else {
         CopySamplesWithAddRef(mpEnd, n - nExtra, &value);
         mpEnd += n - nExtra;
-        FUN_00a898a0(&mpEnd, position, mpEnd - (n - nExtra), mpEnd);
+        UninitMoveComponents(&mpEnd, position, mpEnd - (n - nExtra), mpEnd);
         mpEnd += nExtra;
-        FUN_00a898f0(position, mpEnd - nExtra, &value);
+        CopyAssignComponents(position, mpEnd - nExtra, &value);
     }
 
     if (obj)
@@ -2271,12 +2263,12 @@ void cDistributeEffect::CreateSamples2D(int count, int first, int last)
     sampleTransform.SetScale(mSizeScale);
 
     cHalton2D gen;
-    ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + first);
+    gen.Seed(mDesc->mSeed + first);
     bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
     for (int i = first; i < last; ++i) {
-        ((EA::Swarm::cHaltonSequence2*)&gen)->inc();
+        gen.Next();
         if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
-            ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + i + 1);
+            gen.Seed(mDesc->mSeed + i + 1);
 
         Vec2f p = gen.mValue;
         switch (mDesc->mSourceType) {
@@ -2397,23 +2389,23 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
     cHalton2D subGen(0);
     int base = desc0->mClusterStart;
     int cell = seedIndex / n;
-    ((EA::Swarm::cHaltonSequence2*)&cellGen)->set(base + seedIndex % n);
+    cellGen.Seed(base + seedIndex % n);
     unsigned step = 0x50000000 / n;
     unsigned phase = (seedIndex - cell * n) * step;
     unsigned subIdx = (phase >> 24) + cell * 5;
     phase &= 0xfffffff;
-    ((EA::Swarm::cHaltonSequence2*)&subGen)->set(subIdx);
+    subGen.Seed(subIdx);
     bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
     float invN = 1.0f / static_cast<float>(n);
 
     for (int i = first; i < last; ++i) {
-        ((EA::Swarm::cHaltonSequence2*)&cellGen)->inc();
+        cellGen.Next();
         if (bReseed && static_cast<uint8_t>(cellGen.mIndex) == 0) {
-            ((EA::Swarm::cHaltonSequence2*)&cellGen)->set((mDesc->mSeed + i + 1) % n + base);
+            cellGen.Seed((mDesc->mSeed + i + 1) % n + base);
         } else if (cellGen.mIndex == base + n) {
-            ((EA::Swarm::cHaltonSequence2*)&cellGen)->set(base);
+            cellGen.Seed(base);
             if (phase != 0) {
-                ((EA::Swarm::cHaltonSequence2*)&subGen)->inc();
+                subGen.Next();
                 phase = 0;
             }
         }
@@ -2423,7 +2415,7 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
         dx = subGen.mValue.x - 0.5f;
         dy = subGen.mValue.y - 0.5f;
         while (phase & 0xf0000000) {
-            ((EA::Swarm::cHaltonSequence2*)&subGen)->inc();
+            subGen.Next();
             phase -= 0x10000000;
         }
 
@@ -2574,14 +2566,14 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
     uint8_t sourceType = dFlags->mSourceType;
     if (sourceType == 3) {
         cHalton2D gen(0);
-        ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + first);
+        gen.Seed(mDesc->mSeed + first);
         int i = first;
         if (i < last) {
             unsigned short rot = tf.mFlags & cTransform::kHasRotation;
             do {
-                ((EA::Swarm::cHaltonSequence2*)&gen)->inc();
+                gen.Next();
                 if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
-                    ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + i + 1);
+                    gen.Seed(mDesc->mSeed + i + 1);
                 Vec2f q = gen.mValue * 2.0f - kVector2One;
                 Vec2f p = MakeVec2(((mSubdivScale.x * q.x)), ((q.y * mSubdivScale.y)));
                 Vec2f* pp = &p;
@@ -2623,14 +2615,14 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
         }
     } else if (sourceType == 6) {
         cHalton2D gen(0);
-        ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + first);
+        gen.Seed(mDesc->mSeed + first);
         int i = first;
         if (i < last) {
             unsigned short rot = tf.mFlags & cTransform::kHasRotation;
             do {
-                ((EA::Swarm::cHaltonSequence2*)&gen)->inc();
+                gen.Next();
                 if (bReseed && (gen.mIndex & 0xff) == 0)
-                    ((EA::Swarm::cHaltonSequence2*)&gen)->set(mDesc->mSeed + i + 1);
+                    gen.Seed(mDesc->mSeed + i + 1);
                 Vec2f q = gen.mValue * 2.0f - kVector2One;
                 Vec2f p = MakeVec2(mSubdivScale.x * q.x, q.y * mSubdivScale.y);
                 Vec2f* pp = &p;
@@ -2677,7 +2669,7 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
         if (i < last) {
             unsigned short rot = tf.mFlags & cTransform::kHasRotation;
             do {
-                ((Halton3*)&gen)->Next();
+                gen.Next();
                 if (bReseed && (gen.mIndex & 0xff) == 0)
                     gen.Seed(mDesc->mSeed + i + 1);
                 switch (mDesc->mSourceType) {
