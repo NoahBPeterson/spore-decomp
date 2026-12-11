@@ -87,8 +87,10 @@ struct GINFO
 // Minimal libjpeg v6a layouts for the Gimex JPEG bridge.
 struct jpeg_error_mgr
 {
-    void (*error_exit)(void* cinfo);
-    u8   opaque[0x80];
+    void (*error_exit)(void* cinfo);                    // +0x00
+    void (*emit_message)(void* cinfo, int msg_level);   // +0x04
+    void (*output_message)(void* cinfo);                // +0x08
+    u8   opaque[0x78];                                  // +0x0c
 };
 
 struct jpeg_extended_error_mgr
@@ -178,7 +180,6 @@ namespace lib_jpeg {
     int   jpeg_read_scanlines(void* cinfo, u8** rows, int count);                   // 0x00857d70
     void  jpeg_finish_decompress(void* cinfo);                                      // 0x00857b20
     void  jpeg_stdio_dest(void* cinfo, void* io);                                   // 0x00857fb0
-    void  jpeg_create_compress(void* cinfo);                                        // 0x008502a0
     void  jpeg_set_defaults(void* cinfo);                                           // 0x00855a30
     void  jpeg_set_quality(void* cinfo, int q, int force);                          // 0x008550e0
     extern "C" void  jpeg_finish_compress2(void* cinfo, int write_all) throw(...);                          // 0x00850570
@@ -186,6 +187,8 @@ namespace lib_jpeg {
     extern "C" int   output_pass_setup(void* cinfo, u8** rows, int count) throw(...);                  // 0x008505f0
     void  jpeg_finish_compress(void* cinfo);                                        // 0x008503f0
 }
+// libjpeg's jpeg_CreateCompress(cinfo, version, structsize), defined under this name in _at_00850000.cpp.
+void jinit_huff_encoder(int* cinfo, int version, int structsize);                  // 0x008502a0
 
 // Local Gimex JPEG helper functions (address in the comment).
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
@@ -600,20 +603,29 @@ u8* JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* gi
     return src;
 }
 
+// JPG_write's error_exit: print the message, then jump back to JPG_write.
 // @ 0x00864680
+extern "C" void JpgWriteErrorExit(void* cinfo)
+{
+    jpeg_extended_error_mgr* err =
+        reinterpret_cast<jpeg_extended_error_mgr*>(static_cast<jpeg_compress_struct*>(cinfo)->err);
+    (*err->pub.output_message)(cinfo);
+    longjmp(err->setjmp_buffer, 1);
+}
+
+// @ 0x008646a0
 int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
 {
     jpeg_compress_struct    cinfo;
     jpeg_extended_error_mgr errmgr;
-    u8                      jmpbuf[0x40];
-    int                     quality;
+    u8*                     rowPtr;
+    int                     ok;
     int                     width;
-    int                     height;
+    int                     quality;
+    u8*                     buf;
     int                     inComponents;
     int                     jpegColorSpace;
-    int                     ok = 0;
-    u8*                     buf = NULL;
-    int                     y;
+    int                     height;
 
     if (ginfo->packed != 0)
         quality = ginfo->quality;
@@ -621,6 +633,8 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
         quality = 100;
     width = ginfo->width;
     height = ginfo->height;
+    buf = NULL;
+    ok = 0;
     inComponents = 3;
     jpegColorSpace = 2;
     if (ginfo->subtype & 1) {
@@ -630,21 +644,24 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
     else if (ginfo->bpp == 8) {
         int numColors = ginfo->numcolours;
         int i;
+        bool isGray = true;
         for (i = 0; i < numColors; i++) {
             const ARGB& entry = ginfo->colourtbl[i];
-            if (entry.r != entry.g || entry.r != entry.b)
+            if (entry.r != entry.g || entry.r != entry.b) {
+                isGray = false;
                 break;
+            }
         }
-        if (i >= numColors) {
+        if (isGray) {
             inComponents = 1;
             jpegColorSpace = 1;
         }
     }
 
-    errmgr.pub.error_exit = &JpgErrorExit;
     cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
-    if (setjmp3(jmpbuf, 0) == 0) {
-        lib_jpeg::jpeg_create_compress(&cinfo);
+    errmgr.pub.error_exit = &JpgWriteErrorExit;
+    if (setjmp(errmgr.setjmp_buffer) == 0) {
+        jinit_huff_encoder(reinterpret_cast<int*>(&cinfo), 0x3d, sizeof(cinfo));
         lib_jpeg::jpeg_stdio_dest(&cinfo, gx->gstream);
         cinfo.image_width = width;
         cinfo.image_height = height;
@@ -676,11 +693,11 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
         }
         buf = static_cast<u8*>(galloc(static_cast<u32>(inComponents * width)));
         if (buf != NULL) {
-            for (y = 0; y < height; y++) {
-                u8* rowPtr = buf;
-                JpgPackScanline(src, rowPtr, width, jpegColorSpace, ginfo);
+            int y;
+            for (y = 0; y < cinfo.image_height; y++) {
+                JpgPackScanline(src + y * stride, buf, width, jpegColorSpace, ginfo);
+                rowPtr = buf;
                 lib_jpeg::output_pass_setup(&cinfo, &rowPtr, 1);
-                src += stride;
             }
             lib_jpeg::jpeg_finish_compress(&cinfo);
             ok = 1;
