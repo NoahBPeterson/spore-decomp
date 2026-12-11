@@ -937,3 +937,11 @@
 00cadf50 _TurnTowards
 0103a280 _eastl_adjust_heap
 0103a1b0 _eastl_unguarded_insertion_sort
+0107db10 ?deallocateChunk@hkThreadMemory@@QAEXPAXHH@Z
+0110e510 ?getClosestFeature@hkGsk_s0110_e510@@QAEHPBVhkConvexShape_s0110_e510@@0ABVhkTransform_s0110_e510@@AAVhkVector4@@@Z
+00a010c0 ?UpdateCreatureBodies@QueuedBlender_s00a0_0980@@QAEXIMMIIIM@Z
+00b20930 ?Find@MapStrFind@@QAEXPAPAXPAX@Z
+00bd2310 ?Init@cSPCreatureCitizen@@QAEXPAUcCitizenData@@@Z
+00e2fcb0 ?ApplyFrame@cSPUIAssetDiscoveryCard@@QAEXPAH@Z
+013ebb38 ?kEastlAllocatorFile@@3QBDB
+00f47380 ??3@YAXPAX@Z
