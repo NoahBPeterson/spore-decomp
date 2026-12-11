@@ -116,3 +116,12 @@ extern "C" int __cdecl il2c_caller_00fd45f0(int t1004)
 {
     return FUN_00fd45f0(t1004);
 }
+
+// @ 0x00fd4780
+int FUN_00fd4780(void* d)
+{
+    int r = 1;
+    if (FUN_00fd45f0((int)d) == 0)
+        r = 0;
+    return r;
+}
