@@ -294,7 +294,7 @@ struct cMgr {
 // ---- items of slice s00d2ec50 end
 
 // ---- items of slice s00d2f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_01582df6 = 1;                       // 0x01582df6
+char gFlag01582df6 = 1;                       // 0x01582df6
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV_s00d2_f940 virtual void PVCAT(pv_, __COUNTER__)();
@@ -743,7 +743,7 @@ namespace SP {
 void SetAvatarMoveTarget(cCreatureAnimal* avatar, const Vector3* target);   // 0x00d2ec50
 }
 namespace SP {
-extern "C" bool g_bAutoRun;                  // 0x0169e37c
+extern bool g_bAutoRun;                  // 0x0169e37c
 }
 namespace SP {
 extern const Vector3 g_NoGoal;           // 0x0169e17c
@@ -758,7 +758,7 @@ namespace SP {
 float g_MoveGoalMaxDist = 0.65f;          // 0x01582bb0
 }
 namespace SP {
-extern "C" uint32_t g_ClickMoveTimeMs_s00d3_0990 = 700;       // 0x01582bc8
+uint32_t g_ClickMoveTimeMs = 700;       // 0x01582bc8
 }
 namespace SP {
 float g_StopRadiusCap = 1.0f;            // 0x01582bd0
@@ -1243,7 +1243,7 @@ namespace SP {
 extern bool g_bFreeCamera;             // 0x0169e37c
 }
 namespace SP {
-extern "C" int g_169e370;           // 0x0169e370
+extern int g_CheatEventKind;           // 0x0169e370
 }
 namespace SP {
 cUIRefPtr g_pSelectedUI;        // 0x0168e814
@@ -1255,13 +1255,13 @@ namespace SP {
 int g_TargetPickMaxCount = 5;       // 0x01582d1c
 }
 namespace SP {
-extern "C" float g_len1582e38[4] = { 1000.0f, 2000.0f, 3000.0f, 4000.0f };           // 0x01582e38
+float g_DNAReward[4] = { 1000.0f, 2000.0f, 3000.0f, 4000.0f };           // 0x01582e38
 }
 namespace SP {
 extern const Vector3_s00d3_5190 g_KillDamageDir;  // 0x0169e17c
 }
 namespace SP {
-extern "C" const Vector3_s00d3_5190 g_SetiDamageDir;  // 0x0169e220
+extern const Vector3_s00d3_5190 g_SetiDamageDir;  // 0x0169e220
 }
 namespace SP {
 struct cInputStrategyBase {        // cInputStrategy + cSPUICursorStrategy + IWinProc
@@ -1736,19 +1736,19 @@ namespace SP {
 extern Vector3_s00d3_2330 g_KeyboardGoalDir;        // 0x0169e388
 }
 namespace SP {
-extern "C" float sTunable1582bb4 = 20.0f;                // 0x01582bb4
+float g_TurnSpeed = 20.0f;                // 0x01582bb4
 }
 namespace SP {
-extern "C" float sTunable1582bb8 = 20.0f;           // 0x01582bb8
+float g_TurnSpeedSpace = 20.0f;           // 0x01582bb8
 }
 namespace SP {
-extern "C" float sTunable1582bc4 = 50.0f;          // 0x01582bc4
+float g_TurnSpeedAtRest = 50.0f;          // 0x01582bc4
 }
 namespace SP {
-extern "C" float sTunable1582bc0 = 0.25f;       // 0x01582bc0
+float g_TurnSlowdownFactor = 0.25f;       // 0x01582bc0
 }
 namespace SP {
-extern "C" float sTunable1582bbc = 1.0f;            // 0x01582bbc
+float g_StopLookAhead = 1.0f;            // 0x01582bbc
 }
 namespace SP {
 const float kDegToRad = 0.017453292f;
@@ -1765,12 +1765,12 @@ static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
   float standard = loco->GetStandardSpeed();
   float desired = loco->GetDesiredSpeed();
   const float& top = standard > desired ? standard : desired;
-  float threshold = fabsf(top) * sTunable1582bc0;
+  float threshold = fabsf(top) * g_TurnSlowdownFactor;
   if (speed > threshold)
-    return sTunable1582bb4;
-  float ratio = sTunable1582bc4 / sTunable1582bb4;
+    return g_TurnSpeed;
+  float ratio = g_TurnSpeedAtRest / g_TurnSpeed;
   float k = (1.0f - ratio) / (expf(threshold) - 1.0f);
-  return sTunable1582bb4 * ((ratio - k) + k * expf(speed));
+  return g_TurnSpeed * ((ratio - k) + k * expf(speed));
 }
 }
 namespace SP {
@@ -2140,22 +2140,22 @@ namespace SP {
 float sTunable1582ba4 = 5.0f;              // 0x01582ba4
 }
 namespace SP {
-extern "C" float sTunable1582bb4;              // 0x01582bb4
+extern float sTunable1582bb4;              // 0x01582bb4
 }
 namespace SP {
-extern "C" float sTunable1582bb8;              // 0x01582bb8
+extern float sTunable1582bb8;              // 0x01582bb8
 }
 namespace SP {
-extern "C" float sTunable1582bc0;              // 0x01582bc0
+extern float sTunable1582bc0;              // 0x01582bc0
 }
 namespace SP {
-extern "C" float sTunable1582bc4;              // 0x01582bc4
+extern float sTunable1582bc4;              // 0x01582bc4
 }
 namespace SP {
-extern "C" float sTunable1582bbc;              // 0x01582bbc
+extern float sTunable1582bbc;              // 0x01582bbc
 }
 namespace SP {
-extern "C" unsigned int g_ClickMoveTimeMs_s00d3_0990;     // 0x01582bc8
+extern unsigned int g_ClickMoveTimeMs_s00d3_0990;     // 0x01582bc8
 }
 namespace SP {
 unsigned int sTunable1582bcc = 200;       // 0x01582bcc
@@ -3078,7 +3078,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
         }
         return true;
       }
-      if (mMouseDownTimer.GetElapsedTime() > (uint64_t)g_ClickMoveTimeMs_s00d3_0990) {
+      if (mMouseDownTimer.GetElapsedTime() > (uint64_t)g_ClickMoveTimeMs) {
         float speed2 = avatar->mLoco.GetRadius();
         const float* m2 = &len;
         if (!(len > speed2))
@@ -3182,11 +3182,11 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
     }
 
     float angle = 0.0f;
-    float turnSpeed = sTunable1582bb4;
+    float turnSpeed = g_TurnSpeed;
     uint32_t mode = SP::GetCurrentGameMode();
     switch (mode) {
     case kGameSpace:
-      turnSpeed = sTunable1582bb8;
+      turnSpeed = g_TurnSpeedSpace;
       break;
     case kScenarioMode:
       turnSpeed = GetScenarioTurnSpeed(avatar);
@@ -3231,7 +3231,7 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
       // Keys released: one last short move along the current velocity.
       cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;
       Vector3_s00d3_2330 target = loco->GetPosition();
-      target += sTunable1582bbc * normalized_safe(loco->GetVelocity());
+      target += g_StopLookAhead * normalized_safe(loco->GetVelocity());
       SetAvatarMoveTarget(avatar, target);
 
       const Vector3_s00d3_2330& pos = loco->GetPosition();
@@ -3799,13 +3799,13 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
 
   case 0xd34b9713:    // max brain cheat
     avatar->SetCurrentBrainLevel(4);
-    g_169e370 = 4;
-    cCreatureModeStrategy_s00d3_5190::NotifyEvent(g_len1582e38[0] + g_len1582e38[1] + g_len1582e38[2] + g_len1582e38[3]);
+    g_CheatEventKind = 4;
+    cCreatureModeStrategy_s00d3_5190::NotifyEvent(g_DNAReward[0] + g_DNAReward[1] + g_DNAReward[2] + g_DNAReward[3]);
     return true;
 
   case 0xd02dcc68: {  // mouse released
     cSPTimer_s00d3_5190* timer = &mMouseDownTime;
-    if (timer->GetElapsedTime() > g_ClickMoveTimeMs_s00d3_0990 && mbMoveOnRelease) {
+    if (timer->GetElapsedTime() > g_ClickMoveTimeMs && mbMoveOnRelease) {
       cLocomotiveObject_s00d3_5190* loco = &avatar->mLoco;
       const Vector3_s00d3_5190& pos = loco->GetPosition();
       Vector3_s00d3_5190 dir = loco->GetDirection();
@@ -4125,10 +4125,3 @@ void cScenarioEditModeInputStrategy::Destroy()
     LocalSub4* sub = (LocalSub4*)(this ? (char*)this + 4 : 0);
     sub->DestroySub();
 }
-
-// globals this file uses, with the values the game starts with
-void* gScriptOwner = 0;  // 0x0167be94
-IArgScriptParser* gScriptParser = 0;  // 0x0167be98
-namespace SP { bool g_bAcceptKeyboardInput = false; }  // 0x0169e170
-cSPVector3_s00d3_77f0 g_vDefault_169e17c;  // 0x0169e17c
-namespace SP { bool g_bKeyboardTurning = false; }  // 0x0169e37f

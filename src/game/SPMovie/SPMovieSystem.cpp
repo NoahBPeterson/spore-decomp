@@ -22,7 +22,7 @@ extern "C" char g_1403758[];   // cIJobManager vtable
 extern float kFloat_14007f4;
 extern float kFloat_1486374;
 extern float kFloat_1485720;
-extern "C" void* g_pMutexTag;                            // 0x01493900
+extern void* g_pMutexTag;                            // 0x01493900
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
@@ -314,7 +314,7 @@ void            FileStream_dtor(void* p);            // 0x00931e70
 extern float kFloat_14007f4;
 extern float kFloat_1486374;
 extern float kFloat_1485720;
-extern "C" void* g_pMutexTag;                            // 0x01493900
+extern void* g_pMutexTag;                            // 0x01493900
 // ---- items of slice s00fd71e0 end
 
 // ---- items of slice s00fd8190 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -356,7 +356,7 @@ struct BindPool {
     void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
-extern "C" char kEastlAllocFile[];                                // EASTL allocator name  // 0x013ebb38
+extern "C" char g_13ebb38[];                                // EASTL allocator name
 // eastl::list<int> node and sentinel.
 struct PacketListNode {
     PacketListNode* mpNext;     // +0x00
@@ -490,12 +490,12 @@ public:
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float DAT_014007f4 = 15.0f;
 extern void* DAT_016e61a8;
-extern "C" void* DAT_016f4b10;  // 0x016f4b10
+extern void* DAT_016f4b10;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern u32   DAT_01493980;
 extern u32   DAT_01493990;
-extern "C" u8    g_13eb8a4[];  // "Graphics"  // 0x013eb8a4
+extern u8    DAT_013eb8a4[];  // "Graphics"
 extern u8    DAT_013ebc58[];  // "App"
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
@@ -1158,7 +1158,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
 
         PacketList* list = &mPackets;
         PacketListNode* node = (PacketListNode*)operator new[](sizeof(PacketListNode), "EASTL", 0, 0,
-                                                             (char const*)((int)kEastlAllocFile), 0xd1);
+                                                             (char const*)((int)g_13ebb38), 0xd1);
         int* value = &node->mValue;
         if (value != 0)
             *value = param;
@@ -1321,15 +1321,15 @@ bool MovieSys::Init()
     p = p ? ((Vid*)E(p))->f9680() : 0;
     *(void**)(raw + 0x10) = p;
 
-    p = operator new[](0x1c, (const char*)g_13eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc7dd0(EA::Trace::GetDefaultAllocatorX()) : 0;
     *(void**)(raw + 0x18) = p;
 
-    p = operator new[](0x24, (const char*)g_13eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc8080() : 0;
     *(void**)(raw + 0x1c) = p;
 
-    p = operator new[](0x0c, (const char*)g_13eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd95e0() : 0;
     *(void**)(raw + 0x14) = p;
 
@@ -1340,7 +1340,7 @@ bool MovieSys::Init()
         FUN_011e5cd0(&tmp);
     }
 
-    p = operator new[](0x3c, (const char*)g_13eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fcde80() : 0;
     *(void**)(raw + 0x64) = p;
     ((void(__thiscall*)(void*, float))VTP(p)[0x34 / 4])(p, DAT_014007f4);
@@ -1354,7 +1354,7 @@ bool MovieSys::Init()
         if (v > 0x5622) *(u32*)(raw + 0x328) = v >> 1;
     }
 
-    p = operator new[](0x20, (const char*)g_13eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
     if (p) {
         E(p)->FUN_00fc7f30();
         *(void**)p = &DAT_01493990;
@@ -1385,7 +1385,3 @@ bool MovieSys::Init()
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9c);
     return true;
 }
-
-// globals this file uses, with the values the game starts with
-u8 DAT_013ebc58[4] = { 65, 112, 112, 0 };  // 0x013ebc58
-u32 DAT_01493980 = 0xbde3e060u;  // 0x01493980

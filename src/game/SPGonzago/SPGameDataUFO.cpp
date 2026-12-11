@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_146be89[];
 extern "C" char g_146be9c[];
-extern "C" char gCombatantSerializerList[];  // 0x01570858
+extern "C" char g_1570858[];
 
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -487,12 +487,12 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 // ---- items of slice s00c38d00 end
 
 // ---- items of slice s00c3bfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char    g_simulatorName_13f09b4[];        // 0x13f09b4  "Simulator"
-extern "C" char          kEastlAllocFile[];   // 0x13ebb38  EASTL allocator
+extern const char    g_sz_Simulator[];        // 0x13f09b4  "Simulator"
+extern char          g_allocator_13ebb38[];   // 0x13ebb38  EASTL allocator
 extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x146be08  L"UNINITIALIZED UFO NAME"
-extern "C" float g_1470f1c;   // 2.0 0x01470f1c
+extern float gF_1470f1c;   // 2.0
 extern float gF_1485720;   // HK_REAL_ONE (1.0)
-extern "C" float gF_13ec4b4;   // FLT_MAX 0x013ec4b4
+extern float gF_13ec4b4;   // FLT_MAX
 extern float gF_146bb6c;   // 0.9
 extern float gF_168df74;
 extern float gF_168df78;
@@ -769,7 +769,7 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
     dp.d054 = 0;
     dp.d058 = 0;
     dp.d05c = 1;
-    dp.f060 = g_1470f1c;
+    dp.f060 = gF_1470f1c;
     dp.f064 = gF_13ec4b4;
     dp.f068 = gF_146bb6c;
     dp.f06c = 0.0f;
@@ -1146,7 +1146,7 @@ namespace SP {
 extern char gGameModeSpaceAlt;                              // 0x1654c05
 }
 namespace SP {
-extern "C" cSpaceTokenTranslator* g_16e0d08;       // 0x16e0d08
+extern cSpaceTokenTranslator* gpSpaceTokenTranslator;       // 0x16e0d08
 }
 namespace SP {
 struct cUFOTuning { uint32_t pad[5]; float mImpulseScale; float mImpulseScale2;
@@ -1704,7 +1704,7 @@ float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
 float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
 float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
 float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
-extern "C" float DAT_01485720;                              // 0x01485720 = 1.0f
+extern float g_one;                              // 0x01485720 = 1.0f
 float g_ratio0p2 = 0.2f;                         // 0x015b8ddc = 0.2f
 float g_ratio0p5 = 0.5f;                         // 0x015b8dd8 = 0.5f
 #pragma intrinsic(sqrt)
@@ -1734,7 +1734,7 @@ inline float Length(const Vector3_s0105_b960& v)
 {
     return (float)sqrt((double)(v.z * v.z + v.y * v.y + v.x * v.x));
 }
-extern "C" Vector3_s0105_b960 kUnit;                         // 0x015b8db4 = (0, 0, 1)
+extern Vector3_s0105_b960 g_upAxis;                         // 0x015b8db4 = (0, 0, 1)
 class cGameObject;
 class cSpaceToolData_s0105_b960;
 class cSpaceShip;
@@ -1980,10 +1980,10 @@ extern const float kDirDot;                             // 0x015b8de4 = -0.8
 extern const float kLead;                               // 0x015b8de0 = 2.0
 extern void* g_vtCVS[];                 // 0x013ec458
 extern void* g_vtD180Class[];           // 0x0149bfc8
-extern void* g_vft_1475114[];            // 0x01475114
+extern void* g_vtD180Base[];            // 0x01475114
 extern void* g_vtD1D0Class[];           // 0x0149bfd8
-extern "C" uint32_t g_warpAxisKey;                          // 0x016e2160
-extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
+extern uint32_t g_warpAxisKey;                          // 0x016e2160
+extern const float kMsToSeconds;                        // 0x013f9428 (0.001f)
 extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
 extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
 #define VPAD(n) virtual void vpad##n()
@@ -2898,7 +2898,7 @@ void cSPGameDataUFO_s00c3_ae70::SetNPCTool(void* pTool)
     }
 }
 
-extern "C" U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
+extern U32 gUFOKinestheticsMessageIds[]; // 0x0146bb64
 
 // @ 0x00c3b7f0
 void cUFOKinestheticsTuning_s00c3_ae70::Init()
@@ -2970,7 +2970,7 @@ int cSPGameDataUFO_s00c3_ae70::GetFieldValues(void* pOut)
     int sum = ((FnB18420*)this)->f(pOut);
     sum += ((FnC0AF90*)((char*)this + 0x34))->f(pOut);
 
-    localA14.ctor((char*)this + 0x508, (void*)gCombatantSerializerList, 0x1a80d26);
+    localA14.ctor((char*)this + 0x508, (void*)g_1570858, 0x1a80d26);
     sum += localA14.GetFields(pOut);
 
     local1428.ctor(this, (void*)&gUFOSerializerList, 0x1a80d26);
@@ -3069,8 +3069,8 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)
 {
-    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_simulatorName_13f09b4, 0, 0,
-                                                        kEastlAllocFile, 0xd1);
+    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_sz_Simulator, 0, 0,
+                                                        g_allocator_13ebb38, 0xd1);
     CollisionInfo* pDst = &pNode->mValue;
     if (pDst != 0) {
         pDst->mNounID      = pValue->mNounID;
@@ -3222,7 +3222,7 @@ cSPGameDataUFO::cSPGameDataUFO()
     mf03c = gF_15731c0;
     mf040 = gF_15731c4;
 
-    void* p = operator new[](0x10, g_simulatorName_13f09b4, 0, 0, 0, 0);
+    void* p = operator new[](0x10, g_sz_Simulator, 0, 0, 0, 0);
     if (p != 0)
         p = ((Fn105D1D0*)p)->f();
     else
@@ -3727,9 +3727,9 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
             scale = g_scale6;
         radius = scale * mid;
     }
-    out->z = kUnit.z * radius;
-    out->y = kUnit.y * radius;
-    out->x = kUnit.x * radius;
+    out->z = g_upAxis.z * radius;
+    out->y = g_upAxis.y * radius;
+    out->x = g_upAxis.x * radius;
 }
 
 // @ 0x0105c5d0
@@ -3738,12 +3738,12 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
     float radius;
     int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
     if (mode == 1 || mode == 2) {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, DAT_01485720);
+        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
         float scaled = g_ratio0p2 * base;
         const float& limit = (g_ratio0p5 > scaled) ? scaled : g_ratio0p5;
         radius = (t + 1.0f) * limit;
     } else {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, DAT_01485720);
+        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
         float* tuning = (float*)FUN_00c37360();
         float low = tuning[0x164 / 4];
         float probeA = FUN_01017030(2);
@@ -3760,9 +3760,9 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
             ratio = maxScale;
         radius = (tuning[0x160 / 4] - tuning[0x15c / 4]) * ratio + tuning[0x15c / 4];
     }
-    out->z = kUnit.z * radius;
-    out->y = kUnit.y * radius;
-    out->x = kUnit.x * radius;
+    out->z = g_upAxis.z * radius;
+    out->y = g_upAxis.y * radius;
+    out->x = g_upAxis.x * radius;
 }
 
 // @ 0x0105c7e0
@@ -3910,7 +3910,7 @@ void* __fastcall FUN_0105d180(cSummarizerD180* s)
     s->mBaseVt = g_vtCVS;
     s->mField0C = 0;
     s->mClassVt = g_vtD180Class;
-    s->mBaseVt = g_vft_1475114;
+    s->mBaseVt = g_vtD180Base;
     s->mExtents.x = kDefaultSummarizerExtents.x;
     s->mExtents.y = kDefaultSummarizerExtents.y;
     s->mExtents.z = kDefaultSummarizerExtents.z;
@@ -3923,7 +3923,7 @@ void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s)
     s->mBaseVt = g_vtCVS;
     s->mField0C = 0;
     s->mClassVt = g_vtD1D0Class;
-    s->mBaseVt = g_vft_1475114;
+    s->mBaseVt = g_vtD180Base;
     return s;
 }
 
@@ -3949,7 +3949,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
 
     if (ufo->mWarpState == 4) {
         float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * g_13f9428;
+        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (ms > warpTime * 2.0f)
             ufo->mWarpState = 0;
@@ -3965,7 +3965,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             float m3 = cfg->GetGalaxyWarpMultiplier(3, ufo->mMode) * plump;
             float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
             float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
-            if ((dist / m3) * g_13f9428 + warpTime < (dist / m1) * g_13f9428) {
+            if ((dist / m3) * kMsToSeconds + warpTime < (dist / m1) * kMsToSeconds) {
                 ufo->mWarpState = 2;
                 ufo->mWarpClock.Restart();
             }
@@ -3975,7 +3975,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     if (ufo->mWarpState == 2) {
         if (!ufo->mWarpClock.IsRunning())
             ufo->mWarpClock.Restart();
-        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * g_13f9428;
+        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * kMsToSeconds;
         float dist = Distance(ufo->mPos, *dest);
         float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
         float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
@@ -4001,7 +4001,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
 
     if (ufo->mWarpState == 3) {
         float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * g_13f9428;
+        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (!(ms < warpTime))
             return;
@@ -4025,11 +4025,3 @@ void* SP::GetUFOKinestheticsTuning()
 {
     return gUFOKinestheticsTuning;
 }
-
-// globals this file uses, with the values the game starts with
-float g_kEpsilon = 6.1035156e-05f;  // 0x0146bb74
-extern "C" char g_146be89[19] = { 0, 0, 0, 61, 61, 32, 80, 108, 97, 121, 101, 114, 32, 85, 70, 79, 32, 61, 61 };  // 0x0146be89
-float g_kZero = 0.0f;  // 0x01485378
-u32 g_168df6c = 0;  // 0x0168df6c
-u32 g_168df70 = 0;  // 0x0168df70
-extern "C" uint32_t g_warpAxisKey = 0;  // 0x016e2160

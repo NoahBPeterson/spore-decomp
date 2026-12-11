@@ -1256,7 +1256,7 @@ __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 // ---- items of slice s0064bc50 end
 
 // ---- items of slice s006470b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char DAT_013ebc58[];                       // 0x13f6b3c
+extern char g_allocTag[];                       // 0x13f6b3c
 extern char g_animTargetVtbl[];                 // 0x13f6400
 extern char g_animTargetVtbl2[];                // 0x13f63fc
 void* __cdecl operator new(unsigned size, const void* tag, int, int, int, int);   // 0xf473a0
@@ -1432,9 +1432,9 @@ void __cdecl SetScale(IWindowS* win, float sx, float sy);                       
     void* operator new(unsigned int, void*, int, int, int, int); // 0x00f473a0
 extern "C" const float g_13eb8c8;   // 0.3f
 extern "C" const float g_13ef74c;   // 0.15f
-extern "C" const float DAT_01471064;   // 0.5f  // 0x01471064
+extern "C" const float g_1471064;   // 0.5f
 extern "C" const float g_13f9428;   // 0.001f
-extern "C" const float k1488874;   // 0.1f  // 0x01488874
+extern "C" const float g_1488874;   // 0.1f
 // ---- items of slice s006470b0 end
 
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1957,9 +1957,9 @@ cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                        
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
 bool KeysEqual(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
 extern AppProperties* sAppProperties;                            // 0x015fd918
-extern "C" const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
-extern "C" const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
-extern "C" const ResourceKey_s0064_c8e0 kConfirmDialogB;                        // 0x015258c4
+extern const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
+extern const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
+extern const ResourceKey_s0064_c8e0 kConfirmDialogB;                        // 0x015258c4
 __forceinline void cSPUIAssetBrowser_s0064_c8e0::HideLargeViewA() {
     AuthManager_s0064_c8e0()->IsLoggedIn();
     if (mpAssetListData) {
@@ -2063,65 +2063,6 @@ LocaleMsg::LocaleMsg(RCBase* o, const Key3* k, uint8_t bb)
     if (o) o->v0();
     key = *k;
     b = bb;
-}
-
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-extern "C" void FUN_00ad0e52();
-namespace SP {
-struct cSPUIAssetBrowserLaunchInfo_Ref { virtual void v0(); virtual void v1(); virtual void Release(); };
-struct cSPUIAssetBrowserLaunchInfo {
-    unsigned mId;
-    unsigned m4, m8, mc;
-    bool b10, b11, b12, b13, b14;
-    unsigned m18, m1c, m20;
-    bool b24;
-    unsigned m28;
-    bool b2c;
-    void* mCallback;
-    unsigned m34, m38, m3c;
-    cSPUIAssetBrowserLaunchInfo_Ref* mpRefA;
-    cSPUIAssetBrowserLaunchInfo_Ref* mpRefB;
-    cSPUIAssetBrowserLaunchInfo();
-    ~cSPUIAssetBrowserLaunchInfo();
-};
-}
-// @ 0x00644b10
-SP::cSPUIAssetBrowserLaunchInfo::cSPUIAssetBrowserLaunchInfo()
-{
-    mId = 0x578c04fa;
-    m4 = 0;
-    m8 = 0;
-    mc = 0;
-    b10 = false;
-    b11 = false;
-    b12 = false;
-    _ReadWriteBarrier();
-    b13 = true;
-    b14 = false;
-    m18 = 0;
-    m1c = 0;
-    m20 = 0;
-    b24 = true;
-    m28 = 0;
-    b2c = false;
-    mCallback = (void*)FUN_00ad0e52;
-    m34 = 1;
-    m38 = 0;
-    m3c = 0;
-    mpRefA = 0;
-    mpRefB = 0;
-}
-
-// @ 0x00644b60
-SP::cSPUIAssetBrowserLaunchInfo::~cSPUIAssetBrowserLaunchInfo()
-{
-    SP::cSPUIAssetBrowserLaunchInfo_Ref* x = mpRefB;
-    if (x)
-        x->Release();
-    SP::cSPUIAssetBrowserLaunchInfo_Ref* y = mpRefA;
-    if (y)
-        y->Release();
 }
 
 // @ 0x00644b90
@@ -2879,7 +2820,7 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
     LargeAssetView* volatile view;
     LargeAssetView* v;
     cISPLargeAssetView* p;
-    void* mem = operator new(0xd0, DAT_013ebc58, 0, 0, 0, 0);
+    void* mem = operator new(0xd0, g_allocTag, 0, 0, 0, 0);
     if (mem == 0) {
         view = 0;
         p = 0;
@@ -2975,14 +2916,14 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
                 float centre[2];
                 IWindowS* parent = mWinLargeCard->GetParent();
                 if (parent) {
-                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * DAT_01471064, (rect[3] + rect[1]) * DAT_01471064);
+                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * g_1471064, (rect[3] + rect[1]) * g_1471064);
                 } else {
-                    centre[0] = (rect[2] + rect[0]) * DAT_01471064;
-                    centre[1] = (rect[3] + rect[1]) * DAT_01471064;
+                    centre[0] = (rect[2] + rect[0]) * g_1471064;
+                    centre[1] = (rect[3] + rect[1]) * g_1471064;
                     pt = centre;
                 }
-                float px = pt[0] - cw * DAT_01471064;
-                float py = pt[1] - ch * DAT_01471064;
+                float px = pt[0] - cw * g_1471064;
+                float py = pt[1] - ch * g_1471064;
                 mWinLargeCard->SetLocation(px, py);
                 AnimTarget t;
                 ((SPUIAnimatorImpl*)anim)->AddAnimation((AnimationStorage const*)(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(g_13eb8c8, 0))), (EA::COM::IRefCount*)mWinLargeCard, 1);

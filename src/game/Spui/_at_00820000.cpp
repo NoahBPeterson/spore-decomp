@@ -273,7 +273,7 @@ void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_allocName_13f6b3c[];   // 0x013f6b3c
+extern char g_wrapAllocName[];   // 0x013f6b3c
 struct C25c {
   char pad0[0x10];
   void* m10;          // +0x10

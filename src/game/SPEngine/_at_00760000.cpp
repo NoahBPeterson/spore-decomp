@@ -70,12 +70,12 @@ extern float g_16f8c0c, g_16f8c00, g_16f8c1c, g_16f8c10;
 extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
 extern float g_16f8be4, g_16f8bf4, g_16f8c04, g_16f8c14;
 extern float g_16f8c80, g_16f8c84, g_16f8c88, g_16f8c8c;
-extern "C" float g_13eb1bc, DAT_01485720;  // 0x01485720
-extern int g_15fd918; extern "C" int g_16fa5b8;  // 0x016fa5b8
-extern "C" unsigned int g_16fa38c; extern "C" unsigned int g_16f9200; extern unsigned int g_1485720b;  // 0x016fa38c
+extern float g_13eb1bc, g_1485720;
+extern int g_15fd918, g_16fa5b8;
+extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
 extern float g_neg1;         // 0x013eb1bc  == -1.0f
-extern float g_1470f1c;          // 0x01470f1c  ==  2.0f
+extern float g_two;          // 0x01470f1c  ==  2.0f
 extern float g_one;          // 0x01485720  ==  1.0f
 extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
@@ -464,7 +464,7 @@ struct BitVec {
 };
 IMaterialMgr* __cdecl MaterialManager();                        // 0x0067dd70
 bool __cdecl WriteUint32(Stream* s, const uint* p, uint n, int endian);   // 0x0093aa70
-extern "C" const uint kModelHeader;                                 // 0x0140dfd8 (4 bytes)
+extern const uint kModelHeader;                                 // 0x0140dfd8 (4 bytes)
 static inline void PutU32(Stream* s, uint v) { s->Write(&v, 4); }
 template<class T> static inline int IndexOf(T* b, T* e, T v) {
     T* p = b;
@@ -1072,22 +1072,6 @@ struct ViewState { CapViewer* viewer; int z0, z1, z2; };
     }
 // ---- items of slice s0076cc00 end
 
-void operator delete[](void*);  // 0x00f47380
-// @ 0x007611f0
-struct node_007611f0 { unsigned pad[4]; node_007611f0* mpNext; };
-void __stdcall FUN_007611f0(node_007611f0** ppBuckets, unsigned nBuckets)
-{
-    for (unsigned i = 0; i < nBuckets; ++i) {
-        node_007611f0* pNode = ppBuckets[i];
-        while (pNode) {
-            node_007611f0* pCur = pNode;
-            pNode = pNode->mpNext;
-            operator delete[](pCur);
-        }
-        ppBuckets[i] = 0;
-    }
-}
-
 // @ 0x00761c50
 unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
 {
@@ -1136,7 +1120,7 @@ void __cdecl FUN_00761dc0()
     if (*(int*)(*(int*)(g_15fd918 + 0x3c) + 0x110) != 0 && g_16fa5b8 != 0 &&
         *(int*)(g_16fa5b8 + 0x40) != 0) {
         float f1 = g_13eb1bc / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xc);
-        float f2 = DAT_01485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
+        float f2 = g_1485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
         g_16f8be0 = g_16f8bec * f1 + g_16f8be0;
         g_16f8c70 = g_16f8bec * f1 + g_16f8c70;
         g_16f8bf0 = g_16f8bfc * f1 + g_16f8bf0;
@@ -1175,8 +1159,8 @@ void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
         float fh = (float)h;
         float fc;
         *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_1470f1c) / fw;
-        float dy = (g_16077c8 * g_1470f1c) / fh;
+        float dx = (g_16077c4 * g_two) / fw;
+        float dy = (g_16077c8 * g_two) / fh;
         out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
         out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
         out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
@@ -2385,34 +2369,3 @@ void RectThing::SetSize(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
 }
 
 extern const float kDepthBiasStep = 1.1920929e-07f;   // 2^-23, clip-space depth bias per step
-
-// globals this file uses, with the values the game starts with
-float g_one = 1.0f;  // 0x01485720
-float g_16f8be4 = 0.0f;  // 0x016f8be4
-float g_16f8be8 = 0.0f;  // 0x016f8be8
-float g_16f8bec = 0.0f;  // 0x016f8bec
-float g_16f8bf0 = 0.0f;  // 0x016f8bf0
-float g_16f8bf4 = 0.0f;  // 0x016f8bf4
-float g_16f8bf8 = 0.0f;  // 0x016f8bf8
-float g_16f8bfc = 0.0f;  // 0x016f8bfc
-float g_16f8c00 = 0.0f;  // 0x016f8c00
-float g_16f8c04 = 0.0f;  // 0x016f8c04
-float g_16f8c08 = 0.0f;  // 0x016f8c08
-float g_16f8c0c = 0.0f;  // 0x016f8c0c
-float g_16f8c10 = 0.0f;  // 0x016f8c10
-float g_16f8c14 = 0.0f;  // 0x016f8c14
-float g_16f8c18 = 0.0f;  // 0x016f8c18
-float g_16f8c1c = 0.0f;  // 0x016f8c1c
-float g_16f8c70 = 0.0f;  // 0x016f8c70
-float g_16f8c74 = 0.0f;  // 0x016f8c74
-float g_16f8c78 = 0.0f;  // 0x016f8c78
-float g_16f8c7c = 0.0f;  // 0x016f8c7c
-float g_16f8c80 = 0.0f;  // 0x016f8c80
-float g_16f8c84 = 0.0f;  // 0x016f8c84
-float g_16f8c88 = 0.0f;  // 0x016f8c88
-float g_16f8c8c = 0.0f;  // 0x016f8c8c
-float g_16f8c90 = 0.0f;  // 0x016f8c90
-float g_16f8c94 = 0.0f;  // 0x016f8c94
-float g_16f8c98 = 0.0f;  // 0x016f8c98
-float g_16f8c9c = 0.0f;  // 0x016f8c9c
-extern "C" int g_16fa5b8 = 0;  // 0x016fa5b8

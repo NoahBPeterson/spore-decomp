@@ -52,7 +52,7 @@ uint32_t kDamageScaleFlags = 0;                           // 0x016c5c84
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-extern "C" const Vec3     kDefaultOffset_16c5c70;                        // 0x016c5c70
+extern const Vec3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
@@ -81,7 +81,7 @@ class Matrix3 {
 };
 }
 namespace SP {
-extern "C" const Matrix3 kDefaultRotationMatrix;                 // 0x016c5c4c
+extern const Matrix3 kDefaultRotationMatrix;                 // 0x016c5c4c
 }
 namespace SP {
 class cSPTimer_s00e9_3c60 {
@@ -247,7 +247,7 @@ class cSimSingleton {
 };
 }
 namespace SP {
-extern "C" cSimSingleton* gSimSingleton_167a60c;                         // 0x0167a60c
+extern cSimSingleton* gSimSingleton;                         // 0x0167a60c
 }
 // ---- items of slice s00e93c60 end
 
@@ -640,12 +640,12 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     SP::eGameMode mode3 = SP::GetCurrentGameMode();
     if (mode3 == SP::kCivMode)
     {
-        if (gSimSingleton_167a60c == 0)
+        if (gSimSingleton == 0)
         {
             void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-            gSimSingleton_167a60c = mem ? new(mem) cSimSingleton() : 0;
+            gSimSingleton = mem ? new(mem) cSimSingleton() : 0;
         }
-        if (gSimSingleton_167a60c->FUN_00ae3d40(param_3))
+        if (gSimSingleton->FUN_00ae3d40(param_3))
         {
             mState_60 = state;
             return;
@@ -733,8 +733,8 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
         {
             Vec3 pos;
             pos.x = 0.0f;
-            pos.y = kDefaultOffset_16c5c70.x;
-            pos.z = kDefaultOffset_16c5c70.y;
+            pos.y = kDefaultOffset.x;
+            pos.z = kDefaultOffset.y;
             e->mFlags_4 |= 4;
             e->mState_5c = 2;
             (void)pos;

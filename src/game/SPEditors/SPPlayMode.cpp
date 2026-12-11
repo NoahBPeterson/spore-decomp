@@ -215,7 +215,7 @@ struct cSubObj3618 {
 namespace SP {
 }
 namespace SP {
-extern "C" char gUnknown1522480;  // 0x01522480
+extern char gUnknown1522480;
 }
 namespace SP {
 struct Quat4 {
@@ -266,7 +266,7 @@ struct V3 {
 };
 inline V3 operator-(const V3& a, const V3& b) { return V3(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline V3 operator-(const V3& a) { return V3(-a.x, -a.y, -a.z); }
-extern "C" const V3 gUpAxis;      // 0x15f6ee8
+extern const V3 gUpAxis;      // 0x15f6ee8
 namespace EA {
 namespace Audio {
 struct ISystem_s0062_8d50 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -512,7 +512,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
 extern "C" void CALLEE_62ffd0(...);
-extern float gk_1471064;              // 0x1471064
+extern float gHalf;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
 typedef void  (__thiscall *TF2)(void*, int, int);
@@ -1740,7 +1740,7 @@ void __fastcall cSPPlayMode_dtor(void* self)
 }
 
 // ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
-extern "C" const wchar_t g_13f5c04[];     // 0x013f5c04
+extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
 extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
 extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
@@ -1830,8 +1830,8 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
     WStrL mayaName;
     mayaPath.init();
     mayaName.init();
-    FUN_0041e050(&mayaPath, g_13f5c04, msg->mpFirst->mpWide);
-    FUN_0041e050(&mayaName, g_13f5c04, msg->mpSecond->mpWide);
+    FUN_0041e050(&mayaPath, kFmt_013f5c04, msg->mpFirst->mpWide);
+    FUN_0041e050(&mayaName, kFmt_013f5c04, msg->mpSecond->mpWide);
     translator->mayaExportPath = mayaPath.mpBegin;
     translator->mayaExportName = mayaName.mpBegin;
     Key3 key = { 0x213abb63, 0xb1b104, 0x490f6945 };
@@ -1852,7 +1852,7 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   WStrL gifName;
   gifName.init();
   WStrL converted;
-  FUN_0041e050(&gifName, g_13f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
+  FUN_0041e050(&gifName, kFmt_013f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
   converted.destroy();
   if (((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6)) {
     EA::IO::FilePath_s0093_0180 path;
@@ -2097,4 +2097,3 @@ void cSPPlayModeBGMgr::FUN_0062f2f0()
     }
   }
 }
-extern "C" char gUnknown1522480 = 122;  // 0x01522480
