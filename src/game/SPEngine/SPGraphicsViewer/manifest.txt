@@ -20,3 +20,10 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?BeginUpdate@cViewer@SP@@QBE_NXZ  007c4fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?DoInsertValue@EditorModelVector@@QAEXPAUEditorModelRef@@PBU2@@Z  004b9960  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetViewport@cViewer@SP@@QBE?AV?$RectT@H@EA@@XZ  007c4010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?Shutdown@cViewer@SP@@QAE_NXZ  007c3ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?EndUpdate@cViewer@SP@@QBEXXZ  007c3c10  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetClearColor@cViewer@SP@@QAEXABUcSPColorRGBA@@@Z  007c3c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?Clear@cViewer@SP@@QBEXI@Z  007c3c50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRaster@cViewer@SP@@QAEXPAVRaster@graphics@rw@@@Z  007c3cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetDepthRaster@cViewer@SP@@QAEXPAVRaster@graphics@rw@@@Z  007c3cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRenderType@cViewer@SP@@QAEXHH@Z  007c3ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

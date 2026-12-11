@@ -228,7 +228,7 @@ struct ChildCacheTable {
   void RemoveWindow(IRetailWindow* win);                                                 // 0x009625f0
   void Reset();                                                                          // 0x00962950
 };
-extern ChildCacheTable sGetChildWindowCache;                                             // 0x0166b190
+ChildCacheTable sGetChildWindowCache;                                             // 0x0166b190
 
 typedef EA::Point2DT<float> Point2F;
 

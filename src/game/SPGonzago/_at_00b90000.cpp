@@ -245,11 +245,11 @@ extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
 extern "C" int   FUN_00b94090(void* a0, void* a1, int type, int id,
                               int unused, int* out, char load);  // 0x00b94090
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
-extern float DAT_01465960;      // 70.0f
-extern float DAT_01465984;      // FLT_MAX
-extern float DAT_014659c8;      // 55.0f
-extern float DAT_01465a04;      // 0x42420000
-extern float DAT_01465a08;      // 0x42832560
+float DAT_01465960 = 70.0f;      // 70.0f
+float DAT_01465984 = 3.402823466e+38f;      // FLT_MAX
+float DAT_014659c8 = 55.0f;      // 55.0f
+float DAT_01465a04 = 48.5f;      // 0x42420000
+float DAT_01465a08 = 65.573f;      // 0x42832560
 extern float DAT_013ec4b8;      // 1e-08f
 extern float DAT_01470f1c;      // 2.0f
 extern float DAT_01471064;      // 0.5f
@@ -333,8 +333,8 @@ virtual int v14();
     virtual int v1c();
     virtual int GetSubStream();                             // +0x20
 };
-extern ScenarioRecord* DAT_0168890c;    // 0x0168890c begin
-extern ScenarioRecord* DAT_01688910;    // 0x01688910 end
+ScenarioRecord* DAT_0168890c = 0;    // 0x0168890c begin
+ScenarioRecord* DAT_01688910 = 0;    // 0x01688910 end
 static int RoundEven(float x)
 {
     if (x >= 4194304.0f || x <= -4194304.0f)
@@ -361,15 +361,15 @@ struct BucketArray {
 // ---- items of slice s00b930c0 end
 
 // ---- items of slice s00b94150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_169ca74;                                  // 0x169ca74
+int g_169ca74 = 0;                                  // 0x169ca74
 extern float g_1688890;                                  // 0x1688890  Vec3 sentinel .x
-extern float g_1688894;                                  // 0x1688894  Vec3 sentinel .y
-extern float g_1688898;                                  // 0x1688898  Vec3 sentinel .z
+float g_1688894 = 0.0f;                                  // 0x1688894  Vec3 sentinel .y
+float g_1688898 = 0.0f;                                  // 0x1688898  Vec3 sentinel .z
 extern float g_1485720;                                  // 0x1485720  1.0f
 extern char  g_1688924[];                                // 0x1688924  Matrix33 const
-extern float g_1688948;                                  // 0x1688948  RandomRange hi
-extern int   g_1465a0c[10];                              // 0x1465a0c  tool type ids
-extern float g_1465968;                                  // 0x1465968  20.0f
+float g_1688948 = 0.0f;                                  // 0x1688948  RandomRange hi
+int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                              // 0x1465a0c  tool type ids
+float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
@@ -479,7 +479,7 @@ extern void __cdecl SwapElems2(void* a, void* b);   // 0xb2af00
 extern "C" int __stdcall SP_WrapCubeFace(int face, unsigned int* a, int* b, int* c, int d, int e); // 0x684ca0
 extern "C" void __stdcall SP_GridFaceTransform(int* a, int* b, int* c);                            // 0xb906f0
 extern "C" unsigned int __stdcall SP_GridFaceMask(int a, int b, int c);                            // 0xb907a0
-extern int g_156c084int;   // 0x156c084
+int g_156c084int = 128;   // 0x156c084
 extern int g_156c060;   // 0x156c060
 extern void* __stdcall SP_CellRecord(int face, int x, int y);  // 0xb90750
 typedef void* (__thiscall* Thiscall0)(void*);
@@ -573,10 +573,10 @@ struct TerrainGrid {
 // ---- items of slice s00b95160 end
 
 // ---- items of slice s00b96180 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_01688888;
-extern int   DAT_01688884;
-extern float DAT_01688880;
-extern float DAT_0168887c;
+int DAT_01688888 = 0;
+int DAT_01688884 = 0;
+float DAT_01688880 = 0.0f;
+float DAT_0168887c = 0.0f;
 extern char  DAT_01688890;
 extern const char kAllocFile[];
 #pragma warning(disable: 4100)
@@ -916,10 +916,10 @@ extern "C" void __cdecl FUN_00cd7d10();     // 0x00cd7d10
 extern "C" void __cdecl FUN_00d3d420();     // 0x00d3d420
 extern "C" void __cdecl FUN_00accbb0();     // 0x00accbb0
 extern "C" void __cdecl FUN_00b1e500();     // 0x00b1e500
-extern const char kNumTribesNearWater[];      // 0x01465bc8
-extern const char kMinDistToNeighborTribe[];  // 0x01465bac
-extern const char kMaxDistToNeighborTribe[];  // 0x01465b90
-extern const char kMaxTribeLocationSlope[];   // 0x01465b74
+extern const char kNumTribesNearWater[] = "num_tribes_near_water";      // 0x01465bc8
+extern const char kMinDistToNeighborTribe[] = "min_dist_to_neighbor_tribe";  // 0x01465bac
+extern const char kMaxDistToNeighborTribe[] = "max_dist_to_neighbor_tribe";  // 0x01465b90
+extern const char kMaxTribeLocationSlope[] = "max_tribe_location_slope";   // 0x01465b74
 extern const float kFloatMax;                 // 0x01465984  FLT_MAX
 extern "C" int  __cdecl FUN_00b3d440();                               // 0x00b3d440
 extern "C" bool __cdecl GetPropertyAsUint32Array(int list, int prop,
@@ -1021,7 +1021,7 @@ struct StarTable {
 
 // ---- items of slice s00b9caa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_1565b18[];   // path-finder grid object
-extern const uint32_t g_TribeSetupLists[];   // 0x0146598c, indexed by terrain kind + 3
+extern const uint32_t g_TribeSetupLists[15] = { 0xac5c3dad, 0x2beb12f4, 0xec30c6f8, 0xd7ed5418, 0x4832b4f, 0x777ac81d, 0, 0, 0, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9, 0x3bce99e9 };   // 0x0146598c, indexed by terrain kind + 3
 #pragma intrinsic(sqrt)
 void operator delete[](void* p);                                     // 0x00f47380
 struct Vector3 {
@@ -1516,7 +1516,7 @@ extern float g_168887c, g_1688880;
 extern "C" int FUN_00b993c0(int v);
 extern int g_168890c;
 extern int g_1688910;
-extern unsigned char g_1688920;
+unsigned char g_1688920 = 0;
 struct Vector3_s00b9_9ed0 {
     float x, y, z;
     Vector3_s00b9_9ed0() {}

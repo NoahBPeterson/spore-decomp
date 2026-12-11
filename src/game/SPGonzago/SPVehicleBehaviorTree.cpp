@@ -388,7 +388,7 @@ struct cActionCircle {
 struct cTicker {
     double RandomDoubleUniform();                                  // 0x009360d0
 };
-extern Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
+Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
 void __cdecl operator delete(void*);                               // 0x00f47380
 void Start3dSoundByName(void* name, void* sys, float x, float y, float z);   // 0x00571f80
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
@@ -1667,7 +1667,7 @@ class RandomLinearCongruential_s00dc_a100 { public:
 }
 }
 extern EA::Random::RandomLinearCongruential_s00dc_a100 sMathRandom;           // 0x01601760
-extern cScoreTable g_ScoreTable;                                   // 0x0169c254
+cScoreTable g_ScoreTable;                                   // 0x0169c254
 extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();                   // 0x00b3d300
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240

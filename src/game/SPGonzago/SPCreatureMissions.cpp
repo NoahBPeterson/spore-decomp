@@ -276,7 +276,7 @@ extern "C" void* __cdecl FUN_00a206f0();                                        
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
 int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
-extern int* g_169b41c;                  // 0x0169b41c
+int* g_169b41c = 0;                  // 0x0169b41c
 void* g_1581288 = 0;                 // 0x01581288
 void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
 struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer

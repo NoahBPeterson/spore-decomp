@@ -342,7 +342,7 @@ extern float DAT_01687a14;    // 0x01687a14
 float DAT_01687a10 = 0.0f;    // 0x01687a10
 float DAT_0169eee0 = 0.0f;    // 0x0169eee0
 float DAT_0169eee4 = 0.0f;    // 0x0169eee4
-extern float DAT_0169eee8;    // 0x0169eee8
+float DAT_0169eee8 = 0.0f;    // 0x0169eee8
 int DAT_0169ef34 = 0;    // 0x0169ef34
 int DAT_0169ef38 = 0;    // 0x0169ef38
 int DAT_0169ef3c = 0;    // 0x0169ef3c

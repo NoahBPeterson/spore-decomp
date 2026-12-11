@@ -445,7 +445,7 @@ namespace SP {
 extern const uint32_t kMaxFightSlotCount;          // hard cap of fight slots (31)
 }
 namespace SP {
-extern float DAT_0147bc0c;          // FLT_MAX
+float DAT_0147bc0c = 3.402823466e+38f;          // FLT_MAX
 }
 namespace SP {
 float DAT_01473c70 = 10.0f;          // 10.0f
@@ -1556,13 +1556,13 @@ namespace SP {
 extern int   DAT_01581288;
 }
 namespace SP {
-extern TuningRange DAT_01581254;
+TuningRange DAT_01581254;
 }
 namespace SP {
-extern TuningRange DAT_0158124c;
+TuningRange DAT_0158124c;
 }
 namespace SP {
-extern TuningRange DAT_01581244;
+TuningRange DAT_01581244;
 }
 namespace SP {
 extern Vec3  DAT_0169ecbc;

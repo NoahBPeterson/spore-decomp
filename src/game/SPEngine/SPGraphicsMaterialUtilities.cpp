@@ -54,10 +54,10 @@ extern "C" char g_140cca0[];
 extern "C" char g_140cca4[];
 extern void*    g_spRenderDevice;                       // 0x16F89D0
 uint32_t g_spVSShader = 0;                           // 0x162A218
-extern uint32_t g_spVSShaderCur;                        // 0x16F6564
+uint32_t g_spVSShaderCur = 0;                        // 0x16F6564
 extern uint32_t g_spPSShader;                           // 0x162A21C
-extern uint32_t g_spPSShaderCur;                        // 0x16F89CC
-extern const float* g_spClipMatrix;                     // 0x16F85AC
+uint32_t g_spPSShaderCur = 0;                        // 0x16F89CC
+extern const float* g_spClipMatrix = 0;                     // 0x16F85AC
 extern EA::Stopwatch g_spStopwatch;                     // 0x162A3A0 (its coefficient member is 0x162A3B4)
 float g_spTimeScale = 3.1415927f;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0

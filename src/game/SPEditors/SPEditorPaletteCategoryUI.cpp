@@ -518,7 +518,7 @@ namespace SP {
 extern cSPColorRGB kDefaultPaintColor;  // 0x015150b0
 }
 namespace SP {
-extern cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
+cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
 }
 namespace SP {
 struct tSPEditorPaint_s005c_2d30 {

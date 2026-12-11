@@ -117,9 +117,9 @@ struct Transform {
 };
 extern Vec3    g_vec1695248;   // 0x01695248
 extern Quat    g_quat157a1c8;  // 0x0157a1c8
-extern cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
+cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
-extern Vec3    g_vec1695304;   // 0x01695304
+Vec3 g_vec1695304;   // 0x01695304
 void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
@@ -193,7 +193,7 @@ typedef unsigned int   u32;
 struct cSPVector3_s00c8_9d60 { float x, y, z; };
 struct cSPBoundingBox_s00c8_9d60 { cSPVector3_s00c8_9d60 mMin; cSPVector3_s00c8_9d60 mMax; };
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-extern Matrix33 g_16952d0;   // 0x016952d0 identity matrix
+Matrix33 g_16952d0;   // 0x016952d0 identity matrix
 struct SpatialXform {
     u16      mFlags;        // +0x00  bit 1 = ... , bit 2 = ... , bit 4 = payload valid
     u16      mVersion;      // +0x02  bumped on every payload write

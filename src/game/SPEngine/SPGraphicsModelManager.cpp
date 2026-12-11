@@ -2873,7 +2873,7 @@ struct cSPTransform_s0075_3270 {
     cSPTransform_s0075_3270& operator=(const cSPTransform_s0075_3270& o);
 };
 struct FixedAllocatorBase_00926650 { bool AddCore(void* core, unsigned n); };   // 0x00926650
-extern FixedAllocatorBase_00926650 g_fixedAlloc_162ed28;                        // 0x0162ed28
+FixedAllocatorBase_00926650 g_fixedAlloc_162ed28;                        // 0x0162ed28
 void* __cdecl operator_new_753d10(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
 struct CompactMap_74f200 { void** Subscript(const uint32_t& key); };            // 0x0074f200
 struct Ctor753900 { void* ctor(void* a, void* b); };                            // 0x00753900

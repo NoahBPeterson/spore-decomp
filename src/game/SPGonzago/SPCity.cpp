@@ -861,7 +861,7 @@ extern const ResourceKey kTransitionWarningMilitary;        // 0x0156e290
 // ---- items of slice s00bdb3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_16dc798;                                // 0x016dc798 gSimUniverse
 extern float g_1485720;                                // 0x01485720 1.0f
-extern float g_13ef580;                                // 0x013ef580 0.02f
+float g_13ef580 = 0.02f;                                // 0x013ef580 0.02f
 extern const float kUseToolDistanceByKind[4] = { 10.0f, 10.0f, 10.0f, 5.0f };
 rw::math::fpu::Matrix33Template<float, 0> gEffectBaseOrientation;
 rw::math::fpu::Vector3Template<float, 0> gOriginPosition;
@@ -1898,10 +1898,10 @@ public:
 };
 }
 namespace SP {
-extern float g_LaneMergeDistance;    // 0x0156e140 (8.0)
+float g_LaneMergeDistance = 8.0f;    // 0x0156e140 (8.0)
 }
 namespace SP {
-extern float g_LanePushStrength;     // 0x0156e144 (0.2)
+float g_LanePushStrength = 0.2f;     // 0x0156e144 (0.2)
 }
 namespace SP {
 class cCity_s00be_9d60 {
@@ -2754,7 +2754,7 @@ struct RandomGlobal {
 // ---- items of slice s00bdde70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyW[2];                                             // 0x01667bac
 extern char       gAppNameTag;            // 0x01654c05
-extern float      kTickLimit;             // 0x013ec5b4
+float kTickLimit = 1000.0f;             // 0x013ec5b4
 extern float      kEmpty3[3];             // 0x0168bd70
 extern float      kC1, kC2;               // 0x0156e15c / 0x013ec4d0
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00F473A0
@@ -2909,7 +2909,7 @@ struct cGameNounManager_s00bd_de70
     int GetPlayerEmpireOrMinus1();                                     // 0x00b1f9d0 (does not use this)
 };
 struct cCivModeStrategy { void SetSelectedCity(void* city); };         // 0x00cfe780 (ret 4)
-extern cCivModeStrategy* gCivModeStrategy;                             // 0x0169d3c8
+cCivModeStrategy* gCivModeStrategy = 0;                             // 0x0169d3c8
 struct ICityName
 {
     virtual void v00();
@@ -4922,7 +4922,7 @@ public:
 extern void* __cdecl S_b3d380();                // 0x00b3d380
 extern char DAT_01654c04;                       // 0x01654c04
 extern char DAT_0168c398;                       // 0x0168c398
-extern int DAT_0169cbe0;                        // 0x0169cbe0
+int DAT_0169cbe0 = 0;                        // 0x0169cbe0
 extern void FUN_00cd7d10();                     // 0x00cd7d10
 extern void FUN_00d3d420();                     // 0x00d3d420
 extern void FUN_00acdff0();                     // 0x00acdff0

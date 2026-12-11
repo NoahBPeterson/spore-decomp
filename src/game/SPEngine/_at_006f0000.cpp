@@ -115,7 +115,7 @@ float g_16077c8 = 0.0f;   // 0x16077c8  (small int bit pattern, treated as float
 extern "C" unsigned g_16f9230;    // 0x16f9230
 extern "C" unsigned g_16f922c;    // 0x16f922c
 extern "C" unsigned g_16f9218;    // 0x16f9218
-extern "C" unsigned g_16f9200;    // 0x16f9200
+extern "C" unsigned g_16f9200 = 0;    // 0x16f9200
 extern "C" unsigned g_16f923c;    // 0x16f923c
 extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
 void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
@@ -731,7 +731,7 @@ int __cdecl FUN_006fd7d0();  // 0x006fd7d0 (stays in the slice: not this object'
 extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 extern char*      g_vs_begin;      // 0x1628c20
-extern char*      g_vs_end;        // 0x1628c24
+char* g_vs_end = 0;        // 0x1628c24
 void __cdecl FUN_00777720(void* p, unsigned n, void* out);
 unsigned __cdecl FUN_00777740(void* p);
 struct FragElem {                   // 0x1c

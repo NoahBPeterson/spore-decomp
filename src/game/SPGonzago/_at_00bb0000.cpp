@@ -186,7 +186,7 @@ extern "C" void FUN_00bbcb90(int a, void* b);
 extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
 extern "C" float g_kOne;          // 0x01485720
-extern "C" float g_kTwoThirds2;   // 0x01470f1c
+extern "C" float g_kTwoThirds2 = 2.0f;   // 0x01470f1c
 extern "C" char g_1466670[];      // 0x01466670
 extern "C" char g_146666c[];      // 0x0146666c
 extern "C" char g_154df28[];  // 0x0154df28

@@ -94,7 +94,7 @@ extern const Matrix33 gIdentity33;   // 0x01639100
 extern float g_v2c, g_v30, g_v38, g_v3c, g_v40;
 extern const float g_mat3[9];
 extern void  CopyBack24(void* first, void* last, void* dst);     // 0x00cc8b50
-extern float g_v15407b4;         // 0x015407b4  FLT_MAX
+float g_v15407b4 = 3.402823466e+38f;         // 0x015407b4  FLT_MAX
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
 struct KeyFrame {
   char pad0[8];

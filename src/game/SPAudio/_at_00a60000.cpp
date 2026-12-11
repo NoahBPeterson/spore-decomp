@@ -743,7 +743,7 @@ uint32_t gFieldKind_s00a6_3dd0 = 0x302e3120;        // 0x015544ac
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
+PgSymbol gEmptySymbol_s00a6_3dd0;      // 0x01675874
 }
 }
 }

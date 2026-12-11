@@ -241,7 +241,7 @@ enum BehaviorInterfaceId {
 };
 
 extern float g_13f9428;                    // 0x013f9428
-extern float g_141569c;                    // 0x0141569c
+float g_141569c = -0.47f;                    // 0x0141569c
 float __cdecl EaseAbs(float v);            // 0x00571ce0
 
 struct TimeFunctionObj {

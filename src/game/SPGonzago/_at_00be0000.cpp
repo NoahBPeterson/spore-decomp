@@ -170,7 +170,7 @@ public:
 extern char  g13ec4b8;      // 0x013ec4b8  float 1e-8f
 static const float g14853e0 = 4.0f;      // 0x014853e0  4.0f
 extern float g168c420, g168c424, g168c428;   // 0x0168c420 invalid position
-extern float g1468fd4;      // 0x01468fd4  FLT_MAX
+float g1468fd4 = 3.402823466e+38f;      // 0x01468fd4  FLT_MAX
 struct SpVector {
     Vector3* mpBegin;
     Vector3* mpEnd;

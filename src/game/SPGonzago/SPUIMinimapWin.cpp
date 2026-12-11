@@ -384,14 +384,14 @@ struct cTerrainRenderer {
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, g_13f2100;
-extern unsigned char g_16a40b8;
-extern int g_16a40bc;
-extern unsigned g_16a40c0;
+unsigned char g_16a40b8 = 0;
+int g_16a40bc = 0;
+unsigned g_16a40c0 = 0;
 extern unsigned char g_16a40c8[];
 extern unsigned g_16a38b8[];
-extern const char g_147d84e[];                       // "...itorButtonBounceDuration"
-extern const wchar_t g_147fb74[];                    // L"MinimapIcons"
-extern const wchar_t g_147fb4c[];                    // L"ui_material_minimap"
+extern const char g_147d84e[] = "itorButtonBounceDuration";                       // "...itorButtonBounceDuration"
+extern const wchar_t g_147fb74[] = L"MinimapIcons";                    // L"MinimapIcons"
+extern const wchar_t g_147fb4c[] = L"ui_material_minimap";                    // L"ui_material_minimap"
 extern const unsigned g_147f678[];                   // message id table
 extern const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_13f6b3c[];
 static inline void Release(void* p) {
@@ -849,8 +849,8 @@ public:
 
 // ---- items of slice s00e0d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float GetElapsedSeconds();                                    // 0x00805080
-extern float    g_fxThreshold;                                           // 0x015a4cb8
-extern float    g_fxScale;                                               // 0x016a203c
+float g_fxThreshold = 250.0f;                                           // 0x015a4cb8
+float g_fxScale = 0.0f;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
 struct Vec3 { float x, y, z; };
 struct Vec2 { float x, y; };
@@ -1129,7 +1129,7 @@ extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
 extern uint32_t g_swLo, g_swHi;                                          // 0x016a2028 / 0x016a202c
-extern uint8_t  g_fxEnabled;                                             // 0x016a1fa0
+uint8_t g_fxEnabled = 0;                                             // 0x016a1fa0
 extern uint32_t g_fxA, g_fxB;                                            // 0x016a1f9c / 0x016a1f98
 extern uint8_t  g_fxData[];                                              // 0x016a2040
 // ---- items of slice s00e0d100 end
@@ -1730,7 +1730,7 @@ struct cDataArray {
 cDataInfo* lower_bound_DataInfo(cDataInfo* first, cDataInfo* last,
                                 const uint32_t& value, unsigned char cmp);  // 0x00e0e9f0
 void RebuildBaseWindow(IWindow_s00e1_0e30* window);                        // 0x00e0af90
-extern cDataArray gDataMap;                                     // 0x016a204c
+cDataArray gDataMap;                                     // 0x016a204c
 static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& key)
 {
     cDataInfo* end = map.mpEnd;
@@ -1744,7 +1744,7 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 // ---- items of slice s00e100e0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_allocator;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
-extern void* g_feedbackEnd;             // 0x016a2050
+void* g_feedbackEnd = 0;             // 0x016a2050
 extern const float g_halfConst;         // 0x01471064 (=0.5f)
 struct cRecSub {
     void* mp00;                         // +0x00

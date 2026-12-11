@@ -126,7 +126,7 @@ extern float gDefVec_169dd90;    // 0x0169dd90
 extern float gDefUp_169dd94;     // 0x0169dd94
 extern float g_c5_1486110;       // 0x01486110  5.0f
 extern float g_c1_1485720;       // 0x01485720  1.0f
-extern float g_c10_1473c70;      // 0x01473c70  10.0f
+float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660
@@ -223,7 +223,7 @@ struct cRefObj {
     cRefObj* Init(void* o);
     void Destroy();
 };
-extern void* gCurrentRot_169dda0; // 0x0169dda0
+void* gCurrentRot_169dda0 = 0; // 0x0169dda0
 // ---- items of slice s00d1cdf0 end
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)

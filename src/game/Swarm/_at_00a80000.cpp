@@ -284,14 +284,14 @@ struct Heap5
 
 // ---- items of slice s00a86b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gf_one;        // 0x01485720
-extern float gfa;           // 0x016780dc
-extern float gfb;           // 0x016780e0
-extern float gfc;           // 0x016780e4
-extern float gf_tenth;      // 0x01488874
-extern float gf_neg_10000;  // 0x01418f90
-extern float gf_pos_10000;  // 0x013f0620
+float gfa = 0.0f;           // 0x016780dc
+float gfb = 0.0f;           // 0x016780e0
+float gfc = 0.0f;           // 0x016780e4
+float gf_tenth = 0.1f;      // 0x01488874
+float gf_neg_10000 = -10000.0f;  // 0x01418f90
+float gf_pos_10000 = 10000.0f;  // 0x013f0620
 extern char  g_default_matrix[];   // 0x01678188
-extern float gf_def3c;   // 0x01457d54
+float gf_def3c = -1e+09f;   // 0x01457d54
 typedef unsigned int uint;
 struct ElemTail {
     int a, b, c, d, e, f;

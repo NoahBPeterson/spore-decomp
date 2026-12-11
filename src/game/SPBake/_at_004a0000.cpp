@@ -97,7 +97,7 @@ struct cSPBoundingBox_s004a_b690 {
 struct cSPColorRGB_s004a_b690 : Vector3T {                                          // user-provided empty ctor
     cSPColorRGB_s004a_b690() {}
 };
-extern cSPColorRGB_s004a_b690 gDefaultSkinColor;                                    // 0x015d68e8
+cSPColorRGB_s004a_b690 gDefaultSkinColor;                                    // 0x015d68e8
 namespace eastl {
 struct sp_vector_allocator_s004a_b690 {
     sp_vector_allocator_s004a_b690() {}

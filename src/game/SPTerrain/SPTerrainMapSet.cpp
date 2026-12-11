@@ -16,7 +16,7 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 
 // unnamed retail callees and globals (address in the comment)
 extern const uint8_t kNibbleScatter[16];                               // 0x01491464  nibble-expansion table
-extern cSPVector3 gDefaultNormal;                                      // 0x016c9c08
+cSPVector3 gDefaultNormal;                                      // 0x016c9c08
 extern cSPVector3 gNormalBias;                                         // 0x015b0fa4
 
 static __forceinline void AddRefMap(SP::cTerrainMapBase* p)

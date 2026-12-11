@@ -113,7 +113,7 @@ struct C64e740 {
 // ---- items of slice s00656310 end
 
 // ---- items of slice s00656c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_15f9f40;
+int g_15f9f40 = 0;
 struct ITelemetry {
 virtual void v0();
 virtual void v1();
@@ -399,7 +399,7 @@ extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void** g_15fa018;
+void** g_15fa018 = 0;
 void** g_15fa01c = 0;
 struct ResourceKey {
   uint32_t a, b, c;

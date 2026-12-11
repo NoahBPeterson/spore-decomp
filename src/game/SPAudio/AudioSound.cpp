@@ -69,8 +69,8 @@ extern const float kDefaultVecZ;                // 0x0166d9e8
 extern char kEmptyStringBuf[];                  // 0x01667bac
 
 struct RetailAudioSound;
-extern RetailAudioSound** gActiveCellsBegin;    // 0x0166d9bc
-extern RetailAudioSound** gActiveCellsEnd;      // 0x0166d9c0
+RetailAudioSound** gActiveCellsBegin = 0;    // 0x0166d9bc
+RetailAudioSound** gActiveCellsEnd = 0;      // 0x0166d9c0
 
 template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
 inline const float& FloatMin(const float& a, const float& b) { return (b < a) ? b : a; }

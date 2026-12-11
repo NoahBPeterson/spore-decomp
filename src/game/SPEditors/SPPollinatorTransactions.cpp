@@ -3094,7 +3094,7 @@ struct FeedEventPoolT { };   // 0x00926650 EA::Allocator::FixedAllocatorBase::Ad
 }
 namespace SP {
 namespace Pollen {
-extern FeedEventPoolT gFeedEventPool;   // 0x015f5254
+FeedEventPoolT gFeedEventPool;   // 0x015f5254
 }
 }
 namespace SP {

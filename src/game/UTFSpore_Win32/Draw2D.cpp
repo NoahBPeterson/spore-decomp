@@ -353,7 +353,7 @@ struct CellPool {              // gCellPool @ 0x0166aac4
 }
 namespace EA {
 namespace SP {
-extern CellPool* gCellPool;    // 0x0166aac4
+CellPool* gCellPool = 0;    // 0x0166aac4
 }
 }
 namespace EA {
@@ -389,8 +389,8 @@ struct CellData_s0095_4a00 {
 // ---- items of slice s00954a00 end
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern long g_refCount2D;            // 0x166aac8
-extern int    g_154ecd4;             // 0x154ecd4
+long g_refCount2D = 0;            // 0x166aac8
+int g_154ecd4 = 0;             // 0x154ecd4
 extern char   g_uiImage[0x40];       // 0x166aacc
 extern char   g_154ecd0[];           // 0x154ecd0
 extern char g_defaultTextStyle[];          // 0x166ae78
@@ -444,11 +444,11 @@ struct R2DPool {
     void Reserve(int n);                         // 0x9529d0
 };
 struct TwoDState { const void* pDefault; int f4; float f8, fc, f10, f14; int f18, f1c, f20; };
-extern I2DSystem* g_pI2DSystem;      // 0x166aab8
+I2DSystem* g_pI2DSystem = 0;      // 0x166aab8
 extern R2DMemoryManager* g_pR2DMemoryManager;   // 0x166aac4
 extern R2DPool* g_pR2DPool;          // 0x166aac0
-extern IFontMgr* g_pFontMgr;         // 0x166ae74
-extern TwoDState g_twoDState;        // 0x166aad0
+IFontMgr* g_pFontMgr = 0;         // 0x166ae74
+TwoDState g_twoDState;        // 0x166aad0
 typedef void (__thiscall *VFn1i)(void*, int);
 static inline void** Vt(void* p) { return *(void***)p; }
 struct GlyphDisplayEntry { char data[0x28]; };
@@ -522,12 +522,12 @@ struct UIRes { void* Dtor(unsigned char flags); };
 // ---- items of slice s009568c0 end
 
 // ---- items of slice s00952390 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool g_fontCacheActive;      // 0x0166aabc
-extern void* g_fontHead;            // 0x0166ab10
-extern void* g_fontTail;            // 0x0166ab14
-extern void* g_fontRoot;            // 0x0166ab18
-extern uint8_t g_fontFlag;          // 0x0166ab1c
-extern uint32_t g_fontCount;        // 0x0166ab20
+bool g_fontCacheActive = false;      // 0x0166aabc
+void* g_fontHead = 0;            // 0x0166ab10
+void* g_fontTail = 0;            // 0x0166ab14
+void* g_fontRoot = 0;            // 0x0166ab18
+uint8_t g_fontFlag = 0;          // 0x0166ab1c
+uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
 void* copy_vec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
 void* uninit_copy20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
@@ -859,7 +859,7 @@ struct FontTree {
 };  // namespace Text
 }
 }
-extern EA::Text::FontTree g_fontTree;  // 0x0166ab0c
+EA::Text::FontTree g_fontTree;  // 0x0166ab0c
 struct TextLayoutObj {
   char pad[0x248];
   uint32_t mKind;  // +0x248
@@ -1336,7 +1336,7 @@ struct SimpleVectorCell_s0095_59a0 {
 }
 namespace EA {
 namespace SP {
-extern SimpleVectorCell_s0095_59a0* gCellList;  // 0x0166aac0
+SimpleVectorCell_s0095_59a0* gCellList = 0;  // 0x0166aac0
 }
 }
 // ---- items of slice s009559a0 end

@@ -19,7 +19,7 @@ extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::
 extern "C" int64_t  __stdcall _alldiv(int, int, int, int);          // lib_crt::alldiv
 extern "C" int64_t  __stdcall _allrem(int, int, int, int);          // lib_crt::allrem
 extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::allmul
-extern "C" const int g_143e494[];   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
+extern "C" const int g_143e494[43] = { 0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365, 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366, 793138261, 1766211909, 1766090092, 1952671090, 796488303, 1920233029, 1852393081, 1952531556, 97, -1, 1684104530, 1701996868, 1919906915, 1634222969, 1936025454, 87 };   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
 #define kCumMonthDays (g_143e494)       // [2][13]
 static const int* const kCumMonthDaysPlain = (const int*)0x0143E494;   // [2][13], as the other functions here spell it
 #define kMonthDays    (g_143e494 + 2)   // 0x0143E49C [2][13]

@@ -111,7 +111,7 @@ void  operator delete(void*);
 void  operator delete[](void*);
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
-extern "C" uint32_t g_resourceGroupId;              // 0x015541dc
+extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
 extern "C" void FUN_00a420d0();                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
 extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmitterEAPD)
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)

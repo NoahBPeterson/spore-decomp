@@ -88,7 +88,7 @@ struct AbilitySlot {
     char mFlag;                                             // +0x04
     char pad1[3];
 };
-extern AbilitySlot* g_169e3ec;                              // 0x0169e3ec
+AbilitySlot* g_169e3ec = 0;                              // 0x0169e3ec
 struct HashThing;
 struct HashThing {
     void FUN_0067c830();                                    // 0x0067c830

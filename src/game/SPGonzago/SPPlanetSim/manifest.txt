@@ -47,3 +47,4 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff21d0@@YAXPAUSerHost@@PAUVecOrn@@@Z  00ff21d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?WriteSTLSequenceT@SP@@YA_NPAVcOutStream@1@PBVcBuildingList@1@@Z  00ff0f30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn28b80@BigObj@@QAE_NPAUWStr@@@Z  00f28b80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?GetColorID@cCivData@SP@@QBEIXZ  006c0200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

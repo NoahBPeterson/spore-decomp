@@ -632,10 +632,10 @@ namespace SP {
 extern const float kFlSix;          // 0x0147b9f0 = 6.0f
 }
 namespace SP {
-extern float       gForcedDeathDistSq;  // 0x0169f204
+float gForcedDeathDistSq = 0.0f;  // 0x0169f204
 }
 namespace SP {
-extern uint32_t    gForcedDeathInit;    // 0x0169f208
+uint32_t gForcedDeathInit = 0;    // 0x0169f208
 }
 namespace SP {
 extern const float kFlForcedDeathDistSq;// 0x0147c11c = 22500.0f
@@ -783,8 +783,8 @@ extern float g169f20c;   // 0x0169f20c
 extern float g169f210;   // 0x0169f210
 extern float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
-extern float g13ec4b4;   // 0x013ec4b4  0.9f
-extern float g147c0f4;   // 0x0147c0f4  FLT_MAX
+float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
+float g147c0f4 = 3.402823466e+38f;   // 0x0147c0f4  FLT_MAX
 extern float g1485720;   // 0x01485720  1.0f
 #define nullptr 0
 #define PVCAT2(a, b) a##b
@@ -997,8 +997,8 @@ struct Transform {                       // 0x38 bytes: flags, count, offset, sc
     Transform(InlineInit);
     void SetOffset(const Vec3& v) { mOffset = v; mnFlags |= 4; ++mnCount; }
 };
-extern Vec3 sZeroVector;                 // 0x0169f28c
-extern Matrix3 sIdentityMatrix;          // 0x0169f268
+Vec3 sZeroVector;                 // 0x0169f28c
+Matrix3 sIdentityMatrix;          // 0x0169f268
 __forceinline Transform::Transform(InlineInit) : mnFlags(0), mnCount(0), mOffset(sZeroVector), mfScale(1.0f), mRotation(sIdentityMatrix) {}
 struct Quat { float x, y, z, w; };
 struct PlanetModel_s00d9_64a0 {

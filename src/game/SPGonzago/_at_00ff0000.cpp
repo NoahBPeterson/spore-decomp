@@ -277,7 +277,7 @@ virtual void v18();
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 { u32 x, y, z; };            // 0xc-byte map value / vector element
 struct CubeSample { float u, v; int face; };// argument block for SampleBilinear
-extern u32  _sStoredModelKeys[16];          // 0x015b4df8 .. 0x015b4e38
+u32 _sStoredModelKeys[16] = { 0x99e92f05, 0x4e3f7777, 0x47c10953, 0x72c49181, 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xbc1041e6, 0xc15695da, 0x2090a11b };          // 0x015b4df8 .. 0x015b4e38
 struct cCityData_s00ff_3190
 {
     u8  pad00[0x24];
@@ -381,7 +381,7 @@ static __forceinline int PopCount8(u8 b)
 // ---- items of slice s00ff3190 end
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int  g_16db738;      // [0x016db738] planet-embassy presence marker
+int g_16db738 = 0;      // [0x016db738] planet-embassy presence marker
 extern void* g_vtbl_cColonySimulator;    // [0x01494ee4]
 struct cGonzagoTimer {
     void __thiscall ctor();                    // 0x00b63890

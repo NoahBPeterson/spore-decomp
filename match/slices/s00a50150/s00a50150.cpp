@@ -483,6 +483,12 @@ void FUN_00a50600(int canvas, int type, void* a3, void* a4, int argc, t_atom* ar
 
 // ============================================================ canvas helpers
 
+// @ 0x00a50990
+void canvas_floatatom(void* a1, void* a2, void* a3, void* a4, void* a5)
+{
+    FUN_00a50600((int)a1, 1, a2, a3, (int)a4, (t_atom*)a5);
+}
+
 // @ 0x00a509c0
 void canvas_symbolatom(void* a1, void* a2, void* a3, void* a4, void* a5)
 {

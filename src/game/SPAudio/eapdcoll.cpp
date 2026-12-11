@@ -273,7 +273,7 @@ void* gCollClass = 0;         // 0x16755f4
 extern const char* gBindSymbolB = 0;       // 0x16755fc
 uint32_t gBindSymbolA = 0;       // 0x16755f8
 uint32_t gAtomSymbol = 0;        // 0x1675600
-extern uint32_t    gCollWriteClass2;   // 0x1675608
+uint32_t gCollWriteClass2 = 0;   // 0x1675608
 void* gCollReadClass = 0;     // 0x1675610
 uint32_t gFloatSymbol = 0;       // 0x1675614
 void* gCollWriteClass = 0;    // 0x167561c

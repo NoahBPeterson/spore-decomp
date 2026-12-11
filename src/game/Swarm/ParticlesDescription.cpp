@@ -149,7 +149,7 @@ namespace Swarm {
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 
-extern Vec3 gDefaultVector;              // 0x016792c4
+Vec3 gDefaultVector;              // 0x016792c4
 extern float gEmitR;                     // 0x01679158
 extern float gEmitG;                     // 0x0167915c
 extern float gEmitB;                     // 0x01679160
@@ -711,7 +711,7 @@ inline void EA::Swarm::cParticleBBox::Inflate(const Vec3& e, float s)
     }
 }
 
-extern float gSentinel_15653e0;                     // 0x015653e0
+float gSentinel_15653e0 = 3.402823466e+38f;                     // 0x015653e0
 
 inline void EA::Swarm::cParticleBBox::Inflate2(const Vec2& e, float s, float& dy_ref)
 {
