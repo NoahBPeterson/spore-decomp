@@ -1,0 +1,4 @@
+# 0x00680300: c2's choices that make cl 15.00 build retail's bytes from s0067fab0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?FUN_00680300@@YAPAURec48@@PAU1@00@Z 2 4 < 2
+order ?FUN_00680300@@YAPAURec48@@PAU1@00@Z 2 20 < 23
