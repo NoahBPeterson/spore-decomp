@@ -811,7 +811,7 @@ extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_
         files->ref.Release();
         return false;
     }
-    DbService* srv = FUN_006b00a0(files, cache);
+    DbService* srv = F_6b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -882,7 +882,7 @@ extern "C" bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = FUN_006b00a0(files, cache);
+    DbService* srv = F_6b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }
@@ -932,7 +932,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
         }
         return false;
     }
-    DbService* srv = FUN_006b00a0(files, cache);
+    DbService* srv = F_6b00a0(files, cache);
     if (srv) {
         srv->ref.AddRef();
     }

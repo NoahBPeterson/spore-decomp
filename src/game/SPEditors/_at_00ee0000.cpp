@@ -129,7 +129,7 @@ extern GlobalObj* g_16c7aa4;
 bool  __cdecl   FUN_00edfda0(int* dst, int* src);
 void  __cdecl   FUN_00edfce0(void* dst, void* src);
 void  __cdecl   FUN_00eef170(void* p, int i);
-extern "C" int   __cdecl   FUN_00efc520();
+int   __cdecl   FUN_00efc520();
 static const int kTbl4a8[5] = { 1, 2, 3, 4, 5 };
 static const int kTbl4b0[3] = { 1, 2, 3 };
 static const int kTbl4b4[3] = { 1, 2, 3 };
@@ -512,13 +512,13 @@ void  __cdecl SetButtonEnabled(IWindow* w, bool enabled);                       
 extern "C" void  __cdecl FUN_00e12fc0(IWindow* w, const wchar_t* text);                        // 0x00e12fc0
 int   __cdecl IndexOfCounted(const uint32_t& v, const uint32_t* table, const uint32_t& count); // 0x00edcec0
 void  __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);                // 0x00881ae0
-extern "C" void  __cdecl FormatCurrencyAlt(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
+void  __cdecl SetNumberStringF(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
 void  __cdecl SetSlider(IWindow* w, float value, float minValue, float maxValue);    // 0x00eddf90
 float __cdecl GetStepTarget(EA::ResourceMan::Key key, float value);                           // 0x00eeebd0
 void  __cdecl SetValueField(IWindow* w, float value, bool b2, bool b1, uint32_t fmt, const wchar_t* text); // 0x00edf830
 void  __cdecl SetModeIcon(IWindow* w, int mode);                                     // 0x00ee1080
 void  __cdecl SetWindowImage(IWindow* w, const EA::ResourceMan::Key& key, int frame);         // 0x00807bb0
-extern "C" void* __cdecl GetWindowIconImage(IWindow* w, int a);                                  // 0x00806880
+void* __cdecl GetButtonDrawable(IWindow* w, int a);                                  // 0x00806880
 void  __cdecl SetImageIcon(IWindow* w, void* drawable, int a);                       // 0x00806aa0
 int   __cdecl GetIconIndex(IWindow* w, int index);                                   // 0x00eddee0
 void  __cdecl SetImageIconFrom(IWindow* w, int* index, int a);                       // 0x00806b20
@@ -715,7 +715,7 @@ extern "C" void FUN_00edd810();
 extern "C" int  FUN_00efc8c0(int);
 extern "C" int   FUN_00eece20(int);                                  // 0x00eece20 (cdecl, 1 arg)
 extern "C" void* FUN_0067caa0();                                     // WindowManager
-extern "C" void* SPUILayoutManager();                                     // global at 0x0164cf5c
+extern "C" void* FUN_0080fee0();                                     // global at 0x0164cf5c
 typedef unsigned char  u8;
 u32 DAT_0148a960[26] = { 0x715cdc0, 0x7394420, 0x75e1200, 0x715cdd0, 0x75e1208, 0x756d6953, 0x6f74616c, 0x53632f72, 0x616e6563, 0x456f6972, 0x4d746964, 0x5365646f, 0x70697263, 0x74634174, 0x72614273, 18773, 0x756d6953, 0x6f74616c, 0x53632f72, 0x616e6563, 0x456f6972, 0x4d746964, 0x4265646f, 0x76616865, 0x55726f69, 73 };                                            // 5 UI column ids
 struct Mgrs_s00ee_3800;
@@ -1002,7 +1002,7 @@ public:
     virtual IWindow_s00ee_4390* GetModalWindow();                                    // +0x84
 };
 IWindowManager* __cdecl WindowManager();                                  // 0x0067caa0
-extern "C" IWindowManager* __cdecl GetManager_00957f30();                               // 0x00957f30
+IWindowManager* __cdecl GetUTFWinManager();                               // 0x00957f30
 template <class T>
 struct AutoRefCount {
     T* mpObject;
@@ -1155,7 +1155,7 @@ bool  __cdecl AssignInt(int* dst, int* value);                            // 0x0
 void  __cdecl MoveWindowTo(IWindow_s00ee_4390* w, Point p);                          // 0x00806ca0
 bool  __cdecl CanPlace(ScenarioItem* item, int selected, uint32_t controlID, int index, bool commit); // 0x00ee41e0
 bool  __cdecl IsTextFieldActive(IWindow_s00ee_4390* w, int a, int b);                // 0x00ec7490
-extern "C" bool  __cdecl IsSomething();                                                // 0x008053b0
+bool  __cdecl IsEditing();                                                // 0x008053b0
 void  __cdecl SetWindowVisible(IWindow_s00ee_4390* w, bool visible);                 // 0x00e12f80
 void  __cdecl SetPageLabel(IWindow_s00ee_4390* w, int page);                         // 0x00ed1350
 bool  __cdecl EndModal(IWindow_s00ee_4390* w, int ok, bool b);                      // 0x00809c50
@@ -1987,7 +1987,7 @@ uint32_t FUN_00ee7810(Msg* msg);             // 0xee7810
 uint8_t FUN_00c70c00(void* pThis);            // 0xc70c00
 void*  GetRecorderState_s00ee_9840();                   // 0x435e90
 void   KillSetiEffects(uint32_t id, void* sys); // 0x435ed0
-extern "C" IAudioSystem* GetSystemAT();                 // 0xa206f0
+IAudioSystem* GetSystemAT();                 // 0xa206f0
 void*  MessageServer_s00ee_9840();                      // 0x67dcc0
 struct RefMsg {
     void SetIRefCount(int a, void* p);       // 0x5726e0
@@ -2287,7 +2287,7 @@ struct LayoutObj_s00ee_b770 {
 };
 AudioObj* __cdecl GetSystemAT_s00ee_b770();                             // 0x00a206f0
 MsgObj*   __cdecl GetMsgServer();                            // 0x0067dcc0
-extern "C" ListEntry** __cdecl FUN_00b6f4f0(ListEntry** first, ListEntry** last, ListEntry** out, ListEntry** value);
+ListEntry** __cdecl FUN_00b6f4f0(ListEntry** first, ListEntry** last, ListEntry** out, ListEntry** value);
 ListEntry** __cdecl FUN_006782c0(ListEntry** first, ListEntry** last, ListEntry** out);   // do_copy
 void __cdecl FUN_00e26de0(void** first, void** last, void* cmp);                          // SortRecordsA
 struct CCList {
@@ -2531,7 +2531,7 @@ extern "C" unsigned  FUN_00eece20_s00ee_d3f0(const void* p);
 extern "C" float     FUN_00eed280(cNoun* key, int extra);
 extern "C" NounMgr_s00ee_d3f0*  FUN_00b3d300();
 extern "C" PropMgr*  FUN_0067de30();
-extern "C" PollinatorHolder* Pollinator_0067cb30();
+extern "C" PollinatorHolder* FUN_0067cb30();
 extern "C" cPlanetModel_s00ee_d3f0* FUN_00b3d350();
 extern "C" void      FUN_00b668c0(RadialRay* r, cPlanetModel_s00ee_d3f0* planet, hkWorld_s00ee_d3f0* world,
                                   RayObj* obj, bool useWorld, RayHitResult_s00ee_d3f0* out, bool adjust);
@@ -2655,7 +2655,7 @@ void* __cdecl FUN_00eecba0(EA::ResourceMan::Key* k);
 int __cdecl FUN_00c9ed00(void* p);
 int __cdecl FUN_00c9ed80(void* p);
 void __cdecl FUN_00d996b0(int a9, int a7, const Vector3* pos, void* where);
-extern "C" void* __cdecl FUN_00c099e0(const Vector3* p, SpeciesProfile* prof, int n, Herd* herd, int a, int b);
+void* __cdecl FUN_00c099e0(const Vector3* p, SpeciesProfile* prof, int n, Herd* herd, int a, int b);
 Noun* __cdecl FUN_00f213f0(IPropList_s00ee_de20* list, int a7, int a6);
 void __cdecl FUN_00eeccb0(void* herdish);
 char __cdecl FUN_005b1c80(const Quaternion* q, const void* ref);
@@ -2682,9 +2682,9 @@ struct ResMgr {
     SLOT(0) SLOT(1) SLOT(2)
     virtual void Slot3(void* key, void** out, int, int, int, int);  // +0xc
 };
-extern "C" bool __cdecl IsBakeableType(void* p, int one);                     // 0x004bbe20 SetAssetData
+bool __cdecl FUN_004bbe20(void* p, int one);                     // 0x004bbe20 SetAssetData
 void* __cdecl FUN_0067dcd0();                                    // 0x0067dcd0 GetManager
-extern "C" bool __cdecl GetPropertyAsText(void* prop, int id, void* cs);         // 0x006a1360 GetPropertyAsText
+bool __cdecl FUN_006a1360(void* prop, int id, void* cs);         // 0x006a1360 GetPropertyAsText
 // ---- items of slice s00eede20 end
 
 // @ 0x00ee0080
@@ -3480,7 +3480,7 @@ void TutorialPanel::Refresh()
             case 0x24682294:
             case 0x476a98c7:
                 fmt = 0x7cc8a4b;
-                FormatCurrencyAlt((int)(step->mValue490 * 100.0f), text, 0x20, 0);
+                SetNumberStringF((int)(step->mValue490 * 100.0f), text, 0x20, 0);
                 break;
             case 0x2b978c46:
                 fmt = 0x7cc8a48;
@@ -3496,7 +3496,7 @@ void TutorialPanel::Refresh()
             void* drawable;
             if (w) {
                 IWindow* button = w->GetChild(index + 0x742cbe0, true);
-                drawable = GetWindowIconImage(button, 0);
+                drawable = GetButtonDrawable(button, 0);
             } else {
                 drawable = 0;
             }
@@ -3513,7 +3513,7 @@ void TutorialPanel::Refresh()
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b0, kTable754);
                 IWindow* button = w->GetChild(index + 0x742cbe0, true);
-                void* drawable = GetWindowIconImage(button, 0);
+                void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b0 == 3, step->mValue4bc);
             }
@@ -3527,7 +3527,7 @@ void TutorialPanel::Refresh()
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b4, kTable764);
                 IWindow* button = w->GetChild(index + 0x742cbe0, true);
-                void* drawable = GetWindowIconImage(button, 0);
+                void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b4 == 3, step->mValue4c0);
             }
@@ -3541,7 +3541,7 @@ void TutorialPanel::Refresh()
                 w->SetFlag(1, true);
                 int index = IndexOf(step->mType4b8, kTable774);
                 IWindow* button = w->GetChild(index + 0x742cbe0, true);
-                void* drawable = GetWindowIconImage(button, 0);
+                void* drawable = GetButtonDrawable(button, 0);
                 SetImageIcon(w, drawable, 0);
                 SetChoiceRow(w, step->mType4b8 == 5, step->mValue4c4);
             }
@@ -3984,7 +3984,7 @@ bool Bee::F3940()
             VC1(w, 0x104, target);
     }
 
-    SpSet<0, 1>((void**)&mp1c, (void*)((Global164*)SPUILayoutManager())->Get(0x2edd95ca));
+    SpSet<0, 1>((void**)&mp1c, (void*)((Global164*)FUN_0080fee0())->Get(0x2edd95ca));
 
     {
         void* raw = operator new[](0x84, "Simulator/cScenarioEditModeBehaviorUI", 0, 0, 0, 0);
@@ -4324,7 +4324,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
 
     case 0x17:
         if (msg.mSrc->GetControlID() == 0x743b978) {
-            GetManager_00957f30()->SetFocusWindow(0, GetManager_00957f30()->GetMainWindow());
+            GetUTFWinManager()->SetFocusWindow(0, GetUTFWinManager()->GetMainWindow());
             return false;
         }
         break;
@@ -4343,7 +4343,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
         }
         if (msg.focus.a0 != 0)
             break;
-        if (mbNameFocused && !IsSomething() && !IsTextFieldActive(mpWindow, 0, 1)) {
+        if (mbNameFocused && !IsEditing() && !IsTextFieldActive(mpWindow, 0, 1)) {
             RecordEvent2(0x1db24d95, GetRecorderState());
             SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), false);
             mbNameFocused = false;
@@ -7252,7 +7252,7 @@ int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
     int result = gDefaultLookupValue;
     IRefObj_s00ee_d3f0* bag = 0;
-    cPollinatorLookup* lookup = Pollinator_0067cb30()->mLookup;
+    cPollinatorLookup* lookup = FUN_0067cb30()->mLookup;
     if (lookup->LookupByKey(key, &bag, false))
         ((cPropertyBag*)bag)->GetInt32(0x5bd7a6a4, &result);
     int value = result;
@@ -7659,7 +7659,7 @@ void __cdecl FUN_00eee760(void* target, ListRange* list)
 bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
 {
     bool bl = false;
-    if (IsBakeableType((void*)asset->type, 1)) {
+    if (FUN_004bbe20((void*)asset->type, 1)) {
         ResKey3 key;
         key.a = asset->p0;
         key.b = 0x30bdee3;
@@ -7692,7 +7692,7 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
         bool ok = ((bool(__thiscall*)(void*, uint32_t, uint32_t, IPropList_s00ee_de20**))(*(void***)pm)[0x2c / 4])
             (pm, (uint32_t)asset->p0, (uint32_t)asset->p2, (IPropList_s00ee_de20**)&slot);
         if (ok) {
-            if (GetPropertyAsText(slot, 0x71e9bd1, &cs)) {
+            if (FUN_006a1360(slot, 0x71e9bd1, &cs)) {
                 outStr->FUN_005c3d90(cs.c_str());
                 bl = true;
             }
