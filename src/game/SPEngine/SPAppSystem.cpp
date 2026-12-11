@@ -1678,7 +1678,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t after = (char*)mpEnd - (char*)position;
     RCObj** newEnd = (RCObj**)memcpy(newPos + 1, position, after) + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
     mpEnd = newEnd;
     mpBegin = p;
     mpCapacity = p + newCap;

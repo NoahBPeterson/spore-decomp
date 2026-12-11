@@ -1625,7 +1625,7 @@ Vec12* Vec12::Assign(const Vec12& src)
         E12* fresh = Allocate(newCount, src.begin, src.end);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1] != 0)
-            operator delete[](begin);
+            EastlFree(begin);
         cap = fresh + newCount;
         begin = fresh;
         end = fresh + newCount;

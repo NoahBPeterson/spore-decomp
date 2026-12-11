@@ -4747,7 +4747,7 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
         char* r = (char*)::DoInsertValue(at + 1, position, n2);
         int64_t* old = mpBegin;
         if (old != 0 && old != (int64_t*)mAllocator.mpPoolBegin)
-            operator delete[](old);
+            operator_delete(old);
         mpBegin = (int64_t*)dst;
         mpEnd = (int64_t*)(r + n2);
         mpCapacity = (int64_t*)(dst + newCap * 8);
@@ -4793,7 +4793,7 @@ void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_,
         char* r = (char*)DoInsertValue(at, pos, n2);
         uint32_t* old = *(uint32_t**)self;
         if (old != 0 && old != *(uint32_t**)(self + 0x10))
-            operator delete[](old);
+            operator_delete(old);
         *(char**)(self + 4) = r + (n2 >> 3) * 8;
         *(char**)self = dst;
         *(char**)(self + 8) = dst + grow * 8;
@@ -4810,7 +4810,7 @@ void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_,
         return;
     }
     uint32_t* mid = first;
-    FUN_00eadb10((void**)&mid, (int)tail);
+    FUN_00eadb10(&mid, (int)tail);
     FUN_00f14060(mid, last, end);
     *(char**)(self + 4) += (n - tail) * 8;
     DoInsertValue(*(void**)(self + 4), pos, (uint32_t)(*(char**)(self + 4) - (char*)pos));
@@ -4829,7 +4829,7 @@ Vec12* Vec12::assign(const Vec12* src)
         void* pNew = DoAllocate(n, src->mpBegin, src->mpEnd);
         DoDestroy(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            EADelete(mpBegin);
         mpCapacity = (char*)pNew + n * 4;
         mpEnd = (char*)pNew + n * 4;
         mpBegin = pNew;
@@ -5390,7 +5390,7 @@ void ElementVector::InsertN(Element* position, unsigned int n, const Element* va
     DestroyRange(position, mpEnd, p);
 
     if (mpBegin != 0 && ((BlockHeader*)mpBegin)[-1].mSize != 0)
-        operator delete[](mpBegin);
+        FreeRawBlock(mpBegin);
 
     mpBegin = newData;
     mpEnd = newEnd;

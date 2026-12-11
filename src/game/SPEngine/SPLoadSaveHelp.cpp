@@ -19,9 +19,6 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
-struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
-    int FUN_0047bf30(int, int);  // 0x0047bf30
-};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -129,6 +126,7 @@ struct CString {
   char* begin;
   char* end;
   char* cap;
+  void resize(int n, char c);
 };
 
 struct Str16 {
@@ -165,6 +163,7 @@ struct Obj60 { Hdr15 h; u32 x; Str16 s1; Str16 s2; };
 struct StrBuf {
   char* begin; char* end; char* cap; void* mAlloc;
   ~StrBuf() { if ((cap - begin) > 1 && begin) operator delete[](begin); }
+  void assign(const char* b, const char* e);
 };
 extern "C" StrBuf EA_ConvertToString8(void* v);
 
@@ -174,7 +173,7 @@ typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
 
 // Variant I/O helpers
-extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v) throw(...);                            // 0x00593840
+extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
 extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
 extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
 extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760
@@ -891,7 +890,7 @@ extern "C" bool ReadCStringIO(void* io, CString* str)
   if (!EA_IO_ReadInt32(io, &n, 1, 0))
     return false;
   if (n != 0) {
-    ((D_0047bf30*)str)->FUN_0047bf30(n, 0);
+    str->resize(n, 0);
     char* begin = str->begin;
     return EA::IO::ReadBytes((EA::IO::IStream*)io, begin, n);
   }
@@ -1063,9 +1062,9 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
   if ((v->mFlags & 0x30) == 0) {
     switch (v->mTypeId) {
     case 1: bResult = ok && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)v); break;
-    case 2: case 6: bResult = ok && FUN_00694bd0(io, v); break;
+    case 2: case 6: bResult = ok && ReadUint8IO(io, v); break;
     case 3: case 8: bResult = ok && ReadUint16Val(io, v, endian); break;
-    case 5: bResult = ok && FUN_00694bd0(io, v); break;
+    case 5: bResult = ok && ReadUint8IO(io, v); break;
     case 7: bResult = ok && ReadUint16Val(io, v, endian); break;
     case 9: bResult = ok && ReadUint32Val(io, v, endian); break;
     case 10: bResult = ok && ReadUint32Val(io, v, endian); break;
@@ -1109,9 +1108,9 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
       do {
         switch (v->mTypeId) {
         case 1: bResult = bResult && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)p); break;
-        case 2: case 6: bResult = bResult && FUN_00694bd0(io, p); break;
+        case 2: case 6: bResult = bResult && ReadUint8IO(io, p); break;
         case 3: bResult = bResult && ReadUint16Val(io, p, endian); break;
-        case 5: bResult = bResult && FUN_00694bd0(io, p); break;
+        case 5: bResult = bResult && ReadUint8IO(io, p); break;
         case 7: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 8: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 9: bResult = bResult && ReadUint32Val(io, p, endian); break;
@@ -1171,7 +1170,7 @@ extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...)
 {
   StrBuf tmp = EA_ConvertToString8(v);
-  if (&tmp != dst) ((BasicString*)dst)->assign(tmp.begin, tmp.end);
+  if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
 }
 
 // @ 0x00694c80
