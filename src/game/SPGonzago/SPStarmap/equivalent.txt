@@ -1,4 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPStarmap.cpp  ??0cPropView@@QAE@XZ  01046e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPStarmap.cpp  ?FindNode@cStarMap_s0104_4360@SP@@QAEPAIH@Z  01044d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPStarmap.cpp  ?FUN_010453f0@@YAXPAVSeqReader@@PAU?$Deque64@PAVcStarRecord@@@@@Z  010453f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

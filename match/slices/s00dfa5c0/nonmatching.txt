@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00dfa930  163  editor property save/UI toggle: complete (best-effort). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
-00dfaa90  n/a  eastl pod-array move-backwards; complete. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest WEAK (no mismatch, 25% cov).
 00dfb130  114  TypeA (0x24-byte element) copy ctor; complete (best-effort); retail reserves a spill slot (push ecx) and spills src/dst begin pointers across the AllocateSelf/MemThunk calls, our allocator keeps n=&s in the opposite callee-saved regs (ebp/ebx vs ebx/ebp). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. equiv WEAK: 181 valid, 100% coverage
 00dfb280  163  TypeC (0x38-byte element) copy ctor; complete (best-effort); same spill/register-allocation gap as TypeA::CopyCtor (retail ebx=&s, ebp=byte count; ours swapped) plus retail reuses edi for the second source begin. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. equiv WEAK: 132 valid, 100% coverage

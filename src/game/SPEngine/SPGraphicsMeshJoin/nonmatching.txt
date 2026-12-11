@@ -5,8 +5,6 @@
 00720920 492 MinMaxIndices: complete; original is 4x unrolled with min+max fused, ours is a simple loop flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00720b60 97 HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ
 00720c90 89 UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs
-00720dd0 98 MoveCopy34: complete; mixed fld/int copy register allocation differs
-00720ea0 82 CopyFace28: complete; loop register allocation differs
 00721240 214 SortFloatsByDist: complete; min-scan unroll and qsort call schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00721850 179 ChartHash::GrowF: complete; schedule:/other: retail computes `mov esi,[esp+0x10]` (newSize) and `lea ebx,[esi*4]` before pushing the EA allocator's six arguments (it needs no spill); ours keeps `push ecx`, spills `this` to `[esp+0x28]` and loads newSize afterwards with `mov edi,[esp+0x18]`. The loop/index/allocator code itself is identical. Tried: hoisting `size` into a block-scoped local, for-loop vs do/while, re-reading `this` through a pointer - all still spill (only the small Grow@HashTable at 00720b60 in the same file has the retail order).
 007219f0 110 ChartHash::FindF: complete; float-key compare sequence differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
