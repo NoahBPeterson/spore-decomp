@@ -74,6 +74,8 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "SP/cDirectPropertyList.h"
 #include "SP/cModelManager.h"
 #include "EA/Messaging/Server.h"
+#include "SP/EditorAccessors.h"
+#include "SP/cSPUIAssetBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorAnimatedCreatureManager.h"
@@ -188,15 +190,6 @@ struct cItemList {
     cItem* GetAt(int i);                          // 0x4accb0
 };
 namespace SP {
-class cSPUIAssetBrowser_s0057_18f0 { public:
-    char pad0[0x1c];
-    bool mbVisible;    // +0x1c
-    bool CanSporepediaShowSporeGuide();  // 0x00644df0 (SP::cSPUIAssetBrowser::CanSporepediaShowSporeGuide)
-    void ShowSporeGuide();  // 0x0064b6a0 (SP::cSPUIAssetBrowser::ShowSporeGuide)
-    static void LaunchSporeGuide(uint32_t id);  // 0x0064aba0 (SP::cSPUIAssetBrowser::LaunchSporeGuide)
-};
-}
-namespace SP {
 struct IWindow_s0057_18f0;
 }
 namespace SP {
@@ -221,9 +214,6 @@ struct IFX {
 }
 namespace SP {
 struct cCursor { void SetState(int); };         // 0x43ea40
-}
-namespace SP {
-cSPUIAssetBrowser_s0057_18f0* AssetBrowser_s0057_18f0();
 }
 namespace SP {
 IWindowManager_s0057_18f0* WindowManager_s0057_18f0();
@@ -3552,9 +3542,6 @@ struct Handle { Block* GetRigblock(); };         // 0x0047E6C0
 struct SkinMgr { void* GetSkin(int); };          // 0x004C49E0
 struct PaletteUI { char IsPaintByNumber(); };    // 0x005CA920
 struct AnimMgr { char IsPlayingAnimation(int); };   // 0x0059CD20
-struct Flagged { uint32_t pad[7]; char mFlag; }; // byte at +0x1c
-Flagged* __cdecl AssetBrowser();                 // 0x00401030
-Flagged* __cdecl SporeGuide();                   // 0x00401040
 struct EventInfo : RC1 {                         // cSPEditorAnimatedEventInfo, 0x30 bytes
     uint32_t pad[11];
     EventInfo();                                 // 0x0059D960
@@ -7011,16 +6998,6 @@ namespace SP {
 void ToggleDebugDraw(int arg);
 }
 namespace SP {
-class cAssetBrowser {
-public:
-    uint32_t pad0[0x1c / 4];
-    bool mbVisible;                                         // +0x1c
-};
-}
-namespace SP {
-cAssetBrowser* AssetBrowser_s0059_1fa0();                              // 0x00401030                              // 0x008098f0 (__cdecl)
-}
-namespace SP {
 class ISaveArea {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -8082,7 +8059,7 @@ void cAppModeEditorBase_s0057_18f0::StopFade()
 namespace SP {
 bool __cdecl IsSporepediaModal()
 {
-    if (WindowManager_s0057_18f0()->IsModal() && !AssetBrowser_s0057_18f0()->mbVisible)
+    if (WindowManager_s0057_18f0()->IsModal() && !AssetBrowser()->mIsVisible)
         return true;
     return false;
 }
@@ -11052,9 +11029,9 @@ void cEditorBase::UpdateIdleAnimations(float x, float y, uint32_t dt)
     bool bHasSkin = false;
     if (At<int>(this, 0x360) && At<SkinMgr*>(this, 0x150) && At<SkinMgr*>(this, 0x150)->GetSkin(1))
         bHasSkin = true;
-    if (AssetBrowser()->mFlag)
+    if (SP::AssetBrowser()->mIsVisible)
         return;
-    if (SporeGuide()->mFlag)
+    if (SP::SporeGuide()->mIsVisible)
         return;
     int queued = At<int>(this, 0x31c);
     if (queued != 0 && queued != 1)
@@ -14813,7 +14790,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         if (ppKey) key = **ppKey;
         if (!mIsActive) return false;
         bool browserOpen;
-        if (AssetBrowser_s0059_1fa0() && AssetBrowser_s0059_1fa0()->mbVisible) browserOpen = true;
+        if (AssetBrowser() && AssetBrowser()->mIsVisible) browserOpen = true;
         else browserOpen = false;
         bool paletteActive = false;
         if (mUI->IsPartsPaletteActive() || mUI->IsPaintPaletteActive() || gFlagTable->IsSet(0x678f3f1)) paletteActive = true;
