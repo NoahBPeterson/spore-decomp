@@ -902,7 +902,7 @@ struct VecBuilder {                                          // 0x00b93c60 (this
 struct tVec3 { float x, y, z; };
 struct tQuat { float x, y, z, w; };
 struct VecAgents { char m[0x14]; VecAgents& operator=(const VecAgents& o); };
-struct VecSlots  { char m[0x0c]; VecSlots&  operator=(const VecSlots&  o); };
+struct VecSlots  { char m[0x14]; VecSlots&  operator=(const VecSlots&  o); };   // an eastl::vector with its allocator, as VecAgents
 struct cActionCircle_s00d5_ccf0 {
     tVec3 mFacing;        // +0x00
     float mRadius;        // +0x0c
@@ -8913,3 +8913,8 @@ int gStat1 = 0;  // 0x0167a380
 int gStat2 = 0;  // 0x0167a384
 float DAT_0167a390 = 0.0f;  // 0x0167a390
 extern "C" { char g_167a3d0[572]; }  // 0x0167a3d0
+
+#include "eastl/memory.h"
+
+// @ 0x00d5d570
+template cActionCircle_s00d5_ccf0* eastl::copy_backward<cActionCircle_s00d5_ccf0>(cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*, cActionCircle_s00d5_ccf0*);

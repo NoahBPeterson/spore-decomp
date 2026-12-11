@@ -25,18 +25,19 @@ JobRecordF::JobRecordF(const JobRecordF& o)
     x = o.x; y = o.y; z = o.z; w = o.w; p = o.p; q = o.q;
 }
 
-// integer flavour (f580, not byte-exact; kept as complete source)
+// integer flavour: its operator= (f580)
 struct __declspec(align(16)) JobRecordI {
     struct Trio { int w, p, q; };
     char c; int a, b, d; __m128 v[8]; int x, y, z; Trio t;
-    JobRecordI(const JobRecordI& o);
+    JobRecordI& operator=(const JobRecordI& o);
 };
 // @ 0x0076f580
-JobRecordI::JobRecordI(const JobRecordI& o)
+JobRecordI& JobRecordI::operator=(const JobRecordI& o)
 {
     c = o.c; a = o.a; b = o.b; d = o.d;
     for (int i = 0; i < 8; ++i) v[i] = o.v[i];
     x = o.x; y = o.y; z = o.z; t = o.t;
+    return *this;
 }
 
 // ------------------------------------------------------------------ 0x30-byte element copy helpers
@@ -558,3 +559,9 @@ template JobRecordF* eastl::uninitialized_copy_ptr<JobRecordF>(JobRecordF*, JobR
 
 // @ 0x00770140
 template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);
+
+// @ 0x0076fa30
+template JobRecordI* eastl::copy<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);
+
+// @ 0x0076fad0
+template JobRecordI* eastl::copy_backward<JobRecordI>(JobRecordI*, JobRecordI*, JobRecordI*);

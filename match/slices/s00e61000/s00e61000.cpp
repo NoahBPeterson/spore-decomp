@@ -679,3 +679,9 @@ void FUN_00e61d90(int self, char* arg1, int idx)
 }
 
 
+
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as eastl declares it
+#include "../../../src/game/include/eastl/memory.h"
+
+// @ 0x00e61880
+template CellXform* eastl::uninitialized_copy_ptr<CellXform>(CellXform*, CellXform*, CellXform*);

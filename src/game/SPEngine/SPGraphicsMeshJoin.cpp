@@ -3461,3 +3461,9 @@ template SP::cClusterInfo* eastl::uninitialized_copy_ptr<SP::cClusterInfo>(SP::c
 
 // @ 0x00721e50
 template eastl::generic_iterator<SP::cClusterInfo> eastl::uninitialized_copy<SP::cClusterInfo>(eastl::generic_iterator<SP::cClusterInfo>, eastl::generic_iterator<SP::cClusterInfo>, eastl::generic_iterator<SP::cClusterInfo>);
+
+// @ 0x007192a0
+template SP::cMDSection* eastl::uninitialized_copy_ptr<SP::cMDSection>(SP::cMDSection*, SP::cMDSection*, SP::cMDSection*);
+
+// @ 0x0071f200
+template eastl::generic_iterator<SP::cMDSection> eastl::uninitialized_copy<SP::cMDSection>(eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>, eastl::generic_iterator<SP::cMDSection>);
