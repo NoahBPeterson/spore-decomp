@@ -7186,7 +7186,7 @@ void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodD
         char* features = mAssetList.mpBegin[index].mFeatureVector;
         float score = mTraitQuery.Compute(query, features);
         if (IsNaNBits(score))
-            score = 3.4028235e+38f;
+            score = 3.402823466e+38f;
         if (best->size() < count) {
             ScoredIndex_s0056_2f50 entry;
             entry.mIndex = (int)index;

@@ -9353,7 +9353,7 @@ cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c
             cur = cur->mParentBlock;
             if (cur) chain.push_front(cur);
         }
-        float best = 3.4028235e+38f;
+        float best = 3.402823466e+38f;
         cSPVector3_s0049_c210 closest = GetSkinTip(block);
         int n = chain.GetSize() - 1;
         for (int k = 0; k < n; k++) {
@@ -12247,7 +12247,7 @@ cSPVector3_s004a_b690 cSPEditorModel_s004a_b690::GetBestBlockPointBasedOnDistanc
 // 0x004ac480: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ac480/s004ac480.cpp
 namespace SP {
 extern double FUN_004a5bd0(cSPEditorBlock_s004a_b690* b);                           // 0x004a5bd0
-static const float g_floatMax = 3.4028235e+38f;                                                 // 0x013ef5c8
+static const float g_floatMax = 3.402823466e+38f;                                                 // 0x013ef5c8
 cSPEditorBlock_s004a_b690* cSPEditorModel_s004a_b690::FindNearestFlag7Block(cSPVector3_s004a_b690 point)
 {
     float best = g_floatMax;

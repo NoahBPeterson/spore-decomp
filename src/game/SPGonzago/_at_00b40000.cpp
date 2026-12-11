@@ -5631,7 +5631,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     }
 
     L.box.lo = Vec3_s00b4_a720(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
-    L.box.hi = Vec3_s00b4_a720((-3.4028235e+38f), (-3.4028235e+38f), (-3.4028235e+38f));
+    L.box.hi = Vec3_s00b4_a720((-3.402823466e+38f), (-3.402823466e+38f), (-3.402823466e+38f));
     ((ContactObj*)b)->FUN_00b3f420(&L.box);
 
     L.sph.s0 = 0;

@@ -2088,7 +2088,7 @@ static const float g_neg05 = -0.5f;                       // 0x013ec488 = -0.5f
 static const float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
 static const float g_neg1 = -1.0f;                        // 0x013eb1bc = -1.0f
 extern float g_eps;                         // 0x01464984 = 1.5258789e-05f
-static const float g_fltmax = 3.4028235e+38f;                      // 0x01464980
+static const float g_fltmax = 3.402823466e+38f;                      // 0x01464980
 static const float g_09f = 0.9f;                         // 0x013ec4b4 = 0.9f
 struct IV_s00b6_94a0 {
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
@@ -4644,7 +4644,7 @@ void FUN_00b6a530(void)
 // @ 0x00b6a610
 void FUN_00b6a610(Label* p)
 {
-    float lim = 3.4028235e+38f;
+    float lim = 3.402823466e+38f;
     if (p->f48 == lim || p->f4c == lim) {
         p->mFlag = FUN_00b6a420(p->mpObj, &p->mX, &p->mX2);
         return;

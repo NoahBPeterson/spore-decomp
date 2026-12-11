@@ -4990,7 +4990,7 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
         float turnRate = ((VfnF0)mLoco.mpVtbl->mSlots[kVt34])(&mLoco) * g0157d350;
         int effect = ((VfnIF)mLoco.mpVtbl->mSlots[kVt2C])(&mLoco, turnRate);
         sphere->SetEffectId(effect);
-        mpHitSphere->FUN_00c3f1b0(g0169a410, 3.4028235e+38f);
+        mpHitSphere->FUN_00c3f1b0(g0169a410, 3.402823466e+38f);
         mpHitSphere->FUN_00c3f2d0(this);
     }
 }
@@ -5955,7 +5955,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
     m30 = 0;
     m40 = motionID;
     mLowestAltitude = 0.0f;
-    mLastSpeed = 3.4028235e+38f;
+    mLastSpeed = 3.402823466e+38f;
     m4c = 0;
 
     if (mPath.mpBegin != mPath.mpEnd) {

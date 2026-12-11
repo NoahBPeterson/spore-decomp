@@ -377,7 +377,7 @@ extern float g_fOne;          // 0x1485720 = 1.0f
 extern float g_f200;          // 0x1477fbc = 200.0f
 extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
 extern int   g_n16;           // 0x1567338 = 16
-static const float g_fFLTMax = 3.4028235e+38f;       // 0x145c45c = FLT_MAX
+static const float g_fFLTMax = 3.402823466e+38f;       // 0x145c45c = FLT_MAX
 // 0x13ec4b8 = 1e-8f
 extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}
 extern float g_defFacing[4];  // 0x167af08

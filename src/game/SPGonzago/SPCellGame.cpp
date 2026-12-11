@@ -2911,8 +2911,8 @@ struct LocaleMode {
 char FUN_00e81120(int msg, uint8_s00e8_0ba0 flags);  // 0x00e81120 (stays in the slice: not this object's)
 
 // ---- items of slice s0137d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gFMax = 3.4028235e+38f;            // 0x014851e8  ( 3.4028235e38)
-static const float gFMin = -3.4028235e+38f;            // 0x013f51ac  (-3.4028235e38)
+static const float gFMax = 3.402823466e+38f;            // 0x014851e8  ( 3.4028235e38)
+static const float gFMin = -3.402823466e+38f;            // 0x013f51ac  (-3.4028235e38)
 struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
 cSPBoundingBox_s0137_d820 gCellGameExtents;                   // 0x016b3c88
 extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0

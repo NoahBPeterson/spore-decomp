@@ -1523,7 +1523,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
                 cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
                 body->mHitSphere = sphere;
                 body->mHitSphere->SetTransform(&body->mPosition, body->mHitSphereSize);
-                body->mHitSphere->SetRange(0.0f, 3.4028235e+38f);
+                body->mHitSphere->SetRange(0.0f, 3.402823466e+38f);
                 body->mHitSphere->SetOwner(body);
             }
         }

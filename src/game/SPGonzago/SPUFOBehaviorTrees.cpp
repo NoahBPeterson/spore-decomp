@@ -14,7 +14,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double sqrt(double);
-static const float g_floatMax = 3.4028235e+38f;                                // 0x0147c300 FLT_MAX
+static const float g_floatMax = 3.402823466e+38f;                                // 0x0147c300 FLT_MAX
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00dc2720 begin (TODO(rewrite): local stubs, replace by canonical classes)

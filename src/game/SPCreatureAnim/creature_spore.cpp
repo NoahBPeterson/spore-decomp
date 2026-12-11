@@ -125,7 +125,7 @@ static const float kFloatOne = 1.0f;             // 0x01485720 (1.0f)
 static const float kFloatHalf = 0.5f;            // 0x01471064 (0.5f)
 static const float kFloatTwo = 2.0f;             // 0x01470f1c (2.0f)
 static const float kFloatSmall = 0.01f;           // 0x013eb960 (0.01f)
-static const float kFloatMax = 3.4028235e+38f;             // 0x01447408 (FLT_MAX)
+static const float kFloatMax = 3.402823466e+38f;             // 0x01447408 (FLT_MAX)
 extern const float kFootClearanceRatio;   // 0x0155123c
 extern const char kFormatString[];        // 0x013f5b98 ("%s")
 extern const char kDefaultFootName[];     // 0x014478ac

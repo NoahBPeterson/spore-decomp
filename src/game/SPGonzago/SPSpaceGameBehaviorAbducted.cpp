@@ -544,7 +544,7 @@ static inline void InitAgentEvent(cAgentEvent& ev)
     ev.mf20 = g_01485720;
     ev.mf60 = g_01470f1c;
     ev.mf64 = g_013ec4b4;
-    ev.mf68 = 3.4028235e+38f;
+    ev.mf68 = 3.402823466e+38f;
     ev.mpObject = 0;
     ev.mpField04 = 0;
     ev.mpField08 = 0;

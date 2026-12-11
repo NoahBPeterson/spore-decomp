@@ -2283,7 +2283,7 @@ void cPropView::Pump_010468f0(uint32_t key)
                     && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
                     void*        tag = FUN_00feb9f0();
                     cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
-                    float        best = 3.4028235e+38f;
+                    float        best = 3.402823466e+38f;
                     void*        bestObj = 0;
 
                     for (void** p = cnt->mFirst; p != cnt->mLast; ++p) {

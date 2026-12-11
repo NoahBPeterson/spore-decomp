@@ -868,7 +868,7 @@ extern const char kNumTribesNearWater[];      // 0x01465bc8
 extern const char kMinDistToNeighborTribe[];  // 0x01465bac
 extern const char kMaxDistToNeighborTribe[];  // 0x01465b90
 extern const char kMaxTribeLocationSlope[];   // 0x01465b74
-static const float kFloatMax = 3.4028235e+38f;                 // 0x01465984  FLT_MAX
+static const float kFloatMax = 3.402823466e+38f;                 // 0x01465984  FLT_MAX
 extern "C" int  __cdecl FUN_00b3d440();                               // 0x00b3d440
 extern "C" bool __cdecl GetPropertyAsUint32Array(int list, int prop,
                                                  int* count,
@@ -2600,7 +2600,7 @@ void* FUN_00b935e0(void* out, int param_2, int param_3)
     int* o = (int*)out;
     o[0] = 0;
     o[1] = 0;
-    *(float*)((char*)o + 8) = 3.4028235e+38f;
+    *(float*)((char*)o + 8) = 3.402823466e+38f;
 
     if (param_2 == 0 || param_3 == 0)
         return out;

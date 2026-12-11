@@ -14,7 +14,7 @@ void FUN_00777c10();  // 0x00777c10
 static const char g_EASTLAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
 static const char g_GraphicsTag[] = "Graphics";      // 0x013eb8a4
 static const float g_fltMax = 3.4028234663852886e+38f;                  // 0x0140da1c
-static const float g_negFltMax = -3.4028235e+38f;               // 0x013f51ac
+static const float g_negFltMax = -3.402823466e+38f;               // 0x013f51ac
 float g_morphDefaultX = 0.0f;           // 0x0162f028
 float g_morphDefaultY = 0.0f;           // 0x0162f02c
 float g_morphDefaultZ = 0.0f;           // 0x0162f030

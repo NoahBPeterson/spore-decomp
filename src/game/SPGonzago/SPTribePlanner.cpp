@@ -305,7 +305,7 @@ extern float    g_zero;             // 0x01485378
 static const float g_two = 2.0f;              // 0x01470f1c
 float g_f_01473c70 = 10.0f;       // 0x01473c70
 static const float g_f_01485720 = 1.0f;       // 0x01485720 (1.0f)
-static const float g_fltMax = 3.4028235e+38f;           // 0x01477928
+static const float g_fltMax = 3.402823466e+38f;           // 0x01477928
 #pragma pack(push, 1)
 #pragma pack(pop)
 #define VSLOT(n) virtual void _v##n();

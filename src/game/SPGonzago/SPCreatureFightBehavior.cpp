@@ -1958,7 +1958,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
     Vec3* myPos = myLoco->GetPosition();
     float myRadius = myLoco->GetRadius();
 
-    float maxDist = 3.4028235e+38f;
+    float maxDist = 3.402823466e+38f;
     if (!fighting) {
         float d = DistanceBetweenBodies(myPos, myRadius, tgtSpatial->GetPosition(),
                                         tgtSpatial->GetRadius(), true);
@@ -2090,7 +2090,7 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     mEvalTimer = 0.0f;
     mMoveTimer = 0.0f;
     mNoActivityTimer = 0.0f;
-    mMaxRange = 3.4028235e+38f;
+    mMaxRange = 3.402823466e+38f;
     mState = 0;
     mDistance = 0.0f;
     mpCreature = c;

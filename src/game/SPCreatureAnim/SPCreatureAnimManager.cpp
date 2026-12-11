@@ -2145,7 +2145,7 @@ struct RootThunk { void* __thiscall RootOnly(void* p); };
 // ---- items of slice s00a027a0 end
 
 // ---- items of slice s00a04d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_maxFloat = 3.4028235e+38f;    // 0x01448a84 = FLT_MAX
+static const float g_maxFloat = 3.402823466e+38f;    // 0x01448a84 = FLT_MAX
 static const float g_two = 2.0f;         // 0x01470f1c = 2.0f
 static const float g_one = 1.0f;         // 0x01485720 = 1.0f
 extern float g_tiny;        // 0x01551a8c = 0.001f

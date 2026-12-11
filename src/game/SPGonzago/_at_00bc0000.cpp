@@ -1902,7 +1902,7 @@ static void InitRec44(Rec44* r, uint32_t none)
 // ---- items of slice s00bc8ff0 end
 
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gFloatMax = 3.4028235e+38f;      // 0x0146697c  3.4028235e38
+static const float gFloatMax = 3.402823466e+38f;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
 short gAgentOrderId = 1;  // 0x0156d290
 extern float gOrderDef0;     // 0x0168b580
@@ -5830,7 +5830,7 @@ void State1c::Update(float dt)
 Rec1c* State1c::Add(uint32_t id, float duration, IRefCounted* obj, uint32_t field8)
 {
 	Rec1c* chosen = 0;
-	float best = 3.4028235e+38f;
+	float best = 3.402823466e+38f;
 	uint32_t i = 0;
 	Rec1c* r = rec;
 	do

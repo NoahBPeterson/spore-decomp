@@ -1110,7 +1110,7 @@ cGameData_s00ca_3030& cGameDataSub::Owner() {
 }
 static const float g_1485720_s00ca_3030 = 1.0f;   // 0x01485720  _HK_REAL_ONE
 static const float g_13ec4b8_s00ca_3030 = 1e-08f;   // 0x013ec4b8
-static const float kStimulusMaxDuration_s00ca_3030 = 3.4028235e+38f;   // 0x014749a8
+static const float kStimulusMaxDuration_s00ca_3030 = 3.402823466e+38f;   // 0x014749a8
 struct cWorldDesc { uint8_t mFlagAt20; };
 cWorldDesc* FUN_00b3d370();                                     // 0x00b3d370
 struct cCivModeStrategy_s00ca_3030 {
@@ -2837,7 +2837,7 @@ void __cdecl FUN_00cadb50(TraceCache* cache);
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_157d340;
 Vector3 gVehiclePathInvalidPosition;
-static const float g_147510c = 3.4028235e+38f;
+static const float g_147510c = 3.402823466e+38f;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
 typedef float* (__thiscall *FnVp0p)(void*);

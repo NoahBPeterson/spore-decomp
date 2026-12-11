@@ -2305,8 +2305,8 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bced0 end
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_fFltMax = 3.4028235e+38f;      // [0x140fd1c]
-static const float g_fNegFltMax = -3.4028235e+38f;   // [0x13f51ac]
+static const float g_fFltMax = 3.402823466e+38f;      // [0x140fd1c]
+static const float g_fNegFltMax = -3.402823466e+38f;   // [0x13f51ac]
 float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);

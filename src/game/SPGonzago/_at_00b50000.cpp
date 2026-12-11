@@ -17,7 +17,7 @@ extern void* g_vtblFB0;         // 0x01461390
 static const float kOne = 1.0f;       // 0x01485720 = 1.0f
 static const float kHalf = 0.5f;      // 0x01471064 = 0.5f
 static const float kMilli = 0.001f;     // 0x013f9428 = 0.001f
-static const float kFloatMax = 3.4028235e+38f;  // 0x014612d8 = FLT_MAX
+static const float kFloatMax = 3.402823466e+38f;  // 0x014612d8 = FLT_MAX
 #include <math.h>
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/ZoneObject.h"

@@ -1626,7 +1626,7 @@ CSpEditorManip* CSpEditorManip::init()
   f1c = 0; f20 = 0; f24 = 0; f28 = 0; f2c = 0;
   f38 = 0;
   f3c = 0.0f; f40 = 0.0f; f44 = 0.0f;
-  float c0 = 3.4028235e+38f;
+  float c0 = 3.402823466e+38f;
   f50 = 0; f54 = 0; f58 = 0;
   int head = (int)this + 0x4c;
   f50 = head;
@@ -1635,7 +1635,7 @@ CSpEditorManip* CSpEditorManip::init()
   *(char*)&f58 = 0;
   f5c = 0;
   f64 = c0; f68 = c0; f6c = c0;
-  float c1 = (-3.4028235e+38f);
+  float c1 = (-3.402823466e+38f);
   f70 = c1; f74 = c1; f78 = c1;
   f04 = 0;
   return this;

@@ -2809,9 +2809,9 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
     out->mMin.x = kEmptyBoundsMin;
     out->mMin.y = kEmptyBoundsMin;
     out->mMin.z = kEmptyBoundsMin;
-    out->mMax.x = (-3.4028235e+38f);
-    out->mMax.y = (-3.4028235e+38f);
-    out->mMax.z = (-3.4028235e+38f);
+    out->mMax.x = (-3.402823466e+38f);
+    out->mMax.y = (-3.402823466e+38f);
+    out->mMax.z = (-3.402823466e+38f);
 
     int state = mState;
     if (state == 0 || state == 1)

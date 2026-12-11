@@ -1552,8 +1552,8 @@ static inline void ListPushBack(cModelNode* s, cModelNode* n) {
 // ---- items of slice s0074d4b0 end
 
 // ---- items of slice s0074e2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gFltMax = 3.4028235e+38f;           // 0x0140d674
-static const float gNegFltMax = -3.4028235e+38f;        // 0x013f51ac
+static const float gFltMax = 3.402823466e+38f;           // 0x0140d674
+static const float gNegFltMax = -3.402823466e+38f;        // 0x013f51ac
 struct IntVec {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }

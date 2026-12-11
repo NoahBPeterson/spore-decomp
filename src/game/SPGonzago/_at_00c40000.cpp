@@ -495,7 +495,7 @@ extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 static const float gNegOneF = -1.0f;   // 0x013eb1bc  -1.0f
 static const float gPosOneF = 1.0f;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
-static const float gHugeF = 3.4028235e+38f;     // 0x0146dfa0   3.4028235e+38f
+static const float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.402823466e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
 struct FnA68fb0 {
     u32 f(int n);   // 0x00a68fb0 RandomUint32Uniform, thiscall ret 4
@@ -650,7 +650,7 @@ Vec3_s00c4_bdc0 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Ve
     best.x = g_168f5e8;
     best.y = g_168f5ec;
     best.z = g_168f5f0;
-    float bestDist = 3.4028235e+38f;
+    float bestDist = 3.402823466e+38f;
     for (const Vec3_s00c4_bdc0* it = range->mpBegin; it != range->mpEnd; ++it) {
         float dx = it->x - p->x;
         float dz = it->z - p->z;

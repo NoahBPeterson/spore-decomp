@@ -1371,7 +1371,7 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_markerAngle;      // 0x01593470
 extern uint32_t g_vtxInit[3];    // 0x0169f32c
-static const float kBehaviorFloatMax = 3.4028235e+38f;                          // 0x0147c190
+static const float kBehaviorFloatMax = 3.402823466e+38f;                          // 0x0147c190
 static const float kSmallEpsilon = 1.5258789e-05f;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0

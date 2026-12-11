@@ -2339,7 +2339,7 @@ struct S1 { int state; int target; };
 
 // ---- items of slice s00d84c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kZero;       // 0x01485378 _HK_REAL_ZERO 0.0f
-static const float g_kMax = 3.4028235e+38f;        // 0x0147c030 FLT_MAX
+static const float g_kMax = 3.402823466e+38f;        // 0x0147c030 FLT_MAX
 static const float g_kQuarter = 0.25f;    // 0x013eb8a0 0.25f
 static const float g_kEps = 1e-08f;        // 0x013ec4b8 1e-08f
 static const float g_kTwenty = 20.0f;     // 0x013eecd8 20.0f
@@ -2646,7 +2646,7 @@ static const float kSixty = 60.0f;        // 0x013ebc4c  60.0
 static const float kFifty = 50.0f;        // 0x013f1cac  50.0
 static const float kPointNine = 0.9f;    // 0x013ec4b4  0.9
 static const float kHalf = 0.5f;         // 0x01471064  0.5
-static const float kFloatMax = 3.4028235e+38f;     // 0x0147c030  FLT_MAX
+static const float kFloatMax = 3.402823466e+38f;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
 static const float kPropDefault = 30.0f;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
@@ -3719,7 +3719,7 @@ static const float gFleeDistanceSq = 5.0f;     // 0x01486110
 static const float gStartleTrigger = 30.0f;     // 0x014853bc
 static const float gDirectionEpsilon = 1e-08f;   // 0x013ec4b8
 static const float gStartleStep = 4.0f;        // 0x014853e0
-static const float gInitialBestSq = 3.4028235e+38f;      // 0x0147c030
+static const float gInitialBestSq = 3.402823466e+38f;      // 0x0147c030
 struct Vec3_s00d8_cbb0 {
     float mX;
     float mY;
@@ -4885,7 +4885,7 @@ bool RelationBuilder::FUN_00aed580(OuterEntry* entry, uint* mask)
 // ---- items of slice s00aed700 end
 
 // ---- items of slice s00d80a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kFltMax = 3.4028235e+38f;                                       // 0x0147c030
+static const float kFltMax = 3.402823466e+38f;                                       // 0x0147c030
 struct Loco_s00d8_0a50 {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual const Vec3Pod* GetPosition();                            // +0x2c
@@ -13120,7 +13120,7 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
     req.mf54 = 0.0f;
     req.mf58 = 0.0f;
     req.m5c = 0;
-    req.mf68 = 3.4028235e+38f;
+    req.mf68 = 3.402823466e+38f;
     req.mf6c = 0.0f;
     req.m70 = 0;
     c->mLoco.NavRequest(&req);
@@ -13758,7 +13758,7 @@ bool FUN_00d8b220(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mZero5c    = 0;
     req.mfTime60   = 2.0f;
     req.mfRate64   = 0.9f;
-    req.mfLimit68  = 3.4028235e+38f;
+    req.mfLimit68  = 3.402823466e+38f;
     req.mfZero6c   = 0.0f;
     req.mZero70    = 0;
 
@@ -13817,7 +13817,7 @@ bool FUN_00d8b4c0(cCreatureBase_s00d8_b220* self, i32 a1, i32 a2, u32 a3, void* 
     req.mZero5c    = 0;
     req.mfTime60   = 2.0f;
     req.mfRate64   = 0.9f;
-    req.mfLimit68  = 3.4028235e+38f;
+    req.mfLimit68  = 3.402823466e+38f;
     req.mfZero6c   = 0.0f;
     req.mZero70    = 0;
 

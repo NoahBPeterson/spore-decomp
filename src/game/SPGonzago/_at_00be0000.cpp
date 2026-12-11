@@ -1168,7 +1168,7 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
 // @ 0x00bec660
 Vector3* cCityWalls::FindNearestPosition(Vector3* out, const Vector3* ref, int kind)
 {
-    float best = 3.4028235e+38f;
+    float best = 3.402823466e+38f;
     out->x = g168c420;
     out->y = g168c424;
     out->z = g168c428;

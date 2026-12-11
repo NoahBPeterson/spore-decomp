@@ -179,7 +179,7 @@ namespace SP {
 extern const float kA_169edd8;     // 0x169edd8
 }
 namespace SP {
-static const float kA_147bcd8 = 3.4028235e+38f;     // 0x147bcd8
+static const float kA_147bcd8 = 3.402823466e+38f;     // 0x147bcd8
 }
 namespace SP {
 static const float kOne = 1.0f;           // 0x1485720
