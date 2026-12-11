@@ -49,7 +49,7 @@ extern "C" float g_1470f1c;                              // 2.0f
 extern "C" float g_13ec4b8;                              // kVectorEpsilon
 
 // @ 0x00d93e20
-bool __cdecl FUN_00d93e20(Creature* pCreature, int, int, int, State* pState)
+bool __cdecl FUN_00d93e20(Creature* pCreature, int, int, int, int, State* pState)
 {
     if (pState)
         pState->mCircle = -1;
@@ -58,20 +58,25 @@ bool __cdecl FUN_00d93e20(Creature* pCreature, int, int, int, State* pState)
         return false;
     ActionCircle* pCircle = (ActionCircle*)((char*)pCreature->mpCity->mpCircles + pState->mCircle * 0x64);
     Slot* pSlot = pCircle->FindClosestFreeSlotPtr(((Locomotion*)&pCreature->mpLoco)->GetPosition());
-    if (!pSlot)
-        return false;
+    if (pSlot) {
     pSlot->Reserve(pCreature);
     pCreature->InterruptAnimation(0x2481db0, -1, 0);
-    float dx = pCircle->mCenter.x - pSlot->mPos.x;
-    float dy = pCircle->mCenter.y - pSlot->mPos.y;
-    float dz = pCircle->mCenter.z - pSlot->mPos.z;
-    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
+    Vec3 d;
+    d.x = pCircle->mCenter.x - pSlot->mPos.x;
+    d.y = pCircle->mCenter.y - pSlot->mPos.y;
+    d.z = pCircle->mCenter.z - pSlot->mPos.z;
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    float inv = 1.0f / (float)sqrt(s + g_13ec4b8);
     Vec3 dir;
-    dir.x = dx * inv;
-    dir.y = dy * inv;
-    dir.z = dz * inv;
+    dir.x = d.x * inv;
+    dir.y = d.y * inv;
+    dir.z = d.z * inv;
     pCreature->MoveToPointAndFacingAtSpeed(2, &pSlot->mPos, &dir, 1.0f, g_1470f1c);
     pCreature->SetSprinting(1);
     pState->mFlag = 1;
     return true;
+    }
+    return false;
 }
