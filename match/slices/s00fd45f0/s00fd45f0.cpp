@@ -86,6 +86,7 @@ int FUN_00fd45f0(void* d)
 }
 
 // @ 0x00fd4780
+// claim: mauselol (OpenCode controller + subagent worktree wt-00916a00)
 int FUN_00fd4780(void* d)
 {
     if (FUN_00fd45f0(d) == 0)
