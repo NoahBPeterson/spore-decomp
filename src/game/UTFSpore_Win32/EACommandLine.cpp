@@ -6,17 +6,6 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
-void operator delete[](void*);  // 0x00f47380
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
-struct wstring {  // defined in SPBake/SPEditorValidity.cpp
-    void push_back(wchar_t);  // 0x004f6510
-};
-struct LocView;
-int Locale_MakeLocaleAvailable(LocView const*, LocView const*);  // 0x0087d9a0
-namespace eastl { class allocator; }
-eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 
 // ---- items of slice s0092abb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HMODULE;
@@ -26,6 +15,8 @@ typedef const wchar_t* LPCWSTR;
 typedef const char* LPCSTR;
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
+void  operator_delete__(void* p);
+void* CopyWStrings(const void* first, const void* last, void* dst);  // 0x84ab40
 void  FUN_004228e0(int a, int b);            // 0x4228e0
 void  WString_Assign(void* s, const void* first, const void* last); // 0x423650
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
@@ -46,6 +37,8 @@ struct WString {
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
     WString& Erase(unsigned pos, unsigned n);                        // 0x004228e0
+    void AppendRange(const wchar_t* first, const wchar_t* last);     // 0x00429580
+    void PushBackChar(wchar_t c);                                    // 0x004f6510
 };
 extern "C" char g_143e404[];
 struct WStringVector {
@@ -155,12 +148,12 @@ void FUN_0092b4d0(WString* cmdline, WString* args)
         }
         if (plain) {
             if (quote)
-                ((wstring*)cmdline)->push_back(L'"');
-            ((WStr_s0042_92a0*)cmdline)->Append((unsigned short const*)cur->mpBegin, (unsigned short const*)cur->mpEnd);
+                cmdline->PushBackChar(L'"');
+            cmdline->AppendRange(cur->mpBegin, cur->mpEnd);
             if (quote)
-                ((wstring*)cmdline)->push_back(L'"');
+                cmdline->PushBackChar(L'"');
             if (i + 1 < count)
-                ((wstring*)cmdline)->push_back(L' ');
+                cmdline->PushBackChar(L' ');
         }
     }
 }
@@ -204,12 +197,12 @@ WString* WStringVector::Erase(WString* pos)
 {
     char* v = (char*)this;
     if ((char*)pos + 0x10 < *(char**)(v + 4))
-        CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const*)(pos + 0x10), (eastl::basic_string<wchar_t, eastl::allocator> const*)(*(void**)(v + 4)), (eastl::basic_string<wchar_t, eastl::allocator>*)pos);
+        CopyWStrings((char*)pos + 0x10, *(void**)(v + 4), pos);
     *(int*)(v + 4) -= 0x10;
     WString* last = *(WString**)(v + 4);
     int spare = (int)((char*)last->mpCapacity - (char*)last->mpBegin) & 0xfffffffe;   // signed, as the original's jle
     if (spare > 2 && last->mpBegin)
-        operator delete[](last->mpBegin);
+        operator_delete__(last->mpBegin);
     return pos;
 }
 
@@ -233,12 +226,13 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
         msCommandLine.mpEnd = msCommandLine.mpBegin;
     }
     if ((((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 && tmp.mpBegin)
-        operator delete[](tmp.mpBegin);
+        operator_delete__(tmp.mpBegin);
 }
 
 // helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
                           const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
+int MakeLocaleAvailable(const void* a, const void* b);               // 0x0087D9A0
 int GetCurrentAppPath(WString_s0092_b840* out);                      // 0x0092B5F0
 
 static unsigned WStrLen(const wchar_t* s) {
@@ -314,7 +308,7 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
             argDir.erase((unsigned)slash, (unsigned)-1);
         argDir.make_lower();
 
-        if (Locale_MakeLocaleAvailable((LocView const*)&exeDir, (LocView const*)&argDir)) {
+        if (MakeLocaleAvailable(&exeDir, &argDir)) {
             if (cmdline->mArgs.mpEnd != cmdline->mArgs.mpBegin) {
                 cmdline->mArgs.erase(cmdline->mArgs.mpBegin);
                 if (cmdline->mText.mpBegin != cmdline->mText.mpEnd) {
