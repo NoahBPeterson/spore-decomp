@@ -142,9 +142,9 @@ int g_TerrainScriptField1c_00fc19a0 = 1;       // 0x015b0fe8
 int g_TerrainDistributeField18_00fc19a0 = 1;   // 0x015b0c6c
 int g_TerrainDistributeField1c_00fc19a0 = 2;   // 0x015b0c70
 
-extern CSwarmCommandSet_00fc19a0 g_TerrainBrushCommands_00fc19a0;      // 0x016762b0
-extern CSwarmCommandSet_00fc19a0 g_TerrainScriptCommands_00fc19a0;     // 0x016762d0
-extern CSwarmCommandSet_00fc19a0 g_TerrainDistributeCommands_00fc19a0; // 0x016763f0
+CSwarmCommandSet_00fc19a0 g_TerrainBrushCommands_00fc19a0;      // 0x016762b0
+CSwarmCommandSet_00fc19a0 g_TerrainScriptCommands_00fc19a0;     // 0x016762d0
+CSwarmCommandSet_00fc19a0 g_TerrainDistributeCommands_00fc19a0; // 0x016763f0
 
 // @ 0x00fc19a0
 bool __stdcall FUN_00fc19a0(int unused)

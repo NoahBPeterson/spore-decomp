@@ -809,11 +809,11 @@ extern const wchar_t* g_1526584;   // "unsubscribe" word
 extern const wchar_t* g_1526588;   // "asset" word
 extern const wchar_t* g_1526590;   // "sporeprofile" prefix
 extern const wchar_t* g_1526594;   // "spore" prefix
-extern unsigned int g_15fa2b8;     // length of g_1526580
-extern unsigned int g_15fa22c;     // length of g_1526584
-extern unsigned int g_15fa2a0;     // length of g_1526588
-extern unsigned int g_15fa2b4;     // length of g_1526594
-extern unsigned int g_15fa3f4;     // length of g_1526590
+unsigned int g_15fa2b8 = 0;     // length of g_1526580
+unsigned int g_15fa22c = 0;     // length of g_1526584
+unsigned int g_15fa2a0 = 0;     // length of g_1526588
+unsigned int g_15fa2b4 = 0;     // length of g_1526594
+unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
 extern "C" wchar_t g_01667bac;     // eastl empty wstring begin

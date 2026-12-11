@@ -472,56 +472,56 @@ struct PgAtomArg {           // t_atom (12 bytes)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gPlaySymbol;      // 0x1675524
+PgSymbol gPlaySymbol;      // 0x1675524
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gStealSymbol;     // 0x1675544
+PgSymbol gStealSymbol;     // 0x1675544
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gBlockSymbol;     // 0x167554c
+PgSymbol gBlockSymbol;     // 0x167554c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gSetplayingSymbol;// 0x1675564
+PgSymbol gSetplayingSymbol;// 0x1675564
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gSetnextSymbol;   // 0x167556c
+PgSymbol gSetnextSymbol;   // 0x167556c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gInorderSymbol;   // 0x167553c
+PgSymbol gInorderSymbol;   // 0x167553c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gRandomSymbol;    // 0x1675534
+PgSymbol gRandomSymbol;    // 0x1675534
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgSymbol gNorepeatSymbol;  // 0x167552c
+PgSymbol gNorepeatSymbol;  // 0x167552c
 }
 }
 }

@@ -52,8 +52,8 @@ extern "C" Vec3* normalized(Vec3* out, const Vec3* in);  // 0x00539440
 }  // namespace EA
 
 float gSinCosAngleScale = 0.0f;         // 0x01677804
-extern float gSinCosInvStep;            // 0x01677768
-extern float gSinCosStep;               // 0x016777f0
+float gSinCosInvStep = 0.0f;            // 0x01677768
+float gSinCosStep = 0.0f;               // 0x016777f0
 extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
 extern const float kFloatOne;           // 0x01485720 (1.0f)
 extern const float kFloatZero;          // 0x013eb1bc (0.0f)
@@ -63,7 +63,7 @@ extern const char kSurfaceDecalsTag[] = "Swarm/SurfaceDecals";  // 0x01457d88 "S
 float kDefaultOriginX = 0.0f;           // 0x0167776c
 float kDefaultOriginY = 0.0f;           // 0x01677770
 float kDefaultOriginZ = 0.0f;           // 0x01677774
-extern float kBoundsInfinity;           // 0x01564cc8
+float kBoundsInfinity = 3.402823466e+38f;           // 0x01564cc8
 extern void* gStaticBuckets;            // 0x0154df28 (one-element static bucket array)
 extern void* gVtblSurfaceDecals;        // 0x01457d58
 extern void* gVtblSurfaceDecalsEx;      // 0x01457d64

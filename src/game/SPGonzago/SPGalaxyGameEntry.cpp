@@ -158,10 +158,10 @@ extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Aud
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
 extern uint32_t DAT_015da784;     // 0x015da784
-extern uint32_t DAT_015da788;     // 0x015da788
-extern uint32_t DAT_015da78c;     // 0x015da78c
-extern uint32_t DAT_015da790;     // 0x015da790
-extern char k_szSporepedia[];     // 0x013fa29c "Sporepedia"
+uint32_t DAT_015da788 = 0;     // 0x015da788
+uint32_t DAT_015da78c = 0;     // 0x015da78c
+uint32_t DAT_015da790 = 0;     // 0x015da790
+char k_szSporepedia[] = "Sporepedia";     // 0x013fa29c "Sporepedia"
 union LARGE_INTEGER {
     struct { uint32_t LowPart; int32_t HighPart; } u;
     int64_t QuadPart;
@@ -447,9 +447,9 @@ struct CString20 {
 // ---- items of slice s00de3300 end
 
 // ---- items of slice s00de5040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* g_pNameA;     // 0x016a0d44  alternate galaxy layout name
-extern const wchar_t* g_pNameB;     // 0x016a0d34  default galaxy layout name
-extern const wchar_t* g_pUIKeyName; // 0x016a0d24
+extern const wchar_t* g_pNameA = 0;     // 0x016a0d44  alternate galaxy layout name
+extern const wchar_t* g_pNameB = 0;     // 0x016a0d34  default galaxy layout name
+extern const wchar_t* g_pUIKeyName = 0; // 0x016a0d24
 struct Vec3_s00de_5040 {
     float x, y, z;
     Vec3_s00de_5040() {}
@@ -926,7 +926,7 @@ struct HashTable34 {
 // ---- items of slice s00de5040 end
 
 // ---- items of slice s00de9a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_nSavedGameLimit;      // 0x016a1088 number of games to keep
+uint32_t g_nSavedGameLimit = 0;      // 0x016a1088 number of games to keep
 extern uint32_t g_gameFlags[8];         // 0x016a1848 bit set of live game entries
 struct cGalaxyUIState;
 extern cGalaxyUIState* g_pPanelIDs;     // 0x016a1344 the global UI panel block
@@ -1776,8 +1776,8 @@ struct CollectItems { void EnsureBaseUnlocks(uint32_t id); };  // 0x00598540
 extern void* vtbl_RefBaseA22[];         // 0x013eb90c
 extern void* vtbl_UIBehaviorMessage[];  // 0x013eb844
 extern const char gStateNameTable[];            // 0x01654c00
-extern const uint32_t kResetWindowIDs[5];       // 0x0147e51c
-extern const uint32_t kButtonWindowIDs[6];      // 0x0147e4d8
+extern const uint32_t kResetWindowIDs[5] = { 0x5a72f76, 0x6149c87, 0x5a72f77, 0x5a72f78, 0x5a72f79 };       // 0x0147e51c
+extern const uint32_t kButtonWindowIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };      // 0x0147e4d8
 extern const wchar_t kWindowFlagParam[];         // 0x013ec468
 extern const float kfZoomDuration;              // 0x015a2df4
 extern const wchar_t* const gpSporePathBegin;   // 0x015689a8
@@ -2123,10 +2123,10 @@ struct cSetting9 {
 // ---- items of slice s00deb840 end
 
 // ---- items of slice s00dec7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool gbFlag16a0ee8;                                      // 0x016a0ee8
-extern bool gbFlag16a0e48;                                      // 0x016a0e48
-extern uint32_t gThemeIconCount;                                // 0x016a0db0
-extern const uint32_t kGUI_PanelButtonIDs[6];                   // 0x0147e4d8
+bool gbFlag16a0ee8 = false;                                      // 0x016a0ee8
+bool gbFlag16a0e48 = false;                                      // 0x016a0e48
+uint32_t gThemeIconCount = 0;                                // 0x016a0db0
+extern const uint32_t kGUI_PanelButtonIDs[6] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9, 0x61492b9 };                   // 0x0147e4d8
 extern const float kRealOne;                                    // 0x01485720
 struct Key {
     uint32_t mnA;                                               // 0x000
@@ -2333,10 +2333,10 @@ public:
 
 // ---- items of slice s00ded5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gEditorMenuSource;            // 0x016a0dd0
-extern uint8_t gPlanetPreviewEnabled;        // 0x016a0dc0
-extern float gPlanetPreviewBlend;            // 0x016a0d90
+uint8_t gPlanetPreviewEnabled = 0;        // 0x016a0dc0
+float gPlanetPreviewBlend = 0.0f;            // 0x016a0d90
 extern void* gAppPreferences;                // 0x015fd91c
-extern uint32_t gWindowIdTable[11];          // 0x0147e4f0
+uint32_t gWindowIdTable[11] = { 0x5385d5b, 0x6775b6a, 0x5385d73, 0x5942b08, 0x6148f13, 0x5385dc7, 0x5385e09, 0x5945038, 0x66108e1, 0x7d258bb, 0x5946370 };          // 0x0147e4f0
 class cAudioSystemAT {                                  // EA::Audio::GetSystemAT() (0x00a206f0)
 public:
     virtual void v00();
@@ -2585,7 +2585,7 @@ struct cGalaxyGameEntryMode {
 // ---- items of slice s00dee450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  gvtbl_notify;      // 0x0147e618
 extern int  gvtbl_base;        // 0x0147dba8
-extern int  gDAT_16a1570;      // 0x016a1570
+int gDAT_16a1570 = 0;      // 0x016a1570
 extern int  gDAT_16a1580;      // 0x016a1580
 extern int  gDAT_13ebc58;      // 0x013ebc58  "App"
 extern int  gDAT_13f09b4;      // 0x013f09b4  "Simulator"
@@ -2881,7 +2881,7 @@ public:
 // ---- items of slice s00df1e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_fMillisecondsPerSecond;                    // 0x013ec5b4
 extern const float g_fElapsedTimeScale;                         // 0x013f5c88
-extern void* gsNewGameFlowLayout;                               // 0x016a0cf8
+void* gsNewGameFlowLayout = 0;                               // 0x016a0cf8
 #define nullptr 0
 class KeyVec {
 public:
@@ -3060,7 +3060,7 @@ virtual void u54();
 virtual void u58();
     virtual void SetModeObject(cEditorModel_s00df_1e70* pModel);           // 0x05c
 };
-extern cGameUIController* gpGameUI;                             // 0x016a1484
+cGameUIController* gpGameUI = 0;                             // 0x016a1484
 class cUIEvents {
 public:
 virtual void e00();
@@ -3170,9 +3170,9 @@ public:
 // ---- items of slice s00df1e70 end
 
 // ---- items of slice s00df2d80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char DAT_016a0f78;                           // a config byte
-extern const unsigned kUIFlagIds[5];        // 0x0147e530
-extern const unsigned kUIPanelButtonIds[5]; // 0x0147e4d8
+char DAT_016a0f78 = 0;                           // a config byte
+extern const unsigned kUIFlagIds[5] = { 0x5aefde7, 0x5aefdcf, 0x5aefdbc, 0x5aefda5, 0x61492b9 };        // 0x0147e530
+extern const unsigned kUIPanelButtonIds[5] = { 0x5385002, 0x5384eec, 0x5384fbb, 0x53f00c7, 0x61492b9 }; // 0x0147e4d8
 struct IWindow_s00df_2d80 {                                   // a cSPUIWindow / cSPUILayout window
     PV2 PV
     PV4 PV2 PV                                     // +0x0c..+0x24  (unused slots)
@@ -3308,8 +3308,8 @@ extern const float DAT_01485720;   // 0x01485720
 extern const float DAT_01486110;   // 0x01486110
 extern const float DAT_014853e0;   // 0x014853e0
 extern const float DAT_01471064;   // 0x01471064
-extern float DAT_016a16a4;         // 0x016a16a4
-extern float DAT_016a16a8;         // 0x016a16a8
+float DAT_016a16a4 = 0.0f;         // 0x016a16a4
+float DAT_016a16a8 = 0.0f;         // 0x016a16a8
 extern const float DAT_016a0e98;   // 0x016a0e98
 extern const float DAT_016a0ea8;   // 0x016a0ea8
 extern const float DAT_016a0eb8;   // 0x016a0eb8
@@ -4178,7 +4178,7 @@ struct GGEProperty : PropertyNode {                        // 0x18 bytes
     float        mValue10;                                 // +0x10
     float        mValue14;                                 // +0x14
 };
-extern PropertyNode* sGGEProperties;                       // 0x015a2ff8
+PropertyNode* sGGEProperties = 0;                       // 0x015a2ff8
 extern GGEProperty  kImpostorOffset;                       // 0x016a0dc4
 // ---- items of slice s01364b20 end
 
@@ -4197,9 +4197,9 @@ extern "C" int   __stdcall  FUN_00b3d230(int v);                                
 extern "C" void  __fastcall FUN_00b5e9a0(int v);                                                 // 0x00b5e9a0
 extern "C" void* __cdecl    FUN_006895b0();                                                      // 0x006895b0
 extern const char gSimulatorName[];   // "Simulator"          @ 0x013f09b4
-extern const char gPatchMgrName[];    // "UI/GGE/PatchManager" @ 0x0147d3a4
+extern const char gPatchMgrName[] = "UI/GGE/PatchManager";    // "UI/GGE/PatchManager" @ 0x0147d3a4
 extern char gCheatArg;                // 0x0147d2ec
-extern unsigned char gFlag0c80;       // 0x016a0c80
+unsigned char gFlag0c80 = 0;       // 0x016a0c80
 extern "C" unsigned __int64 __cdecl __rdtsc();
 #pragma intrinsic(memcpy)
 #pragma intrinsic(__rdtsc)
@@ -4345,7 +4345,7 @@ void* __cdecl GetLayoutManager();                                               
 void  __fastcall FUN_00c2e4e0(void* p);                                                          // 0x00c2e4e0
 void  __fastcall FUN_00e20800(void* p);                                                          // 0x00e20800
 void* __fastcall FUN_00e20780(void* mem);                                                        // 0x00e20780
-extern cModelSetup* gSimulator;       // 0x016a0b08
+cModelSetup* gSimulator = 0;       // 0x016a0b08
 inline void* VFn(void* p, int off) { return *(void**)(*(char**)p + off); }
 struct PanelOps {
     void M4450(int a, float b, float c, int d);   // 0x00de4450
@@ -4448,12 +4448,12 @@ struct SG {
 // ---- items of slice s00de1710 end
 
 // ---- items of slice s00de23a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t gCalloutWindowsEnabled;       // 0x016a0e68
-extern uint32_t gHintWindowId;               // 0x016a0e88
-extern float gCalloutFadePeriod;             // 0x016a0f48
-extern float gCalloutSpinRate;               // 0x016a114c
-extern float gCalloutSpinBias;               // 0x016a0f58
-extern float gCalloutTimeout;                // 0x016a0ed8
+uint8_t gCalloutWindowsEnabled = 0;       // 0x016a0e68
+uint32_t gHintWindowId = 0;               // 0x016a0e88
+float gCalloutFadePeriod = 0.0f;             // 0x016a0f48
+float gCalloutSpinRate = 0.0f;               // 0x016a114c
+float gCalloutSpinBias = 0.0f;               // 0x016a0f58
+float gCalloutTimeout = 0.0f;                // 0x016a0ed8
 extern uint32_t gCalloutMessageSpec;  // 0x015a3328
 extern uint32_t gGalaxyMessageSpec;   // 0x015a331c
 extern const wchar_t gEmptyString16[];   // 0x01667bac
@@ -4705,8 +4705,8 @@ public:
     void UpdateCalloutWindows();                   // 0x00de5260
 };
 extern cSPUIGlobalUI_s00de_23a0* gUI;                   // 0x016a1344
-extern Matrix3 gCalloutMatrix;               // 0x016a1184
-extern Vector3_s00de_23a0 gCalloutTranslation;          // 0x016a11a8
+Matrix3 gCalloutMatrix;               // 0x016a1184
+Vector3_s00de_23a0 gCalloutTranslation;          // 0x016a11a8
 struct cAppSettings {
     uint8_t mnPad00[0x1c];      // +0x00
     uint8_t mbFreeCam;          // +0x1c
@@ -4870,8 +4870,8 @@ extern "C" void* __cdecl FUN_00b3d4d0();                                        
 extern "C" void* __cdecl FUN_0067dd10();                                                   // 0x0067dd10 SP::App
 extern "C" void* __cdecl FUN_0067ddd0();                                                   // 0x0067ddd0 SP::EffectsManager
 extern "C" void* __cdecl FUN_0067cad0();                                                   // 0x0067cad0 SP::AddBoundingBox
-extern uint8_t         g_bGalaxyActive;                // 0x016a1348
-extern void*           g_p16a0d18;                     // 0x016a0d18
+uint8_t g_bGalaxyActive = 0;                // 0x016a1348
+void* g_p16a0d18 = 0;                     // 0x016a0d18
 extern uint32_t        g_dw1897c18;                    // 0x01897c18
 extern uint32_t        g_dw15a38b8;                    // 0x015a38b8
 extern uint32_t        g_dw15a41d4;                    // 0x015a41d4
@@ -4934,8 +4934,8 @@ public:
     int32_t  mn108;                                    // +0x108
 };
 extern cPanelIDs_s00de_41b0*      kGUI_PanelIDs_s00de_41b0;                  // 0x016a1344
-extern cDownloadDialog_s00de_41b0* g_pDownloadDialogA;            // 0x016a15f8
-extern cDownloadDialog_s00de_41b0* g_pDownloadDialogB;            // 0x016a15f4
+cDownloadDialog_s00de_41b0* g_pDownloadDialogA = 0;            // 0x016a15f8
+cDownloadDialog_s00de_41b0* g_pDownloadDialogB = 0;            // 0x016a15f4
 class tGUIObject {                                     // an SPUI window / widget
 public:
     virtual void        v00();
@@ -5483,10 +5483,10 @@ struct CHeapCookie {
 
 // ---- items of slice s00df10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWideString[];   // 0x01667bac (shared empty wide string, capacity is +1)
-extern uint32_t gNewGameFlowPropListID;                     // 0x015a2df8
-extern bool gbFlag16a0d60;                                  // 0x016a0d60
-extern const wchar_t kWStr_0x08d[];                          // 0x0147e784 L"0x%08d"
-extern const wchar_t kWStr_starLs[];                         // 0x0147e794 L"* %ls"
+uint32_t gNewGameFlowPropListID = 0x288cfa78;                     // 0x015a2df8
+bool gbFlag16a0d60 = false;                                  // 0x016a0d60
+extern const wchar_t kWStr_0x08d[] = L"0x%08d";                          // 0x0147e784 L"0x%08d"
+extern const wchar_t kWStr_starLs[] = L"* %ls";                         // 0x0147e794 L"* %ls"
 void FreeNode(void* p);              // 0x00f47380
 namespace eastl {
 class allocator_s00df_10d0 { public:
@@ -5734,7 +5734,7 @@ public:
 // ---- items of slice s00df10d0 end
 
 // ---- items of slice s00df3be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kLevelWindowIDs[];        // 0x0147e7f4
+extern const uint32_t kLevelWindowIDs[3] = { 0xb7c9952c, 0xa32e702d, 0x7d042d12 };        // 0x0147e7f4
 extern uint32_t g_uiEventMask[];                   // 0x016a1848
 struct WStr;
 struct WStr {
@@ -5881,7 +5881,7 @@ struct cGalaxyGameEntryUIHost {
 // ---- items of slice s00df6db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyWStr[];   // 0x1667bac
 extern "C" void    __cdecl operator_delete_arr(void* p);        // 0xf47380
-extern float g_PlanetScale;   // 0x16a0da0
+float g_PlanetScale = 0.0f;   // 0x16a0da0
 extern char g_PlanetKey[];    // 0x16a0dd0
 extern float g_ColorK;        // 0x1485720
 struct cVec3 { float x, y, z; };
@@ -6172,7 +6172,7 @@ virtual void v22();
 extern cSpaceGame* g_16a1344;                          // 0x016a1344
 cGalaxyGameEntryImpl_s00df_6db0* gpGameEntryInstance;
 extern cFont* g_16a1570;                               // 0x016a1570
-extern cGalaxyGameEntryImpl_s00df_6db0* g_16a15fc;                // 0x016a15fc
+cGalaxyGameEntryImpl_s00df_6db0* g_16a15fc = 0;                // 0x016a15fc
 cUISingleton48* gpUISingleton;
 class cHintOwner {
 public:
@@ -6214,7 +6214,7 @@ extern wchar_t gEmptyA_1667bac;   // 0x1667bac
 extern wchar_t gEmptyB_1667bae;   // 0x1667bae
 extern "C" char*   g_16c7aa4;      // 0x16c7aa4
 extern "C" float g_scale_1485720;     // 0x1485720
-extern "C" float g_depth_147eeac;     // 0x147eeac
+extern "C" float g_depth_147eeac = -800.0f;     // 0x147eeac
 static __declspec(noinline) void* AllocSizeD(uint32_t elements) {
   return EA_Allocate(elements * 0x44, "Simulator", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
@@ -6705,9 +6705,9 @@ struct Huge_s00df_c5b0 {
 // ---- items of slice s00dfc5b0 end
 
 // ---- items of slice s00dfd5b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_16a1058;                       // 0x016a1058 mission-field id
-extern unsigned g_147ebe0[3];                    // 0x0147ebe0 slot window ids
-extern unsigned g_147ebec[3];                    // 0x0147ebec slot label ids
+unsigned g_16a1058 = 0;                       // 0x016a1058 mission-field id
+unsigned g_147ebe0[3] = { 0x7d0cd43, 0x7d0cd44, 0x7d0cd45 };                    // 0x0147ebe0 slot window ids
+unsigned g_147ebec[3] = { 0x7c683f0, 0x7c683f1, 0x7c683f2 };                    // 0x0147ebec slot label ids
 void  operator_delete_(void* p);            // 0x00f47380
 struct Lay   { void* FindWindowByID(int id, int a); };  // 0x008105b0 thiscall ret8
 void  FUN_d3a0(void* self, void* p);        // 0x00dfd3a0 (__thiscall ret4, see TFun2)
@@ -7831,8 +7831,8 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
 
 // ---- items of slice s00df47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* sNewGameFlowLayout; // 0x016a0cf8
-extern const uint32_t kLevelIDs[4];       // 0x0147e800
-extern const uint32_t kLevelButtonIDs[4]; // 0x0147e810
+extern const uint32_t kLevelIDs[4] = { 0x26b05664, 0x24947c07, 0x2ab05c28, 0x2887b6de };       // 0x0147e800
+extern const uint32_t kLevelButtonIDs[4] = { 0x53f06ee, 0x53f06f5, 0x53f06fc, 0x53f0707 }; // 0x0147e810
 namespace eastl {
 class allocator_s00df_47b0 { public:
     allocator_s00df_47b0() {}
@@ -8194,11 +8194,11 @@ cMessageServer_s00df_47b0* MessageServer_s00df_47b0();                // 0x0067d
 
 // ---- items of slice s00df8730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern float g_fLinkChance;                                // 0x015a41e0
-extern float g_fNoticeTime;                                // 0x016a0ef8
+float g_fLinkChance = 100.0f;                                // 0x015a41e0
+float g_fNoticeTime = 0.0f;                                // 0x016a0ef8
 extern char g_vtblGGEUIData[];                             // 0x0147eb60
-extern void* g_pGameRolloverLayout;                        // 0x016a0d08
-extern bool g_bGGEUIDataReady;                             // 0x016a0f88
+void* g_pGameRolloverLayout = 0;                        // 0x016a0d08
+bool g_bGGEUIDataReady = false;                             // 0x016a0f88
 #pragma intrinsic(sqrt)
 struct Vector3_s00df_8730 {
     float x, y, z;
@@ -8452,8 +8452,8 @@ struct cGalaxyStarLinks {
     void AddPulse();                                       // 0x00ddcdc0
 };
 cGalaxyStarLinks* GalaxyStarLinks();                       // 0x00dd9190
-extern Matrix3_s00df_8730 g_galaxyRotation;                           // 0x016a1674
-extern Vector3_s00df_8730 g_galaxyOffset;                             // 0x016a1698
+Matrix3_s00df_8730 g_galaxyRotation;                           // 0x016a1674
+Vector3_s00df_8730 g_galaxyOffset;                             // 0x016a1698
 class cGalaxyGameEntryScreen_s00df_8730 {
 public:
 virtual void v00();
@@ -9322,8 +9322,8 @@ void cInterfaceState::ResetSequence()
     PostInterfaceMessage(0x7be7df5, 0);
 }
 
-extern uint32_t gInterfaceState_015a3158;           // 0x015a3158
-extern uint32_t gInterfaceState_015a3138;           // 0x015a3138
+uint32_t gInterfaceState_015a3158 = 0;           // 0x015a3158
+uint32_t gInterfaceState_015a3138 = 0;           // 0x015a3138
 
 struct cInterfaceNotifyMessage {
     void** mpVfptr;             // +0x00

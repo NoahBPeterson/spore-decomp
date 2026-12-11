@@ -44,7 +44,7 @@ void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc)
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
-extern CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
+CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
 extern "C" uint32_t g_SerTypeTable[];                                                                          // 0x0154eea0
 
 #define VSLOT_CAT2(a, b) a##b

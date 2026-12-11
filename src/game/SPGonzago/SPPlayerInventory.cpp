@@ -38,7 +38,7 @@ using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_16daddc;                      // 0x016daddc
+char g_16daddc = 0;                      // 0x016daddc
 extern "C" void* __cdecl FUN_00ac0d80(void* begin, void* end, const void* key); // eastl::find<Key_*,Key>
 extern "C" char g_15b5ed8_s00ff_3190[];
 typedef unsigned int  u32;
@@ -325,8 +325,8 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
 };
 extern cTranslator* g_16e0d08;   // 0x016e0d08
-extern u32 gToolKey[3];                 // 0x016dadec
-extern u32 gCargoKey[3];                // 0x016daedc
+u32 gToolKey[3];                 // 0x016dadec
+u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)

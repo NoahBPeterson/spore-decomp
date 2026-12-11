@@ -1020,7 +1020,7 @@ namespace SP {
 void* gSim_1699ab8 = 0;      // 0x01699ab8
 }
 namespace SP {
-extern uint32_t gKey_016db5c4;  // 0x016db5c4
+uint32_t gKey_016db5c4 = 0;  // 0x016db5c4
 }
 namespace SP {
 uint32_t gKey_016db5c8 = 0;  // 0x016db5c8

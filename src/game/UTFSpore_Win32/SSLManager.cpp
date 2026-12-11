@@ -156,26 +156,26 @@ extern "C" {
     void*   __cdecl BIO_f_buffer();                                                        // 0x01196970
 
     extern void* g_bioMethodTable;  // 0x0154ec00
-    extern void* g_dh512;           // 0x0166aab0
-    extern void* g_dh1024;          // 0x0166aaac
-    extern unsigned int g_lockArg;  // 0x0143fe18
+    void* g_dh512 = 0;           // 0x0166aab0
+    void* g_dh1024 = 0;          // 0x0166aaac
+    unsigned int g_lockArg = 0xffffffff;  // 0x0143fe18
     extern char  g_szR[];           // 0x0141c53c "r"
     extern char  g_szA[];           // 0x01414a98 "a"
     extern char  g_szAPlus[];       // 0x0143ff20 "a+"
     extern char  g_szRPlus[];       // 0x0143ff1c "r+"
     extern char  g_szW[];           // 0x013ef03c "w"
     extern char  g_szWPlus[];       // 0x0143ff18 "w+"
-    extern char  g_szComma[];       // 0x0143ff10 "','"
+    char g_szComma[] = "','";       // 0x0143ff10 "','"
     extern char  g_szClose[];       // 0x0143ff14 "')"
-    extern char  g_szOpenFmt[];     // 0x0143fef8 "pFileSystem->OpenFile('"
-    extern char  g_szFileName[];    // 0x0143fe48 "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp"
+    char g_szOpenFmt[] = "pFileSystem->OpenFile('";     // 0x0143fef8 "pFileSystem->OpenFile('"
+    char g_szFileName[] = "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp";    // 0x0143fe48 "..\\..\\UTFNetwork\\UTFSSL\\source\\SSLManager.cpp"
     extern char  g_szDNS[];         // 0x0143fe34 "DNS"
-    extern char  g_szSAN[];         // 0x0143fe38 "subjectAltName"
-    extern char  g_szUTFSSL[];      // 0x0143fec8 "UTFSSL/StreamSSLSocket"
-    extern char  g_szUTFUp[];       // 0x0143fee0 "UTF/SSL"
-    extern char  g_szUTFOSSL[];     // 0x0143fee8 "UTF_SSL/OpenSSL"
+    char g_szSAN[] = "subjectAltName";         // 0x0143fe38 "subjectAltName"
+    char g_szUTFSSL[] = "UTFSSL/StreamSSLSocket";      // 0x0143fec8 "UTFSSL/StreamSSLSocket"
+    char g_szUTFUp[] = "UTF/SSL";       // 0x0143fee0 "UTF/SSL"
+    char g_szUTFOSSL[] = "UTF_SSL/OpenSSL";     // 0x0143fee8 "UTF_SSL/OpenSSL"
     extern char  g_szEmpty[];       // 0x013ec47c
-    extern char  g_szCiphers[];     // 0x0143ff2c "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH"
+    char g_szCiphers[] = "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH";     // 0x0143ff2c "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH"
 }
 
 EA::SSL::SSLManager* g_spSSLManager = 0; // 0x0166aaa8

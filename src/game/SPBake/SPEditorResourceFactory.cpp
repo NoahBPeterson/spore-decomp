@@ -221,7 +221,7 @@ struct Matrix3
     Vector3& operator[](int i) { return m[i]; }
 };
 bool operator!=(const Matrix3& a, const Matrix3& b);   // 0x0041dd90 (operator!=<>)
-extern Matrix3 g_UserOrientationIdentity;   // 0x015d88c0
+Matrix3 g_UserOrientationIdentity;   // 0x015d88c0
 struct ModelProperties
 {
     uint32_t mModelType;          // +0x00

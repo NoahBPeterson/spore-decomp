@@ -16,7 +16,7 @@ namespace SP {
 }
 
 // ---- items of slice s00cc4fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int64_t  gTimeLimit;               // 0x015812c0
+int64_t gTimeLimit;               // 0x015812c0
 int gTimeBonus = 0;               // 0x015812c8
 extern wchar_t  gEmptyString16[];         // 0x01667bac
 class cIRefCounted
@@ -494,7 +494,7 @@ public:
 class cVertex3DVec;
 class cNpcTribeController;
 class cSPVectorKeys;
-extern cNpcTribeController* gNpcTribeSingleton;           // 0x0169b054
+cNpcTribeController* gNpcTribeSingleton = 0;           // 0x0169b054
 class cNpcTribeController : public cSimSingletonBase
 {
 public:

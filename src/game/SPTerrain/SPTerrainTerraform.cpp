@@ -12,7 +12,7 @@
 float kLavaThreshold = 0.85f;
 
 // ---- items of slice s00fc2080 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_kLavaThreshold;           // 0x15b1658  kLavaThreshold
+float g_kLavaThreshold = 0.85f;           // 0x15b1658  kLavaThreshold
 float g_kLavaMaxCoverage = 0.4f;         // 0x15b165c  kLavaMaxCoverage
 float g_kMinWaterPerfectScore = 0.0f;    // 0x16d6f0c  kMinWaterWithPerfectScore
 float g_kMinWaterRadius = 0.0f;          // 0x16d6f10  kMinWaterRadius

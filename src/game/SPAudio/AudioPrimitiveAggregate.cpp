@@ -144,7 +144,7 @@ extern char g_01453120;         // 0x1453120
 extern char g_013ef094;         // 0x13ef094
 extern char g_013eb938;         // 0x13eb938
 extern char c_013ebb38[];       // 0x13ebb38 EASTL allocator.h path
-extern char c_013f2150[];       // 0x13f2150 "EASTL"
+char c_013f2150[] = "EASTL";       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
 void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0

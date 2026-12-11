@@ -208,32 +208,32 @@ extern t_symbol gBangSymbol;        // 0x016758b4
 extern t_symbol gFloatSymbol;       // 0x016758c4
 extern t_symbol gAnythingSymbol;    // 0x016758cc
 
-extern int      gOutletCount;       // 0x0167545c
-extern void*    gpNewestObject;     // 0x016753f4
+int gOutletCount = 0;       // 0x0167545c
+void* gpNewestObject = 0;     // 0x016753f4
 
-extern t_class* spMakefilenameClass;// 0x01675628
-extern t_class* spPdintClass;       // 0x0167562c
-extern t_class* spForwardClass;     // 0x01675630
-extern t_class* spValueClass;       // 0x01675634
-extern t_class* spTriggerClass;     // 0x01675638
-extern t_class* spUnpackClass;      // 0x0167563c
-extern t_class* spPdsymbolClass;    // 0x01675640
-extern t_class* spUntilClass;       // 0x01675644
-extern t_class* spReceiveClass;     // 0x01675648
-extern t_class* spMosesClass;       // 0x0167564c
-extern t_class* spChangeClass;      // 0x01675650
-extern t_class* spSendClass;        // 0x01675654
-extern t_class* spSwitchClass;      // 0x01675658
-extern t_class* gSelectClass;       // 0x0167565c
-extern t_class* gSelect2Class;      // 0x01675660
-extern t_class* spBangClass;        // 0x01675664
-extern t_class* spRouteClass;       // 0x01675668
-extern t_class* gPackClass;         // 0x0167566c
-extern t_class* spSpigotClass;      // 0x01675670
-extern t_class* spSwapClass;        // 0x01675674
-extern t_class* spPdfloatClass;     // 0x01675678
-extern t_class* spGateClass;        // 0x0167567c
-extern t_class* spVcommonClass;     // 0x01675680
+t_class* spMakefilenameClass = 0;// 0x01675628
+t_class* spPdintClass = 0;       // 0x0167562c
+t_class* spForwardClass = 0;     // 0x01675630
+t_class* spValueClass = 0;       // 0x01675634
+t_class* spTriggerClass = 0;     // 0x01675638
+t_class* spUnpackClass = 0;      // 0x0167563c
+t_class* spPdsymbolClass = 0;    // 0x01675640
+t_class* spUntilClass = 0;       // 0x01675644
+t_class* spReceiveClass = 0;     // 0x01675648
+t_class* spMosesClass = 0;       // 0x0167564c
+t_class* spChangeClass = 0;      // 0x01675650
+t_class* spSendClass = 0;        // 0x01675654
+t_class* spSwitchClass = 0;      // 0x01675658
+t_class* gSelectClass = 0;       // 0x0167565c
+t_class* gSelect2Class = 0;      // 0x01675660
+t_class* spBangClass = 0;        // 0x01675664
+t_class* spRouteClass = 0;       // 0x01675668
+t_class* gPackClass = 0;         // 0x0167566c
+t_class* spSpigotClass = 0;      // 0x01675670
+t_class* spSwapClass = 0;        // 0x01675674
+t_class* spPdfloatClass = 0;     // 0x01675678
+t_class* spGateClass = 0;        // 0x0167567c
+t_class* spVcommonClass = 0;     // 0x01675680
 
 // ---- External Eapd runtime API ----
 t_symbol* __cdecl gensym(t_symbol* buf, const char* name);                                  // 0x00a675f0

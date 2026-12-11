@@ -193,7 +193,7 @@ struct Obj50820 {
 extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_bodyF;                                           // 0x1488874
+float g_bodyF = 0.1f;                                           // 0x1488874
 extern float g_t0, g_t1, g_t2, g_t3, g_t4, g_t5, g_t6, g_t7, g_t8, g_t9;
 extern const char g_ehFile[];                                   // 0x13ebb38
 typedef uint8_t  u8;
@@ -620,21 +620,21 @@ extern "C" void operator_delete(void*);
 extern "C" int  gEmptyString16;
 extern "C" int  eastl_sprintf(void* s, const char* fmt, ...);
 extern int* g_1569c9c;
-extern int  g_1569ca0;
+int g_1569ca0 = 1;
 extern int* g_arr12;   // 0x1569cbc
-extern int  g_cnt12;   // 0x1569cc0
-extern int  g_cc4;     // 0x1569cc4
+int g_cnt12 = 1;   // 0x1569cc0
+int g_cc4 = 0;     // 0x1569cc4
 extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
 extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
 extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWorld::addPhantom
 extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
 extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
 extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWorld::removePhantom
-extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
+extern "C" char DAT_01569aba = 1;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
-extern float g_convexRadius;                                             // 0x015ba104
+float g_convexRadius = 0.05f;                                             // 0x015ba104
 extern "C" float  DAT_01471064;                         // 0x01471064  one half
-extern "C" float  DAT_01461294;                         // 0x01461294
+extern "C" float DAT_01461294 = 3.40282e+38f;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
 extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
 extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
@@ -719,7 +719,7 @@ virtual void* m44();
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
-extern CObj* g_167ecdc;
+CObj* g_167ecdc = 0;
 struct EIt12 { int a, b, c; };
 struct S12   { uint key; int b, c; };
 struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
@@ -850,7 +850,7 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
-extern "C" float DAT_01481064;                                 // 0.5f
+extern "C" float DAT_01481064 = 1.9286893e+31f;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void*    mpHead;        // +0x00
     uint32_t mn04;          // +0x04
@@ -1263,7 +1263,7 @@ struct HavokSystem {
 
 // ---- items of slice s00b5a750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool sRebuildBuildingBodies;      // 0x0167ece0
-extern bool sRebuildPlanetBodies;        // 0x0167ecdb
+bool sRebuildPlanetBodies = false;        // 0x0167ecdb
 extern bool sUseModelCollision;          // 0x0167ecda
 extern float sCollisionScaleA;           // 0x01569b0c
 extern float sCollisionScaleB;           // 0x01569b10
@@ -1600,9 +1600,9 @@ Vector3 sZeroVector;
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
 extern PhantomVector sPlanetPhantoms;    // 0x01569c00
-extern IntSet sProcessedPlanetObjects;   // 0x01686738
-extern u32 sModelLoadFlags;              // 0x01569b54
-extern u32 sHutModelLoadFlags;           // 0x01569b64
+IntSet sProcessedPlanetObjects;   // 0x01686738
+u32 sModelLoadFlags = 0x40666200;              // 0x01569b54
+u32 sHutModelLoadFlags = 0x40842000;           // 0x01569b64
 // ---- items of slice s00b5a750 end
 
 // ---- items of slice s00b5b540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1610,7 +1610,7 @@ extern "C" void FUN_00b5b6f0(int);
 extern "C" void FUN_00b5b730();
 extern int* g_1686a18;   // vector begin
 extern int* g_1686a1c;   // vector end
-extern int* g_1686a20;   // vector capacity
+int* g_1686a20 = 0;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
 extern int g_1686a24;                                                  // vector allocator
 struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600

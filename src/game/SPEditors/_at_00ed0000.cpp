@@ -907,7 +907,7 @@ struct GData8a30 {                                // per-player data holder (SP:
 
 // ---- items of slice s00ed9150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;
-extern unsigned char g_16065f8;
+unsigned char g_16065f8 = 0;
 extern void* g_15ad298;
 typedef void  (__thiscall *FV_v_s00ed_9150)(void*);
 typedef void* (__thiscall *FV_p_s00ed_9150)(void*);
@@ -974,7 +974,7 @@ struct ModeObj {
     void FUN_00ed9c20();           // 0x00ed9c20
     void FUN_00ed9c60();           // 0x00ed9c60
 };
-extern ModeObj g_modeObj;          // 0x016065d8
+ModeObj g_modeObj;          // 0x016065d8
 struct UpdateObj {
     void FUN_00ee9260();           // 0x00ee9260
 };

@@ -278,7 +278,7 @@ class cSPPaletteItemUI : public cISPPaletteItemUI, public IWinProc, public RefCo
 };
 }
 namespace SW {
-extern uint32_t g_ModelGroup;                                                   // 0x0151c614
+uint32_t g_ModelGroup = 0x40600100;                                                   // 0x0151c614
 }
 namespace SW {
 void FUN_005a8ed0(Key key, cPropertyList*& out);

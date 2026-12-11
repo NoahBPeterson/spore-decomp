@@ -587,7 +587,7 @@ struct Vec2_s0071_8640 { float x, y; Vec2_s0071_8640() {} Vec2_s0071_8640(const 
   Vec2_s0071_8640& operator=(const Vec2_s0071_8640& o) { x = o.x; y = o.y; return *this; } };
 struct Byte4 { u8 b[4]; Byte4() { b[0] = 0; b[1] = 0; b[2] = 0; b[3] = 0; } };
 struct Vertex6 { int a[4]; int b[2]; };
-extern Vec2_s0071_8640 gDefaultTexCoord;      // 0x0162a4e8
+Vec2_s0071_8640 gDefaultTexCoord;      // 0x0162a4e8
 extern u32  gUVMask;               // 0x015366b8 (bitset<11> mask)
 template <class T, class D> struct SVecBase {
     T* mpBegin; T* mpEnd; T* mpCapacity;

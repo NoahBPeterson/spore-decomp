@@ -42,14 +42,14 @@ void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); /
 void  __cdecl FUN_00a487f0(const char* fmt, ...);                                 // 0x00a487f0
 void  __cdecl FUN_00a49570(void* it, float v);                                // 0x00a49570
 void* __cdecl FUN_00a671f0(uint32 a, uint32 b, uint32 c);                   // 0x00a671f0
-extern uint32 g_fxCmptMeta_167583c;      // 0x0167583c
-extern uint32 g_fxCmptSoundMeta_1675840; // 0x01675840
-extern uint32 g_fxCmptMeta2_1675844;     // 0x01675844
-extern uint32 g_fxCmptMeta3_1675850;     // 0x01675850
+uint32 g_fxCmptMeta_167583c;      // 0x0167583c
+uint32 g_fxCmptSoundMeta_1675840; // 0x01675840
+uint32 g_fxCmptMeta2_1675844;     // 0x01675844
+uint32 g_fxCmptMeta3_1675850;     // 0x01675850
 extern uint32 g_eapdA_16758ac;           // 0x016758ac
-extern uint32 g_eapdB_16758b0;           // 0x016758b0
+uint32 g_eapdB_16758b0;           // 0x016758b0
 extern uint32 g_eapdC_16758c4;           // 0x016758c4
-extern uint32 g_eapdD_16758c8;           // 0x016758c8
+uint32 g_eapdD_16758c8;           // 0x016758c8
 struct FXElem {                         // 0x0c
     int   state;                        // +0x00
     float value;                        // +0x04

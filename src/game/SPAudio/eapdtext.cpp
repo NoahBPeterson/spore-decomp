@@ -215,8 +215,8 @@ t_class* gpTextClass = 0;                 // 0x016754f0
 t_class* gpGatomClass = 0;                // 0x016754f4
 extern char     gpObjTextPd[];              // 0x016753e8
 extern void*    gpNewestObject;              // 0x016753f4
-extern t_class* gpTextInletClass;            // 0x0167582c
-extern t_class* gpTextOutletClass;           // 0x01675830
+t_class* gpTextInletClass = 0;            // 0x0167582c
+t_class* gpTextOutletClass = 0;           // 0x01675830
 extern t_symbol s_symbol;                    // 0x01675894
 extern t_symbol s_;                          // 0x0167589c
 extern t_symbol s_float;                     // 0x016758c4

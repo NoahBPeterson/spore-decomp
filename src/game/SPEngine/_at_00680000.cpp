@@ -920,7 +920,7 @@ void  GetUptime(u32* out);                                                      
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618
-extern "C" u32  gHMNameMagic;        // 0x152ca8c
+extern "C" u32 gHMNameMagic = 0x5e3ce732;        // 0x152ca8c
 struct IWriter {
     virtual void v0();
     virtual void v1();

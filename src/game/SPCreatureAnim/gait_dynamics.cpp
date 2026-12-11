@@ -97,10 +97,10 @@ struct EditorBitset54 {
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
 };
 
-extern EditorVec3 kSPEditorOrigin;       // 0x015e920c
-extern EditorVec3 kSPEditorUpAxis;       // 0x015e9308
-extern EditorVec3 kSPEditorRightAxis;    // 0x015e9330
-extern EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
+EditorVec3 kSPEditorOrigin;       // 0x015e920c
+EditorVec3 kSPEditorUpAxis;       // 0x015e9308
+EditorVec3 kSPEditorRightAxis;    // 0x015e9330
+EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
 bool IntersectRayPlane(const EditorVec3& origin, const EditorVec3& direction, const EditorPlane& plane, float& t);  // 0x0044e640
 
 struct EditorVectorAllocator {
@@ -559,7 +559,7 @@ float kDeltaZScale = 0.814f;          // 0x01551490
 float kDeltaZMax = 0.5f;            // 0x01551494
 float kDeltaZWeightScale = 0.5f;    // 0x01551498
 float kDeltaZAmplitude = 0.04f;      // 0x0155149c
-extern float kLimbRatioGain;        // 0x01550a10
+float kLimbRatioGain = 0.2f;        // 0x01550a10
 float kDeltaZMin = 0.0f;            // 0x0166c67c
 double kCurveBiasExponent = 0.0;   // 0x0166c7d0
 u8 gEnableLimbScaleA = 1;     // 0x01551254

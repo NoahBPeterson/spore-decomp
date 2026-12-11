@@ -8,8 +8,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
 extern const float  gConst1486110;    // 0x01486110
-extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
-extern uint32_t     gListBase1440aec; // 0x01440aec
+uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
+uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
 #include "EA/COM/IRefCount.h"
@@ -434,7 +434,7 @@ extern "C" void* memcpy(void* d, const void* s, u32 n);
 extern "C" void* memmove(void* d, const void* s, u32 n);
 extern "C" void  PlayEditorSound(u32 id, u32 a, float vol, int b);             // 0x00?? (EditorUtils)
 extern "C" IWinButton* InterfaceCastButton(void* p);                          // 0x005ca960
-extern const u32 DAT_01487198[6];        // editor sound ids
+extern const u32 DAT_01487198[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };        // editor sound ids
 // ---- items of slice s00ea0910 end
 
 // @ 0x00e9fe40

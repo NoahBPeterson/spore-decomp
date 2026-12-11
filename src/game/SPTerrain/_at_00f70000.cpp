@@ -1370,7 +1370,7 @@ struct Matrix3 {
 };
 struct RawMatrix3 { float f[9]; };
 struct OutRow { Vector3_s00f7_a710 v; float w; };
-extern Matrix3 g_Identity3;       // 0x01679540
+Matrix3 g_Identity3;       // 0x01679540
 struct cTransform_s00f7_a710 {               // 0x38
     uint16_t mFlags;
     uint16_t mModificationCount;
@@ -1699,7 +1699,7 @@ struct Vector2_s00f7_caf0
 }
 namespace EA {
 namespace Swarm {
-extern float kFXMaxFloat_s00f7_caf0;                    // 0x015B0EDC
+float kFXMaxFloat_s00f7_caf0 = 3.402823466e+38f;                    // 0x015B0EDC
 }
 }
 namespace EA {

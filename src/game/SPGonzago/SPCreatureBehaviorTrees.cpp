@@ -283,12 +283,12 @@ struct OriginCompare {
 extern "C" void* __cdecl FUN_00b3d300();                       // SP::NounManager
 extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
-extern "C" float g_1470f1c;    // 0x01470f1c  2.0f
+extern "C" float g_1470f1c = 2.0f;    // 0x01470f1c  2.0f
 extern "C" float g_13ec480;    // 0x013ec480  0.2f
 extern const float kArrivalDistance;   // 0x01468908  2.1f
 extern "C" float g_1486110;    // 0x01486110  5.0f
 extern "C" float g_1471064;    // 0x01471064  0.5f
-extern "C" float g_1582f18;    // 0x01582f18
+extern "C" float g_1582f18 = 0.1f;    // 0x01582f18
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -880,7 +880,7 @@ struct cBandSkill {
 };
 }
 namespace SP {
-extern cBandSkill gBandSkill;    // 0x01581208
+cBandSkill gBandSkill;    // 0x01581208
 }
 namespace SP {
 struct tSlot_s00da_2360 {                   // cActionCircle::tSlot (0x18 bytes)
@@ -1376,8 +1376,8 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da5900 end
 
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_markerAngle;      // 0x01593470
-extern uint32_t g_vtxInit[3];    // 0x0169f32c
+float g_markerAngle = 0.7853982f;      // 0x01593470
+uint32_t g_vtxInit[3];    // 0x0169f32c
 extern const float kBehaviorFloatMax;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
@@ -1730,8 +1730,8 @@ struct IntV {                                          // eastl::vector<int>
 extern const float kAngleA;   // 0x01593470 (pi/4)
 extern const float kAngleB;   // 0x01593474 (pi/2)
 extern const float kAngleC;   // 0x01593478 (pi)
-extern unsigned int gSocialTimeA;             // 0x01582f14
-extern unsigned int gSocialTimeB;             // 0x01582f10
+unsigned int gSocialTimeA = 1;             // 0x01582f14
+unsigned int gSocialTimeB = 1;             // 0x01582f10
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -2017,7 +2017,7 @@ extern "C" char* gPoolBase;                       // [0x15935a8]
 extern "C" float gDAT_1485378;                    // 0.0f
 extern "C" float gDAT_158137c;                    // clamp upper bound
 extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c0
-extern "C" float gDAT_158131c;                                   // 0x0158131c
+extern "C" float gDAT_158131c = 0.0f;                                   // 0x0158131c
 extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

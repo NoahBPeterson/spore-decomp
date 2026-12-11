@@ -89,7 +89,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
 extern float g_hkRealOne;    // 0x1485720
-extern float g_noiseSeed;    // 0x1679f4c
+float g_noiseSeed = 0.0f;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {
 namespace Swarm {

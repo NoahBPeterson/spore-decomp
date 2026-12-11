@@ -180,7 +180,7 @@ struct cSPPlayModeSubModeAction {
 // ---- items of slice s00638e90 end
 
 // ---- items of slice s00639bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gBabyRotateSpeed;                                 // 0x015F81B4
+float gBabyRotateSpeed = 0.0f;                                 // 0x015F81B4
 struct cAssetBrowser { char pad[0x1c]; bool mActive; };        // +0x1C
 cAssetBrowser* GetAssetBrowser_s0063_9bd0();                              // 0x00401030
 struct IWindowManager {
@@ -226,7 +226,7 @@ struct Vector3 {
         return *this;
     }
 };
-extern Vector3 gZeroVector3;                                   // 0x01523E7C
+Vector3 gZeroVector3;                                   // 0x01523E7C
 float VectorLength(const Vector3* v);                          // 0x0040AE50
 bool RayPlaneIntersectZ(const Vector3* start, const Vector3* dir, Vector3* hit, float z);  // 0x00638E10
 void __stdcall ReleaseCreatureHandler(void* creature, uint32_t id);   // 0x00629D90
@@ -462,7 +462,7 @@ struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
 CursorTable_s0063_9bd0* GetCursorTable();                      // 0x0067CAB0
-extern float gNextRandomIdleTimeInit;                          // 0x01470F1C
+float gNextRandomIdleTimeInit = 2.0f;                          // 0x01470F1C
 struct cSPPlayModeSubModeAction_s0063_9bd0 {
     char pad04[0x4];
     cEditorBase*   mEditorBase;        // +0x04
@@ -899,7 +899,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::MarkKeyInputKeyDown(uint32_t idx)
 }
 
 extern "C" char g_13ec468[];                                   // default capture folder name
-extern uint32_t g_1523b74[14];                                 // GIF animation id table
+uint32_t g_1523b74[14] = { 0x5878005, 0x5877ffe, 0x5877fcf, 0x5877fbf, 0x5877f04, 0x588b78a, 0x588b794, 0x588b799, 0x588b79f, 0x588b7a3, 0x68ee7cd, 0x68ee7c8, 0x68ee7c3, 0x68ee7be };                                 // GIF animation id table
 struct cSaveArea_s0063_9a10 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual uint32_t GetTypeID();                              // +0x0C

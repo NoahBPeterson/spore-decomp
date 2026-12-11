@@ -171,7 +171,7 @@ struct Mutex_s008d_91e0 {
     int Lock(const void* timeout);   // 0x9221b0
     int Unlock();                    // 0x922270
 };
-extern const int kTimeoutNone[];    // 0x1436788
+extern const int kTimeoutNone[5] = { -1, 1498633538, 0, 1041865114, 1064514355 };    // 0x1436788
 struct FileStream {
     virtual void f0();
     virtual int AddRef();

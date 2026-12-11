@@ -90,7 +90,7 @@ virtual void m9();
 };
 IMaterialManager* GetMaterialManager();                // 0x0067dd70
 struct RwShaderConsts { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
-extern RwShaderConsts g_15ded98;
+RwShaderConsts g_15ded98;
 struct SseVec4 {
     __m128 v;
     SseVec4() {}
@@ -165,7 +165,7 @@ void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, c
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
 extern uint32_t DAT_015dea64, DAT_015dea5c, DAT_015dea58, DAT_015dea68, DAT_015dea60;
 uint32_t g_renderStateDirty = 0;   // 0x016fa388
-extern uint32_t g_rasterDelta;        // 0x016f921c
+uint32_t g_rasterDelta = 0;        // 0x016f921c
 void ActiveStateSetTexture(int n, void* tex);                          // rw::graphics::ActiveState::SetTexture
 void FUN_011f38e0();                                                   // 0x011f38e0
 struct V2 { uint32_t x, y; };

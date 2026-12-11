@@ -40,7 +40,7 @@ struct cSPVector3_s0048_2670 : Vector3 {                       // cSPVector3 (12
     cSPVector3_s0048_2670& operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct cSPMatrix3_s0048_2670 { Vector3 xAxis, yAxis, zAxis; }; // 36 bytes, copied with rep movsd
-extern Vector3 g_offset;
+Vector3 g_offset;
 Vector3 operator*(const Vector3& v, const float& s);        // @ 0x41dca0
 Vector3 operator/(const Vector3& v, const float& s);        // @ 0x453880
 struct cSPTransform_s0048_2670 {                               // 0x38 bytes

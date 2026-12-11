@@ -416,8 +416,8 @@ struct Arg1 {
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
-extern float gFloat_147B9F0;      // 0x147b9f0
-extern float gFloat_1470F1C;      // 0x1470f1c  (2.0f)
+float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
+float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
 extern float gFloat_1572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;

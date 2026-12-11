@@ -80,7 +80,7 @@ struct Bound_s01390c90 {
     Bound_s01390c90() {}
     Bound_s01390c90(SingleFn_s01390c90 f) { adj = 0; fn = f; }
 };
-extern Bound_s01390c90 g_16c9b8c;                           // 0x16c9b8c
+Bound_s01390c90 g_16c9b8c;                           // 0x16c9b8c
 
 // @ 0x01390c90
 void init_16c9b8c()

@@ -2668,7 +2668,7 @@ struct ObjTail {
     void FUN_00f924e0(float f);                                  // ret 4
 };
 extern GameState* gpGameState;       // 0x016c7aa4
-extern Vector3 gVec3Zero;            // 0x016c78cc
+Vector3 gVec3Zero;            // 0x016c78cc
 float* __cdecl FUN_0059aed0(float* out, const float* a, const float* b);        // 0x0059aed0
 struct ListEntry_s00ee_de20 { void* pObj; float p[3]; float q[4]; };
 struct ListRange { ListEntry_s00ee_de20* pBegin; ListEntry_s00ee_de20* pEnd; };

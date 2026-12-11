@@ -198,7 +198,7 @@ extern t_symbol* gEmptySymbol;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol* gInletSym;                    // 0x16758a0
+t_symbol* gInletSym = 0;                    // 0x16758a0
 }
 }
 }

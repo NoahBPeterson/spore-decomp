@@ -38,7 +38,7 @@ static const float kMinTimeStretch = 0.5f;                      // 0x01471064 (0
 static const float kMaxTimeStretch = 2.0f;                      // 0x01470f1c (2.0f)
 static const float kUnitFloat = 1.0f;                           // 0x01485720 (1.0f)
 extern float kTwoPi;                               // 0x0166d884 (2*pi)
-extern float kRadToDeg;                            // 0x01449310 (180/pi)
+float kRadToDeg = 57.29578f;                            // 0x01449310 (180/pi)
 extern rw::audio::core::System* gRwAudioSystem;    // 0x016e61a8
 extern wchar_t gEmptyString16[];                   // 0x01667bac
 

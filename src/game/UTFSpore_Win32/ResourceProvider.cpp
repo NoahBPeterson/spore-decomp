@@ -21,7 +21,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 
 typedef unsigned short wchar16;
 
-extern "C" void* gResourceProvider;  // 0x01667b24
+extern "C" void* gResourceProvider = 0;  // 0x01667b24
 extern const uint16_t gSep1[];       // 0x01430254
 extern const uint16_t gSep2[];       // 0x01430258
 extern uint16_t gEmptyStr[2];        // 0x01667bac

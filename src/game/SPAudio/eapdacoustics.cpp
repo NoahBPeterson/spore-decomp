@@ -143,12 +143,12 @@ t_symbol* __cdecl gensym(t_symbol* out, const char* name);         // 0xa675f0
 }
 }
 }
-extern void* spMtofClass;           // 0x167550c
-extern void* spFtomClass;           // 0x1675500
-extern void* spPowtodbClass;        // 0x1675504
-extern void* spRmstodbClass;        // 0x1675510
-extern void* spDbtopowClass;        // 0x1675514
-extern void* spDbtormsClass;        // 0x1675508
+void* spMtofClass = 0;           // 0x167550c
+void* spFtomClass = 0;           // 0x1675500
+void* spPowtodbClass = 0;        // 0x1675504
+void* spRmstodbClass = 0;        // 0x1675510
+void* spDbtopowClass = 0;        // 0x1675514
+void* spDbtormsClass = 0;        // 0x1675508
 // ---- items of slice s00a52080 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)

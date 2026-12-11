@@ -335,7 +335,7 @@ struct Matrix3 {
     Matrix3(const Matrix3& o);
 };
 extern u32     g_bucketSentinel; // 0x0154df28  static empty bucket array
-extern Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
+Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
 void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
 void  operator delete[](void*);

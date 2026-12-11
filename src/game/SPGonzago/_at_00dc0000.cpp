@@ -11,28 +11,28 @@ extern const float kSpawnOffsetMin = -25.0f;
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl sqrtf(float);
 static const float g_one = 1.0f;      // 0x01485720  (1.0f)
-extern float g_9d5f8;    // 0x0159d5f8
-extern float g_9d604;    // 0x0159d604
-extern float g_9d608;    // 0x0159d608
-extern float g_9d60c;    // 0x0159d60c
-extern float g_9d610;    // 0x0159d610
-extern float g_9d614;    // 0x0159d614
-extern float g_9d628;    // 0x0159d628
-extern float g_9d630;    // 0x0159d630
-extern float g_9d634;    // 0x0159d634
-extern float g_9d638;    // 0x0159d638
-extern float g_9d63c;    // 0x0159d63c
+float g_9d5f8 = 10.0f;    // 0x0159d5f8
+float g_9d604 = 10.0f;    // 0x0159d604
+float g_9d608 = 2.0f;    // 0x0159d608
+float g_9d60c = 4.0f;    // 0x0159d60c
+float g_9d610 = 5.0f;    // 0x0159d610
+float g_9d614 = 600.0f;    // 0x0159d614
+float g_9d628 = 600.0f;    // 0x0159d628
+float g_9d630 = 4.0f;    // 0x0159d630
+float g_9d634 = 5.0f;    // 0x0159d634
+float g_9d638 = 1.5f;    // 0x0159d638
+float g_9d63c = 1.5f;    // 0x0159d63c
 extern const float kFlagellaTurnSpeed;   // 0x01473c70
 extern const float kSpawnOffsetMin;   // 0x0147c308
 extern float g_3eb1bc;   // 0x013eb1bc
 extern float g_3ec4d0;   // 0x013ec4d0
 extern float g_3eecd8;   // 0x013eecd8
-extern float g_fA18;     // 0x0169fa18
-extern float g_fA1c;     // 0x0169fa1c
-extern float g_fA20;     // 0x0169fa20
-extern float g_fA24;     // 0x0169fa24
-extern float g_fA28;     // 0x0169fa28
-extern float g_fA2c;     // 0x0169fa2c
+float g_fA18 = 0.0f;     // 0x0169fa18
+float g_fA1c = 0.0f;     // 0x0169fa1c
+float g_fA20 = 0.0f;     // 0x0169fa20
+float g_fA24 = 0.0f;     // 0x0169fa24
+float g_fA28 = 0.0f;     // 0x0169fa28
+float g_fA2c = 0.0f;     // 0x0169fa2c
 extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
@@ -51,10 +51,10 @@ float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_x444;     // 0x0169f444
-extern float g_xF448;    // 0x0169f448
-extern float g_xF44c;    // 0x0169f44c
-extern float g_9d578;    // 0x0159d578
-extern float g_9d5e8;    // 0x0159d5e8
+float g_xF448 = 0.0f;    // 0x0169f448
+float g_xF44c = 0.0f;    // 0x0169f44c
+float g_9d578 = 140.0f;    // 0x0159d578
+float g_9d5e8 = -10.0f;    // 0x0159d5e8
 extern "C" bool  CommCanTarget(void*, void*, unsigned);      // 0x0102aa50
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
@@ -533,8 +533,8 @@ extern const float k3940_out2;                    // 0x0169f44c
 extern const float k3940_basis[9];                // 0x0169fa0c
 extern const float k3c20_basis[9];                // 0x0169fa18
 extern const float k3c20_scale;                   // 0x0169fa08
-extern const float k3940_angles[5];               // 0x016dc0d4
-extern const float k3940_vecs[15];                // 0x016dba24
+extern const float k3940_angles[5] = { 0 };               // 0x016dc0d4
+extern const float k3940_vecs[15] = { 0 };                // 0x016dba24
 extern const float k3940_randmul;                 // 0x0147c320
 extern const float k3940_randlo;                  // 0x0147c318
 extern const float k3940_randhi;                  // 0x01423748

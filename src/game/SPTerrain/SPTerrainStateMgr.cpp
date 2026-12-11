@@ -62,8 +62,8 @@ struct Matrix4 {
 
 extern const Vec3 kVector3Zero;         // 0x016d6710
 extern const Matrix3 kMatrix3Identity;  // 0x016d6db0
-extern uint32_t gTerrainVector3ArrayIDs[4];  // 0x014911c0
-extern float gTerraformColor[4];        // 0x016d671c
+uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
+float gTerraformColor[4];        // 0x016d671c
 extern const float kBaseSamplePointX;   // 0x016d6710
 extern const float kBaseSamplePointY;   // 0x016d6714
 extern const float kBaseSamplePointZ;   // 0x016d6718
@@ -763,7 +763,7 @@ extern IRefCountedObj* gTerrainRefA;                    // 0x016d6990
 extern IRefCountedObj* gTerrainRefB;                    // 0x016d6994
 extern IRefCountedObj* gTerrainRefC;                    // 0x016d6998
 extern IRefCountedObj* gTerrainRefD;                    // 0x016d6974
-extern TerrainStateParms gCoreState;                    // 0x016d6788
+TerrainStateParms gCoreState;                    // 0x016d6788
 extern RenderState gTerrainPreset;                      // 0x016d6a78
 extern SP::cPCATextureResource* gDefaultWaterPCA;       // 0x016d6acc
 

@@ -19,7 +19,7 @@ extern "C" float __cdecl fabsf(float);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // 0x0149cc34
-extern const char hkTtrcCapsule[];                  // 0x014a28bc ("TtrcCapsule")
+extern const char hkTtrcCapsule[] = "TtrcCapsule";                  // 0x014a28bc ("TtrcCapsule")
 typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN16
 {

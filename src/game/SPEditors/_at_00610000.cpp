@@ -410,13 +410,13 @@ extern const char* g_pBoolOpen;       // 0x1520718
 extern const char* g_pBoolClose;      // 0x152071c
 extern const char* g_pStringOpen;     // 0x1520720
 extern const char* g_pStringClose;    // 0x1520724
-extern uint16_t g_nEventClose;        // 0x15f588c
-extern uint16_t g_nArgOpen;           // 0x15f5884
-extern uint16_t g_nArgClose;          // 0x15f589c
-extern uint16_t g_nBoolOpen;          // 0x15f5894
-extern uint16_t g_nBoolClose;         // 0x15f5890
-extern uint16_t g_nStringOpen;        // 0x15f5898
-extern uint16_t g_nStringClose;       // 0x15f58c4
+uint16_t g_nEventClose;        // 0x15f588c
+uint16_t g_nArgOpen;           // 0x15f5884
+uint16_t g_nArgClose;          // 0x15f589c
+uint16_t g_nBoolOpen;          // 0x15f5894
+uint16_t g_nBoolClose;         // 0x15f5890
+uint16_t g_nStringOpen;        // 0x15f5898
+uint16_t g_nStringClose;       // 0x15f58c4
 int  __cdecl Sprintf8(char* dst, const char* fmt, ...);                             // 0x938470
 struct FileStreamCtor {
   void* Ctor(void* path);                                                           // 0x00931e10

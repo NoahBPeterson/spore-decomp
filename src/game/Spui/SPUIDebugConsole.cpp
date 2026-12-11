@@ -10,7 +10,7 @@
 #include "SP/Accessor.h"
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_164bee8;
+float g_164bee8 = 0.0f;
 extern float g_1485720;  // 0x01485720
 extern float g_13f2100;  // 0x013f2100
 extern float g_1471064;  // 0x01471064
