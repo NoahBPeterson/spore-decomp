@@ -104,13 +104,13 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 };
 
 // External SPUI / EASTL helpers.
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                   // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
 void __cdecl WindowAnimRefRelease(IWindowMethods* win);                           // 0x007fcff0
-extern "C" float __cdecl AttrF0c(IWindowMethods* win);                  // 0x00805290
-extern "C" float __cdecl AttrF10(IWindowMethods* win);                  // 0x008052c0
-extern "C" float __cdecl AttrF14(IWindowMethods* win);                   // 0x00805200
-extern "C" float __cdecl AttrF18(IWindowMethods* win);                   // 0x00805230
+extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
+extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
+extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
+extern "C" float __cdecl AttrF18(IWindowMethods* win) throw(...);                   // 0x00805230
 Vector4f* __cdecl SPUIHelpers_GetWindowRotation(IWindowMethods* win);             // 0x00805260
 void __cdecl SPUIHelpers_SetWindowOffset(IWindowMethods* win, float x, float y);  // 0x008082f0
 void __cdecl SPUIHelpers_SetWindowScale(IWindowMethods* win, float sx, float sy); // 0x00808190
@@ -398,7 +398,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     uint32_t target, AnimationTimerStorage* timer);
 AnimInfoStorage* CopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);
 extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
-    AnimationTimerStorage* dest, float duration, float param3, int type);
+    AnimationTimerStorage* dest, float duration, float param3, int type) throw(...);
 
 // @ 0x007f5f70
 void __stdcall DestroyAnimInfoRange(cSPUIAnimationSequence::cAnimInfo* first,
@@ -1365,7 +1365,7 @@ AnimInfoStorage* FillCopyBackwardAnimInfoRange(AnimInfoStorage* first, AnimInfoS
 
 // @ 0x007f7eb0
 extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
-    AnimationTimerStorage* dest, float duration, float param3, int type)
+    AnimationTimerStorage* dest, float duration, float param3, int type) throw(...)
 {
     float elapsed = SPUIHelpers::GetElapsedSeconds();
     float remain = duration - elapsed;

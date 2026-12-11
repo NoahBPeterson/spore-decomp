@@ -6,7 +6,7 @@
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  CombFilterReset(void*);                 // 0x0114dca0  cdecl, ret
+extern "C" int  CombFilterReset(void*) throw(...);                 // 0x0114dca0  cdecl, ret
 #include <xmmintrin.h>
 #include <math.h>
 #include "rw/audio/core/DecoderRegistry.h"

@@ -9,7 +9,7 @@ typedef unsigned int   u32;
 // ---- items of slice s00cedff0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" char  LoadArithmeticaFile_007f2240();  // 0x007f2240  LoadArithmeticaFile(hash,0,dst)
+extern "C" char  LoadArithmeticaFile_007f2240() throw(...);  // 0x007f2240  LoadArithmeticaFile(hash,0,dst)
 extern "C" char  g_169c9c8;  // 0x0169c9c8  (anonymous formula)
 
 namespace SP {

@@ -171,7 +171,7 @@ namespace lib_jpeg {
     jpeg_error_mgr* jpeg_std_error(void* errmgr);
     void  jpeg_destroy(void* cinfo);
     void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize);          // 0x00857730
-    extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)); // 0x00857820
+    extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
     void  jpeg_stdio_src(void* cinfo, void* io);
     int   jpeg_read_header(void* cinfo, int require_image);                         // 0x00857bf0
     void  jpeg_start_decompress(void* cinfo);                                       // 0x00857e10
@@ -181,15 +181,15 @@ namespace lib_jpeg {
     void  jpeg_create_compress(void* cinfo);                                        // 0x008502a0
     void  jpeg_set_defaults(void* cinfo);                                           // 0x00855a30
     void  jpeg_set_quality(void* cinfo, int q, int force);                          // 0x008550e0
-    extern "C" void  jpeg_finish_compress2(void* cinfo, int write_all);                          // 0x00850570
-    extern "C" void  write_raw_dispatch(void* cinfo, int marker, const void* data, unsigned len); // 0x00850510
-    extern "C" int   output_pass_setup(void* cinfo, u8** rows, int count);                  // 0x008505f0
+    extern "C" void  jpeg_finish_compress2(void* cinfo, int write_all) throw(...);                          // 0x00850570
+    extern "C" void  write_raw_dispatch(void* cinfo, int marker, const void* data, unsigned len) throw(...); // 0x00850510
+    extern "C" int   output_pass_setup(void* cinfo, u8** rows, int count) throw(...);                  // 0x008505f0
     void  jpeg_finish_compress(void* cinfo);                                        // 0x008503f0
 }
 
 // Local Gimex JPEG helper functions (address in the comment).
-extern "C" int  ReadGimexApp0Marker(void* cinfo);                                   // 0x00863c50
-extern "C" int  ReadCommentMarker(void* cinfo);                                 // 0x00863d50
+extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
+extern "C" int  ReadCommentMarker(void* cinfo) throw(...);                                 // 0x00863d50
 extern "C" void JpgErrorExit(void* cinfo);                                         // 0x00863e40
 extern "C" void JpgConvertDecodedRow(u8* dst, u8* src, int width, int pixfmt, int flag); // 0x00863b70
 extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0

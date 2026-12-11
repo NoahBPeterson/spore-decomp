@@ -29,7 +29,7 @@
 #include "eastl/string.h"
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
-extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 void FUN_007a4320();  // 0x007a4320
 void DestroyEffectsRendererSystem();  // 0x006efc10
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
@@ -246,7 +246,7 @@ struct ViewportInfo {
     virtual void pv4(); virtual void pv5(); virtual void pv6();
     virtual ViewportExtent* GetExtent(); // +0x1c
 };
-extern "C" ViewportInfo* Renderer_0067dd50(); // 0x0067dd50
+extern "C" ViewportInfo* Renderer_0067dd50() throw(...); // 0x0067dd50
 
 struct DebugDrawState {
     unsigned char mHeader[0x174];
@@ -682,15 +682,15 @@ struct BuiltinVec3 {
 };
 
 cIMeshBuilder* CreateMeshBuilder();                                                  // 0x00715de0
-extern "C" void CreateBoxMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax); // 0x0071cde0
-extern "C" void SimCmd_exec_c900(cIMeshBuilder* mb);                                             // 0x0071c900
-extern "C" void CreateDiscMesh(cIMeshBuilder* mb, float radius, int segments);                 // 0x0071c9e0
-extern "C" void CreateQuadMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax); // 0x0071cc20
-extern "C" void EmitSphere(cIMeshBuilder* mb, float a, float b, int c, int d, int e, int f); // 0x0071d550
-extern "C" void EmitDisc(cIMeshBuilder* mb, float a, float b, int c, int d);           // 0x0071d960
-extern "C" void SP_CreateArrowheadMesh(cIMeshBuilder* mb, float size);                             // 0x0071d0d0
+extern "C" void CreateBoxMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax) throw(...); // 0x0071cde0
+extern "C" void SimCmd_exec_c900(cIMeshBuilder* mb) throw(...);                                             // 0x0071c900
+extern "C" void CreateDiscMesh(cIMeshBuilder* mb, float radius, int segments) throw(...);                 // 0x0071c9e0
+extern "C" void CreateQuadMesh(cIMeshBuilder* mb, const BuiltinVec3& vmin, const BuiltinVec3& vmax) throw(...); // 0x0071cc20
+extern "C" void EmitSphere(cIMeshBuilder* mb, float a, float b, int c, int d, int e, int f) throw(...); // 0x0071d550
+extern "C" void EmitDisc(cIMeshBuilder* mb, float a, float b, int c, int d) throw(...);           // 0x0071d960
+extern "C" void SP_CreateArrowheadMesh(cIMeshBuilder* mb, float size) throw(...);                             // 0x0071d0d0
 void CreateMesh_d2f0(cIMeshBuilder* mb, float size);                                 // 0x0071d2f0
-extern "C" void BuildMeshFromModel(cMeshData* data, cGameModelResource* model, int a, int b);      // 0x0072c0a0
+extern "C" void BuildMeshFromModel(cMeshData* data, cGameModelResource* model, int a, int b) throw(...);      // 0x0072c0a0
 extern const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
 
 struct BuiltinModelVector {

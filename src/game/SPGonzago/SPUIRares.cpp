@@ -62,9 +62,9 @@ void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
 void   KillSetiEffects_435ed0(void* a, int id);
-extern "C" void*  GetSystemAT();
+extern "C" void*  GetSystemAT() throw(...);
 class cString12;
-extern "C" bool   GetPropertyAsText(void* prop, int id, cString12* out);
+extern "C" bool   GetPropertyAsText(void* prop, int id, cString12* out) throw(...);
 class SimSlot
 {
 public:
@@ -194,7 +194,7 @@ struct CEvent
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern "C" void  __cdecl FUN_00e0a640(void* self);                // 0x00e0a640
+extern "C" void  __cdecl FUN_00e0a640(void* self) throw(...);                // 0x00e0a640
 void  __cdecl FUN_00e18a30(void* self);                // 0x00e18a30
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
 // ---- items of slice s01063a10 end

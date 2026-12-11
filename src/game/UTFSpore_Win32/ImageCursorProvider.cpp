@@ -244,7 +244,7 @@ struct Manager {
 };
 }
 namespace Cur {
-extern "C" Manager* GetManager_00957f30();                   // 0x957f30
+extern "C" Manager* GetManager_00957f30() throw(...);                   // 0x957f30
 }
 namespace Cur {
 struct ReadEntry { unsigned key; int x, y; IRef* img; };
@@ -261,7 +261,7 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 // ---- items of slice s0097cea0 end
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int    __cdecl GetDefaultAllocator_009512c0();                                                 // 0x009512c0
+extern "C" int    __cdecl GetDefaultAllocator_009512c0() throw(...);                                                 // 0x009512c0
 extern "C" void*  __cdecl Alloc_00921340(unsigned n);                                     // 0x00921340
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])

@@ -29,10 +29,10 @@ struct Vector3_s00cc_efb0;
 struct cGameData;
 int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*);  // 0x00ccefb0
 struct IV_s00b6_94a0;
-extern "C" void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
-extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
-extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
+extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
+extern "C" void FUN_00e099d0(signed char) throw(...);  // 0x00e099d0
+extern "C" void FUN_00e09a50(signed char) throw(...);  // 0x00e09a50
 using EA::Messaging::Server;
 
 // ---- items of slice s00cc22c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -347,7 +347,7 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
 }
 
 // @ 0x00cce9b0
-extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
+extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c) throw(...)
 {
     void** it = (void**)vec[0];
     void** end = (void**)vec[1];
@@ -408,7 +408,7 @@ u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 }
 
 // @ 0x00ccece0
-extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
+extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag) throw(...)
 {
     SelCursor* L = 0;
     IEffectsManager* em = (IEffectsManager*)SP::EffectsManager();

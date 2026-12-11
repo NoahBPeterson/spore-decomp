@@ -18,7 +18,7 @@ namespace EA {
 namespace UTFWinControls {
 
 // No canonical header declares these yet, so they are declared here by their retail addresses.
-extern "C" int   __cdecl GetDefaultAllocator_009512c0();                                                  // 0x009512c0
+extern "C" int   __cdecl GetDefaultAllocator_009512c0() throw(...);                                                  // 0x009512c0
 
 struct FloatSink {
 };

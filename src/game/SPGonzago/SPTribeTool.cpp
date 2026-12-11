@@ -435,7 +435,7 @@ struct Property {
     const ResourceKey* GetValueKey();               // inline body below
     const ResourceKey* GetKeyTPTR();                // 00454b10 VariantTypeTraits<Key>::GetTPTR
 };
-extern "C" const ResourceKey* DefaultKey();            // 006bb640
+extern "C" const ResourceKey* DefaultKey() throw(...);            // 006bb640
 inline const ResourceKey* Property::GetValueKey()
 {
     if (mnType == 0x20 || mnType == 0x10)
@@ -566,12 +566,12 @@ namespace SP {
 IPropManager* PropertyManager();                                              // 0067de30
 }
 namespace SP {
-extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut);           // 006a1360
+extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut) throw(...);           // 006a1360
 }
 namespace SP {
 bool ReadAbilityData(cCreatureAbility_s00c9_de50* pAbility, PropertyList* pList);         // 004d92b0
 }
-extern "C" uint32_t FUN_00ac8fa0(PropertyList* p, uint32_t id, int zero);        // 00ac8fa0
+extern "C" uint32_t FUN_00ac8fa0(PropertyList* p, uint32_t id, int zero) throw(...);        // 00ac8fa0
 extern cTribeToolData_s00c9_de50* gTribeTools_s00c9_de50[12];     // 01699a14
 namespace SP {
 class cTribeTool_s00c9_de50 { public:
@@ -788,7 +788,7 @@ void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
 }
 
 // @ 0x004e1c30
-extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
+extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue) throw(...)
 {
     int value;
     int dummy;

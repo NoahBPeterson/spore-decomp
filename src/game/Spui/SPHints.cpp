@@ -16,10 +16,10 @@ struct WString {  // defined in SPGonzago/_at_00420000.cpp
     WString& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
@@ -299,7 +299,7 @@ extern "C" IConfigManagerOps* GetConfigManager();     // 0x0067dd30
 extern "C" IMessageServerOps* GetMessageServer();     // 0x0067dcc0
 extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 
-extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out);          // 0x006a1360
+extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
 extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230

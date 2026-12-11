@@ -125,7 +125,7 @@ struct VolumeRegistrar {
 // ---- items of slice s007ee060 end
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  ErrorStringCtor(void* buf, const char* msg);   // 0x0052df30
+extern void  cErrorCtor(void* buf, const char* msg);   // 0x0052df30
 extern void __stdcall CxxThrow(void* obj, void* info);   // 0x011e0912 (jumps to _CxxThrowException, which pops both arguments)
 extern "C" char  g_TI_cError;                          // 0x014f9174
 extern char VtblVolumeEffect;    // 0x01414744
@@ -165,10 +165,10 @@ struct cVolumeEffectCommand : cBlockCommandBase {
   virtual void Execute(void* args);
 };
 struct ArgErrBuf { void* m[4]; };
-#define ARG_THROW(msg) do { ArgErrBuf _eb; ErrorStringCtor(&_eb, (msg)); CxxThrow(&_eb, (void*)&TypeInfo_cError); } while (0)
+#define ARG_THROW(msg) do { ArgErrBuf _eb; cErrorCtor(&_eb, (msg)); CxxThrow(&_eb, (void*)&g_TI_cError); } while (0)
 namespace EA {
 namespace ArgScript {
-  extern "C" int ParseEnum(void* s, const char* name);                      // 0x00840bb0
+  int ParseEnum(void* s, const char* name);                      // 0x00840bb0
 }
 }
 namespace EA {

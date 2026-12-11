@@ -320,7 +320,7 @@ struct CursorByteBuffer {
 };
 
 // External callees and vtables (retail addresses in comments)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0();                                                         // 0x009512c0
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10

@@ -39,7 +39,7 @@ void DrawClippedRect(IRenderer*, RectF const*, RectF const*, RectF const*);  // 
 namespace EA { struct IRenderer_s0095_c260; }
 namespace EA { struct RectF_s0095_c260; }
 namespace EA { struct TileSource; }
-extern "C" void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float);  // 0x0095ca40
+extern "C" void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float) throw(...);  // 0x0095ca40
 extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
 extern "C" void FUN_00830150(void);   // 0x00830150  cDropShadowDescriptor::SetStrength
 typedef void (__thiscall* EmptyThunkFn)(void* self);
@@ -105,7 +105,7 @@ struct ImageDrawableCtor : CustomDrawableX {
 
 }  // namespace Cr
 
-extern "C" void FUN_0095c420(Cr::Target2D*, const float* rect, Cr::Image*, float sx, float sy, float ox, float oy); // 0x95c420 cdecl
+extern "C" void FUN_0095c420(Cr::Target2D*, const float* rect, Cr::Image*, float sx, float sy, float ox, float oy) throw(...); // 0x95c420 cdecl
 
 // Picks the draw call for the image drawable's tiling mode.
 static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, const float* dst, const float* expanded)

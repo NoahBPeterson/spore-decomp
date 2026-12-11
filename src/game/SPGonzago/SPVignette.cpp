@@ -28,7 +28,7 @@ inline void AssignRef(IRefCounted*& dst, IRefCounted* p)
 // ---- items of slice s0042f160 end
 
 // @ 0x0042f530
-extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted** first, IRefCounted** last, IRefCounted** result)
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted** first, IRefCounted** last, IRefCounted** result) throw(...)
 {
     for (; first != last; ++result, ++first)
         AssignRef(*result, *first);

@@ -79,41 +79,41 @@ struct SystemAT {
 }
 namespace EA {
 namespace Audio {
-extern "C" SystemAT* __cdecl GetSystemAT();
+extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 }
 }
 // ---- items of slice s005718f0 end
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void E209_1_24();   // 0x00aca090
-extern "C" void FUN_00bca960();   // 0x00bca960
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
 extern void E209_1_2C();   // 0x00c2e4e0
 extern void E209_1_30();   // 0x00692fb0
-extern "C" void FUN_00b6f550();   // 0x00b6f550
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern void E209_1_38();   // 0x00ac8050
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern void E209_2_28();   // 0x00ae3450
 extern void E209_2_2C();   // 0x00693150
 extern void E209_2_30();   // 0x00695080
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern void E209_3_28();   // 0x00ae3450
 extern void E209_3_2C();   // 0x00693150
 extern void E209_3_30();   // 0x00695080
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern void E209_4_28();   // 0x00ae3450
 extern void E209_4_2C();   // 0x00693150
 extern void E209_4_30();   // 0x00695080
-extern "C" void ReadKey_00ae3430();   // 0x00ae3430
+extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern void E209_5_28();   // 0x00ae3450
 extern void E209_5_2C();   // 0x00693150
 extern void E209_5_30();   // 0x00695080
 extern void E209_F34();    // 0x00b1fbf0
 extern void E209_F38();    // 0x00ae5720
 extern void E209_6_24();   // 0x00bd0cb0
-extern "C" void FUN_00bca960();   // 0x00bca960
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
 extern void E209_6_2C();   // 0x00c2e4e0
 extern void E209_6_30();   // 0x00692fb0
-extern "C" void FUN_00b6f550();   // 0x00b6f550
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern void E209_6_38();   // 0x00ac8050
 typedef unsigned int   u32;
 struct PropDesc {
@@ -898,7 +898,7 @@ struct cTribeHut_s00c9_c1b0 {
 // ---- items of slice s00c9c1b0 end
 
 // @ 0x00571f80
-extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z)
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z) throw(...)
 {
     EA::Audio::SystemAT* sys = EA::Audio::GetSystemAT();
     if (sys) {

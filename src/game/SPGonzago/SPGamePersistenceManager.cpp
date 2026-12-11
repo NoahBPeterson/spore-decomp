@@ -184,13 +184,13 @@ namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00b02570(ISerializerWriteStream* pStream, void* pData);
@@ -220,7 +220,7 @@ namespace Simulator {
 bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
@@ -298,7 +298,7 @@ namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00fe4be0(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 void SetDefault_00b269b0(Attribute* pAttr);

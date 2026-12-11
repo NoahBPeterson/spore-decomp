@@ -16,7 +16,7 @@ RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 struct Atom;
@@ -25,9 +25,9 @@ namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
-extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* getbytes(int, char const*); } } }  // 0x00a49610
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* getbytes(int, char const*) throw(...); } } }  // 0x00a49610
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a60ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -107,7 +107,7 @@ void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49
 namespace Eapd {
 }
 namespace Eapd {
-extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s);          // 0x00a4e030
+extern "C" t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s) throw(...);          // 0x00a4e030
 }
 namespace Eapd {
 void      outlet_float(t_outlet* o, float f);                         // 0x00a49570
@@ -116,26 +116,26 @@ namespace Eapd {
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 }
 namespace Eapd {
-extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
+extern "C" void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv) throw(...);   // 0x00a46830
 }
 namespace Eapd {
-extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv);            // 0x00a46920
+extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);            // 0x00a46920
 }
 namespace Eapd {
-extern "C" void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
+extern "C" void      inlet_setempty(t_inlet* i, t_symbol s) throw(...);                     // 0x00a49720
 }
 namespace Eapd {
-extern "C" void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
+extern "C" void      outlet_setempty(t_outlet* o, t_symbol s) throw(...);                   // 0x00a49d10
 }
 namespace Eapd {
 }
 namespace Eapd {
 }
 namespace Eapd {
-extern "C" bool      pd_bind(void* x, t_symbol name);                            // 0x00a67620
+extern "C" bool      pd_bind(void* x, t_symbol name) throw(...);                            // 0x00a67620
 }
 namespace Eapd {
-extern "C" void*     EapdBindRemove(t_symbol s);                                 // 0x00a671d0
+extern "C" void*     EapdBindRemove(t_symbol s) throw(...);                                 // 0x00a671d0
 }
 namespace Eapd {
 }
@@ -154,7 +154,7 @@ namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0
 }
 namespace Eapd {
-extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv);          // 0x00a613c0
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...);          // 0x00a613c0
 }
 namespace Eapd {
 void* menu_new(void* a1, void* a2, int argc, t_atom* argv);            // 0x00a618c0
@@ -416,7 +416,7 @@ extern "C" void* memcpy_f(void* d, const void* s, unsigned n);
 }
 }
 }
-extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* head, int side); // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216a0
 extern "C" void  RBTreeErase(void* node, void* head);                // 0x00921880
 namespace EA {
 namespace Audio {
@@ -667,7 +667,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   atom_getsymbol(void* out, void* atom);                    // 0x00a46790
+extern "C" void*   atom_getsymbol(void* out, void* atom) throw(...);                    // 0x00a46790
 }
 }
 }
@@ -680,14 +680,14 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   outlet_bang(void* n);                                  // 0x00a49da0
+extern "C" void*   outlet_bang(void* n) throw(...);                                  // 0x00a49da0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   outlet_symbol(void* s, void* a, void* b);                  // 0x00a49df0
+extern "C" void*   outlet_symbol(void* s, void* a, void* b) throw(...);                  // 0x00a49df0
 }
 }
 }
@@ -701,7 +701,7 @@ void    canvas_pause_(void* canvas, float f);                     // 0x00a4a6e0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   canvas_findtext(void* out, void* glist);            // 0x00a4a5d0
+extern "C" void*   canvas_findtext(void* out, void* glist) throw(...);            // 0x00a4a5d0
 }
 }
 }
@@ -858,7 +858,7 @@ struct CursorTable {
     void        Insert(InsertResult* out, const CursorValue* v, bool bInsert);  // 0xa65ed0
     CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
 };
-extern "C" uint32_t EapdHashString(const char* s);                           // 0xa66970
+extern "C" uint32_t EapdHashString(const char* s) throw(...);                           // 0xa66970
 // ---- items of slice s00a65f90 end
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -866,7 +866,7 @@ extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 100
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
-extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
+extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_011e0744(void* dst, const void* src, uint32 n);            // 0x011e0744
 float __cdecl FUN_00a68fe0(void* self, float total);
 float __cdecl FUN_00a68fe0(double x);                         // 0x00a68fe0
@@ -930,7 +930,7 @@ void function_outrange(char* x, float a, float b)
 
 // @ 0x00a613c0
 namespace Eapd {
-extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv)
+extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv) throw(...)
 {
     (void)a1; (void)a2;
     TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpInletClass);
@@ -952,7 +952,7 @@ extern "C" void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv)
 
 // @ 0x00a61460
 namespace Eapd {
-extern "C" void inlet_float_all(TX* x, float f)
+extern "C" void inlet_float_all(TX* x, float f) throw(...)
 {
     void* out = *(void**)((char*)x + 0xc);
     int n = ++gOutletCount;
@@ -2286,7 +2286,7 @@ void EapdSystemOverflow::Free(void* p)
 }
 
 // @ 0x00a66970
-extern "C" uint32_t EapdHashString(const char* s)
+extern "C" uint32_t EapdHashString(const char* s) throw(...)
 {
     uint32_t h = 0x811c9dc5;
     uint32_t c = (uint8_t)*s;

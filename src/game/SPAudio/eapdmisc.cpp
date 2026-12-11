@@ -5,9 +5,9 @@
 #include "game/types.h"
 #include <windows.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_symbol* gensym(::EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -38,7 +38,7 @@ int class_doaddfloat(void* c, void* fn);
 int class_addbang(void* c, void* fn);
 void* outlet_new(void* x, const char* type, void* sel);
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
-                const char* type2, void* sel2);
+                const char* type2, void* sel2) throw(...);
 void outlet_float(void* outlet, float f);
 void sys_vgui(void* canvas, void* name, const char* fmt);
 void eapd_shell(const char* fmt, ...);
@@ -53,7 +53,7 @@ byte loadbang_setup();
 byte serial_setup();
 byte cputime_setup();
 void* loadbang_new(t_symbol* s);
-extern "C" void bang_bang(void* x);
+extern "C" void bang_bang(void* x) throw(...);
 void namcanvas_free(void* x);
 void serial_float(void* x, float f);
 void serial_new(float f);

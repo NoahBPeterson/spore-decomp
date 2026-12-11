@@ -136,8 +136,8 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
     virtual void s29();
     virtual void Submit(cPipeline* p, int zero, SubmitReq* req);          // +0x78
 };
-extern "C" IGfxService* Renderer_0067dd50();                                            // 0x0067dd50
-extern "C" IGfxDevice*  GraphicsSystem_0067dda0();                                             // 0x0067dda0
+extern "C" IGfxService* Renderer_0067dd50() throw(...);                                            // 0x0067dd50
+extern "C" IGfxDevice*  GraphicsSystem_0067dda0() throw(...);                                             // 0x0067dda0
 struct cFaceCamera {                                                      // a capture view (thiscall members)
     void SetViewportRect(int x, int y, int w, int h);                     // 0x007c5310
     void SetClearColor(const float* rgba);                                // 0x007c3c20
@@ -710,7 +710,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
 }
 
 // @ 0x006e51b0
-extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z)
+extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z) throw(...)
 {
     static const int faceMap[6] = { 5, 1, 4, 0, 3, 2 };
     __declspec(align(16)) Vec4 coeffs[25];

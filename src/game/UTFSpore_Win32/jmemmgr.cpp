@@ -366,7 +366,7 @@ static int ReadByteFromSource(JpegCommon* cinfo, const unsigned char*& p, int& n
 }
 
 // @ 0x00863c50
-extern "C" int ReadGimexApp0Marker(JpegCommon* cinfo)
+extern "C" int ReadGimexApp0Marker(JpegCommon* cinfo) throw(...)
 {
     JpegSourceMgr* src = cinfo->src;
     const unsigned char* p = src->next_input_byte;
@@ -396,7 +396,7 @@ extern "C" int ReadGimexApp0Marker(JpegCommon* cinfo)
 }
 
 // @ 0x00863d50
-extern "C" int ReadCommentMarker(JpegCommon* cinfo)
+extern "C" int ReadCommentMarker(JpegCommon* cinfo) throw(...)
 {
     JpegSourceMgr* src = cinfo->src;
     const unsigned char* p = src->next_input_byte;

@@ -16,7 +16,7 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
 };
 namespace SP { class cPropertyList; }
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s0104a320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -54,8 +54,8 @@ struct cSPMission;
 struct cSPGameDataUFO;
 void     Locale_SetNumberString(float v, wchar_t* out, int cap, int flags);
 void     Locale_SetIntString(int v, int sign, wchar_t* out, int cap);
-extern "C" void*    SpaceGameGet(uint32_t key);
-extern "C" void*    GetSpaceRelationshipTuning();
+extern "C" void*    SpaceGameGet(uint32_t key) throw(...);
+extern "C" void*    GetSpaceRelationshipTuning() throw(...);
 void*    GetMissionManager(int a);
 bool     GetPropertyAsKeyInstance(void* prop, uint32_t id, void** out);
 bool     GetPropertyAsInt(void* localStr, uint32_t id, void** out);

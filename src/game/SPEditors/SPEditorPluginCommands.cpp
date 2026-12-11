@@ -31,7 +31,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 namespace SP {
@@ -49,7 +49,7 @@ inline int GetAudioSystem() {
 
 // @ 0x005cbb70
 namespace SP {
-extern "C" bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results)
+extern "C" bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results) throw(...)
 {
   if (strcmp(command, "EditorTest") == 0)
     return true;

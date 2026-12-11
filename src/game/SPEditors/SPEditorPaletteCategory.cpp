@@ -157,13 +157,13 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t* result);
 }
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result);
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_1d70* list, uint32_t id, EA::ResourceMan::Key_s005c_1d70* result) throw(...);
 }
 namespace SP {
 bool GetPropertyKeys(cPropertyList_s005c_1d70* list, uint32_t id, int* count, EA::ResourceMan::Key_s005c_1d70** keys);
 }
 namespace SP {
-extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result);
+extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result) throw(...);
 }
 namespace SP {
 uint32_t kDefaultPaletteGroup = 0x406b0100;  // 0x01514dd0

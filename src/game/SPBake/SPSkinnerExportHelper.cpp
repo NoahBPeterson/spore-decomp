@@ -98,8 +98,8 @@ struct cMeshData {
 };
 struct cSkinWeights { unsigned char bone[4]; float weight[4]; uint pad; };   // 0x14 bytes per vertex
 rwQuaternion __cdecl QuaternionFromMatrix33(const cSPMatrix3_s0050_02d0* m, float eps);   // 0x00472b80
-extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m);                           // 0x0041ded0
-extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m);     // 0x0041daf0
+extern "C" rwMatrix33 __cdecl Matrix3_Transposed(const cSPMatrix3_s0050_02d0* m) throw(...);                           // 0x0041ded0
+extern "C" rwVector3 __cdecl Unchecked_idl0(const cSPVector3_s0050_02d0* v, const cSPMatrix3_s0050_02d0* m) throw(...);     // 0x0041daf0
 rwVector3 __cdecl Vector3_Negate(const cSPVector3_s0050_02d0* v);                          // 0x00422020
 cSPQuaternion_s0050_02d0 __cdecl QuatFromAbsMatrix(const cSPMatrix3_s0050_02d0* m);                    // 0x0046d660
 void __cdecl TransformPoint(cSPVector3_s0050_02d0* v, node* n);                             // 0x004fc5a0

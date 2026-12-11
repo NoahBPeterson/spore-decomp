@@ -18,14 +18,14 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 #include "EA/Allocator/FixedAllocatorBase.h"
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
-extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 using EA::Allocator::FixedAllocatorBase;
 
 // ---- items of slice s00a168c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct SystemAT;                       // EA::Audio::System (huge vtable)
-extern "C" SystemAT* GetSystemAT();               // 0x00a206f0
+extern "C" SystemAT* GetSystemAT() throw(...);               // 0x00a206f0
 struct IPrimitive;
 struct AggVec {
     void** mpBegin;
@@ -34,7 +34,7 @@ struct AggVec {
     void   DoInsertValue(void** pos, IPrimitive* const& val); // 0x00899480
 };
 int       FUN_00899480(void*, void*);
-extern "C" void*     FUN_006abeb0(u32 size);
+extern "C" void*     FUN_006abeb0(u32 size) throw(...);
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
 struct IPrimitive {

@@ -35,7 +35,7 @@ struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescrip
     ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
 };
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -53,7 +53,7 @@ struct cSPMatrix3_s004c_a6e0 {
 };
 cSPVector3_s004c_a6e0 operator+(const cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);              // 0x0041DC10
 cSPVector3_s004c_a6e0 operator*(const cSPVector3_s004c_a6e0& v, const float& s);                   // 0x0041DCA0
-extern "C" cSPVector3_s004c_a6e0 Unchecked_idl0(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m);           // 0x0041DAF0
+extern "C" cSPVector3_s004c_a6e0 Unchecked_idl0(const cSPVector3_s004c_a6e0& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
 cSPVector3_s004c_a6e0& operator+=(cSPVector3_s004c_a6e0& a, const cSPVector3_s004c_a6e0& b);                  // 0x0041DDB0
 static inline void AssignVector(cSPVector3_s004c_a6e0* pDst, const cSPVector3_s004c_a6e0& src)
 {

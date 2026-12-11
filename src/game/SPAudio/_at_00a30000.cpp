@@ -32,10 +32,10 @@ struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct Mat3Target;
 struct Matrix3;
-extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
+Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-extern "C" bool NotEqual(void const*, void const*);  // 0x0041dd90
+bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -187,7 +187,7 @@ class cEapdMessage { public:
 
 // ---- items of slice s00a34e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-extern "C" void* __cdecl GetSystemAT(void);                    // 0x00a206f0
+void* __cdecl EA_Audio_GetSystemAT(void);                    // 0x00a206f0
 // ---- items of slice s00a34e80 end
 
 // ---- items of slice s00a35d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -477,7 +477,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define VP virtual void CAT(pad_, __COUNTER__)();
 void SetGlobalProperty(int a, float b);
-extern "C" int  GetVoiceManager(void);
+int  FUN_00a67d00(void);
 struct HTable28Ctor {
     void ctor(int* a, int* b);   // 0x00a144c0
 };
@@ -513,7 +513,7 @@ struct generic_iterator_00a3db50 {
     explicit generic_iterator_00a3db50(T* x) : mIterator(x) {}
     T* base() const { return mIterator; }
 };
-extern "C" generic_iterator_00a3db50<TrackCopyElem_00a3db50> TrackUninitCopy(
+generic_iterator_00a3db50<TrackCopyElem_00a3db50> FUN_00a3d810_00a3db50(
     generic_iterator_00a3db50<const TrackCopyElem_00a3db50> first,
     generic_iterator_00a3db50<const TrackCopyElem_00a3db50> last,
     generic_iterator_00a3db50<TrackCopyElem_00a3db50> dest,
@@ -598,14 +598,14 @@ struct Mixer {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int   pd_new(void* cls);
+int   pd_new(void* cls);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* getbytes(int n, const char* tag);
+void* getbytes(int n, const char* tag);
 }
 }
 }
@@ -708,21 +708,21 @@ extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int   __cdecl symbolinlet_new(void* self, void* s);                                  // 0x00a49ab0
+int   __cdecl symbolinlet_new(void* self, void* s);                                  // 0x00a49ab0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);                 // 0x00a49e40
+void  __cdecl outlet_list(void* o, int a, int b, int n, void* list);                 // 0x00a49e40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
+void  __cdecl outlet_bang(void* o);                                                  // 0x00a49da0
 }
 }
 }
@@ -874,7 +874,7 @@ void __fastcall FUN_00a34e80(int* self)
 // @ 0x00a34e90
 int __cdecl FUN_00a34e90(void)
 {
-    char* p = (char*)GetSystemAT();
+    char* p = (char*)EA_Audio_GetSystemAT();
     if (p != 0) {
         typedef int (__thiscall* Fn)(void*);
         return ((Fn)(*(void***)p)[0x24 / 4])(p);
@@ -1264,7 +1264,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d)
     if (m) {
         *m = r;
         m[1] = 0;
-        m[2] = GetVoiceManager();
+        m[2] = FUN_00a67d00();
         ((HTable28Ctor*)(m + 3))->ctor(&c, &c);
     } else {
         m = 0;
@@ -1324,7 +1324,7 @@ TrackCopy::TrackCopy(const TrackCopy& src)
     : TrackCopyBase_00a3db50(src.size(), src.mAllocator)
 {
     const generic_iterator_00a3db50<TrackCopyElem_00a3db50> i(
-        TrackUninitCopy(
+        FUN_00a3d810_00a3db50(
             generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpBegin),
             generic_iterator_00a3db50<const TrackCopyElem_00a3db50>(src.mpEnd),
             generic_iterator_00a3db50<TrackCopyElem_00a3db50>(mpBegin),
@@ -1390,7 +1390,7 @@ Track* TrackList::FindByName(void* key)
 }
 
 // @ 0x00a3f090
-extern "C" void trixie_read(int self, int sym, int b, int argc, int* argv)
+void trixie_read(int self, int sym, int b, int argc, int* argv)
 {
     (void)sym; (void)b;
     if (argc < 1) return;

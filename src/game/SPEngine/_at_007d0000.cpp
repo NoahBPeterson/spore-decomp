@@ -51,7 +51,7 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
-extern "C" void  __cdecl WriteUIntVec(void*, void*);
+extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
 void WB(void*, const void*, int);          // 0x0093a9a0
@@ -293,7 +293,7 @@ inline AnimIter AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, 
 cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest);   // 0xa11310
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
-extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v);                      // 0x6e5760
+extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v) throw(...);                      // 0x6e5760
 struct AnimVec {                                      // eastl::vector<cAnimationInfo, sp_vector_allocator>
     cAnimationInfo* mpBegin;
     cAnimationInfo* mpEnd;
@@ -374,7 +374,7 @@ struct Elem78Iter {
     bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
 };
 struct Elem78False {};
-extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x7d5aa0
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x7d5aa0
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; int mColor; };
 struct RbMap {                                        // eastl::map copy-constructed from another map
     int pad0;
@@ -575,7 +575,7 @@ struct TransformHelper {
 struct Matrix3Helper {
     void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
 };
-extern "C" void* EffectsRenderer();                        // 0x0067de00
+extern "C" void* EffectsRenderer() throw(...);                        // 0x0067de00
 struct AbilityDesc {
     char           pad00[0x0c];
     unsigned char  mKind;      // +0x0c
@@ -1155,7 +1155,7 @@ CtrlVec::~CtrlVec()
 }
 
 // @ 0x007d5aa0
-extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False)
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...)
 {    struct LocalElem {
         uint32_t mNextFree;
         cSplitInstance mData;
@@ -1293,7 +1293,7 @@ void* __stdcall AllocAndCopy78(unsigned n, char* first, char* last)
 }
 
 // @ 0x007d6250
-extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst)
+extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst) throw(...)
 {    struct LocalSplitInstance {
         uint8_t mFlags;
         cTransform mInstanceTransform;
@@ -1814,7 +1814,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 }
 
 // @ 0x007db570
-extern "C" void SP_AutomateEntry(int a, int b)
+extern "C" void SP_AutomateEntry(int a, int b) throw(...)
 {
     if (!(gAutomateInitFlags & 1)) {
         gAutomateInitFlags |= 1;

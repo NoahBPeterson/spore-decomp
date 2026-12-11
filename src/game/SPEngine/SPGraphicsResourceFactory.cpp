@@ -66,8 +66,8 @@ struct cGraphicsResourceFactory_s0076_89a0 {  // defined in SPEngine/_at_0076000
     bool WriteResourceGameModel(Model*, Stream*);  // 0x007689a0
 }; }
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
-extern "C" void* FUN_00761650(int);  // 0x00761650
-extern "C" void* CreateMesh(int);  // 0x00761840
+extern "C" void* FUN_00761650(int) throw(...);  // 0x00761650
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 bool SetCachingType(int, void*);  // 0x006ac040
 int tableLookup(unsigned short);  // 0x00778050
@@ -99,7 +99,7 @@ using rw::graphics::Raster;
 // External retail globals & functions
 // ============================================================================
 
-extern "C" void ReleaseViaSlot8();
+extern "C" void ReleaseViaSlot8() throw(...);
 extern "C" void FUN_007632f0();
 extern "C" void FUN_00763cb0();
 extern "C" void FUN_00763df0();
@@ -130,7 +130,7 @@ void __cdecl operator_delete_(void* p);                                         
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n);                        // 0x00692740
+extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
 void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
@@ -138,7 +138,7 @@ void __cdecl RemoveRegistrationCallback(int id, void* cb);                      
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-extern "C" void __cdecl Stream_CtorA(void* stream);
+extern "C" void __cdecl Stream_CtorA(void* stream) throw(...);
 bool __cdecl F_87ce00(void* stream, const char* name);
 bool __cdecl F_87d0b0(void* stream, void* a, void* b);
 void* __cdecl F_87ced0(void* stream, int flags);
@@ -155,10 +155,10 @@ void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
-extern "C" void __cdecl DestroyRenderObjects(void* p);
-extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b);
-extern "C" void __cdecl DestroySomeRenderObjects(void* p);
-extern "C" void __cdecl FUN_006ac0a0(int a, void* b);
+extern "C" void __cdecl DestroyRenderObjects(void* p) throw(...);
+extern "C" void __cdecl CreateRenderObjects(void* p, int a, int b) throw(...);
+extern "C" void __cdecl DestroySomeRenderObjects(void* p) throw(...);
+extern "C" void __cdecl FUN_006ac0a0(int a, void* b) throw(...);
 void __cdecl sub_11eff60(void* p);
 void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
 char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
@@ -1341,7 +1341,7 @@ void __cdecl DestroyVertexBufferEntry(void* p)
 }
 
 // @ 0x00762a30
-extern "C" void __cdecl DestroyIndexBufferEntry(void* p)
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...)
 {
     unsigned int key = (unsigned int)p;
     g_map1539010.erase(&key);
@@ -1350,7 +1350,7 @@ extern "C" void __cdecl DestroyIndexBufferEntry(void* p)
 }
 
 // @ 0x00762b70
-extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
+extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c);
@@ -1369,7 +1369,7 @@ extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 }
 
 // @ 0x00762c60
-extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
+extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out) throw(...)
 {
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
@@ -2205,7 +2205,7 @@ void AsyncLoader::WrapDf0(int)
 }
 
 // @ 0x00765230
-extern "C" void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value)
+extern "C" void __cdecl UninitializedFillRec7c(Rec7c* p, unsigned count, const Rec7c& value) throw(...)
 {
     for (unsigned i = count; i > 0; --i) {
         if (p)
@@ -3844,7 +3844,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 }
 
 // @ 0x0076a940
-extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d)
+extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d) throw(...)
 {
     void* mgr = GetAsyncMgrRaw();
     if (!mgr)

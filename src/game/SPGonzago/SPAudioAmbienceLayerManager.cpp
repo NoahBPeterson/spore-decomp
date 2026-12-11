@@ -273,7 +273,7 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
-extern "C" void*       GetSystemAT(void);                       // 0x00a206f0
+extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
 void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {

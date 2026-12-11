@@ -334,7 +334,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-extern "C" bool GetPropertyAsKeyGroup(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);     // 0x006a12e0
+extern "C" bool GetPropertyAsKeyGroup(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result) throw(...);     // 0x006a12e0
 }
 namespace SP {
 enum eModelType_s005c_6340 {};

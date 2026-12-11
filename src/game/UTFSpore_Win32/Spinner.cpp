@@ -73,7 +73,7 @@ class SpinnerDrawable { public:
 // ---- items of slice s00986680 end
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* GetDefaultAllocator_009512c0(void);                        // 0x9512c0
+extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
 extern "C" void  FUN_00951330(void* p);                      // 0x951330 operator delete
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)

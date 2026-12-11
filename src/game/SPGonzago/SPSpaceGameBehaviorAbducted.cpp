@@ -45,7 +45,7 @@ struct Tuning {
     float GetLavaThreshold();                                // 0x01049bf0 (x87 return)
     float GetIceThreshold();                                 // 0x01049c40
 };
-extern "C" Tuning* GetTerraformTuning();                                         // 0x01049a10
+extern "C" Tuning* GetTerraformTuning() throw(...);                                         // 0x01049a10
 struct Terrain {
     bool IsInside(Species* s, const Vec3* pos);              // 0x00c7f430 ret 8
     bool IsNear(void* a, Vec3 pos);                          // 0x00c7f300 ret 0x10
@@ -433,7 +433,7 @@ struct RelationshipMgr {
 };
 RelationshipMgr* __stdcall RelationshipManager(unsigned empire);          // 0x00b3d2c0
 unsigned GetPlayerEmpireID();                               // 0x01021090
-extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center);   // 0x00ff5270
+extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center) throw(...);   // 0x00ff5270
 // ---- items of slice s01030b10 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

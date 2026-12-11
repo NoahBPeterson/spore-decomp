@@ -257,12 +257,12 @@ struct TestWin {
 
     void Refresh();
 };
-extern "C" TribeStrategy* TribeModeStrategy();                    // 0x00cd40b0
+extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
-extern "C" void __cdecl SetWindowImage_00807bb0(Window* w, void* img, int idx);  // 0x00807bb0
+extern "C" void __cdecl SetWindowImage_00807bb0(Window* w, void* img, int idx) throw(...);  // 0x00807bb0
 struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
 };
@@ -457,7 +457,7 @@ void TestWin::Refresh()
     }
     group->Release();
 }
-extern "C" TribeStrategy* TribeModeStrategy();                    // 0x00cd40b0 (decl above)
+extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0 (decl above)
 Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
@@ -592,7 +592,7 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
-extern "C" void* __cdecl Canvas_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
@@ -608,7 +608,7 @@ static inline void Transform_Assign(void* dst, const void* src) { ((void*(__this
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
 void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
 void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
-extern "C" void  __cdecl FUN_0077d1d0(void*);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
+extern "C" void  __cdecl FUN_0077d1d0(void*) throw(...);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 void* __cdecl FUN_004558a0(void*, void*, int); // 0x004558a0 VectorInsertU32
 void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
 void  __cdecl WStr_Append(void*, const wchar_t*); // 0x00429580
@@ -1552,7 +1552,7 @@ int32_t SPUIInvalidIndex()
 }
 
 // @ 0x00e2e6e0
-extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
+extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(...)
 {
     uint32_t nPlayer = GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;

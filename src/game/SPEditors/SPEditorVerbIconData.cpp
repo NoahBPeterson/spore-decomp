@@ -197,9 +197,9 @@ struct CreatureStats {
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_5470* list, uint32_t id, uint32_t* out);      // 0x006a12a0
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out);    // 0x006a1250
-extern "C" bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out);           // 0x006a1200
-extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out);   // 0x006a1360
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out) throw(...);    // 0x006a1250
+extern "C" bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out) throw(...);           // 0x006a1200
+extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out) throw(...);   // 0x006a1360
 inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 {
   if (list) {

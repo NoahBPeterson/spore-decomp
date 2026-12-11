@@ -326,11 +326,11 @@ struct cVec3f  { float x, y, z; };
 struct cQuat4f { float x, y, z, w; };
 struct cMat33f { float m[9]; };
 extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
-extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
+extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
 extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
-                               const cQuat4f* pB, float fT);              // 0x005b26f0
+                               const cQuat4f* pB, float fT) throw(...);              // 0x005b26f0
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
@@ -504,9 +504,9 @@ struct cFlattenOuter {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" cVec3f* normalized_safe(cVec3f* pOut, const cVec3f* pIn);      // 0x00449c20
-extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle); // 0x00576b00
+extern "C" void    RotationMatrix(cMat33f* pOut, const cVec3f* pAxis, float fAngle) throw(...); // 0x00576b00
 extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
-                               const cQuat4f* pB, float fT);              // 0x005b26f0
+                               const cQuat4f* pB, float fT) throw(...);              // 0x005b26f0
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
@@ -530,7 +530,7 @@ struct cVarListSerializer_s00bd_5ea0 {
   int  GetFields(void* out);                             // 0x00695960
 };
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
-extern "C" void  __fastcall F8a420(void* p);                      // 0x00c8a420
+extern "C" void  __fastcall F8a420(void* p) throw(...);                      // 0x00c8a420
 void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
 void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
 void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0

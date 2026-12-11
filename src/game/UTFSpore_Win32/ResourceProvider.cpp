@@ -12,7 +12,7 @@
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
@@ -453,7 +453,7 @@ struct UPair {
     ResourceRequest* second;
 };
 
-extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag); // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag) throw(...); // 0x00d01260
 
 struct UMap {
     UPair* mpBegin;    // +0

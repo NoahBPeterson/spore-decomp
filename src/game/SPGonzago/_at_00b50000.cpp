@@ -587,7 +587,7 @@ struct Body {
     void FUN_0108dde0(void*);
 };
 int* __cdecl FUN_00b51e30(int*, unsigned);
-extern "C" void __cdecl FUN_00b51e80(unsigned, float);
+extern "C" void __cdecl FUN_00b51e80(unsigned, float) throw(...);
 void __cdecl FUN_00b51040(void*, float);
 void __cdecl FUN_00b520a0();
 int  __cdecl FUN_00b521f0(void*);
@@ -874,7 +874,7 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
 extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
-extern "C" char  __cdecl GetPropertyAsKey_006a1250(void* info, uint32_t key, void* out); // 0x006a1250
+extern "C" char  __cdecl GetPropertyAsKey_006a1250(void* info, uint32_t key, void* out) throw(...); // 0x006a1250
 extern "C" void  __cdecl FUN_00b4d540(void* dst);              // 0x00b4d540
 extern "C" char  __cdecl FUN_00b510b0(void* a, void* b);       // 0x00b510b0
 extern "C" int   __cdecl FUN_00b4f660(int a, float s, void* v, int b);  // 0x00b4f660
@@ -1255,7 +1255,7 @@ typedef void* (__thiscall *VFnR1)(void*);
 typedef void* (__thiscall *VFnR2)(void*, int);
 typedef void* (__thiscall *VFnAlloc)(void*, int, int);
 void  FUN_00b530e0(void*, void*);            // 0x00b530e0
-extern "C" void* FUN_006abeb0(int);                     // 0x006abeb0  factory(size)
+extern "C" void* FUN_006abeb0(int) throw(...);                     // 0x006abeb0  factory(size)
 void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
 void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
 void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
@@ -1896,7 +1896,7 @@ struct ObjLike {
 void __cdecl FreeMem(void* p);                                           // 0x00f47380
 void* __cdecl AllocMem(int size, const char* name, int a, int b, const char* file, int line);
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int right);   // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int right) throw(...);   // 0x009216a0
 struct HKThreadMemory {
     void deallocateBlock(void* p, int nbytes, int align);                // 0x0107db10
 };
@@ -2219,7 +2219,7 @@ void RegisterHavokResourceFactory()
 }
 
 // @ 0x00b51040
-extern "C" void* __cdecl FindNear(Cursor* c, float x)
+extern "C" void* __cdecl FindNear(Cursor* c, float x) throw(...)
 {    NodeA* n;
     while ((n = c->cur) != c->end) {
         void* res = &n->value;
@@ -2235,7 +2235,7 @@ extern "C" void* __cdecl FindNear(Cursor* c, float x)
 }
 
 // @ 0x00b510b0
-extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder)
+extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
 {
     RefObj* res = 0;
     ResMan* mgr = GetResMan();
@@ -2697,7 +2697,7 @@ int* __cdecl FUN_00b51e30(int* out, unsigned a)
 }
 
 // @ 0x00b51e80
-extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2)
+extern "C" void __cdecl FUN_00b51e80(unsigned a1, float a2) throw(...)
 {
     int local[4];
     int* p = ((Ext*)g_1569c98)->FUN_00b51780(local, a1);
@@ -3929,7 +3929,7 @@ int* __cdecl FUN_00b54be0(int* param_1, int param_2)
 }
 
 // @ 0x00b54c40
-extern "C" void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
+extern "C" void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3) throw(...)
 {
     ExtRec ext;
     Key3   key;

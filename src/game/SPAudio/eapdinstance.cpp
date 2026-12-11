@@ -96,11 +96,11 @@ struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
 extern PgSymbol gEmptySymbol;         // 0x0167589c
 extern "C" PgSymbol gGroupOverrideSymbol; // 0x01675874
 
-extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist);    // 0x00a4a5d0
+extern "C" PgSymbol* canvas_findtext(PgSymbol* out, void* glist) throw(...);    // 0x00a4a5d0
 void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
 PgSymbol* gensym(PgSymbol* out, const char* s);                 // 0x00a675f0
-extern "C" void      pd_free(void* p);                                     // 0x00a493d0
+extern "C" void      pd_free(void* p) throw(...);                                     // 0x00a493d0
 
 struct VirtualStlAllocator {
     virtual void  Slot0();

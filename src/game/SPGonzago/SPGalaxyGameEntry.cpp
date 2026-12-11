@@ -368,11 +368,11 @@ typedef void* (__thiscall* FnC)(void*, u32);
 typedef char  (__thiscall* FnQC)(void*, u32, u32, void**);
 extern "C" void  __cdecl KillSetiEffects(u32 id, u32 v);        // 0x00435ed0
 void  __cdecl KillSetiEffects(u32 id, void* v);               // 0x00435ed0 (pointer-argument spelling)
-extern "C" void* __cdecl GetImageFromLayout_008061c0(void* layout, u32 which); // 0x008061c0
+extern "C" void* __cdecl GetImageFromLayout_008061c0(void* layout, u32 which) throw(...); // 0x008061c0
 extern "C" void  __cdecl FUN_008068d0(void* win, void* img, u32 a); // 0x008068d0
 extern "C" char  __cdecl SPUIHelpers_CreateImageFromResource2(void* res, void** out,
                                                               s32 a, s32 b, s32 c); // 0x00806230
-extern "C" char  __cdecl GetPropertyAsString16(void* obj, u32 key, void* out); // 0x006a1400
+extern "C" char  __cdecl GetPropertyAsString16(void* obj, u32 key, void* out) throw(...); // 0x006a1400
 struct Stopwatch {
     void Ctor(int a, int b);      // 0x0093a560
     void SetUnits(int u);         // 0x0093a1a0
@@ -640,7 +640,7 @@ struct cAchievements {
     void AwardAchievement(void); // 0x00676710
 };
 cAchievements* __stdcall FUN_00675250(unsigned int a);   // 0x00675250
-extern "C" cAchievements* __stdcall GetController_00675250(void);           // 0x00675250 (no-arg form)
+extern "C" cAchievements* __stdcall GetController_00675250(void) throw(...);           // 0x00675250 (no-arg form)
 struct RBNode { char pad[0x10]; unsigned int id; };
 void* __cdecl RBTreeIncrement(void* n);   // 0x00921580
 struct MapItr { void* node; };
@@ -680,7 +680,7 @@ struct RbTree57 {
     int     count;      // +0x10 (this+0x14)
 };
 void* __cdecl EAllocNew(int size, const char* file, int flags, int align, void* alloc, int line); // 0x00f473a0
-extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* root, int side);                    // 0x009216a0
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* root, int side) throw(...);                    // 0x009216a0
 struct Wnd;
 struct cSPUILayout_s00de_5040 {
     void**   mpVtbl;            // +0x00
@@ -1647,7 +1647,7 @@ void  __fastcall FUN_00deb6d0(void* self);             // 0x00deb6d0
 void  __fastcall FUN_00deb770(void* self, void* param); // 0x00deb770  ret 4
 void* __fastcall FUN_00f67d90(void* self);             // 0x00f67d90
 void* __cdecl FUN_00810000_s00de_a870(void* mem);                 // 0x00810000 cConnectionDialog ctor
-extern "C" void  __cdecl SetWindowImage_00807bb0(void* wnd, const void* pRect, int a); // 0x00807bb0 SetWindowImage
+extern "C" void  __cdecl SetWindowImage_00807bb0(void* wnd, const void* pRect, int a) throw(...); // 0x00807bb0 SetWindowImage
 void  __cdecl FUN_004df310(void* self, const void* key); // 0x004df310
 void* __cdecl FUN_0041ea70(void* pProp);               // 0x0041ea70 GetPropertyAsFloat
 struct CbObj;
@@ -2533,8 +2533,8 @@ struct cRefObject {                      // refcounted object (+0x40 count, +0x0
     uint8_t mPad08[0x38];
     int32_t mRefCount;                   // +0x40
 };
-extern "C" void* __cdecl Pollinator_0067cb30();                                        // 0x0067cb30
-extern "C" void* __cdecl SetHighlight(void* pBox);                              // 0x0080d710
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                        // 0x0067cb30
+extern "C" void* __cdecl SetHighlight(void* pBox) throw(...);                              // 0x0080d710
 void* __fastcall FUN_0080f730(void* pBox);                           // 0x0080f730
 void* __fastcall FUN_00bbaa60(void* pObject);                        // 0x00bbaa60
 void* __fastcall FUN_00b8d8e0(void* pObject);                        // 0x00b8d8e0
@@ -3605,7 +3605,7 @@ extern "C" void*   __stdcall  FUN_00dd9190_2(void* a, void* b);
 extern "C" void    __fastcall FUN_00ddab00(void* self);
 extern "C" void    __fastcall FUN_00dda090(void* self);
 extern "C" void*   __cdecl    FUN_006b1f90(unsigned id);  // SP_GetSaveArea
-extern "C" void    __cdecl    SP_SaveResource(void* p, void* r, int c);  // SP_SaveResource
+extern "C" void    __cdecl    SP_SaveResource(void* p, void* r, int c) throw(...);  // SP_SaveResource
 #define PVN(n) virtual void pv##n();
 struct MsgArg {                       // message payload passed to FUN_00df68c0
     uint32_t m00;                     // +0x00
@@ -6120,7 +6120,7 @@ public:
   bool  Init(const wchar_t* pName, int a, bool b, u32 c);   // 0x812160
 };
 extern "C" void*   __cdecl GetRecorderState_s00df_6db0();                  // 0x435e90
-extern "C" void    __cdecl Pollinator_00806d10(cWin* w, cRect4* r);      // 0x806d10
+extern "C" void    __cdecl Pollinator_00806d10(cWin* w, cRect4* r) throw(...);      // 0x806d10
 extern "C" cWin*   __cdecl FUN_00de3e00(cWin* w);               // sGetWindowImage
 extern "C" cAudioMgr* __cdecl FUN_00b3d360_s00df_6db0();
 extern "C" u32     __cdecl ColorRGBAToU32(const cColorRGBA* c); // 0x4580c0
@@ -8372,7 +8372,7 @@ struct cIEffectsWorld_s00df_8730 {
     virtual void v04();
     virtual bool CreateVisualEffect(uint32_t instanceId, int flags, EffectRef& out);   // 0x08
 };
-extern "C" EffectRef* CopyPtrs_0042f530(EffectRef* first, EffectRef* last, EffectRef* result);   // 0x0042f530
+extern "C" EffectRef* CopyPtrs_0042f530(EffectRef* first, EffectRef* last, EffectRef* result) throw(...);   // 0x0042f530
 template<class T> struct sp_vector_s00df_8730 {
     T* mpBegin;
     T* mpEnd;
@@ -8907,7 +8907,7 @@ extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
 extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
-extern "C" char  __cdecl DefaultVector3();
+extern "C" char  __cdecl DefaultVector3() throw(...);
 extern "C" void  __cdecl FUN_0083c800();
 extern "C" void  __cdecl FUN_00f2dde0_();
 extern "C" char  __cdecl FUN_006237d0();
@@ -11342,7 +11342,7 @@ int ReadIntPropertyPair(uint32 a1, uint32 a2)
 }
 
 // @ 0x00de4f50
-extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
+extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask) throw(...)
 {
     tSimVec v = { 0, 0, 0 };
     pObj->Init(&v, 0, 0);
@@ -16090,7 +16090,7 @@ void FUN_00df5f10()
 }
 
 // @ 0x00df5f50
-extern "C" float* FUN_00df5f50(float* out, const float* r)
+extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...)
 {
     {
         double lo = r[0];
@@ -18945,7 +18945,7 @@ Sub028& Sub028::operator=(const Sub028& o)
 }
 
 // @ 0x00dfd4e0
-extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst)
+extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst) throw(...)
 {
     *cur = dst;
     for (; first != last; first += 0x188) {
@@ -19503,7 +19503,7 @@ Elem27e8* __stdcall DestroyRange27e8(Elem27e8* first, Elem27e8* last)
 }
 
 // @ 0x00dfeaa0
-extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy238(void** dstp, int* first, int* last, int val) throw(...)
 {
     char* cur = (char*)*dstp;
     *dstp = (void*)val;
@@ -19761,7 +19761,7 @@ V238* V238::Assign(V238* other)
 }
 
 // @ 0x00dff4e0
-extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val)
+extern "C" void** UninitCopy27e8(void** dstp, int* first, int* last, int val) throw(...)
 {
     *dstp = (void*)val;
     while (first != last) {

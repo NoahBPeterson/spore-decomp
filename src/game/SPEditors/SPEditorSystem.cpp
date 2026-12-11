@@ -31,7 +31,7 @@ struct ResourceRequest;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-extern "C" int OpenRecordAsStream_00808660(char, int*, void*);  // 0x00808660
+extern "C" int OpenRecordAsStream_00808660(char, int*, void*) throw(...);  // 0x00808660
 namespace SP { class cSPEditorTuning; }
 namespace SP { SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 namespace SP { class cISPEditorTactilityManager; }
@@ -369,7 +369,7 @@ namespace SP {
 struct cEditorModelCache { virtual ~cEditorModelCache(); void Shutdown(); };   // 0x0061DFE0
 }
 namespace SP {
-extern "C" cEditorModelCache* EditorModelCache();   // 0x0061DF20
+extern "C" cEditorModelCache* EditorModelCache() throw(...);   // 0x0061DF20
 }
 namespace SP {
 void SetEditorModelCache(void*);         // 0x0061DF30
@@ -378,7 +378,7 @@ namespace SP {
 struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); void Update(); };   // 0x00610F30 / 0x0060CEB0
 }
 namespace SP {
-extern "C" cEditorPlayModeMgr* Pollinator_0067cb30(); // 0x0067CB30
+extern "C" cEditorPlayModeMgr* Pollinator_0067cb30() throw(...); // 0x0067CB30
 }
 namespace SP {
 void SetEditorPlayModeMgr(void*);        // 0x0067CC30
@@ -397,7 +397,7 @@ virtual void v4();
 };
 }
 namespace SP {
-extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40();   // 0x0067CB40
+extern "C" cObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);   // 0x0067CB40
 }
 namespace SP {
 void SetObjectTemplateDB(void*);         // 0x0067CC40
@@ -461,7 +461,7 @@ namespace SP {
 IApp* App();                            // 0x00936400
 }
 namespace SP {
-extern "C" void EditorCommandHandler();            // 0x005CBB70
+extern "C" void EditorCommandHandler() throw(...);            // 0x005CBB70
 }
 namespace SP {
 }
@@ -483,7 +483,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern "C" IEditorUpdatable* ShadowWorld();    // 0x0067CB20
+extern "C" IEditorUpdatable* ShadowWorld() throw(...);    // 0x0067CB20
 }
 namespace nSPSkinner {
 struct cPaintSystem_s005d_61b0 : public EA::Messaging::IHandlerRC_s005d_61b0 {
@@ -850,7 +850,7 @@ public:
     virtual void message(Message msg, int id, const char* description, const char* file, int line);
     bool mbEnabled;   // +0x28
 };
-extern "C" void* LoadResource_005d60f0(int size, int align);   // 0x005D60F0
+extern "C" void* LoadResource_005d60f0(int size, int align) throw(...);   // 0x005D60F0
 void HavokFree(void* p);                  // 0x00F47410
 extern void* (*hkSystemMalloc)(int, int); // 0x015B9A34
 extern void (*hkSystemFree)(void*);       // 0x015B9A38
@@ -997,7 +997,7 @@ struct UTFResource_s0083_6bd0 {
 };
 UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
-extern "C" void __cdecl EraseEntry(int record);                                                // 0x006861d0
+extern "C" void __cdecl EraseEntry(int record) throw(...);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
 extern "C" int g_utfresPrefixLen = 0; // 0x0164f730  == 7
 // eastl::fixed_string<wchar_t, 32>: retail calls its constructor and destructor out of line

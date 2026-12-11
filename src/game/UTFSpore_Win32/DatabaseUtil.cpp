@@ -15,7 +15,7 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct WStr;
-extern "C" void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*) throw(...);  // 0x006309e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -83,7 +83,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 }
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern "C" void* __cdecl QueryByHolder(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
 extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0

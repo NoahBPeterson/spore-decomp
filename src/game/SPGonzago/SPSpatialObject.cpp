@@ -351,13 +351,13 @@ void  wt_695040_O(char*, void*);
 bool  uk_00b1fbf0_O();
 bool  u2_ae5700_O(void*, const char*, int);
 bool  rd_572810_D(void*, void*);
-extern "C" bool  FUN_00ac88f0(void*, void*);
+extern "C" bool  FUN_00ac88f0(void*, void*) throw(...);
 void  rt_6930b0_D(const void*, void*);
 void  wt_694fc0_D(char*, void*);
 bool  uk_00b1fbf0_D();
 bool  u2_acbb80_D(void*, const char*, int);
-extern "C" bool  FUN_00ac8750(void*, void*);
-extern "C" bool  FUN_00ac8780(void*, void*);
+extern "C" bool  FUN_00ac8750(void*, void*) throw(...);
+extern "C" bool  FUN_00ac8780(void*, void*) throw(...);
 void  rt_693090_B(const void*, void*);
 void  wt_694fa0_B(char*, void*);
 bool  uk_00b1fbf0_B();
@@ -368,7 +368,7 @@ void  rt_693090_S(const void*, void*);
 void  wt_694f00_S(char*, void*);
 bool  uk_00b1fbf0_S();
 bool  u2_675ca0_S(void*, const char*, int);
-extern "C" bool  ReadKey_00ae3430(void*, void*);
+extern "C" bool  ReadKey_00ae3430(void*, void*) throw(...);
 bool  wr_ae3450_K(void*, void*);
 void  rt_693150_K(const void*, void*);
 void  wt_695080_K(char*, void*);
@@ -789,7 +789,7 @@ bool cSO::func7Ch(char a4, float* out)
 }
 
 // @ 0x00c89d60
-extern "C" void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent)
+extern "C" void __fastcall F89d60(Spatial* s, int, const SpatialXform* parent) throw(...)
 {
     if (s->vecBegin == s->vecEnd) return;
 
@@ -910,7 +910,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
 }
 
 // @ 0x00c8a420
-extern "C" void __fastcall F8a420(Spatial* s)
+extern "C" void __fastcall F8a420(Spatial* s) throw(...)
 {
     s->vt = (void**)g_1473758;
     ((cSO*)s)->funcA4h();

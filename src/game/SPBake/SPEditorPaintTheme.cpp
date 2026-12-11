@@ -41,7 +41,7 @@ struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 namespace SP {
 struct cMWModel;
@@ -88,7 +88,7 @@ template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 // ---- FPU vector helpers (non-manifest 0x004b3e10) ----
 struct Vec3Result : cSPVector3 {};
 Vec3Result operator-(const cSPVector3& a, const cSPVector3& b);                                     // 0x0041db10
-extern "C" float VectorLength(const cSPVector3& v);                                                            // 0x0040ae50
+extern "C" float VectorLength(const cSPVector3& v) throw(...);                                                            // 0x0040ae50
 
 // ---- Paint theme region map (retail 0x11c-byte fixed_vector_map<int, SP::tSPEditorPaint, 8>) ----
 // Note: SP/cSPEditorPaintTheme.h and SP/cSPEditorBlock.h have dev-PDB eastl::map (0x1c bytes)
@@ -2143,7 +2143,7 @@ struct LoadedEditorModel {
 };
 
 // @ 0x004badd0
-extern "C" bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
+extern "C" bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity) throw(...)
 {
     LoadResourceMgr* mgr = (LoadResourceMgr*)SP::ResourceManager();
     LoadedResource* stream = 0;

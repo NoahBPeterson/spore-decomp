@@ -125,8 +125,8 @@ struct ExtMap {
 struct ExtNode { void* next; const wchar_t* second; };
 bool __cdecl ConvertURLToFilePath(const char* url, FStr96* out);
 void __cdecl PathSimplify(FStr96* s);       // 0x921140
-extern "C" FStr96* __cdecl FUN_00921210(FStr96* a, const FStr96* b);   // 0x921210
-extern "C" const wchar_t* __cdecl NormalizeSeparators2(const FStr96* s);// 0x920ee0
+extern "C" FStr96* __cdecl FUN_00921210(FStr96* a, const FStr96* b) throw(...);   // 0x921210
+extern "C" const wchar_t* __cdecl NormalizeSeparators2(const FStr96* s) throw(...);// 0x920ee0
 struct FileHandler {
     void* vt;
     int rc;

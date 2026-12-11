@@ -46,7 +46,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
+namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int) throw(...); } }  // 0x009309b0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
@@ -59,7 +59,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -74,7 +74,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -774,7 +774,7 @@ struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
-extern "C" int __cdecl SetCount(int id);          // clamp id against table size (0x687bc0)
+extern "C" int __cdecl SetCount(int id) throw(...);          // clamp id against table size (0x687bc0)
 extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
@@ -917,7 +917,7 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068c330 end
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_008dd8d0(void* a, void* b);                  // 0x08dd8d0
+extern "C" void FUN_008dd8d0(void* a, void* b) throw(...);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" char DAT_013ebc58[];         // 0x13ebc58 "App"
 extern "C" char kEastlAllocFile[];        // 0x13ebb38 allocator.h path
@@ -929,7 +929,7 @@ typedef unsigned char  u8;
 typedef wchar_t        wch;
 extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
 extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
-extern "C" void  GetUptime(u32* out);                                                      // 0x091ff50
+extern "C" void  GetUptime(u32* out) throw(...);                                                      // 0x091ff50
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618

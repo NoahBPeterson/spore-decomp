@@ -45,9 +45,9 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
-extern "C" float FUN_00c0b440(unsigned int);  // 0x00c0b440
+extern "C" float FUN_00c0b440(unsigned int) throw(...);  // 0x00c0b440
 class cAvatar;
-extern "C" double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
+extern "C" double GetRecomputedZoom(cAvatar*) throw(...);  // 0x00d2e800
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -64,7 +64,7 @@ struct cVec3 {
     float mZ;                     // 0x08
 };
 u32 __stdcall SP_PlanetModel(u32 a, u32 b, u32 c);            // 0x00b3d350
-extern "C" cCreatureModeStrategy* __stdcall CreatureModeStrategy(u32 key);  // 0x00d38840
+extern "C" cCreatureModeStrategy* __stdcall CreatureModeStrategy(u32 key) throw(...);  // 0x00d38840
 static inline bool VT_2C_0(void* p)
 {
     return ((bool (__thiscall*)(void*))(*(void***)p)[11])(p);
@@ -658,13 +658,13 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);  // 0x00572810
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 }
 namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);  // 0x00acdf10
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ae3430
 }
 namespace Simulator {
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
@@ -697,16 +697,16 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac8780
 }
 namespace Simulator {
 bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88c0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);  // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00aca730
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
@@ -715,10 +715,10 @@ namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3490
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00bca960
 }
 namespace Simulator {
-extern "C" bool FUN_00c40e80(ISerializerWriteStream* pStream, void* pData);  // 0x00c40e80
+extern "C" bool FUN_00c40e80(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c40e80
 }
 namespace Simulator {
 bool Write_00c46470(ISerializerWriteStream* pStream, void* pData);  // 0x00c46470
@@ -739,7 +739,7 @@ namespace Simulator {
 void ReadText_006930b0(const string8_s0134_d380& text, void* pData);  // 0x006930b0
 }
 namespace Simulator {
-extern "C" void ParseVector2_006930d0(const string8_s0134_d380& text, void* pData);  // 0x006930d0
+extern "C" void ParseVector2_006930d0(const string8_s0134_d380& text, void* pData) throw(...);  // 0x006930d0
 }
 namespace Simulator {
 void ReadText_006930f0(const string8_s0134_d380& text, void* pData);  // 0x006930f0
@@ -781,10 +781,10 @@ namespace Simulator {
 bool Validate_00b1fbf0();  // 0x00b1fbf0
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();  // 0x00b6f550
+extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();  // 0x00b6f860
+extern "C" bool FUN_00b6f860() throw(...);  // 0x00b6f860
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);  // 0x0057cde0
@@ -871,7 +871,7 @@ struct Manager_s00c6_99a0 {
     Object_s00c6_99a0* GetCurrent();  // 0x00a1ad10
 };
 int IsRegistered_s00c6_99a0(Object_s00c6_99a0* obj);  // 0x00d99500
-extern "C" Manager_s00c6_99a0* DramaManagerInstance();          // 0x00d51660
+extern "C" Manager_s00c6_99a0* DramaManagerInstance() throw(...);          // 0x00d51660
 // ---- items of slice s00c699a0 end
 
 // ---- items of slice s00c69a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1148,7 +1148,7 @@ namespace Simulator {
 bool Write_00ac8780_s0134_7830(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00692ff0_s0134_7830(const string8_s0134_7830& text, void* pData);
@@ -1642,7 +1642,7 @@ void __fastcall FUN_00c6ad60(void* ecx_this, void* edx)
 
 // @ 0x00c6adc0
 namespace SP {
-extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec)
+extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec) throw(...)
 {
     int elementCount = (int)((char*)vec[1] - (char*)vec[0]) / 0xc;
     IOStream* stream = (IOStream*)obj;
@@ -1658,7 +1658,7 @@ extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec)
 
 // @ 0x00c6ae30
 namespace SP {
-extern "C" void __cdecl FUN_00c6ae30(void* obj)
+extern "C" void __cdecl FUN_00c6ae30(void* obj) throw(...)
 {
     struct Cb { char pad[0x20]; u32* (__cdecl* fn)(void*); };
     u32* out = ((Cb*)obj)->fn(obj);
@@ -2016,7 +2016,7 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
 }
 
 // @ 0x00c6c390
-extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2054,7 +2054,7 @@ extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c4e0
-extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2092,7 +2092,7 @@ extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c630
-extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     u8 ok = 1;
@@ -2209,7 +2209,7 @@ struct Reader_s00c6ce30 {
 };
 
 // @ 0x00c6ce30
-extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec)
+extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec) throw(...)
 {
     Reader_s00c6ce30* stream = (Reader_s00c6ce30*)pstream;
     vec->clear();

@@ -20,8 +20,8 @@ typedef signed int     i32;
 // Sibling-module helpers called by name (definitions live in other translation units).
 u8    __cdecl FUN_00b7c780();                                     // 0x00b7c780
 u32   __cdecl FUN_00b7c770();                                     // 0x00b7c770
-extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
-extern "C" void* __cdecl CivModeStrategy();                                     // 0x00cf74c0
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 0x00b7c810
+extern "C" void* __cdecl CivModeStrategy() throw(...);                                     // 0x00cf74c0
 
 // COps: opaque manager reached through CivModeStrategy(); the member list mirrors the
 // vtable slots callers in this module ask for (FUN_00cf74f0 / FUN_00cf7500 first).

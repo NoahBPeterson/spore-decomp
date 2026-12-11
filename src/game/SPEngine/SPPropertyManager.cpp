@@ -72,15 +72,15 @@ namespace SP { namespace Audio {
 struct SoundHashTable {  // defined in SPAudio/SPAudioEventModifier.cpp
     void DoFreeNodes(void**, unsigned int);  // 0x00a39c20
 }; } }
-extern "C" int* Unique(int*, int*);  // 0x0050e4b0
-extern "C" bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*);  // 0x00840ec0
+extern "C" int* Unique(int*, int*) throw(...);  // 0x0050e4b0
+extern "C" bool StripCommentsAndWhiteSpace(unsigned char*, int*, int*) throw(...);  // 0x00840ec0
 void SortDefault(int*, int*);  // 0x0050f0d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 int StringConvert(int*, int*, char*);  // 0x008409f0
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 char FUN_008476b0(void*, void*);  // 0x008476b0
@@ -107,8 +107,8 @@ extern "C" void Fill18(void* dst, int n, const void* value, int m);          // 
 extern "C" int  DoInsertValue(void* dst, const void* src, int n);            // 0x011e0744
 extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m);  // 0x0042e680
 extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m);  // 0x00555b40
-extern "C" void FUN_006ad050(int* p);                                      // 0x006ad050
-extern "C" void FUN_006ad010(int* p);                                         // 0x006ad010
+extern "C" void FUN_006ad050(int* p) throw(...);                                      // 0x006ad050
+extern "C" void FUN_006ad010(int* p) throw(...);                                         // 0x006ad010
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
 extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
@@ -198,8 +198,8 @@ public:
     int   mState;       // +0xc
     void OnRegister(void* parser, int b);   // 0x0083c7f0
 };
-extern "C" void MakeCaseInsensitiveChars(const char* src, void* dst);   // 0x00840cc0
-extern "C" void SprintfAppend(eastl::string8* out, const char* fmt, ...);  // 0x00840c70
+extern "C" void MakeCaseInsensitiveChars(const char* src, void* dst) throw(...);   // 0x00840cc0
+extern "C" void SprintfAppend(eastl::string8* out, const char* fmt, ...) throw(...);  // 0x00840c70
 }
 }
 
@@ -530,7 +530,7 @@ namespace SP {
 cSPMatrix3 Matrix3FromEulerXYZ(const cSPVector3& euler);   // 0x005f4e80
 }
 extern "C" void FUN_006b5040(uint32_t tableID, uint32_t instanceID, const wchar_t* text,
-                        LocalizedStringBuffer* out);       // 0x006b5040
+                        LocalizedStringBuffer* out) throw(...);       // 0x006b5040
 
 #define CheckArgCount(count, nMin, nMax) \
     if ((count) < (nMin) || (count) > (nMax)) \
@@ -545,7 +545,7 @@ static __forceinline void SetArray(VariantLocal* out, uint32_t type, Vec& values
 }
 
 __declspec(noalias) cSPVector3 GetEulerAngles(const cSPMatrix3& m);   // 0x006a3920
-extern "C" const cSPVector3* DefaultVector3();            // 0x006bb5e0
+extern "C" const cSPVector3* DefaultVector3() throw(...);            // 0x006bb5e0
 
 class IResourceManager {
 public:
@@ -640,7 +640,7 @@ template <class T> struct AutoRef {
     void reset() { if (p) { T* q = p; p = 0; q->Release(); } }
 };
 
-extern "C" void __cdecl Output_00841000(void* out, const char* fmt, ...);                         // 0x00841000
+extern "C" void __cdecl Output_00841000(void* out, const char* fmt, ...) throw(...);                         // 0x00841000
 bool __cdecl WildcardMatch(const char* str, const char* pattern, int flags);  // 0x0093d5d0
 void __cdecl GetVariantTypeDescription(const VariantLocal& v, String8Local& out); // 0x006a5690
 void __cdecl GetVariantValueDescription(Property* p, String8Local* out);      // 0x006a8610
@@ -951,7 +951,7 @@ struct StreamBuffer {
     void Dtor();                                        // 0x093b5a0 (thiscall)
 };
 
-extern "C" int  ParseEnum(const char* s, int* table);                                             // 0x0840bb0
+extern "C" int  ParseEnum(const char* s, int* table) throw(...);                                             // 0x0840bb0
 bool Fun_006a3f00(int* p);                                                             // 0x006a3f00
 int  Fun_006a32c0(const char* s);                                                      // 0x006a32c0
 uint32_t ReadLine(void* stream, char* buf, size_t n);                                  // 0x093a8b0
@@ -1025,7 +1025,7 @@ unsigned int SP::cPropertyManager::GetSupportedTypes(unsigned int * p, unsigned 
 extern const float g_13f9428;   // 0.001f
 
 // @ 0x006a3430
-extern "C" float* EulerFromMatrix(float* out, const float* m)
+extern "C" float* EulerFromMatrix(float* out, const float* m) throw(...)
 {
     double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
     if (len > g_13f9428) {
@@ -1161,7 +1161,7 @@ struct PropertyListRefView {
     void* vftable;
     volatile long mRefCount;              // +0x04
 };
-extern "C" const Key* __cdecl DefaultKey();       // 0x006bb640
+extern "C" const Key* __cdecl DefaultKey() throw(...);       // 0x006bb640
 
 struct cPropertyManagerOps : public cPropertyManager {
     void ApplyParentProperty(SP::cPropertyList* list);   // 0x006a3dd0
@@ -2254,7 +2254,7 @@ struct PreloadQuery {
     virtual bool Contains(Key* key, int flags);                        // +0x18
 };
 PreloadQuery* __cdecl GetPreloadQuery();                               // 0x006abf00
-extern "C" const Key* __cdecl DefaultKey();                                    // 0x006bb640
+extern "C" const Key* __cdecl DefaultKey() throw(...);                                    // 0x006bb640
 struct PreloadRes {
     virtual void r0();
     virtual void r1();

@@ -20,9 +20,9 @@ namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*,
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { bool HasRoom(EA::IO::IStream*, int, int); } }  // 0x0093a890
-extern "C" unsigned int* FUN_00c16090(unsigned int*, unsigned int*, unsigned int*);  // 0x00c16090
+extern "C" unsigned int* FUN_00c16090(unsigned int*, unsigned int*, unsigned int*) throw(...);  // 0x00c16090
 struct Rec20;
-extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 void Obj15_20070(void*);  // 0x00720070
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
@@ -135,7 +135,7 @@ cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster
                            cFaceCluster* dest, cFaceCluster* ref);                   // 0x008f05f0
 cFaceCluster* UninitFillNFC(cFaceCluster* dest, unsigned n, const cFaceCluster* v,
                             cFaceCluster* ref);                                      // 0x008f0640
-extern "C" cFaceCluster* uninitialized_copy_Rec20(cFaceCluster* first, cFaceCluster* last, cFaceCluster* dest); // 0x00951bb0
+extern "C" cFaceCluster* uninitialized_copy_Rec20(cFaceCluster* first, cFaceCluster* last, cFaceCluster* dest) throw(...); // 0x00951bb0
 void FillFC(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* v);             // 0x00f96e70
 struct VecFC {
     cFaceCluster* mpBegin; cFaceCluster* mpEnd; cFaceCluster* mpCapacity;
@@ -352,7 +352,7 @@ int SP::FindEltArrayIndex(const SP::cMeshData* meshData, SP::tMDSemantic semanti
 }
 
 // @ 0x0071de40
-extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int usageIdx, int number, int type)
+extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int usageIdx, int number, int type) throw(...)
 {
     int n = (int)(m->mStreamsEnd - m->mStreamsBegin);
     if (n > 0) {
@@ -372,7 +372,7 @@ extern "C" Stream* __cdecl FindStream_0071de40(const Model* m, int semantic, int
 }
 
 // @ 0x0071ded0
-extern "C" bool __cdecl SelectStreams(const Model* m, int count, int* out, const int* semantics, const int* usageIndex, const int* numbers, const int* types)
+extern "C" bool __cdecl SelectStreams(const Model* m, int count, int* out, const int* semantics, const int* usageIndex, const int* numbers, const int* types) throw(...)
 {
     int nStreams = (int)(m->mStreamsEnd - m->mStreamsBegin);
     int found = 0;
@@ -488,7 +488,7 @@ bool __cdecl FindMeshStreams(const Model* m, int meshIndex, int count, const int
 }
 
 // @ 0x0071e230
-extern "C" bool __cdecl MatchingIndices(const IntVec* v, int limit, const int* keys, int* out)
+extern "C" bool __cdecl MatchingIndices(const IntVec* v, int limit, const int* keys, int* out) throw(...)
 {
     int i = 0;
     int n = (int)(v->mpEnd - v->mpBegin);
@@ -559,7 +559,7 @@ char __cdecl Obj13_e320(void* stream, void* self)
 }
 
 // @ 0x0071e390
-extern "C" bool WriteMesh(IStream* stream, Mesh* mesh)
+extern "C" bool WriteMesh(IStream* stream, Mesh* mesh) throw(...)
 {
     int local_4;
     int local_8;

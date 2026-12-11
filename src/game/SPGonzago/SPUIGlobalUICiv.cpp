@@ -86,8 +86,8 @@ struct KeyVec {
     KeyVec& operator=(const KeyVec& o);
 };
 void* __cdecl SP_PropertyManager();                                 // 0x0067de30
-extern "C" void  __cdecl StarMapInit(void* self);                             // 0x00bf2c60
-extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value);                   // 0x00bf4a60
+extern "C" void  __cdecl StarMapInit(void* self) throw(...);                             // 0x00bf2c60
+extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value) throw(...);                   // 0x00bf4a60
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
 void  __cdecl FUN_00c35310(void* self);                             // 0x00c35310
 u8    __cdecl FUN_00ba9d60(void* a, void* b);                       // 0x00ba9d60
@@ -96,7 +96,7 @@ void  __cdecl FUN_00dd6740(void* a, void* b, u32 c);                // 0x00dd674
 void  __cdecl FUN_00579bd0(void* a, void* b, u32 c);                // 0x00579bd0
 void  __cdecl EA_ConvertToString16(void* out, void* in, u32 n);     // 0x0093c5a0
 u8    __cdecl FUN_00ba99f0(void* a, int b, void* c, void* d);       // 0x00ba99f0
-extern "C" void* __cdecl Shuffle4(void* a, void* b, void* c);              // 0x00b96130
+extern "C" void* __cdecl Shuffle4(void* a, void* b, void* c) throw(...);              // 0x00b96130
 void* __cdecl FUN_009360d0();                                       // 0x009360d0
 void  __cdecl FUN_00bb9b00(int a, int b);                           // 0x00bb9b00
 class cSPUILayoutManager_s00ba_a930 {
@@ -189,9 +189,9 @@ struct Strat_s00cf_7dc0 {  // defined in SPGonzago/SPCityModeStrategy.cpp
 };
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct UIWindowInterface;
-extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int);  // 0x00808ad0
+extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int) throw(...);  // 0x00808ad0
 struct RBNode;
 char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
@@ -404,7 +404,7 @@ public:
     IGameObject* mpOwner;       // +0x040
 };
 cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
-extern "C" IGameObject* __cdecl AppModeSpace();                                 // 0x00fd9c60
+extern "C" IGameObject* __cdecl AppModeSpace() throw(...);                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
 float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
                                    int32_t nOne);                       // 0x00c84d40
@@ -722,7 +722,7 @@ struct sTerrainCurrency {           // SP::SP_GetGameTerrainCursor result
     VSLOT(25) VSLOT(26) VSLOT(27)
     virtual bool HasSelection();                                        // +0x70
 };
-extern "C" sTerrainCurrency* SP_GetGameTerrainCursor();   // 0x00b30d70
+extern "C" sTerrainCurrency* SP_GetGameTerrainCursor() throw(...);   // 0x00b30d70
 class cIObject {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9)
@@ -780,7 +780,7 @@ public:
     virtual void ExecuteMessage(uint32_t nMessage, uint32_t nArg);   // +0x24
     cCivModeState* GetState();                     // 0x00cf74f0 ret 0
 };
-extern "C" cCivModeStrategy* CivModeStrategy();            // 0x00cf74c0
+extern "C" cCivModeStrategy* CivModeStrategy() throw(...);            // 0x00cf74c0
 class cRenderCtx;
 class DSub;
 class cIWinProc {
@@ -1079,7 +1079,7 @@ public:
     cCivIndexMap_s00e0_6220 mCivToIndex;                    // +0xdc
 };
 int32_t __cdecl GetCurrentTurn();                              // 0x00922bf0
-extern "C" int32_t __cdecl SimSingletonAccessor_00befd30();                                 // 0x00befd30
+extern "C" int32_t __cdecl SimSingletonAccessor_00befd30() throw(...);                                 // 0x00befd30
 void __stdcall FUN_00e05930(int32_t nMode);                     // 0x00e05930
 struct cCivMessage {
     uint8_t m_pad000[8];
@@ -1435,7 +1435,7 @@ cClassInfo& cClassInfo::operator=(const cClassInfo& other)
 }
 
 // @ 0x00bab080
-extern "C" void FUN_00bab080(SerializerVT* ser, void* tree)
+extern "C" void FUN_00bab080(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
     DoNukeSubtree(*(void**)((char*)t + 0xc));
@@ -1471,7 +1471,7 @@ extern "C" void FUN_00bab080(SerializerVT* ser, void* tree)
 }
 
 // @ 0x00bab200
-extern "C" void FUN_00bab200(SerializerVT* ser, void* tree)
+extern "C" void FUN_00bab200(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
     DoNukeSubtree(*(void**)((char*)t + 0xc));
@@ -1609,7 +1609,7 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
 }
 
 // @ 0x00bab620
-extern "C" void FUN_00bab620(SerializerVT* ser, void* tree)
+extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
 {
     u8* t = (u8*)tree;
     DoNukeSubtree(*(void**)((char*)t + 0xc));
@@ -1647,7 +1647,7 @@ extern "C" void FUN_00bab620(SerializerVT* ser, void* tree)
 }
 
 // @ 0x00bab740
-extern "C" u8 FUN_00bab740(char* self, int* tree)
+extern "C" u8 FUN_00bab740(char* self, int* tree) throw(...)
 {
     WriterVT* w = (WriterVT*)self;
     u8 result = 1;

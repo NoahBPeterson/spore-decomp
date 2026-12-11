@@ -241,7 +241,7 @@ namespace Simulator {
 bool Readf(ISerializerReadStream* pStream, void* pData);       // 0x00572810
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);     // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac88f0
 }
 namespace Simulator {
 void ReadTextf(const string8_s0131_c960& text, void* pData);              // 0x006930b0
@@ -256,10 +256,10 @@ namespace Simulator {
 bool ToXmlf(void* pData, const char* pName, int depth);        // 0x00acbb80
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);       // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);       // 0x00ac8750
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);     // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac8780
 }
 namespace Simulator {
 void ReadTextb(const string8_s0131_c960& text, void* pData);              // 0x00693090
@@ -315,7 +315,7 @@ namespace Simulator {
 // ---- items of slice s0131c960 end
 
 // @ 0x00b30d70
-extern "C" void* __cdecl SP_GetGameTerrainCursor()
+extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...)
 {
     if (g_167e898 == 0) {
         void* p = operator new[](0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);

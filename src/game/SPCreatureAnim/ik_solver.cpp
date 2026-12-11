@@ -27,7 +27,7 @@ struct Mat3 {
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
 extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
-extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m);                         // 0x009a4f10
+extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
 extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
 extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0

@@ -75,10 +75,10 @@ struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 class cSPUILayout;
-extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int);  // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout*, int) throw(...);  // 0x008061c0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 struct UIWindowInterface;
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
@@ -98,7 +98,7 @@ struct PosSource_s00e2_17c0 {
   virtual const void* GetPosition();    // +0x2c
 };
 u32   __cdecl FUN_007f5eb0(u32, u32, float); // 0x007f5eb0 Color::Lerp
-extern "C" void  __cdecl SetWindowScale_00808210(void*, float);    // 0x00808210 SetWindowScale
+extern "C" void  __cdecl SetWindowScale_00808210(void*, float) throw(...);    // 0x00808210 SetWindowScale
 class cSPUIPosseItem;
 struct VObj1 { void** vtbl; };
 class cSPUIPosseItem2 {
@@ -528,7 +528,7 @@ namespace SP {
 cMessageServer* __cdecl MessageServer_s00e2_1880();                   // 0x0067dcc0
 uint32_t        __cdecl GetModifierState();                // 0x008d2db0
 bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pValue);   // 0x00805150
-extern "C" float*          __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
+extern "C" float*          __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* pOut, IWindow* pWindow, char bArg) throw(...);   // 0x00808d20
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
@@ -707,7 +707,7 @@ struct LayoutDtorC { };                        // modeled thiscall target (FUN_0
 struct PosseItemC { };  // modeled thiscall target (FUN_00e21cf0)
 void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
-extern "C" void*  __cdecl GetSystemAT(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void*  __cdecl GetSystemAT(void) throw(...);                 // 0x00a206f0 EA::Audio::GetSystemAT
 void   __cdecl SPUIFrameCallbackA(void);                 // 0x00e21700
 void   __cdecl FUN_00e21720(void);                 // 0x00e21720
 typedef void* Ref;
@@ -856,7 +856,7 @@ struct EaVec8 {
 };
 extern "C" { char     DAT_01654c02; }              // 0x01654c02  game-mode tag compared by pointer
 float    gMinWindowHeight;             // 0x016ac288  minimum window height
-extern "C" void* TribeModeStrategy();      // 0x00cd40b0
+extern "C" void* TribeModeStrategy() throw(...);      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns uint
@@ -905,7 +905,7 @@ static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p);
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
-extern "C" void* __cdecl TribeModeStrategy();                              // 0x00cd40b0
+extern "C" void* __cdecl TribeModeStrategy() throw(...);                              // 0x00cd40b0
 void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
 void  __cdecl FUN_00e26de0(void* a, void* b, void* fn);    // 0x00e26de0
 u8    __stdcall FUN_00950ef0(u32 a, void* b);              // 0x00950ef0
@@ -1099,7 +1099,7 @@ extern "C" void  __cdecl FUN_00bbf1a0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
 extern "C" void* __cdecl FUN_00bbc7c0(void*, void*, void*, void*, void*);
 extern "C" void* __cdecl FUN_00b95480(void*, void*);
-extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*);
+extern "C" void* __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*) throw(...);
 extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
@@ -1246,7 +1246,7 @@ struct Variant {
     Variant* SetU32(unsigned int const*);                   // 0x00422eb0
     void     Destruct(int bReset);                             // 0x0093db80
 };
-extern "C" cPropListFactory* GetCommandServer();                           // 0x006895b0
+extern "C" cPropListFactory* GetCommandServer() throw(...);                           // 0x006895b0
 template <class T>
 struct RefPtr {
     T* mpObject;                                               // +0x00

@@ -76,7 +76,7 @@ class cAudioSystem;
 struct tShipListNode;
 class cUFOViewer* GetUFOSimulator();                                  // 0x00ffbe50
 cGameObject* GetPlayerEmpire();                                       // 0x01021300
-extern "C" cAudioSystem* GetSystemAT();                                       // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT() throw(...);                                       // 0x00a206f0
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
 public:
 virtual void v00();

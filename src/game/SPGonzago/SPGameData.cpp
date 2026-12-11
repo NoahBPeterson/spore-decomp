@@ -294,7 +294,7 @@ namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
@@ -327,10 +327,10 @@ namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
@@ -360,7 +360,7 @@ namespace Simulator {
 void WriteText_00695080(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool Validate_00b6f860();

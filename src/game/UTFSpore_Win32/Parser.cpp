@@ -66,16 +66,16 @@ static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 bool     __cdecl String8Equals(const void* a, const void* b);                        // 0x00554fb0
-extern "C" void     __cdecl Sprintf(void* out, const char* fmt, ...);                           // 0x00840c20
+void     __cdecl Sprintf(void* out, const char* fmt, ...);                           // 0x00840c20
 void     __cdecl Output(void* pOut, const char* fmt, ...);                           // 0x00841000
 bool     __cdecl Text_WildcardMatch(const char* pStr, const char* pPattern, bool bCase); // 0x0093d5d0
-extern "C" void     __cdecl ErrorStringCtor(void* pBuf, const char* fmt, ...);                   // 0x0052df30
+void     __cdecl ConstructError(void* pBuf, const char* fmt, ...);                   // 0x0052df30
 __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo);      // 0x011e0912
 void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
                             const char* pFile, int line);                            // 0x00f473a0
 void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
-extern "C" void*    __cdecl PollenWrapper(void* pDst, const char* pSrc);                            // 0x0061dea0
-extern "C" bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
+void*    __cdecl LogAppend(void* pDst, const char* pSrc);                            // 0x0061dea0
+bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
 
 inline unsigned CharStrlen(const char* p)
@@ -537,7 +537,7 @@ struct cParserExpression : public cExpression {
     void EvalExpectCharPtr(const char** p, char c);                  // 0x0083d240
 };
 
-extern "C" void MakeCaseInsensitiveChars(const char* s, cString8* out);              // 0x00840cc0
+void MakeCaseInsensitive(const char* s, cString8* out);              // 0x00840cc0
 
 struct cMacroLine { int offset; int line; };
 
@@ -1734,8 +1734,8 @@ void EA::ArgScript::cEndCommand::Execute(cArguments* pArgs)
     eastl::cVector<cIBlockCommand*>& stack = mState->mBlockCommandStack;
     if (stack.mpBegin == stack.mpEnd) {
         char buf[16];
-        ErrorStringCtor(buf, "Not inside a block");
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, "Not inside a block");
+        ThrowException(buf, &g_TI_cError);
     }
     _ReadWriteBarrier();
     cParser* state = mState;
@@ -1755,8 +1755,8 @@ void cPurgeCommand::Execute(cArguments* pArgs)
         mParser->PurgeNamespace(pName);
     } else {
         char buf[16];
-        ErrorStringCtor(buf, "Bad scope '%s' specified", pName);
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, "Bad scope '%s' specified", pName);
+        ThrowException(buf, &g_TI_cError);
     }
 }
 
@@ -1768,14 +1768,14 @@ void cVersionCommand::Execute(cArguments* pArgs)
     mState->mScriptVersion = version;
     if (version < mState->mMinVersion) {
         char buf[16];
-        ErrorStringCtor(buf,
+        ConstructError(buf,
                        "Script version no longer supported: have %d, need at least %d",
                        version, mState->mMinVersion);
         ThrowException(buf, &g_TI_cError);
     }
     if (version > mState->mMaxVersion) {
         char buf[16];
-        ErrorStringCtor(buf,
+        ConstructError(buf,
                        "Script version more recent than code: have %d, can only handle up to %d",
                        version, mState->mMaxVersion);
         ThrowException(buf, &g_TI_cError);
@@ -1786,8 +1786,8 @@ void cVersionCommand::Execute(cArguments* pArgs)
 void cMatchFunction::EvalReal()
 {
     char buf[16];
-    ErrorStringCtor(buf, "boolean function");
-    ThrowException(buf, &gThrowInfo);
+    ConstructError(buf, "boolean function");
+    ThrowException(buf, &g_TI_cError);
 }
 
 // @ 0x00842ac0
@@ -1808,7 +1808,7 @@ void cIfCommand::EndMeta(bool bEnd)
 // @ 0x00842c10
 cICommand* cParser::Command(const char* pName) const
 {
-    MakeCaseInsensitiveChars(pName, const_cast<cString8*>(&mLCName));
+    MakeCaseInsensitive(pName, const_cast<cString8*>(&mLCName));
     const CommandMap& cmds = mCommands;
     CmdIter r = cmds.find(mLCName);
     if (r.mpNode != cmds.mpBucketArray[cmds.mnBucketCount])
@@ -1823,8 +1823,8 @@ void cParser::ParseFile(const char* pPath)
     if (!f) {
         Sprintf(&mLastErrorString, "File not found: '%s'", pPath);
         char buf[16];
-        ErrorStringCtor(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, mLastErrorString.mpBegin);
+        ThrowException(buf, &g_TI_cError);
     }
     eastl::cCopyString8 savedBaseDir(mIncludeBaseDir);
     FindParentDir(pPath, &mIncludeBaseDir);
@@ -1851,11 +1851,11 @@ void cParser::ParseFile(const char* pPath)
                 mErrorStringHasFileQualification = 1;
                 fclose(f);
                 char buf2[16];
-                ErrorStringCtor(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &gThrowInfo);
+                ConstructError(buf2, mLastErrorString.mpBegin);
+                ThrowException(buf2, &g_TI_cError);
             }
             if (mOutStream.mpObject) {
-                PollenWrapper(PollenWrapper(PollenWrapper(mOutStream.mpObject, gNewline),
+                LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
                                     mLastErrorString.mpBegin), gNewline);
             }
         }
@@ -1864,12 +1864,12 @@ void cParser::ParseFile(const char* pPath)
     fclose(f);
     if (static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount) {
         char buf[16];
-        ErrorStringCtor(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n", pPath);
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n", pPath);
+        ThrowException(buf, &g_TI_cError);
     }
     if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
         char buf[16];
-        ErrorStringCtor(buf, "Unbalanced meta command in '%s': look for missing close tag "
+        ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
                             "(e.g. endif/enddef)\n", pPath);
         ThrowException(buf, &g_TI_cError);
     }
@@ -1882,8 +1882,8 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
     if (!pStream || !pStream->GetAccessFlags()) {
         mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
         char buf[16];
-        ErrorStringCtor(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, mLastErrorString.mpBegin);
+        ThrowException(buf, &g_TI_cError);
     }
     cString8 streamName;
     {
@@ -1919,11 +1919,11 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
             if (!(mFlags & 1)) {
                 mErrorStringHasFileQualification = 1;
                 char buf2[16];
-                ErrorStringCtor(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &gThrowInfo);
+                ConstructError(buf2, mLastErrorString.mpBegin);
+                ThrowException(buf2, &g_TI_cError);
             }
             if (mOutStream.mpObject) {
-                PollenWrapper(PollenWrapper(PollenWrapper(mOutStream.mpObject, gNewline),
+                LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
                                     mLastErrorString.mpBegin), gNewline);
             }
         }
@@ -1931,13 +1931,13 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
     }
     if (static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount) {
         char buf[16];
-        ErrorStringCtor(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n",
+        ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n",
                        streamName.mpBegin);
         ThrowException(buf, &g_TI_cError);
     }
     if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
         char buf[16];
-        ErrorStringCtor(buf, "Unbalanced meta command in '%s': look for missing close tag "
+        ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
                             "(e.g. endif/enddef)\n", streamName.mpBegin);
         ThrowException(buf, &g_TI_cError);
     }
@@ -1958,7 +1958,7 @@ void cParser::GetLineLocationInfo(cString8* pInfo, int* pLine) const
 // @ 0x00843280
 bool cParser::CommandExists(const char* pName) const
 {
-    MakeCaseInsensitiveChars(pName, const_cast<cString8*>(&mLCName));
+    MakeCaseInsensitive(pName, const_cast<cString8*>(&mLCName));
     const CommandMap& t = mCommands;
     CommandNode* pEnd = t.mpBucketArray[t.mnBucketCount];
     return t.find(mLCName).mpNode != pEnd;
@@ -1967,7 +1967,7 @@ bool cParser::CommandExists(const char* pName) const
 // @ 0x008432d0
 bool cParser::DefinitionExists(const char* pName) const
 {
-    MakeCaseInsensitiveChars(pName, const_cast<cString8*>(&mLCName));
+    MakeCaseInsensitive(pName, const_cast<cString8*>(&mLCName));
     const MacroHashtable& t = mMacroDefinitions;
     MacroHashNode* pEnd = t.mpBucketArray[t.mnBucketCount];
     return t.find(mLCName).mpNode != pEnd;
@@ -2047,8 +2047,8 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
 
     if (total > 0x7ff) {
         char errBuf[16];
-        ErrorStringCtor(errBuf, "buffer overflow");
-        ThrowException(errBuf, &gThrowInfo);
+        ConstructError(errBuf, "buffer overflow");
+        ThrowException(errBuf, &g_TI_cError);
     }
 
     char buf[2048];
@@ -2068,8 +2068,8 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             ++start;
         if (start >= total) {
             char errBuf[16];
-            ErrorStringCtor(errBuf, "missing variable name");
-            ThrowException(errBuf, &gThrowInfo);
+            ConstructError(errBuf, "missing variable name");
+            ThrowException(errBuf, &g_TI_cError);
         }
         unsigned char ch = static_cast<unsigned char>(buf[start]);
         if ((isalpha(ch) || isdigit(ch) || ch == '_' || ch == ':') &&
@@ -2083,8 +2083,8 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             }
             if (bBrace && (k >= total || buf[k] != '}')) {
                 char errBuf[16];
-                ErrorStringCtor(errBuf, "missing '}'");
-                ThrowException(errBuf, &gThrowInfo);
+                ConstructError(errBuf, "missing '}'");
+                ThrowException(errBuf, &g_TI_cError);
             }
 
             char saved = buf[k];
@@ -2114,13 +2114,13 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
                 idx = k;
             } else {
                 char errBuf[16];
-                ErrorStringCtor(errBuf, "Unknown variable: '%s'", buf + start);
-                ThrowException(errBuf, &gThrowInfo);
+                ConstructError(errBuf, "Unknown variable: '%s'", buf + start);
+                ThrowException(errBuf, &g_TI_cError);
             }
         } else {
             char errBuf[16];
-            ErrorStringCtor(errBuf, "bad variable name");
-            ThrowException(errBuf, &gThrowInfo);
+            ConstructError(errBuf, "bad variable name");
+            ThrowException(errBuf, &g_TI_cError);
         }
     }
 }
@@ -2128,7 +2128,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
 // @ 0x00843920
 cIMetaCommand* cParser::CommandLookup(const char* pName)
 {
-    MakeCaseInsensitiveChars(pName, &mLCName);
+    MakeCaseInsensitive(pName, &mLCName);
     int i = static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) - 1;
     for (; i >= 0; --i) {
         cIBlockCommand* pBlock = mBlockCommandStack.mpBegin[i];
@@ -2631,7 +2631,7 @@ int cParser::ParseEnd(bool bUnwind)
 // @ 0x00844fb0
 void cParser::InstantiateMacro(const char* name, cArguments* args)
 {
-    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
+    EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
     const char* nameEnd = name + CharStrlen(name);
     MacroHashtable& t = mMacroDefinitions;
     MacroHashIterator it;
@@ -2810,7 +2810,7 @@ StrIter StringMap::erase(StrIter pos)
 // @ 0x00846000
 void cParser::RegisterCommand(const char* name, cICommand* cmd)
 {
-    MakeCaseInsensitiveChars(name, &mLCName);
+    MakeCaseInsensitive(name, &mLCName);
     cICommand*& slot = mCommands[mLCName];
     cICommand* old = slot;
     if (cmd != old) {
@@ -2864,7 +2864,7 @@ struct CommandMap_008460f0 {
 // @ 0x008460f0 ?UnregisterCommand@cParser@ArgScript@EA@@UAE_NPBD@Z
 bool cParser::UnregisterCommand(const char* name)
 {
-    MakeCaseInsensitiveChars(name, &mLCName);
+    MakeCaseInsensitive(name, &mLCName);
     CommandMap_008460f0* cmds = reinterpret_cast<CommandMap_008460f0*>(&mCommands);
     CmdIter_008460f0 it = cmds->find(mLCName);
     if (it != cmds->end()) {
@@ -2965,8 +2965,8 @@ void EA::ArgScript::cSetECommandBody::ExecuteBody(cArguments* pArgs)
     }
     if (i == nCount) {
         char buf[16];
-        ErrorStringCtor(buf, "Unknown enum");
-        ThrowException(buf, &gThrowInfo);
+        ConstructError(buf, "Unknown enum");
+        ThrowException(buf, &g_TI_cError);
     }
     mFullParser->SetVariableNoSubstitution(pArg[0], pArg[1]);
 }
@@ -3097,8 +3097,8 @@ void EA::ArgScript::cUndefineCommand::ExecuteBody(cArguments* pArgs)
     MacroHashIterator r = mFullParser->mMacroDefinitions.findReadOnly(cString8(pArg[0], 0));
     if (r.mpNode == mFullParser->mMacroDefinitions.end().mpNode) {
         char err[16];
-        ErrorStringCtor(err, "Unknown definition %s", pArg[0]);
-        ThrowException(err, &gThrowInfo);
+        ConstructError(err, "Unknown definition %s", pArg[0]);
+        ThrowException(err, &g_TI_cError);
     }
     mFullParser->mMacroDefinitions.erase(r);
 }

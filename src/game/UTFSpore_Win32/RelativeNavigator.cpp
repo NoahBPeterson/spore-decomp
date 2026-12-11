@@ -12,7 +12,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
-extern "C" void* GetDefaultAllocator_009512c0();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 void __fastcall Navigator_baseCtor(void* p);                           // 00980430
 namespace EA {
 namespace UTFWinControls {

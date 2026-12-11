@@ -485,7 +485,7 @@ class RenderContext {
  public:
   cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
-extern "C" IWin* GetDefaultMode();   // 0x00951d50
+extern "C" IWin* GetDefaultMode() throw(...);   // 0x00951d50
 class cWrap : public IResBase, public IRC {
  public:
   AutoRef<IText> mC;     // +0xc
@@ -1047,7 +1047,7 @@ cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 }
 
 // @ 0x00828ef0
-extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w)
+extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 {
   if (w && w->m14) {
     IRef* r = w->m14->F9557c0();
@@ -1091,7 +1091,7 @@ struct RefIter_00829110 {
 };
 
 // @ 0x00829110
-extern "C" RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest)
+extern "C" RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest) throw(...)
 {  RefIter_00829110 res(dest.mp);
   for (; first.mp != last.mp; ++first.mp, ++res.mp) {
     if (res.mp) {
@@ -1289,7 +1289,7 @@ void LayerWinProcInit()
 }
 
 // @ 0x0082e1d0
-extern "C" bool __cdecl LayerProc1(char* p)
+extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
     void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);

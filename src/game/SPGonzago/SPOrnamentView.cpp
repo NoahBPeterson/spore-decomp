@@ -335,7 +335,7 @@ struct cMineralView : cSpatialObjectView {
     void OnMouseDown(void* a, void* b);                                 // 0xe8ec30
     void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
-extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id);                                           // 0xd37cb0
+extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id) throw(...);                                           // 0xd37cb0
 IRefCounted* __cdecl GetToolByKey(uint32_t key);                                  // 0xb6fa60
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
 void __cdecl GetCameraLocation(void* a, float* pOut);                             // 0x7c3d30

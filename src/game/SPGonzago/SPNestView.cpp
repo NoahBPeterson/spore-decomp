@@ -114,7 +114,7 @@ public:
 extern void* gVtableEgg;
 struct cToolOwner_s00e8_df50 {
 };
-extern "C" cToolOwner_s00e8_df50* __cdecl DramaManagerInstance();          // 0x00d51660
+extern "C" cToolOwner_s00e8_df50* __cdecl DramaManagerInstance() throw(...);          // 0x00d51660
 extern "C" void* __cdecl FUN_00401090();                // 0x00401090 the species manager
 struct cSpeciesMgr_s00e8_df50 {
 };
@@ -462,12 +462,12 @@ struct cNestView_s00e8_e0d0 : cSpatialObjectView_s00e8_e0d0 {
 };
 void* __stdcall GonzagoModelWorld(void* pModel);                                    // 0xb3d520
 cEffect* __cdecl CreateEffectById(uint32_t effectID, uint32_t b);                 // 0xc8ad30
-extern "C" void __cdecl F89d60(uint32_t effectID, int a);                         // 0xc89d60
+extern "C" void __cdecl F89d60(uint32_t effectID, int a) throw(...);                         // 0xc89d60
 void __cdecl FinishEffect(uint32_t effectID);                                     // 0xc8aa60
 bool __cdecl IsInteractionMode();                                                 // 0xc6a020
 void __cdecl SetOtherState(int value, int a);                                     // 0xb3d310
 void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);              // 0xb48770
-extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a);                     // 0xb53940
+extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a) throw(...);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
 uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
 extern "C" uint32_t gModelWorldName;         // 0x015a8890

@@ -117,16 +117,16 @@ bool GetCursorPosition(int*, int*);  // 0x008d2f30
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cGonzagoSystem; }
 namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
-extern "C" void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
-extern "C" unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
+extern "C" void cSPPieMenu_HideUTFMenu(char) throw(...);  // 0x00b7c810
+extern "C" unsigned int RadiusTableValue(int, int) throw(...);  // 0x00c9e6d0
 int GetRecorderState();  // 0x00435e90
-extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
-extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
+extern "C" void FUN_00e099d0(signed char) throw(...);  // 0x00e099d0
+extern "C" void FUN_00e09a50(signed char) throw(...);  // 0x00e09a50
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00cf0cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -141,7 +141,7 @@ static inline void Release(void* p)
     if (p) { void** vt = *(void***)p; ((void (__thiscall*)(void*))vt[1])(p); }
 }
 void* __cdecl FUN_0067dcc0();                                     // 0x0067dcc0
-extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...);  // 0x00b7c810
 void* __cdecl FUN_00a206f0();                                     // 0x00a206f0
 void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
@@ -783,7 +783,7 @@ struct Cursor {                                      // terrain cursor
     virtual void GetObjects(struct ObjVec* pOut, uint32_t type);   // +0x60
 };
 NounMgr*       __cdecl NounManager();             // 0x00b3d300
-extern "C" CivModeStrategy* __cdecl CivModeStrategy();    // 0x00cf74c0
+extern "C" CivModeStrategy* __cdecl CivModeStrategy() throw(...);    // 0x00cf74c0
 CommManager*   __cdecl GetCommManager();          // 0x00b3d4a0
 Planet*        __cdecl GetActivePlanet();         // 0x01021260
 void           __cdecl KillSetiEffects(uint32_t hash, uint32_t state);   // 0x00435ed0
@@ -898,10 +898,10 @@ virtual void s7();
 NounMgr_s00cf_3bf0*       __cdecl NounManager_s00cf_3bf0();             // 0x00b3d300
 EventLog*      __cdecl GetEventLog();             // 0x00b3d3e0
 CivModeStrategy_s00cf_3bf0* __cdecl GetCivModeStrategy_s00cf_3bf0();    // 0x00cf74c0
-extern "C" AudioSystem*   __cdecl GetSystemAT();             // 0x00a206f0
+extern "C" AudioSystem*   __cdecl GetSystemAT() throw(...);             // 0x00a206f0
 void*          __cdecl GetRecorderState_s00cf_3bf0();        // 0x00435e90
 void           __cdecl KillSetiEffects(uint32_t hash, void* state);          // 0x00435ed0
-extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, Vec3_s00cf_3bf0 pos);  // 0x00571f80
+extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, Vec3_s00cf_3bf0 pos) throw(...);  // 0x00571f80
 Vehicle_s00cf_3bf0*       __cdecl CastVehicle_s00cf_3bf0(void** it);    // 0x00bd8440
 void*          __fastcall Func_BCE5C0(void* x, void* edx);   // 0x00bce5c0 (thiscall on x, no args)
 struct ObjVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
@@ -941,7 +941,7 @@ struct CVecHost {                                          // what AppModeSpace 
     uint8_t mPad00[0x7c];                                  // +0x00
     Vec3_s00cf_3bf0    mVec;                                          // +0x7c
 };
-extern "C" CVecHost* __cdecl AppModeSpace();                          // 0x00fd9c60
+extern "C" CVecHost* __cdecl AppModeSpace() throw(...);                          // 0x00fd9c60
 struct cGameTimeManager {
     void DecPauseGate(uint32_t gate);                      // 0x00b32250
     int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
@@ -1006,7 +1006,7 @@ struct cSpeciesProfile {
 struct cPollinator {
     void UpdateProperty(uint32_t propertyId, const SpeciesProfileKey* key);   // 0x0060d860
 };
-extern "C" cPollinator* __cdecl Pollinator_0067cb30();                       // 0x0067cb30
+extern "C" cPollinator* __cdecl Pollinator_0067cb30() throw(...);                       // 0x0067cb30
 struct cAppGlobal {
 };
 cAppGlobal* __cdecl FUN_00b3d320_s00cf_3bf0();                        // 0x00b3d320

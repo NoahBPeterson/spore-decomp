@@ -25,7 +25,7 @@ inline Vector3 Normalized(const Vector3& v)
 extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
 float SignedAngle(const Vector3& from, const Vector3& to, const Vector3& axis);            // 0x006994A0
-extern "C" Vector3 RotateTowards_00b0fd00(const Vector3& from, const Vector3& to, float t);                     // 0x00B0FD00
+extern "C" Vector3 RotateTowards_00b0fd00(const Vector3& from, const Vector3& to, float t) throw(...);                     // 0x00B0FD00
 // ---- items of slice s00caded0 end
 
 // @ 0x00cadf50

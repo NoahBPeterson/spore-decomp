@@ -47,7 +47,7 @@ extern "C" const float DAT_01485720;                             // 0x01485720 (
 extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                             // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                             // 0x009512c0
 
 namespace EA {
 namespace Text {

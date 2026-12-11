@@ -113,8 +113,8 @@ public:
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
-extern "C" int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
+extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
 struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
@@ -125,7 +125,7 @@ namespace SP { class cPropertyList; }
 namespace eastl { class allocator; }
 namespace SP { bool GetPropertyAsString8(SP::cPropertyList const*, unsigned int, eastl::basic_string<char, eastl::allocator>*); }  // 0x006a13b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -485,12 +485,12 @@ struct IPropertyManager {
     virtual void s10();
     virtual bool GetPropertyList(uint32_t instanceId, uint32_t groupId, IPropertyList** out);   // +0x2C
 };
-extern "C" void Decrypt(eastl::string* src, eastl::string* dst);    // 0x0060BF00 (cdecl)
+extern "C" void Decrypt(eastl::string* src, eastl::string* dst) throw(...);    // 0x0060BF00 (cdecl)
 struct ILocale { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
                  virtual const eastl::string16_s0063_ba50& GetLanguage(); };   // +0x14
-extern "C" ILocale* StatusDisplay();                                // 0x0067DE40
+extern "C" ILocale* StatusDisplay() throw(...);                                // 0x0067DE40
 bool StrEq(const eastl::string16_s0063_ba50& a, const wchar_t* b);   // 0x006AB760 (cdecl)
-extern "C" void* GetDefaultAllocator_009512c0();   // 0x009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // 0x009512C0
 extern AutoRef<cConnectingDialog_s0063_ba50> gConnectingDialog;   // 0x015F8A70
 struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1(); uint32_t pad[4]; };
 struct IHandler { virtual ~IHandler() {} virtual int h1(); };
@@ -1035,7 +1035,7 @@ struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
 void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
 struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
-extern "C" CAch* GetController_00675250();                              // 0x00675250 (returns the global; no arguments)
+extern "C" CAch* GetController_00675250() throw(...);                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
 struct WStr16 {
     wchar_t* mpBegin;
@@ -1081,7 +1081,7 @@ virtual void a6();
 virtual void a7();
     virtual uint32_t v8();                            // +0x20
 };
-extern "C" IAudioSystem* GetSystemAT();                          // 0x00A206F0
+extern "C" IAudioSystem* GetSystemAT() throw(...);                          // 0x00A206F0
 static __forceinline bool GetTyped(IPropList_s0063_caf0* pl, uint32_t id, short type, void** out)
 {
     return pl->GetProp(id, out) && ((cProp*)*out)->mType == type;
@@ -1525,7 +1525,7 @@ virtual void p10();
 struct Variant_s0063_d9e0 { uint32_t w[4]; uint32_t flags; uint32_t pad[2]; };   // 0x0093db80
 void __fastcall Variant_FromString16(Variant_s0063_d9e0* self, int edx, const void* src, int a, int b, int c,
                                      int d);                                       // 0x93dd80
-extern "C" void __cdecl Encrypt(void* dst, const void* src);                                  // 0x60bcf0
+extern "C" void __cdecl Encrypt(void* dst, const void* src) throw(...);                                  // 0x60bcf0
 void CreateConnectingDialog();                       // 0x0063BC70
 void __cdecl DestroyConnectingDialog(bool b);        // 0x0063C060
 struct cSPPlayModeUIExt {
@@ -2190,7 +2190,7 @@ extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
-extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b); // 0x806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...); // 0x806e40
 extern "C" void* g_ytLoginKey;                                     // 0x15ad36c
 typedef unsigned char  uchar;
 typedef unsigned short ushort;
@@ -2312,7 +2312,7 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
     EStr8_s00f0_5ee0(const EStr8_s00f0_5ee0& o);                               // 0x0057cb10 (copy constructor)
 };
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
-extern "C" char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name);          // 0x006375e0 (string by value, freed by the callee)
+extern "C" char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name) throw(...);          // 0x006375e0 (string by value, freed by the callee)
 void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
 void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00

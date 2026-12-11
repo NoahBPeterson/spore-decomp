@@ -35,7 +35,7 @@ void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
 
@@ -149,7 +149,7 @@ static inline bool IsPathSeparator(wchar_t c) {
 // ---- items of slice s009323c0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive);   // defined at 0x00932890, called earlier in the TU
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...);   // defined at 0x00932890, called earlier in the TU
 
 // ---- items of slice s009350f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int   __cdecl _wspawnv(int mode, const wchar_t* path, const wchar_t* const* argv);
@@ -602,12 +602,12 @@ namespace StdC {
 }
 namespace EA {
 namespace StdC {
-extern "C" wchar_t* UInt64ToStrW(int64_t value, wchar_t* buffer, int base);             // 0x0092d060
+extern "C" wchar_t* UInt64ToStrW(int64_t value, wchar_t* buffer, int base) throw(...);             // 0x0092d060
 }
 }
 namespace EA {
 namespace StdC {
-extern "C" wchar_t* UInt64ToStrW2(uint64_t value, wchar_t* buffer, int base);            // 0x0092d0d0
+extern "C" wchar_t* UInt64ToStrW2(uint64_t value, wchar_t* buffer, int base) throw(...);            // 0x0092d0d0
 }
 }
 namespace EA {
@@ -1150,7 +1150,7 @@ bool Create(const wchar_t* path, bool truncate)
 }  // namespace File
 
 // @ 0x009323c0
-extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists)
+extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
 {
     if (type == 1) {
         bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;
@@ -1249,7 +1249,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 }
 
 // @ 0x00932890
-extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive)
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
 {
     wchar_t buf[260];
     if (recursive != 0) {

@@ -26,13 +26,13 @@ using rw::graphics::Raster;
 typedef cSPMatrix4 ShadowMat44;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* Renderer_0067dd50();
+extern "C" void* Renderer_0067dd50() throw(...);
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
-extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg);                      // 0x006de020
+extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) throw(...);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
-extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1);                       // 0x006a10c0
+extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
 extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
@@ -328,7 +328,7 @@ struct BoolFlagHolder {
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
-extern "C" void* GraphicsSystem_0067dda0();
+extern "C" void* GraphicsSystem_0067dda0() throw(...);
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
 
@@ -812,9 +812,9 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
-extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst);
-extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst);
-extern "C" void  Func_00782470(E36* first, E36* last, E36* dst);
+extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00782470(E36* first, E36* last, E36* dst) throw(...);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
 void  __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src);
 void  __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value);

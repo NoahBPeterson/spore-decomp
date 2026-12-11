@@ -226,7 +226,7 @@ struct BindingTable {
 
 // ---- items of slice s008d35d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00c7ea30(void* first, void* last, void* dest);
-extern "C" void  do_copy_00edba80(void* first, void* last, void* dest);
+extern "C" void  do_copy_00edba80(void* first, void* last, void* dest) throw(...);
 extern "C" char  PTR_FUN_01435990;
 extern "C" char  PTR_FUN_01435980;
 struct TSI;
@@ -321,7 +321,7 @@ void      FUN_008d4320(unsigned* a, unsigned* b, unsigned* c, int d);
 
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00c50ad0(int* dst, int* srcEnd, int* cur);   // 0x00c50ad0
-extern "C" int* uninitialized_copy_Rec20(int* begin, int* out, int* val);    // 0x00951bb0
+extern "C" int* uninitialized_copy_Rec20(int* begin, int* out, int* val) throw(...);    // 0x00951bb0
 extern "C" void  FUN_008d4730(void* begin, void* end, int* key);              // 0x008d4730
 extern "C" void* FUN_00e23ee0(void* begin, void* end, void* key, void* obj);  // 0x00e23ee0
 typedef unsigned char uint8;
@@ -360,7 +360,7 @@ extern void* gVtbl1436678;                                             // 0x0143
 extern void* gVtbl13effb8;                                             // 0x013effb8
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 void* RBTreeIncrement(void* pNode);                                   // 0x00921580
-extern "C" void  ZoneObject_delete(void* pObject);                                // 0x00926060
+extern "C" void  ZoneObject_delete(void* pObject) throw(...);                                // 0x00926060
 inline void** VtableOf(void* pObject) { return *reinterpret_cast<void***>(pObject); }
 namespace EA {
 namespace Thread {
@@ -384,7 +384,7 @@ bool DirectoryCreatePath(const wchar_t* pPath);                       // 0x00932
 }
 namespace EA {
 namespace IO {
-extern "C" bool RemoveDirectoryRecursive(const wchar_t* pPath, bool bRecursive); // 0x00932890
+extern "C" bool RemoveDirectoryRecursive(const wchar_t* pPath, bool bRecursive) throw(...); // 0x00932890
 }
 }
 namespace EA {

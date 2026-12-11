@@ -405,7 +405,7 @@ struct TuningObj {
     void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
-extern "C" uint32_t* CreatureFlags();
+extern "C" uint32_t* CreatureFlags() throw(...);
 namespace nSPBehaviorTree {
  struct behavior_memory_block_s00d6_3fd0 { int state; }; 
 }
@@ -523,7 +523,7 @@ struct Iter_s00d61ce0 { void* node; Iter_s00d61ce0(const Iter_s00d61ce0& x) : no
 #pragma warning(disable: 4700)   // "uninitialized local": the verbatim bodies model retail's fixed offsets
 
 // @ 0x00d61ce0
-extern "C" Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key)
+extern "C" Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key) throw(...)
 {
     while (begin.node != end.node && ((u32*)begin.node)[2] != key)
         ++begin;

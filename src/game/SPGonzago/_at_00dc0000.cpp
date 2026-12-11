@@ -92,7 +92,7 @@ struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 struct cGridQueue;
-extern "C" bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
+extern "C" bool Grid_HasValidIndex(cGridQueue*) throw(...);  // 0x00bc8fa0
 struct Vec3;
 Vec3* FUN_00dc00a0(Vec3*, unsigned int, void*);  // 0x00dc00a0
 struct sStimulusFlat;
@@ -137,10 +137,10 @@ namespace SP {
 cPlanetModel_s00dc_18e0* PlanetModel();                                   // 0x00b3d350: cdecl, no args
 }
 namespace SP {
-extern "C" int    FUN_0102bc90(void* self, unsigned int flag, int zero);  // 0x0102bc90: cdecl, 3 args
+extern "C" int    FUN_0102bc90(void* self, unsigned int flag, int zero) throw(...);  // 0x0102bc90: cdecl, 3 args
 }
 namespace SP {
-extern "C" int    PickCombatTarget(void* self);                                // 0x0102c460: cdecl, 1 arg
+extern "C" int    PickCombatTarget(void* self) throw(...);                                // 0x0102c460: cdecl, 1 arg
 }
 namespace SP {
 int    Fun_cc15b0(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
@@ -152,13 +152,13 @@ namespace SP {
 float* Fun_59aed0(void* out, const void* a, const void* b);    // 0x0059aed0: cdecl, 3 args
 }
 namespace SP {
-extern "C" float* RotateTowards_00b0fd00(void* out, const void* a, const void* b, float t);  // 0x00b0fd00 RotateTowards: cdecl, 4 args
+extern "C" float* RotateTowards_00b0fd00(void* out, const void* a, const void* b, float t) throw(...);  // 0x00b0fd00 RotateTowards: cdecl, 4 args
 }
 namespace SP {
-extern "C" void   QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up);  // 0x0069b600: cdecl
+extern "C" void   QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up) throw(...);  // 0x0069b600: cdecl
 }
 namespace SP {
-extern "C" float* Slerp_005b2500(const void* a, const void* b, const void* c, float t);          // 0x005b2500 Slerp: cdecl
+extern "C" float* Slerp_005b2500(const void* a, const void* b, const void* c, float t) throw(...);          // 0x005b2500 Slerp: cdecl
 }
 namespace SP {
 }
@@ -633,8 +633,8 @@ struct FilterObj {
 struct GroundObj {
     void SetPosition(float* pos);                 // 0x00c3be70
 };
-extern "C" void CreateGameDataVector();                                 // 0x00cd7d10
-extern "C" void Fn_00d3d420();                                 // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);                                 // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
 void F_00ad48b0();                                 // 0x00ad48b0
 void F_00b1e500();                                 // 0x00b1e500
 void F_00ad4930();                                 // 0x00ad4930
@@ -642,12 +642,12 @@ void F_00acdff0();                                 // 0x00acdff0
 void F_00dc3250();                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
-extern "C" void*  SpaceGameGet();                                          // 0x01002bd0
+extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
 int    FUN_00c38b00(void* self);                                   // 0x00c38b00
 int    FUN_00c38b80(void* self);                                   // 0x00c38b80
 void*  FUN_010212a0();                                             // 0x010212a0
-extern "C" char   FUN_01029a10(void* self, int target);                       // 0x01029a10
-extern "C" void   FUN_00c37130(void* self, int a);                            // 0x00c37130
+extern "C" char   FUN_01029a10(void* self, int target) throw(...);                       // 0x01029a10
+extern "C" void   FUN_00c37130(void* self, int a) throw(...);                            // 0x00c37130
 void   FUN_00c3b630(void* self, void* a);                          // 0x00c3b630
 void   FUN_00dc3170(int a, int b, float x, float y, float z);      // 0x00dc3170
 void   FUN_00b93c60(void* self, int count, void* src);             // 0x00b93c60
@@ -672,7 +672,7 @@ extern uint8_t DAT_01654c10;   // 0x01654c10
 uint8_t gSpecialModeInitDone;
 uint8_t gDefaultModeInitDone;
 static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
-extern "C" void* CivModeStrategy();            // 0xcf74c0
+extern "C" void* CivModeStrategy() throw(...);            // 0xcf74c0
 extern void* GetTriggerMgr();                    // 0xb3d4d0
 extern void* FUN_00d99420(void* a, int b);       // 0xd99420
 #pragma pack(push,1)

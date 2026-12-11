@@ -291,7 +291,7 @@ struct Stream {
     void DestroyA();                              // 0x0087d070
     void FreeImage(void* pImage);                 // 0x0087cef0
 };
-extern "C" Stream* __fastcall Stream_CtorA(Stream* self);    // 0x0087cde0
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);    // 0x0087cde0
 
 struct StreamImage {
     char pad[0x10];

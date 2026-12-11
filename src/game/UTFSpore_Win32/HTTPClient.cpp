@@ -48,8 +48,8 @@ extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e85
 extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
 extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 
-extern "C" const char* __cdecl HeaderFieldToFieldString(int field);
-extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int);
+extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
+extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int) throw(...);
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 

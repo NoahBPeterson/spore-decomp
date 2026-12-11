@@ -2253,7 +2253,7 @@ float GetPropertyT_float(void* mgr, uint32_t id, float def);     // 0x004e1c70
 cPlanetModel* FUN_00b3d350();                                    // 0x00b3d350
 cSporeNounManager* NounManager_s00db_2fd0();                                // 0x00b3d300
 cEffectsManager* EffectsManagerPtr();                            // 0x0067ddd0
-extern "C" void  FUN_00d38cc0(void* a, void* b);               // 0x00d38cc0
+extern "C" void  FUN_00d38cc0(void* a, void* b) throw(...);               // 0x00d38cc0
 char  Vector3_NotEqual(const float* a, const float* b);          // 0x0041dd30
 float* normalized_safe(float* out, const float* in);             // 0x00449c20
 void   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
@@ -2808,10 +2808,10 @@ struct cNoun {
 };
 }
 namespace SP {
-extern "C" bool CreateGameDataVector(cNoun* pNoun);                         // 0xcd7d10
+extern "C" bool CreateGameDataVector(cNoun* pNoun) throw(...);                         // 0xcd7d10
 }
 namespace SP {
-extern "C" bool Fn_00d3d420(cNoun* pNoun);                           // 0xd3d420
+extern "C" bool Fn_00d3d420(cNoun* pNoun) throw(...);                           // 0xd3d420
 }
 namespace SP {
 bool NounFilterKind(cNoun* pNoun);                            // 0xad48b0
@@ -2876,10 +2876,10 @@ namespace SP {
 float GetPropertyT(void* pProperties, unsigned nPropertyId, float fDefault);   // 0x4e1c70
 }
 namespace SP {
-extern "C" Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault); // 0x6a10c0
+extern "C" Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault) throw(...); // 0x6a10c0
 }
 namespace SP {
-extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault); // 0x4e1c30
+extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault) throw(...); // 0x4e1c30
 }
 namespace SP {
 }
@@ -2941,7 +2941,7 @@ namespace SP {
 int   FUN_00bcb660(cCreatureEnv* pEnv, unsigned nEvent);      // 0xbcb660
 }
 namespace SP {
-extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos);    // 0xc7dc70
+extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos) throw(...);    // 0xc7dc70
 }
 namespace SP {
 void  FUN_00ad92d0(void* pVector);                            // 0xad92d0
@@ -6999,7 +6999,7 @@ f32 FUN_00da82f0(Creature* p, i32 v)
 }
 
 // @ 0x00da8370
-extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a)
+extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a) throw(...)
 {
     if (p != 0) {
         OrderRec* q = p->mpAgentOrders->FirstPending();
@@ -7012,7 +7012,7 @@ extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a)
 }
 
 // @ 0x00da83b0
-extern "C" float TribeMemberStateFraction(Creature* pCreature, int state)
+extern "C" float TribeMemberStateFraction(Creature* pCreature, int state) throw(...)
 {
     int count = 0;
     PtrVec* members = pCreature->V_90();

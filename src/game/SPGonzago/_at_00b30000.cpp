@@ -210,7 +210,7 @@ extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x9216a0
 extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
 extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
@@ -376,7 +376,7 @@ struct SortCmp {
 };
 extern void FUN_00b36610(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b);           // 0x00b36610 (swap)
 extern RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, RefPair_s00b3_8190 pivot, SortCmp cmp);
-extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp);
+extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp) throw(...);
 struct Vec8Pair {
     RefHandle_s00b3_8190* mpHandle;    // +0x00
     int32_t    mValueBits;  // +0x04
@@ -715,7 +715,7 @@ namespace SP {
 namespace SP {
     int __cdecl CreateRaster(int, int, int, int, u32_s00b3_ac20);  // 0x761420
 }
-extern "C" ViewerSetup2* __cdecl Renderer_0067dd50();           // 0x67dd50
+extern "C" ViewerSetup2* __cdecl Renderer_0067dd50() throw(...);           // 0x67dd50
 RefObj* g_Lighting = 0;                        // 0x167ea54
 struct A0 { virtual void a0(); };
 struct C0 : IListener { virtual void c0(); };
@@ -1407,7 +1407,7 @@ void __stdcall ReleaseRange(Elem* first, Elem* last)
 }
 
 // @ 0x00b36180
-extern "C" void HeapPercolate(Obj** arr, int first, int len, int hole, u32 v1, u32 v2)
+extern "C" void HeapPercolate(Obj** arr, int first, int len, int hole, u32 v1, u32 v2) throw(...)
 {
     int child = hole * 2 + 2;
     while (child < len) {
@@ -1523,7 +1523,7 @@ void RefPair_CopyAssign(RefPair* dst, RefPair* last, const RefPair* src)
 }
 
 // @ 0x00b36530
-extern "C" RefPair* RefPair_CopyConstruct(RefPair* first, RefPair* last, RefPair* out)
+extern "C" RefPair* RefPair_CopyConstruct(RefPair* first, RefPair* last, RefPair* out) throw(...)
 {
     while (first != last) {
         RefHandle* nv = first->ptr;
@@ -1559,7 +1559,7 @@ RefPair* RefPair_CopyConstructBackward(RefPair* first, RefPair* last, RefPair* o
 }
 
 // @ 0x00b36610
-extern "C" void RefPair_Swap(RefPair* a, RefPair* b)
+extern "C" void RefPair_Swap(RefPair* a, RefPair* b) throw(...)
 {
     RefHandle* pa = a->ptr;
     if (pa) ++pa->refCount;
@@ -1995,7 +1995,7 @@ RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* 
     return first;}
 
 // @ 0x00b38bf0
-extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp)
+extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp) throw(...)
 {
     while (first < hole) {
         int parent = (hole - 1) >> 1;
@@ -2008,7 +2008,7 @@ extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefP
 }
 
 // @ 0x00b39970
-extern "C" void SiftDown_00b39970(Elem_s00b3_8e50__g7* first, int topIndex, int length, int holeIndex, Elem_s00b3_8e50__g7 value, Cmp comp)
+extern "C" void SiftDown_00b39970(Elem_s00b3_8e50__g7* first, int topIndex, int length, int holeIndex, Elem_s00b3_8e50__g7 value, Cmp comp) throw(...)
 {
     int child = 2 * holeIndex + 2;
     if (child < length)
@@ -2365,7 +2365,7 @@ void C101::M_d7a0()
 }
 
 // @ 0x00b3d850
-extern "C" void** __fastcall FUN_00b3d850(void** self)
+extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...)
 {
     do {
         *(int*)self += 4;
@@ -2376,7 +2376,7 @@ extern "C" void** __fastcall FUN_00b3d850(void** self)
 }
 
 // @ 0x00b3d870
-extern "C" void** __fastcall FUN_00b3d870(void** self)
+extern "C" void** __fastcall FUN_00b3d870(void** self) throw(...)
 {
     do {
         *(int*)self += 4;
@@ -2647,7 +2647,7 @@ int cSpatialProxy::FUN_00b3ef30(void* obj, int count, void* vec, int idx, void* 
 }
 
 // @ 0x00b3f260
-extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst)
+extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst) throw(...)
 {
     Elem3c* d = dst;
     *out = d;

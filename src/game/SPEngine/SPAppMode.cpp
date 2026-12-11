@@ -674,7 +674,7 @@ cAppDtor::~cAppDtor()
 }
 
 // @ 0x007d8dc0
-extern "C" SP::cApp* CreateApp()
+extern "C" SP::cApp* CreateApp() throw(...)
 {
     SP::cApp* p = (SP::cApp*)operator new[](0x34, ALLOC_NAME, 0, 0, 0, 0);
     if (p != 0) {

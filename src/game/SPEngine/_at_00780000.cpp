@@ -97,8 +97,8 @@ struct Elem12 {
 extern cPropertyList* g_AppProperties;
 extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
-extern "C" void* GraphicsSystem_0067dda0();
-extern "C" void* Renderer_0067dd50();
+extern "C" void* GraphicsSystem_0067dda0() throw(...);
+extern "C" void* Renderer_0067dd50() throw(...);
 void  FUN_00761110(void* p);
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
@@ -587,7 +587,7 @@ Vec12Obj::~Vec12Obj()
 }
 
 // @ 0x00781b80
-extern "C" E36* Func_00781B80(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00781B80(E36* first, E36* last, E36* dst) throw(...)
 {
     struct E36Copy : E36 {
         E36Copy(const E36& s)
@@ -619,7 +619,7 @@ E36* E36::Construct(void* p0a, E36Part src)
 }
 
 // @ 0x00781cb0
-extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst) throw(...)
 {
     while (first != last) {
         first->v.Destroy();
@@ -731,7 +731,7 @@ E36* Func_00782420(E36* first, E36* last, E36* dst)
 }
 
 // @ 0x00782470
-extern "C" E36* Func_00782470(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00782470(E36* first, E36* last, E36* dst) throw(...)
 {
     while (last != first) {
         last = (E36*)((char*)last - 0x24);

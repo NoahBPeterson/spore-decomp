@@ -55,7 +55,7 @@ struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
 struct cSPSimPlanetHighLOD_s00ff_6a50 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
     void Func_00ff74f0();  // 0x00ff74f0
 };
-extern "C" int ParseEnum(char const*, int*);  // 0x00840bb0
+extern "C" int ParseEnum(char const*, int*) throw(...);  // 0x00840bb0
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cIParser
@@ -101,8 +101,8 @@ virtual void pv37();
 	virtual float GetFloat(const char* text);      // +0x98
 };
 using EA::ArgScript::cArguments;
-extern "C" bool LookupName8(const char* text, const void* table, int* out);                     // 0x008407c0 (cdecl)
-extern "C" int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi);                 // 0x00840dc0 (cdecl)
+extern "C" bool LookupName8(const char* text, const void* table, int* out) throw(...);                     // 0x008407c0 (cdecl)
+extern "C" int ParseRangedInt(cIParser* parser, const char* text, int lo, int hi) throw(...);                 // 0x00840dc0 (cdecl)
 extern const char kEnumNames[];       // 0x015b8618: { "...", -10 }, ... word table for atmosphere/temperature
 extern const char kCubemapNames[];    // 0x015b8658
 struct Vec3 { float x, y, z; };
@@ -254,9 +254,9 @@ struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x0
 cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
 cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
 cTerraformMgr* TerraformingManager();              // 0x00b3d430
-extern "C" cCubemapState* CubemapState();                     // 0x00f48a60
+extern "C" cCubemapState* CubemapState() throw(...);                     // 0x00f48a60
 cUfoSim* GetUFOSimulator();                        // 0x00ffbe50
-extern "C" cSpaceGame* SpaceGameGet();                        // 0x01002bd0
+extern "C" cSpaceGame* SpaceGameGet() throw(...);                        // 0x01002bd0
 int GetUniverseContext();                          // 0x01021080
 cPlanet* GetActivePlanet();                        // 0x01021260
 extern bool gBiomeColorsOn;       // 0x016e06cc

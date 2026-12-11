@@ -242,7 +242,7 @@ inline cIter FillWrap(void* first, void* last, void* value)
 { void* f = first; return FillImpl(f, last, value); }
 
 // @ 0x00533ce0
-extern "C" cSwarmObject* CreateSwarmObject(uint32_t param)
+extern "C" cSwarmObject* CreateSwarmObject(uint32_t param) throw(...)
 {
     cSwarmObject* p = new("Swarm", 0, 0, 0, 0) cSwarmObject(param);
     return p;

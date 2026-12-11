@@ -145,8 +145,8 @@ typedef unsigned int   u32;
 typedef int            s32;
 static inline void** VTP(void* p) { return *(void***)p; }
 void* __cdecl operator new(unsigned int size);
-extern "C" void* __cdecl GraphicsSystem_0067dda0();            // UI manager
-extern "C" void* __cdecl Renderer_0067dd50();            // window manager
+extern "C" void* __cdecl GraphicsSystem_0067dda0() throw(...);            // UI manager
+extern "C" void* __cdecl Renderer_0067dd50() throw(...);            // window manager
 struct cSPUITooltipPanel_s00ea_2a60 {
     cSPUITooltipPanel_s00ea_2a60* ctor(float fScale, void* layout, void* a, void* b);   // 0x00e36150
 };

@@ -37,7 +37,7 @@ int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
 struct RasterFace;
 bool FUN_007b2380(void*, RasterFace*);  // 0x007b2380
 char** FillCharRange(char**, char*, unsigned int, char*);  // 0x004c6ae0
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 void FUN_00777c10();  // 0x00777c10
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using rw::math::vpu::Vector3;
@@ -492,7 +492,7 @@ struct Str {
     void Init();                                // @ 0x4b5540
     void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
 };
-extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b);
+extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b) throw(...);
 inline TexData* DataOf(Tex* t) {
     if (!(t->mFlags & 1)) GetTexMgr()->Load(t);
     return t->mpData;
@@ -1092,7 +1092,7 @@ public:
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
-                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
+                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10) throw(...);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount

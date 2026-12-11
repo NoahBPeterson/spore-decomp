@@ -42,7 +42,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -265,9 +265,9 @@ typedef unsigned int uint;
 typedef unsigned char u8;
 typedef unsigned int u32;
 void  __cdecl FUN_00ce8d00(void*, void*, void*);                   // 0x00ce8d00
-extern "C" void* __cdecl CivModeStrategy();                                      // 0x00cf74c0 cCivModeStrategy::Get
+extern "C" void* __cdecl CivModeStrategy() throw(...);                                      // 0x00cf74c0 cCivModeStrategy::Get
 void  __fastcall FUN_00cf74d0(void* self, void* edx);                                      // 0x00cf74d0
-extern "C" void* __cdecl GetSystemAT();                                      // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                                      // 0x00a206f0 EA::Audio::GetSystemAT
 u8    __fastcall FUN_00e01380(void* self, void* edx);                                 // 0x00e01380
 void* __fastcall FUN_00b10260(void* self, void* edx);                                 // 0x00b10260 cTerrainCameraController::GetTarget
 void  __fastcall FUN_00b146a0(void* self, void* edx, void* pos, int a, int b);                       // 0x00b146a0
@@ -589,7 +589,7 @@ uint8_t  g_funAE72D0;                   // 0x00ae72d0 game-data vector callback
 uint8_t  g_classKey403df5c[4];          // 0x0403df5c the class the first vehicle lookup walks
 uint8_t  g_classKey18c43e8[4];          // 0x018c43e8 the class the city-object lookup walks
 uint8_t  g_classKey18c6de8[4];          // 0x018c6de8 the class the second vehicle lookup walks
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                       // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
 void* __cdecl FUN_00b993c0(int32_t nTribeId);                                       // 0x00b993c0
 void* __cdecl FUN_00b25c30(void* pManager);                                         // 0x00b25c30
 void* __fastcall FUN_00e057a0(void* pCivUI, void* edx);                                           // 0x00e057a0
@@ -735,7 +735,7 @@ public:
     uint8_t  mPad000[0x34];                     // +0x000 .. +0x033
     cLookAt  mLookAt;                           // +0x034
 };
-extern "C" void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap);                         // 0x00ce8f70
+extern "C" void __cdecl FUN_00ce8f70(void* pNoun, void* pMinimap) throw(...);                         // 0x00ce8f70
 // ---- items of slice s00cec6d0 end
 
 // ---- items of slice s00b8bb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1520,7 +1520,7 @@ void Simulator::cCityDisplayStrategy::RefreshCityObject(void* pCity)
 }
 
 // @ 0x00ce8f70
-extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win)
+extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
 {
   char* o = (char*)obj;
   FUN_00e0f9c0(win, 0, o, 1, 0);

@@ -255,7 +255,7 @@ struct IRetailAudioSystem {
     virtual float GetSpeed(AudioVec3* pos);                                          // +0x1a8
 };
 
-extern "C" IRetailAudioSystem* GetSystemAT();                                              // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" IRetailAudioSystem* GetSystemAT() throw(...);                                              // 0x00a206f0 EA::Audio::GetSystemAT
 
 template <class T> struct DestructRef {
     T* p;

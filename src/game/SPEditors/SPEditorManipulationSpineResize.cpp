@@ -313,7 +313,7 @@ namespace eastl {
 rbtree_node_base_s005b_7460* RBTreeIncrement(const rbtree_node_base_s005b_7460* pNode);
 }
 namespace eastl {
-extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide);
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s005b_7460* pNode, rbtree_node_base_s005b_7460* pNodeParent, rbtree_node_base_s005b_7460* pNodeAnchor, int insertionSide) throw(...);
 }
 namespace eastl {
 template <typename K, typename V>

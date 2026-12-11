@@ -15,7 +15,7 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 float FUN_01034630(int, float, char);  // 0x01034630
-extern "C" bool c8b920(void*, int);  // 0x00c8b920
+extern "C" bool c8b920(void*, int) throw(...);  // 0x00c8b920
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00e972b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -143,7 +143,7 @@ virtual void v10();
     virtual bool GetPropertyList(unsigned id, unsigned key, cPropertyList** out);  // +0x2c
 };
 cPropertyManager* PropertyManager();                               // 0x0067de30
-extern "C" bool GetPropertyAsVector3(const cPropertyList*, unsigned, cSPVector3_s00e9_72b0*);  // 0x006a1110
+extern "C" bool GetPropertyAsVector3(const cPropertyList*, unsigned, cSPVector3_s00e9_72b0*) throw(...);  // 0x006a1110
 struct cEffectFactory
 {
     virtual void v00();
@@ -197,7 +197,7 @@ struct cCreatureAbility
     unsigned* mpVecEnd;            // +0x0c
     unsigned* mpVecCap;            // +0x10
 };
-extern "C" void* FUN_0077d1d0(void*);                                // 0x0077d1d0
+extern "C" void* FUN_0077d1d0(void*) throw(...);                                // 0x0077d1d0
 struct cMapDescription
 {
     void**         mpVtbl;         // +0x00
@@ -209,9 +209,9 @@ struct cMapDescription
 struct cAbilityFactory;
 cAbilityFactory* FUN_00b3d240();                                   // 0x00b3d240
 void* FUN_00b3d360(...);                                           // 0x00b3d360
-extern "C" bool  FUN_00b7d4f0(void*);                                         // 0x00b7d4f0
+extern "C" bool  FUN_00b7d4f0(void*) throw(...);                                         // 0x00b7d4f0
 void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
-extern "C" void  FUN_00b7d440(void*);                                         // 0x00b7d440
+extern "C" void  FUN_00b7d440(void*) throw(...);                                         // 0x00b7d440
 void  FUN_00c72450(void*, void*);                                  // 0x00c72450
 float* FUN_00c713e0(cCreature*);                                   // 0x00c713e0
 void* GetUniverseContext();                                        // 0x01021080
@@ -402,11 +402,11 @@ virtual void v9();
 
     cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
-extern "C" int   __cdecl FUN_01034680(cCreature_s00e9_7bf0* c);                          // 0x01034680 (name guessed)
+extern "C" int   __cdecl FUN_01034680(cCreature_s00e9_7bf0* c) throw(...);                          // 0x01034680 (name guessed)
 void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
-extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m);        // 0x0073a850 (name guessed)
+extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m) throw(...);        // 0x0073a850 (name guessed)
 void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
-extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest);   // 0x0042f530 (name guessed)
+extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest) throw(...);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
 int   __cdecl GetPlayerEmpireID();                                    // 0x01021090
 cEffectsManager* __cdecl GetEffectsManager();                         // 0x0067ddd0

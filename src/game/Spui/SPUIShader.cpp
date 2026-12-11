@@ -110,20 +110,20 @@ extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);             
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
 extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
-extern "C" SPRenderer2* __cdecl Canvas_0067cad0();                                         // 0x67cad0
+extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
 extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
-extern "C" void __cdecl SetFontMgr(void*);                                  // 0x951d10
-extern "C" bool __cdecl InternalInit2DSystem(int);                                        // 0x9568c0
+extern "C" void __cdecl SetFontMgr(void*) throw(...);                                  // 0x951d10
+extern "C" bool __cdecl InternalInit2DSystem(int) throw(...);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
 extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
-extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end);             // 0xedba80
+extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end) throw(...);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
-extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result); // 0x705250
+extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result) throw(...); // 0x705250
 PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
@@ -1022,7 +1022,7 @@ __declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self,
 }
 
 // @ 0x0082f630
-extern "C" cSPUIShaderProxy* AcquireShaderProxy()
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...)
 {
     struct AllocHelper {
         static void* Pop(void* a) {
@@ -1070,7 +1070,7 @@ cSPUIShaderProxy* GetShaderProxy()
 }
 
 // @ 0x0082f760
-extern "C" bool Init2DSystem()
+extern "C" bool Init2DSystem() throw(...)
 {
     if (g_bShaderInited)
         return true;

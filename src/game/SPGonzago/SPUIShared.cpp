@@ -153,7 +153,7 @@ struct tVisitMsg {
     bool     mb08;                  // +0x08 result the visitor returns
 };
 char   __cdecl FUN_00806230(tIWindow* pWindow, void** ppImage, char cA, int nB, int nC); // 0x00806230
-extern "C" bool   __cdecl VisitWindowTreeDepthFirst(tIWindow* pWindow, bool (*pFn)(tIWindow*, tVisitMsg*), void* pContext); // 0x00807d30
+extern "C" bool   __cdecl VisitWindowTreeDepthFirst(tIWindow* pWindow, bool (*pFn)(tIWindow*, tVisitMsg*), void* pContext) throw(...); // 0x00807d30
 struct tWindowSpec {
     uint32_t  mn00;                 // +0x00 window id
     void*     mp04;                 // +0x04 parent window id
@@ -717,7 +717,7 @@ void __stdcall FUN_00e2f480(tWindowSpec* pSpec)
 }
 
 // @ 0x00e2f5c0
-extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey)
+extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey) throw(...)
 {
     tRefObj* pImage = 0;
     if (pWindow != 0 && ((tIWindowEx*)pWindow)->va8() != 0)

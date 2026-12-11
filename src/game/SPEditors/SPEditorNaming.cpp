@@ -95,7 +95,7 @@ class Key_s005b_eaf0 {
 };
 }
 }
-extern "C" bool FUN_004f56f0(unsigned short id);  // FUN_004f56f0
+extern "C" bool FUN_004f56f0(unsigned short id) throw(...);  // FUN_004f56f0
 struct cResourceFilter {
   // @ 0x005BF8C0
   bool IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key);
@@ -130,7 +130,7 @@ struct MouseMessage {
 };
 }
 namespace SP {
-extern "C" bool IsSomething();  // FUN_008053b0
+extern "C" bool IsSomething() throw(...);  // FUN_008053b0
 }
 namespace SP {
 }
@@ -418,7 +418,7 @@ class ISystem {
 }
 }
 namespace SP {
-extern "C" Audio::ISystem* GetSystemAT();  // EA::Audio::GetSystemAT (0x00a206f0)
+extern "C" Audio::ISystem* GetSystemAT() throw(...);  // EA::Audio::GetSystemAT (0x00a206f0)
 }
 namespace SP {
 class cISPEditorNameProvider_s005b_fb90 {

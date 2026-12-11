@@ -30,8 +30,8 @@ extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);       
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int  Renderer_0067dd50();                          // 0x0067dd50
-extern "C" int  EffectsRenderer();                          // 0x0067de00
+extern "C" int  Renderer_0067dd50() throw(...);                          // 0x0067dd50
+extern "C" int  EffectsRenderer() throw(...);                          // 0x0067de00
 int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
 int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer

@@ -10,8 +10,8 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/Accessor.h"
-extern "C" void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
-extern "C" void AudioSetEvent1(void*, int);  // 0x009fbd50
+extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
+extern "C" void AudioSetEvent1(void*, int) throw(...);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 #pragma intrinsic(sqrt, fabs)
@@ -229,7 +229,7 @@ static uint32_t TableFind(uint32_t* table, uint32_t key)
 
 uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
 bool     CheckEventLocationType(uint32_t flags, int loc);
-extern "C" AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
+extern "C" AudioIface*     GetSystemAT() throw(...);                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
@@ -420,7 +420,7 @@ QuatRect& QuatRect::RotC(float c, float s)
 }
 
 // @ 0x009a4f10
-extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m)
+extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m) throw(...)
 {
     float m00 = m[0], m11 = m[4], m22 = m[8];
     float trace = m00 + m11 + m22;
@@ -1091,7 +1091,7 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
 }
 
 // @ 0x009a6cc0
-extern "C" void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature)
+extern "C" void UpdateFootsteps(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* creature) throw(...)
 {
     if (!creature->mbFootstepsEnabled || !creature->mbField270)
         return;

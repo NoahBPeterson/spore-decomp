@@ -198,7 +198,7 @@ static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
         m->mGroups[bit >> 5] |= 1u << (bit % 32);
 }
 extern Vec3* Vec3_Sub(Vec3* out, void* a, void* b);                       // FUN_0041db10
-extern "C" Mat3* Matrix3_Transposed(void* out, void* xf);                         // FUN_0041ded0
+extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
 extern Vec3* Mat3_TransformDir(Vec3* out, Mat3* m, Vec3* v);              // FUN_0047ff90
 extern Vec3* Vec3_Normalize(Vec3* out, Vec3* v);                          // FUN_00436ce0
 // ---- items of slice s0047f520 end
@@ -265,9 +265,9 @@ struct RingHandle {
 
 // ---- items of slice s00481f00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 Vector3* VSub(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041db10
-extern "C" Vector3* Unchecked_idl0(Vector3* out, const Vector3* a, const Vector3* b);   // @ 0x0041daf0
+extern "C" Vector3* Unchecked_idl0(Vector3* out, const Vector3* a, const Vector3* b) throw(...);   // @ 0x0041daf0
 void     TransformPoint(void* xform, Vector3* p);                  // @ 0x0044d4f0 (ecx=xform)
-extern "C" Vector3* ComputeVector(Vector3* out, const Vector3* a, const Vector3* b, float t); // @ 0x00413cc0
+extern "C" Vector3* ComputeVector(Vector3* out, const Vector3* a, const Vector3* b, float t) throw(...); // @ 0x00413cc0
 struct Mat3_s0048_1f00 { float m[9]; };
 struct cSPTransform_s0048_1f00 {
     uint16_t mFlags;               // +0x00

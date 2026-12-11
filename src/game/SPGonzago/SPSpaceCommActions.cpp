@@ -287,11 +287,11 @@ struct EvtData {
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
-extern "C" Obj* GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" Obj* GetSystemAT() throw(...);                        // 0x00a206f0 EA::Audio::GetSystemAT
 uint GetPlayerEmpireID();                  // SP::cSPLivingUniverse::GetPlayerEmpireID
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
 int GetUniverseContext();                  // 0x01021080
-extern "C" Obj* FUN_01021240();
+extern "C" Obj* FUN_01021240() throw(...);
 Obj* Fn_01021230();
 Obj* StarManager();
 Obj* RelationshipManager();
@@ -309,9 +309,9 @@ void Fn_0102cc30(int arg, Planet* p);
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
 int Fn_0102b690(Obj* avatar, uint pid, int count);
-extern "C" void FUN_00c8c9d0(Obj* x);
-extern "C" void FUN_00c8d000(Obj* x, uint pid);
-extern "C" char c8b920(int empId, uint pid);
+extern "C" void FUN_00c8c9d0(Obj* x) throw(...);
+extern "C" void FUN_00c8d000(Obj* x, uint pid) throw(...);
+extern "C" char c8b920(int empId, uint pid) throw(...);
 Obj* Fn_00aed3f0(Obj* mission);
 Obj* icast_Delivery(Obj* m);               // EA::COM::interface_cast<cSPMissionMultiDelivery*>
 Obj* icast_Fetch(Obj* m);                  // interface_cast<cSPMissionFetch*>
@@ -496,7 +496,7 @@ Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
 Tuning* Fn_0102f810_s0102_cd90();                     // SP::GetSpaceEconomyTuning
 Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
 Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
-extern "C" Obj_s0102_cd90* GetController_00675250();                        // Achievements::Controller::Get
+extern "C" Obj_s0102_cd90* GetController_00675250() throw(...);                        // Achievements::Controller::Get
 void Fn_00c705c0(Obj_s0102_cd90* p, int v);
 void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero);
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
@@ -504,7 +504,7 @@ void  __cdecl StrCopy(void* dst, const void* src, uint n);                     /
 NounMgr*      NounManager_s0102_cd90();                   // 0x00b3d300
 MissionMgr*   GetMissionManager_s0102_cd90();             // 0x00feb9f0
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
-extern "C" Obj_s0102_cd90*          Pollinator_0067cb30();                   // 0x0067cb30 manager getter
+extern "C" Obj_s0102_cd90*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
 Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
 Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
@@ -656,7 +656,7 @@ void ClearTradeRoute(void* pRoute)
 }
 
 // @ 0x0102c9e0
-extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
+extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3) throw(...)
 {
     void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
 
@@ -686,7 +686,7 @@ extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pP
 }
 
 // @ 0x0102caa0
-extern "C" void CollectSpice(void* pPlanet, cMissionData* pData)
+extern "C" void CollectSpice(void* pPlanet, cMissionData* pData) throw(...)
 {
     cSpiceManager* pManager = (cSpiceManager*)GetSpiceManager();
     pManager->AutoAddSpiceToCargo(pData);
@@ -749,7 +749,7 @@ void GiveGift(void* pPlanet, uint32_t nGiftType)
 }
 
 // @ 0x0102cc30
-extern "C" void CreateNewRaid(void* pPlanet, cMissionData* pMission)
+extern "C" void CreateNewRaid(void* pPlanet, cMissionData* pMission) throw(...)
 {
     ResolveNoun(pPlanet);
     void* pLanguage = (void*)GetLanguageOwner(0);
@@ -913,7 +913,7 @@ void TryPeaceOffer(int empireId, int price)
 }
 
 // @ 0x0102d0b0
-extern "C" void AttackPlanet(int param1, int param2)
+extern "C" void AttackPlanet(int param1, int param2) throw(...)
 {
     if (!param2)
         return;
@@ -1121,7 +1121,7 @@ void Shutdown(void)
 }
 
 // @ 0x0102daa0
-extern "C" void FUN_0102daa0(cGameNounManager* param_1)
+extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
 {
     // ---- Phase 0: erase(begin, end) of the global requested-planets vector.
     FUN_011e0744(g_requestedPlanets.begin, g_requestedPlanets.end, 0);

@@ -173,14 +173,14 @@ bool Write_00ac88c0(void*, void*);                                    // 0x00ac8
 void ReadText_006930f0(const string8_s0132_abc0&, void*);                        // 0x006930f0
 void WriteText_00695010(char*, void*);                                // 0x00695010
 bool ToXml_00acbba0(void*, const char*, int);                         // 0x00acbba0
-extern "C" bool FUN_00ac88f0(void*, void*);                                    // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);                                    // 0x00ac88f0
 void ReadText_006930b0(const string8_s0132_abc0&, void*);                        // 0x006930b0
 void WriteText_00694fc0(char*, void*);                                // 0x00694fc0
 bool ToXml_00acbb80(void*, const char*, int);                         // 0x00acbb80
-extern "C" bool FUN_00ac87c0(void*, void*);                                     // 0x00ac87c0
-extern "C" bool FUN_00ac87f0(void*, void*);                                    // 0x00ac87f0
+extern "C" bool FUN_00ac87c0(void*, void*) throw(...);                                     // 0x00ac87c0
+extern "C" bool FUN_00ac87f0(void*, void*) throw(...);                                    // 0x00ac87f0
 void ReadText_00694c80(const string8_s0132_abc0&, void*);                        // 0x00694c80
-extern "C" void AssignVariantString8(char*, void*);                                // 0x00694c10
+extern "C" void AssignVariantString8(char*, void*) throw(...);                                // 0x00694c10
 bool ToXml_00acbbc0(void*, const char*, int);                         // 0x00acbbc0
 struct AttrSlot { uint32_t d[15]; };
 extern AttrSlot sCelestialBodyAttributes[6];

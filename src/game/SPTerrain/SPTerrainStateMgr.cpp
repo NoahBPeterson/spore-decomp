@@ -29,11 +29,11 @@ struct cTerrainSphere_s00fa_3860 {  // defined in SPTerrain/SPTerrainSphere.cpp
 struct cSPVector4;
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
 struct cSPVector3;
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
-namespace SP { extern "C" bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*) throw(...); }  // 0x006a10c0
 struct cSPVector2;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**) throw(...); }  // 0x006a0920
 float TerraStrengthPick(float, float, float);  // 0x00fc2300
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -324,18 +324,18 @@ namespace SP {
 IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
 cTerrainEditor* TerrainEditor();                              // 0x00f48a70
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
-extern "C" IEffectsRenderer* EffectsRenderer();                          // 0x0067de00
+extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
 bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
-extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data);// 0x006a0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data) throw(...);// 0x006a0990
 
 struct TerrainStateMgrLayout;
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
 Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
 Vec3* InverseTransformRampColor(Vec3* out, float x, float y, float z, float a, float b);        // 0x00fb90b0
-extern "C" float10 TerraScatter(void* scatter);                                                     // 0x00fc2ab0
+extern "C" float10 TerraScatter(void* scatter) throw(...);                                                     // 0x00fc2ab0
 
 inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {

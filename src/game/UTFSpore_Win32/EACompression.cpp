@@ -196,7 +196,7 @@ int __cdecl Refpack_iCompress(int dst, int src, int srcLen, int maxOff, int hash
 // @ 0x0092c8e0
 namespace EA {
 namespace Refpack {
-extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag)
+extern "C" int DeflateBuf(void * dst, int dstEnd, void const * src, int srcLen, unsigned int flag) throw(...)
 {
     int src_v = (int)src;
     int dst_v = (int)dst;

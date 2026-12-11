@@ -50,14 +50,14 @@ using SP::cCombatant;
 extern int* FUN_00bca2c0(void);                                                  // 0x00bca2c0
 extern void FUN_00bcb3d0(void);                                                  // 0x00bcb3d0
 extern "C" void Grid_ResetEntry(double dTime, void* pTree, void* pArg, void* pBlocks,
-                         void* pFree, int iAlign);                               // 0x00bc86e0
+                         void* pFree, int iAlign) throw(...);                               // 0x00bc86e0
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
 extern void FUN_00bcaf40(void* pNoun);                                           // 0x00bcaf40
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
 extern void FUN_00e25bd0(void* pVector, void* pBegin, void* pEnd);             // 0x00e25bd0 eastl::vector::erase (thiscall, ret 8)
 extern void RestartTimer(void* pTimer);                                          // SP::cSPTimer::Restart
-extern "C" void* GetSystemAT(void);                                                  // EA::Audio::GetSystemAT
+extern "C" void* GetSystemAT(void) throw(...);                                                  // EA::Audio::GetSystemAT
 extern void __cdecl operator_delete(void* pBlock);
 
 // ---- items of slice s00cdfea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1069,7 +1069,7 @@ public:
 void* FUN_00bca2c0_s00ce_4e10();                               // cAgentOrderManager::FirstPending
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
-extern "C" void  AudioSetListener3(void* pTarget, float fX, float fY, float fZ);
+extern "C" void  AudioSetListener3(void* pTarget, float fX, float fY, float fZ) throw(...);
 void  FUN_00b3d2c0(void* pObj);
 float FUN_00d00a10(void* a, void* b, uint32_t c);
 int32_t FUN_00d00780(float fValue);
@@ -1165,15 +1165,15 @@ extern "C" void fn_00b1fbf0();
 extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
-extern "C" void FUN_00aca730();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00c6c390();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00aca730() throw(...);
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00c6c390() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_006930b0();
 extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 extern "C" void fn_00694fa0();
 extern "C" void fn_0057ce00();
 extern "C" void fn_00ce26c0();
@@ -1371,7 +1371,7 @@ WorkerIter& WorkerIter::Init(WorkerList_s00ce_1390* workers, const WorkerFilter*
 }
 
 // @ 0x00ce0b60
-extern "C" bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId)
+extern "C" bool FUN_00ce0b60(WorkerList* pWorkers, int iPlanId) throw(...)
 {
     // retail keeps the list bounds in registers across the filter check and re-reads the stored iterator only
     // after Advance (0xcdff70, ecx = the iterator); each worker's order manager (+0xb4c, thiscall 0xbca2c0)
@@ -1980,7 +1980,7 @@ wchar_t const * SP::cTribePlanner::GetStatString(SP::cGonzagoSimulator::eStatStr
 }
 
 // @ 0x00ce27a0
-extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector)
+extern "C" void FUN_00ce27a0(int* pSerializer, PtrVector* pVector) throw(...)
 {
     ISerializer* pSer = (ISerializer*)pSerializer;
     memmove(pVector->mpBegin, pVector->mpEnd, 0);
@@ -2835,7 +2835,7 @@ PlannerStepVector_00ce4c40::PlannerStepVector_00ce4c40(const PlannerStepVector_0
 }
 
 // @ 0x00ce4ca0
-extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast, PlannerGroup_s00ce_3eb0* pOwner)
+extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* pOut, PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast, PlannerGroup_s00ce_3eb0* pOwner) throw(...)
 {
     pOut->mOwnerId = (uint32_t)(intptr_t)pOwner;
     while (pFirst != pLast) {
@@ -2860,7 +2860,7 @@ extern "C" PlannerGroup_s00ce_3eb0* CopyPlannerGroups(PlannerGroup_s00ce_3eb0* p
 }
 
 // @ 0x00ce4d60
-extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc)
+extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, PlannerGroup_s00ce_3eb0* pSrc) throw(...)
 {
     for (int i = 0; i < nCount; ++i) {
         pDest->mOwnerId = pSrc->mOwnerId;

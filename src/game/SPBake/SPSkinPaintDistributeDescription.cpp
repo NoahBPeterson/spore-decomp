@@ -382,7 +382,7 @@ struct cSPSkinPaintDistributeInlineCommand : EA::ArgScript::cCommandT<EA::Swarm:
 }  // namespace
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str);    // defined at 0x005302b0
+extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...);    // defined at 0x005302b0
 IStream* WriteString(IStream* stream, EffectString* str);   // defined at 0x005305c0
 
 // @ 0x0052ea60
@@ -516,7 +516,7 @@ void cSPSkinPaintDistributeRegionCommand::Execute(cArguments* args)
 }
 
 // @ 0x0052f6b0
-extern "C" void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, cIParser* parser)
+extern "C" void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, cIParser* parser) throw(...)
 {
     cSPSkinPaintDistributeEffectCommand* effect =
         new ("ArgScript/SPSkinPaintDistributeEffect", 0, 0, 0, 0) cSPSkinPaintDistributeEffectCommand();
@@ -689,7 +689,7 @@ void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistrib
 }
 
 // @ 0x005302b0
-extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str)
+extern "C" IStream* ReadString_005302b0(IStream* stream, EffectString* str) throw(...)
 {
     if (str->mpBegin != str->mpEnd) {
         str->mpBegin[0] = 0;

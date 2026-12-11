@@ -54,15 +54,15 @@ extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
 
-extern "C" void* GetManager_00957f30();
-extern "C" void* GetManager_00957f30();
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                     // 0x009512c0
+extern "C" void* GetManager_00957f30() throw(...);
+extern "C" void* GetManager_00957f30() throw(...);
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 void* __cdecl op_new(int size, const char* name, int a, int b, int c, int d);
 void* __cdecl GetLocaleManager();                                                   // 0x0067de40
 void* __cdecl SP_Canvas();
 void* __cdecl GetInputManager();                                                    // 0x0067dce0
 void* __cdecl EA_Messaging_GetServer();
-extern "C" void* __cdecl GetManager_00957f30();
+extern "C" void* __cdecl GetManager_00957f30() throw(...);
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
@@ -149,7 +149,7 @@ static inline uint32_t WLen(const wchar16* s)
     return (uint32_t)(p - s);
 }
 
-extern "C" void* __cdecl StatusDisplay();                          // 0x0067de40 locale manager
+extern "C" void* __cdecl StatusDisplay() throw(...);                          // 0x0067de40 locale manager
 extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
 struct RefHolder {
     void* mp;
@@ -423,7 +423,7 @@ struct TextSize2 {
     TextSize2(float ax, float ay) : x(ax), y(ay) {}
 };
 // @ 0x007f3b00
-extern "C" TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter)
+extern "C" TextSize2 CalculateTextSize(int text, int style, int len, void* typesetter) throw(...)
 {
     if (text != 0 && len != 0) {
         TS* ts = (TS*)typesetter;

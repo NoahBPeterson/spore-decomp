@@ -361,7 +361,7 @@ int DGifGetImageDesc(GifFileType* f)
 }
 
 // @ 0x0084c1f0
-extern "C" int DGifDecompressInput(GifFileType* f, unsigned int* out)
+extern "C" int DGifDecompressInput(GifFileType* f, unsigned int* out) throw(...)
 {
     GifFilePrivate* p = f->Private;
     if (p->CrntShiftState < p->RunningBits) {

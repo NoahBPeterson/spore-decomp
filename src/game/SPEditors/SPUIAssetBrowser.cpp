@@ -94,26 +94,26 @@ struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
     void AddAnimation(AnimationStorage const*, EA::COM::IRefCount*, unsigned int);  // 0x007f8d10
 };
 struct Ent20;
-extern "C" Ent20* UninitCopy_00645450(Ent20*, Ent20*, Ent20*);  // 0x00645450
+extern "C" Ent20* UninitCopy_00645450(Ent20*, Ent20*, Ent20*) throw(...);  // 0x00645450
 struct cSPUIAssetBrowserLaunch;
-extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 void* SP_UpdateSaveAreas(void*);  // 0x006b22a0
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
-extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
-extern "C" bool FUN_006ad010(char*);  // 0x006ad010
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
+extern "C" bool FUN_006ad010(char*) throw(...);  // 0x006ad010
 struct Elem;
 void __stdcall FUN_00645ff0(Elem*, Elem*);  // 0x00645ff0
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct Vec34;
 void FUN_00661900(unsigned int, Vec34*);  // 0x00661900
 struct RCObj;
-extern "C" void MakeLaunchData(char, RCObj**);  // 0x006447c0
+extern "C" void MakeLaunchData(char, RCObj**) throw(...);  // 0x006447c0
 struct ResourceKey;
 bool GetCreatorType(ResourceKey const*);  // 0x00641900
 namespace SP { namespace Editor { struct cEditorLaunchData_s005a_8d20; } }
@@ -121,7 +121,7 @@ namespace SP { namespace Editor { bool Launch(SP::Editor::cEditorLaunchData_s005
 struct UIWindowInterface;
 struct WindowAreaVec4;
 WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4*, UIWindowInterface*);  // 0x00805fe0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void UpdateMouseFocus(int);  // 0x00804f50
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
@@ -318,7 +318,7 @@ WinMgr* GetWindowManager();                               // SP::WindowManager (
 void ErrDlg(void* a, const Key3* k);                      // FUN_00809db0
 struct SvcA { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void Do13(uint32_t a, uint32_t b); };
 struct SvcB { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual SvcA* Get(); };
-extern "C" SvcB* StatusDisplay();                                          // FUN_0067de40
+extern "C" SvcB* StatusDisplay() throw(...);                                          // FUN_0067de40
 extern Key3 g1525894, g15258a0;
 struct Obj6p { char pad[0x28]; uint32_t f28; };
 struct Obj6c { bool Check(); };
@@ -553,7 +553,7 @@ struct cIDGenerator {                                  // App::cIDGenerator
     virtual void Generate(Key& dst, uint32_t typeID, uint32_t poolID, uint32_t highBits,
                           uint32_t lowBits8, uint32_t lowBits0);   // +0x04
 };
-extern "C" cIDGenerator* __cdecl IDGenerator_0067de60();                // 0x0067de60 (SP::IDGenerator)
+extern "C" cIDGenerator* __cdecl IDGenerator_0067de60() throw(...);                // 0x0067de60 (SP::IDGenerator)
 struct cAssetMetadata : ResObj {                       // Pollinator::cAssetMetadata, 0xd8 bytes
     uint32_t pad[(0xd8 - 0x14) / 4];
     cAssetMetadata();                                  // 0x00550450
@@ -584,7 +584,7 @@ ThumbService* __cdecl GetThumbService();               // 0x0067dd60
 struct cImportExport {                                 // SP::Thumbnail::cImportExport singleton
     bool CreateExportThumb(ResObj* model, void* pixels, Database* saveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
 };
-extern "C" cImportExport* __cdecl GetImportExport();              // 0x005f7930
+extern "C" cImportExport* __cdecl GetImportExport() throw(...);              // 0x005f7930
 struct cSPMemPool {
     void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);   // 0x009289f0 (ret 0x18)
     void  Free(void* p);                                                  // 0x009276c0 (ret 4)
@@ -608,8 +608,8 @@ MessageServer* __cdecl GetMessageServer();             // 0x0067dcc0
 int  __cdecl GetModelCategory(const Key* key);         // 0x00552300
 int  __cdecl FindModelPart(const Key* key, uint32_t hash);   // 0x00556140
 void __cdecl SummarizeVehiclePart(Key* newKey, int part);    // 0x00555f70 (SP::cVehicleModelSummarizer)
-extern "C" uint32_t __cdecl FUN_008ddb00(Database* db, const Key* key, void* buf, uint32_t size, int a, int b);  // 0x008ddb00
-extern "C" bool     __cdecl FUN_008ddb90(Database* db, const Key* key, void* buf, uint32_t size, int a);        // 0x008ddb90
+extern "C" uint32_t __cdecl FUN_008ddb00(Database* db, const Key* key, void* buf, uint32_t size, int a, int b) throw(...);  // 0x008ddb00
+extern "C" bool     __cdecl FUN_008ddb90(Database* db, const Key* key, void* buf, uint32_t size, int a) throw(...);        // 0x008ddb90
 static __forceinline void SummarizePart(const Key* key, Key* newKey, uint32_t hash) {
     if (FindModelPart(key, hash))
         SummarizeVehiclePart(newKey, FindModelPart(key, hash));
@@ -829,7 +829,7 @@ struct IObjectTemplateDB {
     S(20) S(21) S(22) S(23) S(24) S(25) S(26) S(27) S(28) S(29)
     virtual void SetBanned(Key_s0064_acd0* k, bool banned);                          // slot 30 (+0x78)
 };
-extern "C" IObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40();                         // 0x67cb40
+extern "C" IObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40() throw(...);                         // 0x67cb40
 struct IApp {
     S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8) S(9) S(10) S(11) S(12) S(13)
     virtual int GetMode();                                                // slot 14 (+0x38)
@@ -1239,9 +1239,9 @@ struct AppPropertyList { char pad[0x3c]; AppRuntimeState* mpState; };
 extern AppPropertyList* g_AppProperties;       // 0x015fd918
 void  __fastcall FUN_00801360(void* self);                        // 0x00801360
 void* __cdecl AudioSystem();                                      // 0x00a206f0
-extern "C" AchievementsSystem* __cdecl GetController_00675250();             // 0x00675250
+extern "C" AchievementsSystem* __cdecl GetController_00675250() throw(...);             // 0x00675250
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);          // 0x00435ed0
-extern "C" Pollinator* __cdecl Pollinator_0067cb30();                              // 0x0067cb30
+extern "C" Pollinator* __cdecl Pollinator_0067cb30() throw(...);                              // 0x0067cb30
 void  __fastcall StopwatchRestart(StopwatchData* self);           // 0x00571e80
 typedef AssetKey* (__fastcall *VCall_Key)(void*);
 typedef bool (__fastcall *VCall_Bool_Key)(void*, int, AssetKey*);
@@ -1416,7 +1416,7 @@ struct cSPUIAssetBrowser_s0064_70b0 {
     IAssetViewS* __thiscall GetSelectedAsset();    // 0x645300
 };
 IMessageServer_s0064_70b0* __cdecl MessageServer();           // SP::MessageServer (0x67dcc0)
-extern "C" IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
+extern "C" IAudioSystem* __cdecl GetSystemAT() throw(...);               // EA::Audio::GetSystemAT (0xa206f0)
 float __stdcall GetElapsedSeconds(float duration, int zero);                     // SPUIHelpers::GetElapsedSeconds (0x805080)
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
@@ -1949,12 +1949,12 @@ public:
 IAuthManager* AuthManager_s0064_c8e0();                                     // 0x00607a60
 IMessageServer_s0064_c8e0* MessageServer_s0064_c8e0();                                 // 0x0067dcc0
 IRenderView* RenderView();                                       // 0x0067dd40
-extern "C" cCaptureJob* GraphicsSystem_0067dda0();                                       // 0x0067dda0
-extern "C" ICameraManager* Renderer_0067dd50();                                 // 0x0067dd50
+extern "C" cCaptureJob* GraphicsSystem_0067dda0() throw(...);                                       // 0x0067dda0
+extern "C" ICameraManager* Renderer_0067dd50() throw(...);                                 // 0x0067dd50
 cSPUILayoutCollection* LayoutCollection();                       // 0x0067cab0
 cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                               // 0x00401030
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
-extern "C" bool FUN_004eb930(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
+extern "C" bool FUN_004eb930(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b) throw(...);      // 0x004eb930
 extern AppProperties* sAppProperties;                            // 0x015fd918
 extern const ResourceKey_s0064_c8e0 kPollinateFailedDialog;                 // 0x01525840
 extern const ResourceKey_s0064_c8e0 kConfirmDialogA;                        // 0x015258b8
@@ -1986,7 +1986,7 @@ __forceinline void cSPUIAssetBrowser_s0064_c8e0::HideLargeViewB() {
 // ---- items of slice s0064c8e0 end
 
 // @ 0x006447c0
-extern "C" void MakeLaunchData(char flag, RCObj** out)
+extern "C" void MakeLaunchData(char flag, RCObj** out) throw(...)
 {
     if (!out) return;
     bool b = flag != 0;
@@ -2361,7 +2361,7 @@ Ent20** UninitCopyOut(Ent20** out, Ent20* first, Ent20* last, Ent20* dest)
 }
 
 // @ 0x00645450
-extern "C" Ent20* UninitCopy_00645450(Ent20* first, Ent20* last, Ent20* dest)
+extern "C" Ent20* UninitCopy_00645450(Ent20* first, Ent20* last, Ent20* dest) throw(...)
 {
     if (first != last) {
         do {
@@ -2571,7 +2571,7 @@ void cSPUIAssetBrowser::FUN_006462b0(void* p)
 { (void)p; }
 
 // @ 0x00646370
-extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent)
+extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent) throw(...)
 {
     uint32_t dbId;
     switch (key.type) {
@@ -2717,7 +2717,7 @@ void MapFindSelf::Find(OutPair* out, const OutPair* key)
 }
 
 // @ 0x00646d70
-extern "C" void __stdcall sub_646d70(uint8_t* first, uint8_t* last)
+extern "C" void __stdcall sub_646d70(uint8_t* first, uint8_t* last) throw(...)
 {
     for (; first < last; first += 0x34) {
         FreeChecked(*(void**)(first + 0x20));
@@ -3702,7 +3702,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
 }
 
 // @ 0x0064a990
-extern "C" void __cdecl FUN_0064a990(cSPUIAssetBrowserLaunch* param)
+extern "C" void __cdecl FUN_0064a990(cSPUIAssetBrowserLaunch* param) throw(...)
 {
     cSPUIAssetBrowser_s0064_9f60* b = (cSPUIAssetBrowser_s0064_9f60*)AssetBrowser();
     if (!b)

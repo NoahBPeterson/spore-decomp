@@ -99,7 +99,7 @@ Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
 Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
-extern "C" float VectorLength(const Vector3F& v);                     // 0x0040ae50
+extern "C" float VectorLength(const Vector3F& v) throw(...);                     // 0x0040ae50
 bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
 void* EditorTuning();                                      // 0x00401070
 

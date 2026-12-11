@@ -407,7 +407,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern "C" cInputManager* Renderer_0067dd50();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -416,7 +416,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 // ---- items of slice s00b8bb70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cInputManager* Renderer_0067dd50();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -430,9 +430,9 @@ namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0
 }
 namespace SP {
-    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out); // 0x006a1250
+    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
-extern "C" void* __cdecl PlanetGenerator();                             // 0x00f48a80
+extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
 uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)

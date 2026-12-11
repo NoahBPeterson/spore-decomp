@@ -830,7 +830,7 @@ namespace Simulator {
 template<typename T> bool ToXmlUInt(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ae97b0(ISerializerReadStream* pStream, void* pData);
@@ -845,13 +845,13 @@ namespace Simulator {
 bool Read_00aeba50(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ae9e60(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_5a50& text, void* pData);
@@ -869,7 +869,7 @@ namespace Simulator {
 bool Validate_00ae9ed0();
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);
@@ -932,13 +932,13 @@ namespace Simulator {
 bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00aca730
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();   // 0x00b6f860
+extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);   // 0x00c6c390
 }
 namespace Simulator {
 extern AttrSlot s_CommAttributes[2];   // 0x01566cf8

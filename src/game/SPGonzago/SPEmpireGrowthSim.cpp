@@ -44,7 +44,7 @@ struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 int Func6fe00(int);  // 0x00c6fe00
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
@@ -219,7 +219,7 @@ void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
-extern "C" void* FUN_006abeb0(uint32_t size);         // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32_t size) throw(...);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
 struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
@@ -1095,13 +1095,13 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 void Shared0_00692ca0();
 void Row0_00aff840();
 void Row0_00aff870();
-extern "C" void ParseInt64_00692fd0();
+extern "C" void ParseInt64_00692fd0() throw(...);
 void Row0_00694ec0();
 void Shared1_00b1fbf0();
 void Shared2_00595a70();
 void Row1_00aff840();
 void Row1_00aff870();
-extern "C" void ParseInt64_00692fd0();
+extern "C" void ParseInt64_00692fd0() throw(...);
 void Row1_00694ec0();
 void Row2_00572810();
 void Row2_00572840();

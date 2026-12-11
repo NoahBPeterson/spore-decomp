@@ -16,7 +16,7 @@ extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 
 // @ 0x00a7c630
-extern "C" void __cdecl SquareToCircle(float* out, float a, float b)
+extern "C" void __cdecl SquareToCircle(float* out, float a, float b) throw(...)
 {
   float x = b * 2.0f - kCenterY;          // -1..1
   float y = a * 2.0f - kCenterX;

@@ -5,8 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00b1e500();
 extern "C" void FUN_00c5fc70();
-extern "C" void CreateGameDataVector();
-extern "C" void Fn_00d3d420();
+extern "C" void CreateGameDataVector() throw(...);
+extern "C" void Fn_00d3d420() throw(...);
 extern "C" char g_146dfb4[];
 extern "C" char g_146fe3c[];
 extern "C" char g_146fe4c[];
@@ -63,7 +63,7 @@ struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff45e0(cFillEntry*);  // 0x00ff45e0
 };
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 float* Matrix33ToQuaternion(float*, float const*);  // 0x0046d660
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
@@ -165,7 +165,7 @@ namespace SP {
 }
 void  FUN_00c47a10();               // 0x00c47a10
 void* FUN_01021370();               // 0x01021370
-extern "C" int   FUN_01021240();               // 0x01021240
+extern "C" int   FUN_01021240() throw(...);               // 0x01021240
 int   FUN_01021080();               // 0x01021080
 struct HomePlanetObj {
   int FUN_00b8de30();               // 0x00b8de30
@@ -540,7 +540,7 @@ public:
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
 void* __cdecl CommManager();                            // 0x00b3d4a0
-extern "C" cAudioSystem* __cdecl GetSystemAT();                 // 0x00a206f0
+extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);                 // 0x00a206f0
 void* __cdecl GetUFOSimulator();                        // 0x00ffbe50
 void __cdecl SP_KillSetiEffects(uint32_t id, void* pHandle);    // 0x00435ed0
 enum {

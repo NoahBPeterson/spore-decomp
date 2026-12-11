@@ -42,8 +42,8 @@ struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
 struct cSPUIAssetBrowserLaunch;
-extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
@@ -251,7 +251,7 @@ namespace SP {
 cCursorTable* __cdecl CursorManager();                 // 0x0067cab0
 }
 namespace SP {
-extern "C" void* FUN_006abeb0(uint32_t size);                 // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32_t size) throw(...);                 // 0x006abeb0
 }
 namespace SP {
 void AutoSizeWindowForText(IWinX* pWindow, int a, int b);   // 0x00806600
@@ -462,7 +462,7 @@ struct cObjectTemplateDB : VPad<30, IEmpty> {
 };
 }
 namespace SP {
-extern "C" cObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40();          // 0x0067cb40
+extern "C" cObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40() throw(...);          // 0x0067cb40
 }
 namespace SP {
 struct cTextSetter {
@@ -496,7 +496,7 @@ virtual void s2c();
 };
 }
 namespace SP {
-extern "C" cTextSetter* __cdecl StatusDisplay();                    // 0x0067de40
+extern "C" cTextSetter* __cdecl StatusDisplay() throw(...);                    // 0x0067de40
 }
 namespace SP {
 struct IBanBase0 {
@@ -573,9 +573,9 @@ namespace SP {
     void* App();                                            // 0x0067dd10
 }
 void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
-extern "C" void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  operator new
+extern "C" void* __cdecl FUN_006abeb0(uint32_t size) throw(...);                   // 0x006abeb0  operator new
 void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
-extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* window, int32_t a, int32_t b) throw(...); // 0x00806e40 AutoSizeWindowForText
 struct cAssetLaunchParams;
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
 ::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
@@ -1191,7 +1191,7 @@ cStaticOwner* __cdecl FUN_00e09910(cGameObject* obj)
 }
 
 // @ 0x00e099d0
-extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor)
+extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor) throw(...)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {
@@ -1209,7 +1209,7 @@ extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor)
 }
 
 // @ 0x00e09a50
-extern "C" void __cdecl FUN_00e09a50(int8_t refreshCursor)
+extern "C" void __cdecl FUN_00e09a50(int8_t refreshCursor) throw(...)
 {
     if (refreshCursor != 0) {
         ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x1002);
@@ -1227,7 +1227,7 @@ extern "C" void __cdecl FUN_00e09a50(int8_t refreshCursor)
 }
 
 // @ 0x00e09ad0
-extern "C" bool __cdecl FUN_00e09ad0(cGameObject* obj)
+extern "C" bool __cdecl FUN_00e09ad0(cGameObject* obj) throw(...)
 {
     cStaticOwner* owner = FUN_00e09910(obj);
     return owner->mField00 != 0;

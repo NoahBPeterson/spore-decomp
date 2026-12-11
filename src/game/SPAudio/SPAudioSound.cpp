@@ -47,7 +47,7 @@ struct ResponseCurve_s00a4_0cd0 {
 }
 namespace SP {
 namespace Audio {
-extern "C" int* SPGetSystem();                              // 0x00a421f0
+extern "C" int* SPGetSystem() throw(...);                              // 0x00a421f0
 }
 }
 namespace SP {

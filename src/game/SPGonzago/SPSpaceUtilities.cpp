@@ -132,20 +132,20 @@ public:
     cPlayerInventory* GetPlayerInventory();             // 0x00a1ad60
 };
 cSPSimulatorSpaceGame* GetUFOSimulator();               // 0x00ffbe50
-extern "C" cSPSimulatorSpaceGame* SpaceGameGet();                  // 0x01002bd0
+extern "C" cSPSimulatorSpaceGame* SpaceGameGet() throw(...);                  // 0x01002bd0
 class cSpaceCombatTuning {
 public:
     float GetReticleRange();                            // 0x0102a450
 };
-extern "C" cSpaceCombatTuning* GetSpaceCombatTuning();             // 0x01029940
+extern "C" cSpaceCombatTuning* GetSpaceCombatTuning() throw(...);             // 0x01029940
 class cUniverseState {
 public:
     bool IsInCutscene();                                // 0x00a98020
 };
-extern "C" cUniverseState* GetHud();                         // 0x01015df0
+extern "C" cUniverseState* GetHud() throw(...);                         // 0x01015df0
 void* GetUniverseContext();                             // 0x01021080
 void* FUN_00ff3f00(cPlayerInventory* pInventory);       // 0x00ff3f00
-extern "C" bool  FUN_0102af80(void* pContext, uint32_t uId);       // 0x0102af80
+extern "C" bool  FUN_0102af80(void* pContext, uint32_t uId) throw(...);       // 0x0102af80
 uint32_t SPIDFromName(const char* pName);               // 0x00571cf0
 class cSpaceTarget {
 public:
@@ -433,7 +433,7 @@ unsigned int ColorRGBAToU32(const float* c)
 }
 
 // @ 0x01042080
-extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win)
+extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) throw(...)
 {
     if (src == 0 || win == 0)
         return;
@@ -568,7 +568,7 @@ long double FUN_010434c0(float* pA, float* pB)
 }
 
 // @ 0x010434e0
-extern "C" long double FUN_010434e0(float* pA, float* pB)
+extern "C" long double FUN_010434e0(float* pA, float* pB) throw(...)
 {
     float fDx = pA[0] - pB[0];
     long double fDy = (long double)pA[1] - (long double)pB[1];
@@ -651,7 +651,7 @@ void FUN_01043770(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect)
 }
 
 // @ 0x01043860
-extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
+extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce) throw(...)
 {
     if (!pTarget)
         return;
@@ -702,7 +702,7 @@ extern "C" void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEff
 }
 
 // @ 0x01043a50
-extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce)
+extern "C" void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool bForce) throw(...)
 {
     if (!pTarget)
         return;
@@ -780,7 +780,7 @@ void FUN_01043c60(cZooMarkerMgr* pMgr, const ResourceKey* pKey)
 }
 
 // @ 0x01043d10
-extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut)
+extern "C" void FUN_01043d10(float* pFrom, float* pTo, float fStep, FloatVector* pOut) throw(...)
 {
     float fDx = pTo[0] - pFrom[0];
     float fDy = pTo[1] - pFrom[1];

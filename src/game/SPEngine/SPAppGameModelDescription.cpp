@@ -68,7 +68,7 @@ extern void* g_cmdGameModel;                             // 0x0153d644
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int f); // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int f) throw(...); // 0x009216a0
 void* operator new[](size_t size);
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -432,7 +432,7 @@ eastl::string16 ConvertToString16(const char* p, int length = -1);          // 0
 struct ResourceKey { uint32_t a, b, c; };
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
 namespace ArgScript {
-extern "C" uint32_t ParseEnum(const char* value, const char** table);                  // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const char** table) throw(...);                  // 0x00840bb0
 }
 namespace IO {
 bool ReadInt32(void* s, int32_t* p, unsigned n, int endian);                // 0x0093a780
@@ -531,7 +531,7 @@ void  CopyState(void* dst, void* src);
 void  AddDescription(void* a, void* b, int c, void* d);
 
 bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
-extern "C" void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
+extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);                  // 0x007d27d0
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
@@ -827,7 +827,7 @@ S68* CopyRange1320(S68* first, S68* last, S68* dst)
 }
 
 // @ 0x007d1380
-extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src)
+extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src) throw(...)
 {
     while (first != last) {
         first->a = src->a;
@@ -842,7 +842,7 @@ extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src)
 }
 
 // @ 0x007d1450
-extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
+extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -859,7 +859,7 @@ extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst)
 }
 
 // @ 0x007d14b0
-extern "C" void AssignRange14B0(S68* first, S68* last, S68* src)
+extern "C" void AssignRange14B0(S68* first, S68* last, S68* src) throw(...)
 {
     while (first != last) {
         first->b0 = src->b0;
@@ -874,7 +874,7 @@ extern "C" void AssignRange14B0(S68* first, S68* last, S68* src)
 }
 
 // @ 0x007d1510
-extern "C" S68* CopyBack1510(S68* first, S68* last, S68* dst)
+extern "C" S68* CopyBack1510(S68* first, S68* last, S68* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -1226,7 +1226,7 @@ Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
 }
 
 // @ 0x007d27d0
-extern "C" void* ReadIntVector(void* stream, void* vec)
+extern "C" void* ReadIntVector(void* stream, void* vec) throw(...)
 {
     int count;
     EA::IO::ReadInt32(stream, &count, 1, 0);

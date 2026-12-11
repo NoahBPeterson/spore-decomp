@@ -129,10 +129,10 @@ class cPropertyManager_s005f_e1d0 {
 namespace SP {
 }
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut);                  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005f_e1d0* list, uint32_t id, EA::ResourceMan::Key* pOut) throw(...);                  // 0x006a1250
 }
 namespace SP {
-extern "C" bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut);             // 0x006a1360
+extern "C" bool GetPropertyAsText(cPropertyList_s005f_e1d0* list, uint32_t id, cString_s005f_e1d0* pOut) throw(...);             // 0x006a1360
 }
 namespace SP {
 bool GetPropertyArrayText(cPropertyList_s005f_e1d0* list, uint32_t id, int* pCount, cLocalizedEntry** pArray);  // 0x006a0ae0

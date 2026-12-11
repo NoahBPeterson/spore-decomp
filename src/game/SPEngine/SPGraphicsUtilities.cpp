@@ -34,8 +34,8 @@ struct cBumpMapTable {
 };
 struct WuContext;
 WuContext* WU_open();                                                        // 0x006e1d10
-extern "C" int  __stdcall WU_read(int ctx, int desc, int pixels, int stride);                     // 0x006e1d50
-extern "C" void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount);            // 0x006e1db0
+extern "C" int  __stdcall WU_read(int ctx, int desc, int pixels, int stride) throw(...);                     // 0x006e1d50
+extern "C" void* __stdcall WU_close(int ctx, int nColors, int* outPal, int* outCount) throw(...);            // 0x006e1db0
 struct cDirectPropertyListCR { };     // 0x006a2660
 extern cDirectPropertyListCR* g_sAppProperties_CR;                           // 0x015fd918
 struct ColorReduceDst { char pad[0x24]; int mCount; unsigned char mPalette[1]; };

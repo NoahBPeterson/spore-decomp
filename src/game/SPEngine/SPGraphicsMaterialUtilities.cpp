@@ -178,7 +178,7 @@ int __cdecl InvalidMaterialDispatchCallback()
 
 // @ 0x00713f20
 namespace SP {
-extern "C" void RegisterInvalidShader()
+extern "C" void RegisterInvalidShader() throw(...)
 {
     if (FUN_11fa000(0x7ffffffe))
         return;

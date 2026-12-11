@@ -21,7 +21,7 @@ struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct RefPtr;
-extern "C" RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
+extern "C" RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*) throw(...);  // 0x006df700
 
 // Destroy() flag: also hand the object's own storage back to the allocator.
 const unsigned kDestroyFreeThis = 1;
@@ -29,11 +29,11 @@ const unsigned kDestroyFreeThis = 1;
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
 void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
-extern "C" void  __cdecl DestroyIndexBufferEntry(int a);                                 // 0x00762a30
+extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-extern "C" void  __stdcall ReleaseAutoRefRange(void* a, void* b);                    // 0x0059c410 ReleaseAutoRefRange
+extern "C" void  __stdcall ReleaseAutoRefRange(void* a, void* b) throw(...);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
     struct Vec4 {

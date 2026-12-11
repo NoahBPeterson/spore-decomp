@@ -599,23 +599,23 @@ struct hk1dLinearMotorInfo {
     char        m_scratch[36];          // +0x28
 };
 extern "C" void f010aa1e0( const hk1dAngularBilateralInfo* info,
-                                                            const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
+                                                            const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
 extern "C" void FUN_010aae10( const hk1dLinearLimitInfo* info,
-                                             const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
+                                             const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
 extern "C" void FUN_010ab0e0( const hk1dAngularLimitInfo* info,
-                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
+                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
 extern "C" void FUN_010aa5f0( const hk1dLinearFrictionInfo* info,
-                                                const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
+                                                const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out ) throw(...);
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* axisW, const hkConstraintQueryIn* in,
                                                       void* constraintInternal, void* infoOut );
 extern "C" void f010aa0d0( const void* infoTail,
-                                                       const hkConstraintQueryIn* in, float targetAngle );
+                                                       const hkConstraintQueryIn* in, float targetAngle ) throw(...);
 extern "C" void hk1dLinearVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* dofW, const hkVector4_s0108_98f0* pivotBw,
                                                      const hkConstraintQueryIn* in, void* constraintInternal,
                                                      void* infoOut );
 namespace hkInternalConstraintUtils {
     extern "C" void hkInternalConstraintUtils_calcRelativeAngle( const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b, const hkVector4_s0108_98f0& c,
-                            const hkVector4_s0108_98f0& d, hkVector4_s0108_98f0& out, float& angle );
+                            const hkVector4_s0108_98f0& d, hkVector4_s0108_98f0& out, float& angle ) throw(...);
 }
 float __fastcall hkGenericConstraint_calcAngle( int axis, const hkVector4_s0108_98f0* rows );
 class hkGenericConstraintData_s0108_98f0 {
@@ -832,9 +832,9 @@ private:
                          const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const;
 };
 extern "C" void f010aa080( const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out,
-        int numResults, int extra );                                               // 0x10aa080
+        int numResults, int extra ) throw(...);                                               // 0x10aa080
 extern "C" void f010aa050( float value, const hkConstraintQueryIn_s0108_a3f0* in,
-        hkConstraintQueryOut_s0108_a3f0* out, int count );                               // 0x10aa050
+        hkConstraintQueryOut_s0108_a3f0* out, int count ) throw(...);                               // 0x10aa050
 extern "C" void hkMatrix3_setIdentity( hkMatrix3_s0108_a3f0* m );                             // 0x48daf0
 extern "C" hkBool_s0108_a3f0 hkMath_equal( float a, float b, float eps );                     // 0x1080e40
 typedef void  (*ModifierFn)( hkGenericConstraintDataParameters_s0108_a3f0*, int );
@@ -1320,7 +1320,7 @@ struct RuntimeInfo
 // ---- items of slice s0108eb30 end
 
 // @ 0x01082910
-extern "C" void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter)
+extern "C" void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollidable_s0108_2350* other, const hkCollisionFilter_s0108_2350* filter) throw(...)
 {
     hkBool_s0108_2350 added = phantom->isOverlappingCollidableAdded(other);
     // the filter call goes through the hkCollidableCollidableFilter sub-object (filter + 8), slot 1

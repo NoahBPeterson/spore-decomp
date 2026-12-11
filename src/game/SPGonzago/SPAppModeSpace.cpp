@@ -76,8 +76,8 @@ cSPToolManager* ToolManager();  // 0x00b3d390
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
-extern "C" void FUN_00e099d0(signed char);  // 0x00e099d0
-extern "C" void FUN_00e09a50(signed char);  // 0x00e09a50
+extern "C" void FUN_00e099d0(signed char) throw(...);  // 0x00e099d0
+extern "C" void FUN_00e09a50(signed char) throw(...);  // 0x00e09a50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cPropertyList;
@@ -143,7 +143,7 @@ struct AppMode {
     void f9de0();
     void f9ea0(int key, int param3);
 };
-extern "C" char f9e80(int a, int* p);   // free callback
+extern "C" char f9e80(int a, int* p) throw(...);   // free callback
 // ---- items of slice s00fd90c0 end
 
 // ---- items of slice s00fd9f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1144,7 +1144,7 @@ extern "C" void  FUN_00ffd390(...);                                            /
 extern "C" void  FUN_01003690();                                               // 0x01003690
 extern "C" void* FUN_00b21080();                                               // 0x00b21080
 extern "C" void* FUN_00b236c0();                                               // 0x00b236c0
-extern "C" void* CreateGameDataVector();                                               // 0x00cd7d10
+extern "C" void* CreateGameDataVector() throw(...);                                               // 0x00cd7d10
 extern "C" void* FUN_00d3d420();                                               // 0x00d3d420
 extern "C" void* FUN_00acdff0();                                               // 0x00acdff0
 extern "C" void* FUN_00ae5ea0();                                               // 0x00ae5ea0
@@ -1777,10 +1777,10 @@ namespace SP {
 bool CheckEnemyDeath(cEnemyLike* e, cPlayerInventory_s00fe_2ec0* inv, int b); // 0x102aa50
 }
 namespace SP {
-extern "C" cCommunity_s00fe_2ec0* FUN_00ac9dd0(void* a, uint32 id); // 0xac9dd0
+extern "C" cCommunity_s00fe_2ec0* FUN_00ac9dd0(void* a, uint32 id) throw(...); // 0xac9dd0
 }
 namespace SP {
-extern "C" void SP_DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id); // 0xff5270
+extern "C" void SP_DoCommunityReaction(cCommunity_s00fe_2ec0* c, float f, uint32 id) throw(...); // 0xff5270
 }
 namespace SP {
 void* GetCreatureFromStimulus(uint32 s);    // 0xc032a0
@@ -2095,11 +2095,11 @@ cHudEmpire* GetHudEmpire();                                // 0x00401090
 void NotifyActivePlanetRecord(void* record);               // 0x00fde230 (cdecl)
 Vector3* RotateByQuaternion(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0 (cdecl)
 Vector3* OrthogonalVector(Vector3* out, const Vector3* v);                          // 0x006985b0 (cdecl)
-extern "C" Quaternion* QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up);   // 0x0069b600 (cdecl)
+extern "C" Quaternion* QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up) throw(...);   // 0x0069b600 (cdecl)
 class cMWModel;
 struct cModelRef { cMWModel* p; };
-extern "C" cModelRef* copy_refs_005f4e10(cModelRef* first, cModelRef* last, cModelRef* dest);            // 0x005f4e10 (cdecl)
-extern "C" cStar*** UninitCopyRefs_00829110(cStar*** out, cStar** first, cStar** last, cStar** dest, int tag);   // 0x00829110 (cdecl)
+extern "C" cModelRef* copy_refs_005f4e10(cModelRef* first, cModelRef* last, cModelRef* dest) throw(...);            // 0x005f4e10 (cdecl)
+extern "C" cStar*** UninitCopyRefs_00829110(cStar*** out, cStar** first, cStar** last, cStar** dest, int tag) throw(...);   // 0x00829110 (cdecl)
 struct ModelVector
 {
     cModelRef* mpBegin;                                    // +0x144 in cAppModeSpace
@@ -2672,7 +2672,7 @@ struct cPropertyList_s00fd_eac0 {
     bool GetBool(uint32_t id);                  // 0x006a25a0
 };
 extern cPropertyList_s00fd_eac0* sAppProperties;           // 0x015fd918
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s00fd_eac0* list_s00fd_eac0, uint32_t id, ResourceKey* dst);   // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s00fd_eac0* list_s00fd_eac0, uint32_t id, ResourceKey* dst) throw(...);   // 0x006a1250
 struct PropertyListPtr {
     cPropertyList_s00fd_eac0* mpObject;
     PropertyListPtr() : mpObject(0) {}
@@ -3761,7 +3761,7 @@ void AppMode::f9de0()
 }
 
 // @ 0x00fd9e80
-extern "C" char f9e80(int a, int* p)
+extern "C" char f9e80(int a, int* p) throw(...)
 {
     if (*p != 0) {
         void* q = (void*)*p;
@@ -4753,7 +4753,7 @@ void cAppModeSpace_s00fd_bd60::LoadNewGamePlanet()
 }
 
 // @ 0x00fdc340
-extern "C" void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter)
+extern "C" void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter) throw(...)
 {
     void* pGrid = GetActiveTerrainSphere();
     UpdateGridCells(pGrid, 0, fRadius);

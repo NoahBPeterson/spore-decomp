@@ -474,7 +474,7 @@ int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDestLength, const wchar_t* pSo
 
 // @ 0x0093cf60
 namespace EA { namespace Text {
-extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength)
+extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength) throw(...)
 {
     int nSrc = nSourceLength;
     const char* pSrc = pSource;

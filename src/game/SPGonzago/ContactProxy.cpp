@@ -188,7 +188,7 @@ public:
     int* Find(int* out, int value);              // 0x00496140
 };
 extern "C" void FUN_00b669b0(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
+                       cContactRecord* out, int zero) throw(...);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:

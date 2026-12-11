@@ -28,7 +28,7 @@ struct C_801d80 { uint8_t f(void* param_2, int param_3, int param_4); };
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char sb_a[], sb_b[], sb_c[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-extern "C" void* __cdecl GetManager_00957f30();
+extern "C" void* __cdecl GetManager_00957f30() throw(...);
 struct C_803020 {
   char data[0x50];
   C_803020* Ctor();

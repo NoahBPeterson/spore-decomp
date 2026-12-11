@@ -256,7 +256,7 @@ struct cSim {
 int   __cdecl FUN_00ebfd50(int, int);                  // 0xebfd50
 bool  __cdecl FUN_00c0b1c0(void*, void*, int);         // 0xc0b1c0
 bool  __cdecl FUN_00c0b220(void*, void*);              // 0xc0b220
-extern "C" void* __cdecl CreatureFlags();                          // 0xd2e340
+extern "C" void* __cdecl CreatureFlags() throw(...);                          // 0xd2e340
 void* __cdecl FUN_00c0c320(void*);                     // 0xc0c320
 struct cVarListSerializer {
   uint32_t mData[0xa14 / 4];
@@ -425,7 +425,7 @@ struct CCommunityStub { };
 
 // ---- items of slice s00c0ce80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_00c03260(void*, int);                   // 0x00c03260
-extern "C" void  __cdecl Grid_ResetEntry(double, void*, void*, void*, int, int); // 0x00bc86e0
+extern "C" void  __cdecl Grid_ResetEntry(double, void*, void*, void*, int, int) throw(...); // 0x00bc86e0
 struct F_ce30   { int   __thiscall f(int, int); };        // 0x00c0ce30
 struct F_f31500 { float __thiscall f(); };                // 0x00f31500
 struct F_a02bf0 { void  __thiscall f(int, int); };        // 0x00a02bf0
@@ -1202,11 +1202,11 @@ virtual void s50();
 virtual void s54();
     virtual void s58();             // +0x58 (commit/play)
 };
-extern "C" AudioSystem* GetSystemAT();                                     // 0x00A206F0 EA::Audio::GetSystemAT
+extern "C" AudioSystem* GetSystemAT() throw(...);                                     // 0x00A206F0 EA::Audio::GetSystemAT
 uint QueryCreatureBodyParts(void* creature, int mode, int* parts, int maxParts); // 0x00C17420
 void* SimAlloc(unsigned int size, const char* name, int a, int b,
                const char* file, int line);                     // 0x00F473A0 operator new
-extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side); // 0x009216A0 eastl::RBTreeInsert_009216a0
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...); // 0x009216A0 eastl::RBTreeInsert_009216a0
 bool __fastcall Flag388(void* self);                            // 0x00C0C0E0 (thiscall; ecx = self)
 #define VSLOT(n) virtual void vs##n()
 class cSPCreatureBase_s00c1_d640 {
@@ -1397,13 +1397,13 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);  // 0x00572810
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);  // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac87c0
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ae3430
 }
 namespace Simulator {
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
@@ -1430,13 +1430,13 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac8780
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac87f0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
@@ -1448,7 +1448,7 @@ namespace Simulator {
 bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);  // 0x00aff870
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00bca960
 }
 namespace Simulator {
 bool Write_00c0fba0(ISerializerWriteStream* pStream, void* pData);  // 0x00c0fba0
@@ -1463,7 +1463,7 @@ namespace Simulator {
 bool Write_00cd44e0(ISerializerWriteStream* pStream, void* pData);  // 0x00cd44e0
 }
 namespace Simulator {
-extern "C" void ParseInt64_00692fd0(const string8_s0133_5000& text, void* pData);  // 0x00692fd0
+extern "C" void ParseInt64_00692fd0(const string8_s0133_5000& text, void* pData) throw(...);  // 0x00692fd0
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0133_5000& text, void* pData);  // 0x00692ff0
@@ -1514,7 +1514,7 @@ namespace Simulator {
 bool Validate_00b1fbf0();  // 0x00b1fbf0
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();  // 0x00b6f550
+extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
 }
 namespace Simulator {
 bool Validate_00c0fc10();  // 0x00c0fc10
@@ -2268,7 +2268,7 @@ virtual void  pad0c();
 virtual void  pad10();
   virtual void  Dispatch(void* a, u32 b, u32 c);  // 0x14
 };
-extern "C" u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3);       // 0xc16090
+extern "C" u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3) throw(...);       // 0xc16090
 bool __cdecl FUN_00c160c0(void* a1);                        // 0xc160c0
 struct DetachThunk { bool DetachBodyEffectById(void* handle, void* slotArg); }; // 0xc15150
 SlotMessageVtbl* __cdecl MessageServer_s00c1_5310();                   // 0x67dcc0
@@ -2276,7 +2276,7 @@ u8   __cdecl EA_IO_WriteUint32(void* stream, u32* val, s32 count, s32 a4); // 0x
 u8   __cdecl EA_StreamWrite(void* stream, s32 val, s32 a3); // 0x93a9a0
 void* __cdecl FUN_00c15e50_impl(void* a1, void* a2);        // 0xc15e50
 u8   __cdecl FUN_00c16100_impl(void* a1);                   // 0xc16100
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2); // 0xc161f0
+extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...); // 0xc161f0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
 void* __cdecl EffectsManager();                                  // 0x67ddd0
 struct tEntry {
@@ -2362,7 +2362,7 @@ int    __fastcall FUN_00c06000_tc(void* thisptr);      // 0xc06000 (ecx=arg)
 u8     __fastcall FUN_00c15150_tc(void* thisobj, int dummy, void* a1, u32 a2); // 0xc15150
 void   __cdecl FUN_00c0ca00(Vec3f*, Vec3f*, float, void*, void*); // 0xc0ca00
 u32    __cdecl FUN_00c0de60(cSPCreatureBase_s00c1_5310*, u32, u32);   // 0xc0de60
-extern "C" void   __cdecl FUN_00b54200(void*);                   // 0xb54200
+extern "C" void   __cdecl FUN_00b54200(void*) throw(...);                   // 0xb54200
 void   __cdecl FUN_00d7d2c0(void*, void*);            // 0xd7d2c0
 void*  __cdecl FUN_0099c1a0(Vec3f* out, void* quat, Vec3f* in);  // 0x99c1a0
 void*  __cdecl FUN_0069b440(void* out, void* facing, void* up); // 0x69b440
@@ -2453,7 +2453,7 @@ virtual void  pad28();
   virtual void* Slot2c(u32);                  // 0x2c
 };
 struct IOStream { IOStreamVtbl* mpVtbl; };
-extern "C" void __cdecl FUN_00c15f60_impl(IOStream* a1, void* a2);    // 0xc15f60
+extern "C" void __cdecl FUN_00c15f60_impl(IOStream* a1, void* a2) throw(...);    // 0xc15f60
 struct SerRecord {
   u32   mU32_00;                              // 0x00
   u32   mU32_04;                              // 0x04
@@ -3152,7 +3152,7 @@ struct cAbilityState_s00c1_c9f0 {
 };
 cEffectsMgr* __cdecl EffectsManagerPtr();                 // 0x0067ddd0
 void* __cdecl FUN_00b76460(u32* pKey);                    // 0x00b76460
-extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c);   // 0x00705250
+extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c) throw(...);   // 0x00705250
 class cMatrix3_s00c1_c9f0 {
 public:
     void Assign(void* pSrc);             // 0x0041cb40
@@ -4516,7 +4516,7 @@ struct cServerID { uint32_t a, b; };
 struct cPollinator {
     bool GetServerID(const ResourceKey_s00c0_7480* key, struct cServerID* id, int arg);   // 0x0054e530
 };
-extern "C" cAudioManager* Pollinator_0067cb30();                      // 0x0067cb30
+extern "C" cAudioManager* Pollinator_0067cb30() throw(...);                      // 0x0067cb30
 struct cRelationshipManager {
     int GetRelationship(const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* avatar, cCreatureBase_s00c0_7480* creature);   // 0x00ba3f90
     void ApplyEvent(int type, const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* creature);                   // 0x00ba48b0
@@ -4532,9 +4532,9 @@ struct cCreatureModeStrategy {
     void SignalCreatureEvent(uint32_t id);                 // 0x00d3cdc0
     cCreatureStatRecord* AddStat(int a, int b);            // 0x00d39670
 };
-extern "C" cCreatureModeStrategy* CreatureModeStrategy();      // 0x00d38840
+extern "C" cCreatureModeStrategy* CreatureModeStrategy() throw(...);      // 0x00d38840
 struct cAchievements { void Trigger(uint32_t id, int a, int b); };   // 0x00676ed0
-extern "C" cAchievements* GetController_00675250();            // 0x00675250
+extern "C" cAchievements* GetController_00675250() throw(...);            // 0x00675250
 struct cCombatAlertManager {
     void AlertCreatures(const Vec3f& pos, float radius, int arg, uint32_t politicalID);   // 0x00f315a0
 };
@@ -4545,7 +4545,7 @@ struct cTribeReactions {
 };
 cTribeReactions* TribeReactions();                  // 0x00bc8000
 float __cdecl DistanceBetween(cLocomotiveObject_s00c0_7480* a, cLocomotiveObject_s00c0_7480* b, int arg);   // 0x00d99ac0
-extern "C" bool __cdecl FUN_00d30f60(cCombatant_s00c0_7480* attacker);                        // 0x00d30f60
+extern "C" bool __cdecl FUN_00d30f60(cCombatant_s00c0_7480* attacker) throw(...);                        // 0x00d30f60
 struct cCameraState { uint32_t pad[0x54 / 4]; bool field_54; };
 struct cCameraMode { uint32_t pad[0x90 / 4]; int mMode; };   // 0x00f1b640 / 0x00f1aae0
 struct cCameraManager {
@@ -4698,7 +4698,7 @@ struct cGameData_s00c0_80b0
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00b3d480();                 // cCityVisualizer accessor
-extern "C" void* ObjectTemplateDB_0067cb40();                 // SP::ObjectTemplateDB
+extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
 extern "C" float   FUN_00d38a30(int, void*);     // creature tuning scalar
 extern "C" float   FUN_00c02690(float*);         // vector length
@@ -4893,7 +4893,7 @@ bool C_C5b0(void* self, int id, int* out);                                     /
 void FUN_00c10250(void* self, int handle, int slotArg, void* layer);              // 0x00c10250
 void FUN_00c111b0();                                                           // 0x00c111b0
 void* FUN_00b3d310(void* self);                                                // 0x00b3d310
-extern "C" void FUN_00b54200(void* self);                                                 // 0x00b54200
+extern "C" void FUN_00b54200(void* self) throw(...);                                                 // 0x00b54200
 extern const Matrix3 gM_168d964;   // 0x168d964  identity matrix (3x3)
 extern const Matrix3 gM_168db30;   // 0x168db30  identity matrix (3x3)
 extern const Vector3Ops gV_168d910;   // 0x168d910  default body-effect offset
@@ -5096,7 +5096,7 @@ virtual void m38();
 virtual void m3c();
     virtual void* GetAnimation(uint32_t id);                 // +0x40
 };
-extern "C" cAnimationManager* ShadowWorld();                       // 0x0067cb20
+extern "C" cAnimationManager* ShadowWorld() throw(...);                       // 0x0067cb20
 __declspec(noalias) void ResolveAnimation(void* self, uint32_t id, uint32_t* out); // 0x00c0c5b0 (cdecl)
 void FUN_00c10250(void* self, uint32_t bits, int slotArg, void* handle); // 0x00c10250 (cdecl)
 struct TargetSlot
@@ -5171,7 +5171,7 @@ template <typename T> inline const T& Min(const T& a, const T& b) { return (b < 
 Vector3Ops normalized_safe(const Vector3Ops& v);                                         // 0x00449c20
 Vector3Ops Vector3_Normalize(const Vector3Ops& v);                                       // 0x00436ce0
 Matrix3 Matrix3FromFacingAndUp(const Vector3Ops& facing, const Vector3Ops& up);          // 0x0069b440
-extern "C" Matrix3 FUN_00afa0c0(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z);     // 0x00afa0c0
+extern "C" Matrix3 FUN_00afa0c0(const Vector3Ops& x, const Vector3Ops& y, const Vector3Ops& z) throw(...);     // 0x00afa0c0
 Vector3Ops RotateVector_s00c1_2640(const Vector3Ops& v, const Quaternion_s00c1_2640& q);                       // 0x0059aed0
 extern const Vector3Ops kUpAxis;                // 0x0168db54
 static const uint32_t kGameDataUFO = 0x18ebadc;
@@ -7495,7 +7495,7 @@ bool __cdecl FUN_00c0b410()
 }
 
 // @ 0x00c0b440
-extern "C" float __cdecl FUN_00c0b440(unsigned int which)
+extern "C" float __cdecl FUN_00c0b440(unsigned int which) throw(...)
 {
   float value = gOne1485720;                       // _HK_REAL_ONE
   switch ((int)which < 0 ? 0 : (int)which) {
@@ -7511,7 +7511,7 @@ extern "C" float __cdecl FUN_00c0b440(unsigned int which)
 }
 
 // @ 0x00c0b510
-extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* owner, void* extra)
+extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target, void* owner, void* extra) throw(...)
 {
   if (target == 0) return;
   float weight = kCreatureFloatMax;
@@ -7524,7 +7524,7 @@ extern "C" void __cdecl SP_AddSetAnimationTargetModifierA(CB* self, void* target
 }
 
 // @ 0x00c0b570
-extern "C" void __cdecl SP_AddSetAnimationTargetModifierB(CB* self, void* target, float* position)
+extern "C" void __cdecl SP_AddSetAnimationTargetModifierB(CB* self, void* target, float* position) throw(...)
 {
   if (target == 0) return;
   float weight = kCreatureFloatMax;
@@ -7591,13 +7591,13 @@ void __fastcall FUN_00c0b710(CB* self)
 }
 
 // @ 0x00c0b780
-extern "C" bool __fastcall FUN_00c0b780(CB* self)
+extern "C" bool __fastcall FUN_00c0b780(CB* self) throw(...)
 {
   return self->mpSpecies->m608 > 0;
 }
 
 // @ 0x00c0b7a0
-extern "C" bool __fastcall FUN_00c0b7a0(CB* self)
+extern "C" bool __fastcall FUN_00c0b7a0(CB* self) throw(...)
 {
   return self->mpSpecies->m60c > 0;
 }
@@ -7678,7 +7678,7 @@ bool __thiscall Simulator::cCreatureBase::ForgetUpdateInteractionEffect()
 }
 
 // @ 0x00c0b950
-extern "C" void __fastcall FUN_00c0b950(CB* self)
+extern "C" void __fastcall FUN_00c0b950(CB* self) throw(...)
 {
   self->m_bBC = g_1687a00;
 }
@@ -7702,7 +7702,7 @@ void __thiscall CB::ClampHunger(float value)
 }
 
 // @ 0x00c0ba10
-extern "C" void __fastcall FUN_00c0ba10(CB* self)
+extern "C" void __fastcall FUN_00c0ba10(CB* self) throw(...)
 {
   self->m_bB8 = -g_1687a2c;
 }
@@ -7765,7 +7765,7 @@ void __fastcall FUN_00c0bbe0(CB* self)
 }
 
 // @ 0x00c0bc00
-extern "C" char* __fastcall FUN_00c0bc00(CB* self)
+extern "C" char* __fastcall FUN_00c0bc00(CB* self) throw(...)
 {
   if (self->mpSpecies != 0)
     return (char*)self->mpSpecies + 0x504;
@@ -7995,7 +7995,7 @@ C_s00c0_bd70* __thiscall C_s00c0_bd70::QuatHalf(float a)
 }
 
 // @ 0x00c0c5b0
-extern "C" bool __cdecl C5b0_00c0c5b0(int obj, int b, int* out)
+extern "C" bool __cdecl C5b0_00c0c5b0(int obj, int b, int* out) throw(...)
 {  if (SP::GetCurrentGameMode() == 0x1654c10) {
     int r = FUN_00ebfd50(obj, b);
     *out = r;
@@ -9545,7 +9545,7 @@ static __forceinline void WriteCreatureStateCount(EA::IO::IStream* stream, uint3
 
 // @ 0x00c0fba0
 extern "C" void __cdecl WriteCreatureStateRecords(SP::cIObjectDatabaseOStream* output,
-                                     const CreatureStateRecordVector* records)
+                                     const CreatureStateRecordVector* records) throw(...)
 {
     int count = records->mpEnd - records->mpBegin;
     EA::ResourceMan::Record* resource = output->GetRecord();
@@ -9560,7 +9560,7 @@ extern "C" void __cdecl WriteCreatureStateRecords(SP::cIObjectDatabaseOStream* o
 }
 
 // @ 0x00c0fc10
-extern "C" char __cdecl FUN_00c0fc10(int arg, int* bindingList)
+extern "C" char __cdecl FUN_00c0fc10(int arg, int* bindingList) throw(...)
 {
     AnimBinding* p = (AnimBinding*)bindingList[0];
     AnimBinding* end = (AnimBinding*)bindingList[1];
@@ -9903,7 +9903,7 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
 }
 
 // @ 0x00c10330
-extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t countA, int slotsB, uint32_t countB)
+extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t countA, int slotsB, uint32_t countB) throw(...)
 {
     uint32_t maskA = 0xffffffff;
     uint32_t maxCount = 4;
@@ -9980,7 +9980,7 @@ void __cdecl FUN_00c103f0(void)
 }
 
 // @ 0x00c104d0
-extern "C" void FUN_00c104d0(Vector3* out, const Vector3& up, const Vector3& fwd, const Vector3& target, const Vector3& goal, float t)
+extern "C" void FUN_00c104d0(Vector3* out, const Vector3& up, const Vector3& fwd, const Vector3& target, const Vector3& goal, float t) throw(...)
 {
     Vector3 u = up;
     float inv = 1.0f / sqrtf(u.LengthSq());
@@ -11916,7 +11916,7 @@ void* __cdecl FUN_00c15e50_impl(void* a1, SerRecord* a2)
 }
 
 // @ 0x00c15f60
-extern "C" void __cdecl FUN_00c15f60_impl(IOStream* a1, void* a2)
+extern "C" void __cdecl FUN_00c15f60_impl(IOStream* a1, void* a2) throw(...)
 {
   SerRecord* pBegin = (SerRecord*)(*(void**)a2);
   SerRecord* pEnd   = (SerRecord*)(*((void**)a2 + 1));
@@ -11930,7 +11930,7 @@ extern "C" void __cdecl FUN_00c15f60_impl(IOStream* a1, void* a2)
 }
 
 // @ 0x00c16090
-extern "C" u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3)
+extern "C" u32* __cdecl FUN_00c16090(u32* a1, u32* a2, u32* a3) throw(...)
 {
   while (a2 != a1) {
     a2--;
@@ -12001,7 +12001,7 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
 }
 
 // @ 0x00c161f0
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
+extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...)
 {
   SP::eGameMode gm = SP::GetCurrentGameMode();
   void* mgr = SP::GameModeManager();
@@ -12055,7 +12055,7 @@ double FUN_00c16340(float amount, TerrainObj* creature)
 }
 
 // @ 0x00c17350
-extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, uint32_t key, void* arg)
+extern "C" bool __fastcall TextStyleRemove(cTextStyleManager* self, int, uint32_t key, void* arg) throw(...)
 {
     cListIterator it;
     self->mLookup.Find(&it, &key);

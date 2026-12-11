@@ -214,10 +214,10 @@ class cPackageManager {
 };
 }
 namespace SP {
-extern "C" cPackageManager* PackageManager();  // FUN_0067dea0
+extern "C" cPackageManager* PackageManager() throw(...);  // FUN_0067dea0
 }
 namespace SP {
-extern "C" bool FUN_004eb930(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b);  // FUN_004eb930
+extern "C" bool FUN_004eb930(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b) throw(...);  // FUN_004eb930
 }
 namespace SP {
 class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<int>, public EA::COM::IUnknown32_s005c_1d70 {
@@ -536,7 +536,7 @@ struct tSPEditorPaint_s005c_2d30 {
 };
 }
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result);                // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
 bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
@@ -621,7 +621,7 @@ namespace SP {
 struct cSwatchMaterialSlot;
 }
 namespace SP {
-extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index);  // 0x0067cad0
+extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index) throw(...);  // 0x0067cad0
 }
 namespace SP {
 class cSwatchMaterialSlot { public: void* GetModel(); /* FUN_006c10e0 */ };
@@ -698,7 +698,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" IAudioSystem* GetSystemAT();
+extern "C" IAudioSystem* GetSystemAT() throw(...);
 }
 }
 namespace EA {
@@ -919,7 +919,7 @@ bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
 }
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();  // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);  // 0x9512c0
 struct AppProps {
   char pad[0x118];
   int mFlag118;

@@ -392,8 +392,8 @@ struct SnprintfContext16 {
     int    mnMaxCount;        // +8
 };
 int StringWriter16(const wchar_t* pData, int nCount, void* pContext);  // 0x00939910
-extern "C" int EcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092ce80
-extern "C" int FcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer);   // 0x0092cef0
+extern "C" int EcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092ce80
+extern "C" int FcvtW(double dValue, int nDigitCount, int* pnDecimalPoint, int* pnSign, short* pBuffer) throw(...);   // 0x0092cef0
 static int Strlen16(const short* s) {
     const short* p = s;
     while (*p) ++p;
@@ -1528,7 +1528,7 @@ int Vsnprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, va_
 }
 
 // @ 0x009399c0
-extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...)
+extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...) throw(...)
 {
     va_list arguments;
     va_start(arguments, pFormat);
@@ -1547,7 +1547,7 @@ extern "C" int Sprintf16(short* pDestination, const wchar_t* pFormat, ...)
 }
 
 // @ 0x00939a30
-extern "C" int Snprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, ...)
+extern "C" int Snprintf16(short* pDestination, unsigned int n, const wchar_t* pFormat, ...) throw(...)
 {
     va_list arguments;
     va_start(arguments, pFormat);

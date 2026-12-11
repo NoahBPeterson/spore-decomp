@@ -131,7 +131,7 @@ struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
 }; }
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void FUN_00c9f130(void*);  // 0x00c9f130
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -785,7 +785,7 @@ extern "C" void  __stdcall FUN_00c9ff40(int, float*, float*);     // 0x00c9ff40
 extern "C" void* __cdecl FUN_00eed0b0(void*, float*, float*);       // 0x00eed0b0 PropertyPairRead
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
-extern "C" void* __cdecl ShadowWorld();                         // 0x0067cb20
+extern "C" void* __cdecl ShadowWorld() throw(...);                         // 0x0067cb20
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -1596,7 +1596,7 @@ struct EastlString {
 void __cdecl FUN_013c4400(void);
 void __cdecl FUN_013c4420(void);
 void* __cdecl FUN_00401090(void);                       // editor species manager
-extern "C" void* __cdecl GetSystemAT(void);                       // EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00421cf0(void* message);               // SlotMessage::Destruct
 void __cdecl FUN_00d9a290(int a, void* b, void* c, void* d);
 void* __cdecl FUN_00883860(void);                        // EA::Messaging::GetServer
@@ -2088,7 +2088,7 @@ struct Vector3_s00ca_8710 {
     }
 };
 struct Matrix3 { float m[9]; };
-extern "C" Matrix3 FUN_00afa0c0(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c);   // 0x00afa0c0 (rows c, a, b)
+extern "C" Matrix3 FUN_00afa0c0(const Vector3_s00ca_8710& a, const Vector3_s00ca_8710& b, const Vector3_s00ca_8710& c) throw(...);   // 0x00afa0c0 (rows c, a, b)
 Quaternion QuaternionFromMatrix(const Matrix3& m);                              // 0x0046d660
 Quaternion NormalizedQuaternion(const Quaternion& q);                           // 0x00c64ad0
 struct cPlanetModel_s00ca_8710 {
@@ -2387,8 +2387,8 @@ typedef void (__cdecl *GameDataFn)();
 struct NounMgr {
     GameDataVec* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d, void* type);  // 0x00b21340
 };
-extern "C" void __cdecl CreateGameDataVector();     // 0x00cd7d10
-extern "C" void __cdecl Fn_00d3d420();     // 0x00d3d420
+extern "C" void __cdecl CreateGameDataVector() throw(...);     // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420() throw(...);     // 0x00d3d420
 void __cdecl fnC();     // 0x00ae72d0
 void __cdecl fnD();     // 0x00b1e500
 void __cdecl fnE();     // 0x00acdff0
@@ -3030,10 +3030,10 @@ struct SimAttr {
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void E607_1_24();   // 0x00aca060
-extern "C" void FUN_00bca960();   // 0x00bca960
+extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
 extern void E607_1_2C();   // 0x00c2e4e0
 extern void E607_1_30();   // 0x00692fb0
-extern "C" void FUN_00b6f550();   // 0x00b6f550
+extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern void E607_1_38();   // 0x00ac8050
 extern void E607_2_24();   // 0x00572810
 extern void E607_2_28();   // 0x00572840
@@ -3057,7 +3057,7 @@ extern void E611_24();     // 0x00bceb00
 extern void E611_28();     // 0x00bd1780
 extern void E611_2C();     // 0x00c2e4e0
 extern void E611_30();     // 0x00692fb0
-extern "C" void WriteSingleItem();     // 0x00c87090
+extern "C" void WriteSingleItem() throw(...);     // 0x00c87090
 extern void E611_38();     // 0x00ac8050
 extern "C" int   __cdecl lib_atexit(void (__cdecl*)());   // 0x011e07ef
 typedef int            s32;
@@ -3213,7 +3213,7 @@ bool cLoco::IsLocalPlayer()
 }
 
 // @ 0x00c9e6d0
-extern "C" uint32_t RadiusTableValue(int a, int b)
+extern "C" uint32_t RadiusTableValue(int a, int b) throw(...)
 {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return kRadiusTable1[b];
@@ -3269,7 +3269,7 @@ void cVehicle::GetC3C(Float3* out, float* a, float* b)
 }
 
 // @ 0x00c9e8e0
-extern "C" bool TerrainFlagForType(int type, int data)
+extern "C" bool TerrainFlagForType(int type, int data) throw(...)
 {
     cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     switch (type) {
@@ -3335,7 +3335,7 @@ int cVehicle::GetMode()
 }
 
 // @ 0x00c9eb60
-extern "C" float ModeRadiusScale()
+extern "C" float ModeRadiusScale() throw(...)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return kModeScaleC;
@@ -3417,7 +3417,7 @@ int WeaponClassFromHash(uint32_t hash)
 }
 
 // @ 0x00c9ed80
-extern "C" int WeaponSlotFromHash(uint32_t hash)
+extern "C" int WeaponSlotFromHash(uint32_t hash) throw(...)
 {
     switch (hash) {
     case 0x8f963dcb: case 0x98e03c0d: case 0x441cd3e6: case 0x7d433fad:
@@ -5206,7 +5206,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
 }
 
 // @ 0x00ca4600
-extern "C" void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p)
+extern "C" void ShiftClosest(RefCounted_s00ca_4600** slot, int pos, Vec4_s00ca_4600 p) throw(...)
 {
     RefCounted_s00ca_4600** it = (RefCounted_s00ca_4600**)pos;
 
@@ -5396,7 +5396,7 @@ void cPathLocomotion_s00ca_5b10::Turn(Vector3_s00ca_5b10 dir, float dt)
 }
 
 // @ 0x00ca6db0
-extern "C" void __fastcall FUN_00ca6db0(Self6db0* self)
+extern "C" void __fastcall FUN_00ca6db0(Self6db0* self) throw(...)
 {
     int* game = (int*)G_GAME_DATA;
     int* settings = *(int**)((char*)game + 0x78);
@@ -5541,7 +5541,7 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
 }
 
 // @ 0x00ca71d0
-extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self)
+extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...)
 {
     int one = 1;
     if ((g_list_b_flags & one) == 0) {
@@ -5769,7 +5769,7 @@ void __cdecl FUN_00ca77b0(char* begin, char* end, cSPVector4_s00ca_75e0 v)
 extern "C" void  __cdecl FUN_00ca4600(void* begin, void* end, Vec4c_ca77 v);                           // 0x00ca4600 heap pop
 
 // @ 0x00ca7830
-extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v)
+extern "C" void __cdecl FUN_00ca7830(char* begin, char* end, cSPVector4_s00ca_75e0 v) throw(...)
 {
     void** first = (void**)begin;
     for (void** last = (void**)end; (last - first) > 1; --last)
@@ -6126,7 +6126,7 @@ bool __cdecl FUN_00ca8470(cListArchive* a, int key, UIntDeque* d)
 }
 
 // @ 0x00ca85c0
-extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
+extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v) throw(...)
 {
     if (v[0] == v[1])
         return true;
@@ -6150,7 +6150,7 @@ extern "C" bool __cdecl FUN_00ca85c0(cListArchive* a, int key, void** v)
 }
 
 // @ 0x00ca8710
-extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range)
+extern "C" bool ValidateDebugList(DebugListOwner* owner, const char* name, DebugRange* range) throw(...)
 {
     bool ok = true;
     if (range->mpBegin != range->mpEnd) {
@@ -6707,7 +6707,7 @@ void SimPanelReset(SimPanel* panel)
 }
 
 // @ 0x00cadb90
-extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx)
+extern "C" void ScaleNormalizedVec(Vec3_s00ca_cf40* out, const Vec3_s00ca_cf40* v, NormCtx* ctx) throw(...)
 {
     float scale = ctx->GetScale(*v);
     float inv = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + kNormalizeEps);
@@ -6750,7 +6750,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
 }
 
 // @ 0x00cadd50
-extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt)
+extern "C" void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, float dt) throw(...)
 {
     if (dt < b->mTimer && !(a->mFlags & 0xb))
     {

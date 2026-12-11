@@ -59,7 +59,7 @@ struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 namespace SP { class cTextureInstance; }
 void ExtractGreenChannelTexture(SP::cTextureInstance**);  // 0x0051a6a0
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
 inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)
@@ -143,7 +143,7 @@ Vec3F Vec3Sub(const Vec3F& a, const Vec3F& b);                               // 
 Vec3F Vec3MulScalar(const Vec3F& v, const float& s);                         // 0x0041dca0
 Vec3F Vec3MulMat(const Vec3F& v, const Mat3F& m);                            // 0x0041daf0
 Vec3F Vec3Negate(const Vec3F& v);                                            // 0x00422020
-extern "C" Vec3F& ScaleInPlace(Vec3F& v, const float& s);                              // 0x0041dba0
+Vec3F& Vec3MulAssign(Vec3F& v, const float& s);                              // 0x0041dba0
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
 bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
@@ -221,9 +221,9 @@ struct cCreatureBone {                                                       // 
 
 }  // namespace nSPSkinner
 
-extern nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
-extern nSPSkinner::cColorVec3 gUserColorsHSV[];                              // 0x015df204
-extern "C" nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb);                 // 0x00529d30
+extern "C" nSPSkinner::cColorVec3 gUserColorsRGB[];                              // 0x015df0f0
+extern "C" nSPSkinner::cColorVec3 g_palette[];                              // 0x015df204
+nSPSkinner::cColorVec3 RGBtoHSV(nSPSkinner::cColorVec3 rgb);                 // 0x00529d30
 
 extern eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> gBoneInfos; // 0x015de470
 void BoneInfos_Resize(int n);                                                // 0x005264d0
@@ -604,17 +604,17 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
                       nSPSkinner::cPaintBrushDescription* desc, SP::cSkinObject* skin,
                       nSPSkinner::cMesh* mesh, Vec3F& outDir);               // 0x0051fb90
 void ProjectToTangentPlane(const Vec3F& normal, const Vec3F& dir, Vec3F& outDir, Vec3F& outSide); // 0x00520140
-extern "C" void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB);   // 0x00520220
+void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB);   // 0x00520220
 unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node);            // 0x00520110
 
 // Skin paint ArgScript command table (0x00525b40 / 0x00525ce0)
 typedef void (*CommandFn)();
 void SPSkinPaintCmdA1(); void SPSkinPaintCmdA2(); void SPSkinPaintCmdA3(); void SPSkinPaintCmdA4();
-extern "C" void SPSkinPaintDistributeAddCommands(); void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
+void SPSkinPaintCmdB1(); void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); void SPSkinPaintCmdB4();
 void SWARM_SPSkinPaintParticleAddCommands();
 void SPSkinPaintCmdC2(); void SPSkinPaintCmdC3(); void SPSkinPaintCmdC4();
 void SWARM_SPSkinPaintFloodAddCommands();
-extern "C" void CreateSwarmObject(); void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
+void SPSkinPaintCmdD2(); void SPSkinPaintCmdD3(); void SPSkinPaintCmdD4();
 
 struct CommandKey {
     uint32_t mInstance, mType, mGroup;
@@ -795,7 +795,7 @@ void nSPSkinner::cPaintSystem::ProcessHit(nSPSkinner::cPaintParticle* particle, 
             cRetailCreatureBlock* block = &blocks[idx];
             float half = 0.5f;
             Vec3F center = Vec3MulScalar(Vec3Add(block->mBoundsMin, block->mBoundsMax), half);
-            ScaleInPlace(center, block->mScale);
+            Vec3MulAssign(center, block->mScale);
             center = Vec3MulMat(center, block->mRotation);
             Vec3AddAssign(center, block->mTranslation);
             Vec3F offset = Vec3Sub(mpBakedMesh->ComputePosition(particle->mPos), center);
@@ -930,7 +930,7 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
                 uint32_t idx = ResolveBlockIndexInline(skin, (TriUserData_fb90(mesh, pos.mTriIndex) >> 8) & 0xff);
                 cRetailCreatureBlock* block = &AsRetailSkin(skin)->mResource->mBlocks.mpBegin[idx];
                 CopyVec3_fb90(pos3, Vec3MulScalarRet_fb90(Vec3AddRet_fb90(block->mBoundsMin, block->mBoundsMax), +kHalf));
-                ScaleInPlace(pos3, block->mScale);
+                Vec3MulAssign(pos3, block->mScale);
                 MulMatAssign_fb90(pos3, block->mRotation);
                 Vec3AddAssign(pos3, block->mTranslation);
                 CopyVec3_fb90(rel, Vec3SubRet_fb90(mesh->ComputePosition(pos), pos3));
@@ -989,7 +989,7 @@ Vec3F* Vec3AbsPtr(Vec3F* out, const Vec3F* in);                          // 0x00
 int    Vec3MaxAxisPtr(const Vec3F* v);                                   // 0x004fddb0
 
 // @ 0x00520220
-extern "C" void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
+void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB)
 {
     Vec3F axis;
     axis.x = kOne;
@@ -1553,7 +1553,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
                         if (b->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
                             cSPVector3 v;
                             CopyVec3_2b40(v, Vec3MulScalarRet_2b40(Vec3AddRet_2b40(b->mBoundsMin, b->mBoundsMax), +kHalf));
-                            ScaleInPlace(v, b->mScale);
+                            Vec3MulAssign(v, b->mScale);
                             MulMatAssign_2b40(v, b->mRotation);
                             Vec3AddAssign(v, b->mTranslation);
                             gBoneInfos.mpBegin[i].mParent = (char)(i - 1);
@@ -1725,7 +1725,7 @@ struct Vec3R_3900 : public Vec3F {
 Vec3R_3900 Vec3Add_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041dc10
 Vec3R_3900 Vec3Sub_3900(const Vec3F& a, const Vec3F& b);                     // 0x0041db10
 Vec3R_3900 Vec3MulScalar_3900(const Vec3F& v, const float& s);               // 0x0041dca0
-extern "C" Vec3R_3900 Unchecked_idl0(const Vec3F& v, const Mat3F& m);                  // 0x0041daf0
+Vec3R_3900 Vec3MulMat_3900(const Vec3F& v, const Mat3F& m);                  // 0x0041daf0
 Vec3R_3900 Vec3Cross_3900(const Vec3F& a, const Vec3F& b);                   // 0x0044e460
 Vec3R_3900 Vec3Negate_3900(const Vec3F& v);                                  // 0x00422020
 cSPVector3 Vec3Normalize_3900(const Vec3F& v);                               // 0x00436ce0
@@ -1758,7 +1758,7 @@ struct cPaintSystemEx_3900 : public nSPSkinner::cPaintSystem {
 };
 inline void MulMatAssign_3900(cSPVector3Assign_3900& dst, const Mat3F& mat)
 {
-    dst.Assign(Unchecked_idl0(dst, mat));
+    dst.Assign(Vec3MulMat_3900(dst, mat));
 }
 
 // @ 0x00523900
@@ -1782,7 +1782,7 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
         static_cast<cSPVector3&>(dir) = desc->mInitialDirTarget;
         break;
     case 4:
-        dir = Unchecked_idl0(desc->mInitialDirTarget,
+        dir = Vec3MulMat_3900(desc->mInitialDirTarget,
                               *((const cPaintSystemEx_3900*)this)->GetBlockRot(GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 16));
         break;
     case 5:
@@ -1790,14 +1790,14 @@ void nSPSkinner::cPaintSystem::InitParticle(nSPSkinner::cPaintParticle* out, nSP
         ScratchSlots<5>();
         break;
     case 6:
-        dir = Unchecked_idl0(desc->mInitialDirTarget,
+        dir = Vec3MulMat_3900(desc->mInitialDirTarget,
                               *((const cPaintSystemEx_3900*)this)->GetBlockRot((GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff));
         break;
     case 7: {
         unsigned blockIdx = ResolveBlock_3900(mpEditorSkinPart, (GetTriData_3900(mpBakedMesh, pos.mTriIndex) >> 8) & 0xff);
         cRetailCreatureBlock* block = &((cRetailSkinObject*)mpEditorSkinPart)->mResource->mBlocks.mpBegin[blockIdx];
         cSPVector3Assign_3900 center(Vec3MulScalar_3900(Vec3Add_3900(block->mBoundsMin, block->mBoundsMax), +kHalf));
-        ScaleInPlace(center, block->mScale);
+        Vec3MulAssign(center, block->mScale);
         MulMatAssign_3900(center, block->mRotation);
         Vec3AddAssign(center, block->mTranslation);
         V3_3900 offset = Vec3Sub_3900(mpBakedMesh->ComputePosition(pos), center);
@@ -2254,11 +2254,11 @@ void RegisterSkinPaintCommands()
 {
     gSkinPaintCmdA = CommandDesc(0, SPSkinPaintCmdA1, SPSkinPaintCmdA2, SPSkinPaintCmdA3, SPSkinPaintCmdA4, 0,
                                  kSkinPaintKeyA.mType, kSkinPaintKeyA.mGroup);
-    gSkinPaintCmdB = CommandDesc(0, SPSkinPaintDistributeAddCommands, SPSkinPaintCmdB2, SPSkinPaintCmdB3, SPSkinPaintCmdB4, 0,
+    gSkinPaintCmdB = CommandDesc(0, SPSkinPaintCmdB1, SPSkinPaintCmdB2, SPSkinPaintCmdB3, SPSkinPaintCmdB4, 0,
                                  kSkinPaintKeyB.mType, kSkinPaintKeyB.mGroup);
     gSkinPaintCmdC = CommandDesc(0, SWARM_SPSkinPaintParticleAddCommands, SPSkinPaintCmdC2, SPSkinPaintCmdC3,
                                  SPSkinPaintCmdC4, 0, kSkinPaintKeyC.mType, kSkinPaintKeyC.mGroup);
-    gSkinPaintCmdD = CommandDesc(0, SWARM_SPSkinPaintFloodAddCommands, CreateSwarmObject, SPSkinPaintCmdD3,
+    gSkinPaintCmdD = CommandDesc(0, SWARM_SPSkinPaintFloodAddCommands, SPSkinPaintCmdD2, SPSkinPaintCmdD3,
                                  SPSkinPaintCmdD4, 0, kSkinPaintKeyD.mType, kSkinPaintKeyD.mGroup);
 }
 

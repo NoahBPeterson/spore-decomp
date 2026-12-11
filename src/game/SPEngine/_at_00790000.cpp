@@ -272,7 +272,7 @@ struct PtrVec {
     void reserve(int n);                                   // 0x007658f0
     ~PtrVec() { DoFree(mpBegin); }
 };
-extern "C" void __cdecl BuildMeshRenderware(void* model, int, PtrVec* out, int, int, int, int, int, int);   // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* model, int, PtrVec* out, int, int, int, int, int, int) throw(...);   // 0x0072b630
 struct Remap {                          // 0x10-byte index remap table
     int      pad0;
     char*    mpData;                    // +4
@@ -2640,7 +2640,7 @@ void Mgr::Notify(int param)
 }
 
 // @ 0x00799320
-extern "C" void FUN_00799320(float *pDst, float *pSrc)
+extern "C" void FUN_00799320(float *pDst, float *pSrc) throw(...)
 {
     float invLength = (float)(1.0 / sqrt(((double)pSrc[0] * pSrc[0] + (double)pSrc[1] * pSrc[1]) +
                                      ((double)pSrc[2] * pSrc[2] + (double)pSrc[3] * pSrc[3])));
@@ -2857,7 +2857,7 @@ struct UShortVecRecIter {
 };
 
 // @ 0x0079b1c0
-extern "C" UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest)
+extern "C" UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest) throw(...)
 {
     UShortVecRecIter cur(dest);
     for (; first != last; ++first, ++cur) {
@@ -2867,7 +2867,7 @@ extern "C" UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, USho
 }
 
 // @ 0x0079b2a0
-extern "C" void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x)
+extern "C" void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x) throw(...)
 {
     UShortVecRecIter cur(dest);
     for (; n > 0; --n, ++cur) {

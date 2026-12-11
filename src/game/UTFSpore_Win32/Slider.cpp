@@ -94,7 +94,7 @@ class SliderDrawable { public:
 
 // ---- items of slice s00985ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-extern "C" void* GetDefaultAllocator_009512c0();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 namespace EA {
 namespace UTFWinControls {
 extern void* vtbl_Resource_Async[];

@@ -120,8 +120,8 @@ struct NounVector {
     SpaceObject** mpBegin;                                  // +0x04
     SpaceObject** mpEnd;                                    // +0x08
 };
-extern "C" bool CreateGameDataVector(PropertyObject* object);
-extern "C" bool Fn_00d3d420(PropertyObject* object);
+extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
+extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
 bool FUN_00ad48b0(PropertyObject* object);
 bool FUN_00b1e500(PropertyObject* object);
 typedef bool (*NounFilter)(PropertyObject*);
@@ -133,7 +133,7 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-extern "C" int   f0102f820(float value);                             // 0x0102f820
+extern "C" int   f0102f820(float value) throw(...);                             // 0x0102f820
 void* GetPlayerEmpire();                                     // 0x01021300
 struct cEmpireS {
     int FUN_00c30cb0();                                      // 0x00c30cb0
@@ -393,7 +393,7 @@ float FUN_01034630(int index, float value, char reuse)
 }
 
 // @ 0x01034680
-extern "C" int FUN_01034680(View* view)
+extern "C" int FUN_01034680(View* view) throw(...)
 {
     if (view->FUN_c71540()) {
         return 1;

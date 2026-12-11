@@ -1027,7 +1027,7 @@ __declspec(noinline) void __cdecl CollectTextures(void* obj, void* outVec, Textu
 }
 
 // @ 0x007141e0
-extern "C" void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter)
+extern "C" void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter) throw(...)
 {
     for (void** it = obj->mB8; it != obj->mBC; ++it) {
         void* element = *it;
@@ -1297,7 +1297,7 @@ void __cdecl HeapSiftUp(uint32_t* base, int root, int hole, uint32_t value, Reco
 }
 
 // @ 0x00714b40
-extern "C" void __stdcall DestroyRes50Range(void* first, void* last)
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...)
 {
     while ((uintptr_t)first < (uintptr_t)last) {
         EastlFreeGuarded(*(void**)((char*)first + 0x3c));
@@ -1314,7 +1314,7 @@ struct PairIter_00714bc0 {
     PairIter_00714bc0(uint32_t* q) : p(q) {}
 };
 // @ 0x00714bc0
-extern "C" PairIter_00714bc0 __cdecl CopyPairs_00714bc0(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst)
+extern "C" PairIter_00714bc0 __cdecl CopyPairs_00714bc0(PairIter_00714bc0 first, PairIter_00714bc0 last, PairIter_00714bc0 dst) throw(...)
 {    PairIter_00714bc0 out(dst);
     if (first.p != last.p) {
         uint32_t* d = dst.p;
@@ -1409,7 +1409,7 @@ void __stdcall AllocAndCopy(uint32_t n, uint32_t* first, uint32_t* last)
 }
 
 // @ 0x00714f20
-extern "C" void __stdcall f714f20(Elem40* first, Elem40* last)
+extern "C" void __stdcall f714f20(Elem40* first, Elem40* last) throw(...)
 {
     for (Elem40* it = first; it < last; ++it) {
         void* a = it->p14;
@@ -2072,7 +2072,7 @@ Elem50* copyFwd50(Elem50* first, Elem50* last, Elem50* dst)
 }
 
 // @ 0x00717b70
-extern "C" Elem50* copyBack50(Elem50* first, Elem50* last, Elem50* dst)
+extern "C" Elem50* copyBack50(Elem50* first, Elem50* last, Elem50* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -2246,7 +2246,7 @@ void* __fastcall FUN_00718370(int* self, int unused, int* src)
 }
 
 // @ 0x00718520
-extern "C" void assignFwd50(Elem50* first, Elem50* last, Elem50* src)
+extern "C" void assignFwd50(Elem50* first, Elem50* last, Elem50* src) throw(...)
 {
     while (first != last) {
         first->v0 = src->v0;
@@ -2270,7 +2270,7 @@ Elem28* copyFwd28(Elem28* first, Elem28* last, Elem28* dst)
 }
 
 // @ 0x00718640
-extern "C" Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst)
+extern "C" Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, Elem28_s0071_8640* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -2453,7 +2453,7 @@ FixedIdVector6* FixedIdVector6::Assign(const FixedIdVector6& x)
 }
 
 // @ 0x00719200
-extern "C" void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value)
+extern "C" void fill28(Elem28_s0071_8640* first, Elem28_s0071_8640* last, const Elem28_s0071_8640* value) throw(...)
 {
     while (first != last) {
         first->v0 = value->v0;
@@ -2679,7 +2679,7 @@ void Vec28_s0071_9e10::resize(uint32_t n)
 }
 
 // @ 0x0071c900
-extern "C" void SimCmd_exec_c900(IVt* self)
+extern "C" void SimCmd_exec_c900(IVt* self) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);                          // +0xc
     ((Fn1)self->mpVtbl[0x13])(self, 0);                    // +0x4c(0)
@@ -2695,7 +2695,7 @@ extern "C" void SimCmd_exec_c900(IVt* self)
 }
 
 // @ 0x0071c9e0
-extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
+extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);       // +0xc  begin mesh
     ((Fn1)self->mpVtbl[0x13])(self, 0); // +0x4c  texture stage 0
@@ -2754,7 +2754,7 @@ extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments)
 }
 
 // @ 0x0071cc20
-extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
+extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
@@ -2795,7 +2795,7 @@ extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vec
 }
 
 // @ 0x0071cde0
-extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
+extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
@@ -2887,7 +2887,7 @@ void __cdecl CreateMesh_d2f0(IVt* self, float size)
 }
 
 // @ 0x0071d550
-extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int subdiv, char flag)
+extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int subdiv, char flag) throw(...)
 {
     w->v3();
     if (flag == 0)
@@ -3000,7 +3000,7 @@ extern "C" void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, in
 }
 
 // @ 0x0071d960
-extern "C" void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count)
+extern "C" void __cdecl EmitDisc(Rend* w, float a, float b, char flag, int count) throw(...)
 {
     w->v3();
     w->v19(0);

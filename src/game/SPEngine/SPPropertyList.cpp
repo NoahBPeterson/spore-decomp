@@ -58,7 +58,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-extern "C" SP::cPollinator* Pollinator_0067cb30();                                             // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...);                                             // 0x0067cb30
 
 namespace EA {
 namespace IO {
@@ -636,7 +636,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag); // 0x007c8160
+extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;

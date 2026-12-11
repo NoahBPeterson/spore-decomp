@@ -123,7 +123,7 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
 }
 
 // @ 0x00549dc0
-extern "C" unsigned* FUN_00549dc0(unsigned* param_1, int param_2, unsigned* param_3)
+extern "C" unsigned* FUN_00549dc0(unsigned* param_1, int param_2, unsigned* param_3) throw(...)
 {
     struct Entry { unsigned key; unsigned pad[4]; };
     int len = (param_2 - (int)param_1) / 0x14;
@@ -153,7 +153,7 @@ inline bool operator!=(URLEntryIt a, URLEntryIt b) { return a.p != b.p; }
 inline URLEntryIt operator+(URLEntryIt a, int) { URLEntryIt r = { a.p + 5 }; return r; }
 
 // @ 0x00621460
-extern "C" bool MapLookup(uint32_t key, String8* out)
+extern "C" bool MapLookup(uint32_t key, String8* out) throw(...)
 {
   MapEntryIt end = { gMapBEnd };
   MapEntryIt r = { eastl_lower_bound(gMapB, end.p, &key, (int)gMapBCmp) };
@@ -165,7 +165,7 @@ extern "C" bool MapLookup(uint32_t key, String8* out)
 }
 
 // @ 0x006214c0
-extern "C" bool GetURL(uint32_t key, String8* out)
+extern "C" bool GetURL(uint32_t key, String8* out) throw(...)
 {
   URLEntryIt end = { gMapBEnd };
   URLEntryIt r = { eastl_lower_bound(gMapB, end.p, &key, (int)gMapBCmp) };

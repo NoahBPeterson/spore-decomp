@@ -17,7 +17,7 @@ struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* __cdecl pd_new(void* cls);                                   // 0xa49390
+extern "C" void* __cdecl pd_new(void* cls) throw(...);                                   // 0xa49390
 }
 }
 }

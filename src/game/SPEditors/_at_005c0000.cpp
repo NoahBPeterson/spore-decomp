@@ -50,9 +50,9 @@ struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPalett
     void Update(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 

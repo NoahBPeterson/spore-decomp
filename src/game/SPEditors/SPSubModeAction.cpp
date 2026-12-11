@@ -76,7 +76,7 @@ struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
     void SelectPending(unsigned int);  // 0x00a006f0
 };
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
@@ -273,7 +273,7 @@ struct Vector3 {
 };
 Vector3 gZeroVector3;                                   // 0x01523E7C
 bool RayPlaneIntersectZ(const Vector3* start, const Vector3* dir, Vector3* hit, float z);  // 0x00638E10
-extern "C" void __stdcall FUN_00629d90(void* creature, uint32_t id);   // 0x00629D90
+extern "C" void __stdcall FUN_00629d90(void* creature, uint32_t id) throw(...);   // 0x00629D90
 namespace EA {
 struct Stopwatch_s0063_9bd0 {
     uint64_t mnStartTime;
@@ -493,7 +493,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void SetRoot(void* root);                          // +0x4C
 };
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
-extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50();                           // 0x0067DD50
+extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
@@ -580,7 +580,7 @@ struct Stopwatch {
 int GetRecorderState();                                                 // 0x00435E90
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
-extern "C" cAudioSys* GetSystemAT();                                               // 0x00A206F0
+extern "C" cAudioSys* GetSystemAT() throw(...);                                               // 0x00A206F0
 struct cRandom { };                     // 0x00A68FB0
 extern cRandom sMathRandom;                                             // 0x01601760
 class cEditorMode2 {

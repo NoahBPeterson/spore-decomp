@@ -209,10 +209,10 @@ struct XHashIns
 {
     void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
 };
-extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side);       // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side) throw(...);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
-extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data);            // 0x6a0990
+extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data) throw(...);            // 0x6a0990
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
 extern "C" extern u32 g_default38;              // 0x0167ae28

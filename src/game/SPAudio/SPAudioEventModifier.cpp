@@ -170,7 +170,7 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);   // 0x00a206f0
 }
 }
 uint32_t SPIDFromName(const char* s);   // 0x00571cf0

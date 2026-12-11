@@ -426,7 +426,7 @@ static int16 g_foundKey = 0;
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
-extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);                 // 0x008b2630
+extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target) throw(...);                 // 0x008b2630
 extern "C" void FUN_008b2630(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
@@ -806,7 +806,7 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
 }
 
 // @ 0x008b2630
-extern "C" void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, void* target)
+extern "C" void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, void* target) throw(...)
 {
     uint8* p = *ppCursor;
     int32 nRuns = font->pfrType;

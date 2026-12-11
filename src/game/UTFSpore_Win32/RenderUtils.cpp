@@ -294,15 +294,15 @@ void DrawClippedRect(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pR
 void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, void* pObj,
                   RectF_s0095_c260 const* pClip);
 extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy,
-                  float offx, float offy);
+                  float offx, float offy) throw(...);
 extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float sx, float sy, float offx, float offy);
+                  float sx, float sy, float offx, float offy) throw(...);
 void FUN_0095c800(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sx, float offx);
 void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
                   float sy, float offy);
 extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj,
-                  float const* pSlices, float sx, float sy);
+                  float const* pSlices, float sx, float sy) throw(...);
 // ---- items of slice s0095c260 end
 
 // @ 0x0095c0d0
@@ -365,7 +365,7 @@ void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095c420
-extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy)
+extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
 {
   float w = (float)pObj->mWidth * sx;
   float h = (float)pObj->mHeight * sy;
@@ -396,7 +396,7 @@ extern "C" void FUN_0095c420(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 c
 }
 
 // @ 0x0095c5f0
-extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy)
+extern "C" void FUN_0095c5f0(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float sx, float sy, float offx, float offy) throw(...)
 {
   float w = ((pUV->mRight - pUV->mLeft) * (float)pObj->mWidth) * sx;
   float h = ((pUV->mBottom - pUV->mTop) * (float)pObj->mHeight) * sy;
@@ -467,7 +467,7 @@ void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095ca40
-extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy)
+extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy) throw(...)
 {
   float a = pSlices[0];
   float b = pSlices[1];

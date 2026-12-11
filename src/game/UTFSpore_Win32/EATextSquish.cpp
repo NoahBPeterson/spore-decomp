@@ -60,7 +60,7 @@ private:
     int   m_remap[16];
     unsigned char m_transparent;
 };
-extern "C" Sym3x3 WeightedCovariance(int n, Vec3_s008a_5700 const* points, float const* weights);   // 0x008A4A20
+extern "C" Sym3x3 WeightedCovariance(int n, Vec3_s008a_5700 const* points, float const* weights) throw(...);   // 0x008A4A20
 Vec3_s008a_5700 ComputePrincipleComponent(Sym3x3 const& matrix);                                // 0x008A53E0
 class ColourFit {
 public:

@@ -275,14 +275,14 @@ struct SceneKey {
 };
 int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
-extern "C" bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
+extern "C" bool __cdecl FUN_00b6e250() throw(...);                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
 };
 struct CivModeStrategyObj {
     bool IsValid();                                                  // 0x00cf7a90 (thiscall)
 };
-extern "C" CivModeStrategyObj* __cdecl CivModeStrategy();                       // 0x00cf74c0
+extern "C" CivModeStrategyObj* __cdecl CivModeStrategy() throw(...);                       // 0x00cf74c0
 struct cString_s006b_47a0 {                             // SP::cString, retail 0x14 bytes
     uint32_t d[5];
     cString_s006b_47a0();                               // 0x006b5060
@@ -359,8 +359,8 @@ struct IHaveProp12 {
     PV8 PV4
     virtual void GetPropertyAt12(void* a, void* b, int c);   // +0x30 (slot 12)
 };
-extern "C" void* __cdecl StatusDisplay();                              // 0x0067de40
-extern "C" void* __cdecl GetPropertyAsKey_006a1250(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
+extern "C" void* __cdecl StatusDisplay() throw(...);                              // 0x0067de40
+extern "C" void* __cdecl GetPropertyAsKey_006a1250(void* pHandle, uint32_t key, void* pOut) throw(...);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
 void* __fastcall FUN_00b8de30(void* p);                        // 0x00b8de30 (ecx=p)
@@ -378,10 +378,10 @@ struct TerrainSphereObj {
 struct NounObj {
 };
 void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
-extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
+extern "C" void* __cdecl LoadColorNames(void* out, uint32_t id, int flag, void* pString) throw(...);   // 0x00b6ec50
 void* __cdecl FUN_00401090();                               // 0x00401090 (no arguments)
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
-extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
+extern "C" unsigned char __cdecl FUN_004eb930(void* pA, void* pB) throw(...);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
 class AssetDiscovery_Data {
 public:
@@ -554,7 +554,7 @@ extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
 extern void* FUN_0067dd50();                            // 0x0067dd50
-extern "C" void* ObjectTemplateDB_0067cb40();                            // 0x0067cb40
+extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
 struct Vec3; struct Vec4;
@@ -709,7 +709,7 @@ static __forceinline Quat MakeQuat(float x, float y, float z, float w)
 {
     Quat q; q.x = x; q.y = y; q.z = z; q.w = w; return q;
 }
-extern "C" Quat* FUN_007dcb00(Quat* out, const Quat* a, const Quat* b);                // 0x007dcb00 (cdecl)
+extern "C" Quat* FUN_007dcb00(Quat* out, const Quat* a, const Quat* b) throw(...);                // 0x007dcb00 (cdecl)
 struct RandomLinearCongruential
 {
 };
@@ -1049,8 +1049,8 @@ struct ILayerMgr {
     V4(a0) V4(a1)                                                 // slots 0..7
     virtual ILayer* GetLayer(const wchar_t* name);                // +0x20
 };
-extern "C" IModelWorld* Renderer_0067dd50();                       // 0x0067dd50
-extern "C" ILayerMgr* ShadowWorld();                       // 0x0067cb20
+extern "C" IModelWorld* Renderer_0067dd50() throw(...);                       // 0x0067dd50
+extern "C" ILayerMgr* ShadowWorld() throw(...);                       // 0x0067cb20
 inline void FreeArray(void* p)
 {
     if (p) {
@@ -1220,7 +1220,7 @@ struct IAudioAT_s00dd_fbe0 {
     PV PV PV PV PV                                                // slots 17..21
     virtual void Commit();                                        // +0x58
 };
-extern "C" IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
+extern "C" IAudioAT_s00dd_fbe0* GetSystemAT() throw(...);                               // 0x00a206f0
 struct cViewer_s00dd_fbe0 {
     void SetViewAngle(float fAngle);                              // 0x007c5350
 };
@@ -2794,7 +2794,7 @@ void cInterfaceState::UpdateFade(float fDelta)
     }
 }
 
-namespace SP { extern "C" void* GalaxyStarLinks(); }
+namespace SP { extern "C" void* GalaxyStarLinks() throw(...); }
 
 // @ 0x00dd9190
 void* SP::GalaxyStarLinks()

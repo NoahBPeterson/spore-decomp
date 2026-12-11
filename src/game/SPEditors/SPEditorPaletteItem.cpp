@@ -104,7 +104,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result);               // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result) throw(...);               // 0x006a1250
 }
 namespace SP {
 bool GetBoolProperty(cPropertyList_s005c_6340* list, uint32_t id, bool* result);               // 0x00407190

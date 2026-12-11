@@ -296,13 +296,13 @@ extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
 extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
-extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
 extern "C" int   __cdecl FUN_00c17350(void* creature, int eff, int one);
 extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through cCargoManager::FUN_00aca360)
-extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* prop, int key, void* out) throw(...);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)

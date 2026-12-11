@@ -123,7 +123,7 @@ struct Obj {
 // ---- items of slice s00ce6a90 end
 
 // @ 0x00ce6610
-extern "C" void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self)
+extern "C" void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self) throw(...)
 {
     ((void (__thiscall*)(void*))SP::BaseCivTokenTranslatorCtor)(self);
     self->mValue0c = 0;

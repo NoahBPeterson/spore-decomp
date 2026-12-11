@@ -10,7 +10,7 @@
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" int obj_ninlets(EA::Audio::Eapd::t_object*); } } }  // 0x00a4a0d0
+namespace EA { namespace Audio { namespace Eapd { int obj_ninlets(EA::Audio::Eapd::t_object*); } } }  // 0x00a4a0d0
 namespace EA { namespace Audio { namespace Eapd { struct t_clock; } } }
 namespace EA { namespace Audio { namespace Eapd { void clock_delay(EA::Audio::Eapd::t_clock*, float); } } }  // 0x00a491e0
 namespace EA { namespace Audio { namespace Eapd { void canvas_getargs(int*, int*); } } }  // 0x00a4a500
@@ -233,17 +233,17 @@ extern "C" int      gOutletCount;  // 0x0167545c
 
 static t_symbol gGensymScratch;
 
-extern "C" void*     pd_new(t_class* cls);                                              // 0x00a49390
-extern "C" t_text*   pd_checkobject_00a4a1c0(void* x);                                           // 0x00a4a1c0
+void*     pd_new(t_class* cls);                                              // 0x00a49390
+t_text*   pd_checkobject(void* x);                                           // 0x00a4a1c0
 void      pd_pushsym();                                                      // 0x00a4a470
 void      pd_popsym();                                                       // 0x00a4a480
-extern "C" void      pd_bind(t_gobj* x, t_symbol s);                                    // 0x00a67620
-extern "C" void      sys_vgui_00a671b0(t_gobj* x, t_symbol s);                                  // 0x00a671b0
+void      pd_bind(t_gobj* x, t_symbol s);                                    // 0x00a67620
+void      pd_unbind(t_gobj* x, t_symbol s);                                  // 0x00a671b0
 void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 0x00a487f0
 void      pd_typedmess(t_text* x, t_symbol s, int argc, t_atom* argv);       // 0x00a48100
 void*     zgetfn(t_gobj* x, t_symbol s);                                     // 0x00a488d0
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
-extern "C" void      pd_send_symbol(t_symbol dest, t_symbol s);                         // 0x00a67250
+void      pd_send_symbol(t_symbol dest, t_symbol s);                         // 0x00a67250
 t_symbol* gensym(t_symbol* out, const char* name);                           // 0x00a675f0
 
 t_binbuf* binbuf_new();                                                      // 0x00a46c20
@@ -257,17 +257,17 @@ void      binbuf_eval(t_binbuf* b, void* target, int argc, t_atom* argv);    // 
 int       binbuf_getnatom(t_binbuf* b);                                      // 0x011838a0
 t_atom*   binbuf_getvec(t_binbuf* b);                                        // 0x011922c0
 
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a);                          // 0x00a46790
+t_symbol* atom_getsymbol(t_symbol* out, t_atom* a);                          // 0x00a46790
 float     atom_getfloatarg(int which, int argc, t_atom* argv);               // 0x00a468f0
-extern "C" int       atom_getint_at(int which, int argc, t_atom* argv);                 // 0x00a46920
-extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int which, int argc, t_atom* argv); // 0x00a46950
+int       atom_getintarg(int which, int argc, t_atom* argv);                 // 0x00a46920
+t_symbol* atom_getsymbolarg(t_symbol* out, int which, int argc, t_atom* argv); // 0x00a46950
 
-extern "C" void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
+void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 t_outlet* outlet_new(t_text* owner, t_symbol s);                             // 0x00a49d30
 void      outlet_free(t_outlet* o);                                          // 0x00a49f20
-extern "C" t_inlet*  inlet_new(t_text* owner, t_gobj* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
+t_inlet*  inlet_new(t_text* owner, t_gobj* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
 void      inlet_free(t_inlet* i);                                            // 0x00a49f20
-extern "C" int       obj_noutlets(t_text* x);                                           // 0x00a4a0b0
+int       obj_noutlets(t_text* x);                                           // 0x00a4a0b0
 
 void      glist_add(t_glist* gl, t_gobj* obj);                               // 0x00a4d340
 void      glist_delete(t_glist* gl, t_gobj* obj);                            // 0x00a4d450
@@ -276,7 +276,7 @@ void      glist_retext(t_glist* gl, t_text* obj);                            // 
 void      glist_noselect(t_glist* gl);                                       // 0x00a4d1d0
 void      glist_select(t_glist* gl, t_gobj* obj);                            // 0x00a4c740
 int       glist_isvisible(t_glist* gl);                                      // 0x00a4ab40
-extern "C" t_rtext*  glist_findrtext_00a4efb0(t_glist* gl, t_text* obj);                         // 0x00a4efb0
+t_rtext*  glist_findrtext(t_glist* gl, t_text* obj);                         // 0x00a4efb0
 int       glist_getfont(t_glist* gl);                                        // 0x00a4ab90
 void      glist_grab(t_glist* gl, t_gobj* obj, void* motionfn, void* keyfn, int x, int y); // 0x00a4dfb0
 void      gobj_vis(t_gobj* obj, t_glist* gl, int vis);                       // 0x00a4d3e0
@@ -291,7 +291,7 @@ void      canvas_restoreconnections(t_glist* gl);                            // 
 void      canvas_updatewindowlist();                                         // 0x00a4c140
 int       canvas_isabstraction(t_glist* gl);                                 // 0x00a4ad50
 int       canvas_istable(t_glist* gl);                                       // 0x00a4ad60
-extern "C" t_symret  canvas_realizedollar(t_glist* gl, t_symbol s);                     // 0x00a4a550
+t_symret  canvas_realizedollar(t_glist* gl, t_symbol s);                     // 0x00a4a550
 
 void      rtext_displace(t_rtext* x, int dx, int dy);
 int       rtext_height(t_rtext* x);                                          // 0x00a4f010
@@ -300,7 +300,7 @@ const char* rtext_gettag(t_rtext* x);                                        // 
 void      rtext_select(t_rtext* x, int state);
 void      rtext_activate(t_rtext* x, int state);                             // 0x00a4f130
 void      rtext_draw(t_rtext* x);
-extern "C" void      rtext_erase(t_rtext* x);
+void      rtext_erase(t_rtext* x);
 
 int       text_xpix(t_text* x, t_glist* gl);                                 // 0x00a4d920
 int       text_ypix(t_text* x, t_glist* gl);                                 // 0x00a4d9c0
@@ -314,16 +314,16 @@ void      sys_unqueuegui(void* x);
 void      gfxstub_new(void* key, void* arg, const char* s);                  // 0x00a4c470
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
-extern "C" void      clock_free(void* c);                                               // 0x00a49260
+void      clock_free(void* c);                                               // 0x00a49260
 
 bool      g_canvas_setup();
 bool      g_guiconnect_setup();
-extern "C" bool      g_io_setup();                                                      // 0x00a618a0
+bool      g_io_setup();                                                      // 0x00a618a0
 bool      g_text_setup();                                                    // 0x00a516e0
 bool      g_function_setup();
 bool      g_bng_setup();
-extern "C" bool      g_toggle_setup();
-extern "C" bool      g_hslider_setup();
+bool      g_toggle_setup();
+bool      g_hslider_setup();
 
 void      gatom_bang(t_gatom* x);
 void      gatom_key(t_gatom* x, float key);
@@ -406,8 +406,8 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
     binbuf_eval(b, gpObjTextPd, argc, argv);
     if (binbuf_getnatom(b) != 0)
     {
-        if (gpNewestObject != 0)
-            x = pd_checkobject_00a4a1c0(gpNewestObject);
+        if (pd_newest != 0)
+            x = pd_checkobject(pd_newest);
         if (x == 0)
         {
             char buf[1000];
@@ -442,8 +442,8 @@ void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
     {
         EA::Audio::Eapd::binbuf_addtext(b, argc - 2, argv + 2);
         canvas_objtext(gl, b,
-                       atom_getint_at(0, argc, argv),
-                       atom_getint_at(1, argc, argv), 0);
+                       atom_getintarg(0, argc, argv),
+                       atom_getintarg(1, argc, argv), 0);
         return;
     }
     if (argc == 1 && argv[0].a_type == A_SYMBOL)
@@ -569,7 +569,7 @@ void message_click(t_message* x)
         return;
     sys_gui(".x%lx.c itemconfigure %sR -width 5\n",
             glist_getcanvas(x->m_glist),
-            rtext_gettag(glist_findrtext_00a4efb0(x->m_glist, x)));
+            rtext_gettag(glist_findrtext(x->m_glist, x)));
     EA::Audio::Eapd::clock_delay((EA::Audio::Eapd::t_clock*)x->m_clock, 120.0f);
 }
 
@@ -580,7 +580,7 @@ void message_tick(t_message* x)
         return;
     sys_gui(".x%lx.c itemconfigure %sR -width 1\n",
             glist_getcanvas(x->m_glist),
-            rtext_gettag(glist_findrtext_00a4efb0(x->m_glist, x)));
+            rtext_gettag(glist_findrtext(x->m_glist, x)));
 }
 
 // @ 0x00a4fa30
@@ -870,10 +870,10 @@ void gatom_param(t_gatom* x, t_symbol s, int argc, t_atom* argv)
     float draglo = atom_getfloatarg(1, argc, argv);
     float draghi = atom_getfloatarg(2, argc, argv);
     t_symbol symTmp;
-    t_symbol label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 3, argc, argv));
+    t_symbol label = gatom_unescapit(*atom_getsymbolarg(&symTmp, 3, argc, argv));
     float wherelabel = atom_getfloatarg(4, argc, argv);
-    t_symbol symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 5, argc, argv));
-    t_symbol symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
+    t_symbol symfrom = gatom_unescapit(*atom_getsymbolarg(&symTmp, 5, argc, argv));
+    t_symbol symto = gatom_unescapit(*atom_getsymbolarg(&symTmp, 6, argc, argv));
 
     gobj_vis(x, x->a_glist, 0);
     if (*symfrom.mpName == '\0') {
@@ -909,7 +909,7 @@ void gatom_param(t_gatom* x, t_symbol s, int argc, t_atom* argv)
     x->a_wherelabel = (char)((int)wherelabel & 3);
     x->a_label = label;
     if (*x->a_symfrom.mpName != '\0')
-        sys_vgui_00a671b0(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
+        pd_unbind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
     x->a_symfrom = symfrom;
     if (*symfrom.mpName != '\0')
         pd_bind(x, canvas_realizedollar(x->a_glist, symfrom));
@@ -958,7 +958,7 @@ void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
     if (argc > 1) {
         x->te_xpix = (int16_t)atom_getfloatarg(0, argc, argv);
         x->te_ypix = (int16_t)atom_getfloatarg(1, argc, argv);
-        int16_t w = (int16_t)atom_getint_at(2, argc, argv);
+        int16_t w = (int16_t)atom_getintarg(2, argc, argv);
         x->te_width = w;
         if (w < 0 || w > 500)
             x->te_width = 4;
@@ -966,11 +966,11 @@ void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
         x->a_draghi = atom_getfloatarg(4, argc, argv);
         x->a_wherelabel = (char)((int)atom_getfloatarg(5, argc, argv) & 3);
         t_symbol symTmp;
-        x->a_label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
-        x->a_symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 7, argc, argv));
+        x->a_label = gatom_unescapit(*atom_getsymbolarg(&symTmp, 6, argc, argv));
+        x->a_symfrom = gatom_unescapit(*atom_getsymbolarg(&symTmp, 7, argc, argv));
         if (*x->a_symfrom.mpName != '\0')
             pd_bind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
-        x->a_symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 8, argc, argv));
+        x->a_symto = gatom_unescapit(*atom_getsymbolarg(&symTmp, 8, argc, argv));
         x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
         if (x->a_symto.mHash == s_.mHash)
             outlet_new(x, x->a_atom.a_type == A_FLOAT ? s_float : s_symbol);
@@ -1005,7 +1005,7 @@ void canvas_symbolatom(t_glist* glist, t_symbol s, int argc, t_atom* argv)
 void gatom_free(t_gatom* x)
 {
     if (*x->a_symfrom.mpName != '\0') {
-        sys_vgui_00a671b0(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
+        pd_unbind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
     }
     gfxstub_deleteforkey(x);
 }
@@ -1044,7 +1044,7 @@ void text_getrect(t_text* x, t_glist* glist, int* x1, int* y1, int* x2, int* y2)
         height = 10;
     }
     else {
-        t_rtext* r = glist_findrtext_00a4efb0(glist, x);
+        t_rtext* r = glist_findrtext(glist, x);
         width = rtext_width(r);
         height = rtext_height(r) - isComment * 2;
         int nin = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)x);
@@ -1069,13 +1069,13 @@ void text_getrect(t_text* x, t_glist* glist, int* x1, int* y1, int* x2, int* y2)
 // @ 0x00a50c20
 void text_activate(t_text* x, t_glist* glist, int state)
 {
-    t_rtext* r = glist_findrtext_00a4efb0(glist, x);
+    t_rtext* r = glist_findrtext(glist, x);
     if (x->g_pd != gpGatomClass)
         rtext_activate(r, state);
 }
 
 // @ 0x00a50c70
-extern "C" int text_shouldvis(t_text* x, t_glist* glist)
+int text_shouldvis(t_text* x, t_glist* glist)
 {
     return text_shouldvis_inline(x, glist);
 }
@@ -1112,7 +1112,7 @@ int text_click(t_text* x, t_glist* glist, int xpos, int ypos, int shift, int alt
 }
 
 // @ 0x00a50e00
-extern "C" void text_save(t_text* x, t_binbuf* b)
+void text_save(t_text* x, t_binbuf* b)
 {
     unsigned type = x->te_type;
     t_symbol tmp;
@@ -1241,7 +1241,7 @@ void text_drawborder(t_text* x, t_glist* glist, const char* tag, int width2, int
         else
             sys_gui(fmt, glist_getcanvas(glist), tag, x1, y1, x2 - 4, y1, x2, y1 + 4, x2, y2, x1, y2, x1, y1);
     }
-    if ((ob = pd_checkobject_00a4a1c0(&x->g_pd)))
+    if ((ob = pd_checkobject(&x->g_pd)))
         glist_drawiofor(glist, ob, firsttime, tag, x1, y1, x2, y2);
 }
 
@@ -1257,7 +1257,7 @@ void glist_eraseiofor(t_glist* glist, t_text* ob, const char* tag)
 }
 
 // @ 0x00a514d0
-extern "C" void text_eraseborder(t_text* x, t_glist* glist, const char* tag)
+void text_eraseborder(t_text* x, t_glist* glist, const char* tag)
 {
     if (x->te_type != T_TEXT) {
         sys_gui(".x%lx.c delete %sR\n", glist_getcanvas(glist), tag);
@@ -1266,7 +1266,7 @@ extern "C" void text_eraseborder(t_text* x, t_glist* glist, const char* tag)
 }
 
 // @ 0x00a51510
-extern "C" void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
+void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
 {
     if (x->te_type == T_OBJECT) {
         t_binbuf* b = binbuf_new();
@@ -1328,7 +1328,7 @@ void text_displace(t_text* x, t_glist* glist, int dx, int dy)
     x->te_xpix += dx;
     x->te_ypix += dy;
     if (glist_isvisible(glist)) {
-        t_rtext* y = glist_findrtext_00a4efb0(glist, x);
+        t_rtext* y = glist_findrtext(glist, x);
         rtext_displace(y, dx, dy);
         text_drawborder(x, glist, rtext_gettag(y), rtext_width(y), rtext_height(y), 0);
         canvas_fixlinesfor(glist_getcanvas(glist), x);
@@ -1338,7 +1338,7 @@ void text_displace(t_text* x, t_glist* glist, int dx, int dy)
 // @ 0x00a51c60
 void text_select(t_text* x, t_glist* glist, int state)
 {
-    t_rtext* y = glist_findrtext_00a4efb0(glist, x);
+    t_rtext* y = glist_findrtext(glist, x);
     rtext_select(y, state);
     if (glist_isvisible(glist) && text_shouldvis_inline(x, glist))
         sys_gui(".x%lx.c itemconfigure %sR -fill %s\n", glist, rtext_gettag(y), (state ? "blue" : "black"));
@@ -1349,7 +1349,7 @@ void text_vis(t_text* x, t_glist* glist, int vis)
 {
     if (vis) {
         if (text_shouldvis_inline(x, glist)) {
-            t_rtext* y = glist_findrtext_00a4efb0(glist, x);
+            t_rtext* y = glist_findrtext(glist, x);
             if (x->te_type == T_ATOM)
                 glist_retext(glist, x);
             text_drawborder(x, glist, rtext_gettag(y), rtext_width(y), rtext_height(y), 1);
@@ -1358,7 +1358,7 @@ void text_vis(t_text* x, t_glist* glist, int vis)
     }
     else {
         if (text_shouldvis_inline(x, glist)) {
-            t_rtext* y = glist_findrtext_00a4efb0(glist, x);
+            t_rtext* y = glist_findrtext(glist, x);
             text_eraseborder(x, glist, rtext_gettag(y));
             rtext_erase(y);
         }

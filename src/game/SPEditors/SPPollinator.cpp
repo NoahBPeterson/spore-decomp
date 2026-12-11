@@ -174,7 +174,7 @@ struct cAchievementsController {
 };
 }
 namespace SP {
-extern "C" cAchievementsController* GetController_00675250();  // 0x00675250
+extern "C" cAchievementsController* GetController_00675250() throw(...);  // 0x00675250
 }
 namespace SP {
 struct cGameEventMessage {
@@ -468,7 +468,7 @@ struct QValue {
     QValue(const QValue& x)
         : mKey0(x.mKey0), mKey1(x.mKey1), mKey2(x.mKey2), mFlag0(x.mFlag0), mFlag1(x.mFlag1) {}
 };
-extern "C" QValue* copy_705250(const QValue* first, const QValue* last, QValue* dest);   // 0x00705250 eastl copy
+extern "C" QValue* copy_705250(const QValue* first, const QValue* last, QValue* dest) throw(...);   // 0x00705250 eastl copy
 struct UploadQueue {
     QValue* mpBegin;     // +0x0
     QValue* mpEnd;       // +0x4
@@ -1016,7 +1016,7 @@ virtual void v0b();
 };
 }
 namespace SP {
-extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();  // 0x0067cb40
+extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40() throw(...);  // 0x0067cb40
 }
 namespace SP {
 struct U32Range { uint32_t* mpBegin; uint32_t* mpEnd; };
@@ -1055,7 +1055,7 @@ class cPollinator_s0061_2270 { public:
 };
 }
 namespace SP {
-extern "C" cPollinator_s0061_2270* Pollinator_0067cb30();  // 0x0067cb30
+extern "C" cPollinator_s0061_2270* Pollinator_0067cb30() throw(...);  // 0x0067cb30
 }
 struct cMessageServer {
 virtual void s0();
@@ -1638,7 +1638,7 @@ struct cOnlineState {
 };
 }
 namespace SP {
-extern "C" cOnlineState* OnlineSystem();                                     // 0x0067de90
+extern "C" cOnlineState* OnlineSystem() throw(...);                                     // 0x0067de90
 }
 namespace SP {
 struct cHTTPClient { };          // 0x00943a30
@@ -1649,7 +1649,7 @@ struct cFeedManager {
 };
 }
 namespace SP {
-extern "C" cFeedManager* EditorModelCache();                                     // 0x0061df20
+extern "C" cFeedManager* EditorModelCache() throw(...);                                     // 0x0061df20
 }
 namespace SP {
 struct IMessageServer_s0061_1860 {

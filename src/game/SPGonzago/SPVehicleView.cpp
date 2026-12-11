@@ -61,9 +61,9 @@ struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.
 };
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
-extern "C" void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -476,10 +476,10 @@ namespace EditorUtils {
 }
 }
 namespace SP {
-extern "C" void FUN_01043860(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);  // 0x01043860
+extern "C" void FUN_01043860(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);  // 0x01043860
 }
 namespace SP {
-extern "C" void FUN_01043a50(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);   // 0x01043A50
+extern "C" void FUN_01043a50(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);   // 0x01043A50
 }
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
@@ -786,7 +786,7 @@ public:
 };
 }
 namespace SP {
-extern "C" cCivModeStrategy* CivModeStrategy();                   // 0x00CF74C0
+extern "C" cCivModeStrategy* CivModeStrategy() throw(...);                   // 0x00CF74C0
 }
 namespace SP {
 class cGameTimeManager { public: char _pad[0x48]; uint8_t mPauseFlags; };
@@ -895,7 +895,7 @@ virtual void _v50();
 }
 namespace EA {
 namespace Audio {
- extern "C" SP::IAudioSystem* GetSystemAT();   // 0x00A206F0
+ extern "C" SP::IAudioSystem* GetSystemAT() throw(...);   // 0x00A206F0
 }
 }
 namespace EA {

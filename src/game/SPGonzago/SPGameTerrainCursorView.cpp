@@ -125,8 +125,8 @@ struct ModelRef {
 void* operator new(unsigned int nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
 void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
-extern "C" float* DefaultColor();                                       // 0x006bb610
-extern "C" void* GetDefaultAllocator_009512c0();                                           // 0x009512c0
+extern "C" float* DefaultColor() throw(...);                                       // 0x006bb610
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                           // 0x009512c0
 extern SP::cDirectPropertyList* g_pAppProperties;               // 0x015fd918
 struct PlanetModelView_s00e8_d880 {
     uint8_t mPad00[0x24];

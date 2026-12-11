@@ -754,7 +754,7 @@ wchar_t* FindExtension(wchar_t* first, wchar_t* last)
 }
 
 // @ 0x00920ee0
-extern "C" void NormalizeSeparators2(Range* r)
+extern "C" void NormalizeSeparators2(Range* r) throw(...)
 {
     FindExtension(r->begin, r->end);
 }
@@ -875,7 +875,7 @@ Range* FUN_00921150(Range* out, wchar_t* first, wchar_t* last)
 }
 
 // @ 0x00921210
-extern "C" void FUN_00921210(void* out, Range* r)
+extern "C" void FUN_00921210(void* out, Range* r) throw(...)
 {
     FUN_00921150((Range*)out, r->begin, r->end);
     FUN_00920f30((Range*)out, 1);

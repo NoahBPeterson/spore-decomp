@@ -58,7 +58,7 @@ cSPQuaternion_s005d_87a0 QuaternionFromMatrix33(const cSPMatrix3_s005d_87a0& m, 
 }
 }
 }
-extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t);    // 0x005B2500
+extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t) throw(...);    // 0x005B2500
 namespace SP {
 cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }

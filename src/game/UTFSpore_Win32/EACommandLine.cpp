@@ -235,7 +235,7 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
 // helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
                           const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
-extern "C" int Locale_MakeLocaleAvailable(const void* a, const void* b);               // 0x0087D9A0
+extern "C" int Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);               // 0x0087D9A0
 int GetCurrentAppPath(WString_s0092_b840* out);                      // 0x0092B5F0
 
 static unsigned WStrLen(const wchar_t* s) {

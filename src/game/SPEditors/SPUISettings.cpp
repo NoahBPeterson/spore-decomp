@@ -237,7 +237,7 @@ class cSPUILayout_s005f_f230 {
   void GetObjects();  // 0x008100c0 (cSPUILayout::GetObjects)
   char pad[0x18 - 4];
 };
-extern "C" cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
+extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);  // 0x80fee0
 namespace SPUIHelpers {
 void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
@@ -1171,7 +1171,7 @@ class IPathProvider {
 };
 }
 namespace SP {
-extern "C" IPathProvider* StatusDisplay();                    // 0x0067de40
+extern "C" IPathProvider* StatusDisplay() throw(...);                    // 0x0067de40
 }
 namespace SP {
 struct cPropertyListData { char pad[0x118]; int mField118; };
@@ -1607,13 +1607,13 @@ class cSPUILayout_s0060_2940 {
   uint32_t pad[4];
 };
 namespace SPUIHelpers {
-extern "C" void __cdecl SetWindowAreaToParent_00806bf0(IWin* w);                    // 0x00806bf0
+extern "C" void __cdecl SetWindowAreaToParent_00806bf0(IWin* w) throw(...);                    // 0x00806bf0
 }
 namespace SPUIHelpers {
-extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b);      // 0x00806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b) throw(...);      // 0x00806e40
 }
 namespace SPUIHelpers {
-extern "C" void __cdecl ResetWindowRotation(IWin* w);                    // 0x00807040
+extern "C" void __cdecl ResetWindowRotation(IWin* w) throw(...);                    // 0x00807040
 }
 namespace SPUIHelpers {
 void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
@@ -3377,7 +3377,7 @@ struct InitWin14 {
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
-extern "C" void __cdecl Pollinator_00806d10(InitWin14* w, float* rect);   // 0x00806d10
+extern "C" void __cdecl Pollinator_00806d10(InitWin14* w, float* rect) throw(...);   // 0x00806d10
 
 struct IdWin14;
 struct UIMsg14 {

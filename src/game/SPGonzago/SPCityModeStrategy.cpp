@@ -5,8 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00acdff0();
 extern "C" void FUN_00b1e500();
-extern "C" void CreateGameDataVector();
-extern "C" void Fn_00d3d420();
+extern "C" void CreateGameDataVector() throw(...);
+extern "C" void Fn_00d3d420() throw(...);
 
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -123,7 +123,7 @@ void* FUN_00befc00(void*, void*);  // 0x00befc00
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
 void FUN_01002ee0();  // 0x01002ee0
 void FUN_00cfeac0();  // 0x00cfeac0
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -291,7 +291,7 @@ extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
 extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
 extern "C" void* __cdecl SP_00b3d3b0();                    // 0x00b3d3b0
 extern "C" void* __cdecl FUN_00b3d2b0();                    // 0x00b3d2b0
-extern "C" void* __cdecl TextureManager_0067ddc0();                    // 0x0067ddc0
+extern "C" void* __cdecl TextureManager_0067ddc0() throw(...);                    // 0x0067ddc0
 extern "C" void* __cdecl FUN_00c9efc0();                    // 0x00c9efc0
 extern "C" void* __cdecl SP_01021260();                    // 0x01021260
 extern "C" void* __cdecl SP_01021300();                    // 0x01021300
@@ -304,11 +304,11 @@ extern "C" void* __cdecl FUN_00b3d4f0_1();                 // 0x00b3d4f0 (no arg
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
 void RefreshUITooltips();                                  // 0x00b6c280
-extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx);       // 0x00c30c80
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx) throw(...);       // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
-extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
+extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int) throw(...); // 0x0067caf0
 extern "C" unsigned char DAT_0169d2bc = 0;                       // 0x0169d2bc
 extern "C" unsigned char DAT_0169d2cc;                       // 0x0169d2cc
 extern "C" unsigned char DAT_015819b4;                       // 0x015819b4
@@ -910,11 +910,11 @@ struct cHintManager {
 };
 cHintManager* GetHintManager();            // 0x0067caf0
 struct cHintsB { void Set(uint32_t id, uint32_t* anchor); };   // 0x0060d860
-extern "C" cHintsB* Pollinator_0067cb30();                      // 0x0067cb30
+extern "C" cHintsB* Pollinator_0067cb30() throw(...);                      // 0x0067cb30
 struct cAchievementsController {
     void Trigger(uint32_t id, int a, int b);   // 0x00676ed0
 };
-extern "C" cAchievementsController* GetController_00675250();   // 0x00675250
+extern "C" cAchievementsController* GetController_00675250() throw(...);   // 0x00675250
 struct cMissionLog { };   // 0x00e2f270
 cMissionLog* MissionLog();                 // 0x00b3d4f0
 struct cSimulator {
@@ -1540,7 +1540,7 @@ bool IsCityVehicleSpecialtyMismatch()
 
 
 // @ 0x00cf7920
-extern "C" void FUN_00cf7920()
+extern "C" void FUN_00cf7920() throw(...)
 {    CivEventReq req;
     req.m_id = 0x6307841;
     req.m_pad04 = 0;
@@ -2923,7 +2923,7 @@ void __cdecl FUN_00cfe5b0()
 {
 }
 
-namespace SP { extern "C" void* CivModeStrategy(); }
+namespace SP { extern "C" void* CivModeStrategy() throw(...); }
 
 // @ 0x00cf74c0
 void* SP::CivModeStrategy()

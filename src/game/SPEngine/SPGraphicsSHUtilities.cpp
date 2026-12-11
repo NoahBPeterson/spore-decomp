@@ -256,7 +256,7 @@ static inline void shAcc2(__m128 c, float* dst, float k, __m128 p, __m128 q)
 // ---- items of slice s00794610 end
 
 // @ 0x00783590
-extern "C" void ApplyNormalizationConstants(int order, float* v)
+extern "C" void ApplyNormalizationConstants(int order, float* v) throw(...)
 {
 #define MUL4(c, o) do { float a=v[(o)+1], b=v[(o)+2], d=v[(o)+3]; v[(o)]=(c)*v[(o)]; v[(o)+1]=(c)*a; v[(o)+2]=(c)*b; v[(o)+3]=(c)*d; } while(0)
     MUL4(kSH_Y_00, 0);
@@ -297,7 +297,7 @@ extern "C" void ApplyNormalizationConstants(int order, float* v)
 }
 
 // @ 0x00783830
-extern "C" void RemoveNormalizationConstants(int order, float* v)
+extern "C" void RemoveNormalizationConstants(int order, float* v) throw(...)
 {
 #define MUL4(c, o) do { float a=1.0f/(c); v[(o)]=a*v[(o)]; v[(o)+1]=a*v[(o)+1]; v[(o)+2]=a*v[(o)+2]; v[(o)+3]=a*v[(o)+3]; } while(0)
     MUL4(kSH_Y_00, 0);
@@ -436,7 +436,7 @@ void MultiplySH(int order, const void* a, const void* b, void* out)
 }  // namespace SP
 
 // @ 0x00783fb0
-extern "C" void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* out)
+extern "C" void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* out) throw(...)
 {
     const int w = env->mWidth;
     const int h = env->mHeight;
@@ -529,7 +529,7 @@ const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst)
 }
 
 // @ 0x00784420
-extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const float* diff)
+extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const float* diff) throw(...)
 {
     int n = order * order;
     float consts[7];
@@ -2204,7 +2204,7 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
 
 namespace SP {
 // @ 0x00795ec0
-extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* shOut)
+extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* shOut) throw(...)
 {
     int width = image->mWidth;
     unsigned int faceSize = (unsigned int)(width + ((width >> 31) & 3)) >> 2;
@@ -2247,7 +2247,7 @@ extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands
 }  // namespace SP
 
 // @ 0x007961d0
-extern "C" void AddSphereLighting(float px, float py, float pz, float intensity, int count, const SphereLight* lights, float* shOut)
+extern "C" void AddSphereLighting(float px, float py, float pz, float intensity, int count, const SphereLight* lights, float* shOut) throw(...)
 {
     if (count > 0) {
         float c0 = kSphereBand0 * kPi;

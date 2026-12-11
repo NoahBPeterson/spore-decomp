@@ -339,7 +339,7 @@ extern "C" int __cdecl F52c90(int a, int b)
 }
 
 // @ 0x00d52cb0
-extern "C" void __cdecl F52cb0(int* arr, int start, int hole, int value, Cmp cmp)
+extern "C" void __cdecl F52cb0(int* arr, int start, int hole, int value, Cmp cmp) throw(...)
 {
     for (int parent = (hole - 1) >> 1; (hole > start) && cmp(arr[parent], value); parent = (hole - 1) >> 1) {
         arr[hole] = arr[parent];
@@ -533,7 +533,7 @@ int           PosseSim_MemberReady(PosseNoun* noun);                        // t
 int           PosseSim_MemberLeaving(PosseNoun* noun);                      // thiscall body
 extern "C" void* __cdecl FUN_00c04590();                                    // 0xc04590 Creature::Get
 void          PosseSim_QueueEffect(void*, int, int, float, int);            // thiscall body
-extern "C" void* __stdcall GetController_00675250(void* key, int n);                       // stdcall
+extern "C" void* __stdcall GetController_00675250(void* key, int n) throw(...);                       // stdcall
 void          PosseSim_SetGroupFlag(void* group);                           // thiscall body
 void          PosseSim_RemoveMember(PosseSim*, PosseNoun*, int, int);       // thiscall body
 // ---- items for PosseSim::OnTick end

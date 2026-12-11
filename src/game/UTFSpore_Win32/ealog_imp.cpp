@@ -161,7 +161,7 @@ inline const char* StrEnd(const char* p) {
 
 void* eastl_RBTreeIncrement(void* node);                             // 0x921580
 void  eastl_RBTreeErase(void* z, void* anchor);                      // 0x921880
-extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color); // 0x9216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color) throw(...); // 0x9216a0
 void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
 struct RBNode {

@@ -220,12 +220,12 @@ void  __cdecl FUN_009f9b40(void*);
 void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
-extern "C" void  __cdecl UpdateFootsteps(uint, void*);
+extern "C" void  __cdecl UpdateFootsteps(uint, void*) throw(...);
 void  __cdecl FUN_009bd6f0(void*);
 void  __cdecl FUN_009cb760(void*);
-extern "C" void  __cdecl EvaluateAnimEvents(uint, void*, void*, uint, float);
-extern "C" void  __cdecl UpdateGoalWeight(void*, void*);
-extern "C" char  __cdecl LoadGoalChildren(void*, void*);
+extern "C" void  __cdecl EvaluateAnimEvents(uint, void*, void*, uint, float) throw(...);
+extern "C" void  __cdecl UpdateGoalWeight(void*, void*) throw(...);
+extern "C" char  __cdecl LoadGoalChildren(void*, void*) throw(...);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
 extern "C" uint DAT_0166cbe8;

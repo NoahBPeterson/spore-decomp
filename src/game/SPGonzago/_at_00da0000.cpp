@@ -42,8 +42,8 @@ void* __cdecl FUN_00d99a10(void* block);           // 0x00d99a10
 void* __cdecl FUN_00d998f0(void* block);           // 0x00d998f0
 void* __cdecl FUN_00d998d0(void* block, u32 key);  // 0x00d998d0
 Vec3* __cdecl FUN_0059aed0(Vec3* out, void* v, void* q);                  // 0x0059aed0 RotateByQuat
-extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f);       // 0x00b0fd00 RotateTowards
-extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
+extern "C" void* __cdecl RotateTowards_00b0fd00(void* out, void* v, void* dir, float f) throw(...);       // 0x00b0fd00 RotateTowards
+extern "C" Quat* __cdecl QuaternionFromFacingAndUp_0069b600(Quat* out, const Vec3* f, const Vec3* u) throw(...);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398

@@ -66,13 +66,13 @@ struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
     bool W628940();  // 0x00628940
 }; }
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 int GetRecorderState();  // 0x00435e90
@@ -414,7 +414,7 @@ virtual void s20();
 virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
-extern "C" IAudioSystemAT* GetSystemAT();   // 0x00A206F0
+extern "C" IAudioSystemAT* GetSystemAT() throw(...);   // 0x00A206F0
 void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
@@ -459,7 +459,7 @@ struct cIDGenerator {
     virtual void s0();
     virtual void Generate(uint32_t* out, uint32_t type, int a, int b, int c, int d);   // +4
 };
-extern "C" cIDGenerator* IDGenerator_0067de60();     // 0x0067DE60
+extern "C" cIDGenerator* IDGenerator_0067de60() throw(...);     // 0x0067DE60
 struct cMsgDispatcher {
 virtual void s0();
 virtual void s1();
@@ -528,7 +528,7 @@ struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
     ~cString_s0063_f740();
 };
 struct CAchievementController { void AutoTest(uint32_t a, int b); };   // 0x00676E90
-extern "C" CAchievementController* GetController_00675250();                      // 0x00675250
+extern "C" CAchievementController* GetController_00675250() throw(...);                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
     char pad0[0xf98];
     int  mDialogInProgress;        // +0xF98

@@ -51,7 +51,7 @@ class CWordVector {
 // ---- items of slice s008a1a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __cdecl memcpy(void* pDest, const void* pSrc, uint32_t nBytes);
 namespace SP {
-extern "C" void* FUN_0099efa0(void* pFirst, void* pLast, void* pDest);      // 0x0099efa0
+extern "C" void* FUN_0099efa0(void* pFirst, void* pLast, void* pDest) throw(...);      // 0x0099efa0
 }
 namespace SP {
 struct CVectorEntry {

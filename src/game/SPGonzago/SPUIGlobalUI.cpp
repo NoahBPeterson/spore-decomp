@@ -54,7 +54,7 @@ struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
 struct cSPUIAssetBrowserLaunch;
-extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 bool ShowSettingsWindow(int);  // 0x006035d0
@@ -68,9 +68,9 @@ char FUN_00e01390_impl();  // 0x00e01390
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 void* FUN_01021370();  // 0x01021370
 char FUN_00e014a0_impl();  // 0x00e014a0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-extern "C" void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
+extern "C" void ShowContextSensitiveSporepedia(void*) throw(...);  // 0x00e02040
 void FUN_00e09600();  // 0x00e09600
 void on_ban_content_button();  // 0x00e009f0
 bool IsGameModeAllowed();  // 0x00e00a40
@@ -85,13 +85,13 @@ class cEffectsManager;
 extern "C" void  __cdecl SPUIHelpers_BeginModal(void* window, int a, int b); // 0x8099a0
 extern "C" void* __cdecl SP_GetUniverseContext();                // 0x1021080
 extern "C" void* __cdecl SP_GetActivePlanet();                   // 0x1021260
-extern "C" void* __cdecl CivModeStrategy();                // 0xcf74c0
-extern "C" void* __cdecl TribeModeStrategy();         // 0xcd40b0
-extern "C" void* __cdecl SpaceGameGet();                      // 0x1002bd0
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                         // 0x9512c0
+extern "C" void* __cdecl CivModeStrategy() throw(...);                // 0xcf74c0
+extern "C" void* __cdecl TribeModeStrategy() throw(...);         // 0xcd40b0
+extern "C" void* __cdecl SpaceGameGet() throw(...);                      // 0x1002bd0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                         // 0x9512c0
 extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 tooltip ctor
 extern "C" void* __cdecl FUN_00c707e0(void*);                    // 0xc707e0 cPlanet::GetName
-extern "C" void* __cdecl AppModeSpace(void*);                    // 0xfd9c60
+extern "C" void* __cdecl AppModeSpace(void*) throw(...);                    // 0xfd9c60
 extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
 extern "C" void  __cdecl FUN_006a12a0(void*, uint32_t, void*);   // 0x6a12a0 GetPropertyAsKeyInstance
@@ -435,12 +435,12 @@ void*     FUN_01021080();                              // 0x01021080  GetUnivers
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
 void*     FUN_0067cae0();                              // 0x0067cae0
-extern "C" void*     CivModeStrategy();                              // 0x00cf74c0  cCivModeStrategy::Get
-extern "C" void*     TribeModeStrategy();                              // 0x00cd40b0  cTribeModeStrategy::Instance
-extern "C" void*     SpaceGameGet();                              // 0x01002bd0  SpaceGameGet
+extern "C" void*     CivModeStrategy() throw(...);                              // 0x00cf74c0  cCivModeStrategy::Get
+extern "C" void*     TribeModeStrategy() throw(...);                              // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void*     SpaceGameGet() throw(...);                              // 0x01002bd0  SpaceGameGet
 void* __stdcall FUN_00b3d3f0(int a);                   // 0x00b3d3f0
 void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 EventLog
-extern "C" void* __stdcall OnlineSystem(int a);                   // 0x0067de90
+extern "C" void* __stdcall OnlineSystem(int a) throw(...);                   // 0x0067de90
 void*     FUN_00572020(void* p, int v);                // 0x00572020
 void*     FUN_00435ed0(uint32 id, void* p);            // 0x00435ed0  KillSetiEffects
 void* __fastcall FUN_00644b10(void* self);             // 0x00644b10  (returns self)
@@ -570,10 +570,10 @@ extern "C" char g_15a4860[];
 extern "C" char g_1667bac[];     // empty wide string (eastl gEmptyString)
 extern "C" void* __cdecl memcpy_(void*, const void*, unsigned); // 0x11e0744
 extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 IsWorldLayoutFlagSet
-extern "C" void* __cdecl StatusDisplay();                        // 0x0067de40
+extern "C" void* __cdecl StatusDisplay() throw(...);                        // 0x0067de40
 extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
-extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 FUN_00b5b820
+extern "C" void* __cdecl FUN_00b5b820() throw(...);                        // 0x00b5b820 FUN_00b5b820
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
@@ -725,7 +725,7 @@ static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(SP::GameTi
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d4d0();                 // 0x00b3d4d0
-extern "C" void* __cdecl GetHud();                 // 0x01015df0 universe context
+extern "C" void* __cdecl GetHud() throw(...);                 // 0x01015df0 universe context
 extern "C" void* __cdecl FUN_00ffbe50();                 // 0x00ffbe50
 extern "C" void* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 extern "C" void  __cdecl FUN_00b32280();
@@ -1578,7 +1578,7 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
 }
 
 // @ 0x00e02040
-extern "C" void ShowContextSensitiveSporepedia(void* arg)
+extern "C" void ShowContextSensitiveSporepedia(void* arg) throw(...)
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
     if (!FUN_00e01390_impl()) return;
@@ -1659,7 +1659,7 @@ extern "C" void ShowContextSensitiveSporepedia(void* arg)
 }
 
 // @ 0x00e02200
-extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/)
+extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/) throw(...)
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
     cBrowser* browser = (cBrowser*)SP::AssetBrowser();

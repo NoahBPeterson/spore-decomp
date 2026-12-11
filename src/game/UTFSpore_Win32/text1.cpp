@@ -57,7 +57,7 @@ struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670
 };
 
-extern "C" void* __cdecl GetDefaultAllocator_009512c0(void);                                     // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                                     // 0x009512c0
 extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
 

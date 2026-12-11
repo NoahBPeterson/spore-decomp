@@ -20,10 +20,10 @@ struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 double iat_floor(double);  // 0x011e0906
 
@@ -254,7 +254,7 @@ static inline bool operator!=(const E16Iter_007f1890& a, const E16Iter_007f1890&
   return a.mp != b.mp;
 }
 // @ 0x007f1890
-extern "C" E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16Iter_007f1890 result)
+extern "C" E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f1890 last, E16Iter_007f1890 result) throw(...)
 {
   E16Iter_007f1890 cur(result);
   for (; first != last; ++first, ++cur) {
@@ -264,7 +264,7 @@ extern "C" E16Iter_007f1890 UninitCopy16(E16Iter_007f1890 first, E16Iter_007f189
 }
 
 // @ 0x007f18e0
-extern "C" ResDerived* CreateResDerived()
+extern "C" ResDerived* CreateResDerived() throw(...)
 {
   return new ("App", 0, 0, 0, 0) ResDerived;
 }
@@ -435,7 +435,7 @@ void cArithmeticaProgram::Copy(const cArithmeticaProgram& other)
 }
 
 // @ 0x007f2240
-extern "C" bool LoadArithmeticaFile_007f2240(void* arg1, void* arg2)
+extern "C" bool LoadArithmeticaFile_007f2240(void* arg1, void* arg2) throw(...)
 {
   (void)arg1;
   (void)arg2;
@@ -480,7 +480,7 @@ unsigned VarMap::GetTokenIndex(const char* name)
 }
 
 // @ 0x007f2500
-extern "C" void __fastcall ArithReset(VarMap* self)
+extern "C" void __fastcall ArithReset(VarMap* self) throw(...)
 {
   Vec4 emptyF;
   emptyF.b = emptyF.e = emptyF.c = 0;

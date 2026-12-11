@@ -51,11 +51,11 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
@@ -555,10 +555,10 @@ GMgr* GetGMgr();           // 0xb3d3d0
 MissionCardPanel* GetCardPanel();  // 0xb3d400
 EventLogT* EventLog();             // 0xb3d3e0
 GNamed* GetGNamed();             // 0xb3d4d0
-extern "C" SpaceGame* SpaceGameGet();         // 0x1002bd0
+extern "C" SpaceGame* SpaceGameGet() throw(...);         // 0x1002bd0
 UFOSim* GetUFOSimulator();         // 0xffbe50
 Empire* GetPlayerEmpire();         // 0x1021300
-extern "C" Achievements* GetController_00675250();   // 0x675250
+extern "C" Achievements* GetController_00675250() throw(...);   // 0x675250
 MsgServer* MessageServer();        // 0x67dcc0
 MsgServer* GetMessagingServer();   // 0x883860
 void FUN_00fe3d30(int index, uint32 v);                           // 0xfe3d30 cdecl
@@ -1101,7 +1101,7 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
 }
 
 // @ 0x00fe4be0
-extern "C" void __cdecl FUN_00fe4be0()
+extern "C" void __cdecl FUN_00fe4be0() throw(...)
 {
 }
 
@@ -1116,7 +1116,7 @@ void __cdecl FUN_00fe4e80()
 }
 
 // @ 0x00fe4fa0
-extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused)
+extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused) throw(...)
 {
     (void)this_;
 }

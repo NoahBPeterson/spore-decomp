@@ -1596,7 +1596,7 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
 }
 
 // @ 0x01103850
-extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input)
+extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input) throw(...)
 {
     hkAgent1nSector* sector = track.m_sectorsData[0];
     uint8_t* p = sector->m_data;

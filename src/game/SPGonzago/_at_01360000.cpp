@@ -15,7 +15,7 @@ extern "C" void fn_00b1fbf0();
 extern "C" void fn_00675ca0();
 extern "C" void fn_00c2e4e0();
 extern "C" void fn_00692fb0();
-extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_006930b0();
 extern "C" void fn_00694fc0();
 extern "C" void fn_00acbb80();
@@ -23,7 +23,7 @@ extern "C" void fn_00692ff0();
 extern "C" void fn_00694ee0();
 extern "C" void fn_00aff840();
 extern "C" void fn_00aff870();
-extern "C" void ParseInt64_00692fd0();
+extern "C" void ParseInt64_00692fd0() throw(...);
 extern "C" void fn_00694ec0();
 extern "C" void fn_00595a70();
 extern "C" void fn_00c143c0();
@@ -65,7 +65,7 @@ struct FeedbackWriter;
 struct FeedbackMap;
 void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
-extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);  // 0x00de7330
+extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap) throw(...);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
 extern "C" void FUN_0057cde0();

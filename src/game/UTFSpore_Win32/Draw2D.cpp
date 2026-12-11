@@ -33,7 +33,7 @@ void operator delete[](void*);  // 0x00f47380
 struct Rec40;
 Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
 struct Rec20;
-extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -533,13 +533,13 @@ void* g_fontRoot = 0;            // 0x0166ab18
 uint8_t g_fontFlag = 0;          // 0x0166ab1c
 uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
-extern "C" void* copy_Rec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
-extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
+extern "C" void* copy_Rec20(const void* first, const void* last, void* dest) throw(...);       // 0x00951bf0  (0x14)
+extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, void* dest) throw(...);    // 0x00951bb0  (0x14)
 void* copy_rec40(const void* first, const void* last, void* dest);       // 0x00952790  (0x28)
 void* copy_vec40b(void** out, const void* first, const void* last, void* dest, const void* p5); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
 void  memmove_0fb3210(void* dst, const void* src, uint32_t n);           // 0x00fb3210
-extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5);   // 0x008f05f0
+extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
 struct BindElem;
 struct BindPool {
   void Free(BindElem* p);  // 0x009276c0 (thiscall, ret 4)
@@ -1361,7 +1361,7 @@ Rec40* uninitialized_copy_Rec40(const Rec40* first, const Rec40* last, Rec40* de
 }
 
 // @ 0x00951d10
-extern "C" void SetFontMgr(IFontMgr* pFontMgr)
+extern "C" void SetFontMgr(IFontMgr* pFontMgr) throw(...)
 {
     IFontMgr* pOld = g_pFontMgr;
     if (pFontMgr != pOld) {
@@ -2238,7 +2238,7 @@ void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 }
 
 // @ 0x009568c0
-extern "C" bool __cdecl InternalInit2DSystem(I2DSystem* pSystem)
+extern "C" bool __cdecl InternalInit2DSystem(I2DSystem* pSystem) throw(...)
 {
     if (g_pI2DSystem == 0)
         g_pI2DSystem = pSystem;

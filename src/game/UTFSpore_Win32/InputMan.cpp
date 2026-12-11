@@ -934,7 +934,7 @@ bool EA::Input::Mouse::SetPosition(int x, int y, bool bRelative)
 }
 
 // @ 0x008d2fb0
-extern "C" bool IsMouseButtonDown(unsigned code)
+extern "C" bool IsMouseButtonDown(unsigned code) throw(...)
 {
     if (code - 1000 <= 0x3ec) {
         int swapMap[5] = { 0x3ea, 0x3e9, 0x3e8, 0x3ec, 0x3eb };

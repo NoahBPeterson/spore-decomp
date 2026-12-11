@@ -23,15 +23,15 @@ bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
 unsigned int FUN_004bd850(unsigned int);  // 0x004bd850
 int XmlSetParsingState(char*, char);  // 0x00903550
 struct CacheHolder;
-extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
 bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
-namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
-extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 int FUN_004bd9c0(int);  // 0x004bd9c0
 bool FUN_004bf770(int*, int);  // 0x004bf770
 using SP::cMeshData;
@@ -496,9 +496,9 @@ public:
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
-extern "C" void XML_SetUserData(void* parser, void* thiz);              // 0x9032e0
-extern "C" void XML_SetElementHandler(void* parser, void* start, void* end);  // 0x903300
-extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb);                // 0x903320
+extern "C" void XML_SetUserData(void* parser, void* thiz) throw(...);              // 0x9032e0
+extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x903300
+extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb) throw(...);                // 0x903320
 extern char PTR_FUN_0150c50c[];
 extern void StartElementCb();   // 0x4bdcd0
 extern void EndElementCb();     // 0x4be100
@@ -1495,7 +1495,7 @@ bool cEditorModelParser::Write(int a, int b, uint8_t c)
 }
 
 // @ 0x004bdcd0
-extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts)
+extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts) throw(...)
 {
     cEditorModelParser* nCount = (cEditorModelParser*)userData;
     unsigned long p15;
@@ -1545,7 +1545,7 @@ extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* n
 }
 
 // @ 0x004be070
-extern "C" void FUN_004be070(void* self, const void* src, int n)
+extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...)
 {
     void* p = self;
     if ((uint32_t)(*(int*)((char*)p + 0x42b0) + n) > 0x3ff)
@@ -1557,7 +1557,7 @@ extern "C" void FUN_004be070(void* self, const void* src, int n)
 }
 
 // @ 0x004be100
-extern "C" void FUN_004be100(void* userData, const wchar_t* name)
+extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
 {
     cEditorModelParser* self = (cEditorModelParser*)userData;
     uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);

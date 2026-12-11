@@ -458,7 +458,7 @@ public:
     unsigned int                                mCurrentID;     // +0x44
 };
 }
-extern "C" void* ShadowWorld();   // 0x0067cb20
+extern "C" void* ShadowWorld() throw(...);   // 0x0067cb20
 struct Vector3M { float x, y, z; Vector3M() {} Vector3M(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct Matrix33T {
     Vector3M xAxis, yAxis, zAxis;                 // 9 floats
@@ -1267,7 +1267,7 @@ template CreatureMap::iterator CreatureMap::DoInsertValueImpl( eastl::rbtree_nod
 ;
 
 // @ 0x0059c410
-extern "C" void __stdcall ReleaseAutoRefRange(EventRef* first, EventRef* last)
+extern "C" void __stdcall ReleaseAutoRefRange(EventRef* first, EventRef* last) throw(...)
 {
     for (; first < last; ++first)
         first->~EventRef();

@@ -69,7 +69,7 @@ namespace SP {
 struct PropListRef {
     PropertyList* mpObject;
 };
-extern "C" uint32_t TerraDistClass(float x, float y);                       // 0xfc2080
+extern "C" uint32_t TerraDistClass(float x, float y) throw(...);                       // 0xfc2080
 void     TerraBlend(float* out, float a, float b);               // 0xfc20e0
 float    TerraStrengthPick(float a, float b, float radius);      // 0xfc2300
 float g_kTerraformRadiusT1 = 0.3f;       // 0x15b1660  kTerraformRadiusT1
@@ -112,7 +112,7 @@ float __cdecl FUN_00fc2040(float x, float y)
 }
 
 // @ 0x00fc2080
-extern "C" uint32_t TerraDistClass(float x, float y)
+extern "C" uint32_t TerraDistClass(float x, float y) throw(...)
 {
     float r = (float)sqrt((double)((y - 0.5f) * (y - 0.5f) + (x - 0.5f) * (x - 0.5f)));
     if (r < 0.1f)

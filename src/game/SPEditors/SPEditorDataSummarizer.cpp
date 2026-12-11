@@ -22,7 +22,7 @@ struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirector
 }; } }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
 namespace SP {
@@ -372,10 +372,10 @@ struct cCreationResource : public cResourceBase_s0055_80e0 {
 };
 }
 namespace SP {
-extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b);
+extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b) throw(...);
 }
 namespace SP {
-extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids);
+extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
 namespace SP {
 bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);

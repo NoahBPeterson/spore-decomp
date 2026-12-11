@@ -44,7 +44,7 @@ ILightingManager* LightingManager();   // 0x0067dd90
 void TerraVectorInsert(void* dst, const void* src, uint32_t bytes);  // 0x11e0744
 __declspec(noinline)
 bool  TerraPaint(float* a, float* b, float* normal, float* out);      // 0xfc2870
-extern "C" float TerraScatter(float* p);                                        // 0xfc2ab0
+extern "C" float TerraScatter(float* p) throw(...);                                        // 0xfc2ab0
 void  TerraSmooth(float* items, int* count, float* normal);          // 0xfc2c70
 
 // @ 0x00fc27e0
@@ -110,7 +110,7 @@ bool TerraPaint(float* a, float* b, float* normal, float* out)
 }
 
 // @ 0x00fc2ab0
-extern "C" float TerraScatter(float* p)
+extern "C" float TerraScatter(float* p) throw(...)
 {
     float v[6];
     SP::LightingManager()->GetDirection(v);

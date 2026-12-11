@@ -14,7 +14,7 @@ struct UserDataMap {  // defined in UTFSpore_Win32/Window.cpp
     EA::COM::IUnknown32** GetOrInsert(unsigned int const*);  // 0x00962100
 };
 namespace eastl { struct string8_s0084_0250; }
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 
 using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;

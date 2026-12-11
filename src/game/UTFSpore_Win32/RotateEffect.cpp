@@ -21,7 +21,7 @@ void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
-extern "C" void* GetDefaultAllocator_009512c0();                                                       // 009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 009512C0
 struct XCM {
 };
 namespace EA {

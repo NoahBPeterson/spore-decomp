@@ -34,7 +34,7 @@ struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
 };
 struct UIWindowInterface;
 bool WalkAll(UIWindowInterface*);  // 0x008050b0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -146,7 +146,7 @@ struct Singleton67de40
 	virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
 	virtual WinMgrObj* GetTarget();                       // +0x20
 };
-extern "C" Singleton67de40* __cdecl StatusDisplay();            // 0x0067DE40
+extern "C" Singleton67de40* __cdecl StatusDisplay() throw(...);            // 0x0067DE40
 struct PtrVec
 {
 	void** mBegin; void** mEnd; void** mCap;
@@ -650,7 +650,7 @@ namespace SP {
 IAuthManager* __cdecl AuthManager();                                      // 00607A60
 }
 namespace SP {
-extern "C" cDownloadManager* __cdecl Pollinator_0067cb30();                              // 0x0067cb30
+extern "C" cDownloadManager* __cdecl Pollinator_0067cb30() throw(...);                              // 0x0067cb30
 }
 namespace SP {
 IResourceManager* __cdecl GetManager();  // EA::ResourceMan::GetManager 0067DCD0 (not the SP::ResourceManager wrapper 004DA3A0)
@@ -954,7 +954,7 @@ extern void* vtLargeViewHandler[];        // 0x01400794
 extern void* vtLargeViewLargeView[];      // 0x01400788
 extern void* vtLargeViewAux[];            // 0x01400770
 extern void* vtLargeViewRefCount[];       // 0x01400760
-extern "C" bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
+extern "C" bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b) throw(...);   // 0x004eb930 (resource key equality)
 namespace SP {
 struct cSwatchSource {
     uint32_t pad00[10];

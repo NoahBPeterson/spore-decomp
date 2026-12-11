@@ -9,11 +9,11 @@ struct tsiMemObject;                                        // opaque, matches t
 
 // ---- items of slice s008c3120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short ushort;
-extern "C" void  __cdecl tsi_DeAllocMem(tsiMemObject* mem, void* p);             // 0x008d1440
-extern "C" int   __cdecl Tell_InputStream(void* stream);                       // 0x008cc5b0
-extern "C" int   __cdecl ReadInt32(void* stream);                              // 0x008cc0f0
-extern "C" short __cdecl ReadInt16(void* stream);                              // 0x008cc190
-extern "C" void  __cdecl Seek_InputStream(void* stream, int pos);              // 0x008cc580
+extern "C" void  __cdecl tsi_DeAllocMem(tsiMemObject* mem, void* p) throw(...);             // 0x008d1440
+extern "C" int   __cdecl Tell_InputStream(void* stream) throw(...);                       // 0x008cc5b0
+extern "C" int   __cdecl ReadInt32(void* stream) throw(...);                              // 0x008cc0f0
+extern "C" short __cdecl ReadInt16(void* stream) throw(...);                              // 0x008cc190
+extern "C" void  __cdecl Seek_InputStream(void* stream, int pos) throw(...);              // 0x008cc580
 // ---- items of slice s008c3120 end
 
 // ---- items of slice s008c4030 begin (TODO(rewrite): local stubs, replace by canonical classes)

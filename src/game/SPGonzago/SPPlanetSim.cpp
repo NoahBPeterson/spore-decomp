@@ -35,7 +35,7 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
 };
 struct Vertex3D;
-extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
+extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*) throw(...);  // 0x00720200
 struct AssetRef;
 struct ExtCall;
 bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
@@ -593,7 +593,7 @@ public:
 };
 }
 namespace SP {
-extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings);  // 0x00ff0f30
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings) throw(...);  // 0x00ff0f30
 }
 // ---- items of slice s00feff80 end
 
@@ -1326,7 +1326,7 @@ void F_01397890_1_3(char*, void*);
 bool F_01397890_1_4();
 bool F_01397890_1_5(void*, const char*, int);
 bool F_01397890_2_0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_2_2(const char*, void*);
 void F_01397890_2_3(char*, void*);
 bool F_01397890_2_4();
@@ -1348,7 +1348,7 @@ bool F_01397890_5_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_5_2(const char*, void*);
 void F_01397890_5_3(char*, void*);
 bool F_01397890_6_0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_6_2(const char*, void*);
 void F_01397890_6_3(char*, void*);
 bool F_01397890_6_4();
@@ -1377,14 +1377,14 @@ void F_01397890_11_2(const char*, void*);
 void F_01397890_11_3(char*, void*);
 bool F_01397890_11_4();
 bool F_01397890_11_5(void*, const char*, int);
-extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*) throw(...);
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_12_2(const char*, void*);
 void F_01397890_12_3(char*, void*);
 bool F_01397890_12_4();
 bool F_01397890_12_5(void*, const char*, int);
-extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*) throw(...);
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_13_2(const char*, void*);
 void F_01397890_13_3(char*, void*);
 bool F_01397890_13_4();
@@ -1394,7 +1394,7 @@ bool F_01397890_14_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_14_2(const char*, void*);
 void F_01397890_14_3(char*, void*);
 bool F_01397890_15_0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_15_2(const char*, void*);
 void F_01397890_15_3(char*, void*);
 bool F_01397890_15_4();
@@ -1420,7 +1420,7 @@ void F_01397ff0_0_3(char*, void*);
 bool F_01397ff0_0_4();
 bool F_01397ff0_0_5(void*, const char*, int);
 bool F_01397ff0_1_0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397ff0_1_2(const char*, void*);
 void F_01397ff0_1_3(char*, void*);
 bool F_01397ff0_1_4();
@@ -1444,11 +1444,11 @@ void F_01397ff0_4_3(char*, void*);
 bool F_01397ff0_4_4();
 bool F_01397ff0_4_5(void*, const char*, int);
 bool F_01397ff0_5_0(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00c6adc0(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00c6adc0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397ff0_5_2(const char*, void*);
 void F_01397ff0_5_3(char*, void*);
 bool F_01397ff0_5_4();
-extern "C" bool FUN_00c6c4e0(void*, const char*, int);
+extern "C" bool FUN_00c6c4e0(void*, const char*, int) throw(...);
 bool F_01398270_0_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398270_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_0_2(const char*, void*);
@@ -1497,8 +1497,8 @@ void F_01398420_3_2(const char*, void*);
 void F_01398420_3_3(char*, void*);
 bool F_01398420_3_4();
 bool F_01398420_3_5(void*, const char*, int);
-extern "C" bool FUN_00ac8750(ISerializerReadStream_s0139_7890*, void*);
-extern "C" bool FUN_00ac8780(ISerializerWriteStream_s0139_7890*, void*);
+extern "C" bool FUN_00ac8750(ISerializerReadStream_s0139_7890*, void*) throw(...);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01398420_4_2(const char*, void*);
 void F_01398420_4_3(char*, void*);
 bool F_01398420_4_4();
@@ -1701,11 +1701,11 @@ struct OrnamentVec {
 // ---- items of slice s00ff18a0 end
 
 // @ 0x00f26ef0
-extern "C" void fn26ef0(void* a, void* b)
+extern "C" void fn26ef0(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f26fd0
-extern "C" bool fn26fd0(Mgr695b40* self, int* range)
+extern "C" bool fn26fd0(Mgr695b40* self, int* range) throw(...)
 {
   int* p = (int*)range[0];
   int* e = (int*)range[1];
@@ -1717,19 +1717,19 @@ extern "C" bool fn26fd0(Mgr695b40* self, int* range)
 }
 
 // @ 0x00f27010
-extern "C" void fn27010(void* a, void* b)
+extern "C" void fn27010(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f270f0
-extern "C" int fn270f0(void* a, int* b)
+extern "C" int fn270f0(void* a, int* b) throw(...)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27170
-extern "C" int fn27170(void* a, int b)
+extern "C" int fn27170(void* a, int b) throw(...)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27200
-extern "C" void fn27200(void* a, void* b)
+extern "C" void fn27200(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f27430
@@ -1793,7 +1793,7 @@ void fn27e00(void* a)
 { (void)a; }
 
 // @ 0x00f27ee0
-extern "C" void fn27ee0(void* a, void* b)
+extern "C" void fn27ee0(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f27fc0
@@ -1918,7 +1918,7 @@ int fn28780(void* ser, const char* name, int flag)
 }
 
 // @ 0x00f28880
-extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj)
+extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
 {
   if (obj != 0) {
     bool empty;
@@ -2042,7 +2042,7 @@ int TextObj::fn28c50(void* stream)
 }
 
 // @ 0x00f28ce0
-extern "C" void fn28ce0(ISer* ser, int* vec)
+extern "C" void fn28ce0(ISer* ser, int* vec) throw(...)
 {
   char* end = (char*)vec[1];
   char* pos;
@@ -2159,7 +2159,7 @@ void cCityData_s00fe_ff80::WriteRaw(cOutStream* pStream)
 
 // @ 0x00ff05d0
 namespace SP {
-extern "C" bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue)
+extern "C" bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue) throw(...)
 {
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
     uint16_t nWord = *pValue;
@@ -2357,7 +2357,7 @@ static inline void WriteWriterUint32(EA::ResourceMan::Record* pWriter, uint32_t 
 
 // @ 0x00ff0f30
 namespace SP {
-extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings)
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings) throw(...)
 {
     uint32_t nCount = (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin);
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
@@ -2629,7 +2629,7 @@ void cCivData::EraseValue(int value)
 }
 
 // @ 0x00ff21d0
-extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
+extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec) throw(...)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
 
@@ -2688,7 +2688,7 @@ extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
 }
 
 // @ 0x00ff23b0
-extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city)
+extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city) throw(...)
 {
     ecx_this->mFlags = 0;
     ecx_this->mBeg = g_emptyString16_begin;

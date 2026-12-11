@@ -48,7 +48,7 @@ static inline Vec3 operator*(const Vec3& a, float s) {
 
 namespace EA {
 namespace Swarm {
-extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in);  // 0x00539440
+extern "C" Vec3* normalized_00539440(Vec3* out, const Vec3* in) throw(...);  // 0x00539440
 }  // namespace Swarm
 }  // namespace EA
 

@@ -23,8 +23,8 @@ extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor 
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
-extern "C" void  FUN_006acfe0(u32, u32);                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32);                          // FUN_006b4b60
+extern "C" void  FUN_006acfe0(u32, u32) throw(...);                          // FUN_006acfe0
+extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 extern void* EAGetManager();
@@ -40,8 +40,8 @@ struct cAnimationBaker {
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern "C" void  FUN_006acfe0(u32, u32);                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32);                          // FUN_006b4b60
+extern "C" void  FUN_006acfe0(u32, u32) throw(...);                          // FUN_006acfe0
+extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 

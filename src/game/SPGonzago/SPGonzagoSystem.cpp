@@ -53,7 +53,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, uint);
 extern "C" void F_00692fb0();
 extern "C" void F_00693150();
 extern "C" void F_00695080();
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void F_00ae3450();
 extern "C" void F_00b1fbf0();
 extern "C" void F_00b5cb60();

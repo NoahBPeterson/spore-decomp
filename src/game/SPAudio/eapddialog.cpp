@@ -8,9 +8,9 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
-extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -228,7 +228,7 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, int a1);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* pd_new(t_class* c);
+extern "C" void* pd_new(t_class* c) throw(...);
 }
 }
 }
@@ -276,7 +276,7 @@ void openpanel_bang(void* x);     // 0xa4c2c0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void receive_symbol(void* x, void* s);   // 0xa5a140 (shared symbol method)
+extern "C" void receive_symbol(void* x, void* s) throw(...);   // 0xa5a140 (shared symbol method)
 }
 }
 }

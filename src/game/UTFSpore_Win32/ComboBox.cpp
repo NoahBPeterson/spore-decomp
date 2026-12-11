@@ -45,9 +45,9 @@ float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl GetManager_00957f30();                                             // 0x00957f30
-extern "C" void* GetDefaultAllocator_009512c0();                                                        // 0x009512c0
-extern "C" void* GetDefaultAllocator_009512c0();                                                       // 0x009512c0
+extern "C" void* __cdecl GetManager_00957f30() throw(...);                                             // 0x00957f30
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                        // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670

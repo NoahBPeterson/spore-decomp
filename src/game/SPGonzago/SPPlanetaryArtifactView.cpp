@@ -53,7 +53,7 @@ struct PlanetModelOps {
 };
 struct GameTimeOps {
 };
-extern "C" void* __cdecl AppModeSpace();                                       // 0x00fd9c60
+extern "C" void* __cdecl AppModeSpace() throw(...);                                       // 0x00fd9c60
 void* __cdecl FUN_01021300();                                       // 0x01021300
 struct EmpireOps {
     V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)

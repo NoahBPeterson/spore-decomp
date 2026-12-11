@@ -44,7 +44,7 @@ public:
 }; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace SP { class cIMovieSystem; }
 namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
 namespace EA { namespace Messaging { class Server; } }
@@ -417,7 +417,7 @@ struct CalloutMessageBox {
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  SP_MovieSystemAnchor();
-extern "C" void* StatusDisplay();
+extern "C" void* StatusDisplay() throw(...);
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 static inline void Vv0(void* p, int off) {
@@ -759,7 +759,7 @@ Zoom::Zoom()
 }
 
 // @ 0x00812c90
-extern "C" void __cdecl PostMouseEdgeMsg(void* data)
+extern "C" void __cdecl PostMouseEdgeMsg(void* data) throw(...)
 {
     Canvas* c = SP_Canvas();
     if (c == 0) return;
@@ -778,7 +778,7 @@ extern "C" void __cdecl PostMouseEdgeMsg(void* data)
 }
 
 // @ 0x00812d00
-extern "C" bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q)
+extern "C" bool __cdecl DispatchMouseMsg(void*, void* p, Q12* q) throw(...)
 {
     if (*(int*)((char*)p + 8) == 6)
         q->q12(0, 0xc0, 0);

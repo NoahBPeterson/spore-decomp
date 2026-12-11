@@ -26,7 +26,7 @@ struct Emitter {  // defined in Swarm/_at_00a90000.cpp
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744

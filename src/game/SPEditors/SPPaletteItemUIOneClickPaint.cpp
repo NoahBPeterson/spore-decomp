@@ -266,13 +266,13 @@ class cSPUILayout_s005e_e480 {
   uint32_t mData[5];
 };
 namespace SPUIHelpers {
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_e480* window);              // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_e480* window) throw(...);              // 0x00806bf0
 }
 namespace SPUIHelpers {
-extern "C" void SetWindowScale_00808210(IWindow_s005e_e480* window, float scale);        // 0x00808210
+extern "C" void SetWindowScale_00808210(IWindow_s005e_e480* window, float scale) throw(...);        // 0x00808210
 }
 namespace SPUIHelpers {
-extern "C" void SetWindowAlpha(IWindow_s005e_e480* window, float alpha);        // 0x00804fc0
+extern "C" void SetWindowAlpha(IWindow_s005e_e480* window, float alpha) throw(...);        // 0x00804fc0
 }
 namespace SPUIHelpers {
 RectT_s005e_e480 GetWindowScreenArea(IWindow_s005e_e480* window);               // 0x00805fe0

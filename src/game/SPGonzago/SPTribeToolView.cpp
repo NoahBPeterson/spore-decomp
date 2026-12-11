@@ -32,7 +32,7 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 struct cTribeTool_s00c9_c1b0 {  // defined in SPGonzago/SPTribeTool.cpp
     void ReleaseToolIcon();  // 0x00c9d030
 };
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }

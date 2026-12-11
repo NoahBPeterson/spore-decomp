@@ -24,13 +24,13 @@ struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_0093
     double GenerateDouble();  // 0x009362d0
 }; } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_symbol(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol); } } }  // 0x00a49590
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_symbol(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol) throw(...); } } }  // 0x00a49590
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
 int FUN_00921340(unsigned int);  // 0x00921340
-extern "C" void FUN_00e82690(int, float);  // 0x00e82690
+extern "C" void FUN_00e82690(int, float) throw(...);  // 0x00e82690
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -416,10 +416,10 @@ void PlayFootstep(void* manager, nSPCreatureAnim::creature_instance_data* creatu
                   nSPCreatureAnim::creature_body_instance_data* body, float volume); // 0x009a6a00
 bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
-extern "C" void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance);           // 0x009fbd50
-extern "C" void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);           // 0x009fbd30
-extern "C" void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
-extern "C" void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
+extern "C" void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance) throw(...);           // 0x009fbd50
+extern "C" void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value) throw(...);           // 0x009fbd30
+extern "C" void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value) throw(...);          // 0x009fbcd0
+extern "C" void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value) throw(...);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
                        int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090
 void QuaternionToMatrix(float* out, const float* quat);                             // 0x009a46a0
@@ -993,7 +993,7 @@ void ProcessEventList(creature_event_data* eventData, int count, void* manager,
 
 // @ 0x009a7f10
 extern "C" void EvaluateAnimEvents(void* manager, nSPCreatureAnim::creature_instance_data* owner,
-                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime)
+                        AnimEventEvalContext* evalState, uint32_t eventMask, float currentTime) throw(...)
 {
     uint64_t layerBit = 1ull << evalState->mLayerIndex;
     uint32_t triggerCount = evalState->mpTriggersEnd - evalState->mpTriggersBegin;
@@ -1418,13 +1418,13 @@ void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, 
 }
 
 // @ 0x00a671b0
-extern "C" void sys_vgui_00a671b0(uint32_t a, uint32_t b, uint32_t c)
+extern "C" void sys_vgui_00a671b0(uint32_t a, uint32_t b, uint32_t c) throw(...)
 {
     GetSymbolManager()->VguiBind(a, b, c);
 }
 
 // @ 0x00a671d0
-extern "C" void EapdBindRemove(EA::Audio::Eapd::t_symbol s)
+extern "C" void EapdBindRemove(EA::Audio::Eapd::t_symbol s) throw(...)
 {
     GetSymbolManager()->BindX(s);
 }
@@ -1436,7 +1436,7 @@ EA::Audio::Eapd::t_pd* EA::Audio::Eapd::pd_findbyclass(t_symbol s, t_class* cls)
 }
 
 // @ 0x00a67210
-extern "C" void pd_send_bang(uint32_t a, uint32_t b)
+extern "C" void pd_send_bang(uint32_t a, uint32_t b) throw(...)
 {
     EA::Audio::Eapd::t_symbol s;
     s.mpName = reinterpret_cast<const char*>(b);
@@ -1451,19 +1451,19 @@ void pd_send_float(EA::Audio::Eapd::t_symbol s, float f)
 }
 
 // @ 0x00a67250
-extern "C" void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+extern "C" void pd_send_symbol(uint32_t a, uint32_t b, uint32_t c, uint32_t d) throw(...)
 {
     GetSymbolManager()->SendSymbol(a, b, c, d);
 }
 
 // @ 0x00a67280
-extern "C" void pd_list_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+extern "C" void pd_list_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
     GetSymbolManager()->BindingsListDispatch(a, b, c, d, e, f);
 }
 
 // @ 0x00a672b0
-extern "C" void pd_typedmess_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
+extern "C" void pd_typedmess_bindings(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f) throw(...)
 {
     GetSymbolManager()->BindingsTypedmessDispatch(a, b, c, d, e, f);
 }
@@ -1604,7 +1604,7 @@ EA::Audio::Eapd::t_symbol* EA::Audio::Eapd::gensym(t_symbol* out, const char* na
 }
 
 // @ 0x00a67620
-extern "C" bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s)
+extern "C" bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s) throw(...)
 {
     KeyValue kv;
     *reinterpret_cast<void* volatile*>(&kv.mValue) = const_cast<char*>(s.mpName);

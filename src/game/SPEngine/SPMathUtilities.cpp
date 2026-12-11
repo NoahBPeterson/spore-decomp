@@ -794,7 +794,7 @@ RwMatrix33* Matrix3FromFacingAndUp(RwMatrix33* out, const RwVector3& facing, con
 
 // @ 0x0069b600
 namespace SP {
-extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, const RwVector3& facing, const RwVector3& up)
+extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, const RwVector3& facing, const RwVector3& up) throw(...)
 {
   RwMatrix33 m;
   RwQuaternion q;

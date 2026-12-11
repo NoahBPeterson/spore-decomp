@@ -204,7 +204,7 @@ public:
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c61300
     int FUN_00c615c0(int deltaMs);                      // 0x00c615c0
 };
-extern "C" void* __cdecl SpaceGameGet();                           // 0x01002bd0
+extern "C" void* __cdecl SpaceGameGet() throw(...);                           // 0x01002bd0
 cTerraformingManager* __cdecl TerraformingManager();    // 0x00b3d430
 void __cdecl WStr_Format(wstring* pOut, const wchar_t* pFormat, int value);  // 0x0041e050
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc

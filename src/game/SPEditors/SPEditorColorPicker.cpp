@@ -654,7 +654,7 @@ IWindow_s005a_51c0* CreateImageWindow(const Key3& image, Pt2 pos, IWindow_s005a_
 }
 struct cPropertyList_s005a_51c0;
 bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id, uint32_t* out);   // 0x006a12a0 (cdecl)
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
 struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
 LayoutMgr* GetLayoutManager();   // 0x00805070

@@ -51,7 +51,7 @@ struct CtrlHolder {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void SetController(CtrlObj*);  // 0x0073ab40
 };
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void pushShaderDataNull();  // 0x00777bf0
 void* translateTransform(void*, void*, void*);  // 0x006271a0
@@ -1022,9 +1022,9 @@ struct Property {
         return mnType ? (void*)this : 0;
     }
 };
-extern "C" const Vec3f* DefaultVector3();      // 0x006bb5e0
+extern "C" const Vec3f* DefaultVector3() throw(...);      // 0x006bb5e0
 const BBoxf* GetDefaultBBox();      // 0x006bb630
-extern "C" const float* DefaultColor();      // 0x006bb610
+extern "C" const float* DefaultColor() throw(...);      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
 {
     if (p->mnType == 1 || p->mnType == 0x10) return (const bool*)p->Items();
@@ -1300,7 +1300,7 @@ struct TmpVec {
     TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
-extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn);   // 0x7141e0
+extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn) throw(...);   // 0x7141e0
 void __fastcall DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e); // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
@@ -1333,7 +1333,7 @@ struct cJobW {
 };
 struct ResListW { void Fill(TmpVec* out, void* fn); };   // 0x73bd60 (thiscall on the resource)
 struct PropOwner { char pad[0x10]; uint32_t flags; };
-extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags);
+extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags) throw(...);
 struct LoadJob {
     uint32_t pad0;
     PropOwner* props;      // +0x04
@@ -2380,7 +2380,7 @@ namespace SP {
 typedef bool(__cdecl* OccluderCompare_s0075_07e0)(const cOccluder&, const cOccluder&);
 }
 namespace SP {
-extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b);                       // 0x00743920
+extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b) throw(...);                       // 0x00743920
 }
 namespace SP {
 void __cdecl quick_sort(cOccluder* first, cOccluder* last, OccluderCompare_s0075_07e0 compare);     // 0x0074f3a0
@@ -2684,7 +2684,7 @@ extern "C" float __cdecl sqrtf(float);
 extern "C" void* __cdecl EffectsManager();     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
 extern bool __cdecl PropGetFloats(void* list, unsigned key, int* count, void* out);   // 0x6a08b0
-extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* list, unsigned key, int* count, void* out);     // 0x6a0990
+extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* list, unsigned key, int* count, void* out) throw(...);     // 0x6a0990
 extern "C" void* __cdecl memset(void*, int, unsigned);
 static __forceinline void ReleaseSlot(void** slot)
 {
@@ -2846,7 +2846,7 @@ struct VecBaseMw {
 struct Model47Mw {
     void Collect(void* range, void* cmp);   // 0x0073bd60
 };
-extern "C" int   FlagsNotBit0(void* a, void* b);                            // 0x00743910
+extern "C" int   FlagsNotBit0(void* a, void* b) throw(...);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
 struct FeedbackJobsLq {
@@ -3252,7 +3252,7 @@ void SortAscUnguarded(Pair8* first, Pair8* last)
 }
 
 // @ 0x00743d90
-extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst)
+extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
 {
     for (; first != last; ++first, ++dst)
         new (dst) Elem28(*first);
@@ -4003,7 +4003,7 @@ void* Small7::Init()
 }
 
 // @ 0x007453d0
-extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags)
+extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
     cModelInstance_s0074_4ad0* inst = (cModelInstance_s0074_4ad0*)EA_New(0xa0, "Graphics/ModelManager/Animations", 0, 0, 0, 0);
     if (inst)
@@ -4118,7 +4118,7 @@ struct SlotCountIterator {
 };
 
 // @ 0x00745660
-extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last)
+extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last) throw(...)
 {
     int n = 0;
     while (last.mpSlot != first.mpSlot) {
@@ -4234,7 +4234,7 @@ void DequeInit(int* self, unsigned count)
 }
 
 // @ 0x007459c0
-extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*))
+extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...)
 {
     if (first == last)
         return;
@@ -4258,7 +4258,7 @@ extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const vo
 }
 
 // @ 0x00745ac0
-extern "C" void Sort24(P6* first, P6* last, Compare24 compare)
+extern "C" void Sort24(P6* first, P6* last, Compare24 compare) throw(...)
 {
     for (P6* i = first; i != last; ++i) {
         P6 temp(*i);
@@ -4287,7 +4287,7 @@ struct E20Copy_s0074_5bb0 {
             new (&v) Vec4_s0074_5bb0(o.v);
     }
 };
-extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest)
+extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest) throw(...)
 {
     for (; first != last; first += 1, dest += 1)
         new (dest) E20Copy_s0074_5bb0(*(const E20Copy_s0074_5bb0*)first);
@@ -4367,7 +4367,7 @@ void PromotePairGt(Pair8* first, int topPosition, int heapSize, int position,
 // adjust_heap for the 8-byte pair with the less comparator.
 // promote_heap: the comparator is passed by value too (a 4-byte argument)
 extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
-                   Pair8 value, FloatKeyLess compare)
+                   Pair8 value, FloatKeyLess compare) throw(...)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
@@ -5059,7 +5059,7 @@ void Stub00747270::F()
 }
 
 // @ 0x00747340
-extern "C" void FUN_00747340(int param_1)
+extern "C" void FUN_00747340(int param_1) throw(...)
 {
     unsigned char* b = (unsigned char*)param_1;
     int count = 0, data = 0;
@@ -5322,7 +5322,7 @@ Rec38* Rec38Stub::F(Rec38* src)
 }
 
 // @ 0x00747b70
-extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
+extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst) throw(...)
 {
     res->cur = (int)dst;
     if (first != last) {
@@ -5354,7 +5354,7 @@ extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
 }
 
 // @ 0x00747c90
-extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value)
+extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value) throw(...)
 {
     // the original only computes eax after the n>0 test, so an n==0 call returns
     // the caller's incoming eax unchanged
@@ -5458,7 +5458,7 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-extern "C" void FUN_00748170(int* first, int* last, int* dst)
+extern "C" void FUN_00748170(int* first, int* last, int* dst) throw(...)
 {
     for (; first != last; first += 0xf, dst += 0xf) {
         if (dst) {
@@ -5559,7 +5559,7 @@ void* FUN_00748380(void* out,
 }
 
 // @ 0x00748470
-extern "C" int* FUN_00748470(int first, int last, int* dst)
+extern "C" int* FUN_00748470(int first, int last, int* dst) throw(...)
 {
     if (last == first) return dst;
     int* result = dst;
@@ -7650,7 +7650,7 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 }
 
 // @ 0x00750180
-extern "C" void helper_50180(void* self)
+extern "C" void helper_50180(void* self) throw(...)
 { (void)self; }
 
 template <>

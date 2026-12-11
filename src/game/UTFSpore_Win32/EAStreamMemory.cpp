@@ -23,8 +23,8 @@ extern void* g_vtbl_gfar_b;    // 0x0143eb78 (GraphicsFactoryAsyncRequest vtable
 #include "sse_helpers.h"
 #include <new>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 #pragma intrinsic(strlen)
 #pragma intrinsic(wcslen)
 

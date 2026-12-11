@@ -50,7 +50,7 @@ virtual void f1c();
     virtual void f20();
     virtual bool Query(uint32_t id, void* out);  // +0x24
 };
-extern "C" SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
 void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
@@ -2252,7 +2252,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x00eaf350
-extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
+extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc) throw(...)
 {
     if (pDst == pEnd)
         return;
@@ -2271,7 +2271,7 @@ extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pS
 }
 
 // @ 0x00eaf410
-extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pBegin != pEnd) {
         do {
@@ -2292,7 +2292,7 @@ extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *p
 }
 
 // @ 0x00eaf490
-extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pEnd == pBegin)
         return pDst;
@@ -2534,7 +2534,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
 }
 
 // @ 0x00eafcf0
-extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
+extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName) throw(...)
 {
     (void)pThis;
     // Serializer: opens a "list", writes each circular-list node's payload as a
@@ -2570,7 +2570,7 @@ extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pNa
 }
 
 // @ 0x00eafe40
-extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
+extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) throw(...)
 {
     // Serializer over a (begin,end) range of u32: BeginList(name), Write each
     // element as "uint32_t", EndList(name).
@@ -3369,12 +3369,12 @@ void Shared0_00acbbc0();
 void Shared1_00b1fbf0();
 void Row0_00694c10();
 void Row0_00694c80();
-extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row1_00694c10();
 void Row1_00694c80();
-extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
 void Row2_00b1fbf0();
 void Shared2_00692fb0();
@@ -3382,9 +3382,9 @@ void Shared3_00c2e4e0();
 void Row2_00f26ca0();
 void Row2_00eae8a0();
 void Row3_00eafcf0();
-extern "C" void FUN_00c31ca0();
-extern "C" void FUN_00c332a0();
-extern "C" void FUN_00c33820();
+extern "C" void FUN_00c31ca0() throw(...);
+extern "C" void FUN_00c332a0() throw(...);
+extern "C" void FUN_00c33820() throw(...);
 void Row4_00675ca0();
 void Row4_00b1fbf0();
 void Row4_00694f00();
@@ -3399,7 +3399,7 @@ void Row5_00572840();
 void Row5_00572810();
 void Row6_00eafe40();
 void Row6_00b1fbf0();
-extern "C" void WriteU32Vector();
+extern "C" void WriteU32Vector() throw(...);
 void Row6_00eae9b0();
 void Row7_0103c3a0();
 void Row7_00b1fbf0();

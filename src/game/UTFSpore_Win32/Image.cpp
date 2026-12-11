@@ -128,7 +128,7 @@ void ImageTable::Add(void* obj, uchar k)
 }
 
 // @ 0x00957c20
-extern "C" void __cdecl Fn00957c20(int a, int b)
+extern "C" void __cdecl Fn00957c20(int a, int b) throw(...)
 {
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }

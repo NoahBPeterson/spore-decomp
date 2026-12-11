@@ -18,13 +18,13 @@ void SelectAbility(int);  // 0x00d48b00
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int   IsHUDHidden(void);                        // 0x00d2e490
-extern "C" int   F_d1f650(void* p, int a);              // 0x00d1f650
+extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
+extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
 extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
 extern "C" char sGetButtonCategoryFromButtonID(int button, int* pCat, int* pIdx); // 0x00d48bc0
 extern "C" void FUN_00d2e4a0(int a, int b);                 // 0x00d2e4a0 SetCreatureDisplayMode
-extern "C" char F_d1fa20(void* ability);                // 0x00d1fa20 IsAbilityAvailable
-extern "C" void* SpeciesArchetypes(void);                        // 0x00d1e660
+extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
+extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
 extern "C" void FUN_00d48d30(void);                         // 0x00d48d30 (verb-tray refresh)
 
 // ---- items of slice s00d48f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -46,7 +46,7 @@ struct GUIWidget {
     virtual int  SlotB0();                             // +0xb0
     virtual void* SlotB4(int a);                       // +0xb4
 };
-extern "C" GUIWidget* GetCreatureGUIWindow(const char* name);        // 0x00d48b50
+extern "C" GUIWidget* GetCreatureGUIWindow(const char* name) throw(...);        // 0x00d48b50
 struct Avatar;
 struct cGameNounManager {
     Avatar* GetAvatar();
@@ -109,7 +109,7 @@ extern "C" HashThing* FUN_0067cac0(unsigned hash);          // 0x0067cac0
 // ---- items of slice s00d49b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
 typedef int                i32;
-extern "C" void* __cdecl StatusDisplay();                              // 0x0067de40
+extern "C" void* __cdecl StatusDisplay() throw(...);                              // 0x0067de40
 extern const wchar_t g_1403c98[] = L"fr-fr";                              // 0x01403c98 L"fr-fr"
 struct Loc_s00d49b60 {
     virtual void* v00();
@@ -181,7 +181,7 @@ struct cGlobalUI_s00d49b60 {
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 cSPUILayout_s00d49b60* FUN_00d39000();                                            // 0x00d39000
-extern "C" cSPUILayout_s00d49b60* FUN_00cc8990();                                            // 0x00cc8990
+extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
 cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
 extern cUIWindowFamily_s00d49b60* g_pUIWindowFamily;  // 0x0169e3ec
@@ -215,7 +215,7 @@ extern ButtonTable* gButtonTable;         // 0x0169e3ec
 // ---- items of slice s00d48010 end
 
 // ---- items of slice s00d4a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* TribeModeStrategy(void); // 0x00cd40b0
+extern "C" void* TribeModeStrategy(void) throw(...); // 0x00cd40b0
 extern "C" int   FUN_00d4a370(int slot, int key, int which); // 0x00d4a370 verb lookup
 extern "C" void* SP_NounManager_s00d4_a4a0(void);             // 0x00b3d300
 struct VerbIcon {
@@ -783,7 +783,7 @@ extern "C" i32* __cdecl PickButtonField(cButtonRec2* rec, char* base)
 }
 
 // @ 0x00d4a4a0
-extern "C" bool VerbTray_HandleKeyPress(int key)
+extern "C" bool VerbTray_HandleKeyPress(int key) throw(...)
 {
     switch ((int)SP::GetCurrentGameMode()) {
     case 0x1654c10: {
@@ -818,7 +818,7 @@ extern "C" bool VerbTray_HandleKeyPress(int key)
 }
 
 // @ 0x00d4a570
-extern "C" bool VerbTray_HandleRebuild(void* button, void* context)
+extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...)
 {
     int index;
     int category;

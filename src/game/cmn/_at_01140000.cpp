@@ -32,8 +32,8 @@ int   __cdecl Sub_1141150(int);                         // 0x1141150
 int   __cdecl Sub_1156660(int, int*);                   // 0x1156660
 void  __cdecl Sub_1142a20(int, int, float);             // 0x1142a20
 void  __cdecl Sub_1156310(int, int);                    // 0x1156310
-extern "C" void  __cdecl MIX_filteradd(int, int, int);               // 0x1156b40 (MIX_filteradd)
-extern "C" void  __cdecl FUN_01142730(int);                         // 0x1142730
+extern "C" void  __cdecl MIX_filteradd(int, int, int) throw(...);               // 0x1156b40 (MIX_filteradd)
+extern "C" void  __cdecl FUN_01142730(int) throw(...);                         // 0x1142730
 int   __cdecl Sub_1156800(void);                        // 0x1156800
 #define D  (A32(0x16e7c78))
 void FUN_01140930(int a, int val);
@@ -435,7 +435,7 @@ class CombFilter { public:
 namespace rw {
 namespace audio {
 namespace core {
-extern "C" CombFilter* CombFilterReset(CombFilter* self);     // 0x0114dca0
+extern "C" CombFilter* CombFilterReset(CombFilter* self) throw(...);     // 0x0114dca0
 }
 }
 }
@@ -584,7 +584,7 @@ class FastFirEngine { public:
 namespace rw {
 namespace audio {
 namespace core {
-extern "C" void* FFT_Free(void** handle); // 0x0115e3c0
+extern "C" void* FFT_Free(void** handle) throw(...); // 0x0115e3c0
 }
 }
 }
@@ -815,7 +815,7 @@ void SndDecoder::DecodeMul(int srcs, int n)
 }
 
 // @ 0x011405e0
-extern "C" int F_011405e0(int a, int val)
+extern "C" int F_011405e0(int a, int val) throw(...)
 {
     if (*(unsigned char*)&g_16e7c1c == 0) return -10;
     int handle = Sub_1141150(a);
@@ -831,7 +831,7 @@ extern "C" int F_011405e0(int a, int val)
 }
 
 // @ 0x01140650
-extern "C" void FUN_01140650(int a)
+extern "C" void FUN_01140650(int a) throw(...)
 {
     int o = a * 0x84 + D;
     int tbl = A32(0x16e804c) + a * 0x18;
@@ -961,7 +961,7 @@ void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, Tap
 
 // @ 0x0114dca0
 namespace rw { namespace audio { namespace core {
-extern "C" CombFilter* CombFilterReset(CombFilter* self)
+extern "C" CombFilter* CombFilterReset(CombFilter* self) throw(...)
 {
     self->mfState = 0.0f;
     return self;

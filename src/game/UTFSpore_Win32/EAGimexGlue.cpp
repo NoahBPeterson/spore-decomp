@@ -101,7 +101,7 @@ void __stdcall gseek(void* f, int offset, int origin)
 }
 
 // @ 0x0087d560
-extern "C" unsigned long long __stdcall glen_0087d560(void* f)
+extern "C" unsigned long long __stdcall glen_0087d560(void* f) throw(...)
 {
     unsigned int r = ((unsigned int(__thiscall*)(void*))((void**)*(void**)f)[7])(f);
     return r;

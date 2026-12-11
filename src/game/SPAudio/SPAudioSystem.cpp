@@ -101,10 +101,10 @@ extern "C" {
 void*   SP_MessageServer();                                                     // 0x0067dcc0
 void*   EA_ResourceMan_GetManager();                                            // 0x0067dcd0
 void*   ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d); // 0x00926020
-extern "C" void    Pixie_Register();                                                    // 0x00a3edb0
-extern "C" void    SP_Audio_Mixer_Register();                                                    // 0x00a3d380
-extern "C" void    SP_Audio_Trixie_Register();                                                   // 0x00a40e80
-extern "C" void    SendGame_Register();                                                 // 0x00a3f000
+extern "C" void    Pixie_Register() throw(...);                                                    // 0x00a3edb0
+extern "C" void    SP_Audio_Mixer_Register() throw(...);                                                    // 0x00a3d380
+extern "C" void    SP_Audio_Trixie_Register() throw(...);                                                   // 0x00a40e80
+extern "C" void    SendGame_Register() throw(...);                                                 // 0x00a3f000
 void*   SPAudioVoiceManagerEAPD_ctor(void* self);                               // 0x00a465b0
 void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   // 0x00a398d0
 void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
@@ -116,7 +116,7 @@ void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
 Server* EA_Messaging_GetServer();                                               // 0x00883860
-extern "C" int     CreateEapdSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
+extern "C" int     CreateEapdSystem(void* dest, struct EapdConfig cfg) throw(...);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
 void    __cdecl    Msg_RemoveHandler(int, int, int, int, int);                  // 0x00571db0
@@ -131,8 +131,8 @@ void  operator delete[](void*);
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
-extern "C" void ConstructcEmitterSndPlayer();                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
-extern "C" void ConstructcEmitterEAPD();                     // 0x00a42130 (ConstructcEmitterEAPD)
+extern "C" void ConstructcEmitterSndPlayer() throw(...);                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
+extern "C" void ConstructcEmitterEAPD() throw(...);                     // 0x00a42130 (ConstructcEmitterEAPD)
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
 extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
@@ -537,9 +537,9 @@ public:
     virtual cSPVector3* GetListener(int index);     // +0x7c
 };
 
-extern "C" SystemAT* GetSystemAT(); // 0x00a206f0
+extern "C" SystemAT* GetSystemAT() throw(...); // 0x00a206f0
 AudioAT*  GetAudioAT();  // 0x00a206f0
-extern "C" void AudioSetListener3(void* pGroup, float x, float y, float z); // 0x009fbc50
+extern "C" void AudioSetListener3(void* pGroup, float x, float y, float z) throw(...); // 0x009fbc50
 double GetCurrentVolume(); // 0x00a41fc0
 
 namespace Eapd {
@@ -570,7 +570,7 @@ public:
     wchar_t mPath[520];
     wchar_t* Set(const wchar_t* pPath); // 0x00930f60
 };
-extern "C" bool EnsureTrailingPathSeparator(wchar_t* pPath, int maxLen); // 0x0092fe00
+extern "C" bool EnsureTrailingPathSeparator(wchar_t* pPath, int maxLen) throw(...); // 0x0092fe00
 } // namespace IO
 } // namespace EA
 
@@ -609,7 +609,7 @@ void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
 void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
-extern "C" void Start3dSoundByName_00571f80(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(void* pSound, int nVoice, float x, float y, float z) throw(...); // 0x00571f80
 
 namespace SP {
 namespace Audio {
@@ -1093,7 +1093,7 @@ static inline LARGE_INTEGER ReadPerformanceCounter()
     return li;
 }
 
-extern "C" double FUN_00a41fc0()
+extern "C" double FUN_00a41fc0() throw(...)
 {
     static LARGE_INTEGER start = ReadPerformanceCounter();
     static double secondsPerTick = 1.0 / (double)GetStopwatchFrequency();

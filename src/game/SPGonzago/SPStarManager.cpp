@@ -9,7 +9,7 @@
 #include "rw/math/vpu/Vector3.h"
 void operator delete[](void*);  // 0x00f47380
 struct E8;
-extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
+extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*) throw(...);  // 0x004763a0
 struct E12;
 E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
@@ -33,7 +33,7 @@ inline bool KeyLess(Keyed* value, Keyed* cur, uint8_t desc)
     else
         return a > b;
 }
-extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc);   // 0x0050f950
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...);   // 0x0050f950
 Keyed** MedianCmp(Keyed** a, Keyed** b, Keyed** c, uint8_t d1, uint8_t d2);  // 0x005111b0
 Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot);     // 0x005114f0
 void PartialSortCmp(Keyed** first, Keyed** middle, Keyed** last, uint8_t desc);  // 0x00511670
@@ -699,10 +699,10 @@ namespace Simulator {
 bool Read_00badf20(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab080(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab080(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
@@ -711,13 +711,13 @@ namespace Simulator {
 bool Read_00ba7420(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ba8250(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ba66d0(ISerializerReadStream* pStream, void* pData);
@@ -753,7 +753,7 @@ namespace Simulator {
 bool Read_00b04e00(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool WriteU32Vector(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool WriteU32Vector(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00bb19d0(ISerializerReadStream* pStream, void* pData);
@@ -762,7 +762,7 @@ namespace Simulator {
 bool Write_00ba7510(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ba7590(ISerializerWriteStream* pStream, void* pData);
@@ -795,13 +795,13 @@ namespace Simulator {
 void WriteText_00694bd0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();
+extern "C" bool FUN_00b6f860() throw(...);
 }
 namespace Simulator {
 bool Validate_00ba7450();
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool Validate_00ba6690();
@@ -813,7 +813,7 @@ namespace Simulator {
 bool ToXml_00c51440(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
@@ -828,13 +828,13 @@ namespace Simulator {
 bool ToXml_00bab380(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool PlayerMusic_FromString(void* pData, const char* pName, int depth);
+extern "C" bool PlayerMusic_FromString(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 bool ToXml_00bab4d0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab740(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00bab740(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 extern uint32_t cStarManager_sGameTimeManagerContainer;       // 0x01689644
@@ -959,7 +959,7 @@ T12* UninitRelocate12(T12* first, T12* last, T12* dest)
 }
 
 // @ 0x0050f950
-extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc)
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...)
 {
     while (((int)(last - first) > 0x1c) && (n > 0)) {
         Keyed** p = MedianCmp(first, first + ((last - first) - ((int)(last - first) >> 31)) / 2, last - 1, desc, desc);
@@ -990,7 +990,7 @@ void InsertionSortCmp(Keyed** first, Keyed** last, uint8_t desc)
 }
 
 // @ 0x0050fb30
-extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc)
+extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc) throw(...)
 {
     for (Keyed** current = first; current != last; ++current) {
         Keyed** end = current;
@@ -1746,7 +1746,7 @@ extern "C" void FUN_00693090();
 extern "C" void FUN_006930b0();
 extern "C" void FUN_006930f0();
 extern "C" void FUN_00693150();
-extern "C" void AssignVariantString8();
+extern "C" void AssignVariantString8() throw(...);
 extern "C" void FUN_00694c80();
 extern "C" void FUN_00694ee0();
 extern "C" void FUN_00694f00();
@@ -1763,7 +1763,7 @@ extern "C" void FUN_00ac88f0();
 extern "C" void FUN_00acbb80();
 extern "C" void FUN_00acbba0();
 extern "C" void FUN_00acbbc0();
-extern "C" void ReadKey_00ae3430();
+extern "C" void ReadKey_00ae3430() throw(...);
 extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae5720();
 extern "C" void FUN_00b1fbf0();
@@ -1771,11 +1771,11 @@ extern "C" void FUN_00b26970();
 extern "C" void FUN_00b26990();
 extern "C" void FUN_00b6e3a0();
 extern "C" void FUN_00bb9cd0();
-extern "C" void WriteUint8_00bb9d00();
+extern "C" void WriteUint8_00bb9d00() throw(...);
 extern "C" void FUN_00bc3270();
 extern "C" void FUN_00bc3470();
 extern "C" void FUN_00c2e4e0();
-extern "C" void sWriteUint16();
+extern "C" void sWriteUint16() throw(...);
 
 // @ 0x013277d0
 void __cdecl FUN_013277d0(void)

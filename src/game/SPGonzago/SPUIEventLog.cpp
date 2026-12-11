@@ -31,7 +31,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout();  // 0x00dd5990
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct UIWindowInterface;
-extern "C" void Pollinator_00806d10(UIWindowInterface*, float*);  // 0x00806d10
+extern "C" void Pollinator_00806d10(UIWindowInterface*, float*) throw(...);  // 0x00806d10
 void* SPUICreateAnimationSequence(void**, void**);  // 0x007f9340
 void ShutdownLayoutStack();  // 0x00dd5950
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -166,16 +166,16 @@ namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
 }
 namespace SPUIHelpers {
-extern "C" void AnchorWindowToWindow_00807340(IWindow* a, IWindow* b, int c, int d); // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow* a, IWindow* b, int c, int d) throw(...); // 0x00807340
 }
 namespace SPUIHelpers {
-extern "C" void* GetImageFromLayout_008061c0(uint32_t id, int a);                    // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(uint32_t id, int a) throw(...);                    // 0x008061c0
 }
 struct Drawable : Object {
     virtual void d08();
     virtual void* QueryInterface(uint32_t id);                   // slot 3, +0x0c
 };
-extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b);           // 0x0087d9a0
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);           // 0x0087d9a0
 struct WString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04

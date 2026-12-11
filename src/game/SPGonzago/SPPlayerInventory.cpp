@@ -10,7 +10,7 @@ extern "C" char kSpaceInventorySerializerList[];  // 0x01579ed8
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl GetSpaceEconomyTuning();               // SP::GetSpaceEconomyTuning()
+extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP::GetSpaceEconomyTuning()
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -110,7 +110,7 @@ struct GameData  { int GetFieldValues(void* host); };// 0xb18420 (ret 4)
 
 // ---- items of slice s00ff4120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
-extern "C" void* SpaceGameGet();      // 0x01002bd0
+extern "C" void* SpaceGameGet() throw(...);      // 0x01002bd0
 void* SP_GetUFOSimulator();   // 0x00ffbe50
 void* EA_COM_interface_cast(void* p);            // 0x00c87070
 void  FUN_0062ffd0(void* a, void* b, void* c);   // 0x0062ffd0 eastl copy_impl::do_copy
@@ -405,17 +405,17 @@ void FUN_00572810();
 void FUN_0057cde0();
 void FUN_0057ce00();
 void FUN_00ac8050();
-extern "C" void FUN_00ac8750();
-extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
 void FUN_00bceb00();
 void FUN_00bd1780();
-extern "C" void FUN_00c6adc0();
-extern "C" void FUN_00c6c390();
-extern "C" void FUN_00c6c4e0();
+extern "C" void FUN_00c6adc0() throw(...);
+extern "C" void FUN_00c6c390() throw(...);
+extern "C" void FUN_00c6c4e0() throw(...);
 // defined in SPSpaceInventory.cpp (no header)
 class cSpaceInventoryItem;
 struct RawPtrVec;
-extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
 extern "C" void FUN_00c2e4e0();   // 0x00c2e4e0, the f2c slot callback
 void FUN_00c87630();
@@ -522,7 +522,7 @@ void* __fastcall GetToolFromToolID(Inv* ecx_this, void* edx, const Key_s00ff3d40
 }
 
 // @ 0x00ff3df0
-extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this)
+extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this) throw(...)
 {
     void** end = (void**)ecx_this->m60.mEnd;
     for (void** p = (void**)ecx_this->m60.mBegin; p != end; ++p) {

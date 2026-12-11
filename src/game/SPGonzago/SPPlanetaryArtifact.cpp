@@ -49,7 +49,7 @@ struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -63,7 +63,7 @@ extern "C" void __cdecl FUN_013c4150();
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
-extern "C" void* GetSpaceCombatTuning();                                              // 0x01029940
+extern "C" void* GetSpaceCombatTuning() throw(...);                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result

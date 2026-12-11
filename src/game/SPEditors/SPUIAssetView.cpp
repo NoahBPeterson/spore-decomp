@@ -38,7 +38,7 @@ extern "C" bool __fastcall FUN_006418e0(void* p);
 extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 extern "C" void FUN_00654e20();
 extern "C" char g_13f6b3c[];
-extern "C" void  __cdecl ComputeVerbIconData(int, int, int, void*, void*, float);
+extern "C" void  __cdecl ComputeVerbIconData(int, int, int, void*, void*, float) throw(...);
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
 inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
 inline void  vc2(void* p, int off, int a, int b) { ((void(__thiscall*)(void*, int, int))(*(void**)((char*)*(void**)p + off)))(p, a, b); }
@@ -185,7 +185,7 @@ struct AssetViewS68 {
 // ---- items of slice s006589d0 end
 
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetSystemAT();
+extern "C" void* __cdecl GetSystemAT() throw(...);
 void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
 extern "C" void  __cdecl FUN_00808230(void* w, void* v);
 extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
@@ -242,11 +242,11 @@ struct cSPUIAnimator_av {
     void AddAnimation(void* animation);                          // 0x007f8d10
 };
 extern "C" float __cdecl GetElapsedSeconds(float duration, int mode, void* win, int channel);   // 0x00805080
-extern "C" void* __cdecl SPUICreateAnimationTimerInterpolation(void* out, float t);                         // 0x007f7eb0
+extern "C" void* __cdecl SPUICreateAnimationTimerInterpolation(void* out, float t) throw(...);                         // 0x007f7eb0
 extern "C" void* __cdecl CreatePositionTarget(void* out, void* win, float x, float y, void* timer);   // 0x007f7050
 extern "C" void* __cdecl CreateSizeTarget(void* out, void* win, float* size, void* timer);      // 0x007f73e0
 extern "C" void  __cdecl PostSoundMessage(void* handle, int flag);                             // 0x00572020
-extern "C" void* __cdecl GetSystemAT();                                            // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                            // 0x00a206f0
 extern char g_vtAnimTarget[];                                    // 0x013f6400
 extern char g_vtAnimTimer[];                                     // 0x013f63fc
 extern char g_vtMsgBase[];                                       // 0x013ef094
@@ -448,7 +448,7 @@ void SporepediaVecSetSize(int n);  // 0x0065aed0
 struct cSPUILayoutS69 {                                      // this+0x20
 };
 void  FUN_00659270(void* self);                              // 0x00659270
-extern "C" void  SetWindowImage_00807bb0(void* pWin, const void* pRect, int b);  // 0x00807BB0
+extern "C" void  SetWindowImage_00807bb0(void* pWin, const void* pRect, int b) throw(...);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
 int   GetPropertyAsKey(void* pKey, uint32_t id, void* pOut); // 0x006A1250
@@ -542,7 +542,7 @@ namespace Image {
 // ---- items of slice s006596b0 end
 
 // @ 0x004bb860
-extern "C" uint32_t FUN_004bb860(uint32_t type)
+extern "C" uint32_t FUN_004bb860(uint32_t type) throw(...)
 {
     switch (type) {
     case 0xdfad9f51: return 0x3d97a8e4;
@@ -578,7 +578,7 @@ extern "C" uint32_t FUN_004bb860(uint32_t type)
 }
 
 // @ 0x00657240
-extern "C" void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
+extern "C" void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -591,7 +591,7 @@ extern "C" void LogEvent_3475331(uint32_t a, uint32_t b, uint32_t c)
 }
 
 // @ 0x006572b0
-extern "C" void LogEvent_3475365(uint32_t a)
+extern "C" void LogEvent_3475365(uint32_t a) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -602,7 +602,7 @@ extern "C" void LogEvent_3475365(uint32_t a)
 }
 
 // @ 0x006572f0
-extern "C" void LogEvent_673a567(uint32_t a, uint32_t b)
+extern "C" void LogEvent_673a567(uint32_t a, uint32_t b) throw(...)
 {
   ITelemetry* t = GetTelemetry();
   if (t) {
@@ -638,7 +638,7 @@ bool LogEvent_4e79d7d1()
 }
 
 // @ 0x006573e0
-extern "C" int GetGlobal_15f9f40()
+extern "C" int GetGlobal_15f9f40() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
@@ -926,7 +926,7 @@ struct UIEvent_s0065_7bc0 {
         void* mpTarget;             // +0x18 (window the message concerns)
     };
 };
-extern "C" char  __cdecl IsMouseButtonDown(int key);            // 0x008d2fb0
+extern "C" char  __cdecl IsMouseButtonDown(int key) throw(...);            // 0x008d2fb0
 extern "C" char  __cdecl Contains(void* a, void* b);            // 0x00805150
 
 // @ 0x00657bc0
@@ -1062,7 +1062,7 @@ void AssetView::UpdateVerbIcon()
 }
 
 // @ 0x00657f70
-extern "C" void* FUN_00657f70(void* self, void* parent)
+extern "C" void* FUN_00657f70(void* self, void* parent) throw(...)
 {
     (void)parent;
     return self;
@@ -1385,10 +1385,10 @@ void FUN_006596b0(void* pSelf)
         pImage->Release();
 }
 
-extern "C" bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
+extern "C" bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial) throw(...);               // 0x004bbe20
 extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
 extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
-extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, void* win, char flag);   // 0x00808d20
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, void* win, char flag) throw(...);   // 0x00808d20
 int g_15263ec = 1080033536;                                                         // 0x015263ec
 struct PPTypeParam_av {
     void** AsPPTypeParam();                                                   // 0x00a16f40 (this = the slot)

@@ -18,12 +18,12 @@ struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct cSPColorRGBA;
-namespace SP { extern "C" bool GetPropertyAsColorRGBA(SP::cPropertyList const*, unsigned int, cSPColorRGBA*); }  // 0x006a1200
+namespace SP { extern "C" bool GetPropertyAsColorRGBA(SP::cPropertyList const*, unsigned int, cSPColorRGBA*) throw(...); }  // 0x006a1200
 struct cSPColorRGB;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
+namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*) throw(...); }  // 0x006a11b0
 
 // ---- items of slice s005dbd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPColorRGB_s005d_bd20 { float r, g, b; };

@@ -48,7 +48,7 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
-extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
+extern "C" void* __cdecl ErrorStringCtor(void* self, const char* msg, ...) throw(...);   // SP::cError::cError(const char*, ...)
 extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
 extern "C" char g_14f9174[];                                                  // throw info of cError
 static __forceinline void ThrowCError(const char* msg) { char e[0x10]; ErrorStringCtor(e, msg); FUN_011e0912(e, g_14f9174); }
@@ -61,7 +61,7 @@ extern "C" void  EASTL_allocator_deallocate(void* p) throw(); // 0x00f47380
 extern "C" void* EAlloc6(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  EAllocAndZero(void* dst, int zero, unsigned size);  // 0x011e073e
 extern "C" void* memcpyE(void* dst, const void* src, size_t n);       // 0x011e0744
-extern "C" void* copy_705250(void* out, void* f, void* l, void* d, void* a); // 0x0076ffd0
+extern "C" void* copy_705250(void* out, void* f, void* l, void* d, void* a) throw(...); // 0x0076ffd0
 extern "C" void* AutoRefGrow_007e25a0(unsigned n, void* a, void* b);  // 0x007e25a0
 extern "C" void  AutoRefDestroy_007e1a50(void* a, void* b);           // 0x007e1a50
 extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e30f0
@@ -169,7 +169,7 @@ cMessageServer* MessageServer();                                               /
 void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
-extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result);              // 0x008df050
+extern "C" void __cdecl AutoRefMoveBackward(void* first, void* last, void* result) throw(...);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
 void  __cdecl FUN_007e18d0(void* first, void* last, void* dst);                // 0x007e18d0
 void StateNameMap_find(void* map, void* out, const eastl::string8* key);       // 0x007e2ea0
@@ -178,7 +178,7 @@ void UintVec_DoInsertValue(void* vec, uint32_t* pos, const uint32_t* value);   /
 
 namespace EA {
 namespace ArgScript {
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8* s); // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8* s) throw(...); // 0x008409b0
 }
 }
 
@@ -610,7 +610,7 @@ struct RefEntryIt {
 };
 
 // @ 0x007e17a0
-extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest)
+extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefEntryIt dest) throw(...)
 {
     RefEntryIt result(dest);
     for (; first != last; ++first, ++result)

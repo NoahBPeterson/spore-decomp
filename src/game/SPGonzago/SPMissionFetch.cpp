@@ -54,17 +54,17 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlan
 };
 namespace SP { bool IsItemARare(unsigned int*); }  // 0x0103a3c0
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct MissionThing;
 float __stdcall GetFactor_c44d00(MissionThing*, bool const*);  // 0x00c44d00
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void** __fastcall ReleaseRefMember(void**);  // 0x00c463d0
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 using SP::cString;
 using SP::cDataSerializationInfo;
 
@@ -421,16 +421,16 @@ cSpeciesManager* PlantSpeciesManager(const Key* pKey);     // 0x00b3d420
 cSpeciesManager* AnimalSpeciesManager(const Key* pKey);    // 0x00b3d450
 cSpeciesProfile* GetSpeciesProfile(const Key* pKey);       // 0x004df550
 cInventoryItem* MakeInventoryItemFromKey(const Key* pKey); // 0x00ac0cb0
-extern "C" cInventoryItem* CreateMultiDeliveryObject(Key* pKey);            // 0x00c878d0
+extern "C" cInventoryItem* CreateMultiDeliveryObject(Key* pKey) throw(...);            // 0x00c878d0
 void AddCommodityToInventory(const Key* pKey, int32_t nCount); // 0x00b3d3d0
-extern "C" cSpaceGame* SpaceGameGet();                                // 0x01002bd0
+extern "C" cSpaceGame* SpaceGameGet() throw(...);                                // 0x01002bd0
 cCommManager_s00c5_3180* CommManager();                               // 0x00b3d4a0
 void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
 bool PlayerHasDropCargo(void* pObject);                    // 0x0104bd50
 void* GetSetting9(const Key* pKey);                        // 0x00401090
 int32_t GetUniverseContext();                              // 0x01021080
-extern "C" cUniverseContext* FUN_01021240();                    // 0x01021240
+extern "C" cUniverseContext* FUN_01021240() throw(...);                    // 0x01021240
 cUniverseContext* GetActivePlanetRecord();                 // 0x010212a0
 uint32_t RandomUint32Uniform(uint32_t nRange);             // 0x00a68fb0
 void* GetPlanetCapability(cPlanet_s00c5_3180* pPlanet);               // 0x008414c0
@@ -550,7 +550,7 @@ void*  __cdecl GetActivePlanet();                  // 0x01021260
 GameNounMgr* __cdecl SpaceGameGet_s00c5_4110();               // 0x01002bd0
 EventLog* __cdecl GetEventLog();                   // 0x00b3d3e0
 CommMgr* __cdecl GetCommManager();                 // 0x00b3d4a0
-extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x004eb930
+extern "C" bool   __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);  // 0x004eb930
 bool   __cdecl KeyNe(const Key_s00c5_4110* a, const Key_s00c5_4110* b);  // 0x005f78f0
 Vec3*  __cdecl FindVec3(Vec3* first, Vec3* last, const Vec3* v);  // 0x00c52d30
 ArtItem*   __cdecl CastArt(void* p);               // 0x00c52220
@@ -630,11 +630,11 @@ struct FetchMission {
     void* PickPlanet(PickParams* p);         // 0x00c47e20
     bool HasPickedFetchItem();               // 0x00c52930
 };
-extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b);      // 0x004eb930
+extern "C" bool  __cdecl FUN_004eb930(const Key_s00c5_4110* a, const Key_s00c5_4110* b) throw(...);      // 0x004eb930
 void* __cdecl FUN_00401090();                          // 0x00401090 species mgr
 void* __cdecl FUN_00b3d420();                          // 0x00b3d420 plant species mgr
 struct SpeciesMgr { void* GetByKey(const Key_s00c5_4110* k); };   // 0x004df550 (editor) / 0x00b90410 (plant)
-extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y); // 0x00bc1b10
+extern "C" void  __cdecl FUN_00bc1b10(TerraMgr* mgr, void* planet, void* x, void* y) throw(...); // 0x00bc1b10
 void* __cdecl FUN_00b3d3d0(void* p);                   // 0x00b3d3d0
 void  FUN_0103aa00(void* p);                           // 0x0103aa00 (thiscall)
 void* __cdecl FUN_00c71e30(void* planet);              // 0x00c71e30

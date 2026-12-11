@@ -17,8 +17,8 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*);  // 0x00806bf0
-extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
 

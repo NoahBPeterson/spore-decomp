@@ -768,7 +768,7 @@ struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline def
     ~WStringLocal();   // 0x933960 (SP::QualifyNameWithGroup in the name table: really the string dtor)
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);
 struct IQuery {
     virtual void q0();
     virtual void q1();

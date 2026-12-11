@@ -987,7 +987,7 @@ void TerrainSphereMission::cMission::AcceptFromTerrainSphere()
     }
 }
 
-extern "C" void ReleaseCreaturePosse(void* pNoun);                          // 0x0102c0c0
+extern "C" void ReleaseCreaturePosse(void* pNoun) throw(...);                          // 0x0102c0c0
 
 class cMissionPlanetRefresher : public SP::cSPMission {
 public:

@@ -70,9 +70,9 @@ struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct IRefCounted;
-extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
-extern "C" bool FUN_006ad050(char*);  // 0x006ad050
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
+extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cIMaterialManager; }
@@ -81,7 +81,7 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void RegisterGameModelWithBox(void*, unsigned int, unsigned int);  // 0x007544e0
 
@@ -194,7 +194,7 @@ public:
     virtual void v70();
     virtual void AddJob(cJobBase* pJob, int flags, JobDesc* pDesc);  // +0x74
 };
-extern "C" IJobManager* Renderer_0067dd50();                                           // 0x0067dd50
+extern "C" IJobManager* Renderer_0067dd50() throw(...);                                           // 0x0067dd50
 
 // Retail SP::cITextureManager vtable is shifted +1 slot vs dev SP/cITextureManager.h from GetTexture onward
 // (GetTexture(Key) +0x1c, GetTexture(uint,uint) +0x20, HasTexture(Key) +0x24, StallUntilLoaded +0x34,
@@ -706,7 +706,7 @@ inline void RTTSetTexture(cRTTBuffer* buf, int idx, Raster* raster)
 
 // Retail property / model helpers
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out); // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out) throw(...); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
@@ -2069,7 +2069,7 @@ struct VariantSplatView {
     uint16_t mTypeId;                                                // +0x12
     const EA::ResourceMan::Key* GetKeyArray();                       // 0x00446ff0
 };
-extern "C" const EA::ResourceMan::Key* DefaultKey();                   // 0x006bb640
+extern "C" const EA::ResourceMan::Key* DefaultKey() throw(...);                   // 0x006bb640
 
 inline int OrTexFlags9640(int a, int b) { return a | b; }
 

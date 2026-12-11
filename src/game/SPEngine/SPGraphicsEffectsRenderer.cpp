@@ -50,11 +50,11 @@ void FUN_00777c10();  // 0x00777c10
 struct EffectReleaseRecord;
 EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
 struct CacheHolder;
-extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct Matrix44f;
-extern "C" void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
+extern "C" void EffectsDispatch(Matrix44f*, unsigned int) throw(...);  // 0x005291f0
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-extern "C" void* CreateMesh(int);  // 0x00761840
+extern "C" void* CreateMesh(int) throw(...);  // 0x00761840
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 
@@ -71,7 +71,7 @@ using SP::cTextRenderer;
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 using SP::cViewer;
 
-extern "C" void* Renderer_0067dd50();  // 0x0067dd50
+extern "C" void* Renderer_0067dd50() throw(...);  // 0x0067dd50
 
 // ---- items of slice s006e6100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inner {
@@ -106,7 +106,7 @@ typedef void(__thiscall* VirtualFn3)(void*, int, int, int);
 // ---- items of slice s006e7110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_GraphicsSystem();                 // 0x0067dd40
 extern "C" void* FUN_0067ddf0();                 // 0x0067ddf0
-extern "C" void* GraphicsSystem_0067dda0();                 // 0x0067dda0
+extern "C" void* GraphicsSystem_0067dda0() throw(...);                 // 0x0067dda0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
 extern "C" void  SP_SetShaderDataParam(int, int, int);    // 0x00777ae0 shader
@@ -378,7 +378,7 @@ typedef void  (__thiscall* VFnP)(void*, void*, unsigned);  // message register
 // ---- items of slice s006e7110 end
 
 // ---- items of slice s006e80d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  Renderer_0067dd50();
+extern "C" void*  Renderer_0067dd50() throw(...);
 extern void*  F_67dd40();
 extern void*  F_67ddb0();
 extern void   F_777ae0(int, void*, int);
@@ -1074,7 +1074,7 @@ virtual void v18();
 virtual void v19();
     virtual void SetTarget(void* t);  // +0x50
 };
-extern "C" IStateSink* __cdecl TextureManager_0067ddc0();  // 0x0067ddc0
+extern "C" IStateSink* __cdecl TextureManager_0067ddc0() throw(...);  // 0x0067ddc0
 struct Prop {
     char mReserved[0x10];
     unsigned char flags;
@@ -1659,7 +1659,7 @@ struct E7 {
 };
 void __stdcall f990(char* p1, char* p2);             // 0x6eb990
 void f9d0(uint* p1, uint* p2, int extra);            // 0x6eb9d0
-extern "C" uint* fbe50(uint* p1, uint* p2, uint v);             // 0x6ebe50
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v) throw(...);             // 0x6ebe50
 void fbea0(uint* p1, uint* p2, uint* p3, int p4);    // 0x6ebea0
 extern void f_ac2060(uint*, int, int, int, uint, uint, int);
 extern void f_ac3fa0(uint*, uint*, int);
@@ -2027,7 +2027,7 @@ struct S8 {
     void md1a0(int idx, char v);                            // 0x6ed1a0
     void md210(int idx);                                    // 0x6ed210
 };
-extern "C" int  __cdecl f6d0_006ec6d0(int p1, int p2, int p3);     // 0x6ec6d0
+extern "C" int  __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...);     // 0x6ec6d0
 void __stdcall fca50(char* p1, char* p2);      // 0x6eca50
 void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 // ---- items of slice s006ec0c0 end
@@ -4824,7 +4824,7 @@ S7* S7::m6ebb80(void* src)
 }
 
 // @ 0x006ebe50
-extern "C" uint* fbe50(uint* p1, uint* p2, uint v)
+extern "C" uint* fbe50(uint* p1, uint* p2, uint v) throw(...)
 {    struct Elem { uint k, v; };
     for (;; p1 += 2) {
         while (*p1 > v)
@@ -5060,7 +5060,7 @@ WStrFixed::WStrFixed(const WStrRange* src) : WStrBase(mBuf)
 }
 
 // @ 0x006ec6d0
-extern "C" int __cdecl f6d0_006ec6d0(int p1, int p2, int p3)
+extern "C" int __cdecl f6d0_006ec6d0(int p1, int p2, int p3) throw(...)
 {
     if (p1 != p2) {
         do {

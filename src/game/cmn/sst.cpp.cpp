@@ -5,13 +5,13 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
-extern "C" int F_0113f750(int);  // 0x0113f750
+extern "C" int F_0113f750(int) throw(...);  // 0x0113f750
 int F_0113f6c0(int);  // 0x0113f6c0
 void FUN_011406e0(int);  // 0x011406e0
 int F_0113f9b0(int);  // 0x0113f9b0
 void F_0113fec0(int);  // 0x0113fec0
-extern "C" void SNDMEMI_alloc(void*, int);  // 0x0113ec90
-extern "C" int F_0113f720(int);  // 0x0113f720
+extern "C" void SNDMEMI_alloc(void*, int) throw(...);  // 0x0113ec90
+extern "C" int F_0113f720(int) throw(...);  // 0x0113f720
 
 namespace rw {
 namespace audio {
@@ -167,18 +167,18 @@ struct SndFormatHeader {
     uint8_t  codec;
 };
 
-extern "C" void*  F_0113f250(int handle, void* params, void* header, void* extra);          // 0x0113f250
+extern "C" void*  F_0113f250(int handle, void* params, void* header, void* extra) throw(...);          // 0x0113f250
 int    SNDI_getFirstVoice(int h);                                                     // 0x01141150
-extern "C" int    F_011405e0(int a, void* b);                                             // 0x011405e0
+extern "C" int    F_011405e0(int a, void* b) throw(...);                                             // 0x011405e0
 int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
 int    SNDI_removeLineNode(SndLineQueue* queue, int v);                               // 0x01141230
 int    SNDI_freeLineNode(int* pool, int v);                                           // 0x011411a0
-extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5);  // 0x011412b0
+extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5) throw(...);  // 0x011412b0
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
 void   SND_lock();                                                                    // 0x01133450
 void   SND_unlock();                                                                  // 0x01133460
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
-extern "C" int    SNDPKTPLAY_submit_0113f5c0(int handle, SndPacket* packet);                              // 0x0113f5c0
+extern "C" int    SNDPKTPLAY_submit_0113f5c0(int handle, SndPacket* packet) throw(...);                              // 0x0113f5c0
 
 extern uint8_t         g_streamCount;         // 0x016e7bfe
 extern SndStreamState* g_streamStates[];      // 0x016e61e0
@@ -195,13 +195,13 @@ extern int             g_streamActive;        // 0x016e7c74
 void SndStream_startStream(SndStreamState* self);
 void SndStream_parseData(SndStreamState* self, SndChunk* chunk);
 void SndStream_parseChunk();
-extern "C" int  SndStream_purge(int index);
-extern "C" int  SndStream_destroy(int index);
+extern "C" int  SndStream_purge(int index) throw(...);
+extern "C" int  SndStream_destroy(int index) throw(...);
 int  SndStream_isHeld(SndStreamState* self);
 void SndStream_releaseCallback(int p);
 void SndStream_removeLine(unsigned a);
 void SndStream_releaseLine(int unused, unsigned b, SndStreamState* self);
-extern "C" int  SndStream_getState(int index);
+extern "C" int  SndStream_getState(int index) throw(...);
 
 static inline void SndStream_unlinkChannel(SndChannelState& ch)
 {
@@ -284,7 +284,7 @@ int SndStream_bitrateToFrames(SndFormatHeader* hdr)
 }
 
 // @ 0x01132300
-extern "C" int SndStream_getState(int index)
+extern "C" int SndStream_getState(int index) throw(...)
 {
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0)
         return reinterpret_cast<int>(g_streamStates[index]);
@@ -434,7 +434,7 @@ int SndStream_isHeld(SndStreamState* self)
 }
 
 // @ 0x01132660
-extern "C" int SndStream_purge(int index)
+extern "C" int SndStream_purge(int index) throw(...)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
@@ -556,7 +556,7 @@ void SndStream_parseChunk()
 }
 
 // @ 0x01132a10
-extern "C" int SndStream_destroy(int index)
+extern "C" int SndStream_destroy(int index) throw(...)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;

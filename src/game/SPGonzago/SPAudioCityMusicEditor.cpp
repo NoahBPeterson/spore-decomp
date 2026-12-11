@@ -158,7 +158,7 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
-extern "C" void*       GetSystemAT(void);                       // 0x00a206f0
+extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
 void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); // 0x00435f40
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
@@ -180,7 +180,7 @@ struct Thiscall {
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
-extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
+extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...);
 #define VU_BLOCK(WINID, COMP)                                                    \
     do {                                                                         \
         IWnd* wv = (IWnd*)self->mpLayout->FindWindowByID(WINID, 1);              \
@@ -667,7 +667,7 @@ void __cdecl FUN_00ea0350(void** begin, void** end, void** src)
 }
 
 // @ 0x00ea03e0
-extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx)
+extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx) throw(...)
 {
     IWnd* obj = (IWnd*)wnd;
     void* itEnd;

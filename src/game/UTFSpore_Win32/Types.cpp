@@ -54,7 +54,7 @@ float FUN_0095e040(const float* m)
 }
 
 // @ 0x0095e0b0
-extern "C" bool FUN_0095e0b0(const float* p, float* o)
+extern "C" bool FUN_0095e0b0(const float* p, float* o) throw(...)
 {
     float fVar1 = p[10];
     float fVar2 = p[0xb];

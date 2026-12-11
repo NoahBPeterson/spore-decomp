@@ -95,7 +95,7 @@ extern "C" char g_simulatorName_13f09b4[];          // 0x013f09b4 "Simulator"
 extern "C" char kEastlAllocFile[];         // 0x013ebb38 "...EASTL/allocator.h"
 void*  __cdecl NounManager();                                   // 0x00b3d300
 void*  __cdecl PropertyManager();                               // 0x0067de30
-extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut);   // 0x006a1250
+extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut) throw(...);   // 0x006a1250
 bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray);  // 0x006a0840
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
@@ -588,8 +588,8 @@ struct ListAnchor
 Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
 uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
-extern "C" void CreateGameDataVector();  // 0x00cd7d10
-extern "C" void Fn_00d3d420();  // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
 void GameData_fed010();  // 0x00fed010
 void GameData_b1e520();  // 0x00b1e500 / 0x00b1e520
 typedef void (*GameDataFn)();
@@ -882,8 +882,8 @@ struct cSPMissionManager_s00fe_d430
 // ---- items of slice s00fed430 end
 
 // ---- items of slice s00fee3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SpaceGameGet();                                                   // 0x01002bd0
-extern "C" void* GetSpaceRelationshipTuning();                                     // 0x010407c0
+extern "C" void* SpaceGameGet() throw(...);                                                   // 0x01002bd0
+extern "C" void* GetSpaceRelationshipTuning() throw(...);                                     // 0x010407c0
 void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
 void  operator_delete_array(void* p);                                   // 0x00f47380

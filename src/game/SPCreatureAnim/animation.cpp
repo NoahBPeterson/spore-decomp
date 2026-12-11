@@ -729,7 +729,7 @@ cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3&
 }
 
 // @ 0x0099c310
-extern "C" void FUN_0099c310(float* out, const float* q, const float* v)
+extern "C" void FUN_0099c310(float* out, const float* q, const float* v) throw(...)
 {
   float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
   float vx = v[0], vy = v[1], vz = v[2];
@@ -804,7 +804,7 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
 }
 
 // @ 0x0099c9f0
-extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther)
+extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
 {
   int v = *cur;
   int n = *(int*)(self + 0xd4);
@@ -859,7 +859,7 @@ void FUN_0099cae0(float* out, const float* src, float* lenOut)
 }
 
 // @ 0x0099cba0
-extern "C" void FUN_0099cba0(float* out, float* a, float* b)
+extern "C" void FUN_0099cba0(float* out, float* a, float* b) throw(...)
 {
   float a0 = *a;
   float b0 = *b;
@@ -883,7 +883,7 @@ extern "C" void FUN_0099cba0(float* out, float* a, float* b)
 }
 
 // @ 0x0099cc70
-extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t)
+extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 {
   float b1 = b[1];
   float a0 = *a;
@@ -1406,7 +1406,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
 
 // @ 0x0099efa0
 struct Pair8 { int a, b; };
-extern "C" char* FUN_0099efa0(char* first, char* last, char* dst)
+extern "C" char* FUN_0099efa0(char* first, char* last, char* dst) throw(...)
 {
   Pair8* f = (Pair8*)first; Pair8* d = (Pair8*)dst;
   for (; f != (Pair8*)last; ++f, ++d)
@@ -1728,7 +1728,7 @@ inline nSPCreatureAnim::variant_helper::variant_helper(nSPCreatureAnim::bind_rec
 }
 
 // @ 0x0099f900
-extern "C" void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset)
+extern "C" void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset) throw(...)
 {
     char* base = (char*)arg2;
     for (uint32_t i = 0; i < count; i++) {

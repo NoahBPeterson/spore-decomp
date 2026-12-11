@@ -212,7 +212,7 @@ struct StrObj {
     void* Init(const char* p);                      // 0x0057cb10
     void  RangeInit(unsigned n);                    // 0x00475ab0
 };
-extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
 struct RbtreeVal { u32 mKey; void* mData; u32 mExtra; };
 struct MapRBTreeIter {   // eastl::rbtree_iterator (non-POD: returned through a hidden pointer)
     u8* mpNode;
@@ -383,7 +383,7 @@ u8* Fn91c140(u8* self, const u8* src)
 }
 
 // @ 0x0091c210
-extern "C" u8* MapCtorBig(u8* self)
+extern "C" u8* MapCtorBig(u8* self) throw(...)
 {
     u8* mem = (u8*)operator new[](0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     *(void**)(self) = (void*)g_vtbl_mapfile;

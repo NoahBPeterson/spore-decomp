@@ -42,7 +42,7 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00d9aa20(void*);  // 0x00d9aa20
-extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -147,7 +147,7 @@ struct AgentArgs {
     U32   m10;               // +0x14
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
-extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side) throw(...);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
 extern const char  gAllocFileName;     // 0x13ebb38
@@ -232,7 +232,7 @@ struct Comparator {
 // ---- items of slice s00d78ad0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side);
+extern "C" void  RBTreeInsert_009216a0(void* pNode, void* pParent, void* pHeader, U32 side) throw(...);
 
 // ---- items of slice s00d79470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void operator delete[](void* p);   // 0x00f47380
@@ -633,7 +633,7 @@ virtual void v1c();
 }
 namespace SP {
 namespace EA_Audio {
-extern "C" IAudioSystem* GetSystemAT();               // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);               // 0x00a206f0
 }
 }
 namespace SP {

@@ -103,7 +103,7 @@ namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
-extern "C" int FUN_00ac8fa0(int*, int, int);  // 0x00ac8fa0
+extern "C" int FUN_00ac8fa0(int*, int, int) throw(...);  // 0x00ac8fa0
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace SP { class cBundleManager; }
@@ -234,7 +234,7 @@ public:
     void*   mpField64;     // +0x64
 };
 bool     __cdecl FUN_00c36870(cGameObj64* self, void* b);   // 0xc36870
-extern "C" bool     __cdecl FUN_00c364e0(void* a, void* b);          // 0xc364e0
+extern "C" bool     __cdecl FUN_00c364e0(void* a, void* b) throw(...);          // 0xc364e0
 void*    __stdcall FUN_00c365e0(void* param1, void* param2); // 0xc365e0
 struct BaseGameData {                                   // SP::cGameData at +0
     void  Ctor();                                       // 0xb18660
@@ -478,7 +478,7 @@ struct EAIter {
 struct EAHash {
   EAIter find(const u32& key);            // 0x00645ed0
 };
-extern "C" void __stdcall WaitingList1_Insert(void* pos, void* value);   // 0x00690b80
+extern "C" void __stdcall WaitingList1_Insert(void* pos, void* value) throw(...);   // 0x00690b80
 void __stdcall FUN_00695b40(void* a, void* b, const wchar_t* c); // 0x00695b40
 // ---- declarations for 0x00c36ae0 (attractor scan) ----
 typedef float* (__thiscall *TFfp0)(void*);
@@ -492,8 +492,8 @@ u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
-extern "C" void   __cdecl CreateGameDataVector();
-extern "C" void   __cdecl Fn_00d3d420();
+extern "C" void   __cdecl CreateGameDataVector() throw(...);
+extern "C" void   __cdecl Fn_00d3d420() throw(...);
 void   __cdecl FUN_00ace0f0();
 void   __cdecl FUN_00b1e500();
 struct GDVec {
@@ -542,7 +542,7 @@ struct FnA02c30 { void __thiscall f(); };                      // 0x00a02c30 cAn
 void* __cdecl FUN_00b18660(void*);                             // 0x00b18660 cGameData::cGameData
 void  __cdecl FUN_00c43860(void*);                             // 0x00c43860
 void  __cdecl FUN_00ac03d0(void*);                             // 0x00ac03d0 cInteractionTarget::cInteractionTarget
-extern "C" void  __cdecl Combatant_ctor(void*);                             // 0x00bfd4e0 cCombatant::cCombatant
+extern "C" void  __cdecl Combatant_ctor(void*) throw(...);                             // 0x00bfd4e0 cCombatant::cCombatant
 void  __cdecl FUN_00abfe50(void*);                             // 0x00abfe50
 void* __cdecl FUN_00401090(void*);                             // 0x00401090 GetSetting
 void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
@@ -993,7 +993,7 @@ bool cGameBundle::IsState234()
 }
 
 // @ 0x00c35d90
-extern "C" bool FUN_00c35d90(void* self, void** obj)
+extern "C" bool FUN_00c35d90(void* self, void** obj) throw(...)
 {
     if (*obj)
         ((TagTarget*)self)->Tag(*obj, &g_p15816b8, g_wcGameBundleContainer);
@@ -1190,7 +1190,7 @@ void FUN_00c36300(void* self)
 }
 
 // @ 0x00c364e0
-extern "C" bool FUN_00c364e0(void* a, void* b)
+extern "C" bool FUN_00c364e0(void* a, void* b) throw(...)
 {
     uint32_t v = 0;
     void* p = *(void**)b;

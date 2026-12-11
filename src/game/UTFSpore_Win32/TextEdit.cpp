@@ -66,7 +66,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* p);
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
-extern "C" void* GetDefaultAllocator_009512c0();                                                                                   // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                                   // 0x009512c0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
@@ -190,13 +190,13 @@ public:
     virtual unsigned GetSize();                                                                                // 0x14
 };
 
-extern "C" IData* CreateTextData(const wchar_t* text, int len);                                                           // 0x0092ab60
+extern "C" IData* CreateTextData(const wchar_t* text, int len) throw(...);                                                           // 0x0092ab60
 
 class ClipboardService {
 public:
 };
 
-extern "C" ClipboardService* FUN_0092ad50(int which);                                                                     // 0x0092ad50
+extern "C" ClipboardService* FUN_0092ad50(int which) throw(...);                                                                     // 0x0092ad50
 
 }  // namespace Clipboard
 }  // namespace EA

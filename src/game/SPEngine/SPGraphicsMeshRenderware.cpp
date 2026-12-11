@@ -88,17 +88,17 @@ int ElementTypeFromRwFormat(int fmt);                                           
 int FormatSizeFromRwType(int type);                                             // @ 0x007294d0
 int ToD3DDeclType(int type);                                                    // @ 0x00729560
 int ToRwDecl(int semantic, int index);                                          // @ 0x007295f0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows);                           // @ 0x007296e0
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows);         // @ 0x00729760
+extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...);                           // @ 0x007296e0
+extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...);         // @ 0x00729760
 double ComputeSplitCost(float* boxA, int nodePtr);                              // @ 0x007298b0
 void* LockVertexBufferData(struct VBi* vb, void* p2, void** p3);                // @ 0x00729b20
 void* LockIndexBufferData(struct IBuf* ib, void* p2, void** p3);                // @ 0x00729bd0
-extern "C" void ComputeMeshBounds(struct MeshModel* model, struct Box6* box, float* radius); // @ 0x00729c60
+extern "C" void ComputeMeshBounds(struct MeshModel* model, struct Box6* box, float* radius) throw(...); // @ 0x00729c60
 void PartitionSplitNode(struct SplitNode* node, const struct Box* box, struct Box* const* items, unsigned* idx, int n); // @ 0x00729de0
 SplitNode* __fastcall ResetSplitNodeBounds(SplitNode* self);                    // @ 0x0072a080
 void __fastcall ReleaseSmallVector(int* self);                                  // @ 0x0072a180
 bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsigned* idx, unsigned n); // @ 0x0072a200
-extern "C" void BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex); // @ 0x0072b630
+extern "C" void BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex) throw(...); // @ 0x0072b630
 void BuildMeshListFromModels(int* vec, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void* a8, void* a9); // @ 0x0072c040
 
 // -----------------------------------------------------------------------------
@@ -429,7 +429,7 @@ struct TexturePtrVector {
 };
 
 int __cdecl FindElement(SourceMesh* mesh, int sem, int idx, int type, int cls);  // @ 0x0071ddc0
-extern "C" VertexDescription* __cdecl FUN_00761650(int count);                    // @ 0x00761650
+extern "C" VertexDescription* __cdecl FUN_00761650(int count) throw(...);                    // @ 0x00761650
 void __cdecl DestroyVertexDescriptor(VertexDescription* vd);                    // @ 0x00761130
 BuildState* __cdecl CreateVertexBuffer(int flags, int a);                       // @ 0x007616f0
 VertexBuffer* __cdecl CreateVertexBuffer(VertexDescription* desc, int nVerts, int a, int b); // @ 0x00762b70
@@ -464,8 +464,8 @@ inline VertexBuffer* LockVertexBuffer(VertexBuffer* vb, VertexBufferLock& lock)
 void __cdecl CopyElement(VertexStream* dst, const DataAccessor* src, int count); // @ 0x007296e0
 void __cdecl CopyElementIndexed(VertexStream* dst, const DataAccessor* src, const DataAccessor* idx, int count); // @ 0x00729760
 IndexBuffer* __cdecl CreateIndexBuffer(const char* fmt, int a, int count, int b, int prim, int c); // @ 0x00762c60
-extern "C" RwMesh* __cdecl CreateMesh(int count);                                          // @ 0x00761840
-extern "C" void* __cdecl FUN_007617a0(BuildState* bs);                              // @ 0x007617a0
+extern "C" RwMesh* __cdecl CreateMesh(int count) throw(...);                                          // @ 0x00761840
+extern "C" void* __cdecl FUN_007617a0(BuildState* bs) throw(...);                              // @ 0x007617a0
 void __cdecl DestroyBuildState(BuildState* bs);                                 // @ 0x00761150
 void __cdecl SetShaderData(EmbeddedState* state);                               // @ 0x00777b50
 bool __cdecl VertexDescriptorAreEqual(VertexDescription* a, VertexDescription* b); // @ 0x011f2e70
@@ -1122,7 +1122,7 @@ int ToRwDecl(int semantic, int index)
 }
 
 // @ 0x007296e0
-extern "C" int CopyStreamElements(int* dst, int* src, int rows)
+extern "C" int CopyStreamElements(int* dst, int* src, int rows) throw(...)
 {
     int srcBase = src[1];
     int* d = (int*)dst[0];
@@ -1147,7 +1147,7 @@ extern "C" int CopyStreamElements(int* dst, int* src, int rows)
 }
 
 // @ 0x00729760
-extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows)
+extern "C" void CopyStreamElementsIndexed(int* dst, int* src, int* sel, int rows) throw(...)
 {
     if (sel[1] == 0) {
         CopyStreamElements(dst, src, rows);
@@ -1215,7 +1215,7 @@ double ComputeSplitCost(float* boxA, int nodePtr)
 }
 
 // @ 0x00729990
-extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf)
+extern "C" void __cdecl WriteKdTreeNodes(int root, OutBuf* buf) throw(...)
 {
     if (buf->mCount <= 0)
         return;
@@ -1360,7 +1360,7 @@ void* LockIndexBufferData(IBuf* p1, void* p2, void** p3)
 }
 
 // @ 0x00729c60
-extern "C" void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius)
+extern "C" void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius) throw(...)
 {
     int idx = SP::FindElementArray((SP::cMeshData*)model, 1, 0, 3, 0xe);
     if (idx < 0)
@@ -2073,14 +2073,14 @@ void BuildMeshListFromModels(int* vec, void* a2, void* a3, void* a4, void* a5, v
 }
 
 // @ 0x0072c0a0
-extern "C" void BuildMeshFromModel(void* a, char* b, void* p3, void* p4)
+extern "C" void BuildMeshFromModel(void* a, char* b, void* p3, void* p4) throw(...)
 {
     BuildMeshRenderware(a, p4, b + 0x18, b + 0xb8, b + 0xf4, b + 0x68, b + 0x90, b + 0x40, p3);
     ComputeMeshBounds((MeshModel*)a, (Box6*)(b + 0x11c), (float*)(b + 0x134));
 }
 
 // @ 0x0072c100
-extern "C" void BuildMeshListWithBounds(int* vec, int base, void* p3, void* p4)
+extern "C" void BuildMeshListWithBounds(int* vec, int base, void* p3, void* p4) throw(...)
 {
     char* b = (char*)base;
     BuildMeshListFromModels(vec, p4, b + 0x18, b + 0xb8, b + 0xf4, b + 0x68, b + 0x90, b + 0x40, p3);

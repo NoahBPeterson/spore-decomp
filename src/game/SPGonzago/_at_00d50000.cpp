@@ -16,7 +16,7 @@ struct cCreatureCitizen_s00c2_78e0 {  // defined in SPGonzago/SPCreatureCitizen.
     void SetSpecializedTool(int);  // 0x00c279a0
 };
 struct cGridQueue;
-extern "C" bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
+extern "C" bool Grid_HasValidIndex(cGridQueue*) throw(...);  // 0x00bc8fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern bool g_bTribeQueueInit;                   // 0x0169ec24

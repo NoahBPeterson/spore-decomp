@@ -397,7 +397,7 @@ struct ResultArray
     int mSize;             // +4
     int mCapacityAndFlags; // +8
 };
-extern "C" int hkPoweredChain_JacobiBuild(int a, int b, int c, int d, int e, void* out);
+extern "C" int hkPoweredChain_JacobiBuild(int a, int b, int c, int d, int e, void* out) throw(...);
 int FUN_010f0e90(int a, SimObjectRef* ref, const void* buf, int d, int e);
 struct FlagList
 {

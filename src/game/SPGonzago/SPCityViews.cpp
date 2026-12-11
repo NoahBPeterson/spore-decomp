@@ -159,7 +159,7 @@ public:
 void __fastcall cSpatialObjectView_DestroyAllEffects(void* obj, void* edx, int flag);   // 0x00c8b0a0
 bool __fastcall FUN_00c8b220(void* obj, void* edx, u32 key, u32 id, int flag, float* out);   // 0x00c8b220
 void* __fastcall FUN_00bd9480(void* self, void* edx, float* out);                  // 0x00bd9480
-extern "C" bool __fastcall FUN_00bd8240(void* self, void* edx);                              // 0x00bd8240
+extern "C" bool __fastcall FUN_00bd8240(void* self, void* edx) throw(...);                              // 0x00bd8240
 bool __fastcall FUN_00bfc600(void* self, void* edx);                              // 0x00bfc600
 void* __fastcall FUN_00bce5c0(void* self, void* edx);                             // 0x00bce5c0
 void* __fastcall FUN_00fc7e50(void* self, void* edx);                             // 0x00fc7e50
@@ -360,7 +360,7 @@ float g_f_16c4bc4 = 0.0f;      // 0x016c4bc4  unit vector z
 extern void* vtbl_citywalls[];   // 0x01486290
 extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
-extern "C" void*         GetSystemAT();           // 0x00a206f0
+extern "C" void*         GetSystemAT() throw(...);           // 0x00a206f0
 extern "C" double fabs(double);
 extern "C" double ceil(double);
 #pragma warning(disable : 4100)
@@ -380,7 +380,7 @@ Matrix3 g_mtx_16c4b98;    // 0x016c4b98  default orientation
 void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
 void  operator delete[](void*);
-extern "C" void          Start3dSoundByName_00571f80(u32, u32, float, float, float);  // 0x00571f80
+extern "C" void          Start3dSoundByName_00571f80(u32, u32, float, float, float) throw(...);  // 0x00571f80
 struct IObj {
     virtual void   v00();
     virtual void   v04();
@@ -819,7 +819,7 @@ struct cCombatantQI { bool sub_c3f540(); };      // 0x00c3f540 (ecx = QI(0xE9CB8
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
 struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
 cHolder*       GetHolder();                           // 0x00cf74c0
-extern "C" cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
+extern "C" cSpaceGame*    SpaceGameGet() throw(...);                        // 0x01002bd0
 void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
@@ -1497,13 +1497,13 @@ struct cCityTerritoryView_s00e8_97a0 {
 float g_1486370 = 512.0f;           // 0x01486370
 typedef int            i32;
 void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager
-extern "C" void* GetSystemAT();                                                  // 0x00a206f0 GetSystemAT
-extern "C" void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
-extern "C" void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
+extern "C" void* GetSystemAT() throw(...);                                                  // 0x00a206f0 GetSystemAT
+extern "C" void FUN_01043860(void* p, void* pRef, bool b) throw(...);                        // 0x01043860
+extern "C" void FUN_01043a50(void* p, void* pRef, bool b) throw(...);                        // 0x01043a50
 void FUN_00e87600(void* pView);                                        // 0x00e87600 UpdateCloudTendril
-extern "C" void* CivModeStrategy();                                                  // 0x00cf74c0 cCivModeStrategy::Get
-extern "C" void CreateGameDataVector();                                                   // 0x00cd7d10
-extern "C" void Fn_00d3d420();                                                   // 0x00d3d420
+extern "C" void* CivModeStrategy() throw(...);                                                  // 0x00cf74c0 cCivModeStrategy::Get
+extern "C" void CreateGameDataVector() throw(...);                                                   // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);                                                   // 0x00d3d420
 void FUN_00ae72d0();                                                   // 0x00ae72d0
 void FUN_00b1e500();                                                   // 0x00b1e500
 __forceinline void* vcall0(void* p, u32 off)
@@ -1605,7 +1605,7 @@ struct cItemInfo {              // returned by FUN_00ca71d0
     char  pad04[0x10 - 0x04];
     i32   m10;                  // +0x10
 };
-extern "C" void* __fastcall FUN_00ca71d0(void* pItem, void* edx);   // 0x00ca71d0
+extern "C" void* __fastcall FUN_00ca71d0(void* pItem, void* edx) throw(...);   // 0x00ca71d0
 class cSpatialObjectView_s00e8_b7a0 {
 public:
     void** mpVtbl;              // +0x00

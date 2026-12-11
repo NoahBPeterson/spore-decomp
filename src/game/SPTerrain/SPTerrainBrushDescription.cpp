@@ -226,9 +226,9 @@ struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
 typedef char sizeof_check_cTerrainBrushDescription[(sizeof(cTerrainBrushDescription) == 0x108) ? 1 : -1];
 
 bool WriteUint32(IStream* s, const void* p, int a, int b);            // 0x0093aa70
-extern "C" char  ParseEnum(const char* s, const void* table);                    // 0x00840bb0
-extern "C" bool  LookupName8(const char* s, const void* table, int* out);          // 0x008407c0
-extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi); // 0x00840d50
+extern "C" char  ParseEnum(const char* s, const void* table) throw(...);                    // 0x00840bb0
+extern "C" bool  LookupName8(const char* s, const void* table, int* out) throw(...);          // 0x008407c0
+extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
 
 // Retail cEffectsParser has one extra vtable slot before ParseBool (+0x94) compared to dev cIParser (+0x90).
 struct cEffectsParser {

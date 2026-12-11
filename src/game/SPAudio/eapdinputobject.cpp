@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
@@ -137,7 +137,7 @@ bool      class_addmethod1(t_class* c, void* fn, PgSymbol name, int a1, int a2);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*     pd_new(t_class* c);                                        // 0x00a49390
+extern "C" void*     pd_new(t_class* c) throw(...);                                        // 0x00a49390
 }
 }
 }

@@ -14,7 +14,7 @@ namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
 }; } } }
-extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
 struct cIntPair;
@@ -43,7 +43,7 @@ extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator 
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
 extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
-extern "C" uint32_t EapdHashString(const char* s);         // 0x00a66970
+extern "C" uint32_t EapdHashString(const char* s) throw(...);         // 0x00a66970
 extern "C" void     EapdSetErrorCallback(int p);           // 0x00a646e0
 extern "C" void     EapdSetPlayConfig(int p);              // 0x00a53300
 
@@ -77,7 +77,7 @@ struct PairIter { Pair8* p; PairIter() {} };
 PairIter __cdecl   eastl_copy(Pair8*, Pair8*, Pair8*, CopyTag);          // 0x0076ffd0
 void   __cdecl   uninitialized_fill_n8(Pair8*, unsigned, const Pair8*);  // 0x006ac440
 void   __stdcall vector_erase_tail(Pair8*, Pair8*);                      // 0x00d018d0
-extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value); // 0x00a52da0
+extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value) throw(...); // 0x00a52da0
 
 // ---- EA::Audio::Eapd core pool / play / group types ----
 
@@ -255,7 +255,7 @@ public:
 Symbol*      atom_gensym(Symbol* out, void* atom);
 Symbol*      gensym(Symbol* out, const char* s);
 AssetLoader* getEapdSystemData();                                    // 0x00a67d20
-extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name); // 0x00a53310
+extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...); // 0x00a53310
 
 }  // namespace Eapd
 }  // namespace Audio
@@ -723,13 +723,13 @@ typedef char EapdSystemFullSize[(sizeof(EapdSystemFull) == 0x330) ? 1 : -1];
 
 extern "C" EapdSystemImpl* spEapdSystem = 0;          // 0x016758d4
 
-extern "C" void* GetVoiceManager();                          // 0x00a67d00
+extern "C" void* GetVoiceManager() throw(...);                          // 0x00a67d00
 void __stdcall SysGfxStubFree(void* p);           // 0x00a67c50
 
 // ---- Function definitions ----
 
 // @ 0x00a52da0
-extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value)
+extern "C" NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value) throw(...)
 {
     for (; first != last; ++first) {
         first->first = value->first;
@@ -913,7 +913,7 @@ NOINLINE void* FixedPool::Alloc()
 
 // @ 0x00a53310
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name)
+extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...)
 {
     if (x->bIsDynamic) {
         if (x->play.mName.mHash != hash)
@@ -1132,7 +1132,7 @@ float EapdSystemImpl::GetVoiceStartTime(float t)
 }
 
 // @ 0x00a67d00
-extern "C" void* GetVoiceManager()
+extern "C" void* GetVoiceManager() throw(...)
 {
     if (spEapdSystem)
         return spEapdSystem->mpVoiceManager;

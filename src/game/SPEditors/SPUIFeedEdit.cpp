@@ -62,32 +62,32 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct String8;
-extern "C" bool GetURL(unsigned int, String8*);  // 0x006214c0
+extern "C" bool GetURL(unsigned int, String8*) throw(...);  // 0x006214c0
 struct IWindow;
 void __fastcall PosseSetFrameCallbackA(IWindow*);  // 0x00e21960
 struct UIWindowInterface;
 void AddWindowCallback(UIWindowInterface*, void*, int, void*, void*);  // 0x008085d0
 struct cSPUIAssetBrowserLaunch;
-extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 struct RCObj;
-extern "C" void MakeLaunchData(char, RCObj**);  // 0x006447c0
+extern "C" void MakeLaunchData(char, RCObj**) throw(...);  // 0x006447c0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 struct cEffectRecord;
-extern "C" cEffectRecord* FUN_00e99140(cEffectRecord*, cEffectRecord*, cEffectRecord*);  // 0x00e99140
+extern "C" cEffectRecord* FUN_00e99140(cEffectRecord*, cEffectRecord*, cEffectRecord*) throw(...);  // 0x00e99140
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool ShowSettingsWindow(int);  // 0x006035d0
-extern "C" void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" void ShowContextSensitiveSporepedia(void*) throw(...);  // 0x00e02040
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace UTFWin { class Image; } }
 ::EA::UTFWin::Image* GetImageFromTexture(int, int, int, int);  // 0x008060d0
 int __stdcall _E366(int);  // 0x00f3b2c0
 char FUN_00e00ac0_impl();  // 0x00e00ac0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // The asset window's fill drawable answers interface 0xef3c47cf with the object that holds the thumbnail image.
@@ -119,7 +119,7 @@ struct cXHTMLFrameSet {
   bool HandleFormSubmit(void* win, void* form);                              // 0x009978b0
   void FUN_00997140();
 };
-extern "C" void SetWindowImage_00807bb0(void* w, uint32_t* key, int flags);
+extern "C" void SetWindowImage_00807bb0(void* w, uint32_t* key, int flags) throw(...);
 void* FUN_0067de40();                                  // 0x0067de40
 void MessageServer_Unsub(void* h, uint32_t id, int y); // 0x0067dcc0 (equiv t2)
 class cSPUIFeedEditAssetView {
@@ -565,7 +565,7 @@ struct VecUFO {
 // ---- items of slice s0065d050 end
 
 // ---- items of slice s0065df30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  SetWindowAreaToParent_00806bf0(void* win);
+extern "C" void  SetWindowAreaToParent_00806bf0(void* win) throw(...);
 extern "C" char  FUN_009979f0(void* win, uint32_t id);
 extern const wchar_t* g_kFrameName;  // 0x1526954
 extern void* g_vt_13fff58;
@@ -913,7 +913,7 @@ struct FilterDB {
     FilterRec* mpFilterBegin;      // +0xb4
     FilterRec* mpFilterEnd;        // +0xb8
 };
-extern "C" FilterDB* __cdecl Pollinator_0067cb30();   // 0x0067cb30
+extern "C" FilterDB* __cdecl Pollinator_0067cb30() throw(...);   // 0x0067cb30
 struct Cons {                      // SP::FunctionalMatch::Constraint, 0x24 bytes
     uint32_t mParameter, mType;
     int mMin, mMax;
@@ -969,7 +969,7 @@ virtual void tq16();
 virtual void tq17();
     virtual bool Lookup(const FKey* key, uint32_t* outType);             // 0x80
 };
-extern "C" TplDB* __cdecl ObjectTemplateDB_0067cb40();         // 0x0067cb40
+extern "C" TplDB* __cdecl ObjectTemplateDB_0067cb40() throw(...);         // 0x0067cb40
 struct ImgRef {
     void* p;
     ImgRef() : p(0) {}
@@ -1186,10 +1186,10 @@ extern cGlobals* g_16c7aa4;                          // 0x016c7aa4
 struct cSporeGuide { void FUN_00ed4930(); };         // thiscall on a global object (ignores ecx)
 cSporeGuide g_16c7680;                       // 0x016c7680
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
-extern "C" cNotifyHost*    __cdecl StatusDisplay();                // 0x0067de40
-extern "C" cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
+extern "C" cNotifyHost*    __cdecl StatusDisplay() throw(...);                // 0x0067de40
+extern "C" cAudioSystem*   __cdecl GetSystemAT() throw(...);               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
-extern "C" void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
+extern "C" void            __cdecl ShowContextSensitiveSporeGuide() throw(...);      // 0x00e02200
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -1689,9 +1689,9 @@ struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
-extern "C" void  __cdecl FUN_00efc8c0(int);
-extern "C" void* __cdecl GetManager_00957f30(void);   // UTFWin::GetManager
-extern "C" void* __cdecl GetDefaultAllocator_009512c0(void);
+extern "C" void  __cdecl FUN_00efc8c0(int) throw(...);
+extern "C" void* __cdecl GetManager_00957f30(void) throw(...);   // UTFWin::GetManager
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);
 void UpdateMouseFocus(int v);  // 0x00804f50
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
@@ -1871,7 +1871,7 @@ struct XLocal                          // block handed to the vtbl+0x18 update c
     XMat33 mRot;                       // +0x14
 };
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                            // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                            // 0x009512c0
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define PV1 virtual void CAT(_pv, __COUNTER__)();
@@ -2191,8 +2191,8 @@ struct cSPUILayout_s00ed_6720 {
     bool     IsVisible();                            // 0x00810070
     IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
-extern "C" void* __cdecl GetManager_00957f30();                    // 0x00957f30
-extern "C" void __cdecl RemoveWindowCallback(void* p);   // 0x00807590
+extern "C" void* __cdecl GetManager_00957f30() throw(...);                    // 0x00957f30
+extern "C" void __cdecl RemoveWindowCallback(void* p) throw(...);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __cdecl FUN_00e09600();                         // 0x00e09600
 void __cdecl FUN_00e097c0();                         // 0x00e097c0
@@ -2201,7 +2201,7 @@ void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
 struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
-extern "C" cAchievements* __cdecl GetController_00675250();  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
+extern "C" cAchievements* __cdecl GetController_00675250() throw(...);  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00

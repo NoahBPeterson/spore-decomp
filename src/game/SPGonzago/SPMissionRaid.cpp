@@ -87,15 +87,15 @@ class cGalaxyPlanet;
 bool FUN_00fe3b10(cGalaxyPlanet*);  // 0x00fe3b10
 class Sim;
 struct Obj;
-extern "C" void FUN_00be9b20(Obj*, Sim*, Obj*, int, float, int, int);  // 0x00be9b20
+extern "C" void FUN_00be9b20(Obj*, Sim*, Obj*, int, float, int, int) throw(...);  // 0x00be9b20
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 struct MissionElement;
 MissionElement* CopyMissionElementsForward(MissionElement*, MissionElement*, MissionElement*);  // 0x00c5b450
 struct Vec3;
-extern "C" void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
+extern "C" void* SP_CreateUFO(int, int*, Vec3*) throw(...);  // 0x0102acb0
 void* FUN_01021370();  // 0x01021370
-extern "C" int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
+extern "C" int FUN_0102b010(void*, unsigned int, unsigned int) throw(...);  // 0x0102b010
 using SP::cSpatialObject;
 using SP::cEmpire;
 
@@ -476,15 +476,15 @@ virtual void v39();
 };
 u32   __cdecl GetPlayerEmpireID();                   // 0x01021090
 void* __cdecl GetPlayerEmpire();                     // 0x01021300
-extern "C" void  __cdecl ReleaseCreaturePosse(void* p);         // 0x0102c0c0
+extern "C" void  __cdecl ReleaseCreaturePosse(void* p) throw(...);         // 0x0102c0c0
 void  __cdecl GetPropertyT(void* obj, u32 id, void* out); // 0x0040cf10
-extern "C" cSpaceGame* __cdecl SpaceGameGet();                  // 0x01002bd0
+extern "C" cSpaceGame* __cdecl SpaceGameGet() throw(...);                  // 0x01002bd0
 cRelMgr* __cdecl RelationshipManager();              // 0x00b3d2c0
 cStarMgr* __cdecl StarManager();                     // 0x00b3d2a0
 cEventLog* __cdecl EventLog();                       // 0x00b3d3e0
 cCommMgr* __cdecl CommManager();                     // 0x00b3d4a0
 cNounMgr* __cdecl NounManager_s00c5_b9c0();                     // 0x00b3d300
-extern "C" cSpaceCombatTuning* __cdecl GetSpaceCombatTuning();  // 0x01029940
+extern "C" cSpaceCombatTuning* __cdecl GetSpaceCombatTuning() throw(...);  // 0x01029940
 void* __cdecl FUN_00401010();                        // 0x00401010
 Vec3_s00c5_b9c0* __cdecl FUN_00c75770();                        // 0x00c75770
 s32   __cdecl FUN_00c70420(void* p);                 // 0x00c70420
@@ -740,7 +740,7 @@ namespace SP {
 int     FUN_00c702f0(cPlanetRecord_s00c5_c860* p);                   // cdecl
 }
 namespace SP {
-extern "C" bool    FUN_01029a10(int politicalID, cPlanetRecord_s00c5_c860* p);  // cdecl
+extern "C" bool    FUN_01029a10(int politicalID, cPlanetRecord_s00c5_c860* p) throw(...);  // cdecl
 }
 namespace SP {
 float   FUN_00bd7fb0();                                 // cdecl, no arguments
@@ -856,10 +856,10 @@ struct CommMgr {
 };
 }
 namespace SP {
-extern "C" void* __cdecl CreateGameDataVector();         // 0x00cd7d10 (game-data descriptor)
+extern "C" void* __cdecl CreateGameDataVector() throw(...);         // 0x00cd7d10 (game-data descriptor)
 }
 namespace SP {
-extern "C" void* __cdecl Fn_00d3d420();         // 0x00d3d420
+extern "C" void* __cdecl Fn_00d3d420() throw(...);         // 0x00d3d420
 }
 namespace SP {
 void* __cdecl FUN_00ad48b0();         // 0x00ad48b0
@@ -1264,22 +1264,22 @@ namespace Simulator {
 template<typename T> bool AlwaysValid();
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0134_7830& text, void* pData);
@@ -1312,7 +1312,7 @@ namespace Simulator {
 void WriteText_00695080(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
@@ -1475,7 +1475,7 @@ void cPlanetMission::SetPlanetPosition(int a, int b, int c)
 }
 
 // @ 0x00c5b3d0
-extern "C" void WriteMissionElementList(ISerializer* pSerializer, MissionElement** ppElements)
+extern "C" void WriteMissionElementList(ISerializer* pSerializer, MissionElement** ppElements) throw(...)
 {
     typedef IOStream* (__thiscall* SerializerStreamFn)(ISerializer*);
     typedef IOStream* (__thiscall* StreamInnerFn)(IOStream*);

@@ -95,7 +95,7 @@ struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
 struct CNounManagerB {
     int* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
 };
-extern "C" void* __cdecl GetSpaceCombatTuning();      // 0x01029940  SP::GetSpaceCombatTuning
+extern "C" void* __cdecl GetSpaceCombatTuning() throw(...);      // 0x01029940  SP::GetSpaceCombatTuning
 struct CCombatTuning {
     int __thiscall GetSecondsBetweenColonySimulatorTicks();   // 0x01029b50
 };

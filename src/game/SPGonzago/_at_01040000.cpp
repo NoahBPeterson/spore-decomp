@@ -233,7 +233,7 @@ namespace SP {
 void* __cdecl GameTimeManager();                           // 0x00b3d3d0
 }
 namespace SP {
-extern "C" void* __cdecl SpaceGameGet();                              // 0x00b1e500
+extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
 struct cSPSimulatorSpaceGame {
@@ -821,7 +821,7 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 }
 
 extern char gTerraformTuning[];
-namespace SP { extern "C" void* GetTerraformTuning(); }
+namespace SP { extern "C" void* GetTerraformTuning() throw(...); }
 
 // @ 0x01049a10
 void* SP::GetTerraformTuning()

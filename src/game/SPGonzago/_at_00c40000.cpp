@@ -65,12 +65,12 @@ struct cPropertyObject_s00c7_5cc0 {  // defined in SPGonzago/SPPlayer.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-extern "C" int FUN_01021240();  // 0x01021240
+extern "C" int FUN_01021240() throw(...);  // 0x01021240
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 using SP::cSPTimer;
@@ -271,7 +271,7 @@ cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b
 void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
 void   __fastcall FUN_00baf790(cStarManager* pThis);                    // 0x00baf790
 void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
-extern "C" void   __fastcall FUN_00b7d580(void* pThis);                            // 0x00b7d580
+extern "C" void   __fastcall FUN_00b7d580(void* pThis) throw(...);                            // 0x00b7d580
 // ---- items of slice s00c4a850 end
 
 // ---- items of slice s00c4bc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -310,8 +310,8 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
-extern "C" void* __cdecl GetController_00675250();
+extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
+extern "C" void* __cdecl GetController_00675250() throw(...);
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void  __cdecl FUN_00676e90(void* a, int key, int n);

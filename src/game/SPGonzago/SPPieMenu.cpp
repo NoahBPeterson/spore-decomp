@@ -45,7 +45,7 @@ extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
 extern u8  g_bPieMenuVisible;                   // 0x01688154
 
 // @ 0x00b7c810
-extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound)
+extern "C" void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound) throw(...)
 {
     if (g_pPieWinProc) {
         ((cSPUIPieMenu*)g_pPieWinProc)->Hide();

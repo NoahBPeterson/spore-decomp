@@ -19,7 +19,7 @@ extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
-extern "C" int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*);  // 0x0092fe60
+extern "C" int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*) throw(...);  // 0x0092fe60
 namespace EA { namespace Text { bool WildcardMatch(wchar_t const*, wchar_t const*, bool); } }  // 0x0093d470
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -74,7 +74,7 @@ struct WString {
     }
 };
 wchar_t* CharStringUninitializedFillN(wchar_t* p, unsigned n, wchar_t c);   // 0x00571e20
-extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c);                         // 0x00674170
+extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c) throw(...);                         // 0x00674170
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator {
     virtual void  v0();
@@ -200,7 +200,7 @@ static int64_t FileTimeToUnix(const FILETIME* ft)
 }
 
 // @ 0x0092e9b0
-extern "C" void EntryFindFinish(EntryFindData* data)
+extern "C" void EntryFindFinish(EntryFindData* data) throw(...)
 {
     if (data) {
         HANDLE h = data->mHandle;

@@ -612,7 +612,7 @@ public:
 };
 void hkArrayUtil_reserveExact(void* arr, int newCap, int elemSize);   // 0x0107f4a0
 void hkArrayUtil_reserveGrow(void* arr, int elemSize);                // 0x0107f530
-extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
+extern "C" void hkWorld_updatePhantomOverlap(void* phantom, void* other, hkCollisionFilter_s0108_4cf0* filter) throw(...);  // 0x01082910 (retail: phantom in edi, other collidable in esi, filter on the stack)
 class hkTypedBroadPhaseDispatcher_s0108_4cf0 {
 public:
     void addPairs(void* pairs, int numPairs, const void* filter);   // 0x010cc410

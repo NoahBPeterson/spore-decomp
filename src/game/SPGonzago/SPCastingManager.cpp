@@ -484,52 +484,52 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ac8750
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData); // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac8780
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);   // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ac87c0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData); // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac87f0
 }
 namespace Simulator {
-extern "C" bool FUN_00ad0710(ISerializerReadStream* pStream, void* pData);   // 0x00ad0710
+extern "C" bool FUN_00ad0710(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ad0710
 }
 namespace Simulator {
 bool Write_00ac8820(ISerializerWriteStream* pStream, void* pData); // 0x00ac8820
 }
 namespace Simulator {
-extern "C" bool FUN_00acda30(ISerializerReadStream* pStream, void* pData);   // 0x00acda30
+extern "C" bool FUN_00acda30(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00acda30
 }
 namespace Simulator {
-extern "C" bool FUN_00ac9df0(ISerializerWriteStream* pStream, void* pData); // 0x00ac9df0
+extern "C" bool FUN_00ac9df0(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9df0
 }
 namespace Simulator {
-extern "C" bool FUN_00ad0d90(ISerializerReadStream* pStream, void* pData);   // 0x00ad0d90
+extern "C" bool FUN_00ad0d90(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ad0d90
 }
 namespace Simulator {
-extern "C" bool FUN_00ac9040(ISerializerWriteStream* pStream, void* pData); // 0x00ac9040
+extern "C" bool FUN_00ac9040(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9040
 }
 namespace Simulator {
-extern "C" bool FUN_00aca620(ISerializerReadStream* pStream, void* pData);   // 0x00aca620
+extern "C" bool FUN_00aca620(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00aca620
 }
 namespace Simulator {
-extern "C" bool FUN_00ac9f70(ISerializerWriteStream* pStream, void* pData); // 0x00ac9f70
+extern "C" bool FUN_00ac9f70(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9f70
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);   // 0x00aca090
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData); // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00bca960
 }
 namespace Simulator {
 bool Read_00ce26c0(ISerializerReadStream* pStream, void* pData);   // 0x00ce26c0
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData); // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00aca730
 }
 namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810
@@ -553,7 +553,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);        // 0x00694fa0
 }
 namespace Simulator {
-extern "C" void AssignVariantString8(char* pBuffer, void* pData);        // 0x00694c10
+extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);        // 0x00694c10
 }
 namespace Simulator {
 void WriteText_00692fb0(char* pBuffer, void* pData);        // 0x00692fb0
@@ -571,19 +571,19 @@ namespace Simulator {
 bool Validate_00ac9000();   // 0x00ac9000
 }
 namespace Simulator {
-extern "C" bool FUN_00ac9ef0();   // 0x00ac9ef0
+extern "C" bool FUN_00ac9ef0() throw(...);   // 0x00ac9ef0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac9110();   // 0x00ac9110
+extern "C" bool FUN_00ac9110() throw(...);   // 0x00ac9110
 }
 namespace Simulator {
 bool Validate_00cd6630();   // 0x00cd6630
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();   // 0x00b6f550
+extern "C" bool FUN_00b6f550() throw(...);   // 0x00b6f550
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();   // 0x00b6f860
+extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
@@ -592,22 +592,22 @@ namespace Simulator {
 bool ToXml_00acbbc0(void* pData, const char* pName, int depth);   // 0x00acbbc0
 }
 namespace Simulator {
-extern "C" bool FUN_00ca85c0(void* pData, const char* pName, int depth);   // 0x00ca85c0
+extern "C" bool FUN_00ca85c0(void* pData, const char* pName, int depth) throw(...);   // 0x00ca85c0
 }
 namespace Simulator {
-extern "C" bool FUN_00acb1b0(void* pData, const char* pName, int depth);   // 0x00acb1b0
+extern "C" bool FUN_00acb1b0(void* pData, const char* pName, int depth) throw(...);   // 0x00acb1b0
 }
 namespace Simulator {
-extern "C" bool FUN_00acb340(void* pData, const char* pName, int depth);   // 0x00acb340
+extern "C" bool FUN_00acb340(void* pData, const char* pName, int depth) throw(...);   // 0x00acb340
 }
 namespace Simulator {
-extern "C" bool FUN_00acbc10(void* pData, const char* pName, int depth);   // 0x00acbc10
+extern "C" bool FUN_00acbc10(void* pData, const char* pName, int depth) throw(...);   // 0x00acbc10
 }
 namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
 }
 namespace Simulator {
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);   // 0x00c6c390
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);   // 0x00c6c390
 }
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
@@ -1054,7 +1054,7 @@ bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count,
 
 // @ 0x006a0990
 namespace SP {
-extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t id, int* count, float** values)
+extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t id, int* count, float** values) throw(...)
 {
     // The retail code reuses the list pointer as the out-parameter that receives the property.
     const EA::Variant*& pProp = (const EA::Variant*&)list;

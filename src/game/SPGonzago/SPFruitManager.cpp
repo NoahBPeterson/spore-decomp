@@ -129,7 +129,7 @@ struct Settings {
 };
 extern Settings* g_pSettings;                                // 0x015FD918
 SelService* GetSelService();         // 0x0067DD40
-extern "C" FactoryService* GraphicsSystem_0067dda0();        // 0x0067DDA0
+extern "C" FactoryService* GraphicsSystem_0067dda0() throw(...);        // 0x0067DDA0
 SinkService* GetSink();              // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
@@ -290,7 +290,7 @@ virtual void v8();
 };
 Dispatcher* GetDispatcher();                            // FUN_0067dcc0
 SpriteService* GetSpriteService();                      // FUN_0068f4d0
-extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg);   // FUN_007b06c0
+extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
 struct PtrHolder {
     void* p;
     void* get() { return p; }
@@ -554,9 +554,9 @@ IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
 IKeyResolver* GetKeyResolver();         // 0x0067dda0
 IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
-extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
+extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
-extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
+extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag) throw(...);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
     uint32_t mTargetId;                 // +0x228
@@ -586,7 +586,7 @@ struct EditorHandler {
 // ---- items of slice s0040fe00 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out);   // defined at 0x00410370, called earlier in the TU
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out) throw(...);   // defined at 0x00410370, called earlier in the TU
 
 // ---- items of slice s00437b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Bits32_s0043_7b00 {
@@ -863,7 +863,7 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*) throw(...);   // ResourceKey
 }
 namespace Simulator {
 bool Read_00b04d20(ISerializerReadStream*, void*);
@@ -998,16 +998,16 @@ namespace Simulator {
 bool Write_00aff810(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*);
+extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*) throw(...);
 }
 namespace Simulator {
 bool Write_00b00450(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*);
+extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool ToXml_00ac8050(void*, const char*, int);
@@ -1324,7 +1324,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
 }
 
 // @ 0x00410370
-extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out)
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out) throw(...)
 {
     if (map) {
         uint32_t dead[1];
@@ -1345,7 +1345,7 @@ void Model::SetFlag(bool v)
 
 // @ 0x005f4e10
 namespace SP {
-extern "C" AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs_005f4e10(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out)
+extern "C" AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs_005f4e10(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out) throw(...)
 {
   for (; first != last; ++first, ++out)
     *out = *first;
@@ -1398,7 +1398,7 @@ void* GetDefaultValue_B(void)
 }
 
 // @ 0x00b02610
-extern "C" void FUN_00b02610(void* obj)
+extern "C" void FUN_00b02610(void* obj) throw(...)
 {
     void* t = (*(void*(*)(void*))(*(void**)((char*)obj + 0x20)))(obj);
     void* d = GetDefaultValue_B();

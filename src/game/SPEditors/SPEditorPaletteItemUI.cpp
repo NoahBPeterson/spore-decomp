@@ -44,7 +44,7 @@ struct UIWindowInterface;
 namespace EA { namespace ResourceMan { class Key; } }
 UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -690,7 +690,7 @@ namespace SP {
 uint64_t MakeKey64(uint32_t hi, uint32_t lo);                                // 0x00593980
 }
 namespace SP {
-extern "C" void* GetDefaultAllocator_009512c0();                                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 }
 namespace SP {
 UIWindow* CreateWindowFor(UIWindow* parent);                                // 0x00806370
@@ -701,7 +701,7 @@ namespace SP {
 void SetImageIcon(UIWindow* w, void* image, int a);                         // 0x00806aa0
 }
 namespace SP {
-extern "C" void Pollinator_00806d10(UIWindow* w, Rect4* r);                             // 0x00806d10
+extern "C" void Pollinator_00806d10(UIWindow* w, Rect4* r) throw(...);                             // 0x00806d10
 }
 namespace SP {
 void* GetImageFromLayout(uint32_t id);                                      // 0x00458de0

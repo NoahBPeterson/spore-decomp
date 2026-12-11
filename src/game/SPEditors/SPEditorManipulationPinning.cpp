@@ -228,7 +228,7 @@ T* remove(T* first, T* last, const T& value) {
 }
 cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
 void WorldToScreen(const cSPVector3_s005b_1e30* world, float* outX, float* outY);                      // FUN_004a3760
-extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot);                                   // FUN_0041ded0
+extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot) throw(...);                                   // FUN_0041ded0
 cSPVector3_s005b_1e30 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
 void RemoveSymmetricPartners(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                    // FUN_004961d0
 void ClearSymmetry(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                              // FUN_004a8860
@@ -487,7 +487,7 @@ namespace SP {
 cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
 }
 namespace SP {
-extern "C" cSPQuaternion_s005b_2d90 FUN_00799320(const cSPQuaternion_s005b_2d90& q);                  // 0x00799320
+extern "C" cSPQuaternion_s005b_2d90 FUN_00799320(const cSPQuaternion_s005b_2d90& q) throw(...);                  // 0x00799320
 }
 namespace SP {
 class cSPEditorEffects {
@@ -734,11 +734,11 @@ class cSPEditorManipulationPinning_s005b_2d90 {
 // ---- items of slice s005b2d90 end
 
 // @ 0x005b1c80
-extern "C" void Stub_005b1c80()
+extern "C" void Stub_005b1c80() throw(...)
 {}
 
 // @ 0x005b1cd0
-extern "C" void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
+extern "C" void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t) throw(...)
 {
   struct Quat { float x, y, z, w; };
   Quat a = *(const Quat*)pa;
@@ -870,7 +870,7 @@ cSPEditorManipulationPinning::~cSPEditorManipulationPinning()
 }  // namespace SP
 
 // @ 0x005b2500
-extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternion_s005b_1e30 q0(a);
   cSPQuaternion_s005b_1e30 q1(b);
@@ -889,7 +889,7 @@ extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e3
 }
 
 // @ 0x005b26f0
-extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternionW r;
   r = Slerp_005b2500(a, b, t);
