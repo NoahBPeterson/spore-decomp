@@ -1470,6 +1470,26 @@ void ChildCacheTable::FreeBuckets(ChildCacheNode** buckets, unsigned int count)
   }
 }
 
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00961d60
+struct iface_00961d60 { virtual void v0(); virtual void Release(); };
+struct node_00961d60 { unsigned pad; iface_00961d60* mpObj; node_00961d60* mpNext; };
+void __stdcall FUN_00961d60(node_00961d60** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00961d60* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00961d60* pCur = pNode;
+            pNode = pNode->mpNext;
+            iface_00961d60* pObj = pCur->mpObj;
+            if (pObj)
+                pObj->Release();
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
+}
+
 // @ 0x00961e20
 bool WinProcListMarshallerRead(EA::UTFWin::SerItem* dst, EA::UTFWin::SerItem const* src)
 {

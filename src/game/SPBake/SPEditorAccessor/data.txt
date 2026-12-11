@@ -5,3 +5,4 @@
 015d0c1c sEditorTuning
 015d0c08 sSwatchManager
 015d0c24 sSpeciesManager
+015d0c28 sNameGenerator

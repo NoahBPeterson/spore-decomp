@@ -2026,6 +2026,65 @@ LocaleMsg::LocaleMsg(RCBase* o, const Key3* k, uint8_t bb)
     b = bb;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" void FUN_00ad0e52();
+namespace SP {
+struct cSPUIAssetBrowserLaunchInfo_Ref { virtual void v0(); virtual void v1(); virtual void Release(); };
+struct cSPUIAssetBrowserLaunchInfo {
+    unsigned mId;
+    unsigned m4, m8, mc;
+    bool b10, b11, b12, b13, b14;
+    unsigned m18, m1c, m20;
+    bool b24;
+    unsigned m28;
+    bool b2c;
+    void* mCallback;
+    unsigned m34, m38, m3c;
+    cSPUIAssetBrowserLaunchInfo_Ref* mpRefA;
+    cSPUIAssetBrowserLaunchInfo_Ref* mpRefB;
+    cSPUIAssetBrowserLaunchInfo();
+    ~cSPUIAssetBrowserLaunchInfo();
+};
+}
+// @ 0x00644b10
+SP::cSPUIAssetBrowserLaunchInfo::cSPUIAssetBrowserLaunchInfo()
+{
+    mId = 0x578c04fa;
+    m4 = 0;
+    m8 = 0;
+    mc = 0;
+    b10 = false;
+    b11 = false;
+    b12 = false;
+    _ReadWriteBarrier();
+    b13 = true;
+    b14 = false;
+    m18 = 0;
+    m1c = 0;
+    m20 = 0;
+    b24 = true;
+    m28 = 0;
+    b2c = false;
+    mCallback = (void*)FUN_00ad0e52;
+    m34 = 1;
+    m38 = 0;
+    m3c = 0;
+    mpRefA = 0;
+    mpRefB = 0;
+}
+
+// @ 0x00644b60
+SP::cSPUIAssetBrowserLaunchInfo::~cSPUIAssetBrowserLaunchInfo()
+{
+    SP::cSPUIAssetBrowserLaunchInfo_Ref* x = mpRefB;
+    if (x)
+        x->Release();
+    SP::cSPUIAssetBrowserLaunchInfo_Ref* y = mpRefA;
+    if (y)
+        y->Release();
+}
+
 // @ 0x00644b90
 void SP::cSPUIAssetBrowser::SetWebBrowserVisibility(bool vis, unsigned int x)
 {

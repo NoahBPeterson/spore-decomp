@@ -486,6 +486,12 @@ void cSPUILayout::SetReloadCallback(void (__cdecl *cb)(void *, cSPUILayout *, bo
     }
 }
 
+// @ 0x008100c0
+#pragma pack(push, 1)
+struct C_008100c0 { char pad[0x14]; char* field; char* Get(); };
+#pragma pack(pop)
+char* C_008100c0::Get() { return field + 0x64; }
+
 // @ 0x008100d0
 void *__thiscall LayoutCollectionHelper::ConstructCollection()
 {

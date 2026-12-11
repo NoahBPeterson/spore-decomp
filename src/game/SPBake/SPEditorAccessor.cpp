@@ -15,6 +15,9 @@ SP::cSPEditorTuning* sEditorTuning;
 SP::cSPSwatchManager* sSwatchManager;
 SP::cSPEditorSpeciesManager* sSpeciesManager;
 
+namespace SP { class INameGenerator; }
+SP::INameGenerator* sNameGenerator;
+
 namespace SP {
 
 // @ 0x00401020
@@ -57,6 +60,12 @@ cSPEditorTuning* EditorTuning()
 cSPEditorSpeciesManager* GetSpeciesManagerInstance()
 {
     return sSpeciesManager;
+}
+
+// @ 0x004010a0
+INameGenerator* NameGenerator()
+{
+    return sNameGenerator;
 }
 
 } // namespace SP

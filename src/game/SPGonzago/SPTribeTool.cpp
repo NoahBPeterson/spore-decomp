@@ -766,6 +766,24 @@ struct DefaultRefCounted {
 };
 // ---- items of slice s00c9de50 end
 
+// @ 0x004e19a0
+#include <new>
+struct Triple_004e19a0 { int a, b, c; };
+struct TripleVector_004e19a0 {
+    char pad0[4];
+    Triple_004e19a0* mpEnd;
+    Triple_004e19a0* mpCapacity;
+    void DoPushBack_004e19a0(Triple_004e19a0* pos, const Triple_004e19a0* v);  // 0x004e3e10
+    void push_back(const Triple_004e19a0& v);
+};
+void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) Triple_004e19a0(v);
+    else
+        DoPushBack_004e19a0(mpEnd, &v);
+}
+
 // @ 0x004e1c30
 int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
 {

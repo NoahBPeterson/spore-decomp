@@ -688,6 +688,21 @@ void ParseColorRGB(eastl::string8& source, void* pData)
   sscanf(source.c_str(), "0x%08x,0x%08x,0x%08x", out, out + 2, out + 1);
 }
 
+// @ 0x00693230
+struct node_00693230 { unsigned pad[2]; node_00693230* mpNext; };
+void __stdcall FUN_00693230(node_00693230** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00693230* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00693230* pCur = pNode;
+            pNode = pNode->mpNext;
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
+}
+
 // @ 0x00693280
 extern "C" __declspec(noinline) void SortHeapSift(Elem* first, int topPosition, int heapSize, int position, Elem value, int cmp)
 {
@@ -1158,6 +1173,31 @@ void AssignVariantString8(StrBuf* dst, void* v)
 {
   StrBuf tmp = EA_ConvertToString8(v);
   if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
+}
+
+// @ 0x00694c80
+struct WString_00694c80 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocator;
+    WString_00694c80& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    WString_00694c80& operator=(const WString_00694c80& o)
+    {
+        if (&o != this)
+            assign(o.mpBegin, o.mpEnd);
+        return *this;
+    }
+    ~WString_00694c80()
+    {
+        if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+WString_00694c80 __cdecl ConvertToString16_00694c80(const WString_00694c80* src);  // 0x0093c6d0
+void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst)
+{
+    *dst = ConvertToString16_00694c80(src);
 }
 
 // @ 0x00694d00

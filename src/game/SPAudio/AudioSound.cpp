@@ -1117,6 +1117,32 @@ void LerpFloat::Set(const float& value, float rate)
         mCurrent = value;
 }
 
+// @ 0x00a1b6c0
+struct node_00a1b6c0 { unsigned pad[2]; node_00a1b6c0* mpNext; };
+struct pool_00a1b6c0 {
+    unsigned p0[7]; void* mpHead; unsigned p1; char* mpBegin; char* mpEnd; unsigned p2; void* mpSkip;
+    void FUN_00a1b6c0(node_00a1b6c0** ppBuckets, unsigned nBuckets);
+};
+void pool_00a1b6c0::FUN_00a1b6c0(node_00a1b6c0** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00a1b6c0* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00a1b6c0* pCur = pNode;
+            pNode = pNode->mpNext;
+            if (pCur != (node_00a1b6c0*)mpSkip) {
+                if ((char*)pCur >= mpBegin && (char*)pCur < mpEnd) {
+                    *(void**)pCur = mpHead;
+                    mpHead = pCur;
+                } else {
+                    operator delete[](pCur);
+                }
+            }
+        }
+        ppBuckets[i] = 0;
+    }
+}
+
 // @ 0x00a1bf50
 int RetailAudioSound::PauseImpl(bool pause, uint32_t index, float fade, bool force)
 {

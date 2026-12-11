@@ -101,6 +101,11 @@ struct AppPropsFields {
 };
 // ---- items of slice s0083c900 end
 
+// @ 0x0083c750
+extern char g_0141b5ac[];
+struct S_0083c750 { int v; void f(); };
+void S_0083c750::f() { v = (int)g_0141b5ac; }
+
 // @ 0x0083c760
 int cCommandBase::Release()
 {

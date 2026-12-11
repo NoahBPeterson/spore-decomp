@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/EAStreamChild.cpp  ?GetPosition@StreamChild@IO@EA@@UBEHH@Z  0093b6f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamChild.cpp  ??0StreamChild@IO@EA@@QAE@PAVIStream_s0093_a9d0@12@II@Z  0093b7d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAStreamChild.cpp  ?Read@StreamChild@IO@EA@@UAEHPAXI@Z  0093b770  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/EAStreamChild.cpp  ?Get@C_0093b6c0@@QAEHXZ  0093b6c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

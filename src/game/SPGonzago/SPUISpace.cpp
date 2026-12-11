@@ -6049,6 +6049,20 @@ bool __stdcall KeyDownHandler(int key, int mod)
   return false;
 }
 
+// @ 0x00b18e00
+struct VObj_00b18e00 {
+    virtual void* v0(unsigned int id) = 0;
+    virtual void* v1(unsigned int id) = 0;
+    virtual void* v2(unsigned int id) = 0;
+    virtual void* v3(unsigned int id) = 0;
+};
+void* FUN_00b18e00(VObj_00b18e00* p)
+{
+    if (p)
+        return p->v3(0x01186577u);
+    return 0;
+}
+
 // @ 0x00b20ee0
 ByteString* __stdcall UpdateDebugUI(ByteString* out, unsigned kind)
 {

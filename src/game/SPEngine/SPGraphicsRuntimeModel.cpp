@@ -390,6 +390,27 @@ void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a
     }
 }
 
+// @ 0x0076ffd0
+#include <new>
+struct Pair8 {
+    int a, b;
+};
+struct Pair8Iter {
+    Pair8* mp;
+    Pair8Iter(Pair8* p) : mp(p) {}
+    Pair8Iter(const Pair8Iter& o) : mp(o.mp) {}
+    Pair8Iter& operator++() { ++mp; return *this; }
+    bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
+};
+Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest)
+{
+    Pair8Iter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new (cur.mp) Pair8(*first.mp);
+    }
+    return cur;
+}
+
 // @ 0x00774110
 void FUN_00774110(int* param_1, unsigned param_2, int* param_3)
 {

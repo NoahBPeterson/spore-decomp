@@ -1961,6 +1961,41 @@ void cCastingManager::FUN_00ac8130()
     FUN_00b981a0(ta, 1, tb);
 }
 
+// @ 0x00ac79d0
+struct cGroundEditorRes_00ac79d0 {
+    void* vt0;
+    void* vt4;
+    char pad08[0x14];
+    void* p1c;
+    void* getContainer();
+};
+void* cGroundEditorRes_00ac79d0::getContainer()
+{
+    void* o = p1c;
+    if (o != 0)
+        return (char*)o + 0x34;
+    return 0;
+}
+
+// @ 0x00ac80d0
+struct IObj_00ac80d0 {
+    virtual char b00(void* v);
+    virtual char b04(void* v);
+    virtual char b08();
+    virtual char b0c(wchar_t* v);
+    virtual void b10();
+    virtual void b14();
+    virtual void* b18();
+    virtual void b1c();
+    virtual int b20();
+};
+IObj_00ac80d0* FUN_00ac80d0(IObj_00ac80d0* p, int id)
+{
+    if (p && p->b20() == id)
+        return p;
+    return 0;
+}
+
 // @ 0x00ac84d0
 int* cCastingManager::FUN_00ac84d0(int which)
 {
@@ -2569,6 +2604,98 @@ void FUN_00acda30(int* self, int* p)
         (void)tmp;
     }
     (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
+}
+
+// @ 0x00acdff0
+struct Src_00acdff0 {
+    virtual void* v0(unsigned int id) = 0;
+    virtual void* v1(unsigned int id) = 0;
+    virtual void* v2(unsigned int id) = 0;
+    virtual void* v3(unsigned int id) = 0;
+    virtual void* v4(unsigned int id) = 0;
+    virtual void* v5(unsigned int id) = 0;
+    virtual void* v6(unsigned int id) = 0;
+    virtual void* v7(unsigned int id) = 0;
+    virtual void* v8(unsigned int id) = 0;
+    virtual void* v9(unsigned int id) = 0;
+    virtual void* v10(unsigned int id) = 0;
+    virtual void* v11(unsigned int id) = 0;
+    virtual void* v12(unsigned int id) = 0;
+    virtual void* v13(unsigned int id) = 0;
+    virtual void* v14(unsigned int id) = 0;
+    virtual void* v15(unsigned int id) = 0;
+    virtual void* v16(unsigned int id) = 0;
+    virtual void* v17(unsigned int id) = 0;
+    virtual void* v18(unsigned int id) = 0;
+    virtual void* v19(unsigned int id) = 0;
+    virtual void* v20(unsigned int id) = 0;
+    virtual void* v21(unsigned int id) = 0;
+    virtual void* v22(unsigned int id) = 0;
+    virtual void* v23(unsigned int id) = 0;
+    virtual void* v24(unsigned int id) = 0;
+    virtual void* v25(unsigned int id) = 0;
+    virtual void* v26(unsigned int id) = 0;
+    virtual void* v27(unsigned int id) = 0;
+    virtual void* v28(unsigned int id) = 0;
+    virtual void* v29(unsigned int id) = 0;
+    virtual void* v30(unsigned int id) = 0;
+    virtual void* v31(unsigned int id) = 0;
+    virtual void* v32(unsigned int id) = 0;
+    virtual void* v33(unsigned int id) = 0;
+    virtual void* v34(unsigned int id) = 0;
+    virtual void* v35(unsigned int id) = 0;
+    virtual void* v36(unsigned int id) = 0;
+    virtual void* v37(unsigned int id) = 0;
+    virtual void* v38(unsigned int id) = 0;
+    virtual void* v39(unsigned int id) = 0;
+    virtual void* v40(unsigned int id) = 0;
+    virtual void* v41(unsigned int id) = 0;
+    virtual void* v42(unsigned int id) = 0;
+    virtual void* v43(unsigned int id) = 0;
+    virtual void* v44(unsigned int id) = 0;
+    virtual void* v45(unsigned int id) = 0;
+    virtual void* v46(unsigned int id) = 0;
+    virtual void* v47(unsigned int id) = 0;
+    virtual void* v48(unsigned int id) = 0;
+    virtual void* v49(unsigned int id) = 0;
+    virtual void* v50(unsigned int id) = 0;
+    virtual void* v51(unsigned int id) = 0;
+    virtual void* v52(unsigned int id) = 0;
+    virtual void* v53(unsigned int id) = 0;
+    virtual void* v54(unsigned int id) = 0;
+    virtual void* v55(unsigned int id) = 0;
+    virtual void* v56(unsigned int id) = 0;
+    virtual void* v57(unsigned int id) = 0;
+    virtual void* v58(unsigned int id) = 0;
+    virtual void* v59(unsigned int id) = 0;
+    virtual void* v60(unsigned int id) = 0;
+    virtual void* v61(unsigned int id) = 0;
+    virtual void* v62(unsigned int id) = 0;
+    virtual void* v63(unsigned int id) = 0;
+};
+struct RefObj_00acdff0 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Vec_00acdff0 { RefObj_00acdff0** b; RefObj_00acdff0** e; RefObj_00acdff0** c; void ins(RefObj_00acdff0** pos, RefObj_00acdff0** v); };
+struct Owner_00acdff0 { int pad; Vec_00acdff0 v; };
+extern "C" void FUN_00acdff0(Owner_00acdff0* o, Src_00acdff0* s)
+{
+    RefObj_00acdff0* r = (RefObj_00acdff0*)(s ? s->v3(0xee9b2232u) : 0);
+    RefObj_00acdff0* t = r;
+    if (r)
+        r->AddRef();
+    Vec_00acdff0* v = &o->v;
+    if (v->e < v->c) {
+        RefObj_00acdff0** d = v->e++;
+        if (d) {
+            *d = r;
+            if (r)
+                r->AddRef();
+        }
+    } else {
+        v->ins(v->e, &t);
+        r = t;
+    }
+    if (r)
+        r->Release();
 }
 
 // @ 0x00ace170
@@ -5149,6 +5276,98 @@ void cCastingManager::f_25e0(void* a, void* b)
     if (mode == SP::kLevelEditMode)
         mode = (SP::eGameMode)(int)GetCurrentGameModeAlt();
     f_23c0((void*)mode, (int)a, (int)b);
+}
+
+// @ 0x00ad48b0
+struct Src_00ad48b0 {
+    virtual void* v0(unsigned int id) = 0;
+    virtual void* v1(unsigned int id) = 0;
+    virtual void* v2(unsigned int id) = 0;
+    virtual void* v3(unsigned int id) = 0;
+    virtual void* v4(unsigned int id) = 0;
+    virtual void* v5(unsigned int id) = 0;
+    virtual void* v6(unsigned int id) = 0;
+    virtual void* v7(unsigned int id) = 0;
+    virtual void* v8(unsigned int id) = 0;
+    virtual void* v9(unsigned int id) = 0;
+    virtual void* v10(unsigned int id) = 0;
+    virtual void* v11(unsigned int id) = 0;
+    virtual void* v12(unsigned int id) = 0;
+    virtual void* v13(unsigned int id) = 0;
+    virtual void* v14(unsigned int id) = 0;
+    virtual void* v15(unsigned int id) = 0;
+    virtual void* v16(unsigned int id) = 0;
+    virtual void* v17(unsigned int id) = 0;
+    virtual void* v18(unsigned int id) = 0;
+    virtual void* v19(unsigned int id) = 0;
+    virtual void* v20(unsigned int id) = 0;
+    virtual void* v21(unsigned int id) = 0;
+    virtual void* v22(unsigned int id) = 0;
+    virtual void* v23(unsigned int id) = 0;
+    virtual void* v24(unsigned int id) = 0;
+    virtual void* v25(unsigned int id) = 0;
+    virtual void* v26(unsigned int id) = 0;
+    virtual void* v27(unsigned int id) = 0;
+    virtual void* v28(unsigned int id) = 0;
+    virtual void* v29(unsigned int id) = 0;
+    virtual void* v30(unsigned int id) = 0;
+    virtual void* v31(unsigned int id) = 0;
+    virtual void* v32(unsigned int id) = 0;
+    virtual void* v33(unsigned int id) = 0;
+    virtual void* v34(unsigned int id) = 0;
+    virtual void* v35(unsigned int id) = 0;
+    virtual void* v36(unsigned int id) = 0;
+    virtual void* v37(unsigned int id) = 0;
+    virtual void* v38(unsigned int id) = 0;
+    virtual void* v39(unsigned int id) = 0;
+    virtual void* v40(unsigned int id) = 0;
+    virtual void* v41(unsigned int id) = 0;
+    virtual void* v42(unsigned int id) = 0;
+    virtual void* v43(unsigned int id) = 0;
+    virtual void* v44(unsigned int id) = 0;
+    virtual void* v45(unsigned int id) = 0;
+    virtual void* v46(unsigned int id) = 0;
+    virtual void* v47(unsigned int id) = 0;
+    virtual void* v48(unsigned int id) = 0;
+    virtual void* v49(unsigned int id) = 0;
+    virtual void* v50(unsigned int id) = 0;
+    virtual void* v51(unsigned int id) = 0;
+    virtual void* v52(unsigned int id) = 0;
+    virtual void* v53(unsigned int id) = 0;
+    virtual void* v54(unsigned int id) = 0;
+    virtual void* v55(unsigned int id) = 0;
+    virtual void* v56(unsigned int id) = 0;
+    virtual void* v57(unsigned int id) = 0;
+    virtual void* v58(unsigned int id) = 0;
+    virtual void* v59(unsigned int id) = 0;
+    virtual void* v60(unsigned int id) = 0;
+    virtual void* v61(unsigned int id) = 0;
+    virtual void* v62(unsigned int id) = 0;
+    virtual void* v63(unsigned int id) = 0;
+};
+struct RefObj_00ad48b0 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Vec_00ad48b0 { RefObj_00ad48b0** b; RefObj_00ad48b0** e; RefObj_00ad48b0** c; void ins(RefObj_00ad48b0** pos, RefObj_00ad48b0** v); };
+struct Owner_00ad48b0 { int pad; Vec_00ad48b0 v; };
+extern "C" void FUN_00ad48b0(Owner_00ad48b0* o, Src_00ad48b0* s)
+{
+    RefObj_00ad48b0* r = (RefObj_00ad48b0*)(s ? s->v3(0xb033b403u) : 0);
+    RefObj_00ad48b0* t = r;
+    if (r)
+        r->AddRef();
+    Vec_00ad48b0* v = &o->v;
+    if (v->e < v->c) {
+        RefObj_00ad48b0** d = v->e++;
+        if (d) {
+            *d = r;
+            if (r)
+                r->AddRef();
+        }
+    } else {
+        v->ins(v->e, &t);
+        r = t;
+    }
+    if (r)
+        r->Release();
 }
 
 // @ 0x00af9f60

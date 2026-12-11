@@ -297,6 +297,54 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a47f10
+struct S_00a47f10 { char p[40]; void* f; };
+bool FUN_00a47f10(S_00a47f10* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f30
+struct S_00a47f30 { char p[44]; void* f; };
+bool FUN_00a47f30(S_00a47f30* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f70
+struct S_00a47f70 { char p[52]; void* f; };
+bool FUN_00a47f70(S_00a47f70* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
+// @ 0x00a47f90
+struct S_00a47f90 { char p[56]; void* f; };
+bool FUN_00a47f90(S_00a47f90* s, void* v)
+{
+    bool r = false;
+    if (s && v) {
+        s->f = v;
+        r = true;
+    }
+    return r;
+}
+
 // @ 0x00a47fb0
 namespace EA { namespace Audio { namespace Eapd {
 void class_setpropertiesfn(t_class* c, void* fn)

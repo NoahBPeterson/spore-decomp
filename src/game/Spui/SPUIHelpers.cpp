@@ -754,6 +754,12 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible);
 
 // ---- functions --------------------------------------------------------------
 
+// @ 0x00804ed0
+void HelpWFun(void* p1, void* p2)
+{
+    WMObj()->H70(p1, p2);
+}
+
 // @ 0x00804f50
 void UpdateMouseFocus(int v)
 {
@@ -790,6 +796,10 @@ float GetAlpha(UIWindowInterface* p)
     }
     return 1.0f;
 }
+
+// @ 0x00805070
+void FUN_0080fee0();
+void FUN_00805070() { FUN_0080fee0(); }
 
 // @ 0x00805080
 namespace SPUIHelpers {

@@ -1063,6 +1063,22 @@ struct ViewState { CapViewer* viewer; int z0, z1, z2; };
     }
 // ---- items of slice s0076cc00 end
 
+void operator delete[](void*);  // 0x00f47380
+// @ 0x007611f0
+struct node_007611f0 { unsigned pad[4]; node_007611f0* mpNext; };
+void __stdcall FUN_007611f0(node_007611f0** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_007611f0* pNode = ppBuckets[i];
+        while (pNode) {
+            node_007611f0* pCur = pNode;
+            pNode = pNode->mpNext;
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
+}
+
 // @ 0x00761c50
 unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
 {

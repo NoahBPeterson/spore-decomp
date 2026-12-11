@@ -39,3 +39,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ??0RetailAudioSound@@QAE@XZ  00a1fbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ctor@HashTableCtorSmall@@QAEPAXIABUAudioHashTag@@0000PAX@Z  00a1cdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ctor@HashTableCtorLarge@@QAEPAXIABUAudioHashTag@@0000PAX@Z  00a1ce60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?FUN_00a1b6c0@pool_00a1b6c0@@QAEXPAPAUnode_00a1b6c0@@I@Z  00a1b6c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
