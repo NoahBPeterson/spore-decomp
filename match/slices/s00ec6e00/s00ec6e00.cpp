@@ -318,8 +318,8 @@ void FUN_00ec7320(int* param_1)
 bool FUN_00ec73c0(int param_1)
 {
     CellUIState* s = (CellUIState*)g_16c7584;
-    CellEntry* e = &s->entries[0];
     int i = 0;
+    CellEntry* e = &s->entries[0];
     for (;;) {
         if (e->used != 0 && (int)e->window == param_1)
             break;
