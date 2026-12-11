@@ -57,7 +57,7 @@ extern char sVtblMainWinRefCount[];                                         // 0
 extern char sVtblMainWinHandler[];                                          // 0x014186f8
 
 // Global heap operator new (EA allocator overload, retail 0x00f473a0) and delete[]
-void* __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);
 void __cdecl EastlDealloc(void* ptr);                                       // 0x00f47380
 
 // Retail helper functions (outside this translation unit)

@@ -79,7 +79,7 @@ union PackedKeyUnion {
 // ---- items of slice s004bd850 end
 
 // ---- items of slice s005dbd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();   // 0x00F473A0
+void* operator new(unsigned int n, const char* pName, int flags = 0, unsigned int debugFlags = 0, const char* pFile = 0, int line = 0) throw();   // 0x00F473A0
 namespace EA {
 namespace UTFWin {
 struct Message_s005d_bd20 {
@@ -595,7 +595,8 @@ class AutoRefCount_s005d_cd80 {
 }
 using EA::UTFWin::IWindow_s005d_cd80;
 using EA::UTFWin::IWinButton;
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
+                   const char* file, int line);
 class cSPUILayout_s005d_cd80 {
  public:
   PV(0)
@@ -994,7 +995,7 @@ struct RCBase { virtual void rcv(); int rc; RCBase() : rc(0) {} };
 struct BlockerBase : IBase, RCBase { Widget* app; };
 struct BlockerA : BlockerBase { virtual void a(); virtual void rcv(); BlockerA() {} };
 struct BlockerB : BlockerBase { virtual void a(); virtual void rcv(); BlockerB() { app = 0; } };
-void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 struct TooltipProc {
     void Ctor();                       // 0x00835cc0
 };
@@ -1243,7 +1244,7 @@ struct WinObj {
     void FUN_005fea60(uint32_t a, uint8_t b);
     void FUN_005fe6c0();
 };
-void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
+void* __cdecl operator new(unsigned int, const char*, int, int, int, int);   // 0xf473a0
 struct RefPtr {
     WinObj* p;
     void assign(WinObj* o);   // 0xb5f950
@@ -1323,7 +1324,7 @@ struct HandlerSub {
     uint32_t mc4;                // +0xc4 (= EUI +0xcc)
     bool HandleMessage(uint32_t msg, int data);
 };
-    void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+    void* operator new(unsigned int, char*, int, int, int, int); // 0x00f473a0
 // ---- items of slice s005dec10 end
 
 // ---- items of slice s00de8ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)

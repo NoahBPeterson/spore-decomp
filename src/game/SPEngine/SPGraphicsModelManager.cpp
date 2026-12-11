@@ -1869,7 +1869,7 @@ Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const Vec3_s00
 extern uint32_t g_renderStateDirty;                                         // 0x016fa38c
 extern uint32_t g_016f9244;
 extern uint32_t g_016f921c;
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 struct cFeedbackEvent;
 struct RbNodeU {
@@ -2741,7 +2741,7 @@ struct Rec48_s0074_a290 {
     Rec48_s0074_a290();                                    // 0x746de0
     ~Rec48_s0074_a290() { if (obj) obj->Release(); }       // 0xae9670
 };
-void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
+void* operator new[](size_t, const char*, int, int, int, int);   // 0xf473a0
 #define VCALL(T, obj, off) ((T)VT(obj)[(off) / 4])
 // ---- items of slice s0074a290 end
 
@@ -2866,7 +2866,7 @@ struct MwEventObj_753900 {
   MwEventObj_753900(void* owner, void* a2);                                     // 0x00753900
   static void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
   { return operator_new_753d10(size, name, a, b, c, d); }
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+  static void operator delete(void* p, const char*, int, int, int, int);
 };
 struct MwModel_mw {
   virtual void mv0();

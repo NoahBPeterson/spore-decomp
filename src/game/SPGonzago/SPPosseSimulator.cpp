@@ -143,7 +143,7 @@ public:
     void OnTick(int arg1, int arg2);
 };
 typedef char PosseSimSizeCheck[sizeof(PosseSim) == 0x58 ? 1 : -1];
-void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char*, int = 0, int = 0, int = 0, int = 0);
 class Inst {
 public:
     void slot();          // vtable slot 7 (offset 0x1c)
