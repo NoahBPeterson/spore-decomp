@@ -45,6 +45,13 @@ inline SP::cLayerInfo::~cLayerInfo()
 {
 }
 
+// Retail inlines this "dev only" cRenderStats member as a zero fill (rule 6).
+inline SP::cRenderStats::cRenderStats()
+{
+    mMsPerFrame = 0; mFPS = 0; mSmoothedMsPerFrame = 0; mSmoothedFPS = 0; mRenderTime = 0;
+    mLayers = 0; mJobs = 0; mJobsQueued = 0; mVertices = 0; mIndices = 0; mPrimitives = 0;
+}
+
 // Retail globals & imports
 extern int* g_DeviceGlobal;        // @ 0x0162f9c8
 extern int* g_PaintDevice;         // @ 0x016f89d0
@@ -287,6 +294,65 @@ struct RenderJobList {
     }
 };
 
+struct RenderJobNodeBaseInl {
+    RenderJobNode* mpNext;
+    RenderJobNode* mpPrev;
+    struct Pair { RenderJobNode* a; RenderJobNode* b; };
+    RenderJobNodeBaseInl() { *(Pair*)this = Pair(); }
+};
+struct RenderJobListInl : public RenderJobNodeBaseInl {
+    int mAllocator;
+    RenderJobListInl() { mpNext = (RenderJobNode*)this; mpPrev = (RenderJobNode*)this; }
+    ~RenderJobListInl() { clear(); }
+    void clear() {
+        RenderJobNode* pNode = mpNext;
+        while (pNode != (RenderJobNode*)this) {
+            RenderJobNode* pTemp = pNode;
+            pNode = pNode->mpNext;
+            cIRenderLayer* layer = pTemp->mValue.mLayer;
+            if (layer) layer->Release();
+            operator delete[](pTemp);
+        }
+    }
+    int size() const {
+        int n = 0;
+        for (const RenderJobNode* p = mpNext; p != (const RenderJobNode*)this; p = p->mpNext) ++n;
+        return n;
+    }
+    void pop_front() {
+        RenderJobNode* pNode = mpNext;
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        cIRenderLayer* layer = pNode->mValue.mLayer;
+        if (layer) layer->Release();
+        operator delete[](pNode);
+    }
+    struct iterator {
+        RenderJobNode* mpNode;
+        iterator(RenderJobNode* n) : mpNode(n) {}
+    };
+    struct const_iterator {
+        RenderJobNode* mpNode;
+        const_iterator(RenderJobNode* n) : mpNode(n) {}
+        const_iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    iterator begin() { return iterator(mpNext); }
+    void splice(const_iterator pos, RenderJobListInl& x) {
+        RenderJobNode* position = pos.mpNode;
+        if (x.mpNext != (RenderJobNode*)&x) {
+            RenderJobNode* first = x.mpNext;
+            RenderJobNode* last = (RenderJobNode*)&x;
+            last->mpPrev->mpNext = position;
+            first->mpPrev->mpNext = last;
+            position->mpPrev->mpNext = first;
+            RenderJobNode* pTemp = position->mpPrev;
+            position->mpPrev = last->mpPrev;
+            last->mpPrev = first->mpPrev;
+            first->mpPrev = pTemp;
+        }
+    }
+};
+
 void __cdecl SwapRenderJobLists(RenderJobList* a, RenderJobList* b); // @ 0x0075d8d0
 
 struct RefObj {
@@ -408,7 +474,7 @@ __forceinline void ResetRenderPassState(void* dbgData)
 } // namespace SP
 
 // Unified retail layout for cRenderer (accounts for retail +8B shift at mMutex and +16B shift from mViewers onward)
-struct RendererImpl {
+struct RendererBase0 {
     void*       mVtable0;                // +0x00
     void*       mVtable4;                // +0x04
     int         mRefCount;               // +0x08
@@ -423,6 +489,8 @@ struct RendererImpl {
     bool        mShaderStateDirty;       // +0x1b
     bool        mDeviceReadyLatch;       // +0x1c
     char        mReserved1d[3];
+};
+struct RendererBase1 {
     void*       mArenaMem;               // +0x20
     int         mReserved24;
     Mutex       mMutex;                  // +0x28
@@ -445,6 +513,9 @@ struct RendererImpl {
     int               mPreJobAlloc;      // +0x338
     void*       mFrameViewers[4];        // +0x33c
     SP::LayerVector mFrameLayers;        // +0x34c
+    void* DbgPtr1() { return (char*)this + (0x648 - 0x20); }
+};
+struct RendererBase2 {
     char        mFrameLayerStorage[0x5e8 - 0x358]; // +0x358..+0x5e7
     Stopwatch   mTimer;                  // +0x5e8
     float       mLastFrameMS;            // +0x600
@@ -453,6 +524,8 @@ struct RendererImpl {
     char        mTail[0x648 - 0x634];    // +0x634..+0x647
     char        mDebugData[0xc];         // +0x648
     unsigned int mActiveLayerId;         // +0x654
+};
+struct RendererImpl : public RendererBase0, public RendererBase1, public RendererBase2 {
 
     void  SetViewer(int idx, void* viewer);                          // @ 0x0075daa0
     void* GetRenderStats(int idx);                                   // @ 0x0075dad0
@@ -1190,6 +1263,19 @@ SP::cLayerInfo& SP::cLayerInfo::operator=(const SP::cLayerInfo& o)
     return *this;
 }
 
+// Retail inlines EA::Stopwatch::Restart (0x00571e80, defined in SPAStar.cpp) into Render.
+static __forceinline void RestartStopwatch(EA::Stopwatch& sw)
+{
+    if (sw.mnUnits == 1) {
+        sw.mnStartTime = __rdtsc();
+    } else {
+        __int64 t;
+        QueryPerformanceCounter(&t);
+        sw.mnStartTime = (unsigned __int64)t;
+    }
+    sw.mnTotalElapsedTime = 0;
+}
+
 // @ 0x007602a0
 void RendererImpl::SetLayer(cILayer* layer, unsigned int layerNumber, unsigned int flags)
 {
@@ -1222,31 +1308,32 @@ void RendererImpl::Render(unsigned int flags)
 {
     if (mHasCanvas && SP_Canvas()) {
         void* c = SP_Canvas();
-        if (!(*(bool(__thiscall**)(void*))(*(void***)c)[0x44 / 4])(c))
+        if (!(*(bool(__thiscall**)(void*))(*(char**)c + 0x44))(c))
             return;
     }
-    SP::RenderJobList preJobs;
-    SP::RenderJobList postJobs;
+    SP::RenderJobListInl preJobs;
+    SP::RenderJobListInl postJobs;
     int budget;
+    SP::LayerVector* fl;
     {
         ScopedRendererLock lock(&mMutex);
         if (!mViewers[0])
             return;
-        mFrameViewers[0] = mViewers[0];
-        mFrameViewers[1] = mViewers[1];
-        mFrameViewers[2] = mViewers[2];
-        mFrameViewers[3] = mViewers[3];
-        if (&mFrameLayers != &mLayers) {
-            mFrameLayers.erase(mFrameLayers.mpBegin, mFrameLayers.mpEnd);
-            mFrameLayers.DoAssignFromIterator(mLayers.mpBegin, mLayers.mpEnd, flags);
+        struct V4 { void* v[4]; };
+        *(V4*)mFrameViewers = *(V4*)mViewers;
+        fl = &static_cast<RendererBase1&>(*this).mFrameLayers;
+        SP::LayerVector& ml = static_cast<RendererBase1&>(*this).mLayers;
+        if (fl != &ml) {
+            fl->erase(fl->mpBegin, fl->mpEnd);
+            fl->DoAssignFromIterator(ml.mpBegin, ml.mpEnd, flags);
         }
-        SP::SwapRenderJobLists(&preJobs, &mPreRenderJobs);
-        SP::SwapRenderJobLists(&postJobs, &mPostRenderJobs);
+        SP::SwapRenderJobLists((SP::RenderJobList*)&preJobs, &mPreRenderJobs);
+        SP::SwapRenderJobLists((SP::RenderJobList*)&postJobs, &mPostRenderJobs);
         budget = mRenderJobBudget;
     }
     {
         void* app = SP::AppSystem();
-        if ((*(bool(__thiscall**)(void*))(*(void***)app)[0x44 / 4])(app)) {
+        if ((*(bool(__thiscall**)(void*))(*(char**)app + 0x44))(app)) {
             int def = mDefaultRenderJobBudget * 3;
             if (budget < def)
                 budget = def;
@@ -1254,67 +1341,77 @@ void RendererImpl::Render(unsigned int flags)
     }
     bool onRenderThread = (SP::g_renderThreadId == __readfsdword(0x18));
     cRenderStats stats;
-    memset(&stats, 0, sizeof(stats));
-    stats.mJobsQueued = postJobs.size() + preJobs.size();
+    stats.mJobsQueued = preJobs.size() + postJobs.size();
     if (mShaderStateDirty) {
         SP::RestoreVertexShader();
         mShaderStateDirty = false;
     }
     SP::ShowRaster(SP::g_defaultCameraRaster);
-    if ((*(bool(__thiscall**)(void*))(*(void***)this)[0x88 / 4])(this)) {
+    if ((*(bool(__thiscall**)(void*))(*(char**)this + 0x88))(this)) {
         SP::ResetRenderPassState(mDebugData);
         int done = 0;
         while (preJobs.mpNext != (SP::RenderJobNode*)&preJobs && done < budget) {
             SP::RenderJobEntry* job = &preJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
+            ExecuteJob(job, &stats);
             done += job->mCost;
             preJobs.pop_front();
         }
-        SP::ResetRenderPassState(mDebugData);
+        if (onRenderThread)
+            SP::ResetGlobalState();
+        else
+            SP::ResetGlobalState();
+        memset(SP::g_shaderActiveState, 0, 0x40);
+        memset(SP::g_shaderDirtyBits, 0, 0x57);
+        memset(SP::g_shaderStack, 0, 0x40);
+        FUN_00777ae0(0x24e, static_cast<RendererBase1&>(*this).DbgPtr1(), 0);
         unsigned int mask = 0x10001, want = 1;
         if (!onRenderThread) {
             mask = 0x10005;
             want = 5;
         }
-        cLayerInfo* sel = mFrameLayers.mpBegin;
-        for (cLayerInfo* p = mFrameLayers.mpBegin; p != mFrameLayers.mpEnd; ++p)
+        cLayerInfo* sel = fl->mpBegin;
+        for (cLayerInfo* p = fl->mpBegin; p != mFrameLayers.mpEnd; ++p)
             if (p->mInfoFlags & 2) sel = p;
         if (sel != mFrameLayers.mpEnd) {
-            for (cLayerInfo* p = sel; p != mFrameLayers.mpEnd; ++p) {
+            cLayerInfo* end = mFrameLayers.mpEnd;
+            for (cLayerInfo* p = sel; p != end; end = mFrameLayers.mpEnd) {
                 if ((p->mInfoFlags & mask) == want) {
                     unsigned int id = p->mLayerNumber;
                     mActiveLayerId = id;
                     SP::ResetGlobalState();
-                    ((SP::cIRenderLayer*)p->mLayer.get())->Render(p->mLayerFlags | flags, id, mFrameViewers, &stats);
+                    unsigned int lf = p->mLayerFlags | flags;
+                    ((SP::cIRenderLayer*)p->mLayer.get())->Render(lf, id, mFrameViewers, &stats);
                     ++stats.mLayers;
                 }
                 p->mInfoFlags &= 0xfffeffff;
+                ++p;
             }
         }
-        SP::ResetRenderPassState(mDebugData);
+        SP::ResetRenderPassState(static_cast<RendererBase2&>(*this).mDebugData);
         done = 0;
         while (postJobs.mpNext != (SP::RenderJobNode*)&postJobs && done < budget) {
             SP::RenderJobEntry* job = &postJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
+            ExecuteJob(job, &stats);
             done += job->mCost;
             postJobs.pop_front();
         }
+        void* fn = (*(void***)this)[0x8c / 4];
         mDumpShaderData = false;
-        (*(void(__thiscall**)(void*))(*(void***)this)[0x8c / 4])(this);
+        ((void(__thiscall*)(void*))fn)(this);
     }
-    float ms = (float)mTimer.GetElapsedTime();
-    mLastFrameMS = ms;
-    mSmoothedLastFrameMS = mSmoothedLastFrameMS * 0.9f + ms * 0.1f;
-    mTimer.Restart();
+    Stopwatch& timer = static_cast<RendererBase2&>(*this).mTimer;
+    mLastFrameMS = (float)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+    mSmoothedLastFrameMS = mLastFrameMS * 0.1f + mSmoothedLastFrameMS * 0.9f;
+    RestartStopwatch(timer);
     stats.mMsPerFrame = mLastFrameMS;
     stats.mSmoothedMsPerFrame = mSmoothedLastFrameMS;
     stats.mFPS = 1000.0f / stats.mMsPerFrame;
     stats.mSmoothedFPS = 1000.0f / stats.mSmoothedMsPerFrame;
     mMutex.Lock(kTimeoutNone);
     mStats = stats;
-    mPreRenderJobs.splice(mPreRenderJobs.mpNext, preJobs);
-    mPostRenderJobs.splice(mPostRenderJobs.mpNext, postJobs);
+    ((SP::RenderJobListInl*)&mPreRenderJobs)->splice(((SP::RenderJobListInl*)&mPreRenderJobs)->begin(), preJobs);
+    ((SP::RenderJobListInl*)&mPostRenderJobs)->splice(((SP::RenderJobListInl*)&mPostRenderJobs)->begin(), postJobs);
     mRenderJobBudget = mDefaultRenderJobBudget;
     mMutex.Unlock();
-    mFrameLayers.erase(mFrameLayers.mpBegin, mFrameLayers.mpEnd);
+    fl->erase(fl->mpBegin, fl->mpEnd);
 }

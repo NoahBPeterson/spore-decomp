@@ -1,0 +1,12 @@
+# 0x00760450: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsRenderer.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?Render@RendererImpl@@QAEXI@Z t1304 edi
+scratch ?Render@RendererImpl@@QAEXI@Z t1302 eax
+scratch ?Render@RendererImpl@@QAEXI@Z t1297 eax
+scratch ?Render@RendererImpl@@QAEXI@Z t175 eax
+scratch ?Render@RendererImpl@@QAEXI@Z t1214 edx
+scratch ?Render@RendererImpl@@QAEXI@Z t251 eax
+scratch ?Render@RendererImpl@@QAEXI@Z t1275 edx
+scratch ?Render@RendererImpl@@QAEXI@Z t1251 ecx
+scratch ?Render@RendererImpl@@QAEXI@Z t1337 edx
+order ?Render@RendererImpl@@QAEXI@Z 16 15 < 14
