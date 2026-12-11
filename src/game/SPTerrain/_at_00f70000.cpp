@@ -1198,7 +1198,6 @@ struct cTransform_s00f7_9bb0                   // 0x38
     float    mScale;                // +0x10
     float    mRotation[3][3];       // +0x14 (row vectors)
 
-    void Transform(Vector3_s00f7_9bb0& v) const;   // 0x007cdee0 (name guessed)
 
     Vector3_s00f7_9bb0 Rotate(const Vector3_s00f7_9bb0& v) const
     {
@@ -1392,7 +1391,6 @@ struct cTransform_s00f7_a710 {               // 0x38
     Vector3_s00f7_a710 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    void PostTransformBy(const cTransform_s00f7_a710& parent);    // 0x00a8a140
 };
 void __cdecl BuildBasisMode2(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a818f0
@@ -1495,7 +1493,6 @@ extern "C" F1 g1418f90;                              // 0x01418f90  (-10000.0f)
 extern "C" F1 g_13f0620;                              // 0x013f0620  (+10000.0f)
 void operator delete(void* p);                   // 0x00f47380
 struct Matrix33Ctor {
-    void Assign(const void* pSrc);                           // 0x0041cb40
 };
 struct IntrusiveListBase {
     void Destroy();                                          // 0x00620230
@@ -1737,7 +1734,6 @@ struct cBoundingBox_s00f7_caf0
         if (p.z < mMin.z) mMin.z = p.z;
         if (p.z > mMax.z) mMax.z = p.z;
     }
-    void Transform(const struct cTransform_s00f7_caf0& xf);                 // 0x006E95A0
 };
 }
 }
@@ -1750,9 +1746,7 @@ struct cTransform_s00f7_caf0
     Vector3_s00f7_caf0 mTranslation;                                         // +0x04
     float mScale;                                                 // +0x10
     float mRotation[9];                                           // +0x14
-    void TransformPoint(Vector3_s00f7_caf0& v) const;                        // 0x007CDEE0
     void InverseTransformPoint(Vector3_s00f7_caf0& v) const;                 // 0x007CDA70
-    void BackTransformVector(Vector3_s00f7_caf0& v) const;                   // 0x00A78E90
 };
 }
 }
@@ -4385,7 +4379,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
     if (mDesc->mFlags.test(kParticleFlagAttractor)) {
         mAttractorLocation = mDesc->mAttractorOrigin;
-        mSourceTransform.TransformPoint(mAttractorLocation);
+        ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(mAttractorLocation));
         mAttractorIntensity = 1.0f;
     }
 
@@ -4393,7 +4387,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
     mDirectionalForcesSum = Vector3_s00f7_caf0::Scaled(mDesc->mGravityStrength, mGlobalParams->mGravityDirection);
     mDirectionalForcesSum += Vector3_s00f7_caf0::Scaled(mDesc->mWindStrength, mGlobalParams->mWindDirection);
-    mRigidTransform.BackTransformVector(mDirectionalForcesSum);
+    ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
     mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
 
     if (!mSurfaceStateData.empty() && !mSurfaceStateDataValid) {
@@ -4434,7 +4428,7 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
         GenerateNewParticles(deltaTime);
 
     float maxSize = mRigidTransform.mScale * mMaxParticleSize * mCurrentSizeScale * mCurrentEmitSizeScale;
-    mBoundingBox.Transform(mRigidTransform);
+    ((::GroundCoverTransform*)&mBoundingBox)->TransformVectorByMatrix((float*)&(mRigidTransform));
     if (mTextureParticlesID >= 0)
         mWorld->GetRenderer()->UpdateTextureParticles(mTextureParticlesID, mBoundingBox, maxSize);
     else if (mModelParticlesID >= 0)

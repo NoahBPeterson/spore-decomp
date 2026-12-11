@@ -5072,7 +5072,7 @@ void CSporeSim::UpdateMissions()
             }
         }
 
-        if (!m->IsActive()) {
+        if (!((SP::cSPMission*)m)->IsActive()) {
             if (m->mp1F0 != 0) {
                 FUN_0102c340(m->mp1F0, 0);
 
@@ -5099,8 +5099,8 @@ void CSporeSim::UpdateMissions()
             continue;
         }
 
-        void* owner = m->GetOwner();
-        void* starData = m->GetStarData();
+        void* owner = ((::cRaidEvent*)m)->GetTargetStarRecord();
+        void* starData = ((SP::cSPMission*)m)->GetTargetPlanet();
         void* sortObj = 0;
         if (starData != 0)
             sortObj = ((SortObj*)((StarRecHolder*)starData)->mp13C)->SortGroups();

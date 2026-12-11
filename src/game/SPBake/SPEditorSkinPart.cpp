@@ -89,7 +89,6 @@ struct IndexMap {
     int mBuffer[64];
 
     IndexMap(int n, int value);         // 0x00422740
-    void DestroyBase();                 // 0x004C0B80 (VectorBase dtor)
     ~IndexMap()
     {
         for (int* p = mpBegin; p < mpEnd; ++p) {
@@ -98,7 +97,6 @@ struct IndexMap {
     }
 };
 struct BoneIndexList {  // eastl::fixed_vector<unsigned int, 4>
-    void push_back(const int& value);   // 0x00422380
     uint32_t mData[10];
 };
 struct SkinNode {  // pair<cSPVector3, fixed_vector<uint,4>>, 0x34 bytes
@@ -111,28 +109,21 @@ struct SkinBone {  // pair<uint,uint>
 };
 struct NodeVector {
     SkinNode* mpBegin; SkinNode* mpEnd; SkinNode* mpCapacity; uint32_t mAlloc;
-    void erase(SkinNode* first, SkinNode* last);        // 0x004CE110
-    void resize(int n);                                 // 0x004CD5B0
     void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinNode* begin() { return mpBegin; }
 };
 struct BoneVector {
     SkinBone* mpBegin; SkinBone* mpEnd; SkinBone* mpCapacity; uint32_t mAlloc;
-    void erase(SkinBone* first, SkinBone* last);        // 0x00530C80
-    void resize(int n);                                 // 0x004CD440
     void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     SkinBone* begin() { return mpBegin; }
 };
 struct TransformVector {
     cSPTransform_s004c_a6e0* mpBegin; cSPTransform_s004c_a6e0* mpEnd; cSPTransform_s004c_a6e0* mpCapacity; uint32_t mAlloc;
-    void erase(cSPTransform_s004c_a6e0* first, cSPTransform_s004c_a6e0* last); // 0x004238C0
-    void resize(int n);                                  // 0x0041E3B0
     void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     cSPTransform_s004c_a6e0* begin() { return mpBegin; }
 };
 struct RectVector {
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAlloc;
-    void erase(void* first, void* last);                 // 0x00455AE0
     void clear() { ((::ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
 };
 struct cRuntimeCreatureBlock_s004c_a6e0 {  // retail size 0x8c
@@ -1005,9 +996,9 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
     self->mNodes.clear();
     self->mBones.clear();
     self->mBoneTransforms.clear();
-    self->mNodes.resize(nNodes);
-    self->mBones.resize(nBones);
-    self->mBoneTransforms.resize(nBones);
+    ((::RefVector*)&self->mNodes)->resize(nNodes);
+    ((::RefVector*)&self->mBones)->resize(nBones);
+    ((::RefVector*)&self->mBoneTransforms)->resize(nBones);
     SkinNode* nodes = self->mNodes.begin();
     SkinBone* bones = self->mBones.begin();
     cSPTransform_s004c_a6e0* transforms = self->mBoneTransforms.begin();
@@ -1092,9 +1083,9 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
 
     for (i = 0; i < nBones; i++) {
         int boneIndex = i;
-        nodes[bones[i].mParentNode].mBoneIndices.push_back(boneIndex);
+        ((::IntVec*)&nodes[bones[i].mParentNode].mBoneIndices)->push_back(boneIndex);
         int boneIndex2 = i;
-        nodes[bones[i].mChildNode].mBoneIndices.push_back(boneIndex2);
+        ((::IntVec*)&nodes[bones[i].mChildNode].mBoneIndices)->push_back(boneIndex2);
     }
     (void)nRemaining;
     (void)firstType4;
