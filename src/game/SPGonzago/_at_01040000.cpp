@@ -816,3 +816,13 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
 	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }
+
+// ---- accessors added by the link pass (global singleton getters)
+extern char g_16e0d04[];
+namespace SP { void* GetTerraformTuning(); }
+
+// @ 0x01049a10
+void* SP::GetTerraformTuning()
+{
+    return g_16e0d04;
+}

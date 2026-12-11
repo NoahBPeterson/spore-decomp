@@ -2783,3 +2783,12 @@ void cInterfaceState::UpdateFade(float fDelta)
         gInterfaceTargetZ = mfValue28;
     }
 }
+
+// ---- accessors added by the link pass (global singleton getters)
+namespace SP { void* GalaxyStarLinks(); }
+
+// @ 0x00dd9190
+void* SP::GalaxyStarLinks()
+{
+    return DAT_016a0b08;
+}

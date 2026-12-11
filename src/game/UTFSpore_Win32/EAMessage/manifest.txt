@@ -22,3 +22,4 @@
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?ProcessQueue@Server@Messaging@EA@@UAEIIII@Z  00884100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?DoInsertValue@MessageDeque@@QAE?AUMessageDequeIter@@U2@PBUMessage@MessageQueue@Messaging@EA@@@Z  00885010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAMessage.cpp  ?insert@MessageDeque@@QAE?AUMessageDequeIter@@U2@PBUMessage@MessageQueue@Messaging@EA@@@Z  00885610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EAMessage.cpp  ?GetServer@Messaging@EA@@YAPAVServer@12@XZ  00883860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
