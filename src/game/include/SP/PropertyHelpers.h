@@ -20,6 +20,9 @@ bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* resul
 // The float-array property id of list: its element count and first element. False when it is not a float array.
 bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a08b0
 
+// The Vector3-array property id of list (type id 0x31): its element count and first element.
+bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a0990
+
 }  // namespace SP
 
 #endif  // GAME_SP_PROPERTYHELPERS_H
