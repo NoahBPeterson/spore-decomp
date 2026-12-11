@@ -1,30 +1,30 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsRenderer.cpp  _ListUnlink  0075d8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceLost@@YAXXZ  0075d930  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceRelease@@YAXXZ  0075d950  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetViewer@RendererImpl@@QAEXHPAX@Z  0075daa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetRenderStats@RendererImpl@@QAEPAXH@Z  0075dad0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RendererFlush@@YGX_N@Z  0075db00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?BoostRenderJobBudget@RendererImpl@@QAEXH@Z  0075dbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CheckDeviceReady@RendererImpl@@QAE_NXZ  0075dbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?slot_35@cRenderer@SP@@UAEXXZ  0075dc10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAt@RendererImpl@@QAEPAXH@Z  0075e370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Copy@Elem@@QAEPAU1@PAU1@@Z  0075ee90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearAllLayers@RendererImpl@@QAEXXZ  007603e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetDisplayName@@YGXH@Z  0075da90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePostRenderJob@RendererImpl@@QAE_NI@Z  0075f8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePreRenderJob@RendererImpl@@QAE_NI@Z  0075f900  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  _CopyForward_0075f4a0  0075f4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyBackward@@YAPAUElem@@PAU1@00@Z  0075f430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Layer@RendererImpl@@QAEPAXI@Z  0075e090  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetInfoFlags@RendererImpl@@QAEIII@Z  0075e130  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearInfoFlags@RendererImpl@@QAEIII@Z  0075e1e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetInfoFlags@RendererImpl@@QAEII@Z  0075e290  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearLayer@RendererImpl@@QAE_NI@Z  0075ff50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?insert@LayerVector@SP@@QAEPAUcLayerInfo@2@PAU32@ABU32@@Z  00760030  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?UpdateCursorPosition@RendererImpl@@QAEXXZ  0075df60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?PaintSystemInit@@YAXXZ  0075d990  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAtIndex@RendererImpl@@QAEPAXH@Z  0075e3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?AllocElemArray@@YGPAXIPAX0@Z  0075f770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?cRenderer_InitShaders@@YA_NXZ  0075dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetLayer@RendererImpl@@QAEXPAVcILayer@SP@@II@Z  007602a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  _ListUnlink  0075d8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceLost@@YAXXZ  0075d930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceRelease@@YAXXZ  0075d950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetViewer@RendererImpl@@QAEXHPAX@Z  0075daa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetRenderStats@RendererImpl@@QAEPAXH@Z  0075dad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RendererFlush@@YGX_N@Z  0075db00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?BoostRenderJobBudget@RendererImpl@@QAEXH@Z  0075dbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CheckDeviceReady@RendererImpl@@QAE_NXZ  0075dbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?slot_35@cRenderer@SP@@UAEXXZ  0075dc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAt@RendererImpl@@QAEPAXH@Z  0075e370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Copy@Elem@@QAEPAU1@PAU1@@Z  0075ee90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearAllLayers@RendererImpl@@QAEXXZ  007603e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetDisplayName@@YGXH@Z  0075da90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePostRenderJob@RendererImpl@@QAE_NI@Z  0075f8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePreRenderJob@RendererImpl@@QAE_NI@Z  0075f900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  _CopyForward_0075f4a0  0075f4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyBackward@@YAPAUElem@@PAU1@00@Z  0075f430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Layer@RendererImpl@@QAEPAXI@Z  0075e090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetInfoFlags@RendererImpl@@QAEIII@Z  0075e130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearInfoFlags@RendererImpl@@QAEIII@Z  0075e1e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetInfoFlags@RendererImpl@@QAEII@Z  0075e290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearLayer@RendererImpl@@QAE_NI@Z  0075ff50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?insert@LayerVector@SP@@QAEPAUcLayerInfo@2@PAU32@ABU32@@Z  00760030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?UpdateCursorPosition@RendererImpl@@QAEXXZ  0075df60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?PaintSystemInit@@YAXXZ  0075d990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAtIndex@RendererImpl@@QAEPAXH@Z  0075e3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?AllocElemArray@@YGPAXIPAX0@Z  0075f770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?cRenderer_InitShaders@@YA_NXZ  0075dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetLayer@RendererImpl@@QAEXPAVcILayer@SP@@II@Z  007602a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
