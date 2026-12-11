@@ -1663,41 +1663,40 @@ void cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, 
 // @ 0x0062b000
 void __fastcall FUN_0062b000(void* self)
 {
+  typedef void (__thiscall *TF3)(void*, int, bool);
   char* s = (char*)self;
-  unsigned n = (*(unsigned*)(s + 0x3670) - *(unsigned*)(s + 0x366c)) >> 2;
-  if (n != 0) {
-    for (unsigned i = 0; i < n; ++i) {
-      char* o = *(char**)(*(unsigned*)(s + 0x366c) + i * 4);
-      char* m0 = *(char**)o;
-      char* vtb = *(char**)m0;
-      TF1 fn = (TF1)(*(void**)(vtb + 0x16c));
-      fn(m0, 0);
-    }
-    for (unsigned k = n; k != 0; --k) {
-      *(unsigned*)(s + 0x3670) -= 4;
-      char* o = **(char***)(s + 0x3670);
-      if (o != 0) {
-        if (*(int*)(o + 0x40) < 2) {
-          char* m0 = *(char**)o;
-          char* vtb = *(char**)m0;
-          TF2 fn = (TF2)(*(void**)(vtb + 0x170));
-          fn(m0, (int)o, (*(unsigned*)(o + 4)) >> 31 & 1);
-        } else {
-          (*(int*)(o + 0x40)) -= 1;
-        }
+  int n = ((int)(*(unsigned*)(s + 0x3670) - *(unsigned*)(s + 0x366c))) >> 2;
+  for (unsigned i = 0; i < (unsigned)n; ++i) {
+    char* o = *(char**)(*(unsigned*)(s + 0x366c) + i * 4);
+    char* m0 = *(char**)o;
+    char* vtb = *(char**)m0;
+    TF2 fn = (TF2)(*(void**)(vtb + 0x16c));
+    fn(m0, (int)o, 0);
+  }
+  for (unsigned k = 0; k < (unsigned)n; ++k) {
+    *(char* volatile*)(s + 0x3670) -= 4;
+    char* o = **(char***)(s + 0x3670);
+    if (o != 0) {
+      if (*(int*)(o + 0x40) > 1) {
+        (*(int*)(o + 0x40)) -= 1;
+      } else {
+        char* m0 = *(char**)o;
+        char* vtb = *(char**)m0;
+        TF3 fn = (TF3)(*(void**)(vtb + 0x170));
+        fn(m0, (int)o, (((*(unsigned*)(o + 4)) >> 31) & 1));
       }
     }
   }
-  unsigned m = (*(unsigned*)(s + 0x3698) - *(unsigned*)(s + 0x3694)) >> 2;
-  for (unsigned i = 0; i < m; ++i) {
+  int m = ((int)(*(unsigned*)(s + 0x3698) - *(unsigned*)(s + 0x3694))) >> 2;
+  for (unsigned i = 0; i < (unsigned)m; ++i) {
     char* o = *(char**)(*(unsigned*)(s + 0x3694) + i * 4);
     int x = *(int*)(o + 8);
-    char b = 0;
+    char b;
     ((Bp*)(char*)x)->FUN_01083110(&b, o);
     ((HkWorldObject*)o)->removeReference();
   }
-  for (unsigned k = m; k != 0; --k) {
-    *(unsigned*)(s + 0x3698) -= 4;
+  for (unsigned k = 0; k < (unsigned)m; ++k) {
+    *(char* volatile*)(s + 0x3698) -= 4;
   }
 }
 

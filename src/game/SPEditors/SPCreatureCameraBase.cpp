@@ -979,24 +979,25 @@ void cCreatureCameraBase_s0062_4fb0::UpdateVelocity()
 // @ 0x00625e70
 void SP::cCreatureCameraBase::AimTowardsTarget(bool unused)
 {
-  float dy = mCameraData.desiredLookAt.y - mCameraData.newPlatformPosition.y;
-  float dz = mCameraData.desiredLookAt.z - mCameraData.newPlatformPosition.z;
-  float dx = mCameraData.desiredLookAt.x - mCameraData.newPlatformPosition.x;
   float facing[3];
   float up[3];
-  float out[4];
+  float tmp[4];
+  facing[0] = mCameraData.desiredLookAt.x - mCameraData.newPlatformPosition.x;
+  facing[2] = mCameraData.desiredLookAt.z - mCameraData.newPlatformPosition.z;
+  facing[1] = mCameraData.desiredLookAt.y - mCameraData.newPlatformPosition.y;
   up[0] = gUpX;
   up[1] = gUpY;
   up[2] = gUpZ;
-  float inv = 1.0f / sqrt(dx * dx + dy * dy + dz * dz);
-  facing[0] = inv * dx;
-  facing[1] = inv * dy;
-  facing[2] = inv * dz;
-  QuaternionFromFacingAndUp(out, facing, up);
-  mCameraData.newPlatformOrientation.x = out[0];
-  mCameraData.newPlatformOrientation.y = out[1];
-  mCameraData.newPlatformOrientation.z = out[2];
-  mCameraData.newPlatformOrientation.w = out[3];
+  float inv = 1.0f / sqrt(facing[0] * facing[0] + facing[2] * facing[2] + facing[1] * facing[1]);
+  facing[0] = inv * facing[0];
+  facing[1] = inv * facing[1];
+  facing[2] = inv * facing[2];
+  const unsigned int* q = (const unsigned int*)QuaternionFromFacingAndUp(tmp, facing, up);
+  unsigned int* dst = (unsigned int*)&mCameraData.newPlatformOrientation;
+  dst[0] = q[0];
+  dst[1] = q[1];
+  dst[2] = q[2];
+  dst[3] = q[3];
   (void)unused;
 }
 

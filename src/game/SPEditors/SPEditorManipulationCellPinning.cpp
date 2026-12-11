@@ -962,23 +962,21 @@ bool cCellPinning::GetPlacement(Vec3 a, Vec3 b, Vec3* o7, Mat3* o8, Vec3* o9)
 void cCellPinning::Setup(const AutoRef<cBlock>& blk, float x, float y, float, AutoRef<cSkinMgrIface> skin, bool b1, bool b2)
 {
     float VecLength(void* obj);
+    struct V2 { float a; float b; };
     mBlockRef = blk;
-    mOffX = x;
-    mOffY = y;
+    *(unsigned*)&mOffX = *(unsigned*)&x;
+    *(unsigned*)&mOffY = *(unsigned*)&y;
     mOffZ = 0.0f;
     mSkinRef = skin;
     m148 = b1;
     mFlag44 = b2;
-    cPosHolder* h = (cPosHolder*)mBlockRef.p->mInfo;
-    cPosObj* p1 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)h)->GetRootSpine());
-    cPosObj* p2 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)h)->GetUnmatchedSpine());
-    mV1.x = p1->x;
-    mV1.y = p1->y;
+    cPosObj* p1 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)(cPosHolder*)mBlockRef.p->mInfo)->GetRootSpine());
+    cPosObj* p2 = ((cPosObj*)((SP::cSPEditorModel_s004a_c610*)(cPosHolder*)mBlockRef.p->mInfo)->GetUnmatchedSpine());
+    *(V2*)&mV1.x = *(V2*)&p1->x;
     mV1.x = 0.0f;
     mV1.z = 0.0f;
     mV1.y = mV1.y - VecLength(p1);
-    mV2.x = p2->x;
-    mV2.y = p2->y;
+    *(V2*)&mV2.x = *(V2*)&p2->x;
     mV2.x = 0.0f;
     mV2.z = 0.0f;
     mV2.y = VecLength(p2) + mV2.y;

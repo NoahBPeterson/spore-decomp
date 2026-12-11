@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?Setup@cCellPinning@@QAEXABV?$AutoRef@VcBlock@@@@MMMV?$AutoRef@VcSkinMgrIface@@@@_N2@Z  005aab00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPEditors/SPEditorPalettePageUI.cpp  ?InsertAux@cPaletteItemVector@@QAEXPAX0@Z  005c90d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
