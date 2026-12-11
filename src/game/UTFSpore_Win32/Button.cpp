@@ -41,7 +41,7 @@ extern "C" char g_1417874[];                         // 0x01417874 ButtonDrawabl
 extern "C" char g_141785c[];                         // 0x0141785c ButtonDrawable IButtonDrawable vtable
 extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
-static const float kOne = 1.0f;                             // 0x01485720 (1.0f)
+extern const float kOne;                             // 0x01485720 (1.0f)
 extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).

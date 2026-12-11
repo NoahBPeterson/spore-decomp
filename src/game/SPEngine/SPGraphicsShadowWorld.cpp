@@ -37,10 +37,19 @@ extern int   g_1633c90;             // 0x01633c90
 extern int   g_153a2e8;             // 0x0153a2e8
 extern int   g_Unk153a2e8;          // 0x0153a2e8
 extern int   g_table1633e34[];      // 0x01633e34
+extern const float g_1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
+extern const float g_1485720;       // 0x01485720
+extern const float g_13ef61c;       // 0x013ef61c
+extern const float g_13eb1bc;       // 0x013eb1bc
+extern const float g_1488874;       // 0x01488874
+extern const float g_140e968;       // 0x0140e968
+extern const float g_140e964;       // 0x0140e964  1/32
 extern const float g_153a108;       // 0x0153a108  pi
 extern const float g_13eb95c;       // 0x013eb95c  3.0
 extern const float g_13f8698;       // 0x013f8698  7.0
+extern const float g_1471064;       // 0x01471064
+extern float g_140e8f8;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
 extern int g_stageTex0;             // 0x016f966c
@@ -321,7 +330,7 @@ static void AssignRef(void** slot, void* p);  // 0x00780270
 
 void ShadowWorld::Apply()
 {
-    if (mUnk14 != 0 && mUnk1ac >= 1.5f)
+    if (mUnk14 != 0 && mUnk1ac >= g_140e8f8)
         mUnk44 = 3;
     else
         mUnk44 = 2;
@@ -418,7 +427,7 @@ void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
     } else {
         BuildBasisMapHelper(0, arg4);
         BuildBasisMap(0, 0, arg4);
-        if (1 < mNumShadowMaps && mShadowWorld->mUnk1ac >= 1.5f) {
+        if (1 < mNumShadowMaps && mShadowWorld->mUnk1ac >= g_140e8f8) {
             BuildBasisMap(0, 1, arg4);
             BuildBasisMapHelper(1, arg4);
             BuildBasisMap(1, 0, arg4);
@@ -1008,9 +1017,9 @@ void __fastcall FUN_0077f640(char* p)
 // @ 0x0077f6a0
 void __fastcall FUN_0077f6a0(ShadowWorld* self)
 {
-    self->mF1c8 = 5.0f;
+    self->mF1c8 = g_1486110;
     self->mF1cc = g_13ec4d0;
-    self->mF1d8 = 1.0f;
+    self->mF1d8 = g_1485720;
     self->mI1d0 = 0;
     self->mI1d4 = 0;
     self->mI1dc = 2;
@@ -1023,11 +1032,11 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     self->mI1f8 = 0x140e910;
     self->mI1fc = 1;
     self->mI200 = 0x140e914;
-    self->mF204 = (-2.0f);
-    self->mF208 = 1.0f;
-    self->mF20c = (-1.0f);
-    self->mF210 = 1.0f;
-    self->mF214 = 0.1f;
+    self->mF204 = g_13ef61c;
+    self->mF208 = g_1485720;
+    self->mF20c = g_13eb1bc;
+    self->mF210 = g_1485720;
+    self->mF214 = g_1488874;
     self->mF218 = 0.0f;
     self->mF21c = 0.0f;
     self->mReady = 0;
@@ -1182,24 +1191,24 @@ void __cdecl FUN_0077fbb0()
         unsigned int* row0 = (unsigned int*)locked.pixelData;
         unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + 0.5f) * 0.03125f;
+            float t = ((float)(int)i + g_1471064) * g_140e964;
             float a = g_153a108 * t;
             float b = a * g_13eb95c;
 
             float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * 0.5f;
-            c0[1] = (cosf(b) + 1.0f) * 0.5f;
-            c0[2] = (sinf(a) + 1.0f) * 0.5f;
-            c0[3] = (sinf(b) + 1.0f) * 0.5f;
+            c0[0] = (cosf(a) + 1.0f) * g_1471064;
+            c0[1] = (cosf(b) + 1.0f) * g_1471064;
+            c0[2] = (sinf(a) + 1.0f) * g_1471064;
+            c0[3] = (sinf(b) + 1.0f) * g_1471064;
             row0[i] = SP::ColorRGBAToU32(c0);
 
-            float d = a * 5.0f;
+            float d = a * g_1486110;
             float e = a * g_13f8698;
             float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * 0.5f;
-            c1[1] = (cosf(e) + 1.0f) * 0.5f;
-            c1[2] = (sinf(d) + 1.0f) * 0.5f;
-            c1[3] = (sinf(e) + 1.0f) * 0.5f;
+            c1[0] = (cosf(d) + 1.0f) * g_1471064;
+            c1[1] = (cosf(e) + 1.0f) * g_1471064;
+            c1[2] = (sinf(d) + 1.0f) * g_1471064;
+            c1[3] = (sinf(e) + 1.0f) * g_1471064;
             row1[i] = SP::ColorRGBAToU32(c1);
         }
 
@@ -1235,7 +1244,7 @@ void __cdecl FUN_0077fde0()
     if (ref->mRaster->Lock(2, 0, locked)) {
         unsigned int* row = (unsigned int*)locked.pixelData;
         for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + 0.5f) * 0.015625f;
+            float t = ((float)i + g_1471064) * g_140e968;
             float c[4];
             c[0] = t;
             c[1] = t * t;

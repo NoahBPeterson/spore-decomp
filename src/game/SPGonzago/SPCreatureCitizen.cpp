@@ -70,7 +70,9 @@ extern float g_15812E0;   // 0x015812e0
 extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
+extern float g_146AA44;   // 0x0146aa44
 static const float g_146AA40 = 3.4028234663852886e+38f;   // 0x0146aa40 (FLT_MAX)
+extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 
 // ---- items of slice s00c22010 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -86,8 +88,8 @@ extern float g_15812E0;   // 0x015812e0
 extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
-// 0x0146aa44
-// 0x013ec4d0
+extern float g_146AA44;   // 0x0146aa44
+extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 namespace EA {
 namespace IO {
@@ -1892,7 +1894,7 @@ void cSPCreatureBase::FUN_00c22ae0()
     if (g_1687A14 > fBbc) {
         /* fall through to body */
     } else {
-        float fRatio = this->GetHealthRatio() * 100.0f;
+        float fRatio = this->GetHealthRatio() * g_13EC4D0;
         if (g_1687A14 <= fRatio)
             return;
     }
@@ -1984,7 +1986,7 @@ char __cdecl FUN_00c22e30(cArg22E30* pArg, float fDelta)
     }
     float fNew = pArg->mf000 - fDelta;
     pArg->mf000 = fNew;
-    if (fNew > 1.5258789e-05f)
+    if (fNew > g_146AA44)
         return 1;
     return 0;
 }

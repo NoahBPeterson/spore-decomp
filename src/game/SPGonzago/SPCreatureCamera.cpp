@@ -523,6 +523,7 @@ float g_158285c = 0.5235988f;
 float g_1582860 = 0.61086524f;
 float g_1582864 = 1.4835298f;
 extern const float g_13eb95c;   // 0x013eb95c
+extern const float g_1470f1c;   // 0x01470f1c
 float g_1582870 = 1.5707964f;
 float g_1582874 = 0.17453292f;
 bool g_169de80 = false;
@@ -878,6 +879,7 @@ struct Cam {
 
 // ---- items of slice s00d25ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_13eb8c8 = 0.3f;
+extern float g_1485720;
 uint8_t g_169defc = 0;
 #ifndef nullptr
 #endif
@@ -1487,7 +1489,7 @@ float10 tCamCtrl::FUN_00d20700(float a, float b)
     if (b >= hi)
         return SseClamp(a, g_158285c, g_1582864);
     float t = (SseClamp(b, lo, hi) - lo) / (hi - lo);
-    float u = (g_13eb95c - t * 2.0f) * t * t;
+    float u = (g_13eb95c - t * g_1470f1c) * t * t;
     float amin = (g_158285c - g_1582850) * u + g_1582850;
     float amax = (g_1582864 - g_1582858) * u + g_1582858;
     return SseClamp(a, amin, amax);
@@ -2363,10 +2365,10 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
 
-    float out = (t <= kAvatarHideRatio) ? 0.0f : 1.0f;
+    float out = (t <= kAvatarHideRatio) ? 0.0f : g_1485720;
     avatar->mpVisual->mAlpha = out;
 
-    if (out < 1.0f)
+    if (out < g_1485720)
         avatar->mFlagsB58 |= 0x800;
     else
         avatar->mFlagsB58 &= ~0x800u;

@@ -142,7 +142,7 @@ extern int   g_activeTexStage;   // 0x016f9218
 extern int   g_activeBlendMode;  // 0x016f923c
 extern float g_halfTexelOffsetX; // 0x016077c4
 extern float g_halfTexelOffsetY; // 0x016077c8
-static const float g_unitScale = 1.0f;        // 0x01485720 (1.0f)
+extern float g_unitScale;        // 0x01485720 (1.0f)
 extern unsigned g_vertexColorWhite; // 0xffffffff
 struct EmbeddedState {
     char pad[0x10];
@@ -590,15 +590,16 @@ struct Mat16 { float m[16]; };
 // ---- items of slice s007b55f0 end
 
 // ---- items of slice s007b6570 begin
-static const float kOne = 1.0f;                  // 0x01485720
+extern float kOne;                  // 0x01485720
+extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
 float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
-static const float kVectorEpsilon = 1e-08f;                                   // 0x013ec4b8
+extern float kVectorEpsilon;                                   // 0x013ec4b8
 float kFitPaddingScale = 0.010000001f;                                 // 0x0140ffc8
-static const float kFitNearPlane = 0.01f;                                    // 0x013eb960
+extern float kFitNearPlane;                                    // 0x013eb960
 float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
-static const float kHalf = 0.5f;                                            // 0x01471064
+extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
@@ -2305,8 +2306,8 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bced0 end
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_fFltMax = 3.402823466e+38f;      // [0x140fd1c]
-static const float g_fNegFltMax = -3.402823466e+38f;   // [0x13f51ac]
+extern float g_fFltMax;      // [0x140fd1c]
+extern float g_fNegFltMax;   // [0x13f51ac]
 float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
@@ -3476,7 +3477,7 @@ namespace SPL {
 struct Mat3 { float m[9]; void Assign(const void* src); };      // 0x0041CB40 (thiscall, ret 4)
 extern const float kMat3Src[9];                                  // 0x01635788
 extern const float kTransPos[3];                                 // 0x01635648
-// 0x01485720
+extern const float kOne;                                         // 0x01485720
 struct Xform {
     unsigned short mFlags;
     unsigned short mCount;
@@ -4871,7 +4872,7 @@ void ThumbA::Run6570(int a1, int a2, int* a3, int a4)
     int b[2] = { -1, -1 };
     Gfx_67ddb0()->f6(b);
     viewer->SetRaster(a, 1);
-    float col[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    float col[4] = { 0.0f, 0.0f, 0.0f, g_1485720 };
     viewer->F3c20(col);
     viewer->F3c50(7);
     m->f8 = SP_App()->f20()->f7();

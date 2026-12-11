@@ -149,7 +149,7 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 // ---- items of slice s00e85dc0 end
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kHalf = 0.5f;          // 0x01471064 (0.5f)
+extern const float kHalf;          // 0x01471064 (0.5f)
 typedef unsigned char      u8;
 struct EffRec {
     union {

@@ -325,12 +325,13 @@ void cFeatureVector::assign(const cFeatureVector& other)
     mfLen = other.mfLen;
 }
 
+extern const float g_13f4fb8;   // 0x013f4fb8 (1/65536)
 
 // @ 0x00571790
 float cFeatureVector::add(const Key12& key, float value)
 {
     float a = fabsf(value);
-    if (a <= 1.5258789e-05f)
+    if (a <= g_13f4fb8)
         return 0.0f;
 
     Key12 v;

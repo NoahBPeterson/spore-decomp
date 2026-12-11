@@ -53,8 +53,11 @@ extern unsigned k_autoblaster;       // 0x016de624
 extern unsigned k_autoblaster2;      // 0x016de630
 extern unsigned k_autoblaster3;      // 0x016de63c
 extern float DAT_016dc060[];
-extern float DAT_0147c310;
-extern float DAT_013ef53c;
+extern float DAT_0147c308, DAT_0147c310;
+extern float DAT_01465544, DAT_01477fc0, DAT_01465160;
+extern float DAT_013ef54c, DAT_013ef53c;
+extern float DAT_0145c12c;
+extern float DAT_013f56a4;
 extern int   DAT_015b7518;
 extern int   DAT_018ebadc;
 extern char  DAT_0149954c[];
@@ -96,11 +99,11 @@ extern unsigned k_autoblaster;       // 0x016de624
 extern unsigned k_autoblaster2;      // 0x016de630
 extern unsigned k_autoblaster3;      // 0x016de63c
 extern float DAT_016dc060[];
-extern float DAT_0147c310;
-
-extern float DAT_013ef53c;
-
-
+extern float DAT_0147c308, DAT_0147c310;
+extern float DAT_01465544, DAT_01477fc0, DAT_01465160;
+extern float DAT_013ef54c, DAT_013ef53c;
+extern float DAT_0145c12c;
+extern float DAT_013f56a4;
 extern int   DAT_015b7518;
 extern int   DAT_018ebadc;
 extern char  DAT_0149954c[];
@@ -215,11 +218,13 @@ extern Obj DAT_015b7510;
 // ---- items of slice s010297e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_100 = 100.0f;        // 0x013ec4d0
 float g_1_1 = 1.1f;        // 0x013ef54c
+extern float g_13ec5b4;    // 0x013ec5b4
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
 float g_16de114 = 0.0f;              // 0x016de114
 float g_16de118 = 0.0f;              // 0x016de118
 float g_16de11c = 0.0f;              // 0x016de11c
+extern float g_13eb1bc;              // 0x013eb1bc
 float g_140f7ac = 5000.0f;              // 0x0140f7ac
 typedef unsigned int uint;
 struct cPropertyList;
@@ -602,7 +607,7 @@ int cSPSpaceCombatTuning_s0102_97e0::GetAirRaidSirenTimeMS()
         if (pl->GetProperty(0x289453d, (void**)&p) && p->type == 0xd)
             v = *p->GetFloat();
     }
-    return (int)(v * 1000.0f);
+    return (int)(v * g_13ec5b4);
 }
 
 // @ 0x01029cc0
@@ -950,7 +955,7 @@ bool FUN_0102ae60(Obj4c* planet)
 bool FUN_0102aec0(DistObj* self, Vec3* a, Vec3* b)
 {
     float d = self->Dist();
-    if (d == (-1.0f)) d = g_140f7ac;
+    if (d == g_13eb1bc) d = g_140f7ac;
     else d = self->Dist();
     if ((g_16de114 != b->x || g_16de118 != b->y || g_16de11c != b->z) &&
         sqrtf((b->x - a->x) * (b->x - a->x) +
@@ -1079,10 +1084,10 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         float pos[3];
         float scaled[3];
         char buf[16];
-        planet->F_81780(pos, u, 300.0f, 500.0f);
-        scaled[0] = pos[0] * 1.1f;
-        scaled[1] = pos[1] * 1.1f;
-        scaled[2] = pos[2] * 1.1f;
+        planet->F_81780(pos, u, DAT_01477fc0, DAT_01465544);
+        scaled[0] = pos[0] * DAT_013ef54c;
+        scaled[1] = pos[1] * DAT_013ef54c;
+        scaled[2] = pos[2] * DAT_013ef54c;
         void* u2 = planet->F_7f190(buf, pos);
         ((Obj*)piVar2)->F_aa40(scaled, u2);
         float f = ((float)param_2 / (float)param_3) * DAT_016de6d4 * 0.5f;
@@ -1153,13 +1158,13 @@ void __cdecl FUN_0102b4f0(int param_1, void* param_2)
                 float pos[3];
                 float scaled[3];
                 char buf[16];
-                planet->F_81780(pos, (char*)inv + 0x718, 300.0f, 500.0f);
-                scaled[0] = pos[0] * 1.1f;
-                scaled[1] = pos[1] * 1.1f;
-                scaled[2] = pos[2] * 1.1f;
+                planet->F_81780(pos, (char*)inv + 0x718, DAT_01477fc0, DAT_01465544);
+                scaled[0] = pos[0] * DAT_013ef54c;
+                scaled[1] = pos[1] * DAT_013ef54c;
+                scaled[2] = pos[2] * DAT_013ef54c;
                 void* u = planet->F_7f190(buf, pos);
                 ((Obj*)ufo)->F_aa40(scaled, u);
-                float f = (float)(i + 1) * (-25.0f);
+                float f = (float)(i + 1) * DAT_0147c308;
                 *(float*)((char*)ufo + 0x694) = DAT_016de6e4 * f;
                 *(float*)((char*)ufo + 0x698) = DAT_016de6e8 * f;
                 *(float*)((char*)ufo + 0x69c) = DAT_016de6ec * f;
@@ -1253,14 +1258,14 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     Obj* planet = (Obj*)SP::PlanetModel();
     float scaled[3];
     char buf[16];
-    scaled[0] = param_2[0] * 1.05f;
-    scaled[1] = param_2[1] * 1.05f;
-    scaled[2] = param_2[2] * 1.05f;
+    scaled[0] = param_2[0] * DAT_01465160;
+    scaled[1] = param_2[1] * DAT_01465160;
+    scaled[2] = param_2[2] * DAT_01465160;
     void* u = planet->F_7f190(buf, param_2);
     ((Obj*)ufo)->F_aa40(scaled, u);
-    scaled[0] = param_2[0] * 1.15f;
-    scaled[1] = param_2[1] * 1.15f;
-    scaled[2] = param_2[2] * 1.15f;
+    scaled[0] = param_2[0] * DAT_013f56a4;
+    scaled[1] = param_2[1] * DAT_013f56a4;
+    scaled[2] = param_2[2] * DAT_013f56a4;
     ((Obj*)ufo)->F_be70(scaled);
     float ang = (float)(DAT_1601760.RandomDoubleUniform() * 50.0);
     float clamped = 50.0f;
@@ -1271,9 +1276,9 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
         }
     }
     float a = clamped - 25.0f;
-    *(float*)((char*)ufo + 0x694) = DAT_016de6f0 * a + DAT_016de6e4 * (-25.0f);
-    *(float*)((char*)ufo + 0x698) = DAT_016de6f4 * a + DAT_016de6e8 * (-25.0f);
-    *(float*)((char*)ufo + 0x69c) = DAT_016de6f8 * a + DAT_016de6ec * (-25.0f);
+    *(float*)((char*)ufo + 0x694) = DAT_016de6f0 * a + DAT_016de6e4 * DAT_0147c308;
+    *(float*)((char*)ufo + 0x698) = DAT_016de6f4 * a + DAT_016de6e8 * DAT_0147c308;
+    *(float*)((char*)ufo + 0x69c) = DAT_016de6f8 * a + DAT_016de6ec * DAT_0147c308;
     float ang2 = (float)(DAT_1601760.RandomDoubleUniform() * 20.0 - 10.0);
     float clamped2 = 10.0f;
     if (ang2 < clamped2) {
@@ -1384,7 +1389,7 @@ int __cdecl FUN_0102bc90(void* param_1, void* param_2, char param_3)
         }
     }
     if (*(int*)((char*)param_1 + 0x714) == 1 || param_3 != 0) {
-        local_10 = 2000.0f;
+        local_10 = DAT_0145c12c;
     }
     int local_14 = 0;
     float local_c = 0.0f;

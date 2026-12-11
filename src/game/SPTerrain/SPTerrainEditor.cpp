@@ -345,10 +345,10 @@ namespace TE {
 extern void* g_gate;                                              // 0x015B0E48: self-referencing pointer
 }
 namespace TE {
-static const float kMinTileFraction = 0.25f;                              // 0x013EB8A0 constant 0.25f
+extern const float kMinTileFraction;                              // 0x013EB8A0 constant 0.25f
 }
 namespace TE {
-static const float kHeightUnit = 3.051851e-05f;                                   // 0x0140D4F8 (1/32768)
+extern const float kHeightUnit;                                   // 0x0140D4F8 (1/32768)
 }
 namespace TE {
 struct cTerrainEditor {
@@ -933,14 +933,14 @@ void* __cdecl SP_CreateMesh(int a);                              // 0x00761840
 // ---- items of slice s00f66050 end
 
 // ---- items of slice s00f66f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_one_1485720 = 1.0f;              // 0x01485720 = 1.0f
-static const float g_half_1471064 = 0.5f;             // 0x01471064 = 0.5f
-static const float g_c_13eb1bc = -1.0f;                // 0x013eb1bc = -1.0f
-static const float g_c_1470f1c = 2.0f;                // 0x01470f1c = 2.0f
-static const float g_c_148f69c = 1.0039216f;                // 0x0148f69c = 1.0039062f (0x3f808081)
-static const float g_c_148f6a0 = 1.5259022e-05f;                // 0x0148f6a0 = 1.5259022e-05f
-static const float g_c_148f6a4 = 0.32156864f;                // 0x0148f6a4
-static const float g_c_148f6a8 = 0.5137255f;                // 0x0148f6a8
+extern float g_one_1485720;              // 0x01485720 = 1.0f
+extern float g_half_1471064;             // 0x01471064 = 0.5f
+extern float g_c_13eb1bc;                // 0x013eb1bc = -1.0f
+extern float g_c_1470f1c;                // 0x01470f1c = 2.0f
+extern float g_c_148f69c;                // 0x0148f69c = 1.0039062f (0x3f808081)
+extern float g_c_148f6a0;                // 0x0148f6a0 = 1.5259022e-05f
+extern float g_c_148f6a4;                // 0x0148f6a4
+extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
 struct SpriteRaster {
@@ -1018,6 +1018,11 @@ struct TerrainFace {
 // ---- items of slice s00f67e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);        // 0x011e073e
 extern "C" void  __cdecl VecInsert(void* self, const void* data, int n);    // 0x011e0744
+extern const float C_1485720;   // 0x01485720   (= 1.0f)
+extern const float C_13eb1bc;   // 0x013eb1bc   (= -1.0f)
+extern const float C_148f6cc;   // 0x0148f6cc   (= 0.001953125f)
+extern const float C_1470f1c;   // 0x01470f1c   (= 2.0f)
+extern const float C_1471064;   // 0x01471064   (= 0.5f)
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -1084,6 +1089,7 @@ class cTerrainEditor_s00f6_7e70 { public:
 // ---- items of slice s00f67e70 end
 
 // ---- items of slice s00f69a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float C_148f63c;    // 0x0148f63c  = 0.017453292f
 extern float       g_16c9824[11];
 extern float       g_16c990c;
 extern float       g_16c9910;
@@ -2039,13 +2045,13 @@ bool cTerrainEditor_s00f6_7e70::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, 
     if (!mBatch2->BigAlloc(&out, 0x2c, rest[0] + rest[1] + idxData, (const int*)&nVertexIdx, n0, 1))
         return false;
 
-    const float one = 1.0f;
-    const float eps = 0.001953125f;
-    const float two = 2.0f;
-    const float half = 0.5f;
+    const float one = C_1485720;
+    const float eps = C_148f6cc;
+    const float two = C_1470f1c;
+    const float half = C_1471064;
     const u8* te = &T_148f608[(flipIdx >> 1) * 4];
     float arr[3];
-    arr[0] = (flipIdx & 1) ? (-1.0f) : one;
+    arr[0] = (flipIdx & 1) ? C_13eb1bc : one;
     arr[2] = arr[0];
     arr[1] = 1.0f;
     float t0 = arr[te[0]];
@@ -2745,11 +2751,11 @@ void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrush
         xform.mTranslation.y = g_16c9910;
         xform.mModificationCount = 0;
         xform.mTranslation.z = g_16c9914;
-        xform.mScale = 1.0f;
+        xform.mScale = C_1485720;
         ((tfn1)Matrix3_Assign)(&xform.mRotation, g_16c998c);
-        ((tfnf)cXform_PreRotateX)(&xform, p->mRotX * 0.017453292f);
-        ((tfnf)cXform_RotateY)(&xform, p->mRotY * 0.017453292f);
-        ((tfnf)cTransform_PreRotateY)(&xform, p->mRotZ * 0.017453292f);
+        ((tfnf)cXform_PreRotateX)(&xform, p->mRotX * C_148f63c);
+        ((tfnf)cXform_RotateY)(&xform, p->mRotY * C_148f63c);
+        ((tfnf)cTransform_PreRotateY)(&xform, p->mRotZ * C_148f63c);
         ((tfn1)Basis3_Build)(&xform, g_16c9858);
         out = g_16c9858;
     } else {

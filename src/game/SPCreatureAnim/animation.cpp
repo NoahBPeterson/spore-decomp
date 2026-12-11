@@ -236,8 +236,8 @@ struct S99f090 { S99f090* f(); };
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
 extern int g_animSerial;                        // 0x0166b260
-static const float g_one = 1.0f;                       // 0x01485720
-static const float kQuatEpsilon = 1e-06f;                // 0x013f11c8 (1e-6)
+extern const float g_one;                       // 0x01485720
+extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
 static inline int Strlen(const char* s)
 {

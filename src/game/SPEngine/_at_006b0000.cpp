@@ -358,6 +358,7 @@ static inline void RotScaleElem(const XformKernel* xf, float* p)
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t g_emptyStrW[];                                 // 0x1667bae
+extern const float        DAT_01485720;                             // 0x1485720
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxW(HWND, const wchar_t*, const wchar_t*, UINT);
@@ -945,7 +946,7 @@ void XForm2::PreRotateX(float angle)
     t.tz = DAT_016062bc_s006b_a2f0;
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
-    t.scale = 1.0f;
+    t.scale = DAT_01485720;
     t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateX(angle);
 
@@ -972,7 +973,7 @@ void XForm2::PreRotateY(float angle)
     t.tz = DAT_016062bc_s006b_a2f0;
     t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
     t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
-    t.scale = 1.0f;
+    t.scale = DAT_01485720;
     t.rot.Assign(&DAT_016063f8_s006b_a2f0);
     t.PreRotateY(angle);
 

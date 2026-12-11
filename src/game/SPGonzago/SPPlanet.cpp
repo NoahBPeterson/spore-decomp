@@ -659,7 +659,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern char gVtblFruitView[];         // 0x0145c6d0
 extern char gVtblFruitGroup[];        // 0x0145c71c
 extern char gVtblRegNodeSdtor[];                 // 0x0145c6c0
-static const float g_HK_REAL_ONE = 1.0f;       // 0x01485720
+extern float g_HK_REAL_ONE;       // 0x01485720
 extern char  g_matrixIdentity[];  // 0x0167b554
 extern float g_zero3a[];          // 0x0167af5c, 0x0167af60, 0x0167af64
 #pragma intrinsic(memset, memcpy)

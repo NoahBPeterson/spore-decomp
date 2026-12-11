@@ -3249,7 +3249,7 @@ namespace SP {
 extern const uint32_t kDefaultValidationLevel[4]; // 0x015da7c4
 }
 namespace SP {
-static const float kToolScale = 4.0f;              // 0x014853e0 (4.0)
+extern const float kToolScale;              // 0x014853e0 (4.0)
 }
 namespace SP {
 struct tPaletteSelectMessage {

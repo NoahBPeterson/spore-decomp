@@ -1369,7 +1369,11 @@ void __cdecl SetScale(IWindowS* win, float sx, float sy);                       
         if (p != old) { if (p) p->AddRef(); slot = p; if (old) old->Release(); } }
 #define NEXT_P() { LargeAssetView* t = view; p = t ? static_cast<cISPLargeAssetView*>(t) : 0; }
     void* operator new(unsigned int, void*, int, int, int, int); // 0x00f473a0
+extern "C" const float g_13eb8c8;   // 0.3f
+extern "C" const float g_13ef74c;   // 0.15f
+extern "C" const float g_1471064;   // 0.5f
 extern "C" const float g_13f9428;   // 0.001f
+extern "C" const float g_1488874;   // 0.1f
 // ---- items of slice s006470b0 end
 
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2868,28 +2872,28 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
                 float centre[2];
                 IWindowS* parent = mWinLargeCard->GetParent();
                 if (parent) {
-                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * 0.5f, (rect[3] + rect[1]) * 0.5f);
+                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * g_1471064, (rect[3] + rect[1]) * g_1471064);
                 } else {
-                    centre[0] = (rect[2] + rect[0]) * 0.5f;
-                    centre[1] = (rect[3] + rect[1]) * 0.5f;
+                    centre[0] = (rect[2] + rect[0]) * g_1471064;
+                    centre[1] = (rect[3] + rect[1]) * g_1471064;
                     pt = centre;
                 }
-                float px = pt[0] - cw * 0.5f;
-                float py = pt[1] - ch * 0.5f;
+                float px = pt[0] - cw * g_1471064;
+                float py = pt[1] - ch * g_1471064;
                 mWinLargeCard->SetLocation(px, py);
                 AnimTarget t;
-                anim->AddAnimation(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(0.3f, 0)), mWinLargeCard, 1);
+                anim->AddAnimation(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 1);
             }
         }
         if (anim) {
             mWinLargeCard->SetLocation(0.0f, 0.0f);
             { AnimTarget t;
-              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, GetElapsedSeconds(0.3f, 0)), mWinLargeCard, 2); }
+              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 2); }
             { AnimTarget t;
-              anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 1.0f, GetElapsedSeconds(0.3f, 0)), mWinLargeCard, 0); }
+              anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 1.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 0); }
             SetWindowAlpha(mWinLargeCardInputBlocker, 0.0f);
             { AnimTarget t;
-              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, GetElapsedSeconds(0.15f, 0) + 0.3f), mWinLargeCardInputBlocker, 2); }
+              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, GetElapsedSeconds(g_13ef74c, 0) + g_13eb8c8), mWinLargeCardInputBlocker, 2); }
         }
         IAssetViewS* cur = GetSelectedAsset();
         unsigned id = cur->GetID();
@@ -2915,12 +2919,12 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
     }
     if (anim && !immediate) {
         { AnimTarget t;
-          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(0.1f, 0)), mWinLargeCard, 0); }
+          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 0); }
         { AnimTarget t;
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(0.1f, 0)), mWinLargeCard, 2); }
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 2); }
         { AnimTarget t;
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(0.1f, 0)), mWinLargeCardInputBlocker, 2); }
-        mLargeCardHideTime = 0.1f;
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCardInputBlocker, 2); }
+        mLargeCardHideTime = g_1488874;
     } else {
         if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, 0);
     }

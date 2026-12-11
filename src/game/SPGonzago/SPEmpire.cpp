@@ -25,7 +25,7 @@ void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
-static const float g_fMilliToSeconds = 0.001f;  // 0x013f9428  0.001f
+extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00401090(void*);  // species profile lookup (setting)
@@ -262,6 +262,8 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 extern void*    g_16dda8c;   // 0x016dda8c
 extern void*    g_16e0d08;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
+extern const float g_1471064;   // 0x01471064  (0.5f)
+extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 void* __cdecl FUN_01021240(void);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
@@ -657,6 +659,7 @@ static inline cEmpire_s0106_4990* empireFromC(void* p) { return (cEmpire_s0106_4
 // ---- items of slice s01064990 end
 
 // ---- items of slice s00c32980 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_13f1cac;    // 0x013f1cac
 extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable
@@ -2161,7 +2164,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
                     MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80();
                     float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
+                    float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
                     mIdentity.mColor.r = res[0];
                     mIdentity.mColor.g = res[1];
                     mIdentity.mColor.b = res[2];
@@ -2185,9 +2188,9 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             int f48 = 0x1fff;
             int f4c = 0x20;
             float f50 = 0.0f;
-            float f54 = (-1.0f);
-            float f58 = 50.0f;
-            float f5c = (-1.0f);
+            float f54 = g_13eb1bc;
+            float f58 = g_13f1cac;
+            float f5c = g_13eb1bc;
             int f60 = 0;
             (void)pad34; (void)pad38; (void)pad3c;
             void* banner = 0;
@@ -2841,7 +2844,7 @@ SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
     mEmpireMoney = 0;
     mTravelDistance = 3;
     mFieldD8 = 0xffffffff;
-    float fNone = (-1.0f);
+    float fNone = g_13eb1bc;
     mFieldDC = fNone;
     mFieldE0 = fNone;
     mFieldE4 = fNone;

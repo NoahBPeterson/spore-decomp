@@ -611,10 +611,10 @@ namespace SP {
 void  __cdecl MemDeleteArray(void* p);                       // 0x00f47380
 }
 namespace SP {
-static const float gDefaultMax = 10000.0f;                              // 0x013f0620
+extern const float gDefaultMax;                              // 0x013f0620
 }
 namespace SP {
-static const float gDefaultMin = 2.0f;                              // 0x01470f1c
+extern const float gDefaultMin;                              // 0x01470f1c
 }
 namespace SP {
 extern uint32_t gUnusedA;                                    // 0x0169dfe4

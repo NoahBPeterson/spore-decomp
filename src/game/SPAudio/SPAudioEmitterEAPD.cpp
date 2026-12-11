@@ -125,6 +125,7 @@ struct EmitterSub {
 extern char  g_0155332c;        // 0x155332c RB key base
 extern char  g_01553330;        // 0x1553330 RB loop end sentinel
 extern char  g_01553334;        // 0x1553334 RB loop head
+extern float f_01485720;        // 0x1485720  1.0f
 typedef unsigned short u16;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::GetSingletonPtr
@@ -368,7 +369,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 u32 d = t - 1;
                 if (d == 0) {
                     char* p = FUN_00a37ae0();
-                    val = (*p == 0) ? 0.0f : 1.0f;
+                    val = (*p == 0) ? 0.0f : f_01485720;
                 } else {
                     if (d - 0xc != 0) {
                         it = RBTreeIncrement(it);

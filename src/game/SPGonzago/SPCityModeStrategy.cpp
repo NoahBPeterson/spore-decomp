@@ -2546,6 +2546,7 @@ void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
 void FUN_00cfb660(void)
 {}
 
+extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
 
 // @ 0x00cfd3a0
 namespace SP {
@@ -2675,7 +2676,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 if (civ->HasTool(civ->GetTool(0x756d422)) || civ->HasTool(civ->GetTool(0x45cdf1a)) ||
                     civ->HasTool(civ->GetTool(0xc0617b2f))) {
                     PauseForHint();
-                    GetHintManager()->ShowHint(kHintPosSea, &kHintDataSea, 0, (-1.0f), (-1.0f), 0.0f, 0, 0);
+                    GetHintManager()->ShowHint(kHintPosSea, &kHintDataSea, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
                     return false;
                 }
             }
@@ -2834,9 +2835,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     case 0x6270d2f:
         if (ConfigManager()->GetConfig(0x4ea96cb) > 0) {
             PauseForHint();
-            GetHintManager()->ShowHint(kHintPosA, &kHintDataA, 0, (-1.0f), (-1.0f), 0.0f, 0, 0);
-            GetHintManager()->ShowHint(kHintPosB, &kHintDataA, 0, (-1.0f), (-1.0f), 0.0f, 0, 0);
-            GetHintManager()->ShowHint(kHintPosC, &kHintDataC, 0, (-1.0f), (-1.0f), 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosA, &kHintDataA, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosB, &kHintDataA, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosC, &kHintDataC, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
             MissionLog()->FUN_e2f270(1);
             return false;
         }

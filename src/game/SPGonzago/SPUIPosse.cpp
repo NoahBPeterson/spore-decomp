@@ -80,7 +80,7 @@ public:
 // ---- items of slice s00e20860 end
 
 // ---- items of slice s00e21880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kOne = 1.0f;                                   // 0x01485720
+extern const float kOne;                                   // 0x01485720
 extern const double kTwo = 2.0;                                  // 0x013f1298
 extern const double kHalf = 0.5;                                 // 0x0140c4f0
 static const float kNegOne = -1.0f;                                // 0x013eb1bc

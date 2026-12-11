@@ -213,6 +213,7 @@ struct FixedPoolB {
     void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260
 };
 extern "C" const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
+extern "C" const float g_1470f1c;   // 0x01470f1c (2.0f)
 struct PrimePolicyH {
     float mfMaxLoad;
     float mfGrowth;
@@ -626,7 +627,7 @@ HTable28::HTable28(unsigned& a, unsigned& b)
     ctorBase(h, &a, &b, &b, &a, &b, &fb);
     PrimePolicyH policy;
     policy.mfMaxLoad = g_13f0620;
-    policy.mfGrowth = 2.0f;
+    policy.mfGrowth = g_1470f1c;
     policy.mnNext = 0;
     mTable.m10 = policy.mfMaxLoad;
     mTable.m14 = policy.mfGrowth;

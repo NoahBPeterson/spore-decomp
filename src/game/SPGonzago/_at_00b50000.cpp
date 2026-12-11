@@ -14,10 +14,10 @@ extern "C" char g_13ef534[];
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtblFB0;         // 0x01461390
-static const float kOne = 1.0f;       // 0x01485720 = 1.0f
-static const float kHalf = 0.5f;      // 0x01471064 = 0.5f
-static const float kMilli = 0.001f;     // 0x013f9428 = 0.001f
-static const float kFloatMax = 3.402823466e+38f;  // 0x014612d8 = FLT_MAX
+extern const float kOne;       // 0x01485720 = 1.0f
+extern const float kHalf;      // 0x01471064 = 0.5f
+extern const float kMilli;     // 0x013f9428 = 0.001f
+extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <math.h>
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -82,10 +82,10 @@ struct Obj501A0 { float a, b, c, d; int e; float f; S24& operator=(const S24& sr
 struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
 struct FaceUV { float u, v; int face; };
-// 0x01485720 = 1.0f
-// 0x01471064 = 0.5f
-// 0x013f9428 = 0.001f
-// 0x014612d8 = FLT_MAX
+extern const float kOne;       // 0x01485720 = 1.0f
+extern const float kHalf;      // 0x01471064 = 0.5f
+extern const float kMilli;     // 0x013f9428 = 0.001f
+extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 struct TerrainMapU16 {
     float GetFloat(FaceUV* uv);                        // 0x00f8d620
@@ -193,7 +193,7 @@ struct Obj50820 {
 extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_bodyF = 0.1f;                                           // 0x1488874
+extern float g_bodyF;                                           // 0x1488874
 extern float g_t0, g_t1, g_t2, g_t3, g_t4, g_t5, g_t6, g_t7, g_t8, g_t9;
 extern const char g_ehFile[];                                   // 0x13ebb38
 typedef uint8_t  u8;
@@ -633,11 +633,15 @@ extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWor
 extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
 extern float g_convexRadius;                                             // 0x015ba104
+extern "C" float  DAT_01471064;                         // 0x01471064  one half
+extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
 extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
 extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
+extern "C" const float F_013f0620;                    // 0x013f0620
+extern "C" const float F_01470f1c;                    // 0x01470f1c
 extern "C" char g_154df28[];
 extern "C" char g_14614f4[];                          // 0x014614f4                          // 0x0154df28
 typedef unsigned int uint;
@@ -846,6 +850,7 @@ extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, i
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
+extern "C" float DAT_01481064;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void*    mpHead;        // +0x00
     uint32_t mn04;          // +0x04
@@ -2462,7 +2467,7 @@ int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5
     mnBucketCount = 0;
     mnElementCount = 0;
     mRehashPolicy.mfMaxLoadFactor = kOne;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mfGrowthFactor = F_01470f1c;
     mRehashPolicy.mnNextResize = 0;
     char* n = (char*)a6[0];
 
@@ -3440,9 +3445,9 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
         int* found = ent->Find(fbuf, 6);
         if (*found != 0) {
             float* bb2 = (float*)p->m26();
-            offset[0] = (bb2[3] + bb2[0]) * 0.5f;
-            offset[1] = (bb2[4] + bb2[1]) * 0.5f;
-            offset[2] = (bb2[5] + bb2[2]) * 0.5f;
+            offset[0] = (bb2[3] + bb2[0]) * DAT_01471064;
+            offset[1] = (bb2[4] + bb2[1]) * DAT_01471064;
+            offset[2] = (bb2[5] + bb2[2]) * DAT_01471064;
             offset[3] = 0.0f;
         }
         void* convMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x30, 0x24);
@@ -3468,7 +3473,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     char collectorMem[0x2c];                            // hkAllCdPointCollector at +0x90
     HkPointCollector* coll = (HkPointCollector*)collectorMem;
     coll->mVtable = (void*)0x013ef55c;
-    coll->mRadius = 3.40282e+38f;
+    coll->mRadius = DAT_01461294;
     coll->mPoints = collectorMem + 0x24;                // local point array
     coll->mCount = 0;
     coll->mCapacity = 0x80000008;
@@ -3712,10 +3717,10 @@ int C54640::FUN_00b54640(int a2)
     void* v = FUN_00921340(0x101);
     FUN_00b516d0(v, &a2, &a2, &a2, &a2, &a2, pool);
 
-    *(float*)(pool + 0) = 10000.0f;
-    *(float*)(pool + 4) = 2.0f;
-    m10 = 10000.0f;
-    m14 = 2.0f;
+    *(float*)(pool + 0) = F_013f0620;
+    *(float*)(pool + 4) = F_01470f1c;
+    m10 = F_013f0620;
+    m14 = F_01470f1c;
     *(void**)(hdr + 0x00) = 0;
     m18 = 0.0f;
 
@@ -3751,8 +3756,8 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 10000.0f;
-    scratch.mfGrowthFactorF = 2.0f;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3782,8 +3787,8 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 10000.0f;
-    scratch.mfGrowthFactorF = 2.0f;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3813,8 +3818,8 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = 10000.0f;
-    scratch.mfGrowthFactorF = 2.0f;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3932,9 +3937,9 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
                 return (void*)(uint32_t)r;
             ext.x = sZeroVector.x; ext.y = sZeroVector.y; ext.z = sZeroVector.z;
             if (param_3->mnFlags == 1) {
-                ext.x = (param_1->f70 + param_1->f7c) * 1.9286893e+31f;
-                ext.y = (param_1->f80 + param_1->f74) * 1.9286893e+31f;
-                ext.z = (param_1->f84 + param_1->f78) * 1.9286893e+31f;
+                ext.x = (param_1->f70 + param_1->f7c) * DAT_01481064;
+                ext.y = (param_1->f80 + param_1->f74) * DAT_01481064;
+                ext.z = (param_1->f84 + param_1->f78) * DAT_01481064;
             }
             int shape = FUN_00b4f660(param_3->mpShape, 1.0f, &ext, param_3->m04);
             if (shape == 0)

@@ -12,6 +12,7 @@ extern "C" char g_143692c[];
 extern "C" char g_1436968[];
 extern "C" char g_1436a00[];
 extern "C" const float g_1485548;   // 0x01485548
+extern "C" const float g_13ef574;   // 0x013ef574
 
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -2069,7 +2070,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     fs->f01();
     ms->SetOption(1, 1.0f);
     ms->SetOption(2, g_1485548);
-    ms->SetOption(3, 1024.0f);
+    ms->SetOption(3, g_13ef574);
     if (size == 0)
         return;
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {

@@ -236,7 +236,7 @@ extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
 struct Vec3f_s00b7_1a60 { float x, y, z; };
 extern Vec3f_s00b7_1a60 gVec_016880d4;
 extern float gTune_0156b39c, gTune_0156b3a0, gTune_0156b3a4, gTune_0156b3a8;
-static const float gEps13ec4b8 = 1e-08f;    // 0x013ec4b8  (1e-8f)
+extern float gEps13ec4b8;    // 0x013ec4b8  (1e-8f)
 void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line);
 void  operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
 inline void* operator new(size_t, void* p) throw() { return p; }
@@ -465,8 +465,8 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 // ---- items of slice s00b71a60 end
 
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_one = 1.0f;    // 0x01485720 = 1.0f
-static const float g_eps = 1e-08f;    // 0x013ec4b8 = 1e-8
+extern const float g_one;    // 0x01485720 = 1.0f
+extern const float g_eps;    // 0x013ec4b8 = 1e-8
 extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
@@ -564,6 +564,7 @@ extern int g_156b470;
 extern int g_156b424;
 extern unsigned int g_168814c;   // init flag (bit 0)
 extern char g_1687ad0;
+extern float g_1485720;
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
 void* SP_NounManager(int id);                      // 0xb3d300
 void* SP_cGameNounManager_CreateNoun(void* m, int id);  // 0xb20c60
@@ -929,8 +930,8 @@ struct ResSink {
 // ---- items of slice s00b75f70 end
 
 // ---- items of slice s00b76f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_TableMaxLoadFactor = 10000.0f;    // 0x013f0620
-static const float g_TableGrowthFactor = 2.0f;     // 0x01470f1c
+extern const float g_TableMaxLoadFactor;    // 0x013f0620
+extern const float g_TableGrowthFactor;     // 0x01470f1c
 #pragma intrinsic(sqrt)
 typedef uint32_t u32;
 typedef uint64_t u64;
@@ -1563,6 +1564,9 @@ struct cSpawner {
 // ---- items of slice s00b7a4a0 end
 
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float  DAT_01485720;                                   // 1.0f
+extern float  DAT_013ec4b8;                                   // 1e-08f
+extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
 extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
@@ -2166,6 +2170,7 @@ void __fastcall FUN_00b7d7b0(ListNode** p);
 // ---- items of slice s00b7cc60 end
 
 // ---- items of slice s00b74f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_13eb960;                // 0x13eb960 (0.01f)
 typedef char (__cdecl *CmpV3)(ObstaclePoint*, ObstaclePoint*);
 struct Stream { void** vptr; };
 typedef void* (__thiscall *Fn20)(void* self);
@@ -3651,7 +3656,7 @@ void* __fastcall FUN_00b73e70(int self)
         g_desc.fc = gBoxOrigin.z;
         g_desc.f2 = 0;
         g_desc.f0 = 0;
-        g_desc.f10 = 1.0f;
+        g_desc.f10 = g_1485720;
         g_mtx.Assign(&gBoxIdentityMatrix);
     }
     return &g_desc;
@@ -4192,7 +4197,7 @@ void Mgr::Notify(int rec_, float dt, float unused)
     if (rec == 0)
         return;
 
-    char bl = (dt != 1.0f) ? 1 : 0;
+    char bl = (dt != g_1485720) ? 1 : 0;
 
     unsigned key;
     switch (rec->mType) {
@@ -4207,7 +4212,7 @@ void Mgr::Notify(int rec_, float dt, float unused)
     char dl = g_1687ad0;
 
     if (rec->mpInstance != 0) {
-        if (rec->mAlpha == 1.0f || (dl == 0 && iv != 0)) {
+        if (rec->mAlpha == g_1485720 || (dl == 0 && iv != 0)) {
             FUN_00b74590(rec_);
             float saved = rec->mAlpha;
             if (iv == 0) {
@@ -4261,8 +4266,8 @@ void Mgr::Notify(int rec_, float dt, float unused)
         dt = (dt - rec->mAlpha)
              * *(float*)((char*)this + 0x5488)
              + rec->mAlpha;
-        if (fabsf(dt - 1.0f) < 0.01f)
-            dt = 1.0f;
+        if (fabsf(dt - g_1485720) < g_13eb960)
+            dt = g_1485720;
     }
 
     if (rec->mAlpha != dt)
@@ -4496,7 +4501,7 @@ TransformRecord* TransformRecord::Init()
     mX = gBoxOrigin.x;
     mY = gBoxOrigin.y;
     mZ = gBoxOrigin.z;
-    mScale = 1.0f;
+    mScale = g_1485720;
     mMatrix.Assign(&gBoxIdentityMatrix);
 
     char* p = mStorage;
@@ -6155,21 +6160,21 @@ void* cObstacleManager::Construct()
     mMaxDistToCanopyAlpha = gDefaultMaxDistToCanopyAlpha;
     mCameraAlphaRadius = gDefaultCameraAlphaRadius;
 
-    mObstacleModelFootprints.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mObstacleModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
     mObstacleModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mObstacleModelFootprints.mnBucketCount = 1;
     mObstacleModelFootprints.mpBucketArray = &g_154df28;
     mObstacleModelFootprints.mnElementCount = 0;
     mObstacleModelFootprints.mRehashPolicy.mnNextResize = 0;
 
-    mGameModelFootprints.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mGameModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
     mGameModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mGameModelFootprints.mnBucketCount = 1;
     mGameModelFootprints.mpBucketArray = &g_154df28;
     mGameModelFootprints.mnElementCount = 0;
     mGameModelFootprints.mRehashPolicy.mnNextResize = 0;
 
-    mTerrainModelFootprints.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mTerrainModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
     mTerrainModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mTerrainModelFootprints.mnBucketCount = 1;
     mTerrainModelFootprints.mpBucketArray = &g_154df28;
@@ -6186,7 +6191,7 @@ void* cObstacleManager::Construct()
     mModelsAwaitingLoad.begin = mModelsAwaitingLoad.mBuffer;
     mModelsAwaitingLoad.end = mModelsAwaitingLoad.mBuffer;
     mModelsAwaitingLoad.cap = mModelsAwaitingLoad.mBuffer + 64;
-    mHashHeaderAt56c0.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mHashHeaderAt56c0.mRehashPolicy.mfMaxLoadFactor = g_1485720;
     mHashHeaderAt56c0.mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mHashHeaderAt56c0.mnBucketCount = 1;
     mHashHeaderAt56c0.mpBucketArray = &g_154df28;
@@ -6606,11 +6611,11 @@ void Mgr::Sample(float* camPos, float* entry)
         float f7 = endP[2] - tgt[2];
         radius2 = mMaxDistToCanopyAlpha * mMaxDistToCanopyAlpha;
         v.begin = v.buf;
-        inv = 1.0f / sqrtf((f6 * f6 + (f7 * f7 + f9 * f9)) + 1e-08f);
+        inv = 1.0f / sqrtf((f6 * f6 + (f7 * f7 + f9 * f9)) + DAT_013ec4b8);
         f8 = mAlphaObjectRadiusMultiplier;
-        len = sqrtf((dy + 1e-08f) * (dy + 1e-08f) +
-                    ((dx + 1e-08f) * (dx + 1e-08f) +
-                     (dz + 1e-08f) * (dz + 1e-08f)));
+        len = sqrtf((dy + DAT_013ec4b8) * (dy + DAT_013ec4b8) +
+                    ((dx + DAT_013ec4b8) * (dx + DAT_013ec4b8) +
+                     (dz + DAT_013ec4b8) * (dz + DAT_013ec4b8)));
         dx = endP[0];
         dy = endP[1];
         dz = endP[2];
@@ -6819,7 +6824,7 @@ void Mgr::UpdatePooled(int a, int b)
     HtNode_s00b7_b070**  slot;
 
     (void)b;
-    loc.sec = (float)(uint32)a * 0.001f;
+    loc.sec = (float)(uint32)a * DAT_013f9428;
 
     ((Ext*)&spawn)->FUN_00b77780(&dummy, &dummy);
     loc.mgr = (Mgr*)((char*)this - 4);
@@ -6844,7 +6849,7 @@ void Mgr::UpdatePooled(int a, int b)
                 || (loc.obj = (PoolObj*)node->mValue) == 0
                 || VCALLR0(loc.obj, 0x2c) != 0
                 || (loc.mgr->Notify((int)loc.obj, 1.0f, loc.sec),
-                    loc.obj->mScale < 1.0f)) {
+                    loc.obj->mScale < DAT_01485720)) {
                 node = node->mpNext;
                 if (node == 0) {
                     do {

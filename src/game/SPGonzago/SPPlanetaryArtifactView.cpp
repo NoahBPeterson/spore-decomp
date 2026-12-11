@@ -6,7 +6,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_one = 1.0f;             // 0x01485720  (1.0f)
+extern float g_one;             // 0x01485720  (1.0f)
 extern float g_thr;             // 0x01485378
 float g_defR = 0.0f;            // 0x016c5a60
 float g_defG = 0.0f;            // 0x016c5a64

@@ -104,6 +104,7 @@ float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
 extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
+extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 float g_16077c4 = 0.0f;   // 0x16077c4  (small int bit pattern, treated as float)
@@ -162,7 +163,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->x = g_CameraPosX;
     pos->y = g_CameraPosY;
     pos->z = g_CameraPosZ;
-    pos->w = 1.0f;
+    pos->w = g_1485720;
 
     void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
@@ -1117,7 +1118,7 @@ void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int e
         float v = sqrtf(dx * dx + dy * dy + dz * dz) / *(float*)(self + 0x150);
         *(float*)(self + 0x1a8) = v;
         if (v > 1.0f)
-            *(float*)(self + 0x1a8) = 1.0f;
+            *(float*)(self + 0x1a8) = g_1485720;
         *(float*)(self + 0x1ac) = 0.0f;
         *(float*)(self + 0x1b0) = *(float*)&extra;
     }

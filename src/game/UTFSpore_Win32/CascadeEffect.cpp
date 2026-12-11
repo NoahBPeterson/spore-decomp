@@ -7,6 +7,7 @@ extern "C" char g_13eb938[];
 
 // unnamed retail callees and globals (address in the comment)
 extern int g_1440aec;   // 0x1440aec (offset from the list node to its object)
+extern float g_13f9428;   // 0.001f
 extern float g_1488874;   // 0.1f
 
 // Local stand-ins for types without a canonical header yet; offsets come from the
@@ -79,7 +80,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
         if (F(this_, 0x30) == 0)
             return 0;
         long long lo = ((S_93a3a0*)((uint8_t*)this_ + 0x18))->m();
-        float f = ((float)lo * FF(this_, 0x2c)) * 0.001f;
+        float f = ((float)lo * FF(this_, 0x2c)) * g_13f9428;
         if (FB(this_, 0x38) == 0) {
             if (f < FF(this_, 0x14))
                 return 0;

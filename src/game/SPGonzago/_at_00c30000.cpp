@@ -32,13 +32,13 @@ extern float g_Zero15812d4;      // 0x015812d4
 extern float g_Zero15812d8;      // 0x015812d8
 extern float g_Zero15812dc;      // 0x015812dc
 extern float g_Zero15812e0;      // 0x015812e0
-static const float g_kThreeTenths = 0.3f;     // 0x013eb8c8   0.3
-static const float g_kTwoHundredths = 0.02f;   // 0x013ef580   0.02
-static const float g_kSixTenths = 0.6f;       // 0x013ec4b0   0.6
-static const float g_kFive = 5.0f;            // 0x01486110   5.0
-static const float g_kTen = 10.0f;             // 0x01473c70   10.0
-static const float g_kTwentyFive = 25.0f;      // 0x013ebc5c   25.0
-static const float g_kFifty = 50.0f;           // 0x013f1cac   50.0
+extern float g_kThreeTenths;     // 0x013eb8c8   0.3
+extern float g_kTwoHundredths;   // 0x013ef580   0.02
+extern float g_kSixTenths;       // 0x013ec4b0   0.6
+extern float g_kFive;            // 0x01486110   5.0
+extern float g_kTen;             // 0x01473c70   10.0
+extern float g_kTwentyFive;      // 0x013ebc5c   25.0
+extern float g_kFifty;           // 0x013f1cac   50.0
 static const float g_kOne = 1.0f;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
@@ -88,13 +88,13 @@ extern float g_Zero15812d4;      // 0x015812d4
 extern float g_Zero15812d8;      // 0x015812d8
 extern float g_Zero15812dc;      // 0x015812dc
 extern float g_Zero15812e0;      // 0x015812e0
-// 0x013eb8c8   0.3
-// 0x013ef580   0.02
-// 0x013ec4b0   0.6
-// 0x01486110   5.0
-// 0x01473c70   10.0
-// 0x013ebc5c   25.0
-// 0x013f1cac   50.0
+extern float g_kThreeTenths;     // 0x013eb8c8   0.3
+extern float g_kTwoHundredths;   // 0x013ef580   0.02
+extern float g_kSixTenths;       // 0x013ec4b0   0.6
+extern float g_kFive;            // 0x01486110   5.0
+extern float g_kTen;             // 0x01473c70   10.0
+extern float g_kTwentyFive;      // 0x013ebc5c   25.0
+extern float g_kFifty;           // 0x013f1cac   50.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
@@ -497,6 +497,7 @@ struct EffectC {
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gF_13ec488 = -0.5f;   // 0x013ec488  0.5f
 static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
+extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
 void* g_168e568 = 0;    // 0x0168e568
 int g_168e56c = 0;    // 0x0168e56c
 int g_168e570 = 0;    // 0x0168e570
@@ -1546,7 +1547,7 @@ void* C3e510::f()
     *(float*)(self + 0x66c) = gF_1485720;
     *(int*)(self + 0x670) = 0;
     *(uint8_t*)(self + 0xa3) = 0;
-    *(float*)(self + 0x674) = (-1.0f);
+    *(float*)(self + 0x674) = gF_13eb1bc;
     *(float*)(self + 0x678) = gF_1485720;
     *(int*)(self + 0x88) = 2;
     *(uint8_t*)(self + 0xa5) = 1;

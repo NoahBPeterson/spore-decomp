@@ -501,6 +501,7 @@ struct Query {
 
 // ---- items of slice s00a23360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
+extern float g_1485720;
 struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
     char pad0[8];
     double mTime;                      // +8
@@ -1823,6 +1824,7 @@ struct FHMapBase {
     void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
     void Rehash(uint n);                                                              // FUN_00a22110
 };
+extern const float g_13f0620;   // 0x013f0620 (10000.0f)
 struct PrimePolicy {
     float mfMaxLoad;
     float mfGrowth;
@@ -1947,7 +1949,7 @@ struct SystemProps {
 
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
-static const double g_cacheAge = 20.0; // 0x01452f48
+extern const double g_cacheAge; // 0x01452f48
 extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
 struct Th743
@@ -2408,7 +2410,7 @@ extern int g_FsAllocatorManager;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
 extern const char g_systemName[];       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
-static const float kPromptReleaseTime = 1000000.0f;            // 0x013ef548
+extern float kPromptReleaseTime;            // 0x013ef548
 #define V1(n) virtual void n();
 #define V4(n) V1(n##a) V1(n##b) V1(n##c) V1(n##d)
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
@@ -3819,8 +3821,8 @@ extern const wchar_t g_wMono[];    // 0x01452c80
 extern const wchar_t g_wStereo[];  // 0x01452c70
 extern const wchar_t g_wQuad[];    // 0x01452c68
 extern const wchar_t g_wSurround[];// 0x01452c60
-static const float g_fQuadVal = 2.0f;   // 0x01470f1c
-static const float g_fSurroundVal = 3.0f; // 0x013eb95c
+extern const float   g_fQuadVal;   // 0x01470f1c
+extern const float   g_fSurroundVal; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
@@ -6003,7 +6005,7 @@ void System::MuteAll(bool bMute, bool bParam)
             void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
             if (plugin) {
                 MuteParams params;
-                params.fMute = bMute ? 0.0f : 1.0f;
+                params.fMute = bMute ? 0.0f : g_1485720;
                 params.fParam = bParam ? 0.0f : s400;
                 params.d0 = 0.0;
                 params.f3 = 0.0f;
@@ -10693,7 +10695,7 @@ int FixedMap30e10::ctor(void* a2, void* a3)
     ((HashBaseCD*)this)->ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
                               (void*)&a3, &fb);
     PrimePolicy policy;
-    policy.mfMaxLoad = 10000.0f;
+    policy.mfMaxLoad = g_13f0620;
     policy.mfGrowth = g_fQuadVal;
     policy.mnNext = 0;
     *(float*)((char*)this + 0x10) = policy.mfMaxLoad;

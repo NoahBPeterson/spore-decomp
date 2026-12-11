@@ -45,10 +45,10 @@ extern const char  kStatsFmt[];      // 0x01455b10
 extern const char  kDensityFmt[];    // 0x01455b00
 extern const char  kSwarmSurface[];  // 0x01455c48
 extern const char  kSwarm[];         // 0x013f1fdc
-static const float kOne = 1.0f;             // 0x01485720
+extern const float kOne;             // 0x01485720
 extern const float kTwo;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
-static const float kPoint1 = 0.1f;          // 0x01488874
+extern const float kPoint1;          // 0x01488874
 static const float kPoint9 = 0.9f;          // 0x013ec4b4
 static const float kPoint4 = 0.4f;          // 0x013ec434
 extern char  gEmptyString16[];       // 0x01667bac

@@ -283,7 +283,11 @@ struct OriginCompare {
 extern "C" void* __cdecl FUN_00b3d300();                       // SP::NounManager
 extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
+extern "C" float g_1470f1c;    // 0x01470f1c  2.0f
+extern "C" float g_13ec480;    // 0x013ec480  0.2f
 extern const float kArrivalDistance;   // 0x01468908  2.1f
+extern "C" float g_1486110;    // 0x01486110  5.0f
+extern "C" float g_1471064;    // 0x01471064  0.5f
 extern "C" float g_1582f18;    // 0x01582f18
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
@@ -1374,8 +1378,8 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_markerAngle;      // 0x01593470
 extern uint32_t g_vtxInit[3];    // 0x0169f32c
-static const float kBehaviorFloatMax = 3.402823466e+38f;                          // 0x0147c190
-static const float kSmallEpsilon = 1.5258789e-05f;                      // 0x0147c194
+extern const float kBehaviorFloatMax;                          // 0x0147c190
+extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
 struct IRef { virtual void AddRef(); virtual void Release(); };
@@ -2466,7 +2470,7 @@ u32 SOCIAL_RESPOND_memory_block::MoveToTarget(cSPCreatureBase* c, u32 idx, int* 
         float dz = p->z - *(float*)(recs + off + 0x18);
         float dx = p->x - *(float*)(recs + off + 0x10);
         float dy = p->y - *(float*)(recs + off + 0x14);
-        if (!((dz * dz + dx * dx) + dy * dy <= fr + 0.2f))
+        if (!((dz * dz + dx * dx) + dy * dy <= fr + g_13ec480))
             break;
         idx = idx + 1;
         off = off + 0x20;
@@ -2488,7 +2492,7 @@ u32 SOCIAL_RESPOND_memory_block::MoveToTarget(cSPCreatureBase* c, u32 idx, int* 
         if (old != 0)
             old->Release();
     }
-    c->MoveToPointAtSpeed(2, (const Vec3*)(*param3 + off + 0x10), 1.0f, 2.0f);
+    c->MoveToPointAtSpeed(2, (const Vec3*)(*param3 + off + 0x10), 1.0f, g_1470f1c);
     return *(u32*)(*param3 + off);
 }
 
@@ -2501,7 +2505,7 @@ int SOCIAL_RESPOND_memory_block::CalculateGroupContribution(cSPCreatureBase* c)
     (void)tgtLoco->GetPosition();
     float tr = tgtLoco->GetRadius();
     float sr = thisLoco->GetRadius();
-    float s = sr + tr + 2.0f;
+    float s = sr + tr + g_1470f1c;
     if ((c->mFlags_b58 >> 8) & 1) {
         cSPCreatureBase* av = ((cGameNounManager*)FUN_00b3d300())->GetAvatar();
         float ar = av->mLoco_c0.GetRadius();
@@ -2553,7 +2557,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         b->mCountdown = t;
         bool arrived = false;
         if (t < 0.0f) {
-            b->mCountdown = 0.5f;
+            b->mCountdown = g_1471064;
             b->CalculateGroupContribution(c);
             arrived = true;
         }
@@ -2579,7 +2583,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if (c->AnimationFinished(b->mAnimHandle)) {
             b->mAnimHandle = 0;
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-            tt->mStimuli_08.FUN_00bc97f0(0x10000, 0, 5.0f, c);
+            tt->mStimuli_08.FUN_00bc97f0(0x10000, 0, g_1486110, c);
             void* p = tt->mStimuli_08.Play(0x10000, 0);
             *(int*)((u8*)p + 0xc) = 1;
             if (b->mpTarget->FUN_d4() && b->mpTarget->GetSocialGoal() == 0)
@@ -2620,7 +2624,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
                 cListItem* e = *it;
                 int f = e->mpDB_b20->FindField10(ab->mField_10);
                 if (f != -1) {
-                    tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, 2.0f, 0);
+                    tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, g_1470f1c, 0);
                     void* np2 = tt->mStimuli_08.Play(0x10000000, 0);
                     *(int*)((u8*)np2 + 0xc) = 0;
                     *(int*)((u8*)np2 + 0x10) = f;

@@ -196,10 +196,10 @@ namespace CA {
 extern float kWorkspaceDirEps;   // 0x014471fc  1e-6f
 }
 namespace CA {
-static const float kWorkspaceMinSq = 0.01f;    // 0x013eb960  0.01f
+extern float kWorkspaceMinSq;    // 0x013eb960  0.01f
 }
 namespace CA {
-static const float kWorkspaceOne = 1.0f;      // 0x01485720  1.0f
+extern float kWorkspaceOne;      // 0x01485720  1.0f
 }
 namespace CA {
 int gExtraBoneCount = 2;      // 0x01550d58
@@ -507,7 +507,7 @@ namespace nSPCreatureAnim {
 extern const float kGoalMaxDistScale = 0.4f;    // 0x013ec434 (0.4)
 }
 namespace nSPCreatureAnim {
-static const float kOne = 1.0f;                 // 0x01485720
+extern const float kOne;                 // 0x01485720
 }
 namespace nSPCreatureAnim {
 extern const float kZero;                // 0x01485378

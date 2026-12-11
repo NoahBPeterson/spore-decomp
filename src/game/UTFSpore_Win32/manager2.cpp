@@ -42,7 +42,7 @@ typedef eastl::intrusive_list_node ListNode;
 // External constants and free helpers (retail address in comment).
 extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
 static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0f)
-static const float g_twoFloat = 2.0f;                        // 0x01470f1c (2.0f)
+extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
 extern uint32_t g_messageMaskTable[29];               // 0x01440748
 
 extern EA::Allocator::ICoreAllocator* __cdecl GetUTFWinAllocator();                                             // 0x009512c0

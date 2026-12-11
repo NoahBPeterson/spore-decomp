@@ -670,6 +670,7 @@ struct prime_rehash_policy_s005f_a8d0 {
 }
 namespace eastl {
 extern void* gEmptyBucketArray;   // 0x0154df28
+extern "C" float g_1485720, g_1470f1c;   // 1.0f, 2.0f constants retail loads from the data section
 }
 namespace eastl {
 template <typename Value, typename KeyT, typename Hash, typename Equal = equal_to_s005f_a8d0>
@@ -1636,8 +1637,8 @@ class hashtable_s005f_c330 {
   allocator_s005f_c330 mAllocator;
 
   hashtable_s005f_c330() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
-    mRehashPolicy.mfMaxLoadFactor = 1.0f;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mRehashPolicy.mnNextResize = 0;
   }
 

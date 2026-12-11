@@ -856,6 +856,9 @@ extern float    DAT_0167eb8c;
 extern float    DAT_0167eb90;
 extern float    DAT_0167eb94;
 float kEmptyBoundsMin = 3.402823466e+38f;   // FLT_MAX: start value of an empty bounding box
+extern float    DAT_01461154;   // 1.5258789e-05f
+extern float    DAT_013f51ac;   // -FLT_MAX
+extern float    DAT_01485720;   // 1.0f
 struct Matrix33
 {
     float m[9];
@@ -2809,9 +2812,9 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
     out->mMin.x = kEmptyBoundsMin;
     out->mMin.y = kEmptyBoundsMin;
     out->mMin.z = kEmptyBoundsMin;
-    out->mMax.x = (-3.402823466e+38f);
-    out->mMax.y = (-3.402823466e+38f);
-    out->mMax.z = (-3.402823466e+38f);
+    out->mMax.x = DAT_013f51ac;
+    out->mMax.y = DAT_013f51ac;
+    out->mMax.z = DAT_013f51ac;
 
     int state = mState;
     if (state == 0 || state == 1)
@@ -2832,7 +2835,7 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
         local.mPos.x = DAT_0167eb8c;
         local.mPos.y = DAT_0167eb90;
         local.mPos.z = DAT_0167eb94;
-        local.mScale = 1.0f;
+        local.mScale = DAT_01485720;
         local.mRot.Assign(*(Matrix33*)&DAT_0167ec08);
         GetTransform(&local);
         out->Transform(&local);
@@ -2879,7 +2882,7 @@ void cSpatialProxy::Integrate()
 void cSpatialProxy::IntegrateCollide(float* p2, float* p3)
 {
     float v = GetInverseMass();
-    if (v > 1.5258789e-05f && (uint32_t)mState <= 1)  // retail compares unsigned (jbe); signed int would not match
+    if (v > DAT_01461154 && (uint32_t)mState <= 1)  // retail compares unsigned (jbe); signed int would not match
     {
         float f5 = p3[0];
         float f1 = p3[2];
@@ -2941,7 +2944,7 @@ int FUN_00b3fc80(void* self)
     if (!b->IsValid())
         return 0;
 
-    float s = *(float*)((char*)DAT_0167eb70 + 0xb0) - 1.0f;
+    float s = *(float*)((char*)DAT_0167eb70 + 0xb0) - DAT_01485720;
     float old = *(float*)((char*)self + 0x28);
     float t1 = (b->mVelocity.z - a->mVelocity.z) * s;
     float t2 = (b->mVelocity.y - a->mVelocity.y) * s;

@@ -566,7 +566,7 @@ public:
 
 // ---- items of slice s011090b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint16_t kSlotGroupMasks[7] = { 0xa0, 0xc0, 0x60, 0x80, 0x40, 0x20, 0 };   // 0x014a5f70
-static const float kDepthEpsilon = 1.1920929e-07f;   // 0x014a5f80
+extern const float kDepthEpsilon;   // 0x014a5f80
 extern float          g_1485378;      // 0x01485378  neighbour dot threshold
 struct Slot {
     uint8_t  m00;       // +0x00  slot kind (0..6 selects the matrix / commit helper)

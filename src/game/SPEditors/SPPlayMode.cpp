@@ -218,7 +218,7 @@ extern const float gAngleScale;// 0x15f6ee4
 static const float gA = 1.35f; // 0x013fe0e4
 extern const float gB; // 0x01522250
 extern const float gC; // 0x015224b0
-static const float gSpeed = 2.5f; // 0x013fe0a8
+extern const float gSpeed; // 0x013fe0a8
 struct V3 {
   float x, y, z;
   V3() {}
@@ -479,7 +479,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
 extern "C" void CALLEE_62ffd0(...);
-static const float gHalf = 0.5f;              // 0x1471064
+extern float gHalf;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
 typedef void  (__thiscall *TF2)(void*, int, int);

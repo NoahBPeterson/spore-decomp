@@ -2173,6 +2173,7 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 }  // namespace SP
 
 namespace SP {
+extern float g_1485720;   // 0x01485720
 float g_1471064 = 0.5f;   // 0x01471064 (0.5f)
 float g_13ec488 = -0.5f;   // 0x013ec488 (-0.5f)
 float g_13f8950 = 0.25f;   // 0x013f8950 (0.25f)
@@ -2238,8 +2239,8 @@ cSpine76* cSpine76::Construct()
   char* base = (char*)this;
   *(int*)(base + 0x04) = 0;
   *(char**)(base + 0x08) = g_13f1ab0;
-  *(float*)(base + 0x40) = 1.0f;
-  *(float*)(base + 0x44) = 1.0f;
+  *(float*)(base + 0x40) = g_1485720;
+  *(float*)(base + 0x44) = g_1485720;
   *(float*)(base + 0xc8) = 0.0f;
   float halfWidth = g_15180d0;
   *(char**)(base) = vtbl_13f89d4;

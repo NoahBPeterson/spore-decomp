@@ -456,7 +456,7 @@ extern double      s_realtime;      // 0x1675428
 namespace EA {
 namespace Audio {
 namespace Eapd {
-static const float gTickScale = 0.5f;     // 0x145440c  (sched_tick's clamp constant)
+extern const float  gTickScale;     // 0x145440c  (sched_tick's clamp constant)
 }
 }
 }

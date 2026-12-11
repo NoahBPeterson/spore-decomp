@@ -42,7 +42,7 @@ extern char g_allocTag;                      // 0x013f6b3c (EASTL allocator name
 static const float g_calcSizeScale = 30.0f;          // 0x014853bc
 static const float g_calcSizeMaxBound = 100000.0f;       // 0x013f6d90
 static const float g_calcSizeMinExtent = 14.0f;      // 0x013f7674
-static const float g_uint32ToFloatAdjust = 4294967300.0f;    // 0x013f4fd0
+extern const float g_uint32ToFloatAdjust;    // 0x013f4fd0
 
 struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670

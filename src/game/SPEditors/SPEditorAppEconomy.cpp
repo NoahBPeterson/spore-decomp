@@ -212,7 +212,7 @@ inline bool GetPropertyInt(cPropertyList_s0059_e360* list, uint32_t propID, int&
 }
 }
 namespace SP {
-static const float kComplexityCostScale = 2.0f;   // 0x01470F1C
+extern const float kComplexityCostScale;   // 0x01470F1C
 }
 namespace SP {
 inline int CeilToInt(float f)

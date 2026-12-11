@@ -84,6 +84,7 @@ extern char g_vtblLayerIdWinProcSec;   // 0x141a538
 extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
+extern float g_1485720;                // 0x01485720 (1.0f)
 
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
@@ -1236,7 +1237,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             switch (type)
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? 1.0f : 0.0f; break;
+                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? g_1485720 : 0.0f; break;
                             case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
                                       float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
                             case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);

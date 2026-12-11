@@ -7,6 +7,8 @@ extern "C" char g_13ef094[];
 extern "C" char g_1494cd4[];
 extern "C" char g_1494d04[];
 extern "C" char g_1494d08[];
+extern "C" const float g_1440738;   // 0x01440738 (-1000.0f)
+extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -780,11 +782,11 @@ ImageModifier* __fastcall FUN_00ff3810(ImageModifier* ecx_this, void* edx, cCube
 {
     ecx_this->mpVtbl1 = (void*)g_13ef094;
     ecx_this->mField08 = 0;
-    float lo = (-1000.0f);
+    float lo = g_1440738;
     ecx_this->mMinX = lo;
     ecx_this->mMinY = lo;
     ecx_this->mMinZ = lo;
-    float hi = 1000.0f;
+    float hi = g_13ec5b4;
     ecx_this->mMaxX = hi;
     ecx_this->mMaxY = hi;
     ecx_this->mMaxZ = hi;

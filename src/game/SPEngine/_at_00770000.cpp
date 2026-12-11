@@ -382,7 +382,7 @@ struct Vec14Fixed : Vec14FixedBase {
 extern const float g_poseQuatX;                               // 0x01630b8c
 extern const float g_poseQuatY;                               // 0x01630b90
 extern const float g_poseQuatZ;                               // 0x01630b94
-static const float g_realOne = 1.0f;                                 // 0x01485720
+extern const float g_realOne;                                 // 0x01485720
 extern const float g_bindMatrix[];                            // 0x01630ccc
 struct cRuntimeModelBuilder {
     char pad[0x140];
@@ -557,8 +557,8 @@ extern "C" void              __cdecl operator_delete__(void* p);   // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
 extern float g_xfInit[3];                // 0x1630df8
 extern float g_vec4[4];                   // 0x1539bc8
-static const float g_one = 1.0f;                       // 0x1485720 (1.0f)
-static const float g_two = 2.0f;                       // 0x1470f1c (2.0f)
+extern float g_one;                       // 0x1485720 (1.0f)
+extern float g_two;                       // 0x1470f1c (2.0f)
 extern float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
 struct Matrix3_s0077_6730 {

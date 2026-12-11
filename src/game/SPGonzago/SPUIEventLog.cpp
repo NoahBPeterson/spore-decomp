@@ -28,12 +28,15 @@ float gEventFadeDuration;         // shade-alpha animation length
 extern float g_016a0adc;         // iconic-mode threshold
 float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
+extern float g_013eb1bc;         // -1.0f
+extern float g_01477fbc;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern const char g_015d9c70;
 #pragma pack(push, 4)
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_016a095c;      // iconic-mode image layout id
+extern float g_01486110;         // +5.0 area padding
 struct Object {
     virtual int AddRef();          // +0x00 slot 0
     virtual int Release();         // +0x04 slot 1
@@ -688,7 +691,7 @@ cFeedbackEvent::cFeedbackEvent()
     mPosition[2] = gDefaultEventPosition[2];
     mTimeAnimStarted = 0.0f;
     mTimeToLive = g_0143c70;
-    mRemoveTime = (-1.0f);
+    mRemoveTime = g_013eb1bc;
     mInstanceID = ++gNextEventInstanceId;
     mTypeID = 0;
     mGroupID = 0;
@@ -701,7 +704,7 @@ cFeedbackEvent::cFeedbackEvent()
     mEventString.mpCapacity = g_01667bac + 1;
     mpItemLayout = create_event_layout();
     mBackGroundId = 0;
-    m90 = 200.0f;
+    m90 = g_01477fbc;
     mFlags |= 9;
     if (mpItemLayout->FindWindowByID(0x35ee914, 1) == 0)
         mFlags |= 0x100;
@@ -766,7 +769,7 @@ void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
     if (ev->mFlags & 1) {
         ctl->s18();
         const float* ir = inner->GetRealArea();
-        float size[4] = { 0.0f, 0.0f, (ir[2] - ir[0]) + 5.0f, ir[3] - ir[1] };
+        float size[4] = { 0.0f, 0.0f, (ir[2] - ir[0]) + g_01486110, ir[3] - ir[1] };
         inner->SetArea(size[0], size[1], size[2], size[3]);
         const float* ir2 = inner->GetRealArea();
         float w = ir2[2] - ir2[0];

@@ -204,6 +204,7 @@ bool ApplyThresholds(float v, float noise, float bin, float* out, unsigned short
 // ---- items of slice s008d2590 end
 
 // ---- items of slice s00958a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_13eb1bc, g_1440738;
 typedef uint8_t u8;
 typedef uint32_t u32;
 struct EAlloc { void* p; EAlloc(void* x) : p(x) {} };
@@ -1052,9 +1053,9 @@ bool EA::Input::Keyboard::IsKeyDown(unsigned vk, unsigned modifiers)
 // @ 0x00959050
 IWin* __thiscall WM::UpdateCursorWindow(V2* out, bool flag)
 {
-    V2 loc((-1000.0f), (-1000.0f));
+    V2 loc(g_1440738, g_1440738);
     float q[4];
-    q[0] = (-1.0f); q[1] = mx; q[2] = my; q[3] = 0.0f;
+    q[0] = g_13eb1bc; q[1] = mx; q[2] = my; q[3] = 0.0f;
     Win* hit = HitTest(mainWin, (V2*)&q[1], V2(0.0f, 0.0f), &loc);
     IWin* hw = hit;
     if (cur == 0 || cur->vAccepts(hw)) {

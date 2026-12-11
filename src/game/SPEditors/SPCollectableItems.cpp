@@ -22,7 +22,7 @@ using EA::Random::RandomLinearCongruential;
 uint32_t gEditorUnlockGroup = 0x40600100;                                                         // 0x0150d514
 extern float gF10000;      // 0x013f0620
 extern float gF2;          // 0x01470f1c
-static const float gF1 = 1.0f;          // 0x01485720
+extern float gF1;          // 0x01485720
 extern char  gRowVecTag;   // 0x013f6228
 struct Property;
 struct cPropertyList_s0059_8340 {

@@ -11,11 +11,16 @@ extern bool  g_defaultBool;    // 0x015d9c70
 extern int   g_defaultInt;     // 0x015d9c68
 extern float g_defaultFloat;   // 0x015d9c6c
 float kBoxLowerCornerStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
+extern float g_146113c, g_14611c0;   // +-1e20f, read only by the unmatched 0x00b489d0
 extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sCollisionPhantomKey;
 extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
-static const float g_hkRealOne = 1.0f;                  // 0x01485720
+extern float g_hkRealOne;                  // 0x01485720
+extern float g_013eb960;                   // 0x013eb960
+extern float g_01470f1c;                   // 0x01470f1c
+extern float g_013ec4d0;                   // 0x013ec4d0
+extern float g_013f1cac;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -156,11 +161,11 @@ extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
 struct SphereTuning { uint8 pad0[0xa8]; float fA8; float fAC; float fB0; float fB4; int iB8; };
 extern SphereTuning* g_pTuning;            // 0x0167eb70
-// 0x01485720
-// 0x013eb960
-// 0x01470f1c
-// 0x013ec4d0
-// 0x013f1cac
+extern float g_hkRealOne;                  // 0x01485720
+extern float g_013eb960;                   // 0x013eb960
+extern float g_01470f1c;                   // 0x01470f1c
+extern float g_013ec4d0;                   // 0x013ec4d0
+extern float g_013f1cac;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -1318,6 +1323,7 @@ void  F_bbc330(int self, int h);                    // 0x00bbc330
 extern float g_167eb8c;      // 0x0167eb8c  zero vector x
 extern float g_167eb90;      // 0x0167eb90  zero vector y
 extern float g_167eb94;      // 0x0167eb94  zero vector z
+extern float g_1461154;      // 0x01461154  squared-length epsilon
 int gObjectsPerTickBudget = 5;   // per-tick object budget (game mode 0x01654c10)
 extern char  g_1601760;      // 0x01601760  random LCG instance
 extern void* __cdecl FUN_00b41ee0(void* a, void* b);
@@ -1325,6 +1331,11 @@ extern void  __cdecl FUN_00b539e0(void* p);
 extern void  __cdecl FUN_00b43710(void* p);
 extern void  __cdecl FUN_00b47ee0(void* p);
 extern void  __cdecl FUN_00b475b0(void** pBegin, void** pEnd, void* pRandom);
+extern const float g_1488874;    // 0x01488874  0.1f
+extern const float g_13eb8a0;    // 0x013eb8a0  0.25f
+extern const float g_13f7344;    // 0x013f7344  0.95f
+extern const float g_1470f1c;    // 0x01470f1c  2.0f
+extern const float g_1471064;    // 0x01471064  0.5f
 extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
 #pragma intrinsic(sqrt)
 typedef unsigned int  uint;
@@ -1734,7 +1745,9 @@ extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dis
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
+extern float g_13f51ac;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
+extern float g_1485720;             // 1.0f
 struct Vec3_s00b4_a720 {
     float x, y, z;
     Vec3_s00b4_a720() {}
@@ -2031,8 +2044,8 @@ extern void  __cdecl  FUN_00b4b910(uint mode);
 // ---- items of slice s00b4b590 end
 
 // ---- items of slice s00b4d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_oneF = 1.0f;                     // 0x01485720  (1.0f)
-static const float g_scale3f = 0.033333335f;                  // 0x013f6bf8
+extern float g_oneF;                     // 0x01485720  (1.0f)
+extern float g_scale3f;                  // 0x013f6bf8
 extern char  g_useSabotage;              // 0x0167ecd8
 extern char* g_physObj;                  // 0x0167ecd0
 typedef signed   int   i32;
@@ -2068,10 +2081,10 @@ struct HkObj {
 
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_pi;        // 0x01569b18  (3.14159f)
-static const float g_third = 0.33333334f;     // 0x013f26dc  (0.33333334f)
-static const float g_three = 3.0f;     // 0x013eb95c  (3.0f)
+extern float g_third;     // 0x013f26dc  (0.33333334f)
+extern float g_three;     // 0x013eb95c  (3.0f)
 extern float g_one;       // 0x015695f8  (1.0f)
-static const float g_two = 2.0f;       // 0x01470f1c  (2.0f)
+extern float g_two;       // 0x01470f1c  (2.0f)
 extern float g_eps;       // 0x014612dc  (1.5258789e-05f)
 extern float g_thr1;      // 0x01569ae8  (1.0f)
 extern float g_thr400;    // 0x01569aec  (400.0f)
@@ -2121,7 +2134,7 @@ extern bool gUseTangential;             // 0x01569ab9
 extern const float kForceScaleA;        // 0x0167eb7c
 extern const float kForceScaleB;        // 0x0167eb80
 extern const float kTorqueScale;        // 0x0167eb84
-static const float kAabbMargin = 1.0f;                 // 0x01485720
+extern const float kAabbMargin;                 // 0x01485720
 #pragma warning(disable: 4100)
 typedef float hkReal;
 class hkBool_s00b4_ed50 {
@@ -2394,8 +2407,8 @@ extern float    g_1569aec;   // 0x01569aec
 extern float    g_1569af0;   // 0x01569af0
 extern float    g_1569af4;   // 0x01569af4
 extern void* g_vtblFB0;         // 0x01461390
-static const float kNeg200 = -200.0f;     // 0x0146138c = -200.0f
-static const float kPos200 = 200.0f;     // 0x01477fbc = 200.0f
+extern const float kNeg200;     // 0x0146138c = -200.0f
+extern const float kPos200;     // 0x01477fbc = 200.0f
 struct Variant {
     int            mData;    // +0x00 (pointer when flags & 0x30)
     char           pad04[0xc];
@@ -2515,6 +2528,7 @@ struct ObjFFB0 {
 // ---- items of slice s00b4fd80 end
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address
@@ -2551,7 +2565,7 @@ extern void  __cdecl FUN_00b45170(void* p);
 extern void  __fastcall FUN_00b5b9a0(void* self);
 extern void  __fastcall FUN_00ad92d0(void* self);
 extern void  __cdecl FUN_00b41b30(void* out, const void* key);
-static const float g_1470f1c_s00b4_c270 = 2.0f;         // 0x01470f1c  2.0f
+extern float g_1470f1c_s00b4_c270;         // 0x01470f1c  2.0f
 extern uchar g_167eb74;         // 0x0167eb74
 extern uchar g_167ece0;         // 0x0167ece0
 struct HT_s00b4_c270 {                     // eastl hashtable header
@@ -2959,17 +2973,17 @@ void CapsuleShape::LoadSphereTuning(IPropertyList* list)
 	m_b31 = (list && list->GetProperty(0x21859677u, &p)) ? *p->GetBool() : false;
 	m_b32 = 1;
 	g_pTuning->fA8 = (list && list->GetProperty(0xc03f2383u, &p)) ? *p->GetFloat() : g_hkRealOne;
-	g_pTuning->fAC = (list && list->GetProperty(0xa098ae0au, &p)) ? *p->GetFloat() : 0.01f;
+	g_pTuning->fAC = (list && list->GetProperty(0xa098ae0au, &p)) ? *p->GetFloat() : g_013eb960;
 	g_pTuning->fB0 = (list && list->GetProperty(0xfb8c381cu, &p)) ? *p->GetFloat() : 0.0f;
 	g_pTuning->iB8 = (list && list->GetProperty(0x96b2b086u, &p)) ? *p->GetInt() : 10;
-	g_pTuning->fB4 = (list && list->GetProperty(0x182b28dau, &p)) ? *p->GetFloat() : 2.0f;
-	g_f15695fc = (list && list->GetProperty(0x45b2dc22u, &p)) ? *p->GetFloat() : 100.0f;
+	g_pTuning->fB4 = (list && list->GetProperty(0x182b28dau, &p)) ? *p->GetFloat() : g_01470f1c;
+	g_f15695fc = (list && list->GetProperty(0x45b2dc22u, &p)) ? *p->GetFloat() : g_013ec4d0;
 	g_f167eb78 = (list && list->GetProperty(0x85a22616u, &p)) ? *p->GetFloat() : 0.0f;
 	g_f15695f8 = (list && list->GetProperty(0xb06ebb0eu, &p)) ? *p->GetFloat() : 0.0f;
 	g_f167eb7c = (list && list->GetProperty(0x1cd0a1fu, &p)) ? *p->GetFloat() : g_hkRealOne;
 	g_f167eb80 = (list && list->GetProperty(0xd087a9d6u, &p)) ? *p->GetFloat() : g_hkRealOne;
 	g_f167eb84 = (list && list->GetProperty(0xaf48a431u, &p)) ? *p->GetFloat() : g_hkRealOne;
-	g_f1569648 = (list && list->GetProperty(0x617d0eeau, &p)) ? *p->GetFloat() : 50.0f;
+	g_f1569648 = (list && list->GetProperty(0x617d0eeau, &p)) ? *p->GetFloat() : g_013f1cac;
 }
 
 // @ 0x00b41900
@@ -4632,7 +4646,7 @@ void Steering::Update(cSteerState* pState)
     Vec3 vDir;
     pState->mpObject->GetSteerDirection(&vDir);
     float fLen = (float)sqrt(vDir.x * vDir.x + vDir.y * vDir.y + vDir.z * vDir.z);
-    if (1.5258789e-05f <= fLen) {
+    if (g_1461154 <= fLen) {
         float fInv = 1.0f / fLen;
         vDir.x = fInv * vDir.x;
         vDir.y = vDir.y * fInv;
@@ -4640,9 +4654,9 @@ void Steering::Update(cSteerState* pState)
     } else {
         Vec3 vTmp;
         const Vec3* pv = pState->mpObject->GetDirection(&vTmp);
-        vDir.x = pv->x * 0.1f;
-        vDir.y = pv->y * 0.1f;
-        vDir.z = pv->z * 0.1f;
+        vDir.x = pv->x * g_1488874;
+        vDir.y = pv->y * g_1488874;
+        vDir.z = pv->z * g_1488874;
     }
 
     const Vec3* pp = pState->mpObject->GetPosition();
@@ -4694,7 +4708,7 @@ void Steering::Update(cSteerState* pState)
             float fElapsed = pState->mDt + pReq->mElapsed;
             pReq->mElapsed = fElapsed;
             bProgressed = true;
-            if (0.25f < fElapsed) {
+            if (g_13eb8a0 < fElapsed) {
                 Vec3 vSurf;
                 Vec3* pv = pPlanet->DirectionToSurfacePosition(&vSurf, &pReq->mDst);
                 pReq->mDst = *pv;
@@ -4706,7 +4720,7 @@ void Steering::Update(cSteerState* pState)
             if (bProgressed && fDist < pReq->mAcceptableStopDistance)
                 bStop = true;
         } else {
-            fSpeed = (fDist / pState->mDt) * 0.95f;
+            fSpeed = (fDist / pState->mDt) * g_13f7344;
         }
         pReq->mPrevDistance = fDist;
         if (bStop) {
@@ -4722,7 +4736,7 @@ void Steering::Update(cSteerState* pState)
         }
     }
 
-    if (nType != 0 && fDist < (fSpeed / fTurn) * 2.0f) {
+    if (nType != 0 && fDist < (fSpeed / fTurn) * g_1470f1c) {
         Vec3 vDelta;
         vDelta.x = pReq->mDst.x - vPos.x;
         vDelta.y = pReq->mDst.y - vPos.y;
@@ -4730,8 +4744,8 @@ void Steering::Update(cSteerState* pState)
         Vec3 vNorm;
         const Vec3* pn = NormalizedSafe(&vNorm, &vDelta);
         float fDot = pn->y * vUp.y + pn->z * vUp.z + pn->x * vUp.x;
-        if (fDot < 0.5f) {
-            float fCap = (fDist * fTurn) * 0.5f;
+        if (fDot < g_1471064) {
+            float fCap = (fDist * fTurn) * g_1471064;
             const float* pf = &fCap;
             if (fSpeed <= fCap)
                 pf = &fSpeed;
@@ -4878,9 +4892,9 @@ bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNorma
     int  kindB = pB->mKind;
 
     Vec3 vBest;
-    vBest.x = 1e+20f;
-    vBest.y = 1e+20f;
-    vBest.z = 1e+20f;
+    vBest.x = g_146113c;
+    vBest.y = g_146113c;
+    vBest.z = g_146113c;
     bool bMask = true;
 
     int nA1 = SampleCount(kindA);
@@ -4889,8 +4903,8 @@ bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNorma
     int nB2 = SampleCount(kindB);
 
     *pOutT = fLimit;
-    float fMin = (-1e+20f);
-    float fMax = 1e+20f;
+    float fMin = g_14611c0;
+    float fMax = g_146113c;
     Vec3  vNeg;
     vNeg.x = g_167eb8c;
     vNeg.y = g_167eb90;
@@ -4925,7 +4939,7 @@ bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNorma
             vDir.z = pvB->x * pvA->y - pvA->x * pvB->y;
             vDir.y = pvA->x * pvB->z - pvB->x * pvA->z;
             float len2 = vDir.z * vDir.z + vDir.y * vDir.y + vDir.x * vDir.x;
-            if (len2 >= 1.5258789e-05f) {
+            if (len2 >= g_1461154) {
                 if (!Clip(pA, pB, pNormal, &vDir, len2, &vBest, (uchar*)&bMask,
                           &fMin, &fMax, &vNeg, &vPos))
                     return false;
@@ -5631,7 +5645,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     }
 
     L.box.lo = Vec3_s00b4_a720(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
-    L.box.hi = Vec3_s00b4_a720((-3.402823466e+38f), (-3.402823466e+38f), (-3.402823466e+38f));
+    L.box.hi = Vec3_s00b4_a720(g_13f51ac, g_13f51ac, g_13f51ac);
     ((ContactObj*)b)->FUN_00b3f420(&L.box);
 
     L.sph.s0 = 0;
@@ -5639,7 +5653,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
     L.sph.x = g_167eb8c;
     L.sph.y = g_167eb90;
     L.sph.z = g_167eb94;
-    L.sph.r = 1.0f;
+    L.sph.r = g_1485720;
     L.mtx.Assign(&g_167ec08_s00b4_a720);
 
     u32 flags = (u32)((ContactObj*)b)->FUN_00b3f6c0(&L.sph);
@@ -6084,7 +6098,7 @@ void __fastcall FUN_00b4c170(void* self, int /*edx*/, int mode)
 // @ 0x00b4c270
 void Sim_s00b4_c270::tick(uint param)
 {
-    float dt = (float)param * 0.001f;
+    float dt = (float)param * g_13f9428;
 
     if (FUN_01021260() != 0) {
         float v = FUN_00c70a20((void*)FUN_01021260());
@@ -6397,7 +6411,7 @@ void* Sim_s00b4_c270::caf0(const void* key)
     v.f00 = 0;
     v.f08 = (void*)0x0154df28;
     v.f0c = 1;
-    v.f10 = 1.0f;
+    v.f10 = g_1485720;
     v.f18 = g_1470f1c_s00b4_c270;
     v.f1c = 0;
     v.f24 = *(uint*)key;
@@ -6576,7 +6590,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
                 float x = d[2];
                 float y = d[4];
                 float z = d[6];
-                if (!(0.001f > x * x + z * z + y * y)) {
+                if (!(g_13f9428 > x * x + z * z + y * y)) {
                     float dir[3];
                     float pos[3];
                     dir[0] = x;

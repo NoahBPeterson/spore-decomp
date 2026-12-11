@@ -43,8 +43,8 @@ using EA::IO::IStream;
 extern "C" void _ReadWriteBarrier();
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_flt10000 = 10000.0f;                        // 0x013f0620
-static const float g_flt2 = 2.0f;                            // 0x01470f1c
+extern float g_flt10000;                        // 0x013f0620
+extern float g_flt2;                            // 0x01470f1c
 extern float g_identityMatrix;   // 0x01688924  identity basis copied into the placement
 
 // ---- items of slice s00b9f9b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -106,8 +106,8 @@ struct ElemVec34
     char* mpCap;
     void push_back_uninitialised();
 };
-// 0x013f0620
-// 0x01470f1c
+extern float g_flt10000;                        // 0x013f0620
+extern float g_flt2;                            // 0x01470f1c
 void* __cdecl FUN_00921340(int id);             // 0x00921340
 struct Call7 { void f(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7); };
 struct FixedPool
@@ -979,6 +979,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 
 // ---- items of slice s00ba6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
+extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
 float g_156c638 = 1400.0f;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
@@ -1064,6 +1065,7 @@ int FUN_00ba6b40(int* vec, int start, void* civ, float threshold);  // 0x00ba6b4
 
 // ---- items of slice s00ba7720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01689c4c;
+extern float DAT_01471064;
 extern float DAT_0156c52c, DAT_0156c530, DAT_0156c534;
 extern float DAT_0156c538, DAT_0156c53c, DAT_0156c540;
 void* operator_new(uint size, const char* pName, int a, int b, int c, int d); // 0x00f473a0
@@ -1290,8 +1292,14 @@ namespace SP {
 struct VRandom { double RandomDoubleUniform(); };
 extern VRandom sMathRandom;   // 0x16... _sMathRandom
 extern float g_156c52c[6];                      // 0x156c52c: X axis (1,0,0), then Z axis (0,0,1) at 0x156c538
+extern float g_1465eb0;                         // 0x1465eb0: degrees to radians
 extern float g_1471064;                         // 0x1471064: 0.5
+extern float g_1466024;                         // 0x1466024: 89.0, inclination limit
+extern float g_13ef480;                         // 0x13ef480: 0.99, weight limit
+extern float g_13ec4b8;                         // 0x13ec4b8: 1e-8, vector length epsilon
+extern float g_13ec4d0;                         // 0x13ec4d0: 100.0, star density default
 extern float g_1473c70;                         // 0x1473c70: 10.0, planet density default
+extern float g_13f9428;                         // 0x13f9428: 0.001, planet volume scale
 extern float g_13f11c8;                         // 0x13f11c8: 1e-6, star volume scale
 extern float g_1485378;                         // 0x1485378: 0.0
 typedef void (__thiscall* VCall1)(void*);
@@ -3239,7 +3247,7 @@ void FUN_00ba6800(void* base, int lo, int hi, int a4, int a5, int a6, char (__cd
 // @ 0x00ba6880
 StarSearchCriteria::StarSearchCriteria()
 {
-  float range = (-1.0f);
+  float range = g_13eb1bc;
   StarSearchCriteria* p = this;
   StarSearchCriteria*& first = p;           // one use through a reference alias: matches retail's register choice
   first->m0 = 0x1fff;
@@ -3991,8 +3999,8 @@ float* RandomConeDirection(float* out, float spread)
 {
     float r1 = DAT_01689c4c * (float)SP::sMathRandom.RandomDoubleUniform();
     double a = SP::sMathRandom.RandomDoubleUniform() * spread;
-    a = a * 0.5f;
-    float b = r1 * 0.5f;
+    a = a * DAT_01471064;
+    float b = r1 * DAT_01471064;
 
     float w = (float)(DAT_0156c52c * sin(a));
     float u = (float)(DAT_0156c530 * sin(a));
@@ -4119,8 +4127,8 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     // Inclination (degrees, clamped) converted to radians.
     float incl = FUN_010431e0(mpProperties, 0x1960001);
     if (incl < 0.0f) incl = 0.0f;
-    if (incl > 89.0f) incl = 89.0f;
-    incl *= 0.017453292f;
+    if (incl > g_1466024) incl = g_1466024;
+    incl *= g_1465eb0;
 
     // Random full turn, then a spin angle uniformly inside [-incl, incl].
     float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
@@ -4154,7 +4162,7 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     float side[3];
     FUN_0059aed0(side, (void*)g_156c52c, q);
     float lenSq = (side[0] * side[0] + side[2] * side[2]) + side[1] * side[1];
-    float inv = (float)(1.0 / sqrt((double)(lenSq + 1e-08f)));
+    float inv = (float)(1.0 / sqrt((double)(lenSq + g_13ec4b8)));
     *(float*)(o + 0x14) = (inv * side[0]) * p4;
     *(float*)(o + 0x18) = (inv * side[1]) * p4;
     *(float*)(o + 0x1c) = (inv * side[2]) * p4;
@@ -4162,22 +4170,22 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     // Density weight: the smaller of the property and the radius ratio.
     float w1 = FUN_010431e0(mpProperties, 0x1960000);
     if (w1 < 0.0f) w1 = 0.0f;
-    if (w1 > 0.99f) w1 = 0.99f;
+    if (w1 > g_13ef480) w1 = g_13ef480;
     float ratio = (p5 - p4) / (p4 + p5);
     if (ratio < 0.0f) ratio = 0.0f;
-    if (ratio > 0.99f) ratio = 0.99f;
+    if (ratio > g_13ef480) ratio = g_13ef480;
     *(float*)(o + 0x10) = (w1 <= ratio) ? w1 : ratio;
 
     if (p6 == 0) {
         float mass = FUN_00c841a0(FUN_00801920(system, 0));
-        float density = GetPropertyFloat(mpProperties, 0x1960021, 100.0f);
+        float density = GetPropertyFloat(mpProperties, 0x1960021, g_13ec4d0);
         float dm = density / mass;
         *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * g_13f11c8));
     } else {
         int kind = *(int*)((char*)p6 + 0x28);
         uint32_t key = 0x1960020u + (kind != 1 ? 0x3bb977bu : 0u);
         float density = GetPropertyFloat(mpProperties, key, g_1473c70);
-        *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * 0.001f));
+        *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * g_13f9428));
     }
     FUN_00fe8450(out, 0);
 }
@@ -4190,10 +4198,10 @@ void FUN_00ba91b0(void* self, void* star)
     void* props = *(void**)((char*)self + 0x1a4);
 
     float f = FUN_010431e0(props, 0x1960010);
-    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= 89.0f) a = 89.0f;
+    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= g_1466024) a = g_1466024;
 
     float cone[3] = { 0.0f, 0.0f, 0.0f };
-    float* v = (float*)FUN_00ba8650(cone, a * 0.017453292f);
+    float* v = (float*)FUN_00ba8650(cone, a * g_1465eb0);
     *(float*)(p + 0x9c) = v[0];
     *(float*)(p + 0xa0) = v[1];
     *(float*)(p + 0xa4) = v[2];

@@ -373,7 +373,7 @@ bool BlockBlocked(Blk* b);                  // 0x004a7e60
 // ---- items of slice s004928d0 end
 
 // ---- items of slice s00493640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kNegOne = -1.0f;                              // 0x013eb1bc
+extern float kNegOne;                              // 0x013eb1bc
 struct Matrix3_s0049_3640 {
     float m[9];
     Matrix3_s0049_3640(const Matrix3_s0049_3640& src) { Assign(&src); }
@@ -3109,6 +3109,7 @@ extern "C" cSPMatrix3_s0049_c210 g_15d63a8;
 #define kUp (*(const cSPVector3_s0049_c210*)&g_15d6324)
 extern "C" float g_13ef4bc;
 static const float g_13ec4b4 = 0.9f;
+extern "C" const float g_13ef4c0;
 struct cSPEditorSkinManager_s0049_c210 {
     cSPEditorBlock_s0049_c210* GetBlockOnSkin(int id, cSPVector3_s0049_c210 v);   // @ 0x4c4d30
 };
@@ -3179,6 +3180,7 @@ extern "C" const float g_13ef56c = -0.001f;
 static const float g_1485720 = 1.0f;
 extern "C" const float g_1485548 = 1.5f;
 static const float g_13eb1bc = -1.0f;
+extern "C" const float g_1470f1c;
 
 // ---- block types ----
 struct cSPEditorBlock_s0049_cfd0;
@@ -9353,7 +9355,7 @@ cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c
             cur = cur->mParentBlock;
             if (cur) chain.push_front(cur);
         }
-        float best = 3.402823466e+38f;
+        float best = g_13ef4c0;
         cSPVector3_s0049_c210 closest = GetSkinTip(block);
         int n = chain.GetSize() - 1;
         for (int k = 0; k < n; k++) {
@@ -9495,7 +9497,7 @@ void FUN_49d1f0(cSPEditorBlock_s0049_cfd0* block, float scale, bool a, bool b)
         if (!(a && block->mFlags.test(0x1f))) {
             cSPVector3_s0049_cfd0 pos;
             NegateX_cfd0(&pos, &block->mPosition);
-            pos[0] += scale * 2.0f;
+            pos[0] += scale * g_1470f1c;
             block->SetPosition(pos, false);
             block->SetUserOrientation(BuildFacingMatrix_cfd0(&block->mUserOrientation, 0));
             block->SetOrientation(BuildFacingMatrix_cfd0(&block->mBaseOrientation, 0), false);
@@ -12247,7 +12249,7 @@ cSPVector3_s004a_b690 cSPEditorModel_s004a_b690::GetBestBlockPointBasedOnDistanc
 // 0x004ac480: not byte-exact; the byte-exact version is the lifted one in match/slices/s004ac480/s004ac480.cpp
 namespace SP {
 extern double FUN_004a5bd0(cSPEditorBlock_s004a_b690* b);                           // 0x004a5bd0
-static const float g_floatMax = 3.402823466e+38f;                                                 // 0x013ef5c8
+extern float g_floatMax;                                                 // 0x013ef5c8
 cSPEditorBlock_s004a_b690* cSPEditorModel_s004a_b690::FindNearestFlag7Block(cSPVector3_s004a_b690 point)
 {
     float best = g_floatMax;

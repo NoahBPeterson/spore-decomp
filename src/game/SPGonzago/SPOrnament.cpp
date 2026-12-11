@@ -626,7 +626,7 @@ inline const T& tMax(const T& a, const T& b)
 // ---- items of slice s00c8c9d0 end
 
 // ---- items of slice s00c8db30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kOneHalf = 0.5f;      // 0x01471064
+extern const float kOneHalf;      // 0x01471064
 struct Vec3_s00c8_db30 { float x, y, z; };
 namespace EA {
 namespace IO {

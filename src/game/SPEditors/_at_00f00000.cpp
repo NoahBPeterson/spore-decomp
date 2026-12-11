@@ -12,6 +12,7 @@ extern void*   gSimulator;        // 0x016c7aa4 (simulator pointer variable)
 extern uint8_t g_015acb40;        // 0x015acb40  tutorial scenario enabled flag
 extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
+extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
@@ -52,7 +53,7 @@ extern void*   gSimulator;        // 0x016c7aa4 (simulator pointer variable)
 extern uint8_t g_015acb40;        // 0x015acb40  tutorial scenario enabled flag
 extern float   g_015ad360;        // 0x015ad360  approach-rate constant
 extern float   g_16c7d74;         // 0x016c7d74  audio cue toggle float
-// 0x0148cfe8  +3.0f constant
+extern float   g_0148cfe8;        // 0x0148cfe8  +3.0f constant
 extern uint8_t g_016c7b98[];      // 0x016c7b98  sphere description for ray_sphere
 extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
@@ -1171,7 +1172,7 @@ void UI::Dispatch()
         return;
     }
     if (obj == m->mp5c) {
-        float v = ((Mp10Obj*)obj)->F_efc4c0() + 3.0f;
+        float v = ((Mp10Obj*)obj)->F_efc4c0() + g_0148cfe8;
         uint8_t old = b5;
         b5 = 1;
         Adjust(m->mpSelected, v);

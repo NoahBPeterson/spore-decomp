@@ -697,7 +697,7 @@ namespace SP {
 static const float g_StepLength = 2.5f;               // 0x01486114 (2.5)
 }
 namespace SP {
-static const float g_HalfFactor = 0.5f;               // 0x01471064 (0.5)
+extern float g_HalfFactor;               // 0x01471064 (0.5)
 }
 namespace SP {
 const float kFloatMax = 3.4028234663852886e+38f;

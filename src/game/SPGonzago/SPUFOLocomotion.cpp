@@ -7,10 +7,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float __cdecl GetStarRadius(int starType);
-static const float kHitMiss = -1.0f;               // 0x013eb1bc: -1.0f
-static const float kAvoidRadiusScale = 1.5f;      // 0x01485548: 1.5f
-static const float kAvoidDistanceScale = 0.9f;    // 0x013ec4b4: 0.9f
-static const float kMinTargetLength = 1.5258789e-05f;       // 0x0149bfc0: 1.5258789e-05f
+extern const float kHitMiss;               // 0x013eb1bc: -1.0f
+extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
+extern const float kAvoidDistanceScale;    // 0x013ec4b4: 0.9f
+extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
 #include <math.h>
@@ -48,10 +48,10 @@ extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir
 extern float __cdecl GetStarRadius(int starType);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
 extern const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
-// 0x013eb1bc: -1.0f
-// 0x01485548: 1.5f
-// 0x013ec4b4: 0.9f
-// 0x0149bfc0: 1.5258789e-05f
+extern const float kHitMiss;               // 0x013eb1bc: -1.0f
+extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
+extern const float kAvoidDistanceScale;    // 0x013ec4b4: 0.9f
+extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
 struct SpatialObject {

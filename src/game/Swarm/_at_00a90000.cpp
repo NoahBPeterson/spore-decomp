@@ -1232,7 +1232,7 @@ public:
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMaxStep;                            // 0x01458c2c
 extern const float kTwo;                                // 0x01470f1c
-static const float kOne = 1.0f;                                // 0x01485720
+extern const float kOne;                                // 0x01485720
 struct Quat {
   float x, y, z, w;
 };

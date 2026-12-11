@@ -2436,7 +2436,7 @@ __forceinline bool IsWithinToolRadius(cSpaceToolData_s0105_93e0* pTool, cLocatab
 // ---- items of slice s010593e0 end
 
 // ---- items of slice s0105aa50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_oneF = 1.0f;                                                   // 0x01485720
+extern float g_oneF;                                                   // 0x01485720
 #define P(n) virtual void pad##n();
 #define P4(a) P(a##0) P(a##1) P(a##2) P(a##3)
 #define P8(a) P4(a##x) P4(a##y)

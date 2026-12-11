@@ -67,6 +67,9 @@ t_class* spToggleClass = 0;   // 0x01675808
 t_class* spBngClass = 0;      // 0x01675828
 t_class* spSliderClass = 0;   // 0x01675824
 
+extern const float g_1485720;     // 1.0f
+extern const float g_13ec4d0;     // 100.0f
+extern const float g_140d204;     // 127.0f
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
@@ -270,7 +273,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
     if (x != 0) {
         outlet_new(x, gFloatSymbol);
         x->mMin = 0.0f;
-        x->mMax = 127.0f;
+        x->mMax = g_140d204;
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -292,7 +295,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
                     v = atom_getfloat_at(1, argc, argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
-                x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 100.0f) + lo;
+                x->mValue = (hi - lo) * x->mValue / ((v - g_1485720) * g_13ec4d0) + lo;
             }
             float a = x->mMin;
             float b = x->mMax;

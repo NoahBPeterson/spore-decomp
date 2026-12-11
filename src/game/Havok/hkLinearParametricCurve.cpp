@@ -87,6 +87,7 @@ class hkTransform_s0109_4510
 // ---- items of slice s01094510 end
 
 // ---- items of slice s01095320 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float DAT_0147bc20;                   // comparison constant
 extern float DAT_015b9b30;                          // binormal basis x
 extern float DAT_015b9b34;                          // binormal basis y
 extern float DAT_015b9b38;                          // binormal basis z
@@ -261,7 +262,7 @@ void hkLinearParametricCurve::getBinormal(float t, hkVector4& out)
     hkVector4 tmp;
     ((void(*)(void*, float, hkVector4&))(*(void***)this)[4])(this, t, tmp);
     float d = tmp.z * DAT_015b9b38 + tmp.x * DAT_015b9b30 + tmp.y * DAT_015b9b34;
-    if (d < 0.98f) {
+    if (d < DAT_0147bc20) {
         out.x = tmp.z * *(float*)((char*)this + 0x10) - tmp.y * *(float*)((char*)this + 0x18);
         out.y = tmp.x * *(float*)((char*)this + 0x18) - tmp.z * *(float*)((char*)this + 0x14);
         out.z = tmp.y * *(float*)((char*)this + 0x14) - tmp.x * *(float*)((char*)this + 0x10);

@@ -743,8 +743,8 @@ extern "C" float g_animScale;         // 0x013ec4d0
 extern "C" char  g_simName[];         // 0x0145f924  "Simulator/SimSingleton"
 extern "C" char  g_simTag[];          // 0x013f09b4  "Simulator"
 extern "C" char  g_streamerTag[];     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
-static const float g_iconTint = -1.0f;          // 0x013eb1bc
-static const float g_iconChanScale = 255.0f;     // 0x013f2100  255.0f
+extern "C" float g_iconTint;          // 0x013eb1bc
+extern "C" float g_iconChanScale;     // 0x013f2100  255.0f
 extern "C" void* g_vtblDispBase;      // 0x01476b28  vtbl_Simulator::cTribeDisplayStrategy
 extern "C" void* g_vtblMix00;         // 0x013eb394
 extern "C" void* g_vtblMix04;         // 0x014426a0

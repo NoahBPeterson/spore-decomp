@@ -102,7 +102,7 @@ extern char  gEmptyString16End[];                   // 0x01667bae
 float g_vecZeroX = 0.0f;                            // 0x0166f130
 float g_vecZeroY = 0.0f;                            // 0x0166f134
 float g_vecZeroZ = 0.0f;                            // 0x0166f138
-static const float g_fDefaultTuneB = 0.01f;                       // 0x013eb960
+extern float g_fDefaultTuneB;                       // 0x013eb960
 extern float g_fOne;                                // 0x01485720
 float g_fTwo = 2.0f;                                // 0x01470f1c
 

@@ -726,7 +726,7 @@ extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
 extern char  Zoom_vt_14426a0[];   // 0x014426a0
-static const float Zoom_one_1485720 = 1.0f;    // 0x01485720  (1.0f)
+extern float Zoom_one_1485720;    // 0x01485720  (1.0f)
 Zoom::Zoom()
 {
     *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;
