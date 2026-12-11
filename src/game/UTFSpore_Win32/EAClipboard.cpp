@@ -10,7 +10,7 @@
 #include "EA/Thread/Thread.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned g_timeClip;                                // 0x143e3a0
+extern "C" unsigned g_timeClip;                                // 0x143e3a0
 #include <intrin.h>
 #include <new>
 void operator delete[](void*);  // 0x00f47380
@@ -610,3 +610,4 @@ bool Clipboard_s0092_abb0::FUN_0092b140()
     mMutex.Unlock();
     return true;
 }
+extern "C" unsigned g_timeClip = 0xffffffffu;  // 0x0143e3a0

@@ -223,13 +223,13 @@ extern t_class* gpCanvasClass;               // 0x01675490
 t_class* gpTextClass = 0;                 // 0x016754f0
 t_class* gpGatomClass = 0;                // 0x016754f4
 extern char     gpObjTextPd[];              // 0x016753e8
-extern void*    gpNewestObject;              // 0x016753f4
+extern "C" void*    pd_newest;              // 0x016753f4
 t_class* gpTextInletClass = 0;            // 0x0167582c
 t_class* gpTextOutletClass = 0;           // 0x01675830
 extern t_symbol s_symbol;                    // 0x01675894
 extern t_symbol s_;                          // 0x0167589c
 extern t_symbol s_float;                     // 0x016758c4
-extern int      gBangDepth;
+extern "C" int      gOutletCount;  // 0x0167545c
 
 static t_symbol gGensymScratch;
 
@@ -398,7 +398,7 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
 void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int created)
 {
     t_text* x = 0;
-    gpNewestObject = 0;
+    pd_newest = 0;
     pd_pushsym();
     int argc = 0;
     t_atom* argv = 0;
@@ -685,11 +685,11 @@ void gatom_bang(t_gatom* x)
         t_outlet* o = x->te_outlet;
         if (o) {
             float f = x->a_atom.a_w.a_float;
-            if (++gBangDepth < 1000) {
+            if (++gOutletCount < 1000) {
                 for (t_connection* c = o->o_connections; c; c = c->oc_next)
                     EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)c->oc_to, f);
             }
-            --gBangDepth;
+            --gOutletCount;
         }
         if (s_.mHash != x->a_symto.mHash && x->a_symto.mHash != x->a_symfrom.mHash)
             pd_send_float(x->a_expanded_to, x->a_atom.a_w.a_float);

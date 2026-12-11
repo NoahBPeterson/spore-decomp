@@ -208,8 +208,8 @@ struct ThreadedResBase51 {
 // ---- items of slice s0051d300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern S6 g_default6;                                                 // 0x013f1c20
-extern Vec3f g_palette[];                                             // 0x015df204
+extern "C" S6 g_default6;                                                 // 0x013f1c20
+extern "C" Vec3f g_palette[];                                             // 0x015df204
 extern Vec3z g_default12;                                                // 0x015de460
 
 // @ 0x0051d690
@@ -333,3 +333,6 @@ int RefHolder::AddRef()
     AtomicRefCounted& r = mRef;
     return r.mCount++ + 1;
 }
+
+// globals this file uses, with the values the game starts with
+Vec3z g_default12;  // 0x015de460

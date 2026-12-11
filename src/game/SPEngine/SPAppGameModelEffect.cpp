@@ -635,8 +635,8 @@ void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
     }
 }
 
-extern const float g_splitZeroVec[3];       // 0x01637118
-extern const Matrix33 g_splitIdentityMat;   // 0x0163725c
+extern "C" const float g_vecInitB[3];       // 0x01637118
+extern "C" const Matrix33 g_matIdentityB;   // 0x0163725c
 
 // @ 0x007d4a40
 cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
@@ -652,11 +652,11 @@ cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
     mInstanceTransform.mRotation.Assign(&src->mRotation);
     mFinalTransform.mFlags = 0;
     mFinalTransform.mModificationCount = 0;
-    mFinalTransform.mTranslation[0] = g_splitZeroVec[0];
-    mFinalTransform.mTranslation[1] = g_splitZeroVec[1];
-    mFinalTransform.mTranslation[2] = g_splitZeroVec[2];
+    mFinalTransform.mTranslation[0] = g_vecInitB[0];
+    mFinalTransform.mTranslation[1] = g_vecInitB[1];
+    mFinalTransform.mTranslation[2] = g_vecInitB[2];
     mFinalTransform.mScale = 1.0f;
-    mFinalTransform.mRotation.Assign(&g_splitIdentityMat);
+    mFinalTransform.mRotation.Assign(&g_matIdentityB);
     ((cLabelOps*)this)->Propagate(&x);
 }
 

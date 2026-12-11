@@ -880,7 +880,7 @@ void ModalBind::Fn(IWin* w)
 // @ 0x0080a5f0
 void FUN_0080a5f0()
 {
-    ((G*)&g_obj_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
+    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
     g_15446d4 = 0;
 }
 
@@ -1644,3 +1644,7 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
     f10 = -1;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+int g_15446d0 = 1;  // 0x015446d0
+int g_15446d4 = 0;  // 0x015446d4

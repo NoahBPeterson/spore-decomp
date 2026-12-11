@@ -295,7 +295,7 @@ static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
 float g_13ef61c = -2.0f;     // 0x013ef61c  -2.0f
 float g_13f7344 = 0.95f;     // 0x013f7344  ~0.7f
 void* g_1694b70 = 0;     // 0x01694b70  current selection / query filter
-extern char g_castIdSpatial;   // 0x013f94d4  type-id object passed to Cast
+extern char g_13f94d4;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 struct Vec3_s00c7_d120 {
@@ -908,7 +908,7 @@ cTargetList::cTargetList()
 void* cTargetList::FindTarget(void* ctx)
 {
     void* sel = this ? ((void* (__thiscall*)(void*, void*))
-                        (*(void***)this)[0x04 / 4])(this, &g_castIdSpatial) : 0;
+                        (*(void***)this)[0x04 / 4])(this, &g_13f94d4) : 0;
 
     void** it  = m68;
     void** end = m6c;
@@ -924,7 +924,7 @@ void* cTargetList::FindTarget(void* ctx)
             continue;
         if (!FUN_00c7d090(c, (int*)ctx))
             continue;
-        void* cb = RefCast2(c, &g_castIdSpatial);
+        void* cb = RefCast2(c, &g_13f94d4);
         if (cb && ((int (__thiscall*)(void*))0x008e7f80)(cb) == 2)
             continue;
         if (!sel || result)
@@ -1030,7 +1030,7 @@ void cTargetList::Update()
                 continue;
             add = true;
         } else if (type == 0x70703b3) {
-            void* cb = RefCast2(c, &g_castIdSpatial);
+            void* cb = RefCast2(c, &g_13f94d4);
             add = !PredBFC480(cb);
         } else if (type == 0xf2897537 || type == 0x18c6de8) {
             add = true;

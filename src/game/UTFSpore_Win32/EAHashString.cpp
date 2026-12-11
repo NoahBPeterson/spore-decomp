@@ -5,7 +5,7 @@
 #include <wctype.h>
 
 // Retail global at 0x015d1160: the default int returned when a property has no integer storage.
-extern int g_defaultInt;
+extern "C" int g_defaultInt;  // 0x015d9c68
 
 // FNV-1 32-bit parameters.
 static const uint32_t kFnvPrime = 0x01000193;
@@ -68,3 +68,4 @@ uint32_t FNV1_String16(const wchar_t* str, uint32_t hash, int mode)
 
 }  // namespace Hash
 }  // namespace EA
+extern "C" int g_defaultInt = 0;  // 0x015d9c68

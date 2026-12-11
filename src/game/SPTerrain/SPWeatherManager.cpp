@@ -52,9 +52,9 @@ extern void*    kVtblWeatherManagerIHandler;                         // 0x014915
 extern void*    kVtblWeatherManagerRefCount;                         // 0x01491604
 extern void*    gWeatherPropList;                                    // 0x015fd918
 
-extern const int      kDefaultInt32Value;                            // 0x015d1160
+extern "C" const int      kDefaultInt32Value;                            // 0x015d1160
 extern const uint32_t kDefaultUInt32Value;                           // 0x015d1164
-extern const float    kDefaultFloatValue;                            // 0x015d1168
+extern "C" const float    kDefaultFloatValue;                            // 0x015d1168
 
 float gWeatherFloatA = 0.33f;                                         // 0x015b16fc
 float gWeatherFloatB = 0.1f;                                         // 0x015b1700
@@ -244,7 +244,7 @@ typedef bool (__thiscall* WFnRead)(void*, uint32_t, int, void**);
 
 cWeatherMapData* gGlobalCloudMap = 0;                             // 0x016d7150
 cWeatherMapData* gGlobalWindMap = 0;                              // 0x016d714c
-extern float            gRandomSphereRange[];                        // 0x015b177c
+extern "C" float            gRandomSphereRange[];                        // 0x015b177c
 unsigned char gWeatherCheatRegistered = 0;                     // 0x016d70ec
 
 // @ 0x00fc2ec0

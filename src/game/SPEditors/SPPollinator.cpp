@@ -1378,7 +1378,7 @@ cMessageServer_s0060_d860* GetMessageServer_s0060_d860();  // 0x0067dcc0
 
 // ---- items of slice s00611860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char* s, char** end, int base);
-extern int g_DefaultVariantInt;                                  // 0x015d1160
+extern "C" int kDefaultInt32Value;                                  // 0x015d1160
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV_s0061_1860 virtual void PVCAT(pv_, __COUNTER__)();
@@ -1460,7 +1460,7 @@ struct cIntVariant : EA::Variant_s0061_1860 {
                 return (int*)mValue;
             return mTypeId ? (int*)this : 0;
         }
-        return &g_DefaultVariantInt;
+        return &kDefaultInt32Value;
     }
 };
 struct IResponseCallback {

@@ -43,13 +43,14 @@ struct WStr {
     const wchar_t* mEnd;
     uint32_t mCap;
     WStr(const wchar_t* s, int unused);
+    void Assign(const wchar_t* b, const wchar_t* e);        // 0x00423820
     int rfind(wchar_t c, uint32_t pos);
     void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
 };
 
 extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
-extern char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
-extern char vtbl_SlotMessage[];                  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 struct Holder {
     uint32_t pad[3];
     uint32_t mValue;
@@ -75,6 +76,8 @@ struct WString {
     void FreeBuffer();                                            // 0x004237d0
     void AllocateSelf(const wchar_t* first, const wchar_t* last); // 0x00423820
 
+    void reserve(unsigned n);                                      // 0x00429520
+    void AllocateBuf(unsigned n);                                  // 0x00429760
     void Append(const wchar_t* first, const wchar_t* last);        // 0x00429580
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
 };
@@ -99,6 +102,7 @@ struct WStr_s0042_92a0 {
     wchar16* mBegin; wchar16* mEnd; wchar16* mCap;
     void Erase(wchar16* first, wchar16* last);
     void AppendFill(uint32_t n, wchar16 c);
+    void FreeBuffer();
     void Resize(uint32_t n);
     WStr_s0042_92a0* Append(const wchar16* first, const wchar16* last);
     void AllocateSelf(uint32_t n);
@@ -121,6 +125,9 @@ struct WString_s0042_f160 {
     Alloc mAllocator;
 
     WString_s0042_f160(const WString_s0042_f160& x);
+    void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
+    void FreeBuffer();                                         // 0x004237d0
+    void Resize(uint32_t n);                                   // 0x00429520
     void Swap(WString_s0042_f160& x);                                     // 0x0042f620
     void SetCapacity(uint32_t n);                              // 0x0042f360
     WString_s0042_f160& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
@@ -204,6 +211,7 @@ struct WString_s0042_dee0 {
     wchar_t* mEnd;
     wchar_t* mCapEnd;
     wchar_t* erase(wchar_t* first, wchar_t* last);
+    void reserve_internal(size_t n);  // 0x0042F360
     void reserve(size_t n);
 };
 template<class T> inline const T& eastl_max(const T& a, const T& b)
@@ -249,6 +257,7 @@ struct WString_s0045_aa70 {
     uint32_t mAllocator;                // +0x0c
     WString_s0045_aa70() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; SetEmpty(); }
     void SetEmpty();                    // 0x45dac0
+    void Free();                        // 0x4237d0
 };
 struct ColladaExport {
     WString_s0045_aa70  mName;                     // +0x000
@@ -281,6 +290,7 @@ struct DStr {
     char* begin;
     char* end;
     char* cap;
+    void resize(unsigned int n);                        // 0x45ebd0
 };
 struct Str : public DStr {
     Str* SprintfCore(const char* fmt, void* args);
@@ -429,12 +439,12 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
     }
 
     if (nReturnValue >= (int)remaining()) {
-        ((WString_s0042_dee0*)this)->reserve(nInitialSize + nReturnValue);
+        reserve(nInitialSize + nReturnValue);
         nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned nLocalBufferSize = Max_s0042_3110<unsigned>(7, size() << 1);
         for (; nReturnValue < 0 && nLocalBufferSize < 1000000; nLocalBufferSize <<= 1) {
-            ((WString_s0042_dee0*)this)->reserve(nLocalBufferSize);
+            reserve(nLocalBufferSize);
             nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nLocalBufferSize + 1 - nInitialSize, fmt, args);
         }
     }

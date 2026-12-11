@@ -50,3 +50,4 @@ void LoadFormulas()
 }
 }
 }  // namespace SP::nCityGameFormulas
+extern "C" char g_169c9c8 = 0;  // 0x0169c9c8

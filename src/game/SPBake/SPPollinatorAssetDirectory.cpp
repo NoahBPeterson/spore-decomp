@@ -1315,6 +1315,10 @@ void* SP::Pollen::cAssetMetadata::AsInterface(EA::COM::InterfaceId interfaceId)
     return 0;
 }
 
+// @ 0x005507a0
+struct S_005507a0 { char pad[24]; char m; void* f(); };
+void* S_005507a0::f() { return &m; }
+
 // @ 0x005508a0
 int64_t SP::Pollen::PollinatorAssetMetadata::GetAuthorServerID()
 {

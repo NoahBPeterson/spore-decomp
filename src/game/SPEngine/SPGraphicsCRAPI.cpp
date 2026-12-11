@@ -736,3 +736,8 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
     if (table != 0)
         gfree(table);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { int* gDitherErrorMaps[1]; }  // 0x01532fc4
+extern "C" { unsigned int gColorCacheKey[1024]; }  // 0x016080f0
+extern "C" { int gColorCacheIndex[1024]; }  // 0x016100f0

@@ -55,7 +55,7 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
 
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
 extern float sDefaultModelRot[9];
@@ -1224,7 +1224,7 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, sUiAllocTag, 0, 0, 0, 0)) : 0;
+    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, g_allocName_13f6b3c, 0, 0, 0, 0)) : 0;
     mpBegin = mem;
     mpEnd = mpBegin;
     mpCap = mem + nc;
@@ -1250,7 +1250,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
+    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), g_allocName_13f6b3c, 0, 0, 0, 0) : 0;
     (void)mem;
 }
 

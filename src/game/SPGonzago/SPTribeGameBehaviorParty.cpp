@@ -547,7 +547,7 @@ namespace SP {
 extern float kPartyWalkSpeedA;           // 0x01572070
 }
 namespace SP {
-extern float kPartyWalkSpeedB;           // 0x0157206c
+extern "C" float gGroupMaxSpeed;           // 0x0157206c
 }
 namespace SP {
 enum InteractionState {
@@ -1035,7 +1035,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                 cLocomotionState* pState = pCreature->mLocomotion.GetState();
                 if (pState->field_5c == 0 || (pState->GetGoal() - pSlot->mPosition).LengthSquared() > 1.5258789e-05f) {
                     pCreature->MoveToPointAndFacingAtSpeed(cSPCreatureBase_s00d7_9470::kSpeedRun, pSlot->mPosition, facing,
-                                                           kPartyWalkSpeedA, kPartyWalkSpeedB);
+                                                           kPartyWalkSpeedA, gGroupMaxSpeed);
                     mAgentInfoMap[&pCreature->mAgent].mState = kInSubInteraction;
                 }
             } else {

@@ -137,12 +137,12 @@ struct RasterFace {
 struct D3DLockedRectBuf { int pitch; void* bits; };
 struct D3DSurfDescBuf { unsigned format; int rest[7]; };
 struct FaceOffset { int x, y; };
-extern const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
+extern "C" const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
 // ---- items of slice s007b19c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern D3DDevice* g_d3d9Device;                    // 0x016f89d0
-extern const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
+extern "C" const FaceOffset g_faceOffsets[6];    // 0x0140fcb8
 
 // @ 0x007b1f40
 void* FUN_007b1f40(RasterHdr* r)

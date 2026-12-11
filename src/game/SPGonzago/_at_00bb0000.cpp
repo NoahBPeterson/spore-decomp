@@ -179,7 +179,7 @@ public:
 // ---- items of slice s00bbd730 end
 
 // ---- items of slice s00bbe5f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
+extern "C" void* kEastlAllocFile;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
@@ -193,7 +193,7 @@ extern "C" void FUN_00bbd1f0(void* a, int b, int c, void* d, void* e, void* f);
 extern "C" void FUN_00bbcb90(int a, void* b);
 extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
-extern "C" float g_kOne;          // 0x01485720
+extern "C" float DAT_01485720;          // 0x01485720
 extern "C" float g_kTwoThirds2 = 2.0f;   // 0x01470f1c
 extern "C" char g_1466670[];      // 0x01466670
 extern "C" char g_146666c[];      // 0x0146666c
@@ -1150,7 +1150,7 @@ bool SimSelf::FUN_00bbe850(int param_1, int param_2, PlanetRecord* record)
 // @ 0x00bbe8c0
 void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 {
-    Node18* p = (Node18*)operator new[](0x18, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
+    Node18* p = (Node18*)operator new[](0x18, (char const*)("Simulator"), 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     if (p != 0) {
         p->a = src->a;
         p->b = src->b;
@@ -1165,7 +1165,7 @@ void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 // @ 0x00bbe910
 void SimListHelper::FUN_00bbe910(int head, int* payload)
 {
-    int* node = (int*)operator new[](0x14, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
+    int* node = (int*)operator new[](0x14, (char const*)("Simulator"), 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     int* dst = node + 2;
     if (dst != 0) {
         dst[0] = payload[0];
@@ -1473,7 +1473,7 @@ void* SimSaveGame::FUN_00bbf1f0()
 {
     char* p = (char*)this;
     ((ViewGonzago*)p)->ctor();
-    float kOne = g_kOne;
+    float kOne = DAT_01485720;
     float kTwo = g_kTwoThirds2;
     *(void**)p = (void*)g_1466670;
     *(void**)(p + 4) = (void*)g_146666c;

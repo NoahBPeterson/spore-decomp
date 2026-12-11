@@ -119,7 +119,7 @@ struct hkSolveOutput
     float    mField4;       // +0x04
     float    mField8;       // +0x08
 };
-extern "C" float f_01485720;                     // 0x01485720  1.0f
+extern "C" float DAT_01485720;                     // 0x01485720  1.0f
 extern "C" void hkSolveSingleContact(const hkContactPoint_s010e_f580* cp, float time, const hkSolveParams* params,
                                      void* bodyA, void* bodyB, void* contactMgr, hkSolveOutput* output);
 static void hkArrayAppend(hkArrayEntity& array, hkEntity_s010e_f580* entity)
@@ -162,6 +162,7 @@ public:
     virtual void* v0();          // +0x00  deleting destructor
     uint16_t m_memSizeAndFlags;  // +0x04
     uint16_t m_referenceCount;   // +0x06
+    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment); // 0x0107db10
 };
 // hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
 class hkDefaultToiResourceMgr
@@ -485,6 +486,7 @@ class hkThreadMemory_s010f_25f0 { public:
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
+    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
 
     static __forceinline hkThreadMemory_s010f_25f0& getInstance() { return *(hkThreadMemory_s010f_25f0*)TlsGetValue(g_hkThreadMemoryTls_s010f_25f0); }
 };
@@ -998,7 +1000,7 @@ class hkClass;
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
-extern const char g_hkTimerEndTag1[];               // 0x0149cc34
+extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
 #pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;
@@ -1901,7 +1903,7 @@ void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* fl
             m->mPositionBits[3] = m->mStepPositionBits[3];
             m->mDerivedBits[3] = dtBits;
             i++;
-            m->mStepDerived[3] = f_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
+            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
         } while (i < island->mBodyCount);
     }
 }
@@ -1960,7 +1962,7 @@ void ContinuousSim::destroy()
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
+        tm->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
 }
@@ -2050,7 +2052,7 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     }
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        tm->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {

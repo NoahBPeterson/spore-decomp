@@ -24,7 +24,7 @@ extern void*  g_summarizerVtable[];     // 0x013ec458 Simulator::cContentValidat
 extern uint32_t g_uiImageKey;           // 0x00ef3c47cf
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the strip registers
+extern "C" void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the strip registers
 class tIWindow;
 class tIWindowEx;
 class tIWindow {

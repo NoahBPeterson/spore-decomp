@@ -268,7 +268,7 @@ bool      CollWriteClassNew();                                                  
 
 extern t_symbol    gListSymbol;        // 0x16758ac
 extern t_symbol    gEmptySymbol;       // 0x167589c
-extern int         gOutletCount;       // 0x167545c
+extern "C" int         gOutletCount;       // 0x167545c
 void* gCollClass = 0;         // 0x16755f4
 extern const char* gBindSymbolB = 0;       // 0x16755fc
 uint32_t gBindSymbolA = 0;       // 0x16755f8
@@ -996,3 +996,9 @@ bool x_coll_all_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+extern "C" { EA::Audio::Eapd::t_symbol g_16755f8; }  // 0x016755f8
+extern "C" { EA::Audio::Eapd::t_symbol g_1675600; }  // 0x01675600
+extern "C" { EA::Audio::Eapd::t_symbol g_1675614; }  // 0x01675614
+extern "C" { EA::Audio::Eapd::t_symbol g_1675620; }  // 0x01675620

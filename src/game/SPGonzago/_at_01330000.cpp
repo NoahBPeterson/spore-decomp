@@ -154,3 +154,6 @@ void FUN_0133ed00()
         g_01575468[4] = a;
     }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { cString_s0133_9640 gStringTable[10]; }  // 0x0168ef48

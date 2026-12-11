@@ -452,7 +452,7 @@ struct FightMem {
 };
 }
 namespace SP {
-extern unsigned char DAT_01582df5;  // byte passed to the range query
+extern "C" unsigned char gByte1582df5;  // byte passed to the range query 0x01582df5
 }
 namespace SP {
 int DAT_01582ee8 = 4;          // default behaviour flags
@@ -630,7 +630,7 @@ struct SlotPool {
     void  insert_impl(Slot* position, Slot* value);
     U32   alloc(const SlotPayload* value);
 };
-extern SlotPool gTribeFightSlotsPool;
+extern "C" SlotPool gTribeFightSlotsPool;  // 0x01583f5c
 struct TreeObject {
     U32   mUnk00;      // +0x00
     void* mLeft;       // +0x04
@@ -1182,7 +1182,7 @@ extern char g_CreatureGameMode;                        // 0x1654c10
 }
 
 namespace SP {
-extern char DAT_013f94d4[];
+extern "C" char DAT_013f94d4[];  // 0x013f94d4
 }
 namespace SP {
 }
@@ -1548,13 +1548,13 @@ namespace SP {
 float    GetPropertyT_float(int props, uint32_t hash, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 }
 namespace SP {
-extern float DAT_0157206c;
+extern "C" float gGroupMaxSpeed;  // 0x0157206c
 }
 namespace SP {
 float DAT_01582ea8 = 3.0f;
 }
 namespace SP {
-extern int   DAT_01581288;
+extern "C" int   gPropertyList;  // 0x01581288
 }
 namespace SP {
 TuningRange DAT_01581254;
@@ -1904,7 +1904,7 @@ NeighbourEntry* FindNeighbourEntry(cSPCreatureBase_s00d6_61a0* c, cSPCreatureBas
 
     float dist = DistanceBetweenBodies(myPos, myRadius, exclude->mLoco.GetPosition(),
                                        exclude->mLoco.GetRadius(), true);
-    if (c->CheckRange(&mask, dist, 0, 0, DAT_01582df5, 0, 0) != -1)
+    if (c->CheckRange(&mask, dist, 0, 0, gByte1582df5, 0, 0) != -1)
         return 0;
 
     NeighbourEntry* best = 0;
@@ -2003,7 +2003,7 @@ TargetObj* CheckForNewTarget(cSPCreatureCitizen* me, cCombatant_s00d6_61a0* targ
         mask.mBits[0] = 0xffffffff;
         mask.mBits[1] = 0xffffffff;
         mask.mBits[2] = 0x00ffffff;
-        if (me->CheckRange(&mask, d, 0, 0, DAT_01582df5, 0, 0) != -1)
+        if (me->CheckRange(&mask, d, 0, 0, gByte1582df5, 0, 0) != -1)
             return 0;
         maxDist = d * DAT_01485544;
     }
@@ -3342,7 +3342,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                         self->MoveToPointAtSpeed(2, tpos, approach, rngOuter);
                         loco->GetState()->mMoveFlags |= 1;
                     } else if (!GetFightSlots(self, &st->mSlot, big->m1a4)) {
-                        float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
+                        float prop = GetPropertyT_float(gPropertyList, 0x5753ef17, 5.0f);
                         if (dist <= prop) {
                             loco->GetState()->mMoveFlags |= 1;
                         } else {
@@ -3429,7 +3429,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
             }
 
             if (mode == 3 || tobj->m7c == 1 || tobj->m7c == 3) {
-                self->MoveToPointAtSpeed(2, tpos, approach, approach + DAT_0157206c);
+                self->MoveToPointAtSpeed(2, tpos, approach, approach + gGroupMaxSpeed);
                 loco->GetState()->mMoveFlags |= 2;
             } else if (GetFightSlots(self, &st->mSlot, big->m1a4)) {
                 if (!tobj->FUN_00c0b000()) {
@@ -3441,7 +3441,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 self->MoveToPointAtSpeed(2, tpos, sum, sum + 0.2f);
                 loco->GetState()->mMoveFlags |= 2;
             } else {
-                float prop = GetPropertyT_float(DAT_01581288, 0x5753ef17, 5.0f);
+                float prop = GetPropertyT_float(gPropertyList, 0x5753ef17, 5.0f);
                 if (prop < dist) {
                     self->MoveToPointAtSpeed(2, tpos, prop + sum, prop + sum);
                     loco->GetState()->mMoveFlags |= 1;
@@ -3480,3 +3480,8 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
 namespace SP {
 extern const uint32_t kMaxFightSlotCount = 31;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float DAT_01485544 = 0.75f; }  // 0x01485544
+namespace SP { float DAT_015d9c6c = 0.0f; }  // 0x015d9c6c
+namespace SP { Vec3 DAT_0169ecbc; }  // 0x0169ecbc

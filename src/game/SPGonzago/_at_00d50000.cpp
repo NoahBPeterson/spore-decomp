@@ -177,14 +177,14 @@ struct CGrid {
     void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
     void ResetQueue();                           // 0x00bcb3d0
 };
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern EA::RandomLinearCongruential g_random;    // 0x01601760
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 
 // @ 0x00d576b0
 CEntry* CTribe::GetEntry(int nIndex)
@@ -204,3 +204,6 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
     ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
     ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
 }
+
+// globals this file uses, with the values the game starts with
+bool g_bTribeQueueInit = false;  // 0x0169ec24

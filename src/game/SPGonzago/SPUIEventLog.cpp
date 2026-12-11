@@ -48,7 +48,7 @@ extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
 float g_01477fbc = 200.0f;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
-extern const char g_015d9c70;
+extern "C" const char g_defaultBool;  // 0x015d9c70
 #pragma pack(push, 4)
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -668,7 +668,7 @@ bool BytePropertyCache::Update(void* property)
             else
                 data = type ? (const char*)p : 0;
         } else {
-            data = &g_015d9c70;
+            data = &g_defaultBool;
         }
         char v = *data;
         if (mCached != v) {
@@ -1198,3 +1198,7 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
     if (mpHelper)
         mpHelper->Release();
 }
+
+// globals this file uses, with the values the game starts with
+float g_01486110 = 5.0f;  // 0x01486110
+cSPUILayout_s00dd_6da0* DAT_016a095c = 0;  // 0x016a095c

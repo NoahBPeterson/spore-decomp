@@ -924,3 +924,6 @@ void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
     CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
     FUN_01041c30(param_1, g->FUN_01067e60());
 }
+
+// globals this file uses, with the values the game starts with
+u32 g_16dad10 = 0;  // 0x016dad10

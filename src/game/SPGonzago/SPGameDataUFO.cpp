@@ -128,6 +128,7 @@ u8     __fastcall FUN_0104fff0(void* t);       // 0x0104fff0
 bool   __cdecl WriteUint32(void* stream, const u32* v, u32 n, s32 f);
 struct PlanetModelC {
   float GetRadiusAt(float* pos);   // 0x00b7ef70
+  float GetWaterHeight();          // 0x00b7e390
 };
 PlanetModelC* __cdecl PlanetModel();   // 0x00b3d350
 struct NounMgr;
@@ -153,6 +154,7 @@ struct CCombatant0 {
 };
 struct Timer {
   u8 data[0x3c];                             // 0x00c37b8 sized subobject
+  void Restart();                            // 0x00bc3130
 };
 struct Sub70 {
   u8  pad00[0x70];
@@ -1308,6 +1310,7 @@ struct cUFOKinestheticsTuning_s00c3_a180 : public IHandler_s00c3_a180 {
     void* mpPropList;                        // +0x04
     U8 mf008[0x1e4 - 0x08];                  // +0x08 .. +0x1e3 (opaque tuning scalars)
 
+    void  ReadProps();                       // 0x00c38d00
     float GetGalaxyWarpTime(int warpMode, float unused, float t);  // 0x00c3a1b0 (cUFOKinestheticsTuning::GetGalaxyWarpTime)
     char  HandleMessage(int messageID, int arg);
 };
@@ -1561,6 +1564,7 @@ struct cUFOKinestheticsTuning_s00c3_ae70 : public IHandler_s00c3_ae70 {
     U32   md1b4;                             // +0x1B4 (= 1)
     U32   md1b8;                             // +0x1B8 (= 0)
 
+    void  ReadProps();                       // 0x00c38d00
     void  Init();  // 0x00c3b7f0 (cUFOKinestheticsTuning::Init)
     float GetGalaxyWarpMultiplier(int index, int warpMode);  // 0x00c3b880 (cUFOKinestheticsTuning::GetGalaxyWarpMultiplier)
 };
@@ -2004,6 +2008,11 @@ VPAD(10);
     virtual const Vector3_s0105_c8d0* GetPosition();               // +0x2c
 };
 struct cSPTimer {
+    void Stop();                                        // 0x00bc3110
+    void Restart();                                     // 0x00bc3130
+    void Clear();                                       // 0x00bc3170
+    uint64_t GetElapsedTime();                          // 0x00bc3190
+    bool IsRunning();                                   // 0x00feba90
 };
 struct cSteerConfig {                                   // singleton at 0x0168df68
     uint32_t pad00[0x11c / 4];
@@ -2013,6 +2022,7 @@ struct cSteerConfig {                                   // singleton at 0x0168df
     float GetBlend();                                   // 0x00c37470 (+0xc8)
     float GetDamping();                                 // 0x00c37480 (+0xcc)
     float GetKinestheticBlend();                        // 0x00a0ab60
+    float GetGalaxyWarpMultiplier(int kind, int mode);  // 0x00c3b880
     float GetGalaxyWarpTime(int kind, int mode, float dist);    // 0x00c3a1b0
 };
 cSteerConfig* SteerConfig();                            // 0x00c37360
@@ -2038,6 +2048,8 @@ struct cSteered {
     float mTargetDist;                                  // +0x768 (read via GetTargetDist)
 
     float GetTargetDist();                              // 0x00c37120
+    void SetTargetDist(float d);                        // 0x00c3daa0
+    float GetFollowDist();                              // 0x00c3be10
     void SetFollow(float w, const Vector3_s0105_c8d0* v);          // 0x00c3db50
 };
 struct cWarpDaemon {                                    // drive object at +0x508 (vtable)
@@ -2077,6 +2089,7 @@ struct cSPGameDataUFO_s0105_c8d0 {                                 // the UFO's 
     bool CanWarp();                                     // 0x00c37040
 };
 struct cPlanetModel_s0105_c8d0 {
+    float FUN_b7e4d0();                                 // 0x00b7e4d0
 };
 cPlanetModel_s0105_c8d0* PlanetModel_s0105_c8d0();                            // 0x00b3d350
 struct cSPSpacePlanetCameraController {
@@ -3875,17 +3888,17 @@ void __stdcall FUN_0105c9d0(cSteered* o, const Vector3_s0105_c8d0* a2, const Vec
         o->mTarget.y = (a2->y * il) * lead + pos.y;
         o->mTarget.z = (a2->z * il) * lead + pos.z;
         o->mbTargetValid = 0;
-        ((SP::cSPTimer*)&o->mTimerA)->Stop();
+        o->mTimerA.Stop();
         o->mb624 = 0;
         len = sqrtf(o->mTarget.x * o->mTarget.x + o->mTarget.y * o->mTarget.y + o->mTarget.z * o->mTarget.z);
-        ((UFO*)o)->func3daa0(len);
+        o->SetTargetDist(len);
     } else {
         len = sqrtf(o->mTarget.x * o->mTarget.x + o->mTarget.y * o->mTarget.y + o->mTarget.z * o->mTarget.z);
         if (len > o->GetTargetDist())
-            ((UFO*)o)->func3daa0(len);
+            o->SetTargetDist(len);
     }
-    ((SP::cSPTimer*)&o->mTimerB)->Restart();
-    float f = ((cSPGameDataUFO_s00c3_ae70*)o)->GetScaleRadius();
+    o->mTimerB.Restart();
+    float f = o->GetFollowDist();
     float ia = 1.0f / sqrtf(a2->z * a2->z + (a2->y * a2->y + a2->x * a2->x) + 1e-8f);
     Vector3_s0105_c8d0 np(o->mPos.x - (a2->x * ia) * f, o->mPos.y - (a2->y * ia) * f, o->mPos.z - (a2->z * ia) * f);
     o->SetFollow(a4, &np);

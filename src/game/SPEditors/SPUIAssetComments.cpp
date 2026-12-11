@@ -207,3 +207,6 @@ bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
     (void)ms;
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_sporeprofileLen = 0;  // 0x015f9a28

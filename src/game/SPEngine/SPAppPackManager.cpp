@@ -191,3 +191,6 @@ bool cPackManager::Init()
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+int g_153ed8c = 1077952512;  // 0x0153ed8c

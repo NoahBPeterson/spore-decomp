@@ -76,6 +76,7 @@ extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* t
 // (EA/ArgScript/cArguments.h has non-const HasFlag/OptionArguments, and 00f54c00.c2force keys on cArguments_s00f5_4af0).
 struct cArguments_s00f5_4af0 {
     const char** MainArguments(int* count, int minArgs, int maxArgs) const;   // 0x00838020
+    bool HasFlag(const char* name) const;                                     // 0x008380b0
     const char** OptionArguments(const char* name, int minArgs) const;        // 0x00838330
     const char* operator[](int index) const;                                  // 0x00837f20
 };
@@ -91,7 +92,7 @@ struct HT_00a6e9e0 {
     iterator find(const char* const& k);                        // 0x00a6e9e0
 };
 struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
-struct MapStrFind { void Find(void**, void*); };        // 0x00b20930
+struct MapStrFind { void FUN_00b20930(void** out, void* key); };        // 0x00b20930
 // The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
 // thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
 struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
@@ -974,7 +975,7 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
         if (((mFlags >> 1) & 1) == 0) {
             void* it[2];
             MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
-            msf->Find(it, nameStr);
+            msf->FUN_00b20930(it, nameStr);
             if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
                 ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
         }
@@ -1488,7 +1489,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mId = 0;
     }
     mEffect->mFlags |= 0x2000;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("pinToMap")) {
+    if (args.HasFlag("pinToMap")) {
         mEffect->mFlags |= 0x40000;
         mEffect->mPinDistance = 0.0f;
     } else {
@@ -1496,7 +1497,7 @@ void cPinCommand::ParseLine(const cArguments_s00f5_4af0& args)
         if (option)
             mEffect->mPinDistance = mParser->ToFloat(option[0]);
     }
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
     const char** death = args.OptionArguments("death", 1);
     if (death)
@@ -1530,7 +1531,7 @@ void cScoutCommand::ParseLine(const cArguments_s00f5_4af0& args)
     const char** killHeight = args.OptionArguments("killHeight", 1);
     if (killHeight)
         mEffect->mKillHeight = mParser->ToFloat(killHeight[0]);
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1547,7 +1548,7 @@ void cStrengthCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 
@@ -1564,7 +1565,7 @@ void cStrengthExCommand::ParseLine(const cArguments_s00f5_4af0& args)
         mEffect->mStrength = mParser->ToFloat(option[0]);
     else
         mEffect->mStrength = 1.0f;
-    if (((EA::ArgScript::cArguments*)&args)->HasFlag("killOutsideMap"))
+    if (args.HasFlag("killOutsideMap"))
         mEffect->mFlags |= 0x20000;
 }
 }} // namespace EA::ArgScript

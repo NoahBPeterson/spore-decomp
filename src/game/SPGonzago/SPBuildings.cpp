@@ -9,7 +9,7 @@ char gVehicleVarDescsV1[0xb4];
 extern "C" char g_156db6c[];
 extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
-extern "C" char g_157a1f8[];
+extern "C" char gInteractableSpatialSerializerList[];  // 0x0157a1f8
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -62,7 +62,7 @@ struct BuildingArchive {
     virtual void slot6(); virtual void slot7();
     virtual BuildingArchiveStreamHolder* GetStreamHolder(); // +0x20
 };
-extern SP::cDataSerializerGeneric gBuildingCityHallSerializerList[]; // 0x0156dab8
+extern "C" SP::cDataSerializerGeneric gBuildingCityHallSerializerList[]; // 0x0156dab8
 
 extern SP::cDataSerializerGeneric gBuildingWrite2SerializerList[]; // 0x156db6c
 
@@ -338,8 +338,8 @@ struct cVariant {
     u8    m11;          // +0x011
     u16   mType;        // +0x012
 };
-extern Vector3 g_v756d754;   // 0x0156d754
-extern Vector3 g_v756d760;   // 0x0156d760
+extern "C" Vector3 g_v756d754;   // 0x0156d754
+extern "C" Vector3 g_v756d760;   // 0x0156d760
 // ---- items of slice s00bce1e0 end
 
 // ---- items of slice s0132abc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -418,7 +418,7 @@ extern AttrSlot sBuildingWeaponsAttributes[10];
 
 // ---- items of slice s00bcd2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  PTR_s_field_name_0156deb4;   // 0x156deb4  serializer field-name row
-extern void*  DAT_01570858;                // 0x1570858  set-class payload
+extern "C" void*  gCombatantSerializerList;                // 0x1570858  set-class payload
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 struct LocoOffset { float x, y, z; };
 LocoOffset gDefaultOffset;  // 0x0168b66c default offset triplet
@@ -943,7 +943,7 @@ struct cBuilding_s00bd_1820 {
 // ---- items of slice s00bd1820 end
 
 // ---- items of slice s00bd2840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_f1486110;  // 0x01486110  5.0f
+extern "C" const float g_f1486110;  // 0x01486110  5.0f
 extern const float g_f13ec4b8;  // 0x013ec4b8  +1e-08f
 extern const wchar_t kWUint32[] = L"uint32_t";    // 0x01401158  L"uint32_t"
 extern "C" float __fastcall SampleChildField260(void* child);       // 0x00bebe40
@@ -1909,9 +1909,9 @@ void __thiscall cSerializableNoun::WriteAsText(void* s)
     ((cGameData*)this)->WriteAsText(s);
     cVarListSerializer v1;
     cVarListSerializer v2;
-    v1.Construct((char*)this + 0x34, (int)g_157a1f8, 0x1a80d26);
+    v1.Construct((char*)this + 0x34, (int)gInteractableSpatialSerializerList, 0x1a80d26);
     v1.GetFields(s);
-    v1.Construct((char*)this + 0x120, (int)&DAT_01570858, 0x1a80d26);
+    v1.Construct((char*)this + 0x120, (int)&gCombatantSerializerList, 0x1a80d26);
     v1.GetFields(s);
     v2.Construct(this, (int)gVehicleVarDescs, 0x1a80d26);
     v2.GetFields(s);
@@ -2032,7 +2032,7 @@ bool __cdecl FUN_00bcd450(u32 param_1, u32* param_2)
 {
     if (*param_2 != 0) {
         ((void (__thiscall*)(void*, void*, void*, void*))FUN_00695b40)(
-            (void*)param_1, (void*)*param_2, &DAT_01570858, (void*)L"cCombatant");
+            (void*)param_1, (void*)*param_2, &gCombatantSerializerList, (void*)L"cCombatant");
     }
     return true;
 }
@@ -3502,3 +3502,18 @@ void FUN_0132b1f0()
     ADD_ATTR(sBuildingWeaponsAttributes, 8, "mpHitSphere", 0x04161446, 0x6a0, Read4<TW8>, Write4<TW8>, ReadTextT<TW8>, WriteText_00692fb0, Valid<TW8>, ToXml_00ac8050)                // 0xbd0cb0 0xbca960 0xc2e4e0 0x692fb0 0xb6f550 0xac8050
     ADD_ATTR(sBuildingWeaponsAttributes, 9, "mpFacingTarget", 0x04161447, 0x6a4, Read4<TW9>, Write4<TW9>, ReadTextT<TW9>, WriteText_00692fb0, Valid<TW9>, ToXml_00ac8050)             // 0xbd0d50 0xbd17b0 0xc2e4e0 0x692fb0 0xbcd450 0xac8050
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" u8 g_1466ee4 = 83;  // 0x01466ee4
+extern "C" char g_1485544[4] = { 0, 0, 64, 63 };  // 0x01485544
+AttrSlot sBuildingsAttributes[13];  // 0x0156d770
+AttrSlot sBuildingWeaponsAttributes[10];  // 0x0156dc20
+char gTemplateSlotTable[28];  // 0x0168caf0
+char gTemplateSlotEnd[40];  // 0x0168cb44
+float DAT_0169c07c = 0.0f;  // 0x0169c07c
+float DAT_0169c080 = 0.0f;  // 0x0169c080
+float DAT_0169c0a8 = 0.0f;  // 0x0169c0a8
+float DAT_0169c0ac = 0.0f;  // 0x0169c0ac
+float DAT_0169c0fc = 0.0f;  // 0x0169c0fc
+float DAT_0169c100 = 0.0f;  // 0x0169c100
+extern "C" void* gCombatantSerializerList = 0;  // 0x01570858

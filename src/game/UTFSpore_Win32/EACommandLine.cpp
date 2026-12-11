@@ -30,14 +30,14 @@ void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
 void  WStr_RangeInitialize(void* s, const wchar_t* p); // 0x579a90
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
-extern wchar_t gEmptyStringCapacity[];  // 0x01667BAE empty string + 2
+extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
 struct WString {
     wchar_t* mpBegin;    // +0
     wchar_t* mpEnd;      // +4
     wchar_t* mpCapacity; // +8
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
-    WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyStringCapacity) {}
+    WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(g_1667bae) {}
     void assign(const wchar_t* first, const wchar_t* last) { WString_Assign(this, first, last); }
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
@@ -75,14 +75,14 @@ struct CommandLineB : CommandLine {
 
 // ---- items of slice s0092b840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
-extern wchar_t gEmptyStringCapacity[];  // 0x01667BAE empty string + 2
+extern "C" wchar_t g_1667bae[];  // 0x01667BAE empty string + 2
 struct WString_s0092_b840 {
     wchar_t* mpBegin;       // +0x00
     wchar_t* mpEnd;         // +0x04
     wchar_t* mpCapacity;    // +0x08
     char mAllocator;        // +0x0c (empty allocator, padding)
     WString_s0092_b840() : mpBegin(gEmptyString), mpEnd(gEmptyString),
-                mpCapacity(gEmptyStringCapacity) {}
+                mpCapacity(g_1667bae) {}
     void Construct(const WString_s0092_b840& other);                     // 0x0056E2D0 copy ctor (placement)
     void resize(unsigned count);                              // 0x00429520 resize
     void erase(unsigned pos, unsigned count);                 // 0x004228E0 erase(pos,count)

@@ -75,8 +75,8 @@ extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
 
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_vecInit[3];                      // 0x16371dc
-extern const float g_vecInitB[3];                     // 0x1637118
-extern const float g_one;                             // 0x1485720
+extern "C" const float g_vecInitB[3];                     // 0x1637118
+extern "C" const float DAT_01485720;                             // 0x1485720
 void* operator new[](size_t size);
 void  operator delete[](void* p) throw();                // 0xf47380
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
@@ -89,8 +89,8 @@ struct Matrix33 {
     Matrix33(const Matrix33& o);                      // same routine, used for by-value copies
     Matrix33() {}
 };
-extern const Matrix33 g_matIdentityA;                 // 0x1637360 (effect-component rotation)
-extern const Matrix33 g_matIdentityB;                 // 0x163725c (split-manager rotation)
+extern "C" const Matrix33 g_matIdentityA;                 // 0x1637360 (effect-component rotation)
+extern "C" const Matrix33 g_matIdentityB;                 // 0x163725c (split-manager rotation)
 struct cTransform {                                   // size 0x38
     uint16_t mFlags;                                  // +0
     uint16_t mModificationCount;                      // +2
@@ -618,7 +618,7 @@ struct cAbilityCmd {
 extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 extern char gEmptyString[];                  // 0x01667bac
-extern void* vtbl_MsgBase[];                // 0x013eb90c
+extern "C" void* vtbl_UI_BehaviorMessage[];                // 0x013eb90c
 extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(expf, fabsf)
 #pragma intrinsic(__rdtsc)
@@ -1216,7 +1216,7 @@ cSplitManager::cSplitManager()
     mComponentTransform.mTranslation[0] = g_vecInitB[0];
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];
-    mComponentTransform.mScale = g_one;
+    mComponentTransform.mScale = DAT_01485720;
     mComponentTransform.mRotation.Assign(&g_matIdentityB);
     mSplitClientList.mpBegin = 0;
     mSplitClientList.mpEnd = 0;
@@ -1715,7 +1715,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
                      (double)totalMs / ((double)elapsed * 1000.0f));
         Msg2T msg;
         msg.mField10 = 0;
-        msg.vptr = vtbl_MsgBase;
+        msg.vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mField04, 0);
         msg.vptr = vtbl_MsgDerived;
         msg.mpText = (void*)text.c_str();
@@ -1964,3 +1964,6 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     AutoRefAdd ref(obj);
     ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1675ff0[96]; }  // 0x01675ff0

@@ -25,7 +25,7 @@ float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bce
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-extern const Matrix33 g_16c5afc;                  // 0x016c5afc
+extern "C" const Matrix33 g_16c5afc;                  // 0x016c5afc
 using SP::cRotationRing;
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)

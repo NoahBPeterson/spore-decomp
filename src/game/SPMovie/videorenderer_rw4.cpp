@@ -412,3 +412,6 @@ void Vid::f9b70(int param_2, int param_3, int param_4, int param_5, u32 param_6)
     b->mHeight = param_4;
     b->mFormat = param_5;
 }
+
+// globals this file uses, with the values the game starts with
+u32 DAT_01485720 = 0x3f800000u;  // 0x01485720

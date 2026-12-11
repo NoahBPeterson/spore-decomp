@@ -61,7 +61,7 @@ struct Toggle : t_iemgui {        // 0x44
     float     mValue;             // +0x40
 };
 
-extern int       gOutletCount;    // 0x0167545c
+extern "C" int       gOutletCount;    // 0x0167545c
 extern t_symbol  gFloatSymbol;    // 0x016758c4
 extern t_symbol  gBangSymbol;     // 0x016758b4
 t_symbol sGuiEmptySymbol; // 0x0167580c

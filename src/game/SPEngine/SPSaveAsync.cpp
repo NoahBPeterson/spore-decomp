@@ -141,7 +141,7 @@ JobPtr6::~JobPtr6() {
 extern JobHolder6 g_jobHolder6;   // 0x01604b48
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned          g_lockTimeout;    // 0x014099b8
+extern "C" unsigned          g_lockTimeout;    // 0x014099b8
 namespace EA {
 namespace Thread {
 class Mutex_s006b_47a0 {
@@ -168,7 +168,7 @@ struct cJob {
     int  GetStatus();                       // 0x006909b0
     void SetResult(void* pValue);           // 0x0068f9b0
 };
-extern cJob* g_saveJob;   // 0x01604b48
+extern "C" cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { m->Lock(&g_lockTimeout); }
@@ -657,3 +657,8 @@ bool JobBaseB::Complete()
     mgr->Unlock();
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
+extern "C" cJob* g_saveJob = 0;  // 0x01604b48
+extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8

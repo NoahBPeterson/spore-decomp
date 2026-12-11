@@ -230,3 +230,6 @@ void __cdecl InitSerializerDescs()
     DESC_ENTRY(6, g_name_mAppliedStamp, 0x04dacb55, 0x350, e6_f20, e6_f24, e6_f28, e6_f2c, e6_f30, e6_f34, e6_f38)
     DESC_ENTRY(7, g_name_mWallOffset, 0x050793d5, 0x34c, e7_f20, e7_f24, e7_f28, e7_f2c, e7_f30, e7_f34, e7_f38)
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { cSerializerDesc g_serializerDescs[8]; }  // 0x0156f588

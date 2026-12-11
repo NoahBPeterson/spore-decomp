@@ -470,7 +470,7 @@ union LARGE_INTEGER {
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER* lpCount);
 extern "C" Vec4* MakeRotation(const Vec3* axis, const Vec3* in, Vec4* out);
-extern Vec4  g_m48;                                              // 0x015a2d2c (aliases the four above)
+extern "C" Vec4  g_m48;                                              // 0x015a2d2c (aliases the four above)
 struct Timer {
     unsigned int mLo;      // +0x00 (element +0xb0)
     unsigned int mHi;      // +0x04
@@ -969,7 +969,7 @@ struct ObjA_s00dd_be40
     ~ObjA_s00dd_be40() { ((ObjA*)this)->FUN_00dda9a0(); }
     static void operator delete(void* p) { ::operator delete[](p); }
 };
-extern ObjA_s00dd_be40* g_objA;                                     // [0x016a0b08]
+extern "C" ObjA_s00dd_be40* g_objA;                                     // [0x016a0b08]
 // ---- items of slice s00ddbe40 end
 
 // ---- items of slice s00ddcdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -983,7 +983,7 @@ extern const char* gName15a2dd0;     // 0x015a2dd0
 extern const char* gName15a2dd4;     // 0x015a2dd4
 extern const char* gName15a2dd8;     // 0x015a2dd8
 extern const char* gName15a2ddc;     // 0x015a2ddc
-extern uint32_t gPropKey;            // 0x015a2df8
+extern uint32_t gNewGameFlowPropListID;            // 0x015a2df8
 #pragma intrinsic(memcpy)
 #define V1(n) virtual void n();
 #define V4(p) V1(p##0) V1(p##1) V1(p##2) V1(p##3)
@@ -2640,7 +2640,7 @@ void cModelSetup::Setup()
     ObjectTemplateDB()->FindAssets(results, query);
 
     AutoRef<IRef> propList;
-    if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gPropKey, 0, propList.AsOutParam())) {
+    if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gNewGameFlowPropListID, 0, propList.AsOutParam())) {
         int count;
         uint32_t* data;
         if (GetPropertyAsUint32Array(propList.mp, 0x7a35112f, &count, &data)) {
@@ -2801,3 +2801,22 @@ void* SP::GalaxyStarLinks()
 {
     return gpGalaxyStarLinks;
 }
+
+// globals this file uses, with the values the game starts with
+Vec3_s00dd_f990 gInterfaceCameraB;  // 0x015a3048
+Vec3_s00dd_f990 gInterfaceCameraA;  // 0x015a3054
+float DAT_016a0b0c = 0.0f;  // 0x016a0b0c
+float DAT_016a0b10 = 0.0f;  // 0x016a0b10
+float DAT_016a0b14 = 0.0f;  // 0x016a0b14
+float DAT_016a0b58 = 0.0f;  // 0x016a0b58
+float DAT_016a0ba4 = 0.0f;  // 0x016a0ba4
+float DAT_016a0ba8 = 0.0f;  // 0x016a0ba8
+float DAT_016a0bac = 0.0f;  // 0x016a0bac
+NameVec gNames0c00;  // 0x016a0c00
+float DAT_016a0fd8 = 0.0f;  // 0x016a0fd8
+float DAT_016a0fe8 = 0.0f;  // 0x016a0fe8
+float DAT_016a0ff8 = 0.0f;  // 0x016a0ff8
+float DAT_016a1018 = 0.0f;  // 0x016a1018
+float DAT_016a1028 = 0.0f;  // 0x016a1028
+Vec3_s00dd_f990 gZeroTranslation;  // 0x016a10cc
+Matrix3_s0041_cb40 gIdentityRotation;  // 0x016a10e0

@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_AppModeCheatVtbl[]; // 0x014124e8 (cAppModeCheat vtable)
 extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
-extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
@@ -468,7 +468,7 @@ bool SP::cApp::SwitchMode()
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = 0;
         msg.mField18 = info->mID;
@@ -509,7 +509,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;
@@ -522,7 +522,7 @@ void SP::cApp::ApplyAppMode(int index)
         msg.mField30 = 0;
         msg.mVtbl = g_13eb90c;
         msg.mRefCount = 0;
-        msg.mVtbl = g_13eb844;
+        msg.mVtbl = vtbl_SlotMessage;
         msg.mField38 = 0;
         msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;

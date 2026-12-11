@@ -283,11 +283,11 @@ void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
 extern u16 gEmptyString16[];                       // 0x01667bac
-extern u16 gString16_b[];                          // 0x01667bae
-extern f32 gHalf;                                  // 0x01471064
+extern "C" u16 g_1667bae[];                          // 0x01667bae
+extern f32 gk_1471064;                                  // 0x01471064
 extern f32 gOne;                                   // 0x01485720
 extern f32 gVerbScale;                             // 0x01486114
-extern f32 gQScale;                                // 0x01470f1c
+extern f32 g_1470f1c;                                // 0x01470f1c
 u32 gEditorVecA = 0;                            // 0x016b4504
 u32 gEditorVecB = 0;                            // 0x016b4508
 u32 gEditorVecC = 0;                            // 0x016b450c
@@ -1121,7 +1121,7 @@ extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
                 ((void (__thiscall*)(void*))VT(newMeta)[0])(newMeta);   // AddRef
             u16* ws0 = gEmptyString16;
             u16* ws1 = gEmptyString16;
-            u16* ws2 = gString16_b;
+            u16* ws2 = g_1667bae;
             MOPS(meta)->FUN_00550cf0(&ws0);
             void* mid = MOPS(meta)->FUN_005508c0();
             void* nm = MOPS(meta)->FUN_00414e10();
@@ -1181,11 +1181,11 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
         f32 m24 = s * (*(f32*)(p + 0x24) * gVerbScale);
         f32 m28 = s * (*(f32*)(p + 0x28) * gVerbScale);
 
-        f32 t14 = (m28 + m1c) * gHalf;
-        f32 t18 = (m20 - m14) * gHalf;
-        f32 t1c = (m20 + m14) * gHalf;
-        f32 t20 = (m24 + m18) * gHalf;
-        f32 t24 = (m28 - m1c) * gHalf;
+        f32 t14 = (m28 + m1c) * gk_1471064;
+        f32 t18 = (m20 - m14) * gk_1471064;
+        f32 t1c = (m20 + m14) * gk_1471064;
+        f32 t20 = (m24 + m18) * gk_1471064;
+        f32 t24 = (m28 - m1c) * gk_1471064;
 
         *(f32*)(rec + 8) = *(f32*)(p + 0x54) * gVerbScale +
             (*(f32*)(p + 0x48) * t14 + *(f32*)(p + 0x3c) * t20 + *(f32*)(p + 0x30) * t1c);
@@ -1197,7 +1197,7 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
         f32 a2 = fabsf(t18);
         f32 mx = a1 > a2 ? a1 : a2;
         *(f32*)(rec + 0x38) = mx;
-        f32 sc = (r == 2 && *param_3 == 0xd9007204) ? gHalf : gOne;
+        f32 sc = (r == 2 && *param_3 == 0xd9007204) ? gk_1471064 : gOne;
         *(f32*)(rec + 0x38) = mx * sc;
 
         for (int k = 0; k < 9; k++)
@@ -1249,12 +1249,12 @@ void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
             *(f32*)((u8*)param_3 + 4) =
                 *(f32*)(pP + 0x18) +
                 ((((a * c + b * d) * g + (-(b * b) - (c * c)) * e) +
-                  (a * b - c * d) * f) * gQScale + e);
+                  (a * b - c * d) * f) * g_1470f1c + e);
             *(u16*)((u8*)param_3 + 2) += 2;
             *(f32*)((u8*)param_3 + 8) =
                 *(f32*)(pP + 0x1c) +
                 ((((b * c - a * d) * g + (-(a * a) - (c * c)) * f) +
-                  (a * b + c * d) * e) * gQScale + f);
+                  (a * b + c * d) * e) * g_1470f1c + f);
             *(f32*)((u8*)param_3 + 0xc) = 0.0f;
             for (int i = 0; i < 9; i++)
                 ((u32*)((u8*)param_3 + 0x14))[i] = ((u32*)mat)[i];
@@ -1613,3 +1613,8 @@ extern "C" void __cdecl FUN_00e84e40()
 void __cdecl GetPollinatedCell()
 {
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { char DAT_013f09b4[] = "Simulator"; }  // 0x013f09b4
+u32 gVerbTable[25] = { 0x2b3eddbu, 0x26d3c30u, 0x7e262cf0u, 0x5683c01eu, 0xbe830bdeu, 0x2fc35736u, 0x4908e576u, 0xbaaff976u, 0xb70894b6u, 0x2a889977u, 0xc5744537u, 0x12599fd4u, 0x1610ad94u, 0x7dd30832u, 0x30e66572u, 0x35916fd9u, 0xdef1c7ffu, 0x64028fe0u, 0x32ac9620u, 0x2494a726u, 0xfe534766u, 0xa1c47665u, 0x3a3c49a5u, 0x800000u, 0x7f7fffffu };  // 0x014860ac
+f32 gVerbScale = 2.5f;  // 0x01486114

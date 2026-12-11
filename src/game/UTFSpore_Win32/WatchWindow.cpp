@@ -250,3 +250,6 @@ u8 __fastcall WatchWindow_OnTick(char* self, int)
     (*(void(__fastcall**)(char*))(*(u32*)win + 0x90))(win);
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+float g_negMask = -0.0f;  // 0x013eb8b0

@@ -22,10 +22,6 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
-struct TimerOwner {  // defined in SPGonzago/_at_00af0000.cpp
-    void Dtor();  // 0x00af1430
-    TimerOwner* Ctor();  // 0x00af14b0
-};
 void NoOp();  // 0x00c2e4e0
 namespace SP { class cSPSpaceGfx; }
 namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
@@ -233,12 +229,13 @@ float FUN_01036610();                                  // 0x01036610  SP::sCalcT
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 class cGonzagoTimer {
 public:
+    void __thiscall Destroy();                         // 0x00af1430  ?Dtor@TimerOwner
 };
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
 int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
@@ -458,7 +455,7 @@ struct cSubSys {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-extern const Matrix3 kIdentityMatrix;  // 0x016df384
+extern "C" const Matrix3 kIdentityMatrix_16df384;  // 0x016df384
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gSpaceFadeDelay = 525.0f;           // 0x0149996c
@@ -475,6 +472,7 @@ public:
 };
 class cTimerOwner {
 public:
+    void* Construct();                                          // 0x00af14b0
     uint8_t mData[0x38];                                        // 0x00
 };
 int cSPLivingUniverse_GetUniverseContext();                     // 0x01021080
@@ -759,6 +757,7 @@ struct Vec3_s0103_5900 {
 struct Property {
   char pad[0x12];
   int16_t type;                           // +0x12
+  uint32_t* GetUInt();                    // 0x0041ea00
 };
 struct PropertyList {
   virtual int AddRef();
@@ -781,6 +780,7 @@ struct AppT {
   virtual void* GetViewB();               // 0x58
 };
 struct PhysWorld {
+  void Init(bool b);                      // 0x007c4dd0 cSPEditorPhysicsWorld::Init
 };
 PropertyManagerT* PropertyManager();      // 0x0067de30
 World* NewWorld();                        // 0x006eea10
@@ -934,9 +934,9 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
 
   PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
   InitSub();
-  ((SP::cViewer*)&g_PhysWorldA)->Init(false);
-  ((SP::cViewer*)&g_PhysWorldB)->Init(false);
-  ((SP::cViewer*)&g_PhysWorldC)->Init(false);
+  g_15b7844.Init(false);
+  g_15b79b8.Init(false);
+  g_15b7b2c.Init(false);
   g_SpaceCullNear = 50000.0f;
   g_SpaceCullFar = 200000.0f;
   g_SpaceFov = 90.0f;
@@ -1034,7 +1034,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
   {
     Property* prop;
     if (mProps && mProps->GetProperty(0x68c45d1, &prop) && prop->type == 10)
-      mTravelLineValue = *((EA::Variant*)prop)->GetUint32();
+      mTravelLineValue = *prop->GetUInt();
   }
   GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
   SP::ModelManager();
@@ -1058,7 +1058,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mPosition.y = kGalaxyOffsetB;
         xform.mPosition.z = kGalaxyOffsetC;
         xform.mfScale = kOne;
-        xform.mOrientation.Assign(kIdentityMatrix);
+        xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
         Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
         xform.mPosition = *pPos;
@@ -1147,7 +1147,7 @@ void FUN_01036af0()
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
@@ -1241,7 +1241,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    xform.mOrientation.Assign(kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix_16df384);
 
     xform.mPosition = position;
     xform.mFlags |= 4;
@@ -1355,7 +1355,7 @@ cSPSpaceGfx::~cSPSpaceGfx()
     _ReadWriteBarrier();
     if (mp13c != 0)
         ((cEffectByName*)mp13c)->_v04release();
-    ((TimerOwner*)mTimerC8)->Dtor();
+    ((cGonzagoTimer*)mTimerC8)->Destroy();
     if (mpEffectC4 != 0) ((cEffectByName*)mpEffectC4)->_v04release();
     if (mpEffectC0 != 0) ((cEffectByName*)mpEffectC0)->_v04release();
     if (mpEffectB8 != 0) ((cEffectByName*)mpEffectB8)->_v04release();
@@ -1707,7 +1707,7 @@ cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
     mUnkC0 = 0;
     mUnkC4 = 0;
 
-    ((TimerOwner*)&mTimer)->Ctor();
+    mTimer.Construct();
 
     mUnk100 = 0;
     mUnk13c = 0;

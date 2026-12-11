@@ -197,7 +197,7 @@ namespace SP {
 extern const float kA_1687a40 = 0.0f;     // 0x1687a40
 }
 namespace SP {
-extern const float kA_1582e60;     // 0x1582e60
+extern "C" const float kA_1582e60;     // 0x1582e60
 }
 namespace SP {
 extern const float kZero;          // 0x1485378

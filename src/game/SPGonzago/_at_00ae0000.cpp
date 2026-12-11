@@ -66,8 +66,8 @@ extern unsigned long g_hkThreadMemoryTls;       // 0x016E4174
 extern void* g_locoListenerVtbl;              // 0x0145C160
 extern void* g_locoListenerVtblDestroyed;     // 0x013F8990
 static const float g_kLocoSoftFactor = 30.0f;         // 0x014853BC
-extern const float g_kLocoPointOne;           // 0x01488874 = 0.1f
-extern const float g_kLocoOne;                // 0x01485720 = 1.0f
+extern "C" const float k1488874;           // 0x01488874 = 0.1f
+extern "C" const float DAT_01485720;                // 0x01485720 = 1.0f
 extern const float g_kLocoNegOne;             // 0x013EB1BC = -1.0f
 extern const float g_kLocoTwoHundred;         // 0x01567258 = 200.0f
 #pragma pack(push, 8)
@@ -659,7 +659,7 @@ void* SP::cHavokLocomotiveCollisionListener::FUN_00aefb30(unsigned int flags)
 // @ 0x00aefb80
 SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f610* body)
 {
-    float soft = g_kLocoPointOne;
+    float soft = k1488874;
     m_listener.m_vtbl = &g_locoListenerVtbl;
     m_listener.m_field04 = 0;
     m_listener.m_field08 = 0;
@@ -690,8 +690,8 @@ SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f61
     m_field40 = 0.0f;
     m_field44 = 0.0f;
     m_field48 = 0.0f;
-    m_field4c = g_kLocoOne;
-    m_entityListener.ma8 = *(uint32_t*)&g_kLocoOne;
+    m_field4c = DAT_01485720;
+    m_entityListener.ma8 = *(uint32_t*)&DAT_01485720;
     m_entityListener.mac = *(uint32_t*)&g_kLocoNegOne;
     m_world = 0;
     m_listener.m_owner = this;

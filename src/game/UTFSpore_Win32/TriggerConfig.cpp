@@ -738,3 +738,6 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
     return true;
 }
 }}  // namespace EA::Input
+
+// globals this file uses, with the values the game starts with
+char g_1667a80[132];  // 0x01667a80

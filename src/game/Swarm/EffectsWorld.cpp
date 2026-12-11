@@ -25,12 +25,6 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
-};
-struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    void v0a360(void*, void*);  // 0x00a0a360
-};
 void operator delete[](void*);  // 0x00f47380
 extern "C" void* CopyElem38(void*, void*, void const*);  // 0x007d5590
 
@@ -63,7 +57,7 @@ void  operator delete(void* p);
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
 
 extern char gEmptyString;                                                       // 0x01667BAC
-extern char gEmptyStringCap;                                                    // 0x01667BAD
+extern "C" char g_1667bad;                                                    // 0x01667BAD
 extern int  gGmeRefCountVtbl;                                                   // 0x13ef094
 extern int  gWorldVtblA;                                                        // 0x1455fb8
 extern int  gWorldVtblB;                                                        // 0x1455fb4
@@ -82,6 +76,7 @@ struct Matrix44Ops : public Matrix44Template<float, 0> {
 };
 
 struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
+    void DoInsertValue(int* pos, const int& v);                                 // 0x4558a0
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     // The real template's fourth argument is an empty eastl::forward_iterator_tag;
     // it is never read, so retail materialises the slot without initialising it.
@@ -93,7 +88,7 @@ struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, v);
+            DoInsertValue(mpEnd, v);
         }
     }
     void EraseAdd(int* first, int* last)
@@ -143,7 +138,7 @@ struct cGlobalParamsOps : public cGlobalParams {
 };
 
 struct StringOps : public eastl::string8 {
-    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &gEmptyStringCap; }
+    void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &g_1667bad; }
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
     __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
@@ -171,6 +166,7 @@ struct ComponentRecVectorOps : public eastl::vector<cVisualEffect::cComponentRec
 
 
 struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocator> {
+    void DoInsertValue(cVisualEffect** pos, cVisualEffect* const& v); // 0xa0a360
     void Dtor();                                                                // 0xae6970
     void erase(cVisualEffect** first, cVisualEffect** last);        // 0xe25bd0
     void clear() { erase(mpBegin, mpEnd); }
@@ -181,7 +177,7 @@ struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocat
             mpEnd = e + 1;
             if (e) *e = v;
         } else {
-            ((SL71*)this)->v0a360(mpEnd, v);
+            DoInsertValue(mpEnd, v);
         }
     }
 };
@@ -224,7 +220,7 @@ struct EffectTypeEntry {                                                        
     cIComponent* (*mpFactory)(void* resolved, int page);                        // +0x00
     char mPad04[0x20 - 0x04];
 };
-extern EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
+extern "C" EffectTypeEntry gEffectTypes[];                                          // 0x01675EB8
 
 struct GmeRefCount {
     virtual void AddRef();
@@ -610,7 +606,7 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
     _ReadWriteBarrier();
     mDebugName.mpBegin = &gEmptyString;
     mDebugName.mpEnd = &gEmptyString;
-    mDebugName.mpCapacity = &gEmptyStringCap;
+    mDebugName.mpCapacity = &g_1667bad;
 }
 
 // @ 0x00a70870

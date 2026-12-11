@@ -228,7 +228,7 @@ extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_bodyF = 0.1f;                                           // 0x1488874
 extern float g_t0, g_t1, g_t2, g_t3, g_t4, g_t5, g_t6, g_t7, g_t8, g_t9;
-extern const char g_ehFile[];                                   // 0x13ebb38
+extern "C" const char kEastlAllocFile[];                                   // 0x13ebb38
 typedef uint8_t  u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
@@ -250,6 +250,7 @@ struct TerrainMapV {
 struct PlanetModelT {
     char pad[0xf0];
     u8   hasWater;                                              // 0xf0
+    float GetWaterHeight();                                     // 0xb7e390
 };
 struct Plane { float x, y, z, w; };
 struct PlaneList {
@@ -268,7 +269,7 @@ struct TerrainSampler {
 
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
-extern Vec3 g_normalBias;                                       // 0x1569b1c
+extern "C" Vec3 g_normalBias;                                       // 0x1569b1c
 typedef short s16;
 class hkMemory { public:
     VP4
@@ -628,6 +629,7 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);   // 0x00c763d0
     PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
+    void             FUN_00b4fbd0(u32_s00b5_1b00);   // 0x00b4fbd0
 };
 // Outer object that M_b51d50 and M_b51df0 run on: it embeds a PairTimerTable at +0x1858.
 struct Big {
@@ -671,8 +673,8 @@ extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
 extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
-extern "C" const float F_013f0620;                    // 0x013f0620
-extern "C" const float F_01470f1c;                    // 0x01470f1c
+extern "C" const float g_13f0620;                    // 0x013f0620
+extern "C" const float DAT_01470f1c;                    // 0x01470f1c
 extern "C" char g_154df28[];
 extern "C" char g_14614f4[];                          // 0x014614f4                          // 0x0154df28
 typedef unsigned int uint;
@@ -740,11 +742,13 @@ virtual void* m44();
     void   setLinearVelocity(const void*);
     void   setTranslation(const void*);
     hkBool_s00b5_37f0 isActive();
+    void   activate();
     void   d1df0(void*, void*);
     void   d3d0(const void*);
     void   d530(const void*, int);
     void   d7e0(const void*);
     int    d2e0();
+    void   d570(const void*);
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
@@ -776,6 +780,7 @@ struct EditEntity {
     void* mShape;        // +0x1c  fallback collideable shape
     char  _pad20[0x58 - 0x20];
     void* mBodyTransform; // +0x58  body transform (shape at +0x10)
+    int*  Find(int* out, int which);        // 0x00496140
 };
 struct HkPhantomQuery {
 virtual void* q00();
@@ -926,6 +931,7 @@ public:
     uint32_t mArenaEnd;                 // +0x143c
     cPoolHolderB* Init(int a2, int a3);
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b51a50
+    void Resize(uint32_t n);                            // 0x00b4fbd0
 };
 class cPoolHolderC {
 public:
@@ -942,6 +948,7 @@ public:
     uint32_t mArenaEnd;                 // +0xdc
     cPoolHolderC* Init(int a2, int a3);
     void* RegisterPool(void* p, int a2, const int* r1, const int* r2, int v, const int* r3, EastlFixedPool* pool); // 0x00b51b00
+    void Resize(uint32_t n);                            // 0x00b4fbd0
 };
 struct SPKeyPair { uint32_t lo; uint32_t hi; };
 class cPairMapInner {
@@ -1144,6 +1151,7 @@ struct HkRangeSource {
 struct HkRefMap {
     char m_pad00[0x34];
     uint32_t* FindRef(HkValueRange* range);  // 0x00b577d0
+    void Erase(HkValueRange* range);         // 0x00b51c20
 };
 struct HkRefOwner {
     virtual void v00();
@@ -1179,6 +1187,7 @@ struct HkHashTable {
     void* m_empty;           // +0x30
 
     uint32_t* FindRef(HkValueRange* key);                  // 0x00b577d0
+    HkHashIter* Find(HkHashIter* out, HkValueRange* key);   // 0x00b51bb0
     void Erase(HkValueRange* key);                          // 0x00b51c20
     void Begin(HkHashIter* out);                            // 0x00594410
     void DoFreeNodes(void** buckets, uint32_t count);       // 0x00a1b6c0
@@ -1235,6 +1244,7 @@ struct hkWorld_s00b5_a260 {
     void*   field80;                // +0x80
     hkWorld_s00b5_a260* __thiscall CreateWorld(const HKWorldCinfo*, u32);      // 0x010840e0
     void __thiscall setCollisionFilter(void*, hkBool_s00b5_a260, int, int);    // 0x01086f80
+    void __thiscall addCollisionListener(void*);                               // 0x010834f0
 };
 struct hkGroupFilter {
     hkGroupFilter* __thiscall ctor();                    // 0x010c3cb0
@@ -1288,8 +1298,8 @@ struct HavokSystem {
 extern bool sRebuildBuildingBodies;      // 0x0167ece0
 bool sRebuildPlanetBodies = false;        // 0x0167ecdb
 extern bool sUseModelCollision;          // 0x0167ecda
-extern float sCollisionScaleA;           // 0x01569b0c
-extern float sCollisionScaleB;           // 0x01569b10
+extern "C" float sCollisionScaleA;           // 0x01569b0c
+extern "C" float sCollisionScaleB;           // 0x01569b10
 extern float sPhantomHeight;             // 0x01569ad0
 extern float sPhantomRadius;             // 0x01569ad4
 extern float sTreePhantomExtraHeight;    // 0x01569ae4
@@ -1616,6 +1626,7 @@ struct BodyVector {
     void push_back(hkRigidBody_s00b5_a750* const& value);                               // 0x0062dee0
 };
 struct PhantomVector {
+    void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
 Vector3 sZeroVector;
@@ -1634,8 +1645,8 @@ extern int* g_1686a18;   // vector begin
 extern int* g_1686a1c;   // vector end
 int* g_1686a20 = 0;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
-extern int g_1686a24;                                                  // vector allocator
-struct SPVector_00b96600 { };  // 0x00B96600
+extern "C" int g_1686a24;                                                  // vector allocator 0x01686a24
+struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
 struct EastlIntVector
 {
     int* mpBegin;      // +0x00
@@ -1716,8 +1727,8 @@ public:
     u8 pad[0x80 - 4];                                                        // motion state: transform at +0x10 (position +0x40)
     hkQuaternion_s00b5_2690 m_rotation;                                                 // 0x80
 };
-extern const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
-extern const hkVector4_s00b5_2690 kHalf_s00b5_2690;                                                // 0x0149d620 (-0.5 x4)
+extern "C" const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
+extern "C" const hkVector4_s00b5_2690 g_hkQuadRealMinusHalf;                                                // 0x0149d620 (-0.5 x4)
 class hkRigidBody_s00b5_2690 : public hkWorldObject_s00b5_2690 {
 public:
     u8 pad10[0x1c - 0x10];
@@ -1725,6 +1736,7 @@ public:
     u8 pad20[0x58 - 0x20];
     hkMotion_s00b5_2690* m_motion;                                                      // 0x58
     void setPosition(const hkVector4_s00b5_2690& p);                                    // 0x01087820
+    void activate();                                                         // 0x01088ae0
     __forceinline void setLinearVelocity(const hkVector4_s00b5_2690& v)
     {
         ((hkEntity_s0108_8960*)this)->activate();
@@ -1795,6 +1807,7 @@ public:
 class hkWorld_s00b5_2690 {
 public:
     hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
+    void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
 };
 extern hkWorld_s00b5_2690* g_hkWorld_s00b5_2690;                                                   // 0x0167ecd0
 class cSpatialObject {
@@ -1877,12 +1890,15 @@ struct CollectorOps {
     void* Destroy(u8 flags);                                             // 0x00b53790
 };
 struct ObjLike {
+    void dtorA();           // 0x00aef2f0
+    void dtorB();           // 0x00aefae0
 };
 void __cdecl FreeMem(void* p);                                           // 0x00f47380
 void* __cdecl AllocMem(int size, const char* name, int a, int b, const char* file, int line);
 void __cdecl PairCleanup(void* key, void* value);                        // 0x00b4f6d0
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int right);   // 0x009216a0
 struct HKThreadMemory {
+    void deallocateBlock(void* p, int nbytes, int align);                // 0x0107db10
 };
 extern u32 g_tlsIndex;                                                   // 0x016e4174
 extern void* (__stdcall* g_TlsGetValue)(u32);                            // 0x013cc2bc
@@ -2420,7 +2436,7 @@ void* TblA::DoInsertValue(void* outp, const void* vp, int tag)
         DoRehash(rr.newCount);
     u32 code = v[2] ^ v[0];
     u32 idx = code % bucketCount;
-    NodeA* nn = (NodeA*)operator_new_a(0xa0, 0x10, 0, "Simulator", 0, 0, g_ehFile, 0xe5);
+    NodeA* nn = (NodeA*)operator_new_a(0xa0, 0x10, 0, "Simulator", 0, 0, kEastlAllocFile, 0xe5);
     if (nn)
         new (nn) NodeA(vp);
     nn->next = 0;
@@ -2453,7 +2469,7 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     if (!p) {
         RehashResult rr;
         policy.GetRehashRequired(&rr, bucketCount, count, 1);
-        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
+        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
         if (nn) {
             nn->key[0] = key[0];
             nn->key[1] = key[1];
@@ -2484,7 +2500,7 @@ int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5
     mnBucketCount = 0;
     mnElementCount = 0;
     mRehashPolicy.mfMaxLoadFactor = kOne;
-    mRehashPolicy.mfGrowthFactor = F_01470f1c;
+    mRehashPolicy.mfGrowthFactor = DAT_01470f1c;
     mRehashPolicy.mnNextResize = 0;
     char* n = (char*)a6[0];
 
@@ -3063,7 +3079,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
     float cx = (ext->upper.x + ext->lower.x) * 0.5f;
     float cy = (ext->upper.y + ext->lower.y) * 0.5f;
     float cz = (ext->upper.z + ext->lower.z) * 0.5f;
-    hkVector4_s00b5_2690 k = kHalf_s00b5_2690;
+    hkVector4_s00b5_2690 k = g_hkQuadRealMinusHalf;
     float dot = (cz * rel.z + cy * rel.y) + cx * rel.x;
     float rotatedZ = ((dot * rel.z + (rel.w * rel.w + k.z) * cz) + (cy * rel.x - rel.y * cx) * rel.w) * 2.0f;
     float heightOffset = aabb.m_min.z + rotatedZ;
@@ -3734,10 +3750,10 @@ int C54640::FUN_00b54640(int a2)
     void* v = FUN_00921340(0x101);
     FUN_00b516d0(v, &a2, &a2, &a2, &a2, &a2, pool);
 
-    *(float*)(pool + 0) = F_013f0620;
-    *(float*)(pool + 4) = F_01470f1c;
-    m10 = F_013f0620;
-    m14 = F_01470f1c;
+    *(float*)(pool + 0) = g_13f0620;
+    *(float*)(pool + 4) = DAT_01470f1c;
+    m10 = g_13f0620;
+    m14 = DAT_01470f1c;
     *(void**)(hdr + 0x00) = 0;
     m18 = 0.0f;
 
@@ -3773,8 +3789,8 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3804,8 +3820,8 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3835,8 +3851,8 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -4086,7 +4102,7 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     void* endNode = m_table.m_buckets[m_table.m_bucketCount];
     HkHashIter it;
-    ((PairTimerTable*)&m_table)->M_b51bb0((void**)&it, (int*)&key);
+    m_table.Find(&it, &key);
     if (it.m_node != endNode) {
         pair->m_flag = 1;
         return;
@@ -4637,3 +4653,20 @@ void FUN_00b5b730(void)
     if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
         operator delete[](tmp.mpBegin);
 }
+
+// globals this file uses, with the values the game starts with
+float g_t0 = 0.0001f;  // 0x01569abc
+float g_t4 = 10.0f;  // 0x01569ad0
+float g_t5 = 2.0f;  // 0x01569ad4
+float g_t8 = 10.0f;  // 0x01569ad8
+float g_t6 = 50.0f;  // 0x01569adc
+float g_t7 = 5.0f;  // 0x01569ae0
+float g_t9 = 50.0f;  // 0x01569ae4
+extern "C" { char g_1569c98[4]; }  // 0x01569c98
+HT12 g_ht12;  // 0x01569cb8
+u8 g_b0 = 0;  // 0x0167ecd9
+u8 g_b1 = 0;  // 0x0167ecda
+HT HT_167ed58;  // 0x0167ed58
+HT HT_16852e8;  // 0x016852e8
+int* g_1686a18 = 0;  // 0x01686a18
+extern "C" int g_1686a24 = 0;  // 0x01686a24

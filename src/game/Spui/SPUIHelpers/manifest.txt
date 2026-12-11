@@ -77,3 +77,5 @@
 ../src/game/Spui/SPUIHelpers.cpp  _SetWindowAlpha  00804fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _SetWindowAreaToParent_00806bf0  00806bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?InitButtonWindow@@YAXPAUcButtonWin@@HHPAUUIPoint@@PAUUIWindowInterface@@@Z  00806610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?FUN_00805070@@YAXXZ  00805070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?HelpWFun@@YAXPAX0@Z  00804ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

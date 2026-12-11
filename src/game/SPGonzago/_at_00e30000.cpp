@@ -113,6 +113,8 @@ public:
 };
 class cSPUIAnimator_s00e2_f6e0 {
 public:
+    void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
+    void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
 };
 class cMessageTarget {
 public:
@@ -142,6 +144,7 @@ public:
     void Update(uint nMilliseconds);
     int HandleCardMessage(int nMessage, int nData, int nFlags);
     int HandleAssetMessage(int nMessage, int nData);
+    void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
     void FUN_01044f80(unsigned nCount, unsigned bFront);   // 0x01044f80 (thiscall, ret 8)
 
@@ -356,6 +359,7 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
+    void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
 struct Card {
     void** vt0;    // +0x00
@@ -412,7 +416,7 @@ struct Variant {
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gColourCfgName[];      // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];      // 0x013f6b3c
 extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
@@ -744,6 +748,7 @@ struct cSPUILayout_s00e3_4290 {
 
     cSPUILayout_s00e3_4290* ctor();                                              // 0x00810000
     bool Init(const EAKey& key, bool flag, uint32_t group);           // 0x008120d0
+    bool SetParentWin(IWindow_s00e3_4290* pParent, bool flag, uint32_t group);   // 0x008121b0
     void SetReloadCallback(void (*pCallback)(void*, cSPUILayout_s00e3_4290*), void* pContext);  // 0x00810090
 };
 void* operator new(uint32_t cb, void* pAllocator, int32_t a, int32_t b, int32_t c, int32_t d);  // 0x00f473a0
@@ -780,6 +785,7 @@ struct cAssetView {
     bool     mbRecordValid;                                 // +0x4a
 
     void RefreshRecord(uint32_t flags);                     // 0x00e34da0
+    void RefreshSwatch();                                   // 0x00e34af0
     void ShowRelationship(int32_t a, int32_t b, bool show);  // 0x00e35290
 };
 cNounTag* __stdcall ResolveNounTag(ViewRecord* pRecord);    // 0x00b3d360
@@ -855,7 +861,7 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 // ---- items of slice s00e34290 end
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t* gspUIElementBase;                // 0x01440aec
+extern "C" uint8_t* g_listNodeOffset;                // 0x01440aec
 struct cTooltipSlot {
     float m_fX;
     float m_fY;
@@ -894,8 +900,10 @@ class Stopwatch_s00e3_6150 {
 public:
     Stopwatch_s00e3_6150() {}
     Stopwatch_s00e3_6150(int32_t nSource, bool bStart);     // 0x0093a560
+    void Restart();                              // 0x00571e80
     int64_t GetElapsedTime();                    // 0x0093a5e0
     int64_t GetElapsedTimeFloat();               // 0x0093a3a0
+    void SetBoolProperty();                      // 0x0093a2e0
 
     int64_t m_nStart;                            // +0x00
     int64_t m_nStop;                             // +0x08
@@ -908,6 +916,10 @@ public:
     virtual void AddRef0();                      // +0x00
     virtual void Release1();                     // +0x04
     virtual void Release2();                     // +0x08
+    void Shutdown(uint32_t nFlags);              // 0x00811ad0
+    void SetVisibility(bool bVisible);           // 0x00810590
+    bool IsVisible();                            // 0x00810070
+    void* FindWindowByID(uint32_t nId, bool bFlag);            // 0x008105b0
     bool SetParentWin(void* pWin, bool bFlag, uint32_t nId);   // 0x008121b0
     bool Init(const void* pKey, bool bFlag, uint32_t nId);     // 0x008120d0
     void SetReloadCallback(void (__cdecl* pCallback)(void*, cSPUILayout_s00e3_6150*,
@@ -918,6 +930,7 @@ public:
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
+    bool Empty();                                // 0x007f6340
 };
 class IWinNode {
 public:
@@ -978,6 +991,7 @@ virtual void V30();
 class cViewer {
 public:
     cViewer* Construct();                        // 0x007c3f70
+    bool Init(bool bFlag);                       // 0x007c4dd0
     void SetRaster(void* pRaster, bool bFlag);   // 0x007c4be0
     void Shutdown();                             // 0x007c4000
 };
@@ -1632,7 +1646,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
+            applyFrame(fv);
             el->f18 = (uint32_t)fv;
         }
     }
@@ -1871,7 +1885,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
 
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, gColourCfgName, 0, 0, 0, 0);
+    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, g_allocName_13f6b3c, 0, 0, 0, 0);
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
@@ -2275,7 +2289,7 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
     pNode->Sd0(&pEnd);
 
     while (pIter != pEnd) {
-        IWinNode* pChild = (IWinNode*)(gspUIElementBase + *pIter);
+        IWinNode* pChild = (IWinNode*)(g_listNodeOffset + *pIter);
         if (!bFilter || (pChild->S28() & 1) != 0) {
             UIRectangleF childRect = *pChild->S38();
             UIRectangleF grown = childRect;
@@ -2406,7 +2420,7 @@ void cUITimedTooltip::UpdateLayout()
         ((IWinNode*)m_pWindow)->Scc(&pIter);
         ((IWinNode*)m_pWindow)->Sd0(&pEnd);
         while (pIter != pEnd) {
-            IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
+            IWinNode* pNode = (IWinNode*)(g_listNodeOffset + (uint32_t)(uintptr_t)pIter);
             UIRectangleF* pRect = pNode->S38();
             pNode->S70(pRect->l + fDX, pRect->t + fDY);
             pIter = (uint32_t*)*pIter;
@@ -2519,3 +2533,6 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
     mValue[3] = value[3];
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { float DAT_016ac5ec[3]; }  // 0x016ac5ec

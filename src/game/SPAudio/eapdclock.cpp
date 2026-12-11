@@ -141,3 +141,6 @@ extern "C" void clock_free(t_clock* c)
 }  // namespace Eapd
 }  // namespace Audio
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_clock* s_clocklist = 0; } } }  // 0x01675410

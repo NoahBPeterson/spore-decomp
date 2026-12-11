@@ -1119,3 +1119,6 @@ f32 FastFirEngine::EstimateLoad(s32 a2, s32 a3, s32 a4, s32 a5)
            (float)(a3 / a5);
 }
 }}}  // namespace rw::audio::core
+
+// globals this file uses, with the values the game starts with
+unsigned char g_16e7c23 = 0;  // 0x016e7c23

@@ -1275,7 +1275,7 @@ using SP::IAuthService;
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
-    extern float gF1485720; // 0x01485720
+    extern "C" float DAT_01485720; // 0x01485720
     float gF151d728 = 3.1415927f; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
@@ -2957,9 +2957,9 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* win = mpLayout->FindWindowByID(0x43c8b98, 1);
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
   float rot[4];
-  rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
+  rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
   const F4* cur = AttrP1c((UIWindowInterface*)main);
-  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
+  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;
   }
@@ -3298,7 +3298,7 @@ struct Msg14 {
   uint32_t mParam14;     // +0x14
 };
 void __cdecl WStr_Format14(eastl::string16_s0060_0e80* out, const wchar_t* fmt, ...);   // 0x0041e050
-extern const wchar_t g_13fa490[];   // 0x013fa490
+extern "C" const wchar_t g_13fa490[];   // 0x013fa490
 
 // @ 0x006045c0
 bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
@@ -3683,3 +3683,6 @@ uint32_t SP_cSPUISettings_DoMessage(int* self, int* param_2, int* param_3)
   }
   return 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_151d5b4[93] = { 0x461709eu, 0x461709fu, 0x46170a0u, 0x46170a3u, 0x46170a6u, 0x46170a7u, 0x4c0dd839u, 0x46170a4u, 0x46170a1u, 0x46170a2u, 0x46170a5u, 0x472a9c4u, 0, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x7f800000u, 0, 0x7ff00000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f000000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0x3f800000u, 0, 0, 0x3f800000u, 0, 0x3f800000u, 0, 0x3f800000u, 0, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f000000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3e991687u, 0x3f1645a2u, 0x3de978d5u, 0x3e9e00d2u, 0x3f1c01a3u, 0x3da7ef9eu, 0x3f490fdbu, 0x3fc90fdbu };  // 0x0151d5b4

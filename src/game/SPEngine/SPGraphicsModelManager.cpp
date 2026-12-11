@@ -404,8 +404,8 @@ struct Small7 { uint32_t d[7]; uint8_t b; void* Init(); };
     extern float g_f1485720; // 0x01485720
     extern float g_f140d674; // 0x0140d674
     extern float g_f162eb0c; // 0x0162eb0c
-    extern float g_f162eb10; // 0x0162eb10
-    extern float g_f162eb14; // 0x0162eb14
+    extern "C" float g_f162eb10; // 0x0162eb10
+    extern "C" float g_f162eb14; // 0x0162eb14
     extern float g_f162ec38; // 0x0162ec38
 struct cSPTransform_s0074_5ac0;
 struct cSPBoundingBox_s0074_5ac0 {
@@ -444,7 +444,7 @@ struct FloatKeyLess { bool operator()(const Pair8& a, const Pair8& b) const { re
 struct FloatKeyGreater { bool operator()(const Pair8& a, const Pair8& b) const { return a.key > b.key; } };
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int align,
                                        const char* file, int line);   // 0x00f473a0
-extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x0162eb0c
+extern float g_f162eb0c; extern "C" float g_f162eb10; extern "C" float g_f162eb14; extern float g_f162ec38; extern float g_f1485720; // 0x0162eb0c
 extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
 extern float g_m162ec4c;                                             // 0x0162ec4c
 // retail's Matrix33 / cSPTransform assignments are thiscall (this in ecx, source popped by the callee)
@@ -938,8 +938,8 @@ struct TransformedHull {
 // ---- hand-kept items of s0074a290 end
 
 // ---- hand-kept items of s0074b170 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
-extern const float kDefaultFloat;   // 0x015d1168
-extern const bool kDefaultBool;     // 0x015d115d
+extern "C" const float kDefaultFloatValue;   // 0x015d1168
+extern "C" const bool kDefaultBoolValue;     // 0x015d115d
 struct IPropList;
 struct ListLink_s0074_b170 { ListLink_s0074_b170* mPrev; ListLink_s0074_b170* mNext; };
 struct ListNode_s0074_b170 { ListLink_s0074_b170 mLink; uint32_t mPad; uint32_t mFlags; };
@@ -1028,7 +1028,7 @@ extern "C" const float* DefaultColor();      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
 {
     if (p->mnType == 1 || p->mnType == 0x10) return (const bool*)p->Items();
-    return &kDefaultBool;
+    return &kDefaultBoolValue;
 }
 __forceinline const Vec3f* ValVec3(Property* p)
 {
@@ -1889,7 +1889,7 @@ Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const Vec3_s00
 // ---- items of slice s0074f200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_renderStateDirty;                                         // 0x016fa38c
 extern uint32_t g_016f9244;
-extern uint32_t g_016f921c;
+extern uint32_t g_rasterDelta;  // 0x016f921c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 struct cFeedbackEvent;
@@ -2443,7 +2443,7 @@ namespace SP {
 extern uint32_t g_FrameCounter;                         // 0x016f8cf8
 }
 namespace SP {
-extern uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
+extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
 }
 namespace SP {
 extern Vec3_s0075_07e0 g_ZeroVector;                               // 0x0162eb0c
@@ -2674,7 +2674,7 @@ struct PickSrc {
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
+extern "C" float g_162eb0c, g_162eb10, g_162eb14, DAT_01485720;  // 0x01485720
 extern char g_162ec4c[];
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
 extern "C" void* __cdecl GfxAlloc(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
@@ -2814,7 +2814,7 @@ SlotEntry_s0074_b170::~SlotEntry_s0074_b170() {}
 __forceinline const float* ValFloat_s0074_b170(Property* p)
 {
     if (p->mnType == 0xd || p->mnType == 0x10) return (const float*)p->Items();
-    return &kDefaultFloat;
+    return &kDefaultFloatValue;
 }
 struct Quad { uint32_t v[4]; };
 extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
@@ -2938,7 +2938,7 @@ struct QueueSlot_lq {
 };
 struct Matrix3_41cb40 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
 struct ArrayHolder_7535d0 { void* mArray; void Init(int count); };     // 0x007535d0
-extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f1485720;
+extern float g_f162eb0c; extern "C" float g_f162eb10; extern "C" float g_f162eb14; extern float g_f1485720;  // 0x0162eb14
 extern char  g_m162ec4c_s0075_3270[];
 struct CspElem_753770 {
   void*        mpObject;    // +0x00
@@ -5963,7 +5963,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
                 rec->xf.f4 = g_162eb0c;
                 rec->xf.f8 = g_162eb10;
                 rec->xf.fc = g_162eb14;
-                rec->xf.f10 = g_1485720;
+                rec->xf.f10 = DAT_01485720;
                 *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)g_162ec4c;
                 arg = (char*)a + 8;
             }
@@ -6081,7 +6081,7 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes2(void* model, void* a
         r.f4 = g_162eb0c;
         r.f8 = g_162eb10;
         r.fc = g_162eb14;
-        r.f10 = g_1485720;
+        r.f10 = DAT_01485720;
         ((Matrix3_s0074_a290*)&r.m[0])->Assign((const void*)g_162ec4c);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->BuildBaked(&r, arg2);
@@ -7454,7 +7454,7 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         SetBlendMode(bAlpha ? 0x60005 : 0x10002);
         g_renderStateDirty |= 0x40100;
         g_016f9244 = 8;
-        g_016f921c = 0;
+        g_rasterDelta = 0;
     }
 
     if (!(flags & 0x8000)) {
@@ -8324,3 +8324,10 @@ void* MwOwner_753d10::Create(uint32_t key, void* unused, void* a2)
   }
   return obj;
 }
+
+// globals this file uses, with the values the game starts with
+char g_162ec4c[220];  // 0x0162ec4c
+namespace SP { uint32_t g_FrameCounter = 0; }  // 0x016f8cf8
+extern "C" float g_f162eb14 = 0.0f;  // 0x0162eb14
+extern "C" float g_f162eb10 = 0.0f;  // 0x0162eb10
+extern "C" uint32_t g_AlphaFadeFlags = 6;  // 0x01537bf0

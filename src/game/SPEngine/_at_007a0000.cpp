@@ -470,7 +470,7 @@ struct cStaticBuffer {
 };
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
-extern RendererFns* gRendererFns;   // 0x016f6568
+extern "C" RendererFns* gRendererFns;   // 0x016f6568
 IndexInfo* gDefaultIndexSet = 0; // 0x016079a4
 extern D3DDevice* gDevice;          // 0x016f89d0
 // ---- items of slice s007a3260 end
@@ -528,7 +528,7 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a41c0 end
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
 extern "C" void* uninitialized_copy_Rec20(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -1051,3 +1051,7 @@ bool TextureListOwner::FindAndErase(int* obj)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Stream gStream0;  // 0x016f9138
+Stream gStreams[3];  // 0x016f9144

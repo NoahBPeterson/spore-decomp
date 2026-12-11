@@ -470,13 +470,13 @@ void __cdecl StartToolEffect(cSimulatorObject* pObject, uint32_t a);            
 extern "C" bool __cdecl FUN_00b53940(cSimulatorObject* pObject, int a);                     // 0xb53940
 void __cdecl RefreshToolVisual(cSimulatorObject* pObject);                        // 0xb470b0
 uint32_t __cdecl GetModelIdForFlash(void* a, int b);                              // SP::ModelManager()->vtbl+0x28
-extern uint32_t gModelWorldName;         // 0x015a8890
+extern "C" uint32_t gModelWorldName;         // 0x015a8890
 extern uint8_t gGameModePlanet;          // 0x01654c01
-extern uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
-extern uint32_t* gEffectParamB;          // 0x015d99fc
-extern uint32_t* gEffectParamC;          // 0x015d97fc
+extern "C" uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
+extern "C" uint32_t* gEffectParamB;          // 0x015d99fc
+extern "C" uint32_t* gEffectParamC;          // 0x015d97fc
 float g_16c5370[3];               // 0x016c5370 default position
-extern const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
+extern "C" const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 // ---- items of slice s00e8e0d0 end
 
 // @ 0x00e8df50
@@ -717,3 +717,7 @@ void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
     }
     FinishEffect(mEffectA);
 }
+extern "C" uint32_t* gEffectParamA = 0;  // 0x015d96fc
+extern "C" uint32_t* gEffectParamC = 0;  // 0x015d97fc
+extern "C" uint32_t* gEffectParamB = 0;  // 0x015d99fc
+extern "C" uint32_t gModelWorldName = 0x3f800000u;  // 0x015a8890

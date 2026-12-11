@@ -133,7 +133,7 @@ extern char gMsgA[];   // 0x01524C60
 extern char gDialogText[];   // 0x013EC468
 extern char gMsgB[], gMsgC[], gMsgD[];   // 0x01524C24, 0x01524C30, 0x01524C3C
 static uint32_t gPhotoGlobal;          // 0x01524A10
-extern const wchar_t gFmtW[];          // 0x013F5C04
+extern "C" const wchar_t g_13f5c04[];          // 0x013F5C04
 extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(__rdtsc)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -1029,7 +1029,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     msg->mGlobal = gPhotoGlobal;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cPhotoOwner* owner = (cPhotoOwner*)pad[0];
@@ -1053,7 +1053,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
     msg->mb38 = false;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cSPPlayModePhotoBrowser* b = &mPhotoBrowser;
@@ -1339,3 +1339,14 @@ void cXX::FUN_00640fa0()
 // @ 0x006411b0
 void SP::cSPPlayModeSubModePhoto::CaptureImageDone()
 {}
+
+// globals this file uses, with the values the game starts with
+char g_CalloutTakeFull[12] = { -26, -13, -92, -31, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bd0
+char g_CalloutDeleteAll[12] = { 4, 43, 113, 4, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bdc
+char g_CalloutDelete[12] = { -18, 58, -78, 100, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524be8
+char g_CalloutActions[36] = { -72, -45, -10, -30, 4, -79, -79, 0, 69, 105, 15, 73, -39, -85, 117, 6, 4, -79, -79, 0, 69, 105, 15, 73, 19, 50, -102, 98, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bf4
+extern "C" char g_1524c18[12] = { 89, 21, 97, 92, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c18
+char gMsgC[12] = { 38, -50, -116, 4, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c30
+char gMsgD[12] = { 98, 72, -108, -87, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c3c
+char g_CalloutRegister[12] = { -94, -31, 60, -23, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c48
+char g_CalloutLogin[12] = { -13, 89, 16, 68, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c54

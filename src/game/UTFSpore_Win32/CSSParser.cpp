@@ -40,7 +40,7 @@ extern char    gPropFunc0Vtable[];                                            //
 extern char    gPropFuncURLVtable[];                                          // 0x01439a60
 extern char    gFontFamilyVtable[];                                           // 0x01439a6c
 extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
-extern wchar_t gEmptyStrEnd;                                                  // 0x01667bae
+extern "C" wchar_t g_1667bae;                                                  // 0x01667bae
 extern char    gTokStart[];                                                   // 0x01667b04
 int gTokFlag = 0;                                                      // 0x01667b08
 extern char    gIdentPred[];                                                  // 0x01439ac4
@@ -1478,7 +1478,7 @@ void* CSSTokenReader::Init(wchar_t* s)
     wchar_t* g = gEmptyStr;
     mMatchText.mpBegin = g;
     mMatchText.mpEnd = g;
-    mMatchText.mpCapacity = &gEmptyStrEnd;
+    mMatchText.mpCapacity = &g_1667bae;
     mResult = 0;
     return this;
 }
@@ -1492,7 +1492,7 @@ void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = end;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -1522,7 +1522,7 @@ void* CSSParser::InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count)
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = begin + count;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -2295,10 +2295,10 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     parser.mReader.Init(pSource);
     parser.mTokenValue.mpBegin = gEmptyStr;
     parser.mTokenValue.mpEnd = gEmptyStr;
-    parser.mTokenValue.mpCapacity = &gEmptyStrEnd;
+    parser.mTokenValue.mpCapacity = &g_1667bae;
     parser.mConvertedText.mpBegin = gEmptyStr;
     parser.mConvertedText.mpEnd = gEmptyStr;
-    parser.mConvertedText.mpCapacity = &gEmptyStrEnd;
+    parser.mConvertedText.mpCapacity = &g_1667bae;
     parser.mDefaultUnits = units;
     parser.mToken = 0;
     parser.mTokenLine = 0;
@@ -2477,3 +2477,6 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 }  // namespace Style
 }  // namespace XHTML
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" { char gTokStart[4]; }  // 0x01667b04

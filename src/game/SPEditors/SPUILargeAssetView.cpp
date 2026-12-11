@@ -944,7 +944,7 @@ void __fastcall FUN_0066c370(void* self)
 
 // ---- the large asset view's message handlers and constructor body -----------------------------------------
 extern const char kUserTagFormat[] = "tag:spore.com,2006:user/%I64u";       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
-extern const char kShareMessageText[];    // 0x01527f38
+extern "C" const char kShareMessageText[];    // 0x01527f38
 extern float kHalf;                       // 0x01471064
 extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
 extern void* vtLargeViewAuxInit[];        // 0x01400744
@@ -1712,3 +1712,7 @@ void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageI
         Pollinator_0067cb30()->SubscribeToFeed(feed.mpBegin);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float gF13eb960 = 0.01f;  // 0x013eb960
+float gF13ef580 = 0.02f;  // 0x013ef580

@@ -167,7 +167,7 @@ extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
 int g_0140e5c8[3] = { 1, 2, 3 };   // 0x0140e5c8 (semantic list)
-extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
+extern "C" int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)
     int m4;              // +0x04 (copied from src+0x04)
@@ -400,6 +400,27 @@ extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, in
         a5 += 0x30;
         a6 += 0xb0;
     }
+}
+
+// @ 0x0076ffd0
+#include <new>
+struct Pair8 {
+    int a, b;
+};
+struct Pair8Iter {
+    Pair8* mp;
+    Pair8Iter(Pair8* p) : mp(p) {}
+    Pair8Iter(const Pair8Iter& o) : mp(o.mp) {}
+    Pair8Iter& operator++() { ++mp; return *this; }
+    bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
+};
+Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest)
+{
+    Pair8Iter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new (cur.mp) Pair8(*first.mp);
+    }
+    return cur;
 }
 
 // @ 0x00774110
@@ -715,3 +736,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 // @ 0x01213750
 void __cdecl FUN_01213750()
 {}
+
+// globals this file uses, with the values the game starts with
+int g_0140e5b4[8] = { 872415232, 255, 65535, 16777215, -1, 1, 2, 3 };  // 0x0140e5b4

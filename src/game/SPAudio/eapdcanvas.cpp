@@ -512,3 +512,6 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
 } // namespace Eapd
 } // namespace Audio
 } // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gHashXSymbol; } } }  // 0x016758bc

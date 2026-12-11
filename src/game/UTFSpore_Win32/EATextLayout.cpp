@@ -240,8 +240,8 @@ struct GlyphAdvanceSlot {
 };
 
 extern int32_t          g_glyphIndex[];      // 0x016519cc
-extern GlyphAttributes  g_glyphAttributes[]; // 0x016539d0
-extern GlyphAdvanceSlot g_glyphAdvance[];    // 0x016539c4
+extern "C" GlyphAttributes  g_glyphAttributes[]; // 0x016539d0
+extern "C" GlyphAdvanceSlot g_glyphAdvance[];    // 0x016539c4
 extern int32_t          g_glyphClusters[];   // 0x016529d0
 RunInfoArray g_runInfoLine;       // 0x01667a18
 extern ClusterArray     g_runInfoPara;       // 0x01667a04
@@ -1129,3 +1129,9 @@ float Layout::GetMinDescent(const TextStyle* pStyle)
 
 }  // namespace Text
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Text { int32_t g_glyphIndex[1024]; } }  // 0x016519cc
+namespace EA { namespace Text { int32_t g_glyphClusters[1021]; } }  // 0x016529d0
+namespace EA { namespace Text { uint8_t g_csText[52]; } }  // 0x016679d0
+namespace EA { namespace Text { ClusterArray g_runInfoPara; } }  // 0x01667a04

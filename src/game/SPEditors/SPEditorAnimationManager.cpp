@@ -112,7 +112,7 @@ namespace SP {
 extern const uint32_t kDefaultUIntValue;   // 0x015d1164
 }
 namespace SP {
-extern const bool kDefaultBoolValue;       // 0x015d115d
+extern "C" const bool kDefaultBoolValue;       // 0x015d115d
 }
 namespace SP {
 struct Property {

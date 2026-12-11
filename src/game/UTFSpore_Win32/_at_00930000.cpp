@@ -462,7 +462,7 @@ struct HashRehashPolicy {
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
-extern "C" char g_13ebb38[];   // 0x013ebb38  allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocator.h path
 struct HashTable {
     unsigned int  field_0;      // +0x00
     unsigned int* mpBuckets;    // +0x04
@@ -1962,7 +1962,7 @@ void HashTable::Insert(HashInsertResult* out, int* key, HashTrueType)
         return;
     }
     HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1);
+    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
     if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
     fresh[3] = 0;
     if (rehash.first) {
@@ -2189,3 +2189,6 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
     return false;
 }
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" uint32_t g_143e6d8[64] = { 0, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 16, 25, 25, 16, 26, 35, 35, 26, 5, 46, 46, 5, 13, 53, 53, 13, 2, 23, 23, 2, 0x6c0025u, 0x250073u, 0x73006cu, 0x6c0025u, 0x64006cu, 0x6c0025u, 115, 0x74002eu, 0x70006du, 0, 0x650074u, 0x70006du, 0, 0xa000du, 0, 0x25005bu, 0x5d0073u, 0x730025u, 0, 0x6c0025u, 0x200073u, 0x20003du, 0x6c0025u, 0x250073u, 0x73006cu, 0, 0x730025u, 0, 0x6e494145u, 0x6c694669u, 101, 0 };  // 0x0143e6d8

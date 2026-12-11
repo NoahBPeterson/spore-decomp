@@ -917,3 +917,10 @@ void Obj::M5300(void* p)
     void* sub = &comp->mpVtbl4;
     ((FV0)VTOBJ(sub)[0x90 / 4])(sub);
 }
+
+
+// @ 0x007f54d0
+#pragma pack(push, 1)
+struct C_007f54d0 { char pad[0x10]; int field; int Get(); };
+#pragma pack(pop)
+int C_007f54d0::Get() { return field; }

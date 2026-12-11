@@ -212,8 +212,8 @@ extern t_symbol gBangSymbol;        // 0x016758b4
 extern t_symbol gFloatSymbol;       // 0x016758c4
 extern t_symbol gAnythingSymbol;    // 0x016758cc
 
-int gOutletCount = 0;       // 0x0167545c
-void* gpNewestObject = 0;     // 0x016753f4
+extern "C" int gOutletCount = 0;       // 0x0167545c
+extern "C" void* pd_newest = 0;     // 0x016753f4
 
 t_class* spMakefilenameClass = 0;// 0x01675628
 t_class* spPdintClass = 0;       // 0x0167562c
@@ -366,7 +366,7 @@ t_pdfloat* pdfloat_new(void* cls, float f, ...)
         _ReadWriteBarrier();
         outlet_new(o, gFloatSymbol);
         EA::Audio::Eapd::floatinlet_new(o, &o->x_f);
-        gpNewestObject = o;
+        pd_newest = o;
     }
     return o;
 }
@@ -383,7 +383,7 @@ t_pdfloat* pdfloat_new2(float f)
         _ReadWriteBarrier();
         outlet_new(o, gFloatSymbol);
         EA::Audio::Eapd::floatinlet_new(o, &o->x_f);
-        gpNewestObject = o;
+        pd_newest = o;
     }
     return o;
 }
@@ -431,7 +431,7 @@ t_pdsymbol* pdsymbol_new(uint32_t unused, t_symbol s)
         sp->mpName = s.mpName;
         outlet_new(o, gSymbolSymbol);
         symbolinlet_new(o, sp);
-        gpNewestObject = o;
+        pd_newest = o;
     }
     return o;
 }
@@ -480,7 +480,7 @@ t_object* bang_new2()
     if (o != 0)
     {
         outlet_new(o, gBangSymbol);
-        gpNewestObject = o;
+        pd_newest = o;
     }
     return o;
 }
@@ -1977,3 +1977,8 @@ byte value_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gSymbolSymbol; } } }  // 0x01675894
+namespace EA { namespace Audio { namespace Eapd { t_symbol gBangSymbol; } } }  // 0x016758b4
+namespace EA { namespace Audio { namespace Eapd { t_symbol gFloatSymbol; } } }  // 0x016758c4

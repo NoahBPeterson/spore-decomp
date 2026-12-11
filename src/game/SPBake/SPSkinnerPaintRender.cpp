@@ -96,14 +96,14 @@ using rw::graphics::VertexDescriptor;
 #pragma intrinsic(_InterlockedIncrement)
 
 // Retail globals and external helpers (address in comments)
-extern const uint32_t kTextureExtractorMessageIDs[];                 // 0x0150cad8
+extern "C" const uint32_t kTextureExtractorMessageIDs[];                 // 0x0150cad8
 extern unsigned g_softStateUpdated;                                  // 0x016f9110
 extern const VertexDescriptor* g_vertexDescriptor;                   // 0x016f65a0
 static const float kOne = 1.0f;                                             // 0x01485720
 extern const float kZero;                                            // 0x01485378
 static const float kDefaultDiffScale = 5.0f;                                // 0x01486110
 static const float kDiffDivisor = 3.0f;                                     // 0x013eb95c
-extern cSPVector3 kSkinPaintUserColors[];                            // 0x015df0f0
+extern "C" cSPVector3 gUserColorsRGB[];                            // 0x015df0f0
 extern SP::cDirectPropertyList* gAppProperties;                      // 0x015df0f0 vicinity
 extern SP::cStaticBufferDraw* gStaticBufferDraw;                     // 0x015ddc84
 extern void* g_vtblPaintRenderer;                                    // 0x013f1ac0
@@ -2087,7 +2087,7 @@ inline void RTTShaderParam9640(nSPSkinner::cRTTBuffer* buf, int idx, const Vec4f
 
 inline Vec3Copyable GetUserColor(int idx)
 {
-    return *reinterpret_cast<const Vec3Copyable*>(&kSkinPaintUserColors[idx]);
+    return *reinterpret_cast<const Vec3Copyable*>(&gUserColorsRGB[idx]);
 }
 
 inline void CopyRGB(Vec4fInit& dst, const Vec3Copyable& src)

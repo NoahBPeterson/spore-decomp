@@ -1277,3 +1277,10 @@ void* __fastcall FUN_00bd7010(char* self)
   *(uint volatile*)(self + 0x34) = 0;
   return self;
 }
+
+// globals this file uses, with the values the game starts with
+float gAimTurnStep = 0.7853982f;  // 0x0156d708
+float gAimTurnMax = 1.5707964f;  // 0x0156d70c
+float gVec3Zero[3];  // 0x0168b66c
+float gScenarioRotation[9];  // 0x0168bc38
+u32 gBehaviorId = 0;  // 0x0169ebbc

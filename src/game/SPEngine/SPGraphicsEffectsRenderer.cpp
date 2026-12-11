@@ -135,9 +135,9 @@ void* g_16fa380 = 0;                      // 0x016fa380 matrix source
 extern float     g_16f96a8;                      // 0x016f96a8 material colour
 float g_16f96ac = 0.0f;
 float g_16f96b0 = 0.0f;
-extern float     g_16f96b4;
-extern uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
-extern float     g_RealOne;                      // 0x01485720 _HK_REAL_ONE
+extern "C" float     g_16f96b4;  // 0x016f96b4
+extern "C" uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
+extern "C" float     DAT_01485720;                      // 0x01485720 _HK_REAL_ONE
 float g_RealHalf = 0.5f;                      // 0x01471064
 extern void*     g_15fd918;                      // 0x015fd918 property list
 extern const wchar_t g_140af84[] = L"Arial";                // 0x0140af84 L"Arial"
@@ -576,7 +576,7 @@ extern void   f7789d0();
 extern void   f7a3e60(int, int);
 float g1533c74 = 3.402823466e+38f;
 extern float  g1471064;
-extern float  g1470f1c;     // 0x01470f1c
+extern float  g_1470f1c;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
@@ -585,7 +585,7 @@ extern void   f777b50(void*);   // 0x777b50 SP::SetShaderData            (cdecl,
 extern void   f11f1280(int, void*); // 0x11f1280 rw::graphics::ActiveState::SetTexture
 extern void   f7a4710(void*);   // 0x7a4710 SP::cStaticBuffer::Flush      (thiscall)
 extern void   f700120();        // 0x700120 cFrustumCull::FrustumTestSphere (thiscall, 3 args)
-extern int    g140afc4;         // 0x140afc4 identity/default quad state
+extern "C" int    g140afc4;         // 0x140afc4 identity/default quad state
 struct E6 {
     ushort mFlags;            // +0x00
     ushort mCount;            // +0x02
@@ -596,7 +596,7 @@ struct E6 {
     void  r7c4fd0_dummy();
 };
 extern void** g15ddc84_s006e_a030;      // 0x15ddc84: singleton slot for cStaticBufferDraw
-extern uint   g16f8b00;         // 0x16f8b00 raster-delta dirty mask
+extern uint   g_rasterDelta;         // 0x16f8b00 raster-delta dirty mask
 extern uint   g16f9110;         // 0x16f9110 soft-state dirty mask
 struct R70 {
     char m[0x70];
@@ -825,11 +825,11 @@ struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void
 // ---- items of slice s006ef990 end
 
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_softStateDirty;     // 0x016f9528
+extern "C" unsigned g_softStateDirty;     // 0x016f9528
 extern "C" void* __cdecl MoveShorts(void* dst, const void* src, unsigned n);  // 0x011e0744
 unsigned g_samplerA = 0;           // 0x016f9530
 unsigned g_samplerB = 0;           // 0x016f9534
-extern unsigned g_renderDirty;        // 0x016fa38c
+extern "C" unsigned g_16fa38c;        // 0x016fa38c
 extern unsigned g_renderDirty2;       // 0x016fa39c
 int g_s0 = 0;  // 0x016f9fe0
     int g_s1 = 0; // 0x016f9fdc
@@ -1035,7 +1035,7 @@ struct Effects890 {
 };
 typedef char Effects890SubObjOffset[(offsetof(Effects890, m24c) == 0x24c) ? 1 : -1];
 typedef char Effects890FlagOffset[(offsetof(Effects890, m369) == 0x369) ? 1 : -1];
-extern unsigned g_softStateDirty_s006f_0890;     // 0x016f9528
+extern unsigned gSoftStateDirty;     // 0x016f9528
 void __cdecl SetBlendMode(int mode);  // 0x011f1340
 struct D3DCaps { char mReserved0[0xc4]; unsigned c4; char mReserved2[4]; unsigned cc; };
 D3DCaps* __cdecl GetD3DCAPS9();       // 0x011f8af0
@@ -1651,7 +1651,7 @@ struct C9A30 {
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
-extern int  g_16f921c, g_16f9244, g_16f9240;
+extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
     void GetImageResource(void*);   // refcount-copy helper (0x576650)
@@ -1936,7 +1936,7 @@ struct ColorRGBA { uint r, g, b, a; };
 extern ColorRGBA g_whiteColor;                                      // 0x0140afc4
 extern ColorRGBA g_color;                                           // 0x016f96a8
 extern uint g_renderStateDirty;                                     // 0x016fa38c
-extern uint g_softStateDirty;                                       // 0x016f9528
+extern "C" uint g_softStateDirty;                                       // 0x016f9528
 void  __cdecl SetBlendMode(uint mode);                              // 0x011f1340
 bool  __cdecl PushShaderDataNull();                                 // 0x00777bf0
 void  __cdecl SetShaderData(EmbeddedState* s);                      // 0x00777b50
@@ -2004,7 +2004,7 @@ struct RefIface {
     virtual void AddRef();       // 0x00
     virtual void Release();      // 0x04
 };
-extern const char g_13ebb38[];   // 0x013ebb38 allocator.h path
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38 allocator.h path
 extern "C" RefIface** __cdecl FUN_0042f5b0(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
 struct S8 {
     char mBytes[0x30d80];
@@ -2974,7 +2974,7 @@ void Host3::Method7b50(void* arg)
     tmp[0] = 0.0f;
     tmp[1] = 0.0f;
     tmp[2] = 0.0f;
-    tmp[3] = g_RealOne;
+    tmp[3] = DAT_01485720;
     m168 = a->m10;
     pushShaderDataNull();
     if (a->m60 != 0)
@@ -4172,11 +4172,11 @@ void S6::m470(int a, uint flags, int c, void* viewer)
                 (*(rw::graphics::CompiledState**)(shader5c + 4))->Dispatch();
                 if (e[10] != 0) {
                     f11f1280(0, *(void**)e[10]);
-                    g16f8b00 |= 1;
+                    g_rasterDelta |= 1;
                 }
                 if (e[0xb] != 0) {
                     f11f1280(1, *(void**)e[0xb]);
-                    g16f8b00 |= 2;
+                    g_rasterDelta |= 2;
                 }
                 if (e[0x18] != 0)
                     ((void(__thiscall*)(void*))f7789d0)((void*)e[0x18]);
@@ -4991,7 +4991,7 @@ void S8::m4a0(int* pos, int* pValue)
     }
     unsigned n = (unsigned)(v->e - v->b);
     n = n ? n * 2 : 1;
-    int* nb = n ? (int*)operator new[](n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int* nb = n ? (int*)operator new[](n * 4, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
     int* old = v->b;
     int* mid = (int*)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid)
@@ -5142,7 +5142,7 @@ void S8::m8a0(RefIface** pos, RefIface** pValue)
     }
     unsigned n = (unsigned)(v->e - v->b);
     n = n ? n * 2 : 1;
-    RefIface** nb = n ? (RefIface**)operator new[](n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    RefIface** nb = n ? (RefIface**)operator new[](n * 4, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
     RefIface** old = v->b;
     RefIface** mid = (RefIface**)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid) {
@@ -5183,7 +5183,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         unsigned grow = cur ? cur * 2 : 1;
         if (grow <= cur + n)
             grow = cur + n;
-        ushort* nb = grow ? (ushort*)operator new[](grow * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+        ushort* nb = grow ? (ushort*)operator new[](grow * 2, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
         ushort* old = v->b;
         unsigned pre = (unsigned)((char*)pos - (char*)old);
         ushort* mid = (ushort*)((char*)MoveShorts(nb, old, pre) + (pre >> 1) * 2);
@@ -6272,7 +6272,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     m370 = 0;
     m374 = 0;
     m378 = 0;
-    g_renderDirty |= 0x8000;
+    g_16fa38c |= 0x8000;
     {
         g_softStateDirty |= 1;
         _ReadWriteBarrier();
@@ -6303,7 +6303,7 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
         float dy = (s->mBox[4] + s->mBox[1]) * g1471064 - cam[1];
         float dz = (s->mBox[5] + s->mBox[2]) * g1471064 - cam[2];
         float d2 = dz * dz + dy * dy + dx * dx;
-        float key = (d2 * g1470f1c + s->mSize) * s->mSize + d2;
+        float key = (d2 * g_1470f1c + s->mSize) * s->mSize + d2;
         unsigned char layer = s->mLayer;
         if (layer < 4) {
             int bits = *(int*)&key;
@@ -6602,13 +6602,13 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
     unsigned skip = flags & 0x10000;
     if (skip == 0) {
         g_samplerA |= 0x20;
-        g_renderDirty |= 0x8000;
+        g_16fa38c |= 0x8000;
         g_samplerA |= 0x10;
         g_samplerA |= 0x40;
         g_samplerB |= 0x20;
         g_samplerB |= 0x10;
         g_samplerB |= 0x40;
-        g_softStateDirty_s006f_0890 = (g_softStateDirty_s006f_0890 & 0xfff1ffff) | 0x10000;
+        gSoftStateDirty = (gSoftStateDirty & 0xfff1ffff) | 0x10000;
         g_s0 = 2;
         g_s1 = 2;
         g_s2 = 2;
@@ -6619,18 +6619,18 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         g_fogType = 0;
         D3DCaps* caps = GetD3DCAPS9();
         if (caps->c4 <= 0xfffe0000 || caps->cc <= 0xffff0000) {
-            g_renderDirty |= 0x200000;
+            g_16fa38c |= 0x200000;
             g_r250 = 0;
         }
         if (caps->c4 <= 0xfffe0000) {
             g_renderDirty2 |= 0x20;
             g_r410 = 0;
         }
-        g_renderDirty |= 0x10080;
+        g_16fa38c |= 0x10080;
         g_b23c = 4;
         g_b218 = 1;
         SetBlendMode(0x60005);
-        g_renderDirty |= 0x60100;
+        g_16fa38c |= 0x60100;
         g_b21c = 1;
         g_b244 = 5;
         g_b240 = 0;
@@ -6662,11 +6662,11 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
         Pass2(flags, pr, arg);
     if ((flags & 1) && m5c != m60) {
         if (skip == 0) {
-            g_renderDirty |= 0x10080;
+            g_16fa38c |= 0x10080;
             g_b218 = 0;
             g_b23c = 2;
             SetBlendMode(0x60005);
-            g_renderDirty |= 0x60100;
+            g_16fa38c |= 0x60100;
             g_b21c = 1;
             g_b244 = 5;
             g_b240 = 0;
@@ -6694,18 +6694,18 @@ void Effects0B90::Render(unsigned flags, Region** pr, int arg)
     if (flags & 0x40)
         Pass40(flags, pr, arg);
     if (skip == 0) {
-        g_renderDirty |= 0x10080;
+        g_16fa38c |= 0x10080;
         g_b218 = 1;
         g_b23c = 2;
         SetBlendMode(0x10002);
-        g_renderDirty |= 0x40100;
+        g_16fa38c |= 0x40100;
         g_b21c = 0;
         g_b244 = 8;
     }
     if ((char)flags < 0 && m44->m110)
         Pass80(flags, pr, arg);
     if (skip == 0) {
-        g_renderDirty |= 0x8000;
+        g_16fa38c |= 0x8000;
         g_s6 = 2;
     }
 }
@@ -7035,3 +7035,16 @@ bool cEffectsResources::InsertEntry(unsigned index, unsigned b, unsigned c, int*
     *out = (int)(mObjVec.end - mObjVec.begin) - 1;
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char g13ec47c = 0;  // 0x013ec47c
+void* g15ddc84 = 0;  // 0x015ddc84
+void* g1618d10 = 0;  // 0x01618d10
+int g_16f9240 = 0;  // 0x016f9240
+int g_r410 = 0;  // 0x016f9250
+float g_16f96a8 = 0.0f;  // 0x016f96a8
+Ident4x4_006eae40 g_16fa4f0;  // 0x016fa4f0
+extern "C" int g140afc4 = 1065353216;  // 0x0140afc4
+extern "C" int g_16f921c = 0;  // 0x016f921c
+extern "C" uint32_t g_140aef8 = 0x3f800000u;  // 0x0140aef8
+extern "C" float g_16f96b4 = 0.0f;  // 0x016f96b4

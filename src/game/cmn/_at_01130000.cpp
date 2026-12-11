@@ -28,7 +28,7 @@ extern int16_t g_numTracks;               // 0x016e7c20  number of tracks
 extern int     g_frame;                   // 0x016e7c24  frame counter
 extern void*   g_parseFn;                 // 0x016e7c74  install-once parse callback
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
-extern int     g_numChannels;             // 0x015bfe38  output channel count
+extern "C" int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
@@ -72,12 +72,12 @@ extern uint8_t g_numStreams;              // 0x016e7bfe  number of stream slots
 extern int8_t  g_numTimers;               // 0x016e7c1d  number of timer callbacks
 extern int16_t g_numTracks;               // 0x016e7c20  number of tracks
 extern int     g_frame;                   // 0x016e7c24  frame counter
-extern SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
+extern "C" SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
 extern void*   g_parseFn;                 // 0x016e7c74  install-once parse callback
 extern SNDSTREAMSTATE* g_streamStates[];  // 0x016e61e0  array of stream-state pointers
 extern SndTrack* g_tracks;                // 0x016e7c78  pointer to the track array
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
-extern int     g_numChannels;             // 0x015bfe38  output channel count
+extern "C" int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
@@ -191,7 +191,7 @@ struct SndTrack
 // ---- items of slice s01132ad0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
+extern "C" SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
 extern SNDSTREAMSTATE* g_streamStates[];  // 0x016e61e0  array of stream-state pointers
 extern SndTrack* g_tracks;                // 0x016e7c78  pointer to the track array
 
@@ -1423,3 +1423,19 @@ int F_0113ff00(int a, int val)
     }
     return handle;
 }
+
+// globals this file uses, with the values the game starts with
+int g_key = 1816478547;  // 0x015ba628
+SNDSTREAMSTATE* g_streamStates[1];  // 0x016e61e0
+int* g_voiceList = 0;  // 0x016e6268
+uint8_t g_numStreams = 0;  // 0x016e7bfe
+unsigned char g_16e7c1c = 0;  // 0x016e7c1c
+int8_t g_numTimers = 0;  // 0x016e7c1d
+int16_t g_numTracks = 0;  // 0x016e7c20
+int g_frame = 0;  // 0x016e7c24
+void* g_parseFn = 0;  // 0x016e7c74
+SndTrack* g_tracks = 0;  // 0x016e7c78
+extern "C" { int* g_16e7fcc[1]; }  // 0x016e7fcc
+extern "C" { char g_16e810c[4]; }  // 0x016e810c
+extern "C" { char g_16e8110[4]; }  // 0x016e8110
+extern "C" { char g_16e8114[4]; }  // 0x016e8114

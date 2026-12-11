@@ -50,9 +50,9 @@ extern const float g_13eb8b0;   // 0x013eb8b0  sign mask (0x80000000)
 extern const float g_13f0620;   // 0x013f0620  10000.0f
 extern const float g_1458c2c;   // 0x01458c2c  0.06666667f
 extern const float g_1458c30;   // 0x01458c30  -999.0f
-extern const float g_1471064;   // 0x01471064  0.5f
+extern const float DAT_01471064;   // 0x01471064  0.5f
 extern const float g_1485378;   // 0x01485378  0.0f
-extern const float g_1485720;   // 0x01485720  1.0f
+extern "C" const float DAT_01485720;   // 0x01485720  1.0f
 struct Vector3_s00a9_ce00 {
   float x, y, z;
   Vector3_s00a9_ce00() {}
@@ -91,7 +91,7 @@ struct SwarmPath {
   PathView mAlt;                                      // +0x1c
   uint32_t mUnknown24[3];                             // +0x24
 };
-extern const Vector3_s00a9_ce00 kTransformZero;                    // 0x01678f44
+extern "C" const Vector3_s00a9_ce00 g_axis_x;                    // 0x01678f44
 extern const Matrix33_s00a9_ce00 kTransformIdentity;               // 0x01679010
 struct cTransform_s00a9_ce00 {
   uint16_t mFlags;                                      // +0x00
@@ -100,7 +100,7 @@ struct cTransform_s00a9_ce00 {
   float mScale;                                         // +0x10
   Matrix33_s00a9_ce00 mRotation;                                   // +0x14
   cTransform_s00a9_ce00()
-      : mFlags(0), mModCount(0), mOffset(kTransformZero), mScale(1.0f),
+      : mFlags(0), mModCount(0), mOffset(g_axis_x), mScale(1.0f),
         mRotation(kTransformIdentity) {}
   void PreRotateX(float angle);                         // @ 0x005a2d90
 };
@@ -204,7 +204,7 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
     Vector3_s00a9_ce00 v = p->mVelocity;
     float len = (float)sqrt((v.z * v.z + v.y * v.y) + v.x * v.x);
     if (len > g_13ebca0) {
-      float inv = g_1485720 / len;
+      float inv = DAT_01485720 / len;
       v.x = inv * v.x;
       v.y = v.y * inv;
       v.z = v.z * inv;
@@ -212,7 +212,7 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       v.x = v.x * g_13f0620;
       v.y = v.y * g_13f0620;
       v.z = v.z * g_13f0620;
-      (&v.x)[mode - 2] = (g_1485720 - len * g_13f0620) + (&v.x)[mode - 2];
+      (&v.x)[mode - 2] = (DAT_01485720 - len * g_13f0620) + (&v.x)[mode - 2];
     }
     d = mDesc;
     if ((d->mFlags >> 2) & 1) {
@@ -240,10 +240,10 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       if (old == g_1458c30) {
         target = cur;
       } else {
-        if (old - g_1471064 > cur)
-          old = old - g_1485720;
-        else if (cur > old + g_1471064)
-          old = old + g_1485720;
+        if (old - DAT_01471064 > cur)
+          old = old - DAT_01485720;
+        else if (cur > old + DAT_01471064)
+          old = old + DAT_01485720;
         target = ((cur - old) / lag) * g_1458c2c + old;
       }
       ((SP::cTransform*)&tr)->RotateZ((target - cur) * kDegToRad);

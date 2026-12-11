@@ -328,3 +328,15 @@ void FUN_0137ec60(void)
 extern float kPi = 3.14159274f;
 extern float kPoly6Numerator = 315.0f;
 extern float kPoly6Denominator = 64.0f;
+
+// globals this file uses, with the values the game starts with
+PropertyNode* sProgressBarProperties = 0;  // 0x015a55e8
+UIProperty kProgressBarSuccessSound;  // 0x016ac318
+UIProperty kProgressBarFailSound;  // 0x016ac330
+GGEProperty kImpostorOffsetDialog;  // 0x016ac5e0
+UIProperty kBackgroundEffectID;  // 0x016ac618
+LineColorProperty kLineColorTop;  // 0x016ace34
+LineColorProperty kLineColorMiddle;  // 0x016ace50
+cColorEntry gLineColorBottom;  // 0x016ace6c
+cColorEntry gLineColorDropShadow;  // 0x016ace88
+cColorEntry gLineColorBorder;  // 0x016acea4

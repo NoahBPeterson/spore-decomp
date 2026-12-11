@@ -574,8 +574,8 @@ extern const float k3940_out2;                    // 0x0169f44c
 extern const float k3940_basis[9];                // 0x0169fa0c
 extern const float k3c20_basis[9];                // 0x0169fa18
 extern const float k3c20_scale;                   // 0x0169fa08
-extern const float k3940_angles[5] = { 0 };               // 0x016dc0d4
-extern const float k3940_vecs[15] = { 0 };                // 0x016dba24
+extern "C" const float g_ang_0[5] = { 0 };               // 0x016dc0d4
+extern "C" const float g_ring_0[15] = { 0 };                // 0x016dba24
 extern const float k3940_randmul;                 // 0x0147c320
 extern const float k3940_randlo;                  // 0x0147c318
 extern const float k3940_randhi;                  // 0x01423748
@@ -666,8 +666,8 @@ StarManager* SP_StarManager();                                     // 0x00b3d2a0
 // ---- items of slice s00dc3940 end
 
 // ---- items of slice s00dc48e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t DAT_015a2560;   // 0x015a2560
-extern uint8_t DAT_015a25e8;   // 0x015a25e8
+extern "C" uint8_t DAT_015a2560;   // 0x015a2560
+extern "C" uint8_t DAT_015a25e8;   // 0x015a25e8
 extern uint8_t DAT_01654c10;   // 0x01654c10
 uint8_t gSpecialModeInitDone;
 uint8_t gDefaultModeInitDone;
@@ -1514,13 +1514,13 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
         D(o, 0x6b0) = i;
         unsigned u = (unsigned)D(o, 0x6b0) % 5u;
         ++i;
-        float a = k3940_angles[u] * 0.5f;
+        float a = g_ang_0[u] * 0.5f;
         float s = (float)sin((double)a);
         float c = (float)cos((double)a);
         float q[4];
-        q[0] = k3940_vecs[u * 3 + 0] * s;
-        q[1] = k3940_vecs[u * 3 + 1] * s;
-        q[2] = k3940_vecs[u * 3 + 2] * s;
+        q[0] = g_ring_0[u * 3 + 0] * s;
+        q[1] = g_ring_0[u * 3 + 1] * s;
+        q[2] = g_ring_0[u * 3 + 2] * s;
         q[3] = c;
         Vec3f tmp;
         float* r = FUN_0059aed0(&tmp.x, k3940_basis, q);
@@ -2098,3 +2098,8 @@ void FUN_00dc4b70(Obj* self)
         ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a25e8);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_x444 = 0.0f;  // 0x0169f444
+extern "C" uint8_t DAT_015a25e8 = 20;  // 0x015a25e8
+extern "C" uint8_t DAT_015a2560 = 118;  // 0x015a2560

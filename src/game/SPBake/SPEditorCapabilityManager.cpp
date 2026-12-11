@@ -23,7 +23,7 @@ struct CapabilityManager {
 // ---- items of slice s00459370 end
 
 // ---- items of slice s00458f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_keys[];                       // 0x13ec608
+extern "C" uint32_t g_keys[];                       // 0x13ec608
 extern float    g_defaultWeight;                // 0x1485378
 struct IRefCounted {
     virtual void v0() = 0;
@@ -516,3 +516,6 @@ uint32_t CapabilityManager::GetPropIDForAbility(uint32_t abilityID, int level)
     return 0;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_defaultWeight = 0.0f;  // 0x01485378

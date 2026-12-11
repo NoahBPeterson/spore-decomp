@@ -29,7 +29,7 @@ struct StdDrawableImageInfo;
 struct SPUIStdDrawable;
 
 // External retail globals and callees (addresses in comments).
-extern cDropShadowDescriptor g_shadowDefaults;                         // 0x1547690
+extern "C" cDropShadowDescriptor g_shadowDefaults;                         // 0x1547690
 extern SerCustomPropInfo g_imageInfoPropInfo;                          // 0x141a690
 extern SerPropertyInfo g_spuiStdDrawableProps[8];                      // 0x15476d0
 extern char g_vtblImgInfo;                                             // 0x141a760 (primary)

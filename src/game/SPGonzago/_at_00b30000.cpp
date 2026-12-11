@@ -168,7 +168,7 @@ SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 struct Owner {
     char pad0[0x2c];
@@ -196,7 +196,7 @@ struct Iter { Elem* p; Iter(Elem* q) : p(q) {} };
 // ---- items of slice s00b35300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -205,7 +205,7 @@ extern "C" void  operator_delete(void* p);                                      
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
-extern const char g_str_Simulator[];   // 0x13f09b4
+extern "C" const char g_simulatorName_13f09b4[];   // 0x13f09b4
 extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
@@ -1499,7 +1499,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     else
         side = 0;
 
-    char* node = (char*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+    char* node = (char*)EAAllocate(0x14, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
     RBTreeInsert_009216a0(node, parent, &header, side);
@@ -3077,3 +3077,7 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
     }
     return eaxResidue;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_0167eb8c = 0.0f;  // 0x0167eb8c
+void* g_167ecd0 = 0;  // 0x0167ecd0

@@ -189,8 +189,8 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_15b6160;      // [0x015b6160] variable-list table used when writing
-extern char g_13f09b4[];    // [0x013f09b4] "Simulator"
+extern "C" char g_15b6160;      // [0x015b6160] variable-list table used when writing
+extern "C" char g_simulatorName_13f09b4[];    // [0x013f09b4] "Simulator"
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_1654c05[];    // [0x01654c05] active-vignette identifier
@@ -313,8 +313,8 @@ cActivePlanet*         __cdecl FUN_01021260();   // 0x01021260 active planet
 void                   __cdecl FUN_01043c60(void*, const void*);    // 0x01043c60
 Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df0
 extern const f32 g_f13eb1bc;   // 0x13eb1bc
-extern const f32 g_f13ec480;   // 0x13ec480  0.2f
-extern const f32 g_f1486110;   // 0x1486110  5.0f
+extern "C" const f32 g_13ec480;   // 0x13ec480  0.2f
+extern "C" const f32 g_f1486110;   // 0x1486110  5.0f
 extern const f32 kUFOTransitionDistanceOffset;
 struct ResourceKey { u32 k0, k1, k2; };   // 12 bytes
 extern Vec3 gUnsetArtifactPosition;       // the position that asks for a random spot
@@ -1288,15 +1288,15 @@ public:
 
 // ---- items of slice s00ffb180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_nounListPlanet[];        // 0x018c43e8
 extern char g_nounListUFO[];           // 0x018ebadc
 extern char g_nounListHarvest[];       // 0x0142db2a
 extern uint32_t g_planetBusterKey[3];  // 0x016db5c4 planet-buster bomb key
-extern uint32_t g_missionPreventKey;   // 0x016db434
+extern "C" uint32_t g_missionPreventKey;   // 0x016db434
 float g_defaultVector[3];    // 0x016db418
 extern char     g_szUFOString[];       // 0x015b60ec
-extern void*    g_slotMessageVtable[]; // 0x013eb844
+extern "C" void*    vtbl_SlotMessage[]; // 0x013eb844
 extern void*    g_slotMessageBaseVtable[]; // 0x013eb90c
 extern uint32_t g_ufoMessageKey;       // 0x019d6324
 extern float g_kRealZero;           // 0x01485378
@@ -1790,7 +1790,7 @@ struct Vector3 {
     bool operator!=(const Vector3& v) const { return x != v.x || y != v.y || z != v.z; }
 };
 extern const Vector3 kZeroVector;                                  // 0x016db418
-extern const EA::ResourceMan::Key kPlayerColorKey;                          // 0x01572b54
+extern "C" const EA::ResourceMan::Key kPlayerColorKey;                          // 0x01572b54
 struct string16 {
     char16* mpBegin;
     char16* mpEnd;
@@ -2303,7 +2303,7 @@ char __thiscall cSPSimPlanetHighLOD::Read(IStream* s)
     else
         res = 0;
 
-    cColonySimulator* sim = (cColonySimulator*)operator new[](0x28, g_13f09b4, 0, 0, 0, 0);
+    cColonySimulator* sim = (cColonySimulator*)operator new[](0x28, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (sim != 0)
         sim = sim->ctor();
 
@@ -2423,7 +2423,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::ShowUFOForTransition()
     inv->FUN_00c3aa40(&v, sub->v30());
     ((UFO*)inv)->func3daa0(sqrtf(v.z * v.z + v.x * v.x + v.y * v.y) + kUFOTransitionDistanceOffset);
     inv->FUN_00c37130(1);
-    f32 c = g_f13ec480;
+    f32 c = g_13ec480;
     inv->m6b4 = c;
     inv->m6b8 = c;
 }
@@ -3891,7 +3891,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
     int32_t nCount = (int32_t)(pUFOList->mData.mpEnd - pUFOList->mData.mpBegin);
     void** pNew = 0;
     if (nCount != 0)
-        pNew = (void**)operator new[]((uint32_t)nCount * 4, g_szSimulator, 0, 0, (char const*)((int)g_szEastlFile), 0xd1);
+        pNew = (void**)operator new[]((uint32_t)nCount * 4, g_szSimulator, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     void* pNewEnd = 0;
     FUN_00829110(&pNewEnd, pUFOList->mData.mpBegin, pUFOList->mData.mpEnd, pNew, bHostile ? 1 : 0);
     int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);
@@ -4115,7 +4115,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
     tSlotMessage msg;
     msg.mpVtable = g_slotMessageBaseVtable;
     msg.mnRefCount = 0;
-    msg.mpVtable = g_slotMessageVtable;
+    msg.mpVtable = vtbl_SlotMessage;
     msg.mnKey = g_ufoMessageKey;
     msg.mn38 = 0;
     GetHud();
@@ -4151,3 +4151,10 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(uint32_t nTimeLo, uint32_t nTimeHi)
 
 Vec3 gUnsetArtifactPosition;
 extern const f32 kUFOTransitionDistanceOffset = 130.0f;
+
+// globals this file uses, with the values the game starts with
+char g_szSimulator[] = "Simulator";  // 0x013f09b4
+float g_kRealZero = 0.0f;  // 0x01485378
+char g_szUFOString[116] = { 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, -1, -1, 127, 127, 0, 0, -118, 64, 0, 98, 97, 64, 0, 98, 98, 64, 0, 98, 99, 64, 0, 98, 100, 64, 0, 98, 101, 64, 0, 98, 102, 64, 98, 1, 98, 64, 0, 65, 70, 65, -1, -1, 127, 127, -1, -1, 127, 127, -1, -1, 127, 127, 0, 0, -128, 0, -37, 15, -55, 64, -61, -72, -78, 61, 53, -6, 14, 61, 0, 0, 32, 0, -2, -1, 127, 63 };  // 0x015b60ec
+extern "C" uint32_t g_missionPreventKey = 0;  // 0x016db434
+extern "C" char g_15b6160 = 0;  // 0x015b6160

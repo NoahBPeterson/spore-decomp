@@ -65,7 +65,7 @@ namespace core {
 namespace rw {
 namespace audio {
 namespace core {
-extern const int gSineTable[];                   // 0x01449558, 16.16 fixed point sine, 4096 entries
+extern "C" const int gSineTable[];                   // 0x01449558, 16.16 fixed point sine, 4096 entries
 }
 }
 }

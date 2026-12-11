@@ -919,8 +919,8 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_008dd8d0(void* a, void* b);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
-extern "C" char gAllocTag[];         // 0x13ebc58 "App"
-extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];         // 0x13ebc58 "App"
+extern "C" char kEastlAllocFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
 extern "C" void  MemcpyT2(void*, const void*, unsigned);
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
@@ -2807,7 +2807,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         canInsert = 1;
     else
         canInsert = 0;
-    SetNode* n = (SetNode*)operator new[](0x18, (char const*)gAllocTag, 0, 0, (char const*)gEASTLFile, 0xd1);
+    SetNode* n = (SetNode*)operator new[](0x18, (char const*)DAT_013ebc58, 0, 0, (char const*)kEastlAllocFile, 0xd1);
     int* pKey = (int*)((char*)n + 0x10);
     if (pKey) {
         pKey[0] = val[0];
@@ -3590,3 +3590,11 @@ JobLockView_68f1d0::JobLockView_68f1d0(JlRecord_68f1d0* out, void* job, void* re
     out->mpLock = this;
     out->Lock(this);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_fileEASTL[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+extern "C" char g_allocTag[] = "App";  // 0x013ebc58
+extern "C" u32 gMaskTable[33] = { 0, 0, 3, 6, 12, 20, 48, 96, 184, 272, 576, 1280, 3232, 6912, 13568, 24576, 46080, 0x12000u, 0x20400u, 0x72000u, 0x90000u, 0x140000u, 0x300000u, 0x400000u, 0xd80000u, 0x1200000u, 0x3880000u, 0x7200000u, 0x9000000u, 0x14000000u, 0x32800000u, 0x48000000u, 0xa3000000u };  // 0x01403618
+extern "C" u8 gSerTag[4] = { 115, 112, 79, 114 };  // 0x0140369c
+extern "C" u8 gMagicA[8] = { 206, 199, 173, 230, 0, 0, 0, 0 };  // 0x014036a0
+extern "C" u8 gMagicB[72] = { 92, 163, 241, 230, 0, 0, 0, 0, 0, 0, 0, 0, 92, 163, 241, 230, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127, 0, 0, 127, 67, 255, 255, 127, 127 };  // 0x014036a8

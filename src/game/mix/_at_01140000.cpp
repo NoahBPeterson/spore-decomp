@@ -304,3 +304,15 @@ extern "C" void FUN_01142730(uint8_t p)
 {
     g_16e807c = p;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" uint8_t g_16e807c = 0;  // 0x016e807c
+extern "C" int* g_16e8084 = 0;  // 0x016e8084
+extern "C" void* g_16e8118 = 0;  // 0x016e8118
+extern "C" void* g_16e8120 = 0;  // 0x016e8120
+extern "C" float* g_16e8124 = 0;  // 0x016e8124
+extern "C" { void* g_16e8128[1]; }  // 0x016e8128
+extern "C" { void* g_16e8140[1]; }  // 0x016e8140
+extern "C" void* g_mixvoices = 0;  // 0x016e8174
+extern "C" int g_16e8178 = 0;  // 0x016e8178
+extern "C" int* g_16f16fc = 0;  // 0x016f16fc

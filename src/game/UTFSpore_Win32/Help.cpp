@@ -208,3 +208,7 @@ extern "C" bool __cdecl StripCommentsAndWhiteSpace(uint8* s, int* out, int* dept
 // @ 0x00841000
 extern "C" void __cdecl Output_00841000(int* expr, const char* fmt, ...)
 { (void)expr; (void)fmt; }
+
+// globals this file uses, with the values the game starts with
+char gSprintfBuf[1024];  // 0x0164f780
+char gSprintfAppendBuf[4096];  // 0x0164fb80

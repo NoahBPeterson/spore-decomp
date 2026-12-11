@@ -15,8 +15,8 @@ extern uint32_t g_nResourceKeyC;                                // 0x015a93bc
 extern uint32_t g_nResourceKeyD;                                // 0x015a93c0
 extern uint32_t g_nResourceKeyE;                                // 0x015a93c4
 extern uint32_t g_nResourceKeyF;                                // 0x015a93c8
-extern const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
-extern const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
+extern "C" const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
+extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -36,8 +36,8 @@ extern uint32_t g_nResourceKeyC;                                // 0x015a93bc
 extern uint32_t g_nResourceKeyD;                                // 0x015a93c0
 extern uint32_t g_nResourceKeyE;                                // 0x015a93c4
 extern uint32_t g_nResourceKeyF;                                // 0x015a93c8
-extern const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
-extern const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
+extern "C" const uint32_t g_nDegreeFloatKeys[7];                    // 0x0148850c
+extern "C" const uint32_t g_nDegreeUintKeys[7];                     // 0x01488528
 class cResourceManager {
 public:
 virtual void r00();
@@ -334,3 +334,11 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     if (pLoaded != nullptr)
         ((cPropertyList*)pLoaded)->p04();
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_nResourceKeyA = 0xc60360d0u;  // 0x015a93b4
+uint32_t g_nResourceKeyB = 0xb1b104u;  // 0x015a93b8
+uint32_t g_nResourceKeyC = 0x21407eeu;  // 0x015a93bc
+uint32_t g_nResourceKeyD = 0x70005117u;  // 0x015a93c0
+uint32_t g_nResourceKeyE = 0xb1b104u;  // 0x015a93c4
+uint32_t g_nResourceKeyF = 0x21407eeu;  // 0x015a93c8

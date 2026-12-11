@@ -84,7 +84,7 @@ extern void* g_hkMemoryInstance;                   // 0x016e4178
 extern const float DAT_01485720;                   // 1.0f
 extern char g_hkKeyframedRigidMotionVtbl[];         // 0x014a1c08
 extern const float DAT_01471064;      // 0.5f
-extern const float DAT_013ec4b4;      // 0.9f
+extern const float g_013ec4b4;      // 0.9f  // 0x013ec4b4
 extern const float DAT_0149e068;      // 0.4052847f
 extern const float DAT_0149e064;      // 0.822948f
 extern const float DAT_0149e060;      // 0.130529f
@@ -94,8 +94,8 @@ class hkVector4_s0109_5320 { public:
     float x, y, z, w;
 };
 void  hkMemCpy(void* dst, const void* src, uint n);// 0x0107f440 hkString::memCpy
-extern const hkVector4_s0109_5320 DAT_016e42d0;
-extern const hkVector4_s0109_5320 DAT_015b9b50;
+extern "C" const hkVector4_s0109_5320 hkVector4_zero;  // 0x016e42d0
+extern "C" const hkVector4_s0109_5320 g_hkQuaternionIdentity;  // 0x015b9b50
 inline float SqrtF(float f) { return sqrtf(f); }
 void hkQuatSetMul(void* out, const void* a, const void* b);  // 0x01082210 ?setMul@hkQuaternion@@QAEXABV1@0@Z
 void hkQuatNormalize(void* q);                                // 0x010821a0 ?normalize@hkQuaternion@@QAEXXZ
@@ -346,7 +346,7 @@ void* hkKeyframedRigidMotion::clone()
     void* mem = g_hkMemoryInstance;
     hkKeyframedRigidMotion* p = ((hkKeyframedRigidMotion*(__fastcall*)(void*, int, unsigned int, int))(*(void***)mem)[4])(mem, 0, 0x100, 0x2b);
     p->mMemSizeAndFlags = 0x100;
-    p->init(&DAT_016e42d0, &DAT_015b9b50);
+    p->init(&hkVector4_zero, &g_hkQuaternionIdentity);
     p->mpVftable = (void*)g_hkKeyframedRigidMotionVtbl;
     p->mpSavedMotion = 0;
     p->mParticleMinInertiaDiagInvCleared = 0;
@@ -402,8 +402,8 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     float ang2 = (dw * dw + dx * dx + dy * dy) * DAT_0149e068;
 
     float lim = ms.m_maxAngularVelocity * dt;
-    if (lim > DAT_013ec4b4)
-        lim = DAT_013ec4b4;
+    if (lim > g_013ec4b4)
+        lim = g_013ec4b4;
     float lim2 = lim * lim;
     if (ang2 > lim2) {
         float s = lim / SqrtF(ang2);

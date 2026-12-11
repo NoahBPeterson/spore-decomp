@@ -124,7 +124,7 @@ struct t_pipe {           // 0x58 bytes
     t_clock*   x_clock;     // +0x50
 };
 
-extern int      gOutletCount;     // 0x0167545c
+extern "C" int      gOutletCount;     // 0x0167545c
 extern t_symbol gSymbolSymbol;    // 0x01675894
 extern t_symbol gBangSymbol;      // 0x016758b4
 extern t_symbol gFloatSymbol;     // 0x016758c4

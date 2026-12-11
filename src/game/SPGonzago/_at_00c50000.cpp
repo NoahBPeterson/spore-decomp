@@ -538,7 +538,7 @@ struct MissionArchive {
     virtual void slot6(); virtual void slot7();
     virtual MissionArchiveStreamHolder* GetStreamHolder(); // +0x20
 };
-extern SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
+extern "C" SP::cDataSerializerGeneric gMissionMultiStepSerializerList[]; // 0x01576840
 
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cMissionStep : public IRefCounted_s00c5_a580 {
@@ -1133,3 +1133,8 @@ char Mission::FUN_00c5ea60()
   ((FnVoid)mpVtable->p[0x170 / 4])(this);
   return 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_16925c0[4]; }  // 0x016925c0
+extern "C" { char g_16925c4[4]; }  // 0x016925c4
+extern "C" { char g_16925c8[2984]; }  // 0x016925c8

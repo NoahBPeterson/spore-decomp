@@ -59,12 +59,12 @@ namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
+extern "C" const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
 // The locale string block sits at a fixed address outside the loaded image: the shipped
 // function embeds that address as an immediate (retail has no relocation there), so the
 // source spells the base the same way.
 #define kStatStrings ((const char*)0x063bb6d0)
-extern const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
+extern "C" const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
 void* g_pSpaceTokenTranslator = 0;           // 0x016e0d08 (its +0x44 holds the badge being named)
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)

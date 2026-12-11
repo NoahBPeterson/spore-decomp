@@ -29,7 +29,7 @@ char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
+extern "C" const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 static const float gTooltipX = 5.0f;              // 0x1486110
 static const float gTooltipY = -15.0f;              // 0x13f6ad8
@@ -608,3 +608,6 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (list != 0) list->AddRef();
   }
 }
+
+// globals this file uses, with the values the game starts with
+GlobalPageInfo* gPageInfo = 0;  // 0x015f7cf4

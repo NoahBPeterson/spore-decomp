@@ -23,15 +23,15 @@ void operator delete[](void*);  // 0x00f47380
 extern const bool     kDefaultBoolValue;
 extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
-extern const float    kDefaultFloatValue;   // 0x015d9c6c
-extern const char kTribeTuningKey[];                                   // 0x01654c02
+extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
+extern "C" const char DAT_01654c02[];                                   // 0x01654c02
 extern const int kMaxMatingTimers;     // 0x01477a78 (= 15)
 
 // ---- items of slice s00ce6af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const bool     kDefaultBoolValue;
 extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
-extern const float    kDefaultFloatValue;   // 0x015d9c6c
+extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -176,7 +176,7 @@ bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count
 class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
 TerrainMgr* GetTerrainMgr();                                           // 0x00b3d320
-extern const char kTribeTuningKey[];                                   // 0x01654c02
+extern "C" const char DAT_01654c02[];                                   // 0x01654c02
 namespace eastl {
     template <typename T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
@@ -332,8 +332,8 @@ namespace SP {
 void cTribeTuningData::Init()
 {
     cPropertyManager_s00ce_6af0* pPropManager = (cPropertyManager_s00ce_6af0*)SP::PropertyManager();
-    bool bSphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
-    mpTribeTuningPropList = GetTerrainMgr()->Fn1(kTribeTuningKey, bSphere);
+    bool bSphere = ((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0;
+    mpTribeTuningPropList = GetTerrainMgr()->Fn1(DAT_01654c02, bSphere);
     mpTribePropList = mpTribeTuningPropList;
     pPropManager->GetPropertyList(0x6b3f727b /*CommunityEditor*/, 0, mpCommunityEditorPropList);
     pPropManager->GetPropertyList(0xe289a5f1, 0, mpTribeHitHutPropList);

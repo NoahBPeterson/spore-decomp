@@ -807,3 +807,7 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
     }
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" int DAT_0166bff0 = 0;  // 0x0166bff0
+extern "C" uint DAT_0166cbe8 = 0;  // 0x0166cbe8

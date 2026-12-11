@@ -711,3 +711,6 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
   MessageServer()->PostMSG(msg.mID, &msg, 0);
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+namespace SP { char g_SporepediaHintB[940]; }  // 0x015eb84c

@@ -306,3 +306,6 @@ void InitCommodityNodeAttributes()
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCommodityNode_sAttributes[15]; }  // 0x01570a60

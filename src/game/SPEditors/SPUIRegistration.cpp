@@ -626,7 +626,7 @@ extern const wchar_t* gRegKeyDefault;         // 0x01520a04
 extern const wchar_t* gRegKeyModal;           // 0x01520a08
 extern const wchar_t gTypeAttr[] = L"type";             // 0x013f36bc L"type"
 extern const wchar_t gNameAttr[] = L"name";             // 0x013f3868 L"name"
-extern const wchar_t gLineBreakSeq[];         // 0x013faf54
+extern "C" const wchar_t gLineBreakSeq[];         // 0x013faf54
 extern const wchar_t gSpaceSeq[];             // 0x013ec468
 uint8_t gFlag1520a24 = 1;      // 0x1520a24
 struct IConfigManager_s0062_0ef0 {

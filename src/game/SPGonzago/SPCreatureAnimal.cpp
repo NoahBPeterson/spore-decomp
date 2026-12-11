@@ -263,3 +263,6 @@ void InitSPCreatureAnimalAttributes()
            FUN_00bcd450, ToXml_00ac8050)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cSPCreatureAnimal_sAttributes[13]; }  // 0x01571370

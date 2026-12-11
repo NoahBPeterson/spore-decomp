@@ -1185,3 +1185,7 @@ __declspec(noinline) int GetLocaleTraits(void* a, int b)
     return 0;
 }
 }}}  // namespace EA::Locale
+
+// globals this file uses, with the values the game starts with
+RbtTree g_localeMapTree;  // 0x01549180
+LocaleTree g_availLocaleTree;  // 0x0154919c
