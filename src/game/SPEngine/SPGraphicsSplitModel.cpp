@@ -7,6 +7,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
+    FixedIdVector6* Assign(FixedIdVector6 const&);  // 0x00719170
+};
 struct Handle {  // defined in SPGonzago/_at_004248c0.cpp
     Handle* Assign(Handle const*);  // 0x00424f70
 };
@@ -312,7 +315,6 @@ struct SplitStreamDesc {                    // 0x8c bytes
 };
 
 struct FixedIdVec6 {
-    void Assign(const void* src);           // 0x00719170
 };
 
 struct StreamIdVec {
@@ -546,7 +548,6 @@ struct SrcVec {
     SrcRange* b;
     SrcRange* e;
     SrcRange* cap;
-    void Fill(Arg23c0* a);                            // 0x007a0b90
     void Destroy(SrcRange* f, SrcRange* l);           // 0x0079b0d0
     ~SrcVec() {
         Destroy(b, e);
@@ -697,7 +698,6 @@ struct KeyTagVecVec {
     KeyTagVec* mpBegin;
     KeyTagVec* mpEnd;
     KeyTagVec* mpCapacity;
-    void Fill(void* src);                                // 0x007a0b90
     void DestroyRange(KeyTagVec* b, KeyTagVec* e);       // 0x0079b0d0
     ~KeyTagVecVec() {
         DestroyRange(mpBegin, mpEnd);
@@ -744,7 +744,7 @@ struct MeshBuilder {
     __forceinline void Build(SplitEntryVecVec* out) {
         KeyTagVecVec src;
         src.mpBegin = src.mpEnd = src.mpCapacity = 0;
-        src.Fill(out);
+        ((::V12*)&src)->Swap((*(V12*)(out)));
         GatherResult r1;
         GatherResult r2;
         int n = (int)(src.mpEnd - src.mpBegin);
@@ -1466,7 +1466,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
     for (int i = 0; i < nLists; ++i) {
         SplitStreamDesc* dstStream = mDst->streams + i;
         dstStream->mCount = (int)(mpE - mpB);
-        ((FixedIdVec6*)dstStream->mIdVec)->Assign((Handle const*)(src->streamBegin[i].mIdVec));
+        ((::FixedIdVector6*)dstStream->mIdVec)->Assign((*(FixedIdVector6 const*)((Handle const*)(src->streamBegin[i].mIdVec))));
         ElemList* el = mListsB + i;
         RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
         Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
@@ -1510,7 +1510,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
 void Builder::F23c0(Arg23c0* arg)
 {
     SrcVec v = {0, 0, 0};
-    v.Fill(arg);
+    ((::V12*)&v)->Swap((*(V12*)(arg)));
     uint32_t n = (uint32_t)(v.e - v.b);
     ((VecV20*)arg)->Resize(n);
     B tmp;

@@ -16,6 +16,9 @@ extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);   // memc
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/Key.h"
+struct V_00999fb0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00999fb0(unsigned int);  // 0x00999fb0
+};
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::ResourceMan::Key;
@@ -83,7 +86,6 @@ struct PtrVector {
   IUnknown32** mpEnd;     // +0x04
   IUnknown32** mpCap;     // +0x08
   char alloc[4];          // +0x0c
-  void resize(uint) throw();
 };
 struct StrVec {
   IUnknown32** mpStringBegin;  // +0x38
@@ -297,7 +299,7 @@ void StringTableXml::SetString(uint index, const wchar_t* str)
 {
   PtrVector* v = (PtrVector*)&mStrings.mpStringBegin;
   if ((uint)(v->mpEnd - v->mpBegin) < index + 1)
-    v->resize(index + 1);
+    ((::V_00999fb0*)v)->FUN_00999fb0(index + 1);
   wchar_t** dst = (wchar_t**)(v->mpBegin + index);
   *dst = StrDup(str);
 }

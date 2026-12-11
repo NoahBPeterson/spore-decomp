@@ -2,6 +2,11 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+    void Restart();  // 0x00bc3130
+    bool IsRunning() const;  // 0x00feba90
+}; }
 
 typedef unsigned int   U32;
 typedef unsigned char  U8;
@@ -62,9 +67,7 @@ struct cBehaviorTreeData {
 
 struct cSPTimer {
     U32 md000[0x20 / 4];                             // +0x000 (0x20 bytes)
-    void __thiscall Restart();                       // 0x0bc3130
     void __thiscall Stop();                          // 0x0bc3110
-    bool __thiscall IsRunning();                     // 0x0feba90
 };
 
 struct cKey {
@@ -197,8 +200,8 @@ void cSPGameDataUFO::PopToDestination()
     ((ILocomotive*)&mpVftbl34)->SetOrientation(mNextOrientation);
 
     mbWarping = 1;
-    if (!mMovementTimer.IsRunning())
-        mMovementTimer.Restart();
+    if (!((SP::cSPTimer*)&mMovementTimer)->IsRunning())
+        ((SP::cSPTimer*)&mMovementTimer)->Restart();
 }
 
 // @ 0x00c38260

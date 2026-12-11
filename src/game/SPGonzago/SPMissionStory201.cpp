@@ -29,6 +29,15 @@ extern "C" char g_1470128[];
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
+    void FUN_00aeb720(int, int, int, int, int, int);  // 0x00aeb720
+};
+struct S_00c8b770 {  // defined in SPGonzago/SmallFunctions.cpp
+    int Get();  // 0x00c8b770
+};
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
 struct cSPPlayerInventory;
 namespace SP {
 struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
@@ -185,7 +194,6 @@ void* FUN_01021370();               // 0x01021370
 extern "C" int   FUN_01021240() throw(...);               // 0x01021240
 int   FUN_01021080();               // 0x01021080
 struct HomePlanetObj {
-  int FUN_00b8de30();               // 0x00b8de30
 };
 void __fastcall MissionBaseCtor(void* self);
 // ---- items of slice s00c5e260 end
@@ -260,7 +268,6 @@ struct cSolarSystem {
     cPlanet** m14;   // +0x14  end
 };
 struct cStar {
-    cSolarSystem* GetSolarSystem();   // 0x00c8b770
 };
 struct cBioElemSort {
     cBioElemSort* SortBanners();      // 0x00b8de30
@@ -296,7 +303,6 @@ struct cSPMission {
 
     void     FUN_00c46b80();                            // 0x00c46b80
     bool     Init();                                    // 0x00c4ad50
-    cPlanet* GetTargetPlanet();                         // 0x00970b30
     bool     GetTagString(unsigned tag, wstring* out);  // 0x00c491c0
 };
 struct cSPMissionStory201 : cSPMission {
@@ -404,7 +410,6 @@ struct cGameNoun {
     cNounPropertyList mPropList;    // +0x70
     uint8_t padA4[0x148 - 0xa4];
     cNounFlagBlock mFlagBlock;      // +0x148
-    void FUN_00c6f770(uint32_t type, int32_t arg2, int32_t arg3);  // 0x00c6f770
 };
 struct cGameNounManager_s00c6_02b0 {
     cGameNoun* CreateNoun(uint32_t type);   // 0x00b20c60
@@ -451,7 +456,6 @@ struct cAudioSystem {
     virtual void* GetVoiceHandle();     // +0x20
 };
 struct cCommManager {
-    void FUN_00aeb720(int param, void* pContext, void* pHandle, uint32_t id, void* pMission, int flags);  // 0x00aeb720
 };
 struct cStarRecordRef {
     uint8_t pad000[0x184];
@@ -622,7 +626,7 @@ void Mission::FUN_00c5eed0(int arg)
     return;
   case 2: {
     void* p = FUN_01021370();
-    int a = ((HomePlanetObj*)p)->FUN_00b8de30();
+    int a = ((int)((::cBioElemSort*)p)->SortBanners());
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xed4b67a7, arg);
@@ -654,7 +658,7 @@ void Mission::FUN_00c5efb0(int arg)
     return;
   case 2: {
     void* p = FUN_01021370();
-    int a = ((HomePlanetObj*)p)->FUN_00b8de30();
+    int a = ((int)((::cBioElemSort*)p)->SortBanners());
     int b = FUN_01021240();
     if (a == b && FUN_01021080() != 2)
       ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)0xc404af28, arg);
@@ -843,7 +847,7 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
     if (star == 0)
         return false;
 
-    cSolarSystem* ss = star->GetSolarSystem();
+    cSolarSystem* ss = ((cSolarSystem*)((::S_00c8b770*)star)->Get());
     if (ss != 0) {
         int count = ss->m14 - ss->m10;
         for (int i = 0; i < count; i++) {
@@ -872,8 +876,8 @@ void cSPMissionStory201::FUN_00c5f5f0()
 {
     FUN_00c46b80();
     cBioElemSort* s;
-    if (GetTargetPlanet())
-        s = ((cBioElemSort*)GetTargetPlanet()->m13c)->SortBanners();
+    if (((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()))
+        s = ((cBioElemSort*)((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet())->m13c)->SortBanners();
     else
         s = ((cBioElemSort*)0)->SortBanners();
     s->FUN_00bb9b00(0x40000, 0);
@@ -887,7 +891,7 @@ bool cSPMissionStory201::GetTagString(unsigned tag, wstring* out)
     if (tag == 0x7a216096)
         return TagNameHelper(m1f4, out);
     if (tag == 0xe3d3c424)
-        return TagNameHelper(GetTargetPlanet(), out);
+        return TagNameHelper(((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet()), out);
     return cSPMission::GetTagString(tag, out);
 }
 
@@ -969,7 +973,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         pPlanet->mFlags &= ~1u;
                         cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
-                            pNoun->FUN_00c6f770(0x0611a05f, -1, 0);
+                            ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05f, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(
@@ -992,7 +996,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         pPlanet->mFlags &= ~1u;
                         cGameNoun* pNoun = ((cGameNounManager_s00c6_02b0*)SP::NounManager())->CreateNoun(0x018c88e4);
                         if (pNoun) {
-                            pNoun->FUN_00c6f770(0x0611a05e, -1, 0);
+                            ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05e, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
                             float* pValue;
                             pNoun->mPropList.SetValue(
@@ -1018,8 +1022,8 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
         void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
         void* pContext = ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext();
-        ((cCommManager*)SP::GetCommManager())->FUN_00aeb720(-1, pContext, pHandle,
-                                                     0xdd0f716a, pMission, 0);
+        ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720(-1, (int)(pContext), (int)(pHandle),
+                                                     0xdd0f716a, (int)(pMission), 0);
         cAudioSystem* pAudio = GetSystemAT();
         if (pAudio)
             SP_KillSetiEffects(0x0ea16562, pAudio->GetVoiceHandle());

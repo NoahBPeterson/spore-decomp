@@ -642,7 +642,7 @@ struct Model {
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef float              f32;
-struct CMatrix3Ops { void Assign(const void* src); };                    // 0x0041cb40
+struct CMatrix3Ops { };                    // 0x0041cb40
 #define M3(p) ((CMatrix3Ops*)(p))
 struct CTransformAssignOps {
     void* Assign(const void* src);                    // 0x00537dc0
@@ -1129,7 +1129,6 @@ struct Vector3_s0131_7d30 { float x, y, z; Vector3_s0131_7d30(const Vector3_s013
 namespace Simulator {
 struct Matrix3_s0131_7d30 {
     float m[3][3];
-    Matrix3_s0131_7d30& Assign(const Matrix3_s0131_7d30& other);        // 0x0041cb40
 };
 }
 namespace Simulator {
@@ -1147,7 +1146,7 @@ struct cSPTransform {
     Matrix3_s0131_7d30  mRotation;
     cSPTransform() : mFlags(0), mModificationCount(0), mOffset(kDefaultOffset), mScale(1.0f)
     {
-        mRotation.Assign(kDefaultRotation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kDefaultRotation)));
     }
     cSPTransform& operator=(const cSPTransform& other);   // 0x00537dc0
 };
@@ -1401,7 +1400,7 @@ void* GetDefaultValue_B(void)
         *(f32*)0x0167bb98 = g_167af64;
         *(u16*)0x0167bb8c = 0;
         *(f32*)0x0167bb9c = 1.0f;
-        M3((void*)0x0167bba0)->Assign((const void*)0x0167b554);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)M3((void*)0x0167bba0))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x0167b554)));
     }
     return (void*)0x0167bb8c;
 }

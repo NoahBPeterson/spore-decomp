@@ -11,6 +11,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -63,7 +66,6 @@ struct cEffectsParser {
     void* GetInheritedDescription(const char* const* args, int count, int typeId); // 0x00a6fae0
 };
 struct cDescInstaller {
-    void Install(void* name, int typeId, void* desc);                           // 0x00a6f9c0
 };
 
 // Local retail layout for cTerrainDistributeInfo / cTypeInfo:
@@ -692,7 +694,7 @@ void cTerrainDistributeCommand::OnEndBlock(char end)
                 t->mEffectInfo.mpEnd = p;
             }
         }
-        ((cDescInstaller*)mState)->Install((void*)mString.mpBegin, 0x2a, neu);
+        ((::DescInstaller*)mState)->InstallA((char const*)((void*)mString.mpBegin), 0x2a, (int)(neu));
     }
     if (mString.mpBegin != mString.mpEnd) {
         *(char*)mString.mpBegin = 0;

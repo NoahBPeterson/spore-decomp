@@ -1,5 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+struct IntVec {  // defined in SPEngine/SPGraphicsMorphModel.cpp
+    void Insert(int*, unsigned int, int*);  // 0x00758680
+};
 struct false_type {};
 
 template <class T> struct is_integral : public false_type {};

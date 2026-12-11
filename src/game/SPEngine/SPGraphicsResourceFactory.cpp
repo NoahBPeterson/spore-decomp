@@ -49,6 +49,22 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct V_00767760 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    void FUN_00767760(unsigned int);  // 0x00767760
+};
+struct CopyTarget {  // defined in SPGonzago/_at_00420000.cpp
+    CopyTarget* Assign(CopyTarget const*);  // 0x00422fd0
+};
+struct CellAccessor {  // defined in SPEngine/_at_00700000.cpp
+    int Get(int*);  // 0x00700360
+};
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
 struct cResourceBase_s006a_be20 {  // defined in SPEngine/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x006abe20
 };
@@ -258,7 +274,6 @@ bool __fastcall TryLockChain(void* self, int, int unused);
 
 namespace SP {
 struct Alloc16c8b44 {
-    void Free(void* p);
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);
 };
 }
@@ -441,12 +456,12 @@ struct RasterLoadStateView {
 };
 struct OutRec { uint8_t mHead[0x18]; void* raster; };
 
-struct Cell { void* GetChildID(uint32_t* count); };
+struct Cell { };
 struct ChildPos { uint8_t mHead[8]; T3 v; };
 struct BoneRangeRec { char a[0x38]; char b[0x38]; uint32_t f70; ChildPos* p74; Cell* p78; };
 struct RecSrc { uint8_t mHead[0x108]; char* begin; char* end; };
 
-struct Matrix3 { float m[9]; Matrix3& Assign(const Matrix3& o); };
+struct Matrix3 { float m[9]; };
 struct V3g { float x, y, z; };
 V3g g_v3_01630408;
 Matrix3 g_mat_01630560;
@@ -466,7 +481,7 @@ static void InitBlk(TransformBlk* b) {
     b->a = 0; b->b = 0;
     b->pos.x = g_v3_01630408.x; b->pos.y = g_v3_01630408.y; b->pos.z = g_v3_01630408.z;
     b->w = g_one_01485720;
-    b->m.Assign(g_mat_01630560);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&b->m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_mat_01630560)));
 }
 
 struct Slot9 {
@@ -693,7 +708,6 @@ struct JobView {
     uint32_t mFlags;
     void SetCallback(void* f, void* d) { mpCallback = f; mpCallbackData = d; }
     void SetOwner(void* o);                                                     // 0x0068f9b0
-    void AddWeakDependency(JobView* other);                                     // 0x006913c0
 };
 struct JobRef {
     JobView* p;
@@ -988,7 +1002,6 @@ struct IResMgr {
 };
 struct NodeFC { int Type(); };
 struct JobC {
-    void AddWeakDependency(int t);                                              // 0x006913c0
     bool Continuation(void* fn, void* ctx);                                     // 0x0068f9f0
 };
 struct TerrainSphere {
@@ -1000,7 +1013,6 @@ struct TerrainSphere {
 };
 struct Vec3Vec {
     void reserve(uint32_t n);
-    void push_back(const int* v);
 };
 struct DecalReader {
     uint8_t mHead[0x28];
@@ -1085,7 +1097,6 @@ struct PreloadKeyVec : PreloadKeyVecBase {
     int m14;
     char m18[0x80];
     PreloadKeyVec(void* arg);
-    void RegisterJob(void* arg);
 };
 struct Tmp7c {
     char raw[0x7c];
@@ -1339,7 +1350,7 @@ void __cdecl DestroyVertexBufferEntry(void* p)
     unsigned int key = (unsigned int)p;
     g_map1538ff0.erase(&key);
     FUN_011f3580(p);
-    g_alloc->Free(p);
+    ((::MemPool*)g_alloc)->Release((int)(p));
 }
 
 // @ 0x00762a30
@@ -1348,7 +1359,7 @@ extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...)
     unsigned int key = (unsigned int)p;
     g_map1539010.erase(&key);
     FUN_011f4e90(p);
-    g_alloc->Free(p);
+    ((::MemPool*)g_alloc)->Release((int)(p));
 }
 
 // @ 0x00762b70
@@ -1956,7 +1967,7 @@ unsigned char __stdcall WriteGameModelBoneRanges(StreamIf* s, RecSrc* o)
         s->Write(&flag, 4);
         if (r->p78) {
             uint32_t n;
-            void* d = r->p78->GetChildID(&n);
+            void* d = ((void*)((::CellAccessor*)r->p78)->Get((int*)&n));
             s->Write(&n, 4);
             s->Write(d, n * 0xa0);
         }
@@ -2760,7 +2771,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             }
             if (hB.p == 0 && handle != 0) {
                 int t = ((NodeFC*)handle)->Type();
-                ((JobC*)job)->AddWeakDependency(t);
+                ((SP::cJob*)job)->AddWeakDependency((SP::cJob*)t);
                 return ((JobC*)job)->Continuation((void*)0x767340, this);
             }
             vec.push_back(hB);
@@ -2791,7 +2802,7 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
         IStream* s2 = mStream;
         if (!ReadRasterTriplet(s2, v, 0))
             return false;
-        vec.push_back(v);
+        ((::TripleVector_004e19a0*)&vec)->push_back((*(Triple_004e19a0 const*)(v)));
     }
     return true;
 }
@@ -2922,7 +2933,6 @@ void VBig2::Resize(uint32_t n)
 struct Elem7c {
     void* mAllocator;               // +0x00
     char  mBody[0x78];              // +0x04
-    Elem7c* Assign(const Elem7c* o);   // 0x00422fd0
 };
 
 // @ 0x00767350
@@ -2952,7 +2962,7 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
     }
     if (n == 0)
         return;
-    tmp.Assign((const Elem7c*)value);
+    ((::CopyTarget*)&tmp)->Assign((CopyTarget const*)((const Elem7c*)value));
     char* end = e;
     uint32_t right = (uint32_t)((end - pos) / 0x7c);
     if (n < right) {
@@ -3204,7 +3214,7 @@ PreloadKeyVec::PreloadKeyVec(void* arg) : PreloadKeyVecBase(m18)
 {
     m0 = m4 = m18;
     m8 = m0 + 0x80;
-    RegisterJob(arg);
+    ((::V_00767760*)this)->FUN_00767760((unsigned int)(arg));
 }
 
 // @ 0x007682a0
@@ -3835,7 +3845,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 
     j2.p->SetCallback((void*)0x765180, self);
     j2.p->SetOwner(self);
-    j2.p->AddWeakDependency(job.p);
+    ((SP::cJob*)j2.p)->AddWeakDependency((SP::cJob*)job.p);
 
     *out = j2.p;
     j2.p = 0;

@@ -30,6 +30,42 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
+    float GetNoseTiltRate();  // 0x007dbd40
+};
+struct cUFOKinestheticsTuning_s00c3_7440 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetBrakeAcceleration();  // 0x00c37440
+};
+struct cUFOKinestheticsTuning_s00c3_7450 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetDescendFactor();  // 0x00c37450
+};
+struct cUFOKinestheticsTuning_s00c3_7460 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetAscendFactor();  // 0x00c37460
+};
+struct cUFOKinestheticsTuning_s00c3_7490 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetRotationRate();  // 0x00c37490
+};
+struct cUFOKinestheticsTuning_s00c3_74a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetNoseTiltFactor();  // 0x00c374a0
+};
+struct cUFOKinestheticsTuning_s00c3_74b0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetMaxVerticalTilt();  // 0x00c374b0
+};
+struct cUFOKinestheticsTuning_s00c3_74c0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetVerticalTiltFactor();  // 0x00c374c0
+};
+struct cUFOKinestheticsTuning_s00c3_74d0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetBankTiltFactor();  // 0x00c374d0
+};
+struct cUFOKinestheticsTuning_s00c3_74e0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetBankTiltRate();  // 0x00c374e0
+};
+struct cUFOKinestheticsTuning_s00c3_74f0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetMaxBankTilt();  // 0x00c374f0
+};
+struct cUFOKinestheticsTuning_s00f1_9170 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetMaxNoseTilt();  // 0x00f19170
+};
 struct Owner;
 struct Src;
 void FUN_00acdff0(Owner*, Src*);  // 0x00acdff0
@@ -452,18 +488,6 @@ namespace SP {
 class cUFOKinestheticsTuning_s0106_0df0 {
 public:
     static cUFOKinestheticsTuning_s0106_0df0* Get();          // 0x00C37360 (global 0x0168DF68)
-    float GetBrakeAcceleration();                  // 0x00C37440 (+0xB0)
-    float GetDescendFactor();                      // 0x00C37450 (+0xBC)
-    float GetAscendFactor();                       // 0x00C37460 (+0xC0)
-    float GetRotationRate();                       // 0x00C37490 (+0xD0)
-    float GetNoseTiltFactor();                     // 0x00C374A0 (+0xD4)
-    float GetNoseTiltRate();                       // 0x007DBD40 (+0xD8)
-    float GetMaxNoseTilt();                        // 0x00F19170 (+0xDC) degrees
-    float GetVerticalTiltFactor();                 // 0x00C374C0 (+0xE0)
-    float GetMaxVerticalTilt();                    // 0x00C374B0 (+0xE4) degrees
-    float GetBankTiltFactor();                     // 0x00C374D0 (+0xE8)
-    float GetBankTiltRate();                       // 0x00C374E0 (+0xEC)
-    float GetMaxBankTilt();                        // 0x00C374F0 (+0xF0) degrees
 
     uint32_t pad00[0x17C / 4];
     float mMaxDamageSpeed;                         // +0x17C
@@ -1348,9 +1372,9 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
             Vector2 params(0.3f, 0.0f);
             if (ufo->mNextPosition.SquaredLength() > ufo->mDestination.SquaredLength())
-                params.x = pTuning->GetDescendFactor();
+                params.x = ((::cUFOKinestheticsTuning_s00c3_7450*)pTuning)->GetDescendFactor();
             else
-                params.x = pTuning->GetAscendFactor();
+                params.x = ((::cUFOKinestheticsTuning_s00c3_7460*)pTuning)->GetAscendFactor();
 
             Vector3_s0106_0df0 up = ufo->mNextPosition.Normalized();
             Vector3_s0106_0df0 vel = ufo->mNextVelocity + ufo->mDamageVelocity;
@@ -1378,7 +1402,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float speedSq = target.SquaredLength();
         if (speedSq > 1.5258789e-05f) {
             float speed = ufo->GetMaxSpeed();
-            float brake = pTuning->GetBrakeAcceleration() * speed;
+            float brake = ((::cUFOKinestheticsTuning_s00c3_7440*)pTuning)->GetBrakeAcceleration() * speed;
             float stopDistance = speedSq / (brake + brake);
             ufo->mDestination = target.SafeNormalized() * stopDistance + oldPos;
             ClampAltitude(ufo, &ufo->mDestination, minAltitude);
@@ -1398,9 +1422,9 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
         Vector2 params(0.3f, 1.0f);
         if (ufo->mNextPosition.SquaredLength() > ufo->mDestination.SquaredLength())
-            params.x = pTuning->GetDescendFactor();
+            params.x = ((::cUFOKinestheticsTuning_s00c3_7450*)pTuning)->GetDescendFactor();
         else
-            params.x = pTuning->GetAscendFactor();
+            params.x = ((::cUFOKinestheticsTuning_s00c3_7460*)pTuning)->GetAscendFactor();
 
         float maxDamageSpeed = pTuning->mMaxDamageSpeed;
         if (ufo->mDamageVelocity.Length() > maxDamageSpeed)
@@ -1537,18 +1561,18 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     }
 
     if (bTurn) {
-        float t = Min(pTuning->GetRotationRate() * dt, 1.0f);
+        float t = Min(((::cUFOKinestheticsTuning_s00c3_7490*)pTuning)->GetRotationRate() * dt, 1.0f);
         ufo->mNextOrientation = SlerpWrap(ufo->mNextOrientation, targetOrientation, t);
     }
 
     // ---- nose tilt from forward speed and climb rate
     if (ufo->mUFOType != 1) {
-        float noseFactor = pTuning->GetNoseTiltFactor();
-        float maxNose = pTuning->GetMaxNoseTilt() * kDegToRad;
-        float verticalFactor = pTuning->GetVerticalTiltFactor();
-        float maxVertical = pTuning->GetMaxVerticalTilt() * kDegToRad;
+        float noseFactor = ((::cUFOKinestheticsTuning_s00c3_74a0*)pTuning)->GetNoseTiltFactor();
+        float maxNose = ((::cUFOKinestheticsTuning_s00f1_9170*)pTuning)->GetMaxNoseTilt() * kDegToRad;
+        float verticalFactor = ((::cUFOKinestheticsTuning_s00c3_74c0*)pTuning)->GetVerticalTiltFactor();
+        float maxVertical = ((::cUFOKinestheticsTuning_s00c3_74b0*)pTuning)->GetMaxVerticalTilt() * kDegToRad;
         float maxTilt = Max(maxNose, maxVertical);
-        float rate = pTuning->GetNoseTiltRate();
+        float rate = ((::cUFOKinestheticsTuning_s007d_bd40*)pTuning)->GetNoseTiltRate();
 
         Vector3_s0106_0df0 nose = RotateVector(kYAxis, ufo->mNextOrientation);
         float forwardAmount = Clamp(ufo->mNextVelocity.Dot(nose) * noseFactor, -1.0f, 1.0f);
@@ -1564,9 +1588,9 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
 
     // ---- bank from sideways turning
     if (ufo->mUFOType != 1) {
-        float bankFactor = pTuning->GetBankTiltFactor();
-        float bankRate = pTuning->GetBankTiltRate();
-        float maxBank = pTuning->GetMaxBankTilt() * kDegToRad;
+        float bankFactor = ((::cUFOKinestheticsTuning_s00c3_74d0*)pTuning)->GetBankTiltFactor();
+        float bankRate = ((::cUFOKinestheticsTuning_s00c3_74e0*)pTuning)->GetBankTiltRate();
+        float maxBank = ((::cUFOKinestheticsTuning_s00c3_74f0*)pTuning)->GetMaxBankTilt() * kDegToRad;
 
         Vector3_s0106_0df0 right = RotateVector(kXAxis, ufo->mNextOrientation);
         float bank = right.Dot(facing) * bankFactor;

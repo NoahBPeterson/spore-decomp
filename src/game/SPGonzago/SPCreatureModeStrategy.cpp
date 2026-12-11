@@ -53,6 +53,218 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/GameMode.h"
+class IMission;
+struct AutoRefCountEvent;
+struct DirtyStateKey;
+struct IRefLite;
+struct P;
+struct PropKey;
+struct Quat;
+struct Scatter;
+struct Stimulus;
+struct StimulusTarget;
+struct UIntVec;
+struct Vec3;
+struct Vec3f;
+struct cCreatureList;
+namespace SP { class cSPCreatureBase; }
+namespace SP { class cTerrainSphere; }
+namespace SP { struct SummaryNode; }
+namespace SP { struct Vec3; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void OnStrategyGone(unsigned int);  // 0x00b700f0
+    IRefLite* AddTutorialMission(unsigned int);  // 0x00b706a0
+    bool HintClear(unsigned int);  // 0x00b707a0
+    void RefreshAll(int, int);  // 0x00b6f650
+};
+struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
+    rw::math::fpu::Vector3Template<float, 0>* GetWallsCenter(rw::math::fpu::Vector3Template<float, 0>*);  // 0x00bd9480
+};
+struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
+    void FUN_00c2fc10();  // 0x00c2fc10
+    void FUN_00c30100(int);  // 0x00c30100
+};
+namespace SP {
+struct cSPCreatureSpeciesMission {  // defined in SPGonzago/SPCreatureMissions.cpp
+    void ReleaseIcon();  // 0x00c2fc80
+    void Init(SP::cSPCreatureBase*);  // 0x00c301c0
+}; }
+struct cSPUIMinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    void FUN_00e0be50();  // 0x00e0be50
+    void FUN_00e0c1f0(float*);  // 0x00e0c1f0
+};
+struct cSPUIMinimapWin_s00e0_f050 {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    bool RemoveAllIcons();  // 0x00e0fb50
+    void FUN_00e0fb90(unsigned int);  // 0x00e0fb90
+};
+struct cItemTracker_s0059_3a10 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetNumSlots(int);  // 0x00593a10
+};
+struct VecStub_s005c_7f10 {  // defined in SPEditors/SmallFunctions.cpp
+    void DtorSharedLibVec();  // 0x005c7f10
+};
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+struct cGameNounManager_s00b1_f9c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cCreatureList* GetItemID();  // 0x00b1f9c0
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct cCreature_s00c0_2c70 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetValue2c70();  // 0x00c02c70
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct cSPCreatureBase_s00c0_b750 {  // defined in SPGonzago/SmallFunctions.cpp
+    int FUN_00c0b750();  // 0x00c0b750
+};
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct cMinimapWin_s00e0_acf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetOrigin();  // 0x00e0acf0
+};
+struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e15c00.cpp
+    void CollapseMissionCard(IMission*);  // 0x00e15c00
+};
+struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    float GetScale();  // 0x004d46b0
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+namespace SP {
+struct SummaryMap {  // defined in SPEditors/SPCollectableItems.cpp
+    void DoFreeNodes(SP::SummaryNode**, unsigned int);  // 0x00597b30
+}; }
+struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
+    void Flush();  // 0x007a4710
+};
+struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void clear();  // 0x007b1950
+};
+struct TexPreload {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void PreloadTextureList(PropKey*);  // 0x007b1e90
+};
+struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
+    RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
+};
+struct SimObj {  // defined in SPGonzago/SPPlanet.cpp
+    void* curEntry();  // 0x00b058a0
+};
+struct Mgr {  // defined in SPGonzago/SPPlanet.cpp
+    Scatter* PlaceIndexed(Scatter*, unsigned int, unsigned int);  // 0x00b09b80
+};
+struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void NotifyAll();  // 0x00b6f7d0
+};
+struct cTuning_b708d0 {  // defined in SPGonzago/SPMotives.cpp
+    void Init(unsigned int);  // 0x00b71480
+};
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void AddResourceNodes();  // 0x00b8bba0
+};
+struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
+    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+};
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+    void Set10(void const*, int);  // 0x00ba4350
+};
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool CheckTargetD(void*);  // 0x00c0b8a0
+}; }
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* e580();  // 0x00c0e580
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* ApplyCombatTarget();  // 0x00c0ee90
+};
+struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool StartIndependentSound(char const*, Vec3f const*, UIntVec*);  // 0x00c1db40
+};
+struct MissionStub {  // defined in SPGonzago/SPCreatureMissions.cpp
+    void FUN_00c2ebc0();  // 0x00c2ebc0
+};
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    void AddToSet(unsigned int const*);  // 0x00c78420
+}; }
+struct cCreatureDisplayStrategy {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+    void ReloadTuning();  // 0x00d2c280
+};
+struct cSPDramaManager_s00d4_d5c0 {  // defined in SPGonzago/SPDramaManager.cpp
+    void ConsumeDramaEvents(unsigned int);  // 0x00d4d5c0
+    void ConsumeAllDramaEvents();  // 0x00d4d6c0
+};
+struct cMinimapOverlay {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    AutoRefCountEvent* FindEvent(unsigned int);  // 0x00e0df30
+};
+struct MinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    void Update();  // 0x00e0e1a0
+};
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
+    void ExpandMissionCard(int);  // 0x00e15b90
+}; }
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    bool RemoveMissionCard(void*);  // 0x00e17fb0
+};
+struct Strategy {  // defined in SPEditors/_at_00ef0000.cpp
+    unsigned int FUN_00ef0dc0();  // 0x00ef0dc0
+};
+struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
+    int FUN_00473500(int);  // 0x00473500
+};
+struct Ht64Owner {  // defined in SPGonzago/_at_00b20fb0.cpp
+    void* FUN_00b21000(int, int);  // 0x00b21000
+};
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct VecBits {  // defined in SPGonzago/_at_00470000.cpp
+    void reserve(unsigned int);  // 0x004756f0
+};
+struct V_00d01790 {  // defined in SPGonzago/SmallFunctions.cpp
+    void f(unsigned int);  // 0x00d01790
+};
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -183,7 +395,6 @@ struct cStaticBuffer_s00b8_c330 {
 virtual void v00();
 virtual void v04();
     virtual void Release();                          // +0x08
-    void Flush();                                    // 0x7a4710
 };
 struct cStaticBufferDraw_s00b8_c330 { cStaticBuffer_s00b8_c330* mpBuffer; };
 extern cStaticBufferDraw_s00b8_c330* g_StaticBufferDraw;         // 0x15ddc84 (SingletonBase<cStaticBufferDraw>::spInstance)
@@ -213,7 +424,7 @@ struct cMinimapLayer {
         StaticBufferRef& buf = mBuffer;
         cStaticBufferDraw_s00b8_c330* draw = g_StaticBufferDraw;
         buf.Reset();
-        draw->mpBuffer->Flush();
+        ((::cStaticBuffer*)draw->mpBuffer)->Flush();
         buf.mpObject = draw->mpBuffer;
         draw->mpBuffer = 0;
     }

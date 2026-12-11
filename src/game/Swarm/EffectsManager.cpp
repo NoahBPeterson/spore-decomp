@@ -8,6 +8,9 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
@@ -356,7 +359,6 @@ struct UIntVec {
     unsigned* mpEnd;        // +0x04
     unsigned* mpCapacity;   // +0x08
     void reserve(unsigned n);                             // 0x004e0880
-    void DoInsertValue(unsigned* pos, const unsigned* v); // 0x004558a0
 };
 
 typedef void (__thiscall *VfnA8)(void* self, FXParams* params);
@@ -1395,7 +1397,7 @@ void cEffectsManager::GetWorldIDs(UIntVec* vec)
                 *dst = (unsigned)node->mKey;
         }
         else {
-            vec->DoInsertValue(dst, (const unsigned*)&node->mKey);
+            ((::SpUIntVector*)vec)->DoInsertValue(dst, (*(unsigned int const*)((const unsigned*)&node->mKey)));
         }
         HashNext(bucket, node);
     }

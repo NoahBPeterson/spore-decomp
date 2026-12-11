@@ -854,7 +854,7 @@ bool cEapdMessage::Init(EA::Audio::Command_s00a3_3ee0* cmd)
     uint32_t type;
     void* unused;
     bool ok = false;
-    uint32_t* p = cmd->EnumParameter(&mOffset, &type, &unused, 0);
+    uint32_t* p = ((uint32_t*)((EA::Audio::Command*)cmd)->EnumParameter((*(unsigned int*)(&mOffset)), &type, (unsigned int*)(&unused), 0));
     if (p && type == 0x40fdfd9) {
         mpCommand = cmd;
         mValue = *p;

@@ -21,6 +21,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
 void operator delete[](void*);  // 0x00f47380
 class IRef;
 struct Variant_s0082_8c30;
@@ -147,7 +150,6 @@ cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x008
 class cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                              // 0x00828250
-    EA::UTFWin::IWindow_s00e2_cb00* GetRootWindow();                     // 0x00828100
 
     uint8_t m_pad000[0x78];
 };
@@ -370,7 +372,6 @@ int GetPlayerEmpireOrMinus1();
 struct Events { unsigned *b, *e, *c; char alloc; };
 struct U32Vec {
     unsigned *b, *e, *c;
-    void Init(int n, void* alloc);      // FUN_00b93c60
     void Truncate(int n);               // FUN_00b98ea0
 };
 void* CopyBytes(void* dst, const void* src, unsigned bytes);   // eastl DoInsertValue (uninitialized copy)
@@ -399,7 +400,6 @@ virtual void v14();
 virtual void v18();
     virtual void Vf1c();
     virtual void Vf20();
-    IWindow* GetRootWindow();  // 0x00828100 (cSPUIPropertyLayout::GetRootWindow)
     char pad[0x74];
 };
 class cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2_d6a0 { public:
@@ -616,7 +616,6 @@ public:
     virtual void  HideRollover();                             // +0x24
 
     bool Init();                                                       // 0x828250
-    IWindow_s00e2_9c80* GetRootWindow();                                          // 0x828100
     uint32_t GetEventMask();                                           // 0x828070
     bool func24h();                                                    // 0x828be0
 
@@ -859,7 +858,6 @@ public:
 namespace civroll {
 struct cSPUILayoutManager
 {
-    void* GetWorldMainWindow(uint32_t id);      // 0x00810620
 };
 }
 namespace civroll {
@@ -910,7 +908,7 @@ bool cSPUIRolloverCivCityVehicle::Init(uint32_t arg)
 {
     mFieldA8 = 0;
     if (cSPUIPropertyLayout_s00e2_9c80::Init()) {
-        IWindow_s00e2_9c80* root = GetRootWindow();
+        IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         if (!root->GetParent()) {
             cSPUILayoutManager_s00e2_9c80* manager = SPUIHelpers::GetLayoutManager(arg);
             IWindow_s00e2_9c80* main = manager->GetWorldMainWindow();
@@ -925,9 +923,9 @@ bool cSPUIRolloverCivCityVehicle::Init(uint32_t arg)
 void UI::CursorAttachment::Dispose()
 {
     if (mFlag44) {
-        IWindow_s00e2_9c80* root = GetRootWindow();
+        IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         IWindow_s00e2_9c80* parent = root->GetParent();
-        parent->RemoveChild(GetRootWindow());
+        parent->RemoveChild(((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow()));
     }
     func24h();
 }
@@ -974,7 +972,7 @@ uint32_t cSPUIRolloverCityFlags::GetEventFlags()
 void cSPUIRolloverRelationship::HideRelationshipRollover()
 {
     if (mFlag44) {
-        IWindow_s00e2_9c80* root = GetRootWindow();
+        IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         root->SetVisible(1, false);
         HideRollover();
     }
@@ -986,7 +984,7 @@ int __cdecl CountRolloverRows(cSPUIPropertyLayout_s00e2_9c80* self)
     int i = 0;
     bool found = true;
     while (found) {
-        IWindow_s00e2_9c80* row = self->GetRootWindow()->FindWindowByID2((uint32_t)(i + 0x4d18700), true);
+        IWindow_s00e2_9c80* row = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)self)->GetRootWindow())->FindWindowByID2((uint32_t)(i + 0x4d18700), true);
         if (row && row->FindChildByID(0xf15f4bd)) {
             ++i;
         } else {
@@ -1058,7 +1056,7 @@ void cSPUIRolloverCivCityHall::calculate_layout()
     barRect[1] = extend;
     bar->SetAreaA(barRect);
 
-    IWindow_s00e2_9c80* root = GetRootWindow();
+    IWindow_s00e2_9c80* root = ((IWindow_s00e2_9c80*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
     const float* rootArea = root->GetArea();
     float rootRect[4];
     rootRect[0] = rootArea[0];
@@ -1332,7 +1330,7 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
     if (mFlag44)
     {
         cSPUILayoutManager* lm = SPUIHelpers_GetLayoutManager_s00e2_b9d0();
-        IWindowEx* world = (IWindowEx*)lm->GetWorldMainWindow(0x5b598f6);
+        IWindowEx* world = (IWindowEx*)((::cSPUILayoutManager*)lm)->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
     mMapDC.DoNukeSubtree(mMapDC.mpRoot);
@@ -1392,7 +1390,7 @@ bool cSPUIRolloverCivRelationship::Init()
 {
     bool bLayoutReady = false;
     if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
-        EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
+        EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
         if (!pRootWindow->GetParentWindow()) {
             cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
             EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = ((EA::UTFWin::IWindow_s00e2_cb00*)((cSPUILayoutManager*)pLayoutManager)->GetWorldMainWindow(0x05b598f6));
@@ -1678,7 +1676,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
     Vector2 anchorPos;
     anchor->GetPos(&anchorPos, 0.0f, 0.0f);
     Vf1c();
-    IWindow* root = GetRootWindow();
+    IWindow* root = ((IWindow*)((::cSPUIPropertyLayout*)this)->GetRootWindow());
     int rows = 0;
 
     int myEmpire;
@@ -1710,7 +1708,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     Events* ev = (Events*)GetRelationshipEvents();
     U32Vec tmp;
-    tmp.Init((int)(ev->e - ev->b), &ev->alloc);
+    ((::V_00b93c60*)&tmp)->init((int)(ev->e - ev->b), (int)(&ev->alloc));
     unsigned bytes = (unsigned)((char*)ev->e - (char*)ev->b);
     void* r = CopyBytes(tmp.b, ev->b, bytes);
     tmp.e = (unsigned*)r + (bytes >> 2);

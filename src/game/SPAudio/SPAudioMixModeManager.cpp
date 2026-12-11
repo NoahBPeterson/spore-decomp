@@ -10,6 +10,10 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+struct E_00c72d00;
+struct V_00c72d00 {  // defined in SPGonzago/SmallFunctions.cpp
+    E_00c72d00* ins(E_00c72d00*, E_00c72d00 const&);  // 0x00c72d00
+};
 struct cMixModeDispatch_s00ea_8ec0 {  // defined in SPAudio/SmallFunctions.cpp
     bool IsRunning();  // 0x00ea8ec0
 };
@@ -144,7 +148,6 @@ struct KeyModeMap {
 
     uint32_t* operator[](const uint32_t& nKey);
     uint32_t& at(uint32_t nKey) { return *(*this)[nKey]; }
-    KeyModePair* InsertAt(KeyModePair* pPosition, const KeyModePair* pValue); // 0x00c72d00
     KeyModePair* find(const uint32_t& key) const;                            // 0x00ea9bb0
     KeyModePair* end() const { return mpEnd; }
 };
@@ -796,7 +799,7 @@ uint32_t* KeyModeMap::operator[](const uint32_t& nKey)
         else
             pIt = LowerBound(pIt, pEnd, &pair.first, mbFlag14);
         if (pIt == pEnd || nKeyValue < pIt->first)
-            pIt = InsertAt(pIt, &pair);
+            pIt = ((KeyModePair*)((::V_00c72d00*)this)->ins((E_00c72d00*)(pIt), (*(E_00c72d00 const*)(&pair))));
     }
     return &pIt->second;
 }

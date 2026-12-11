@@ -35,6 +35,9 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
+struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetPanel();  // 0x01067e60
+};
 struct cTribeList;
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
     void FUN_004548d0(int);  // 0x004548d0
@@ -420,7 +423,6 @@ struct CObjB8E7D0 {
 struct CTerrainSphere {
 };
 struct CGetter10666a0 {
-    int __thiscall FUN_01067e60();                                // 0x01067e60
 };
 struct CToolNoun {
     char pad00[0x64c];
@@ -932,7 +934,7 @@ void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
         ((SP::cPlayer_s00c7_7380*)((CNounManagerC*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
     }
     CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
-    FUN_01041c30(param_1, g->FUN_01067e60());
+    FUN_01041c30(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));
 }
 
 // globals this file uses, with the values the game starts with

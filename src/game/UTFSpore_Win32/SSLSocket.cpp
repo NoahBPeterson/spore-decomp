@@ -30,6 +30,7 @@ struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
 };
 struct SocketSecondaryView {  // defined in UTFSpore_Win32/Socket_imp.cpp
     int StreamWrite(void const*, int, int);  // 0x0094e3f0
+    int StreamRead(void*, int, int);  // 0x0094e3a0
 };
 void operator delete[](void*);  // 0x00f47380
 struct ssl_ctx_st;
@@ -58,7 +59,6 @@ struct Ext_s0094_fb80 {
     void  fixedvec_resize(unsigned n);      // 0x0089CB60 fixed_vector::resize
     void* faf0(void* out, void* value, void* b);   // 0x0094FAF0 map::insert(pair<iterator,bool>* out, const value_type* v, bool)
     int*  resize(unsigned n);               // 0x00837310 RawFixed::Resize
-    int   e3a0(int a, int b, int c);        // 0x0094E3A0
     int   e650(int a, int b, int c);        // 0x0094E650
     int   e4b0(int a, int b);               // 0x0094E4B0
     void  nuke(void* node);                 // 0x00D3B370 DoNukeSubtree
@@ -354,7 +354,7 @@ int __cdecl Fn00950540(void* bio, int b, int c)
     int r = 0;
     if (b != 0) {
         void* t = (void*)(B(I32(bio, 0x20)) + 0x80);
-        r = ((Ext_s0094_fb80*)t)->e3a0(b, c, 0);
+        r = ((::SocketSecondaryView*)t)->StreamRead((void*)(b), c, 0);
         BIO_clear_flags(bio, 0xf);
     }
     return r;

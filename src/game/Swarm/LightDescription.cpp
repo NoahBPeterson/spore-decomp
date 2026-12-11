@@ -6,6 +6,14 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
+    Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
+};
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -213,7 +221,6 @@ struct Vec0C5 {                      // 5-word eastl::vector<3-float element>
     void* mpCapacity;
     void* mpName;
     int   mpExtra;
-    void assign(const Vec0C5& src);                      // 0x6f5cd0
     void copy_construct(const Vec0C5& src);              // 0x6f50f0
 };
 struct LightEffectSub {
@@ -313,7 +320,6 @@ struct cArguments {
     const char** OptionArguments(const char* name, int* count, int lo, int hi);   // 0x838130
 };
 struct cEffectsParser {
-    int GetInheritedDescription(void** argv, int n, int t);  // 0xa6f090
 };
 struct IVtScript {    virtual void v00();
     virtual void v04();
@@ -648,7 +654,7 @@ LightEffectSub& LightEffectSub::operator=(const LightEffectSub& src)
     n0c = src.n0c;
     f10 = src.f10;
     s14 = src.s14;
-    ((Vec0C5*)&v18a)->assign(*(const Vec0C5*)&src.v18a);
+    ((::Vec0C*)&v18a)->Assign((Vec0C const*)&(*(const Vec0C5*)&src.v18a));
     v2c.assign(src.v2c);
     v40.assign(src.v40);
     f54 = src.f54;
@@ -681,7 +687,7 @@ void ArgCommand::ExecuteEffect(void* argsRaw)
     ((BasicString*)((char*)this + 0x90))->assign(p, p + strlen(p));
 
     if (argc > 1) {
-        int desc = ((cEffectsParser*)*(void**)((char*)this + 0x30))->GetInheritedDescription((void**)a, argc, 10);
+        int desc = ((EA::Swarm::cEffectsParser_s00a6_dfc0*)*(void**)((char*)this + 0x30))->GetInheritedA((int)((void**)a), argc, (void*)(10));
         if (desc) sub38.operator=(*(const LightEffectSub*)desc);
     }
 

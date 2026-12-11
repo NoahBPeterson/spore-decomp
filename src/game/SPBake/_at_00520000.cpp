@@ -6,6 +6,15 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+struct Elem8;
+struct FieldAccumulator;
+struct Vector3;
+struct VecE8 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValuesE8(Elem8*, unsigned int, Elem8 const&);  // 0x004cef00
+};
+struct ForceGrid {  // defined in SPBake/_at_004f9570.cpp
+    void Apply(Vector3 const&, FieldAccumulator*);  // 0x004f9570
+};
 struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00473810(unsigned int);  // 0x00473810
 };
@@ -273,8 +282,7 @@ struct sp_vector_allocator_s0052_7a70 { const char* mpName; uint32_t mFlags; };
 struct Matrix33 {                                  // 0x24 bytes
     float m[9];
     Matrix33() {}
-    Matrix33(const Matrix33& o) { Assign(o); }
-    void Assign(const Matrix33& o);                // 0x0041cb40
+    Matrix33(const Matrix33& o) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(o))); }
 };
 struct B4 {
     uint8_t a, b, c, d;
@@ -406,8 +414,7 @@ struct PairVec {
     PairIF* mpEnd;
     PairIF* mpCapacity;
     uint32_t mFlags[2];
-    void DoInsertValues_004cef00(PairIF* position, uint32_t n, const PairIF& value);
-    void insert(PairIF* position, uint32_t n, const PairIF& value) { DoInsertValues_004cef00(position, n, value); }
+    void insert(PairIF* position, uint32_t n, const PairIF& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void resize(uint32_t n, const PairIF& value);
 };
@@ -481,7 +488,7 @@ struct ScratchVec {                                                             
     void Free();                                                                    // 0045daf0
     ~ScratchVec() { for (char* p = mpBegin; p < mpEnd; p += 8) {} Free(); }
 };
-struct WeightSource { void Query(const Vec3* pt, PairVec_s0052_b340* out); };                  // 004f9570
+struct WeightSource { };                  // 004f9570
 void __cdecl SkinBoneWeights(Row* src, Row* dst, ScratchVec* tmp, PointSet* pts, float f);   // 0052aeb0
 // ---- items of slice s0052b340 end
 
@@ -1493,7 +1500,7 @@ extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int 
     for (unsigned p = 0; p < nPoints; ++p) {
         ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
         Vec3* pt = &pts->ptBegin[p];
-        src->Query(pt, &cand);
+        ((::ForceGrid*)src)->Apply((*(Vector3 const*)(pt)), (FieldAccumulator*)(&cand));
         float zero = 0.0f;
         segWeight.resize(nSegs, &zero);
 

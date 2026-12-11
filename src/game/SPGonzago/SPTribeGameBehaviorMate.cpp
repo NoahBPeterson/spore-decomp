@@ -6,6 +6,13 @@
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+struct ListEntry;
+struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int CurrentId();  // 0x00bc9b10
+};
+struct RawList {  // defined in SPGonzago/_at_00bc0000.cpp
+    ListEntry* Insert(char const*, unsigned int, int, int);  // 0x00bcb0b0
+};
 struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetInteractionTarget(float);  // 0x00c0b970
 };
@@ -62,7 +69,6 @@ struct Creature {
 struct OrderMgr {
     void* FirstPending();                        // 0x00bca2c0
     void* FindNode(int, void*, void*);           // 0x00bca620
-    void* Func_bcb0b0(int, int, int, const char*); // 0x00bcb0b0
     void  Func_bcb480(void*, void*, void*, void*); // 0x00bcb480
 };
 struct OrderMgrPlayApi {
@@ -74,7 +80,6 @@ struct OrderMgrPlay {
 struct Node {
     u8  mPad00[0x1a4];       // +0x00
     f32 m1A4;                // +0x1a4
-    void* Func_bc9b10();     // 0x00bc9b10
     bool  Func_bc9b50();     // 0x00bc9b50
 };
 struct Holder {
@@ -108,12 +113,12 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
     void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)&FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
-        void* n2 = ((OrderMgr*)GetOrderManager())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
+        void* n2 = ((::RawList*)GetOrderManager())->Insert((char const*)(0x4e3feef), 2, 0x18eb4b7, (int)("Mate"));
         node = n2;
         ((Node*)node)->m1A4 = 0.0f;
         ebp = self;
     } else {
-        ebp = ((Node*)node)->Func_bc9b10();
+        ebp = ((void*)((::EntryState*)node)->CurrentId());
     }
 
     if (!((Node*)node)->Func_bc9b50()

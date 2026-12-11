@@ -27,6 +27,35 @@ extern "C" char g_14771e0[];
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GonzagoSystems.h"
+struct P;
+struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
+    void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
+};
+struct cTerrainCameraController {  // defined in SPTerrain/_at_00b11160.cpp
+    void LoadZoomProgram(void*);  // 0x00b11870
+};
+struct COps_s00b2_fa60 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* FUN_00b2fa60();  // 0x00b2fa60
+};
+struct Sim {  // defined in SPGonzago/_at_00bd70b0_b.cpp
+    bool FUN_00bd7fc0(int);  // 0x00bd7fc0
+};
+struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCivilization();  // 0x00bd9bf0
+};
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetSporeGuideStringTable() const;  // 0x00cf7500
+}; }
+struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
+};
+struct TimerOwner {  // defined in SPGonzago/_at_00af0000.cpp
+    void Add(void const*);  // 0x00af1450
+};
+struct cCivModeStrategy_s00cf_ab90 {  // defined in SPGonzago/SPCityModeStrategy.cpp
+    void* GetNumberedCity(int);  // 0x00cfb610
+};
 struct VObj;
 extern "C" void* FUN_00ac86d0(VObj*) throw(...);  // 0x00ac86d0
 struct WKey;
@@ -94,6 +123,7 @@ struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
 };
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
     void SetTimer(int);  // 0x00c9ee30
+    bool CanOccupyTerrain(int);  // 0x00c9e960
 };
 namespace Simulator {
 struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
@@ -201,7 +231,6 @@ struct COps
     Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
     void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
     void  FUN_00571e80();                              // 0x00571e80
-    u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
     void  FUN_00b10c40(u32 a);                         // 0x00b10c40
     u32   FUN_00c44f10();                              // 0x00c44f10
@@ -211,7 +240,6 @@ struct COps
     void  FUN_00b32250(u32 a);                         // 0x00b32250
     u8    FUN_00bf8a00(u32 a);                         // 0x00bf8a00
     void  FUN_00bf8a70(u32 a, void* b);                // 0x00bf8a70
-    u32   FUN_00cfb610(u32 a);                         // 0x00cfb610
     void  FUN_00b0f950(u32 a);                         // 0x00b0f950
     void* FUN_00b815a0(void* out, const void* in);      // 0x00b815a0 DirectionToSurfacePosition
     void  FUN_00b7f1f0(void* a, void* b, u32 c);        // 0x00b7f1f0
@@ -591,7 +619,6 @@ struct Edition {
     int GetFileCount();              // 0x008e7f80
 };
 struct ObjA {
-    void* FUN_c9d9e0();              // 0x00c9d9e0
 };
 struct ObjB_s00cf_4660 {
     void* GetTribe();                // 0x00c22f50
@@ -736,9 +763,7 @@ struct City {
     virtual void v0();
     char pad[0x120 - 4];
     PosIface mOwned;                                 // +0x120 (interface)
-    Civilization* GetCivilization();                 // 0x00bd9bf0 (mov eax,[ecx+0x590])
     void Func_BDDDA0(int quot, int rem, ResourceKey key, int flag);   // 0x00bddda0 (ret 0x18)
-    bool Func_BD7FC0(int empireID);                  // 0x00bd7fc0 (ret 4)
     float Func_BE9250(int empireID);                 // 0x00be9250 (ret 4), float in st0
 };
 struct Vehicle {                   // SP::cVehicle (fields used here)
@@ -761,11 +786,9 @@ struct BanOwner {                              // object at civStrategy+0xec
 };
 struct CivModeStrategy {
     char pad[0xec];
-    BanOwner* GetBanOwner();                   // 0x00cf7500 (mov eax,[ecx+0xec])
     float Func_CF7A50();                       // 0x00cf7a50
 };
 struct CommManager {
-    void ShowCommEvent(void* a, void* b, void* c, uint32_t d, uint32_t e, int f);   // 0x00aeb760 (ret 0x18)
 };
 struct StarRef {
 };
@@ -831,7 +854,6 @@ struct VehVec {                    // eastl::vector<AutoRefCount<cVehicle>, sp_v
     Vehicle** mpBegin; Vehicle** mpEnd; Vehicle** mpCap;
     void erase(Vehicle** first, Vehicle** last);          // 0x00e25bd0 (ret 8)
     bool empty() const { return mpBegin == mpEnd; }
-    void push_back(VRef* v);                              // 0x00e1c7f0 (ret 4)
 };
 struct CityInputStrategy_s00cf_2fd0 {
     char   pad[0xe8];
@@ -882,7 +904,6 @@ struct Vehicle_s00cf_3bf0 {                   // SP::cVehicle (fields used here)
     int  mState;                   // +0xb20
     bool Func_C9FE40(void* o);                    // 0x00c9fe40
     void Func_CAC000(void* o, int a, int b);      // 0x00cac000
-    bool CanOccupyTerrain(const Vec3_s00cf_3bf0* pos);       // 0x00c9e960
     bool Func_CA8340(void* x);                    // 0x00ca8340
 };
 struct ObjB {
@@ -941,7 +962,6 @@ struct VRefInline {                // same object, constructed inline (AddRef of
 struct VehVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cVehicle>, sp_vector_allocator>
     Vehicle_s00cf_3bf0** mpBegin; Vehicle_s00cf_3bf0** mpEnd; Vehicle_s00cf_3bf0** mpCap;
     void erase(Vehicle_s00cf_3bf0** first, Vehicle_s00cf_3bf0** last);          // 0x00e25bd0
-    void push_back(VRef_s00cf_3bf0* v);                              // 0x00e1c7f0
     void DoInsertValue(Vehicle_s00cf_3bf0** pos, Vehicle_s00cf_3bf0** v);       // 0x00aea5d0
 };
 struct cRelationshipRollover {
@@ -1023,7 +1043,6 @@ struct cSpeciesProfile {
     SpeciesProfileKey mKey;                                // +0x504
 };
 struct cPollinator {
-    void UpdateProperty(uint32_t propertyId, const SpeciesProfileKey* key);   // 0x0060d860
 };
 extern "C" cPollinator* __cdecl Pollinator_0067cb30() throw(...);                       // 0x0067cb30
 struct cAppGlobal {
@@ -1087,7 +1106,7 @@ u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
     }
     void* cur = SP_GetGameTerrainCursor();
     u8* base = (u8*)*(void**)cur;
-    u32 v = MOPS(SP::NounManager()->GetPlayerCivilization())->FUN_00b2fa60();
+    u32 v = ((u32)((::COps_s00b2_fa60*)MOPS(SP::NounManager()->GetPlayerCivilization()))->FUN_00b2fa60());
     ((void (__thiscall*)(void*, u32))*(void**)(base + 0x58))(cur, v);
     ((cCityGameTuning_s00cf_0cf0*)&gCityTuning)->FUN_00cf0cf0();
     return 0;
@@ -1113,7 +1132,7 @@ u32 cCityInputStrategy::FUN_00cf1000(void* param_1, u32 param_2)
     }
     else
     {
-        city = (void*)MOPS(mField4c)->FUN_00cfb610(param_2 - 1);
+        city = (void*)((::cCivModeStrategy_s00cf_ab90*)MOPS(mField4c))->GetNumberedCity(param_2 - 1);
     }
     if (city && cam)
     {
@@ -1822,10 +1841,8 @@ struct WStr_00cf2330 {
     }
 };
 struct CamMgr_00cf2330 {
-    void SetCamera(u32 id); // 0x00b11870
 };
 struct MsgOwner_00cf2330 {
-    void ShowText(const WStr_00cf2330& s); // 0x00af1450
 };
 // @ 0x00cf2330
 void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
@@ -1834,14 +1851,14 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
     if (*(int*)(self + 0xe0) == 1) {
         *(int*)(self + 0xe0) = 0;
         if (SP::ActiveGameCamera() != 0) {
-            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xf31f49a1);
+            ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xf31f49a1));
         }
-        ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera OFF"));
+        ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera OFF")));
     } else {
         *(int*)(self + 0xe0) = 1;
-        ((MsgOwner_00cf2330*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->ShowText(WStr_00cf2330(L"Free Camera ON"));
+        ((::TimerOwner*)MOPS(FUN_00cf74c0())->FUN_00cf7500())->Add((void const*)&(WStr_00cf2330(L"Free Camera ON")));
         if (SP::ActiveGameCamera() != 0) {
-            ((CamMgr_00cf2330*)SP::ActiveGameCamera())->SetCamera(0xcf14603b);
+            ((::cTerrainCameraController*)SP::ActiveGameCamera())->LoadZoomProgram((void*)(0xcf14603b));
         }
     }
 }
@@ -2005,7 +2022,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleTribeBanning()
         return;
     }
     mBanId = -1;
-    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
+    ((Simulator::cCityDisplayStrategy*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetSporeGuideStringTable())->SetReticlesVisible(1);
     mBanMode = 1;
     Func_CF2B70();
     ToggleTribeBanMode(1);
@@ -2021,7 +2038,7 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
         return;
     }
     mBanId = -1;
-    ((Simulator::cCityDisplayStrategy*)CivModeStrategy()->GetBanOwner())->SetReticlesVisible(1);
+    ((Simulator::cCityDisplayStrategy*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetSporeGuideStringTable())->SetReticlesVisible(1);
     mBanMode = 2;
     Func_CF2D60();
     FUN_00e099d0(1);
@@ -2070,7 +2087,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         int rem = (id - 0x321) % 5;
         Obj* hall = mp110->GetOwner();
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
-        Civilization* civ = city->GetCivilization();
+        Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization());
         ResourceKey* key = civ->GetModelTypeKey(RadiusTableValue(quot, rem));
         city->Func_BDDDA0(quot, rem, *key, 0);
     }
@@ -2095,7 +2112,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                     Vehicle* veh = FUN_00bd8440((void**)it);
                     if (veh && veh->mState == 0 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                         VRef r(veh);
-                        mSelected.push_back(&r);
+                        ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&r)));
                     }
                 }
                 if (mSelected.mpBegin != mSelected.mpEnd) {
@@ -2111,7 +2128,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     }
 
     case 0x37e95bb:
-        if (mp10c->GetPlaced()->Func_BD7FC0(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())) {
+        if (((::Sim*)mp10c->GetPlaced())->FUN_00bd7fc0(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID())) {
             ((CStub*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->FUN_00bf03e0(
                 (CivObject*)(mp10c->GetPlaced()),
                 mp10c->GetPlaced()->Func_BE9250(((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID()));
@@ -2131,7 +2148,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                 Vehicle* veh = FUN_00bd8440((void**)it);
                 if (veh->mState == 1 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                     VRef r(veh);
-                    mSelected.push_back(&r);
+                    ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&r)));
                 }
             }
             if (!mSelected.empty()) {
@@ -2155,7 +2172,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                 Vehicle* veh = FUN_00bd8440((void**)it);
                 if (veh->mState == 2 && ((Simulator::cVehicle_s00ca_75e0*)veh)->FUN_00ca8340((cCity_s00ca_75e0*)((cCity_s00ca_75e0*)(mp10c->GetPlaced())))) {
                     VRef r(veh);
-                    mSelected.push_back(&r);
+                    ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&r)));
                 }
             }
             if (!mSelected.empty()) {
@@ -2190,7 +2207,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Obj* hall = VC0<Obj*>(mp10c, 0x30);
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
         Sel* sel = mp10c;
-        ((CStub*)city->GetCivilization())->FUN_00befd80(CivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
+        ((CStub*)((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization()))->FUN_00befd80(CivModeStrategy()->Func_CF7A50() * sel->GetCostA(), false);
         Obj* hall2 = VC0<Obj*>(mp10c, 0x30);
         City* city2 = hall2 ? (City*)hall2->Cast(0xee9b2232) : 0;
         ((cAgentAction*)city2)->DestroyAgent((cNoun*)mp10c);
@@ -2207,7 +2224,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
 
     case 0x37eaf2a: {
         City* city = (City*)FUN_00ac86d0((VObj*)(mp10c->GetOwner()));
-        Civilization* civ = city->GetCivilization();
+        Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)city)->GetCivilization());
         float cost = mp10c->GetCostB();
         if (civ->mMoney >= cost) {
             Sel* sel = mp10c;
@@ -2228,7 +2245,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
 
     case 0x39a6152:
         if (mp118) {
-            Civilization* civ = ((City*)((cCreatureLike_s00bc_e5c0*)mp118)->GetCommunity())->GetCivilization();
+            Civilization* civ = ((Civilization*)((::cCity_s00bd_9bf0*)((cCreatureLike_s00bc_e5c0*)mp118)->GetCommunity())->GetCivilization());
             if (civ) {
                 float cost = mp118->Func_BD0110();
                 if (civ->mMoney >= cost) {
@@ -2242,8 +2259,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     case 0x51b4174: {
         CommManager* pComm = GetCommManager();
         Planet* pPlanet = GetActivePlanet();
-        pComm->ShowCommEvent(((cOwnerT*)mp10c)->GetOwnerCivilization(), mp10c->GetPlaced(),
-                             ((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext(), 0xdbf385bf, 0xee4f8f7f, 0);
+        ((::SpaceTool*)pComm)->FUN_00aeb760((int)(((cOwnerT*)mp10c)->GetOwnerCivilization()), (int)(mp10c->GetPlaced()),
+                             (int)(((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext()), 0xdbf385bf, 0xee4f8f7f, 0);
         cSPPieMenu_HideUTFMenu(1);
         return true;
     }
@@ -2260,7 +2277,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                 Vehicle* veh = p ? p->GetVehicle(0x137e8e0) : 0;
                 if (veh->mState == 2 && veh->Func_C9FE40(mp11c)) {
                     VRef r(veh);
-                    mSelected.push_back(&r);
+                    ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&r)));
                 }
             }
             if (!mSelected.empty()) {
@@ -2276,8 +2293,8 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     case 0x46ee610: {
         CommManager* pComm = GetCommManager();
         Planet* pPlanet = GetActivePlanet();
-        pComm->ShowCommEvent(((cOwnerT*)mp10c)->GetOwnerCivilization(), mp10c->GetPlaced(),
-                             ((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext(), 0xdbf385bf, 0x942bfb93, 0);
+        ((::SpaceTool*)pComm)->FUN_00aeb760((int)(((cOwnerT*)mp10c)->GetOwnerCivilization()), (int)(mp10c->GetPlaced()),
+                             (int)(((cStarRecordRef_s00ce_6950*)pPlanet->GetStar())->GetCommContext()), 0xdbf385bf, 0x942bfb93, 0);
         cSPPieMenu_HideUTFMenu(1);
         return true;
     }
@@ -2371,7 +2388,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                 if (it != objects.mpEnd) {
                     do {
                         Vehicle_s00cf_3bf0* v = CastVehicle_s00cf_3bf0((void**)it);
-                        if (v->CanOccupyTerrain(VC0<Vec3_s00cf_3bf0*>(pEpos, 0x2c))) {
+                        if (((::cVehicle*)v)->CanOccupyTerrain((int)(VC0<Vec3_s00cf_3bf0*>(pEpos, 0x2c)))) {
                             ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x57fbc6b);
                             v->Func_CAC000(pObj, 8, 1);
                             ((cVehicle*)((cVehicle*)v))->SetTimer(nextId);
@@ -2405,14 +2422,14 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                     x = Func_BCE5C0(pC, 0);
                 if (v->mbFlagB1C != 0 || ((Simulator::cVehicle_s00ca_75e0*)v)->FUN_00ca8340((cCity_s00ca_75e0*)x)) {
                     VRefInline ref(v);
-                    mSelected.push_back((VRef_s00cf_3bf0*)&ref);
+                    ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)((VRef_s00cf_3bf0*)&ref)));
                 }
             } else if (pAnimal) {
                 int st = v->mState;
                 if (st == 0 || st == 1) {
-                    if (v->mbFlagB1C != 0 || v->CanOccupyTerrain(VC0<Vec3_s00cf_3bf0*>((char*)pAnimal + 0xc0, 0x2c))) {
+                    if (v->mbFlagB1C != 0 || ((::cVehicle*)v)->CanOccupyTerrain((int)(VC0<Vec3_s00cf_3bf0*>((char*)pAnimal + 0xc0, 0x2c)))) {
                         VRef_s00cf_3bf0 ref(v);
-                        mSelected.push_back(&ref);
+                        ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&ref)));
                     }
                 }
             }
@@ -2546,7 +2563,7 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     cSimSingleton::Instance()->Func_AE37C0(10, gSelectionPoint);
 
     void* profile = ((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile();
-    Pollinator_0067cb30()->UpdateProperty(0x3d1afc95, &((cSpeciesProfile*)profile)->mKey);
+    ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x3d1afc95, (*(EA::ResourceMan::Key const*)(&((cSpeciesProfile*)profile)->mKey)));
     ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(gAppNameTag);
     return true;
 }
@@ -3028,7 +3045,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
     }
 
     if (v6 != 0) {
-        void* obj = ((ObjA*)v6)->FUN_c9d9e0();
+        void* obj = ((void*)((SP::cSPSpaceToolData*)v6)->GetMilitaryRewardCount());
         if (obj != 0) {
             u32* sp = (u32*)((void*(__fastcall*)(void*))(*(void***)obj)[0x4c / 4])(obj);
             u32 key = (u32)sp;

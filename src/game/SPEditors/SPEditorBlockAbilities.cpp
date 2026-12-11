@@ -22,6 +22,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+struct RBTree {  // defined in SPBake/SPEditorStats.cpp
+    int FindOrInsert(int const*);  // 0x004e88a0
+};
 struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
     void FreeNodes(void*);  // 0x004e8a30
 };
@@ -411,7 +414,6 @@ namespace SP {
 struct VerbCategoryMap_s0059_f510 {
     uint32_t    mCompare;       // +0
     RBNodeBase  mAnchor;        // +4
-    int* Find(const int& key);  // 0x004e88a0
     ~VerbCategoryMap_s0059_f510() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
 };
 struct cSPEditorBlockAbilities_s0059_f510 {
@@ -824,10 +826,6 @@ struct cSPUILayout_s005a_0510 {
     uint32_t pad[6];
     cSPUILayout_s005a_0510();                                                       // 0x00810000 (folded)
     ~cSPUILayout_s005a_0510();                                                      // 0x00811fe0
-    bool Init(const EA::ResourceMan::Key_s005a_0510* key, bool b, uint32_t group);  // 0x008120d0
-    IWindow* FindWindowByID(uint32_t id, bool recursive);                // 0x008105b0
-    void SetParentWin(IWindow* parent, bool b, uint32_t group);          // 0x008121b0
-    void Shutdown(bool b);                                               // 0x00811ad0
 };
 struct cSPUILayoutVector {   // eastl::vector<cSPUILayout, sp_vector_allocator>
     cSPUILayout_s005a_0510* mpBegin;
@@ -1092,9 +1090,6 @@ class cSPUILayout_s005a_1920 { public:
     uint32_t pad[6];
     cSPUILayout_s005a_1920();                                                       // 0x00810000
     ~cSPUILayout_s005a_1920();                                                      // 0x00811fe0
-    bool Init(const EA::ResourceMan::Key_s005a_1920* key, bool b, uint32_t group);  // 0x008120d0
-    IWindow_s005a_1920* FindWindowByID(uint32_t id, bool recursive);                // 0x008105b0
-    void SetParentWin(IWindow_s005a_1920* parent, bool b, uint32_t group);          // 0x008121b0
 };
 struct cSPUILayoutVector_s005a_1920 {   // eastl::vector<cSPUILayout, sp_vector_allocator>
     cSPUILayout_s005a_1920* mpBegin;
@@ -1234,8 +1229,8 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
             int i = 0;
             do {
                 SP::cSPEditorVerbIconData_s0059_f510* a = abilities->mpBegin + i;
-                int v1 = *categories->Find(a->mType);
-                int v2 = *categories->Find(a[1].mType);
+                int v1 = *((int*)((::RBTree*)categories)->FindOrInsert((int const*)a->mType));
+                int v2 = *((int*)((::RBTree*)categories)->FindOrInsert((int const*)(a[1].mType)));
                 if (v2 < v1) {
                     SP::cSPEditorVerbIconData_s0059_f510 temp(*a);
                     *a = a[1];
@@ -1373,10 +1368,10 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
     float maxLevelWidth = 0.0f;
 
     for (int i = 0; i < count; ++i) {
-        mAbilityLines[i].Init(&mAbilityLayoutKey, false, 0x5b598fa);
-        IWindow* rowWin = mAbilityLines[i].FindWindowByID(0x4c01bd5, true);
+        ((::cSPUILayout*)&mAbilityLines[i])->Init((*(EA::ResourceMan::Key const*)(&mAbilityLayoutKey)), false, 0x5b598fa);
+        IWindow* rowWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bd5, true));
         Math::Rectangle rowArea = rowWin->GetRealArea();
-        mAbilityLines[i].SetParentWin(pParent, true, 0x5b598fa);
+        ((::cSPUILayout*)&mAbilityLines[i])->SetParentWin((EA::UTFWin::IWindow*)pParent, true, 0x5b598fa);
         float rowWidth = rowArea.x2 - rowArea.x1;
         float rowHeight = rowArea.y2 - rowArea.y1;
         float baseRowHeight = rowHeight;
@@ -1406,11 +1401,11 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
             }
         }
 
-        intrusive_ptr<IWindow> iconWin = mAbilityLines[i].FindWindowByID(0x4c01bbe, true);
+        intrusive_ptr<IWindow> iconWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bbe, true));
         if (img == 0 || iconWin.get() == 0) {
             if (img == 0 && iconWin.get())
                 iconWin->SetFlag(1, false);
-            IWindow* textWin = mAbilityLines[i].FindWindowByID(0x4c01bc4, true);
+            IWindow* textWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bc4, true));
             if (textWin)
                 textWin->SetLayoutLocation(0.0f, textWin->GetRealArea().y1);
         } else {
@@ -1418,8 +1413,8 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
             intrusive_ptr<IWindow> iconLayoutWin;
             if (a.mVerbIconStaticLayout.instanceID != 0) {
                 cSPUILayout_s005a_0510 layout;
-                layout.Init(&a.mVerbIconStaticLayout, true, 0x5b598fa);
-                iconLayoutWin = layout.FindWindowByID(0x902d3163, true);
+                ((::cSPUILayout*)&layout)->Init((*(EA::ResourceMan::Key const*)(&a.mVerbIconStaticLayout)), true, 0x5b598fa);
+                iconLayoutWin = ((IWindow*)((::cSPUILayout*)&layout)->FindWindowByID(0x902d3163, true));
             }
             if (iconLayoutWin.get()) {
                 iconWin->AddWindow(iconLayoutWin.get());
@@ -1464,7 +1459,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
             if (iconWidth > maxIconWidth)
                 maxIconWidth = iconWidth;
 
-            IWindow* textWin = mAbilityLines[i].FindWindowByID(0x4c01bc4, true);
+            IWindow* textWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bc4, true));
             if (textWin) {
                 Math::Rectangle ta = textWin->GetRealArea();
                 if (ir.y2 > ta.y2) {
@@ -1481,7 +1476,7 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
         }
 
         // Caption text.
-        IWindow* textWin = mAbilityLines[i].FindWindowByID(0x4c01bc4, true);
+        IWindow* textWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bc4, true));
         if (textWin) {
             textWin->GetRealArea();
             const Math::Rectangle& ta0 = textWin->GetRealArea();
@@ -1518,12 +1513,12 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 rowHeight = textBottom + kAbilityRowPad;
         }
 
-        IWindow* lockWin = mAbilityLines[i].FindWindowByID(0x64d2eee, true);
+        IWindow* lockWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x64d2eee, true));
         if (lockWin)
             lockWin->SetFlag(1, !mbHideLockIfSingle || count > 1);
 
         // Level display.
-        IWindow* levelWin = mAbilityLines[i].FindWindowByID(0x4c01bca, true);
+        IWindow* levelWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bca, true));
         if (levelWin) {
             if (a.mVerbIconLevel > 0.0f && a.mPaletteItemRolloverShowLevel) {
                 const Math::Rectangle& la = levelWin->GetRealArea();
@@ -1541,13 +1536,13 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                         IWindow* pip = 0;
                         if (a.mVerbIconRolloverLevelLayoutID.instanceID != 0) {
                             cSPUILayout_s005a_0510 layout;
-                            layout.Init(&a.mVerbIconRolloverLevelLayoutID, false, 0x5b598fa);
-                            IWindow* w = layout.FindWindowByID(0x902d3163, true);
+                            ((::cSPUILayout*)&layout)->Init((*(EA::ResourceMan::Key const*)(&a.mVerbIconRolloverLevelLayoutID)), false, 0x5b598fa);
+                            IWindow* w = ((IWindow*)((::cSPUILayout*)&layout)->FindWindowByID(0x902d3163, true));
                             if (w) {
                                 w->AddRef();
                                 pip = w;
                             }
-                            layout.Shutdown(true);
+                            ((::cSPUILayout*)&layout)->Shutdown(true);
                             levelWin->AddWindow(pip);
                             IWindow* pipImageWin = pip->FindWindowByID(0x6283c92, false);
                             if (pipImageWin || (pipImageWin = pip->FindWindowByID(0x4976e19, false)) != 0) {
@@ -1629,10 +1624,10 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
 
     // Stretch every row to the common width and right-align the level column.
     for (int i = 0; i < count; ++i) {
-        IWindow* rowWin = mAbilityLines[i].FindWindowByID(0x4c01bd5, true);
-        mAbilityLines[i].FindWindowByID(0x4c01bbe, true);
-        IWindow* textWin = mAbilityLines[i].FindWindowByID(0x4c01bc4, true);
-        IWindow* levelWin = mAbilityLines[i].FindWindowByID(0x4c01bca, true);
+        IWindow* rowWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bd5, true));
+        ((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bbe, true);
+        IWindow* textWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bc4, true));
+        IWindow* levelWin = ((IWindow*)((::cSPUILayout*)&mAbilityLines[i])->FindWindowByID(0x4c01bca, true));
         Math::Rectangle r = rowWin->GetRealArea();
         r.x2 = r.x1 + width;
         rowWin->SetLayoutArea(r);
@@ -1693,9 +1688,9 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
     ((UILayoutVector*)&lines)->resize(count);
 
     for (unsigned i = 0; i < count; ++i) {
-        lines[i].Init(pKey, false, 0x5b598fa);
-        IWindow_s005a_1920* rowWin = lines[i].FindWindowByID(0x4c01bd5, true);
-        lines[i].SetParentWin(pParent, true, 0x5b598fa);
+        ((::cSPUILayout*)&lines[i])->Init((*(EA::ResourceMan::Key const*)(pKey)), false, 0x5b598fa);
+        IWindow_s005a_1920* rowWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&lines[i])->FindWindowByID(0x4c01bd5, true));
+        ((::cSPUILayout*)&lines[i])->SetParentWin((EA::UTFWin::IWindow*)pParent, true, 0x5b598fa);
         Math::Rectangle_s005a_1920 rowArea = rowWin->GetRealArea();
         float rowWidth = rowArea.x2 - rowArea.x1;
 
@@ -1708,14 +1703,14 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
             img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);
         }
 
-        intrusive_ptr_s005a_1920<IWindow_s005a_1920> iconWin = lines[i].FindWindowByID(0x4c01bbe, true);
+        intrusive_ptr_s005a_1920<IWindow_s005a_1920> iconWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&lines[i])->FindWindowByID(0x4c01bbe, true));
         if (img && iconWin) {
             iconWin->SetFlag(1, true);
             intrusive_ptr_s005a_1920<IWindow_s005a_1920> iconLayoutWin;
             if (abilities[i].mVerbIconStaticLayout.instanceID != 0) {
                 cSPUILayout_s005a_1920 layout;
-                layout.Init(&abilities[i].mVerbIconStaticLayout, true, 0x5b598fa);
-                iconLayoutWin = layout.FindWindowByID(0x902d3163, true);
+                ((::cSPUILayout*)&layout)->Init((*(EA::ResourceMan::Key const*)(&abilities[i].mVerbIconStaticLayout)), true, 0x5b598fa);
+                iconLayoutWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&layout)->FindWindowByID(0x902d3163, true));
             }
             if (iconLayoutWin) {
                 iconWin->AddWindow(iconLayoutWin);
@@ -1739,7 +1734,7 @@ void cSPEditorBlockAbilities_s005a_1920::LayoutAbilitiesCompact(IWindow_s005a_19
             SPUIHelpers::SetTooltipText(iconWin, tip.c_str(), -1, true);
         }
 
-        IWindow_s005a_1920* levelWin = lines[i].FindWindowByID(0x4c01bca, true);
+        IWindow_s005a_1920* levelWin = ((IWindow_s005a_1920*)((::cSPUILayout*)&lines[i])->FindWindowByID(0x4c01bca, true));
         if (levelWin) {
             if (abilities[i].mVerbIconLevel > 0.0f && abilities[i].mPaletteItemRolloverShowLevel) {
                 string16 s;

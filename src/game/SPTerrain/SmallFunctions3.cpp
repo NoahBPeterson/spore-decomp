@@ -1,3 +1,6 @@
+struct cTerrainBackgroundMapJob {  // defined in SPTerrain/SPTerrainSphere.cpp
+    bool Update(int);  // 0x00fa9790
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 inline void* operator new(unsigned int, void* p) { return p; }
 
@@ -31,8 +34,8 @@ S_00f9f8b0* FUN_00f9f8b0(S_00f9f8b0* first, S_00f9f8b0* last, S_00f9f8b0* dest) 
 }
 
 // @ 0x00fa9830
-struct C_00fa9830_00fa9790 { void FUN_00fa9790(int); };
-void FUN_00fa9830(int a, C_00fa9830_00fa9790* p) { p->FUN_00fa9790(a); }
+struct C_00fa9830_00fa9790 { };
+void FUN_00fa9830(int a, C_00fa9830_00fa9790* p) { ((::cTerrainBackgroundMapJob*)p)->Update(a); }
 
 // @ 0x00fb3210
 struct S_00fb3210 { unsigned d[10]; };

@@ -345,6 +345,7 @@ struct GameObject {                    // a game object, passed by pointer as th
 };
 struct TerraformingManager {
     int GetState();                    // 0x00bbc670
+    int unlocked_count(int);  // 0x00bbe470
 };
 struct StarManager {
     void* GetSystemMgr();              // 0x00ba6490
@@ -362,7 +363,6 @@ struct CGameNounManager {
     char pad_00[0x70];
     void* mpPlayer;                    // +0x70
     int  GetType();                    // 0x00bb9ae0
-    void* GetAvatar();                 // 0x00b1fdb0
 };
 namespace SP {
 class cSPUISpace_s0106_6a40 {
@@ -420,8 +420,6 @@ void* SP_GetActivePlanetRecord();          // 0x010212a0
 void* SP_GetSettingHost();                 // 0x00401090
 void* SP_GetSystemAT();                    // 0x00a206f0
 void* SP_GetPlayerEmpire();                // 0x01021300
-void* SP_GetStateManager();                // 0x00b3d3f0
-void  SP_DeleteArray(void* p);             // 0x00f47380 operator delete[]
 float FUN_00c72030(void* civ);             // 0x00c72030
 void  SetTooltipText(void* win, void* text, int a, int b);  // 0x00806de0
 extern "C" void  SetImageFromKey(void* win, void* key) throw(...);                // 0x00e2f5c0
@@ -462,19 +460,17 @@ struct cGameData {
 };
 struct cLivingUniverse { void* FUN_00c30cb0(); };
 struct cSimManager { u8 FUN_01075500(); };
-struct cSimThing  { void FUN_01065d20(); };
+struct cSimThing  { };
 struct cSpaceGame {
     u8 pad00[0x14];
     cSimThing*   m14;     // +0x14
     cSimManager* m18;     // +0x18
     u8 pad1c[0x50 - 0x1c];
     u32 m50;              // +0x50
-    cGameData* GetPlayerTribe();
 };
 struct cGameTimeManager {
     u8 pad48[0x48];
     u8 m48;               // +0x48
-    void DecPauseGate(u32 id);
 };
 struct cGameInputManager {
     u8 pad110[0x110];
@@ -651,7 +647,6 @@ public:
 // ---- items of slice s010678e0 end
 
 // ---- items of slice s01068800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl op_del_array(void* p);                 // 0x00f47380
 extern "C" void  __cdecl SP_SetImageFromKey(void* win, void* key); // 0x00e2f5c0
 extern "C" void* __stdcall SP_GetMissionManager(void* obj);     // 0x00feb9f0
 

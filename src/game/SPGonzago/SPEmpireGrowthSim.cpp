@@ -32,6 +32,9 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 namespace SP { class cTerrainSphere; }
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
@@ -862,8 +865,8 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         int count = (int)(recs.e - recs.b);
         for (int i = 0; i < count; ++i) {
             StarRecord* record = recs.b[i];
-            int avatar = record->GetAvatar();
-            void* empire = StarManager()->GetEmpireByID_00ba9370(avatar);
+            int avatar = ((int)((SP::cGameNounManager*)record)->GetAvatar());
+            void* empire = ((void*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar));
             void* playerEmpire = GetPlayerEmpire();
             if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
                 (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&

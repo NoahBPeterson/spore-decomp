@@ -9,6 +9,9 @@
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+struct cSPUIPropertyLayout_s0082_8010 {  // defined in Spui/MoreSmallFunctions.cpp
+    void SetAutoUpdateInterval(float);  // 0x00828010
+};
 struct cSPUIPropertyLayout_s0082_7fa0 {  // defined in Spui/SmallFunctions.cpp
     void SetCargoKey(int, int);  // 0x00827fa0
 };
@@ -115,7 +118,6 @@ class cSPUIPropertyLayout_s0060_4890 : public EA::UTFWin::IWinProc_s0060_4890, p
   bool Init();                                        // 0x828250
   void DestroyBase();                                 // 0x828670 (cSPUIPropertyLayout destructor)
   void Shutdown();                                    // 0x828be0
-  void SetAutoUpdateInterval(float f);                // 0x828010
   void SetRootWinID(uint32_t id);                     // 0xc87bc0
 
   cSPUILayout_s0060_4890 mLayout;   // +0x0c
@@ -145,7 +147,7 @@ cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890()
 {
   ((CPL*)this)->SetKey(L"RolloverVerbIcon", 0x40464100u);
   SetRootWinID(0x6bacc30u);
-  SetAutoUpdateInterval(0.1f);
+  ((::cSPUIPropertyLayout_s0082_8010*)this)->SetAutoUpdateInterval(0.1f);
 }
 
 // @ 0x00605220
@@ -153,7 +155,7 @@ cSPVerbIconRollover_s0060_4890::cSPVerbIconRollover_s0060_4890(uint32_t a)
 {
   ((cSPUIPropertyLayout_s0082_7fa0*)this)->SetCargoKey(a, 0x40464100u);
   SetRootWinID(0x6bacc30u);
-  SetAutoUpdateInterval(0.1f);
+  ((::cSPUIPropertyLayout_s0082_8010*)this)->SetAutoUpdateInterval(0.1f);
 }
 
 // @ 0x00605270

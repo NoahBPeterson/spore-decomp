@@ -35,6 +35,10 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
 struct UIWin;
 struct cSPPlayModePhotoBrowser_s0062_ff80 {  // defined in SPEditors/SmallFunctions.cpp
     void FUN_0062ff80(int);  // 0x0062ff80
@@ -68,6 +72,7 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
     void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
     UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
+    int FUN_00634e50();  // 0x00634e50
 };
 namespace SP {
 struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
@@ -305,7 +310,6 @@ cProfScope* __stdcall BeginProfScope(int a, int b);      // 0x0067CAC0
 struct cSPPlayModeUI {   // retail layout (partial)
     uint32_t pad0[0x44 / 4];
     bool mbLayoutInit;                              // +0x44
-    const wchar_t* GetPhotoName();   // 0x00634E50
 };
 struct IMovieSystemObj { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
 virtual void s5();
@@ -534,7 +538,7 @@ struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
     cString_s0063_f740();
     ~cString_s0063_f740();
 };
-struct CAchievementController { void AutoTest(uint32_t a, int b); };   // 0x00676E90
+struct CAchievementController { };   // 0x00676E90
 extern "C" CAchievementController* GetController_00675250() throw(...);                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
     char pad0[0xf98];
@@ -1033,7 +1037,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     msg->mKey1 = key[1];
     msg->mGlobal = gPhotoGlobal;
     msg->mPhotoID2 = mCurrentPhotoID;
-    MakeFileNameValid(mUI->GetPhotoName(), name, 4);
+    MakeFileNameValid(((const wchar_t*)((::cSPPlayModeUI_s0063_4490*)mUI)->FUN_00634e50()), name, 4);
     WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
@@ -1057,7 +1061,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
     msg->mb39 = true;
     msg->mb38 = false;
     msg->mPhotoID2 = mCurrentPhotoID;
-    MakeFileNameValid(mUI->GetPhotoName(), name, 4);
+    MakeFileNameValid(((const wchar_t*)((::cSPPlayModeUI_s0063_4490*)mUI)->FUN_00634e50()), name, 4);
     WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
@@ -1089,7 +1093,7 @@ void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
         FUN_00809db0((void*)g_1524c60, (void*)g_1524c18);
         mDialogInProgress = 8;
         if (*(int*)(*(int*)((char*)gAppProperties2 + 0x3c) + 0x118) == 0)
-            GetController_00675250()->AutoTest(0xb4c2a66b, 1);
+            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb4c2a66b, 1);
     }
 }
 

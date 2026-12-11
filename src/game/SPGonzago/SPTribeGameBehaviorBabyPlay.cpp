@@ -21,6 +21,19 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
+};
+namespace sl_s00c1_e460 {
+namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
 struct cSPCreatureBase_s00c0_bb10 {  // defined in SPGonzago/SmallFunctions.cpp
     float SomeValue();  // 0x00c0bb10
 };
@@ -201,7 +214,6 @@ virtual void v04();
     void PlayAnimation(unsigned animID, int a, int b);                 // 0x00c12190
     void MoveToPointAndFacingAtSpeed(int speed, const cSPVector3* pt,
                                      const cSPVector3* facing, float f1, float f2); // 0x00c1c5c0
-    void MoveToPointAtSpeed(int speed, const cSPVector3* pt, float f1, float f2);  // 0x00c1c1d0
     bool  QueryFlagB770();                                             // 0x00c0b770
 
     char pad00[0xc0];
@@ -356,14 +368,10 @@ public:
 
     bool  AnimationFinished(int anim);                   // 0x00c12400
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
-    void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
-    void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
                                                          // 0x00c1c5c0
-    void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
     void* SomeObj();                                     // 0x00c0bc00
-    bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
 
     char pad004[0x34 - 0x004];
@@ -576,7 +584,7 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
                               rot.z * scale + tpos2->z);
             SP::cSPVector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &pt);
-            ((SP::cTribeMember*)citizen)->MoveToPointAtSpeed(3, &surf, kOneF, kOneF);
+            ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)(3), (Vec3f*)(&surf), kOneF, kOneF);
         }
         if (!((CCM*)citizen)->e0c0(0x2c38d92))
             citizen->PlayAnimation(0x2c38d92, 1, 0xffffffff);
@@ -659,7 +667,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         {
             Vector3 spot;
             Vector3* p = (Vector3*)loco->v2c();
-            if (!target->CanSee(p, &spot))
+            if (!((::cAnimatingCreature_s00a0_4d20*)target)->ClosestBodyPosition((*(rw::math::fpu::Vector3Template<float, 0> const*)(p)), (*(rw::math::fpu::Vector3Template<float, 0>*)(&spot))))
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
@@ -696,7 +704,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             }
 
             float angle = loco->v74() + startAngle;
-            self->MoveToPointAndFacingAtSpeed(2, &spot, &facing, angle, angle);
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&spot), (Vec3f*)(&facing), angle, angle);
             ctx->mState = 1;
             return true;
         }
@@ -704,7 +712,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
         float angle = loco->v74() + startAngle;
         cLocomotiveObject* tloco = (cLocomotiveObject*)((char*)target + 0xc0);
         Vector3* spot = (Vector3*)tloco->v2c();
-        self->MoveToPointAtSpeed(2, spot, angle, angle);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(spot), angle, angle);
         ctx->mState = 1;
         return true;
     }
@@ -872,7 +880,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dest.z = selfPos->z + dirN.z * 10.0f;
                 Vector3 surf;
                 PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
-                self->MoveToPointAndFacingAtSpeed(2, &surf, &dirN, 1.0f, 2.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
         }
@@ -902,7 +910,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             dest.x = foodPos->x - dirN.x * myAngle;
             dest.y = foodPos->y - dirN.y * myAngle;
             dest.z = foodPos->z - dirN.z * myAngle;
-            self->MoveToPointAndFacingAtSpeed(2, &dest, &dirN,
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&dest), (Vec3f*)(&dirN),
                                               foodAngle + myAngle, foodAngle + myAngle + 1.0f);
         }
         if (loco->IsNearGoal())
@@ -930,7 +938,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
                 ctx->mTimer = 1.0f;
-                self->Attack((cSPCreatureBase*)target, 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((unsigned int)((cSPCreatureBase*)target), 0);
             }
         }
         FUN_00d85540(self);

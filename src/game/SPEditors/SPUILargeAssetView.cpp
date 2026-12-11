@@ -285,7 +285,6 @@ struct IWindow_s0066_daf0 {
 }
 namespace SP {
 struct cSPUILayout {
-    IWindow_s0066_daf0* FindWindowByID(uint32_t id, bool recursive);   // 008105B0
 };
 }
 namespace SP {
@@ -1408,7 +1407,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     if (mIsLoaded)
         return;
 
-    mWinRoot = mLayout->FindWindowByID(0xf3c6dc19, true);
+    mWinRoot = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xf3c6dc19, true));
     if (mWinRoot) {
         mWinRoot->AddWinProc(this);
         SPUIHelpers::SetWindowAreaToParent(mWinRoot);
@@ -1423,8 +1422,8 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         mInventory->Show();
     }
 
-    mWinBakingArea = mLayout->FindWindowByID(0x65f79e0, true);
-    mWin28 = mLayout->FindWindowByID(0x65f79d8, true);
+    mWinBakingArea = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x65f79e0, true));
+    mWin28 = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x65f79d8, true));
     if (mWinBakingArea)
         mBakingArea = mWinBakingArea->GetArea();
 
@@ -1433,7 +1432,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
     IWindow_s0066_daf0* shareIconWin;
     if (gAppProperties->mpValues->mOfflineMode == 0) {
-        mWinShare = mLayout->FindWindowByID(0x6135298, true);
+        mWinShare = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6135298, true));
         if (mWinShare && !AuthManager()->IsOffline()) {
             bool downloaded = false;
             if (mpMetadata) {
@@ -1447,7 +1446,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     }
                 }
             }
-            mWinDownloaded = mLayout->FindWindowByID(0x615c7a8, true);
+            mWinDownloaded = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x615c7a8, true));
             if (mWinDownloaded)
                 mWinDownloaded->SetFlag(1, downloaded);
             mWinShare->SetFlag(1, mpMetadata != 0 && !downloaded &&
@@ -1456,33 +1455,33 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         } else if (mWinShare) {
             mWinShare->SetFlag(1, false);
         }
-        mWinShareIcon = mLayout->FindWindowByID(0x6136d30, true);
+        mWinShareIcon = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6136d30, true));
         shareIconWin = mWinShareIcon;
     } else {
-        mWinShare = mLayout->FindWindowByID(0x6135298, true);
+        mWinShare = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6135298, true));
         shareIconWin = mWinShare;
     }
     if (shareIconWin)
         shareIconWin->SetFlag(1, false);
 
-    mWinAssetVerbs = mLayout->FindWindowByID(0x34af0c8f, true);
+    mWinAssetVerbs = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x34af0c8f, true));
     if (mWinAssetVerbs) {
         mAssetVerbs = new("UI", 0, 0, 0, 0) cSPUIAssetVerbs_s0066_daf0();
         mAssetVerbs->Init(mWinAssetVerbs);
     }
 
-    mWinRenderWindow = mLayout->FindWindowByID(0xf3c6d819, true);
+    mWinRenderWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xf3c6d819, true));
     if (mWinRenderWindow)
         mWinRenderWindow->SetFlag(1, false);
 
-    mWinName = mLayout->FindWindowByID(0x53d6fe29, true);
+    mWinName = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe29, true));
     if (mWinName && mAssetData) {
         mWinName->SetCaption(mAssetData->GetName() ? mAssetData->GetName() : L"<Missing>");
         mTextZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) TextZoomName_s0066_daf0();
         mTextZoom->SetTargetWindow(mWinName ? mWinName->Cast(0xf15f4bd) : 0, 0, 0, 0, ResourceKey(0, 0, 0));
     }
 
-    mWinAuthor = mLayout->FindWindowByID(0x53d6fe2a, true);
+    mWinAuthor = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x53d6fe2a, true));
     if (mWinAuthor && mAssetData) {
         mWinAuthor->SetCaption(mAssetData->GetAuthor() ? mAssetData->GetAuthor() : L"<Missing>");
         SPUIHelpers::AutoSizeWindowForText(mWinAuthor, 0, 0);
@@ -1512,18 +1511,18 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
             mWinAuthor->SetFlag(0x10, false);
     }
 
-    mWinPublished = mLayout->FindWindowByID(0x56e3f98, true);
+    mWinPublished = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x56e3f98, true));
     if (mWinPublished && mAssetData)
         mWinPublished->SetFlag(1, mAssetData->IsPublished());
 
-    mWinDescription = mLayout->FindWindowByID(0xb456a483, true);
+    mWinDescription = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xb456a483, true));
     const wchar_t* description = mAssetData->GetDescription();
     if (mWinDescription && mAssetData && description)
         mWinDescription->SetCaption(description);
     if (mWinDescription && mWinDescription->GetParent())
         mWinDescription->GetParent()->AddWinProc(this);
 
-    mWinTags = mLayout->FindWindowByID(0xb456a47a, true);
+    mWinTags = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0xb456a47a, true));
     if (mWinTags && mAssetData) {
         string16 tags;
         mAssetData->GetTags(tags);
@@ -1532,9 +1531,9 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
     if (mWinTags && mWinTags->GetParent())
         mWinTags->GetParent()->AddWinProc(this);
 
-    mWin5c = mLayout->FindWindowByID(0x6664868, true);
-    mWin30 = mLayout->FindWindowByID(0x3431bd1e, true);
-    mWinBakingForeground = mLayout->FindWindowByID(0x34a0979a, true);
+    mWin5c = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x6664868, true));
+    mWin30 = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x3431bd1e, true));
+    mWinBakingForeground = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x34a0979a, true));
     if (mWinBakingForeground)
         mWinBakingForeground->SetFlag(1, false);
 
@@ -1559,7 +1558,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
         if (mWinRenderWindow)
             mWinRenderWindow->SetFlag(1, 0);
     } else {
-        mWinVerbContainer = mLayout->FindWindowByID(0x3fbba82, true);
+        mWinVerbContainer = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x3fbba82, true));
         if (mWinVerbContainer && resource) {
             ResourceKey verbKey;
             ResourceKey layoutKey;
@@ -1580,7 +1579,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     if (mVerbIcons)
                         mVerbIcons->Clear();
                     bool editorTray = false;
-                    IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                    IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                     GetBoolProperty(verbProps, 0x630a7a2, editorTray);
                     if (editorTray) {
                         mVerbIcons = new("Editor", 0, 0, 0, 0) cSPVerbTray();
@@ -1616,7 +1615,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                 } else {
                     FillUFOVerbTray(interface_cast_EditorResource(resource), mVerbIcons);
                 }
-                IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                 if (trayWindow) {
                     if (mVerbIcons && mVerbIcons->GetIconCount() > 0) {
                         Rect trayArea = trayWindow->GetRealArea();
@@ -1627,7 +1626,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                     }
                 }
             } else {
-                IWindow_s0066_daf0* trayWindow = mLayout->FindWindowByID(0x630c829, true);
+                IWindow_s0066_daf0* trayWindow = ((IWindow_s0066_daf0*)((::cSPUILayout*)mLayout)->FindWindowByID(0x630c829, true));
                 if (trayWindow)
                     trayWindow->SetFlag(1, false);
             }

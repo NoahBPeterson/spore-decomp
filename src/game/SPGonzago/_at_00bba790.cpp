@@ -1,3 +1,6 @@
+struct V_00d01790 {  // defined in SPGonzago/SmallFunctions.cpp
+    void f(unsigned int);  // 0x00d01790
+};
 // Functions near 0x00bba790 whose own source file is not known yet.
 struct il2c_vc0 {
     virtual void s0();
@@ -6,7 +9,7 @@ struct il2c_vc0 {
 struct C_00aea5d0 { void FUN_00aea5d0(unsigned int, unsigned int); };
 struct C_00b8d970 { int FUN_00b8d970(); };
 struct C_00bba640 { void FUN_00bba640(); };
-struct C_00d01790 { void FUN_00d01790(unsigned int); };
+struct C_00d01790 { };
 struct C_00e25bd0 { void FUN_00e25bd0(unsigned int, unsigned int); };
 
 // @ 0x00bba790
@@ -62,7 +65,7 @@ extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused)
     t1021 = (int)(t1020 - (int)*(int*)((char*)(t1002) + 132));
     t1022 = (int)(t1015);
     t1023 = (int)(t1021 >> (int)2);
-    ((C_00d01790*)(t1022))->FUN_00d01790((unsigned int)(t1023));
+    ((::V_00d01790*)(t1022))->f((unsigned int)(t1023));
     t1027 = (int)(*(int*)((char*)(t1002) + 136));
     t1028 = (int)(t1027 - (int)*(int*)((char*)(t1002) + 132));
     v_l4 = (int)((int)0);

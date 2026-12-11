@@ -8,6 +8,9 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct V_00758ee0 {  // defined in SPEngine/SmallFunctions.cpp
     void FUN_00758ee0(unsigned int);  // 0x00758ee0
 };
@@ -223,7 +226,6 @@ struct Elem14d {
   void Init(int n, void* src);                     // 0x00733070
   Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
   void Resize(unsigned n);                         // 0x004cd3c0
-  void DoInsertValue(int* pos, const int* value);  // 0x004558a0
 };
 
 struct Elem50 {
@@ -1073,7 +1075,7 @@ void Elem50::Rebuild(void* source)
       if (slot)
         *slot = flag;
     } else {
-      d.DoInsertValue(d.end, &flag);
+      ((::SpUIntVector*)&d)->DoInsertValue((unsigned int*)(d.end), (*(unsigned int const*)(&flag)));
     }
   }
 }

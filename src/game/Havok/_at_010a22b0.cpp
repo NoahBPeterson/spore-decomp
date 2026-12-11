@@ -2,6 +2,10 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "types.h"
+struct hkWorldDeletionListener_s0108_2350;
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    void removeWorldDeletionListener(hkWorldDeletionListener_s0108_2350*);  // 0x01082a40
+};
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);

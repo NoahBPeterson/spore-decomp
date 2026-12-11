@@ -1,6 +1,13 @@
 // Functions near 0x00a52080 whose own source file is not known yet.
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct Instance {  // defined in SPAudio/eapdinstance.cpp
+    void FreeGroup(unsigned int, unsigned int, EA::Audio::Eapd::AnyGroup*);  // 0x00a65470
+}; } } }
 
 struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 
@@ -64,15 +71,13 @@ static __forceinline void OutletWalk(void* obj, float f) {
 void* __cdecl FUN_00a52080();
 
 struct GroupHelper {
-  void __thiscall FreeGroup(int a, int b, int g);                 // 0xa65470
 };
 
 // @ 0x00a52a90
 void __cdecl FUN_00a52a90(char* obj)
 {
   if (*(int*)(obj + 0x34) != 0)
-    ((GroupHelper*)*(void**)(obj + 0x38))
-        ->FreeGroup(*(int*)(obj + 0x2c), *(int*)(obj + 0x30), *(int*)(obj + 0x34));
+    ((EA::Audio::Eapd::Instance*)*(void**)(obj + 0x38))->FreeGroup(*(int*)(obj + 0x2c), *(int*)(obj + 0x30), (EA::Audio::Eapd::AnyGroup*)(*(int*)(obj + 0x34)));
 }
 
 struct GroupsizeObject {

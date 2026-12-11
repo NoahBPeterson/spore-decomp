@@ -61,7 +61,6 @@ struct Mutex_s0092_9a70 {
     Mutex_s0092_9a70() {}
     Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
     ~Mutex_s0092_9a70();                                              // 0x922130
-    int  Lock(unsigned* pTimeout);                         // 0x9221b0
 };
 }
 }
@@ -332,7 +331,7 @@ int CallbackProcessor::Run(void* ctx)
     (void)ctx;
     if (mbRunning) {
         do {
-            mMutex.Lock(&g_timeNone);
+            ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeNone)));
             _InterlockedExchangeAdd((long*)mpCounterA, 1);
             if (mEntries.b != mEntries.e) {
                 int c0 = _InterlockedExchangeAdd((long*)mpCounterA, 0);

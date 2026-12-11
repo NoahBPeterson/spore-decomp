@@ -27,6 +27,10 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+namespace SP {
+struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetPropThemeID();  // 0x0113ae10
+}; }
 struct cSPPaletteItem_s005c_6620 {  // defined in SPEditors/SmallFunctions.cpp
     bool IsHidden();  // 0x005c6620
 };
@@ -415,14 +419,12 @@ namespace SP {
 class cSPUIPropertyLayout {
  public:
   void SetItem(cSPPaletteItem_s005c_6340* item, cSPPalette_s005c_6340* palette, cSPEditorVehicleAbilities* content, bool show);  // 0x005ee480
-  void SetPositionAndOffset(float x, float y, float dx, float dy);  // 0x008283a0
   void Remove(EA::COM::IUnknown32_s005c_6340* obj);                            // 0x005f0a60
 };
 }
 namespace SP {
 class cEditorUI {
  public:
-  cSPUIPropertyLayout* GetPropertyLayout();  // 0x0113ae10
   void RemoveContent(EA::COM::IUnknown32_s005c_6340* obj);  // 0x005f0a60
 };
 }
@@ -635,8 +637,6 @@ class cSPUILayout {
  public:
   cSPUILayout();                                                // 0x00810000
   ~cSPUILayout();                                               // 0x00811fe0
-  void Init(const ResKey* key, bool flag, uint32_t id);         // 0x008120d0
-  UIWindow* FindWindowByID(uint32_t id, bool recurse);          // 0x008105b0
   int pad[3];
 };
 }
@@ -772,7 +772,7 @@ bool cSPPaletteItemUISelectable_s005c_6340::HandleMessage(uint32_t messageID, vo
 namespace SP {
 void cSPPaletteItemRollover_s005c_6340::OffRollover()
 {
-  cSPUIPropertyLayout* layout = GetEditorUI()->GetPropertyLayout();
+  cSPUIPropertyLayout* layout = ((cSPUIPropertyLayout*)((SP::cSPEditorPaintTheme*)GetEditorUI())->GetPropThemeID());
   if (layout)
     ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->ResetRollover();
 }
@@ -910,7 +910,7 @@ cSPPaletteItemRollover_s005c_6340::~cSPPaletteItemRollover_s005c_6340()
 namespace SP {
 void cSPPaletteItemRollover_s005c_6340::OnRollover()
 {
-  cSPUIPropertyLayout* layout = GetEditorUI()->GetPropertyLayout();
+  cSPUIPropertyLayout* layout = ((cSPUIPropertyLayout*)((SP::cSPEditorPaintTheme*)GetEditorUI())->GetPropThemeID());
   if (layout && mpWindow) {
     AutoRefCount_s005c_6340<cSPEditorVehicleAbilities> content(
         new ("Editor", 0, 0, 0, 0) cSPEditorVehicleAbilities(mpItem->mItemKey, mpPalette->mModelType,
@@ -919,7 +919,7 @@ void cSPPaletteItemRollover_s005c_6340::OnRollover()
     ((SP::cSPPaletteItemRollover_s005e_cf80*)layout)->AddBox(2);
     RectT_s005c_6340 screen = WindowManager()->GetMainWindow()->GetRealArea();
     RectT_s005c_6340 area = mpWindow->GetArea();
-    layout->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
+    ((::cSPUIPropertyLayout*)layout)->SetPositionAndOffset((area.left + area.right) * 0.5f, (area.top + area.bottom) * 0.5f,
                                  (screen.right - screen.left) * 0.05f, (screen.bottom - screen.top) * 0.0f);
   }
 }
@@ -1035,8 +1035,8 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
       }
       if (key.mInstance != 0) {
         cSPUILayout layout;
-        layout.Init(&key, true, 0x5b598fa);
-        win.SetOol(layout.FindWindowByID(0x902d3163, true));
+        ((::cSPUILayout*)&layout)->Init((*(EA::ResourceMan::Key const*)(&key)), true, 0x5b598fa);
+        win.SetOol(((UIWindow*)((::cSPUILayout*)&layout)->FindWindowByID(0x902d3163, true)));
       }
       if (win && key.mInstance != 0) {
         parent->AddChild(win);

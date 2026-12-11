@@ -8,6 +8,15 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
+    int Get();  // 0x007f54d0
+};
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
+struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+};
 namespace EA { namespace IO {
 struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
@@ -54,12 +63,11 @@ struct SvcA6 : SvcBase6 {
 };
 struct SvcB6 : SvcBase6 {
   bool Check(void* key, uint32_t size);   // 0x006bc3e0
-  bool Pack(void* data, uint32_t size, uint32_t* pOut, uint32_t* pLen, uint16_t* pFlag);   // 0x006bd580
   bool Unpack(void* key, uint32_t a, uint32_t b, uint32_t size, uint32_t flag);
 };
 struct Alloc6 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
   virtual void Free(void* p, uint32_t n); };
-struct AllocHolder6 { Alloc6* GetAllocator(); };
+struct AllocHolder6 { };
 struct Provider6 {   // object at +4 of a SvcProvider
 virtual void v0();
 virtual void Release();
@@ -73,7 +81,6 @@ struct ProvPtr6 {
 };
 struct Stream6 {
   ~Stream6();   // 0x0093bde0
-  void* GetData();   // 0x0093ba70
   void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c);   // 0x0093be30
 virtual void v0();
 virtual void v1();
@@ -147,7 +154,6 @@ namespace Thread {
 class Mutex_s006b_47a0 {
 public:
     char mData[0x30];
-    int Lock(unsigned* pTimeout);   // 0x009221b0
 };  // namespace EA::Thread
 }
 }
@@ -171,7 +177,7 @@ struct cJob {
 extern "C" cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
-    MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { m->Lock(&g_lockTimeout); }
+    MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(&g_lockTimeout))); }
     ~MutexScopedLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
@@ -298,7 +304,6 @@ virtual void s5();
     virtual int  Size();       // slot 7 / +0x1c
     GfarStream(void* pData, void* pUnused, const char* pName);  // 0x0093c270
     ~GfarStream();                                              // 0x0093bde0
-    void* GetData();                                            // 0x0093ba70
     char mData[0x20];
 };
 struct JobBaseA {              // primary base (cILayer)
@@ -386,7 +391,7 @@ Job6B::~Job6B()
 // @ 0x006b4490
 bool Job6B::Prepare(JobCtx6* c)
 {
-  void* data = strm.GetData();
+  void* data = ((void*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
   m50 = strm.Size();
   m54 = 0;
   m48 = 0;
@@ -412,7 +417,7 @@ bool Job6B::Prepare(JobCtx6* c)
       if (b) {
         svc = b;
         if (b->Check(&m10, m50))
-          ok = b->Pack(data, m50, &m48, &m4c, &m54) != 0;
+          ok = ((::DatabasePackedFile_s006b_d150*)b)->FUN_006bd580((unsigned int)(data), m50, (void**)(&m48), &m4c, (unsigned int)(&m54)) != 0;
       }
     }
     if (svc) {
@@ -447,7 +452,7 @@ bool Job6B::Finish(JobCtx6* c)
   }
   if (ok && m1c.p) {
     AllocHolder6* h = (AllocHolder6*)m1c.p->sec.Query(0x498d9c1);
-    if (h) h->GetAllocator()->Free(&m10, m4c);
+    if (h) ((Alloc6*)((::C_007f54d0*)h)->Get())->Free(&m10, m4c);
   }
   m48 = 0;
   strm.Flush();
@@ -494,7 +499,7 @@ extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
 void __cdecl FUN_006b4840()
 {
     if (gSaveJobReady == 1) {
-        g_saveMutex.Lock(&g_lockTimeout);
+        ((EA::Thread::Mutex*)&g_saveMutex)->Lock((*(unsigned int const*)(&g_lockTimeout)));
         AutoRef ref(g_saveJob);
         ((EA::Thread::Mutex*)&g_saveMutex)->Unlock();
         if (ref.mpObject)
@@ -526,7 +531,7 @@ struct LocalHold {
 // @ 0x006b4a10
 bool AsyncSave::Finish(cJob* c)
 {
-    void* data = mStrm.GetData();
+    void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
     int   size = mStrm.Size();
     LocalHold obj;
     if (!m1c.p->Make(&m10, (void**)&obj.p, 3, 2, 1, 0)) {

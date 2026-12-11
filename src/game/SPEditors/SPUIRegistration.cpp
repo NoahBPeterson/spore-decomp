@@ -26,6 +26,10 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
 struct RefObj;
 struct RegDocument;
 struct RegElement_s008e_4b60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -579,7 +583,6 @@ struct DomElement;
 namespace SP {
 namespace Pollen {
 struct DomNode : DomNodeBase, DomHook {  // hook at +4
-  int Type();              // 0x00fc7e50 (EA::XHTML::DOM::Node::Type)
 };
 }
 }
@@ -1017,7 +1020,7 @@ DomElement* cXHTMLRegistrationHandler::FindFirstTaggedElement(DomElement* e)
     DomNode* end = (DomNode*)&e->mChildren;
     bool done = false;
     while (!done && n != end) {
-      if (n->Type() == 1) {
+      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1) {
         DomElement* r = FindFirstTaggedElement(((DomElement*)((Node*)n)->AsElement()));
         if (r) {
           done = true;

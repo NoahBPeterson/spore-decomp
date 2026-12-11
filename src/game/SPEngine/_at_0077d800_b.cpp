@@ -1,12 +1,14 @@
 // Functions near 0x0077d800 whose own source file is not known yet.
 #include "types.h"
 #include "sse_helpers.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 
 struct U32Vec {
     unsigned* begin;   // +0
     unsigned* end;     // +4
     unsigned* cap;     // +8
-    void DoInsertValue(unsigned* pos, unsigned* val);   // 0x004558a0
 };
 
 struct Vec8Thing {
@@ -29,7 +31,7 @@ int Vec8Thing::FUN_0077d970(unsigned val) {
             return (int)(v->end - v->begin) - 1;
         }
     } else {
-        v->DoInsertValue(end, &val);
+        ((::SpUIntVector*)v)->DoInsertValue(end, (*(unsigned int const*)(&val)));
     }
     return (int)(v->end - v->begin) - 1;
 }

@@ -29,6 +29,9 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
 void* FUN_01029790();  // 0x01029790
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -107,14 +110,12 @@ struct SpatialBase {                        // cSpatialObject
 };
 struct VarListSerializer {                  // cVarListSerializer
     void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
-    bool  SerializeOut(void* s);                     // 0x00692900
     bool  SerializeIn(void* s);                      // 0x00693e10
 };
 struct ColonyTuning {                       // cSPSpaceColonyTuning
     float GetTerritoryRadius();             // 0x01029820
 };
 struct PropReg {                            // 0x00695b40
-    void Add(void* ct, void* b, const wchar_t* n);
 };
 struct cCityTerritory {
     void*   vfptr0;                    // 0x000
@@ -206,7 +207,7 @@ void* cCityTerritory::AsInterface(uint32_t id)
 // @ 0x00beb9f0
 bool cCityTerritory::InitFromDefinition(void* a)
 {
-    ((PropReg*)a)->Add(this, (void*)g_1567e48, L"cGameData");
+    ((::ProfileParent*)a)->AddChild((unsigned int)(this), (void const*)((void*)g_1567e48), L"cGameData");
     return true;
 }
 
@@ -334,7 +335,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     } while (rows != 0);
     ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
     if (*ok) {
-        if (((VarListSerializer*)(frame.c + 0x14))->SerializeOut(stream))
+        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
             return true;
     }
     return false;

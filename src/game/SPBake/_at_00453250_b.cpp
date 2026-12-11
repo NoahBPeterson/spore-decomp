@@ -4,6 +4,9 @@
 #include <string.h>
 #include <new>
 #include <xmmintrin.h>
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(wchar_t const*, wchar_t const*);  // 0x00423820
+};
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }   // stands in for unused inline temps
 
@@ -150,8 +153,7 @@ namespace eastl {
 template<class T> inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 struct wstring {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    wstring(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(first, last); }
-    void RangeInitialize(const wchar_t* first, const wchar_t* last);   // WString_AllocateSelf 0x423820
+    wstring(const wchar_t* first, const wchar_t* last) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((::WString*)this)->AllocateSelf(first, last); }
     wstring substr(uint32_t position, uint32_t n) const;
 };
 // @ 0x00453d20

@@ -27,6 +27,13 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+struct AInfo8c;
+struct AnimInfoVector_s007f_6d50 {  // defined in Spui/MoreSmallFunctions.cpp
+    void Destroy();  // 0x007f6d50
+};
+struct Vec8c {  // defined in Spui/_at_007f8540.cpp
+    AInfo8c* erase(AInfo8c*, AInfo8c*);  // 0x007f8540
+};
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;
@@ -306,10 +313,8 @@ struct AnimInfoVector {
     AnimInfoVector* CopyConstruct(const AnimInfoVector* src);                         // 0x007f8350
     AnimInfoVector* Assign(const AnimInfoVector* src);                                // 0x007f8400
     void Swap(AnimInfoVector* other);                                                 // 0x007f8970
-    void Destroy();                                                                   // 0x007f6d50
     void DestroyElements(AnimInfoStorage* first, AnimInfoStorage* last);              // 0x007f5f70
     AnimInfoStorage* ReallocCopy(int n, AnimInfoStorage* first, AnimInfoStorage* last); // 0x007f79d0
-    AnimInfoStorage* Erase(AnimInfoStorage* first, AnimInfoStorage* last);            // 0x007f8540
     void InsertValues(AnimInfoStorage* pos, uint32_t n, const AnimInfoStorage* value); // 0x007f85b0
     void InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* value); // 0x007f89f0
     void Resize(uint32_t n);                                                          // 0x007f8b50
@@ -1650,7 +1655,7 @@ void AnimInfoVector::Resize(uint32_t count)
         ReleaseRef(tmp.mpObject);
         ReleaseRef(tmp.mAnimation.mTimer.mpTimeFunction);
     } else {
-        Erase(first + count, end);
+        ((::Vec8c*)this)->erase((AInfo8c*)(first + count), (AInfo8c*)end);
     }
 }
 
@@ -1760,5 +1765,5 @@ void AnimInfoVector::SetCapacity(uint32_t count)
     AnimInfoVector tmp;
     tmp.CopyConstruct(this);
     Swap(&tmp);
-    tmp.Destroy();
+    ((::AnimInfoVector_s007f_6d50*)&tmp)->Destroy();
 }

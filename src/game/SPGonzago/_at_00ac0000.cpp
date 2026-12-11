@@ -31,6 +31,9 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
 struct S_00a02c30 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x00a02c30
 };
@@ -2673,16 +2676,16 @@ void* VO::FUN_00acb490(int* src)
     p[2] = src[2];
     p[3] = src[3];
     p[4] = src[4];
-    ((XC*)((uchar*)p + 0x14))->FUN_00b93c60((src[6] - src[5]) >> 2, (uchar*)src + 0x20);
+    ((::V_00b93c60*)((uchar*)p + 0x14))->init((src[6] - src[5]) >> 2, (int)((uchar*)src + 0x20));
     FUN_00829110(&tmp, (void*)src[5], (void*)src[6], (void*)p[5], (void*)tmp);
     p[6] = tmp;
-    ((XC*)((uchar*)p + 0x28))->FUN_00b93c60((src[11] - src[10]) >> 2, (uchar*)src + 0x34);
+    ((::V_00b93c60*)((uchar*)p + 0x28))->init((src[11] - src[10]) >> 2, (int)((uchar*)src + 0x34));
     FUN_00829110(&tmp, (void*)src[10], (void*)src[11], (void*)p[10], (void*)tmp);
     p[0xb] = tmp;
-    ((XC*)((uchar*)p + 0x3c))->FUN_00b93c60((src[0x10] - src[0xf]) >> 2, (uchar*)src + 0x48);
+    ((::V_00b93c60*)((uchar*)p + 0x3c))->init((src[0x10] - src[0xf]) >> 2, (int)((uchar*)src + 0x48));
     FUN_00829110(&tmp, (void*)src[0xf], (void*)src[0x10], (void*)p[0xf], (void*)tmp);
     p[0x10] = tmp;
-    ((XC*)((uchar*)p + 0x50))->FUN_00b93c60((src[0x15] - src[0x14]) >> 2, (uchar*)src + 0x5c);
+    ((::V_00b93c60*)((uchar*)p + 0x50))->init((src[0x15] - src[0x14]) >> 2, (int)((uchar*)src + 0x5c));
     FUN_00829110(&tmp, (void*)src[0x14], (void*)src[0x15], (void*)p[0x14], (void*)tmp);
     p[0x15] = tmp;
     return p;

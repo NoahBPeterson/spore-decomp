@@ -1,3 +1,6 @@
+struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void v0a360(void*, void*);  // 0x00a0a360
+};
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 struct B { bool b; };
 
@@ -48,10 +51,9 @@ bool FindStuffState_s00a7_5010::IsFinished() { return field; }
 
 // @ 0x00a7f430
 struct W00a7f430 { int pad; P* b; P* e;
-  void Ins(P* pos, const P& v);
   void FUN_00a7f430(const P& v);
 };
-void W00a7f430::FUN_00a7f430(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
+void W00a7f430::FUN_00a7f430(const P& v) { if (b < e) { new (b++) P(v); } else ((::SL71*)this)->v0a360((void*)(b), (void*)&(v)); }
 
 // @ 0x00a98020
 struct cHud_s00a9_8020 { char pad[0x10]; bool field; bool IsActive(); };

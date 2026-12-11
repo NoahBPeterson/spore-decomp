@@ -17,6 +17,16 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+struct DecalCell;
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
+    void SetMethod(int);  // 0x00a16a90
+};
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
 struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void FUN_0089cb60(unsigned int);  // 0x0089cb60
 };
@@ -407,7 +417,6 @@ struct FixedPoolDesc {
     void* mpBuckets;
     void* mpHeader18;
 
-    void init(void* buf, uint32_t size, uint32_t count, uint32_t align, uint32_t offset); // 0x00921260
 };
 
 struct HashTableCtorSmall {
@@ -611,7 +620,6 @@ struct SoundCellVec {
     }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     void* DoAssign(unsigned count, void* first, void* last);
-    void Insert(RetailAudioSound** pos, RetailAudioSound** value);                   // 0x00a80dd0
 };
 
 struct CopyOnWriteVec {
@@ -1875,7 +1883,6 @@ struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate
     using IRetailAudioPrimitive::AddRef;
     using IRetailAudioPrimitive::Release;
     RetailConnectAggregate(RetailAudioSound* owner);        // 0x00a17100
-    void BindAggregate(IRetailAudioPrimitive* sysPrim);     // 0x00a16a90
     static void* operator new(size_t size);                 // 0x00a17090
     static void  operator delete(void* ptr);
     uint8_t mStorage[0x6c - 8];
@@ -1919,7 +1926,7 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
     objRef = new RetailConnectAggregate(static_cast<RetailAudioSound*>(this));
     RetailConnectAggregate* obj = objRef.p;
     __assume(obj != 0);
-    obj->BindAggregate(sysPrim);
+    ((::PAggC_s00a1_6a90*)obj)->SetMethod((int)(sysPrim));
     IRetailPrimitiveAggregate* aggIface = static_cast<IRetailPrimitiveAggregate*>(obj);
     aggIface->AddPrimitive(existing);
     aggIface->AddPrimitive(prim);
@@ -2032,7 +2039,7 @@ void RetailAudioSound::RouteImpl(uint32_t targetKey, uint32_t sourceKey, IRetail
 FixedHashSmall::FixedHashSmall(const AudioHashTag& h, const AudioHashTag& p)
 {
     FixedPoolDesc pool;
-    pool.init(mStorage + 0x58, 0xf0, 0xc, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)(mStorage + 0x58), 0xf0, 0xc, 4, 0);
     pool.mpBegin = mStorage + 0x58;
     pool.mpEnd = mStorage + 0x148;
     pool.mnCount = 0xc;
@@ -2050,7 +2057,7 @@ FixedHashSmall::FixedHashSmall(const AudioHashTag& h, const AudioHashTag& p)
 FixedHashLarge::FixedHashLarge(const AudioHashTag& h, const AudioHashTag& p)
 {
     FixedPoolDesc pool;
-    pool.init(mStorage + 0xa8, 0x1e0, 0xc, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)(mStorage + 0xa8), 0x1e0, 0xc, 4, 0);
     pool.mpBegin = mStorage + 0xa8;
     pool.mpEnd = mStorage + 0x288;
     pool.mnCount = 0xc;
@@ -2105,7 +2112,7 @@ void RetailAudioSound::AddCellImpl(RetailAudioSound* cell)
         v->mpEnd = pos + 1;
         if (pos != 0) *pos = p;
     } else {
-        v->Insert(pos, &cell);
+        ((::DecalCellVector*)v)->DoInsertValue((DecalCell**)pos, (DecalCell**)&cell);
         p = cell;
     }
     p->AddRef();
@@ -2145,7 +2152,7 @@ void RetailAudioSound::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
 
     {
         RetailAudioSound* self = this;
-        ((SoundCellVec*)&gActiveCellsBegin)->Insert(gActiveCellsEnd, &self);
+        ((::DecalCellVector*)&gActiveCellsBegin)->DoInsertValue((DecalCell**)gActiveCellsEnd, (DecalCell**)&self);
     }
 
     RetailAudioSound** begin = gActiveCellsBegin;
@@ -2595,7 +2602,7 @@ FixedHashPrim::FixedHashPrim(const AudioHashTag& h, const AudioHashTag& p)
 {
     FixedPoolDesc pool;
     uint8_t* poolBuf = mStorage + 0x58;
-    pool.init(poolBuf, 0xf0, 0xc, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)poolBuf, 0xf0, 0xc, 4, 0);
     pool.mpBegin = poolBuf;
     poolBuf += 0xf0;
     pool.mpEnd = poolBuf;
@@ -2885,7 +2892,7 @@ static __forceinline void* HashTableCtorInit(HashTableView* self, uint32_t bucke
     void* p = a.mpBuffer;
     FixedPoolDesc* pool = &self->mAllocator;
     pool->mpBuffer = 0;
-    pool->init(p, poolSize, 0xc, 4, 0);
+    ((::FixedPool*)pool)->init((unsigned char*)p, poolSize, 0xc, 4, 0);
     pool->mpBegin = p;
     pool->mpEnd = (uint8_t*)p + poolSize;
     pool->mnCount = 0xc;

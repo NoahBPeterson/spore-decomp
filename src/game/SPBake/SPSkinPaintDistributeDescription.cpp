@@ -34,6 +34,9 @@ class RefCountTemplate<int> {
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/Swarm/cDescription.h"
+struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
+    void InstallA(char const*, int, int);  // 0x00a6f9c0
+};
 struct string {  // defined in SPGonzago/InteractionAgent.cpp
     void RangeInitialize(char const*, char const*);  // 0x0047d390
 };
@@ -322,7 +325,6 @@ class cEffectsParser : public cEffectsParserBase, public ArgScriptStateBase {
 public:
     int FindComponent(const char* name, int type);                                           // 0x00a6eb60
     cDescription* GetInheritedDescription(const char* const* args, int count, int type);     // 0x00a6f670
-    void AddComponentDescription(const char* name, int type, cDescription* desc);            // 0x00a6f9c0
     void AddAnonDescription(cArguments* args, int type, cDescription* desc, int flag);
     void AddDescription(cArguments* args, const char* name, int type, int flag);
 };
@@ -564,7 +566,7 @@ void cSPSkinPaintDistributeEffectCommand::OnEndBlock(bool error)
     if (!error) {
         cSPSkinPaintDistributeDescription* made =
             new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc);
-        mState->AddComponentDescription(mDescName.c_str(), 0x23, made);
+        ((::DescInstaller*)mState)->InstallA(mDescName.c_str(), 0x23, (int)(made));
     }
     mDescName.clear();
 }

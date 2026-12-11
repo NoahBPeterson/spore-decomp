@@ -11,6 +11,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+struct FPWatcherObj_s0092_f5d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void SetOwner(int, int);  // 0x0092f5d0
+};
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
@@ -865,7 +868,6 @@ struct FPWatcherObj {
         operator delete[](p);
     }
     void Setup();                          // 0x008de220
-    void SetOwner(void* cb, void* owner);  // 0x0092f5d0
     bool SetPath(const unsigned short* p); // 0x0092fa50
     bool SetFlags(unsigned f);             // 0x0092fa90
     bool SetShareMode(unsigned f);         // 0x0092fac0
@@ -1021,7 +1023,7 @@ void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
             const FPWatcherPtr w(new (g_allocName, 0, 0, 0, 0) FPWatcherObj);
             if (w.p) {
                 w.p->Setup();
-                w.p->SetOwner((void*)&FileMessageCallback, fp);
+                ((::FPWatcherObj_s0092_f5d0*)w.p)->SetOwner((int)((void*)&FileMessageCallback), (int)(fp));
                 FPStr8 tmp(dn);
                 w.p->SetPath(FP_ConvertToString16(&tmp).mpBegin);
                 w.p->SetFlags(8);

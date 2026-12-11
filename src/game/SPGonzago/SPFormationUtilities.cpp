@@ -15,6 +15,16 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+struct IP_00bab900;
+struct AgentVector_s00af_b7a0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void Destroy();  // 0x00afb7a0
+};
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int);  // 0x00b7ef70
+};
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -86,7 +96,6 @@ class cActionCircle_s00af_ab70 {
     EA::AutoRefCount_s00af_ab70<cInteractionAgent_s00af_ab70>* mpEnd;     // +0x4
     EA::AutoRefCount_s00af_ab70<cInteractionAgent_s00af_ab70>* mpCapacity;// +0x8
     int mAllocator[2];                              // +0xc
-    void Destroy();                                 // 0xafb7a0
   };
 
   struct SlotVector {
@@ -125,7 +134,6 @@ class cActionCircle_s00af_ab70 {
 namespace SP {
 class cPlanetModel_s00af_ab70 {
  public:
-  float GetRadiusAt(const cSPVector3_s00af_ab70* p);               // 0xb7ef70
 };
 }
 namespace SP {
@@ -362,7 +370,6 @@ public:
     void**  mpCap;                                  // +0x08
 
     void        PushBack(void** ppValue);           // 0x00afc470
-    void        Grow(void* pEnd, void** ppValue);   // 0x00bab900
 };
 // ---- items of slice s00afbaf0 end
 
@@ -1045,7 +1052,7 @@ void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
     local.mX = local.mX * inv;
     local.mY = local.mY * inv;
     local.mZ = local.mZ * inv;
-    float radius = model->GetRadiusAt(&local) + mAltitude;
+    float radius = ((::cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned int)(&local)) + mAltitude;
     s->mPos.mX = local.mX * radius;
     s->mPos.mY = local.mY * radius;
     s->mPos.mZ = local.mZ * radius;
@@ -1332,7 +1339,7 @@ SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
 SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
 {
   mSlots.Destroy();
-  mAgents.Destroy();
+  ((::AgentVector_s00af_b7a0*)&mAgents)->Destroy();
 }
 
 // @ 0x00afbaf0
@@ -1600,7 +1607,7 @@ void cPtrVec::PushBack(void** ppValue)
         }
         return;
     }
-    Grow(p, ppValue);
+    ((::V_00bab900*)this)->f((IP_00bab900*)(p), (*(IP_00bab900 const*)(ppValue)));
 }
 
 // @ 0x00afc4b0

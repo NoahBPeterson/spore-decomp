@@ -221,7 +221,6 @@ public:
     bool         Init(const tUiKey* pKey, int mode, uint32_t id);   // 0x008120d0
     void         SetVisibility(int visible);           // 0x0080...
     void         Shutdown(int force);                  // 0x00811ad0
-    IWinX*       FindWindowByID(uint32_t id, bool recursive);       // 0x008105b0
 };
 }
 namespace SP {
@@ -300,7 +299,6 @@ class cSpeciesProfile_s00dd_1280 {
 public:
     uint8_t pad000[0x504];
     tUiKey  mBanKey;                                   // +0x504
-    void    GetUiName(WString* pOut);                  // 0x004da330
 };
 }
 namespace SP {
@@ -732,17 +730,17 @@ void cUIBanningContent::Init()
     gBanLayout.get()->Init(&key, 1, 0x5f1bfc10);
     gBanLayout.get()->SetVisibility(0);
 
-    IWinX* pModeWindow = gBanLayout.get()->FindWindowByID(0x452bd20, true);
+    IWinX* pModeWindow = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x452bd20, true));
     gBanModeWindowRef = pModeWindow;
     if (gBanModeWindowRef.get())
         gBanModeWindowRef.get()->AddWinProc(&gBanModeWinProc);
 
-    IWinX* pContentWindow = gBanLayout.get()->FindWindowByID(0xffffffff, true);
+    IWinX* pContentWindow = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0xffffffff, true));
     gBanContentWindowRef = pContentWindow;
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(0x10, true);
 
-    IWinX* pText = gBanLayout.get()->FindWindowByID(0x452c168, true);
+    IWinX* pText = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x452c168, true));
     if (pText)
         AutoSizeWindowForText(pText, 1, 0);
 }
@@ -774,8 +772,8 @@ void cUIBanningContent::SetModeWindows(bool show)
     gBanModeWindowRef.get()->SetFlag(1, show);
     if (SP::GetCurrentGameMode() != 0x1654c10)
         return;
-    IWinX* pPlanetName = gBanLayout.get()->FindWindowByID(0x7d8ccf0, true);
-    IWinX* pHint = gBanLayout.get()->FindWindowByID(0x7d8ccc8, true);
+    IWinX* pPlanetName = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x7d8ccf0, true));
+    IWinX* pHint = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x7d8ccc8, true));
     if (!pPlanetName || !pHint)
         return;
     pPlanetName->SetFlag(1, !show);
@@ -972,7 +970,7 @@ const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
                     sBanName.mpCapacity = gEmptyString16 + 1;
                     atexit(DestroyBanName);
                 }
-                pProfile->GetUiName(&sBanName);
+                ((SP::cSpeciesProfile*)pProfile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&sBanName)));
                 return sBanName.mpBegin;
             }
         }

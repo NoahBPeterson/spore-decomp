@@ -30,6 +30,7 @@
 #include "EA/COM/IUnknown32.h"
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     float GetFovH();  // 0x007c4050
+    void SetBasisPtr(void*);  // 0x007c4d00
 };
 
 #pragma intrinsic(_ReadWriteBarrier)
@@ -52,7 +53,6 @@ static const float kDegToRad = 0.017453292f;
 struct Quat { float x, y, z, w; };
 struct Matrix3 {
     float m[9];
-    Matrix3& Assign(const Matrix3& other);                 // 0x0041cb40 (thiscall, ret 4)
 };
 Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
@@ -178,7 +178,7 @@ struct Transform {
     Matrix3 mRotation;                  // +0x14
     Transform() : mnFlags(0), mnTransformCount(0), mOffset(g_kVec3Zero3.x, g_kVec3Zero3.y, g_kVec3Zero3.z), mfScale(1.0f)
     {
-        mRotation.Assign(g_kMatrix3Identity);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_kMatrix3Identity)));
     }
     void SetOffset(const cSPVector3& v)
     {
@@ -196,7 +196,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    void SetCameraTransform(const Transform& t);// 0x007c4d00
     void SetViewAngle(float degrees);           // 0x007c5350
 };
 
@@ -978,7 +977,7 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         t.SetOffset(pos);
         Matrix3 rotMatrix;
         t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        viewer->SetCameraTransform(t);
+        ((::cViewerOps*)viewer)->SetBasisPtr((void*)&(t));
     }
 }
 

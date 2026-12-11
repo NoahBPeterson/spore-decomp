@@ -301,7 +301,6 @@ struct NodeAlloc {
 };
 struct Matrix33 {
     float m[9];
-    void Assign(const void* src); // 0x0041cb40
 };
 struct RefVtbl {
     void (__thiscall* mAddRef)(void* self);              // +0x00
@@ -584,7 +583,7 @@ RWXform::RWXform()
     mVec14.x = g_015da588;
     mVec14.y = g_015da58c;
     mVec14.z = g_015da590;
-    mMat20.Assign(&g_015da458);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMat20)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_015da458)));
     mInt44 = -1;
     mChar48 = 0;
 }

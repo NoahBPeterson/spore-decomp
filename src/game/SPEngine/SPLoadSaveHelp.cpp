@@ -1179,11 +1179,10 @@ struct WString_00694c80 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     unsigned mAllocator;
-    WString_00694c80& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
     WString_00694c80& operator=(const WString_00694c80& o)
     {
         if (&o != this)
-            assign(o.mpBegin, o.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd);
         return *this;
     }
     ~WString_00694c80()

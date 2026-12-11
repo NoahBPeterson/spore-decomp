@@ -27,6 +27,18 @@ extern "C" char g_1601760[];
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
 class tU32Tree;
 namespace SP { class cTerrainSphere; }
 struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
@@ -173,7 +185,6 @@ struct cVarList;
 class cVarListSerializer {
 public:
     cVarListSerializer(cVarList* pList, const char* pName, uint32_t id);   // 0x00692f90
-    bool Serialize(cOutStream* pOut);                                      // 0x00692900
     bool SerializeRead(cOutStream* pOut);                                  // 0x00693e10
     uint8_t mBuffer[0xa00];     // inline stream buffer (object size pinned by the frame)
 };
@@ -232,7 +243,6 @@ struct cSimUniverseStore {
     cPropertyStore* mp10;               // +0x10
 };
 struct cTerrainSphere_s0100_d0d0 {
-    float GetValue(uint32_t id);        // 0x00c75c30
     void UpdateA();                     // 0x00c7ada0
     void UpdateB(uint32_t elapsedMS);   // 0x00c774b0
 };
@@ -293,7 +303,6 @@ struct cGameNounOwner {
     cGameNounManager* GetNounManager();                       // 0x00b8de30
 };
 struct cStarRecordRef {
-    int GetCommContext();                                     // 0x00ce6950
 };
 struct cPlayerEmpire {
     char mPad70[0x70];
@@ -459,8 +468,6 @@ struct U32Vec {                          // eastl::vector<unsigned int>
   u32* mpBegin;                          // 0x00
   u32* mpEnd;                            // 0x04
   u32* mpCap;                            // 0x08
-  U32Vec* FUN_00b93c60(s32 count, void* alloc);  // 0x00b93c60 (reserve: allocates count elements)
-  void  FUN_004558a0(u32* pos, u32* value);      // 0x004558a0 SimpleVector<u32>::DoInsertValue
   void  FUN_00aea5d0(void* pos, void* value);    // 0x00aea5d0 vector<AutoRefCount<T>>::DoInsertValue
 };
 struct StarVec {                         // SPVector<unsigned int> (with alloc)
@@ -476,7 +483,6 @@ struct cStarRefVec {                     // vector<EA::AutoRefCount<cStarRecord>
   void* FUN_01011cc0(StarVec* stars);    // 0x01011cc0
 };
 struct cTerrainSphere_s0101_37b0 : SP::cPlayer_s00c7_7380 {   // the object at the noun manager +0x74 is the player
-  float GetTerrainRadius(u32 id);        // 0x00c75c30 (cPlayerPropertySource::GetPropertyComponent)
 };
 struct cTerrainEditor_s0101_37b0 {
 };
@@ -496,7 +502,6 @@ struct cRelationshipManager_s0101_37b0 {
   bool     IsAtWar(u32 a, u32 b);        // 0x00d01b50
 };
 struct cStarManager_s0101_37b0 {
-  cEmpire* GetEmpireByID(u32 id);        // 0x00ba9370
 };
 struct cStarTable {
   u8      mPad_00[0x18];                 // 0x00
@@ -580,7 +585,6 @@ struct cSPMission_s0101_37b0 {
   void   Accept();                       // 0x00c485b0
 };
 struct cSPRaidEvent : cSPMission_s0101_37b0 {
-  void FUN_00c47180(void* mission);      // 0x00c47180 cSPMission::SetTarget
   s32 GenerateBomberCount();             // 0x00c5b530
 };
 struct cSPMissionManager_s0101_37b0 {
@@ -775,7 +779,6 @@ namespace eastl {
 struct cIntArray {
     int* mpBegin;                                            // +0x00
     int* mpEnd;                                              // +0x04
-    void Reserve(int count, const void* allocator);          // 0x00b93c60
 };
 }
 namespace eastl {
@@ -849,7 +852,7 @@ void cSimulatorUniverse_s0100_d0d0::Write(cOutStream* pOut)
     EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&f1, 1, 0);
 
     cVarListSerializer serializer((cVarList*)((char*)this - 8), kSimulatorUniverseName, 0x1a80d26);
-    serializer.Serialize(pOut);
+    ((SP::cVarListSerializer*)&serializer)->Serialize((*(SP::cIObjectDatabaseOStream*)(pOut)));
 }
 
 // @ 0x0100d790
@@ -1002,7 +1005,7 @@ float WarAttackEvent::GetEventFrequency(float deltaSeconds, uint32_t deltaHi)
             fFrequency = *((EA::Variant*)pProperty)->GetFloat();
     }
 
-    float fRate = ((cTerrainSphere_s0100_d0d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetValue(0xc42edf05) * fFrequency;
+    float fRate = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * fFrequency;
     if (!(fRate > 0.0f))
         return 0.0f;
 
@@ -1091,7 +1094,7 @@ float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
     if (g_16dc798->mTuning.mpObject &&
         g_16dc798->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
         secs = *((EA::Variant*)p)->GetFloat();
-    float area = ((cTerrainSphere_s0100_d0d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetValue(0xc42edf05) * secs;
+    float area = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
     if (0.0f < area)
         return (float)(1.0 - exp((double)deltaMs / area * -0.000301030028)) * fraction;
     return 0.0f * fraction;
@@ -1152,7 +1155,7 @@ bool cSimulatorUniverse::FindEmbassyEntry(cStarRecordRef* pRef, char* pUniverse)
         char* uni = *(char* volatile*)&pUniverse;
         cStarRecordRef* ref = pRef;
         do {
-            if (*(int*)(p + 4) == ref->GetCommContext() &&
+            if (*(int*)(p + 4) == ((int)((::cStarRecordRef_s00ce_6950*)ref)->GetCommContext()) &&
                 *(unsigned*)p == *(unsigned*)(uni + 0x84))
                 return true;
             p += 0x28;
@@ -1169,7 +1172,7 @@ bool cSimulatorUniverse::RemoveRaid(int param1, int pNoun, int pEmpire)
         return false;
     if (pNoun) {
         void* avatar = ((SP::cGameNounManager*)((cGameNounOwner*)pNoun)->GetNounManager())->GetAvatar();
-        void* empire = StarManager()->GetEmpireByID((u32)(uintptr_t)avatar);
+        void* empire = ((cEmpire*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID((u32)(uintptr_t)avatar));
         IMission* mission = ((cSPMissionManager*)mgr)->CreateMissionFromID(0xa4b0a2df, pNoun, empire, 0);
         if (mission) {
             cSPMission* sp = mission->GetSPMission(0x3960c0a);
@@ -1352,7 +1355,7 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     SpaceGame* pSpaceGame = (SpaceGame*)SpaceGameGet();
     if (pSpaceGame->mFlags & 0x200)
         secs *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
-    float radius = ((cTerrainSphere_s0100_d0d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetValue(0xc42edf05) * secs;
+    float radius = ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0xc42edf05) * secs;
     if (0.0f < averageSeconds) {
         averageSeconds = radius / averageSeconds;
         if (0.0f < averageSeconds)
@@ -1518,7 +1521,7 @@ cArrayCopyDst* cArrayCopyDst::Assign(const cArrayCopySrc& src)
 {
     mKey = src.mKey;
     int bytes = (int)((char*)src.mValues.mpEnd - (char*)src.mValues.mpBegin);
-    mValues.Reserve(bytes >> 2, &src.mAllocator);
+    ((::V_00b93c60*)&mValues)->init(bytes >> 2, (int)(&src.mAllocator));
     int* dst = mValues.mpBegin;
     memcpy(dst, src.mValues.mpBegin, (size_t)bytes);
     mValues.mpEnd = dst + (bytes >> 2);
@@ -1623,7 +1626,7 @@ void cSimulatorUniverse_s0101_37b0::FUN_01013a70(float key, float scale)
   }
 
   float radius =
-      ((cTerrainSphere_s0101_37b0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTerrainRadius(0x24446c70);
+      ((::cPlayerPropertySource*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyComponent(0x24446c70);
   if (*slot < hi)
     hi = lo;
   float v = *slot + radius * scale;
@@ -1664,7 +1667,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
     FUN_01013a70((float)empireId, -(mOtherRate_178 * dt));
     if (!allow)
       continue;
-    cEmpire* empire = StarManager()->GetEmpireByID(empireId);
+    cEmpire* empire = ((cEmpire*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(empireId));
     if (empire == 0)
       continue;
     if (empire->FUN_00c31bf0(playerEmpire))
@@ -1839,8 +1842,8 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   tmp.mpBegin = 0;
   tmp.mpEnd = 0;
   tmp.mpCap = 0;
-  tmp.FUN_00b93c60((s32)(stars->mStars2_2c.mpEnd - stars->mStars2_2c.mpBegin),
-                   &stars->mStars2_2c.mpAlloc);
+  ((::V_00b93c60*)&tmp)->init((s32)(stars->mStars2_2c.mpEnd - stars->mStars2_2c.mpBegin),
+                   (int)(&stars->mStars2_2c.mpAlloc));
 
   U32Vec merged;
   merged.mpBegin = 0;
@@ -1899,8 +1902,8 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
   src.mpBegin = 0;
   src.mpEnd = 0;
   src.mpCap = 0;
-  src.FUN_00b93c60((s32)(stars->mStars_18.mpEnd - stars->mStars_18.mpBegin),
-                   &stars->mStars_18.mpAlloc);
+  ((::V_00b93c60*)&src)->init((s32)(stars->mStars_18.mpEnd - stars->mStars_18.mpBegin),
+                   (int)(&stars->mStars_18.mpAlloc));
 
   U32Vec out;
   out.mpBegin = 0;
@@ -1947,7 +1950,7 @@ s32 __cdecl FUN_01014540(void* mission)
 
   cGameNounManager_s0101_37b0* nouns = ((cNounBase*)mission)->BioProtectorSort();
   u32 avatar = (u32)((SP::cGameNounManager*)nouns)->GetAvatar();
-  cEmpire* empire = StarManager()->GetEmpireByID(avatar);
+  cEmpire* empire = ((cEmpire*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar));
 
   cSPMission_s0101_37b0* m = managers->CreateMissionFromID(0xc4956aa7, mission, empire, 0);
   if (m == 0)
@@ -1973,10 +1976,10 @@ s32 __cdecl FUN_01014540(void* mission)
   if (m->mVec_134.mpEnd < m->mVec_134.mpCap) {
     *m->mVec_134.mpEnd++ = evt;
   } else {
-    m->mVec_134.FUN_004558a0(m->mVec_134.mpEnd, &evt);
+    ((::SpUIntVector*)&m->mVec_134)->DoInsertValue(m->mVec_134.mpEnd, (*(unsigned int const*)(&evt)));
   }
 
-  ev->FUN_00c47180(mission);
+  ((SP::cSPMission_s00c4_6ab0*)ev)->FUN_00c47180((unsigned int)(mission));
   ev->mMissionID_200 = pirate;
   ev->mElapsedTimeMS_204 = bomber;
   ev->Accept();
@@ -2145,7 +2148,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
 
     tGrobShockData_s0101_37b0 value;
     value.mId_00 = pEmpire->mId_84;
-    value.mField_04 = pRecord->GetCommContext();
+    value.mField_04 = ((int)((::cStarRecordRef_s00ce_6950*)pRecord)->GetCommContext());
     ((SP::cSPTimer*)&value.mTimer_08)->Restart();
 
     ShockVec& shocks = *(ShockVec*)&mGrobShockBegin;

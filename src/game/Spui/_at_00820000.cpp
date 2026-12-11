@@ -18,6 +18,9 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
 struct Batch2D;
 struct IRenderMode;
 namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
@@ -745,7 +748,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
-  void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
@@ -1257,7 +1259,7 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
     case 0: ((Mat4*)pMat)->RotateX(a); return;
     case 1: ((Mat4*)pMat)->RotateY(a); return;
     case 2: ((Mat4*)pMat)->RotateZ(a); return;
-    case 3: pMat->RotateAxis(*(V3*)&mRotAxisX, a); return;
+    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(V3*)&mRotAxisX), a); return;
   }
 }
 

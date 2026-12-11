@@ -19,6 +19,12 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -59,7 +65,6 @@ struct Vec4Init : public Vec4 {
 
 struct Matrix3 {
     float m[3][3];
-    void Assign(const Matrix3& other);  // 0x0041cb40
 };
 
 struct Matrix4 {
@@ -113,10 +118,8 @@ struct TerrainTransform {
         mOffset.y = kVector3Zero.y;
         mOffset.z = kVector3Zero.z;
         mfScale = 1.0f;
-        mRotation.Assign(kMatrix3Identity_16d6db0);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
     }
-    void SetRotationFromDirs(const Vec3& dir, const Vec3& up);  // 0x006bac90
-    void ToMatrix4(Matrix4& out) const;                         // 0x006b9440
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
 
@@ -1543,8 +1546,8 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     mStateParms.mPlanetaryParms.mLightRange[5] = Vec2Init(0.7f, 1.0f);
 
     TerrainTransform xform;
-    xform.SetRotationFromDirs(mStateParms.mPlanetaryParms.mSunDir, Vec3Init(0.0f, 0.0f, 1.0f));
-    xform.ToMatrix4(mStateParms.mPlanetaryParms.mSunMatrix);
+    ((::XForm2*)&xform)->SetB((int)(&(mStateParms.mPlanetaryParms.mSunDir)), (int)(&(Vec3Init(0.0f, 0.0f, 1.0f))));
+    ((::BasisM*)&xform)->Build((float*)&(mStateParms.mPlanetaryParms.mSunMatrix));
 
     mRenderState.m4fc = Vec4Init(0.5f, 0.5f, 0.5f, 0.5f);
     mStateParms.mTexturingParms.mRange.x = -1.0f;

@@ -13,6 +13,7 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+struct FeedItem;
 struct ObjFeed_s00ad_2810 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetBoundingRadius();  // 0x00ad2810
 };
@@ -23,6 +24,8 @@ struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664390(float, float, float, float);  // 0x00664390
     void FUN_00663ef0(int);  // 0x00663ef0
     void FUN_00664440();  // 0x00664440
+    FeedItem* FUN_00664640(int);  // 0x00664640
+    FeedItem* FUN_00664680(int);  // 0x00664680
 };
 struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
     float* GetIconKey(float*);  // 0x006665e0
@@ -47,8 +50,8 @@ using EA::UTFWin::IWindow;
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
 struct ObjX { };
-struct ElemA { int Method(void* arg); };   // 0x00664640
-struct ElemB { int Method(void* arg); };   // 0x00664680
+struct ElemA { };   // 0x00664640
+struct ElemB { };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
 struct ElemD { };           // 0x00664440
 struct ElemE { void Expand(void* arg); };  // 0x00664480
@@ -295,7 +298,7 @@ int FeedList::FUN_00662960(void* arg)
 {
     int n = (int)((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        int r = ((ElemA*)m38[i])->Method(arg);
+        int r = ((int)((::cSPUIFeedListCategory*)m38[i])->FUN_00664640((int)(arg)));
         if (r) return r;
     }
     return 0;
@@ -306,7 +309,7 @@ int FeedList::FUN_006629a0(void* arg)
 {
     int n = (int)((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        int r = ((ElemB*)m38[i])->Method(arg);
+        int r = ((int)((::cSPUIFeedListCategory*)m38[i])->FUN_00664680((int)(arg)));
         if (r) return r;
     }
     return 0;

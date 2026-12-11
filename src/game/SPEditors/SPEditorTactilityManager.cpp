@@ -13,6 +13,9 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
+    V_0066aec0* init(unsigned int, int);  // 0x0066aec0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -41,7 +44,6 @@ struct cSPVector3_s005d_87a0 {
 };
 struct cSPMatrix3_s005d_87a0 {
     float m[9];
-    cSPMatrix3_s005d_87a0& Assign(const cSPMatrix3_s005d_87a0& other);   // 0x0041CB40
     static const cSPMatrix3_s005d_87a0 IDENTITY;              // 0x015EF16C
 };
 extern "C" const cSPVector3_s005d_87a0 kZeroVector3_15ef03c;              // 0x015EF03C
@@ -69,7 +71,7 @@ struct cSPTransform_s005d_87a0 {
     float mScale;                  // +0x10
     cSPMatrix3_s005d_87a0 mRotation;          // +0x14
     cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
-        mRotation.Assign(cSPMatrix3_s005d_87a0::IDENTITY);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_87a0::IDENTITY)));
     }
     cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_87a0& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
@@ -488,7 +490,6 @@ struct cSPVector3_s005d_ae60 {
 };
 struct cSPMatrix3_s005d_ae60 {
     float m[9];
-    cSPMatrix3_s005d_ae60& Assign(const cSPMatrix3_s005d_ae60& other);   // 0x0041CB40
     static const cSPMatrix3_s005d_ae60 IDENTITY;              // 0x015EF16C
 };
 extern const cSPVector3_s005d_ae60 kZeroVector3_s005d_ae60;              // 0x015EF03C
@@ -499,7 +500,7 @@ struct cSPTransform_s005d_ae60 {
     float mScale;                  // +0x10
     cSPMatrix3_s005d_ae60 mRotation;          // +0x14
     cSPTransform_s005d_ae60() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_s005d_ae60), mScale(1.0f) {
-        mRotation.Assign(cSPMatrix3_s005d_ae60::IDENTITY);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_ae60::IDENTITY)));
     }
     cSPTransform_s005d_ae60& operator=(const cSPTransform_s005d_ae60& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_ae60& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
@@ -944,7 +945,6 @@ struct TactileVector {
     TactileComponent** mpEnd;                      // +0x04
     TactileComponent** mpCapacity;                 // +0x08
     unsigned int mAllocator;                       // +0x0c
-    void Construct(int count, void* allocator_s005d_ae60);    // 0x0066aec0
     void Grow(TactileComponent** end, TactileComponent** value);  // 0x00630b30
 };
 struct TactileMap {
@@ -1277,7 +1277,7 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
     TactileVector* vec = mMap.Find(&source);
     int count = (int)(vec->mpEnd - vec->mpBegin);
     TactileVector temp;
-    temp.Construct(count, &vec->mAllocator);
+    ((::V_0066aec0*)&temp)->init(count, (int)(&vec->mAllocator));
     memcpy(temp.mpBegin, vec->mpBegin,
            (unsigned int)((char*)vec->mpEnd - (char*)vec->mpBegin));
 

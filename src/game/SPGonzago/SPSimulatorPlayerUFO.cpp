@@ -450,6 +450,8 @@ public:
     uint8_t mPad688[0xa8];    // +0x688
     float   mf730[4];         // +0x730 quaternion
     uint8_t mPad740[0x08];    // +0x740
+    public: void PopToDestination();  // 0x00c37e60
+    public: void SetDestinationFromCities(int);  // 0x00c3c360
 };
 class tPlanet {
 public:
@@ -763,7 +765,7 @@ extern "C" int            g_id16dbb14;   // 0x016dbb14
 struct Vec3 { float x, y, z; };
 void*  __cdecl FUN_01021230();                       // 0x01021230
 int    __cdecl FUN_01021080();                       // 0x01021080  GetUniverseContext
-extern "C" void*  __cdecl SpaceGameGet();                       // 0x01002bd0  SpaceGameGet
+void*  __cdecl FUN_01002bd0();                       // 0x01002bd0  SpaceGameGet
 void*  __cdecl FUN_00b3d4d0();                       // 0x00b3d4d0  current context
 void*  __cdecl FUN_00feb9f0();                       // 0x00feb9f0  GetMissionManager
 void*  __cdecl FUN_00c37360_s00ff_c230();                       // 0x00c37360  universe scale
@@ -1533,9 +1535,9 @@ void __fastcall FUN_00ffc230(SP::cSPSimulatorPlayerUFO_s00ff_c230* p)
     if (p->pB4 != 0 && p->pB4->IsVisible())
         p->pB4->SetVisible(true);
     p->mpGame->sub508.f(0);
-    p->mpGame->t6d0.Reset();
+    ((SP::cSPTimer*)&p->mpGame->t6d0)->Reset();
     p->mpGame->setup(1, 0);
-    p->mpGame->t6f0.Reset();
+    ((SP::cSPTimer*)&p->mpGame->t6f0)->Reset();
 }
 
 // @ 0x00ffc350
@@ -1879,7 +1881,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
     IApp* app = (IApp*)SP::App();
     float cam[3];
     IViewer* viewer = app->GetViewer();
-    viewer->GetCameraLocationInfo(cam, 0, 0, 0);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)cam, 0, 0, 0);
 
     float dx = g_vecPrev[0] - cam[0];
     float dy = g_vecPrev[1] - cam[1];
@@ -2670,7 +2672,7 @@ void FUN_00fffdd0(void* self, int p1, int p2)
         m[5] = gUFOEffectTransform.mY;
         m[6] = gUFOEffectTransform.mZ;
         m[7] = 1.0f;
-        ((cMatrix3Ops*)&m[7])->Assign(&gUFOEffectTransform.mRotation);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&m[7])->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gUFOEffectTransform.mRotation)));
         void* e = *(void**)(t + 0x40);
         void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
         m[4] = ((float*)q)[0];
@@ -2770,7 +2772,7 @@ void Cls::Run(Civ* target)
     if (cur->FUN_00bb9ae0() == 5 && cur->GetAvatar() != playerId) {
         StarEmpire* se = FUN_00b3d2a0_s0100_21a0()->GetEmpireByID(cur->GetAvatar());
         if (se && !se->FUN_00c30910() && gSimUniverse->FUN_010107b0(se->f84) == 3)
-            ((RelMgr*)SP::RelationshipManager())->RecordEvent(cur->GetAvatar(), playerId, 0x5b942d0, 1.0f);
+            ((RelMgr*)SP::RelationshipManager())->RecordEvent(((int)((SP::cGameNounManager*)cur)->GetAvatar()), playerId, 0x5b942d0, 1.0f);
     }
     sphere = FUN_00b3d300()->GetCurrentTerrainSphere();
     if (FUN_00c8bb00((cSim*)cur))
@@ -2802,7 +2804,7 @@ void Cls::Run(Civ* target)
     } else {
         o->sub508.Apply(FUN_0102f810_s0100_21a0()->FUN_0102fe60(), -1, 5, (void*)0x16dba18, 0);
     }
-    owner->FUN_00c3c360(target);
+    ((::cSPGameDataUFO*)owner)->SetDestinationFromCities((int)(target));
     FUN_00b3d2a0_s0100_21a0()->FUN_00bb57b0(target, 0);
     FUN_00b3d360()->FUN_00b7dec0();
     StarVec* stars = target->FUN_00bba790();

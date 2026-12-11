@@ -19,6 +19,11 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+namespace EA {
+namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedA(int, int, void*);  // 0x00a6f090
+}; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -297,7 +302,6 @@ public:
     long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
     long long ParseDrawInfoRes(int n, const char* value);                               // 0x00a6ec40
     void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
-    const char** GetInheritedDescription(const char** argv, int count, int type);       // 0x00a6f090
 };
 }
 }
@@ -1706,7 +1710,7 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
     mFlag2c0 = 0;
     mFlag2c1 = 0;
     if (count > 1) {
-        const char* inh = (const char*)mOwner->GetInheritedDescription((const char**)argv, count, 0x2b);
+        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s00a6_dfc0*)mOwner)->GetInheritedA((int)((const char**)argv), count, (void*)(0x2b));
         if (inh)
             mCmd = *(const cCloudDescription*)inh;
     }

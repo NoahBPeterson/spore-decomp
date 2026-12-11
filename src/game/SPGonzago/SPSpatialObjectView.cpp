@@ -384,7 +384,6 @@ using Simulator::tEffectInfo;
 using Simulator::SpatialEffectVector;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
-    void Assign(const float* src);   // 0x0041cb40
     void CopyFrom(const Matrix33_s00c8_aa60& o) {
         m0 = o.m0; m1 = o.m1; m2 = o.m2;
         m3 = o.m3; m4 = o.m4; m5 = o.m5;
@@ -789,7 +788,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
             msg.mPosY  = *(float*)0x16952f8;
             msg.mPosZ  = *(float*)0x16952fc;
             msg.mScale = *(float*)0x1485720;
-            msg.mMatrix.Assign((const float*)0x16952d0);
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const float*)0x16952d0)));
 
             float* pos = ((ViewVirtuals*)this)->Transform();
             msg.mPosX = pos[0];

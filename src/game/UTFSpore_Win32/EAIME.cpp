@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+struct V_00999fb0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_00999fb0(unsigned int);  // 0x00999fb0
+};
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
 };
@@ -281,7 +284,6 @@ struct CharPtrVec {
     wchar_t** mpBegin;   // +0x00
     wchar_t** mpEnd;     // +0x04
     wchar_t** mpCapacity;// +0x08
-    void resize(unsigned nCount);                                           // 0x00999fb0
 };
 struct IMECompositionStringDataEx_s0084_af40 {
     // The candidate vector lives at +0x90 absolute, i.e. at +0x24 of this object.  The two vector
@@ -653,7 +655,7 @@ void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
     }
     unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
     mnStringDataArrayLength = nCount;
-    mPtrs.resize(nCount);
+    ((::V_00999fb0*)&mPtrs)->FUN_00999fb0(nCount);
 
     for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
         WString_s0084_af40* pStr = &mCandidates.mpBegin[i];

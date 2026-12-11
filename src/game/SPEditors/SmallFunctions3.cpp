@@ -1,5 +1,14 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+namespace SP { namespace Pollen { struct FileArg; } }
+namespace SP {
+namespace Pollen {
+struct PaintSystem {  // defined in SPEditors/_at_00610000.cpp
+    bool ProcessFile(SP::Pollen::FileArg*);  // 0x0061eac0
+}; } }
+struct cFeedManager {  // defined in SPEditors/_at_00610000.cpp
+    bool Pump(void*);  // 0x0061f530
+};
 void EASTL_allocator_deallocate(void* p);
 
 typedef unsigned int size_t;

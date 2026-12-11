@@ -39,6 +39,17 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct RefObj;
+struct cSPMission_s00fe_d430;
+struct cTerrainEditor_s00f6_7a60 {  // defined in SPTerrain/SmallFunctions.cpp
+    void SetActiveObject(RefObj*);  // 0x00f67a60
+};
+struct cSPMissionAdventureBase {  // defined in SPGonzago/_at_00c40000.cpp
+    void* PickAdventureAsset();  // 0x00c4b220
+};
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_d430* FindMissionByTargetPlanet(void*);  // 0x00fee220
+};
 void operator delete[](void*);  // 0x00f47380
 struct Rule;
 struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
@@ -88,7 +99,6 @@ public:
 };
 class cTerrainEditor {
 public:
-    void SetActiveObject(void* pObject);       // 0x00f67a60
 };
 class cInputManager {
 public:
@@ -462,10 +472,8 @@ struct cStarObject {
     void*    FUN_00bb9b80();                              // 0x00bb9b80
 };
 struct cMission {
-    int32_t FUN_00c4b220();                               // 0x00c4b220
 };
 struct cMissionManager {
-    cMission* FUN_00fee220(cPlanetModel_s00b8_d190* planet); // 0x00fee220
 };
 struct cOwnedElem {
     void FUN_00ff2e30();                                  // 0x00ff2e30
@@ -938,7 +946,7 @@ void cPlanetModel::Shutdown()
     }
 
     EffectsManagerPtr()->SetTime(0, -1);
-    TerrainEditor()->SetActiveObject(0);
+    ((::cTerrainEditor_s00f6_7a60*)TerrainEditor())->SetActiveObject(0);
     FUN_00f48af0(0);
 
     if (mpISphere != 0) {
@@ -1023,9 +1031,9 @@ int32_t cPlanetModel_s00b8_d190::FUN_00b8d9b0()
     int32_t result = ((cStarObject*)SP::StarManager())->FUN_00bb99e0(this);
     if (result == 0) {
         cMission* mission =
-            ((cMissionManager*)SP::GetMissionManager())->FUN_00fee220(this);
+            ((cMission*)((::cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->FindMissionByTargetPlanet(this));
         if (mission != 0) {
-            result = mission->FUN_00c4b220();
+            result = ((int32_t)((::cSPMissionAdventureBase*)mission)->PickAdventureAsset());
         }
     }
     return result;

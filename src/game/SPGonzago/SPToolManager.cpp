@@ -44,6 +44,52 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct DirtyStateKey;
+struct V3_;
+struct Vec3;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct tMarkerNode; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+namespace SP {
+struct cGameplayMarkerView {  // defined in SPGonzago/_at_00ae3ed0_b.cpp
+    SP::tMarkerNode* FindMarkerNear(float*, float);  // 0x00ae41b0
+}; }
+struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
+    void f_00bb9b90(V3_ const&);  // 0x00bb9b90
+};
+struct cSPGameDataUFO {  // defined in SPGonzago/_at_00c37a90_b.cpp
+    void PopToDestination();  // 0x00c37e60
+};
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c70e00();  // 0x00c70e00
+};
+struct tHost_s00c7_5640 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00c75640();  // 0x00c75640
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void SpawnHerdFromProfile(Vec3*, void*);  // 0x00acf3e0
+};
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
 struct MinimapSource;
 int FUN_01041d30(MinimapSource*);  // 0x01041d30
 struct VObj3;
@@ -260,8 +306,8 @@ struct cVarListSerializer_s0104_bcc0 {
 };
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
-extern "C" bool  __cdecl IsHostileToAll(void* p) throw(...);                        // 0x0102c600
-extern "C" void* __cdecl FUN_00b67740(void* p) throw(...);                          // 0x00b67740
+bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
+void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
 struct cTerrainSphere;
 struct cTerrainEditor {
@@ -983,15 +1029,15 @@ struct Msg {                       // message posted to the FX system
 void* __cdecl eOperatorNew(unsigned size, const char* name, int a, int b,
                            const char* file, int line);          // 0x00f473a0
 void  __cdecl FUN_0104f140(void* a, uint b, void* c);            // 0x0104f140
-extern "C" void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e) throw(...); // 0x0104f100
-extern "C" void  __cdecl FUN_0104f1b0(void* a, void* b, void* c) throw(...);           // 0x0104f1b0
-extern "C" void  __cdecl FUN_0104f900(void* a, void* b, void* c) throw(...);           // 0x0104f900
+void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e); // 0x0104f100
+void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
+void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
 int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
-struct cPlayer { void Spend(int cost); };                        // 0x00c31a00
+struct cPlayer { void Spend(int cost); bool IsSoothingSongActive(); };                        // 0x00c31a00
 struct UFOThing { float FUN_00c389f0(float v); };                // 0x00c389f0
 struct cSPPlayerInventory { void FUN_00ff4540(cInvItem*); };    // 0x00ff4540
 struct cInventory { char pad00[0x34]; void* m34; };              // player inventory view
@@ -1084,7 +1130,6 @@ public:
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
     void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
-    void     __thiscall FUN_00c75640();                            // 0x00c75640  cSPTimer::Stop(ecx+0x1258)
     void*    __thiscall FUN_01050070(void* pTool, void* pSub, Vec3_s0105_0bb0* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
     uint32_t __thiscall FUN_010504a0(void* pTool, Vec3_s0105_0bb0* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
     void     __thiscall FUN_0104fa90(void* pTool);                 // 0x0104fa90 UseToolStop
@@ -1183,7 +1228,6 @@ struct EffectTransform {
     Matrix3 mRotation;
 
     EffectTransform();                                      // 0x00434040
-    void SetOffset(const Vector3& v);                       // 0x00571d40
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mnRevision++; }
 };
 template <typename T>
@@ -1282,9 +1326,8 @@ struct cToolEffectHolder {
     int mEffectHandle;                                      // +0x38
 };
 struct cToolEffectHost {
-    cToolEffectHolder* Add(const Vector3& pos, float radius);   // 0x00ae41b0
 };
-extern "C" cToolEffectHost* FUN_00b26930() throw(...);          // 0x00b26930
+cToolEffectHost* ToolEffectHost();          // 0x00b26930
 struct IPlanetEffects {
 virtual void v00();
 virtual void v04();
@@ -1328,7 +1371,6 @@ struct cGameModeState {
     uint32_t GetModeID(const char* name);                   // 0x00ad7db0
     bool IsInEditor();                                      // 0x00ac80f0
     void Trigger(uint32_t id, cSimulationEvent* evt, int flags);   // 0x00ae09b0
-    void Announce(const char* name, int a, int b, int c, int d, int e);  // 0x00ae0930
 };
 cGameModeState* GameModeState();            // 0x00b3d4d0
 void TriggerAdventureEvent(const char* name, uint32_t id, int flag);   // 0x01041c50 (cdecl)
@@ -1360,7 +1402,6 @@ struct cPlantProfile {
 };
 struct cPlanetRecord;
 struct cStarRecordView {
-    void SetSpeciesKey(const ResourceKey& key);             // 0x00bb9b90
 };
 struct cPlanetRecord {
     uint32_t pad[0xbc / 4];
@@ -1368,7 +1409,6 @@ struct cPlanetRecord {
     sp_vector<ResourceKey> mAnimalSpecies;                  // +0xd0
     uint32_t pad2[(0x134 - 0xe4) / 4];
     PlanetObjectVector mPlanetObjects;                      // +0x134
-    uint32_t GetID();                                       // 0x00ce6950
     cStarRecordView* GetStarView();                         // 0x00b8de30
 };
 struct PlantSwapData {   // 0x50 bytes; ctor 0x0104ef00, dtor 0x0104e6f0
@@ -1387,14 +1427,11 @@ struct cPlanet {
     cPlanetRecord* mpPlanetRecord;                          // +0x13c
     void ReplaceSpecies(const ResourceKey& key, int a, int b);   // 0x00c74690
     cPlanetSim* GetPlanetSim();                             // 0x008414c0
-    int GetTechLevel();                                     // 0x00c70e00
 };
 cPlanet* GetActivePlanet();                 // 0x01021260
 cPlanetRecord* GetActivePlanetRecord();     // 0x010212a0
 struct cSpeciesManager {
     void GetMatchingPlantProfiles(PlantProfileArray& dst, int count, uint32_t type);  // 0x004dfd50
-    cPlantProfile* GetPlantProfile(const ResourceKey& key);     // 0x004df440
-    cPlantProfile* GetProfile(const ResourceKey& key);          // 0x004df550
 };
 cSpeciesManager* SpeciesManager();          // 0x00401090
 struct cSpeciesPool {
@@ -1418,7 +1455,6 @@ struct cTerrainObjectMap {
 struct cTerrainSphere {
     uint32_t pad[0x11c0 / 4];
     cTerrainObjectMap mObjects;                             // +0x11c0
-    bool Check();                                           // 0x00c75650
 };
 struct cCreatureAnimal {
     uint32_t pad[0xc0 / 4];
@@ -1435,7 +1471,6 @@ struct CreatureVector {
     cCreatureAnimal** mpEnd;
 };
 struct cOrnament {
-    void SetModelKey(uint32_t instance, int type, uint32_t group);  // 0x00c6f770
     uint32_t pad[0x70 / 4];
     cSpatialObjectI mSpatial;                               // +0x70
 };
@@ -1445,12 +1480,10 @@ struct cGameNounManager {
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
 struct cPositionTracker {
-    void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
 cPositionTracker* PositionTracker();        // 0x00b3d480
 struct cUFO {
     void SetToolActive(bool b);                             // 0x00c37130
-    void PopToDestination();                                // 0x00c37e60
     void SetDestination(const Vector3& pos);                // 0x00c3bfe0
     void SetDestinationStar(uint32_t star);                 // 0x00c3c190
     uint32_t pad[0x34 / 4];
@@ -1521,7 +1554,6 @@ struct cMission {
 struct cMissionManager {
 };
 struct cAchievements {
-    void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
 extern "C" cAchievements* GetController_00675250() throw(...);    // 0x00675250
 struct ToolMessage {
@@ -1571,15 +1603,15 @@ struct PropDesc {
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 extern "C" void FUN_00ac88f0() throw(...);
-extern "C" void FUN_00ae3310_00ae3310() throw(...);
+void FUN_00ae3310();
 void FUN_00ae3470();
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
-extern "C" void FUN_00bdc650() throw(...);
+void FUN_00bdc650();
 extern "C" void FUN_00bdd350() throw(...);
-extern "C" void FUN_0104e750() throw(...);
-extern "C" void FUN_0104e780() throw(...);
+void FUN_0104e750();
+void FUN_0104e780();
 extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
@@ -1911,7 +1943,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gSoothingSongItemID.typeID == mItemID.typeID &&
         gSoothingSongItemID.groupID == mItemID.groupID) {
         cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
-        return te->GetCurrentTerrainSphere()->Check();
+        return ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
     }
     return result;
 }
@@ -3513,7 +3545,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
 
     if (pTool->m17c == 0xe810d505u) {
         void* pTerrain = ((tHost*)SP::NounManager())->FUN_00f67d90();
-        ((tHost*)pTerrain)->FUN_00c75640();
+        ((::tHost_s00c7_5640*)pTerrain)->FUN_00c75640();
     }
 
     if (pTool->m17c == 0x293e3f3du) {
@@ -3711,7 +3743,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         Transform* xf = msg->mpTransform;
         uint32_t effectID = msg->mID;
         Vector3 position = xf->GetOffset();
-        cToolEffectHolder* holder = FUN_00b26930()->Add(position, 5.0f);
+        cToolEffectHolder* holder = ((cToolEffectHolder*)((SP::cGameplayMarkerView*)ToolEffectHost())->FindMarkerNear((float*)&(position), 5.0f));
         Transform transform;
         transform.SetOffset(xf->GetOffset());
         transform.SetRotation(xf->mRotation);
@@ -3740,7 +3772,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
             cOrnament* ornament = ((cGameNounManager*)SP::NounManager())->CreateNoun(0x018c88e4);
             if (ornament) {
-                ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
+                ((::SimOrnament*)ornament)->SetStyleModel(0x0345bd5d, (void*)(-1), 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
                 ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
@@ -3770,13 +3802,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        ((cFetchSampleVector*)&((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList)->clear();
+        ((cFetchSampleVector*)&((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->mObjects[((uint32_t)((::cStarRecordRef_s00ce_6950*)record)->GetCommContext())].mList)->clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
         {
             for (int i = 0; i < numPlants; i++) {
-                cPlantProfile* profile = species->GetPlantProfile(record->mPlantSpecies.mpBegin[i]);
+                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetPlantProfile((*(EA::ResourceMan::Key const*)&(record->mPlantSpecies.mpBegin[i]))));
                 swap.mOldPlants.push_back(profile->mKey);
                 switch (profile->mPlantType) {
                 case 0xb8669ec9:
@@ -3797,7 +3829,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         int numAnimals = (int)(record->mAnimalSpecies.mpEnd - record->mAnimalSpecies.mpBegin);
         {
             for (int i = 0; i < numAnimals; i++) {
-                cPlantProfile* profile = species->GetProfile(record->mAnimalSpecies.mpBegin[i]);
+                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetProfile((*(EA::ResourceMan::Key const*)&(record->mAnimalSpecies.mpBegin[i]))));
                 swap.mOldAnimals.push_back(profile->mKey);
                 cPlantProfile* replacement = ((cSpeciesPool*)SP::AnimalSpeciesManager())->Pick(FUN_01041d30((MinimapSource*)profile));
                 swap.mNewAnimals.push_back(replacement->mKey);
@@ -3821,9 +3853,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         IVisualEffectPtr effect;
         if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
             cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
-            ufo->PopToDestination();
+            ((::cSPGameDataUFO*)ufo)->PopToDestination();
             EffectTransform transform;
-            transform.SetOffset(ufo->mSpatial.GetPosition());
+            ((::DirtyState*)&transform)->SetKey((*(DirtyStateKey const*)&(ufo->mSpatial.GetPosition())));
             transform.SetRotation(Matrix3FromQuaternion(ufo->mSpatial.GetOrientation()));
             effect->SetTransform(transform);
             effect->Start(0);
@@ -3863,7 +3895,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         uint32_t star = ufo->mDestinationStar;
         Vector3 destination = xf->GetOffset();
         ufo->SetDestination(destination);
-        ufo->PopToDestination();
+        ((::cSPGameDataUFO*)ufo)->PopToDestination();
         ufo->SetDestinationStar(star);
         ufo->SetToolActive(true);
         UFOSimulator()->mb18 = false;
@@ -3891,13 +3923,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         cSimulationEvent evt(position, orientation);
         GameModeState()->Trigger(0x14a7d231, &evt, 0);
         field_290 = position;
-        GameModeState()->Announce("SPG_CreatureTribeUplift", 1, 0, 0, 0, 0);
+        ((::cTriggerMgr*)GameModeState())->PostTrigger((int)("SPG_CreatureTribeUplift"), 1, 0, 0, 0, 0);
         cPlanet* planet = GetActivePlanet();
         cPlanetRecord* record = planet->mpPlanetRecord;
         ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
-        if (planet->GetTechLevel() == 2)
-            GetController_00675250()->AutoTest(0x313be103, 1);
-        if (planet->GetTechLevel() == 1) {
+        if (((::VPlanet*)planet)->FUN_00c70e00() == 2)
+            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x313be103, 1);
+        if (((::VPlanet*)planet)->FUN_00c70e00() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
             const CreatureVector& creatures = ((cGameNounManager*)SP::NounManager())->GetCreatures();
@@ -3915,8 +3947,8 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
                     }
                 }
             }
-            record->GetStarView()->SetSpeciesKey(
-                closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0]);
+            ((::MC_s00bb_9b90*)record->GetStarView())->f_00bb9b90(
+                (*(V3_ const*)&(closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0])));
         }
         return true;
     }
@@ -3939,7 +3971,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x06565534:
         if (field_2C != kInvalidPosition) {
-            PositionTracker()->Update(field_20, field_2C);
+            ((::cCastingManager*)PositionTracker())->SpawnHerdFromProfile((Vec3*)&(field_20), (void*)&(field_2C));
             field_2C = kInvalidPosition;
         }
         return true;
@@ -3973,13 +4005,13 @@ void FUN_013ac650()
     g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
     g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)(void (__cdecl*)())&Info_AddOffset,

@@ -8,6 +8,11 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPEditorBlock; }
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
+}; }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
@@ -261,7 +266,6 @@ struct VerbData {                   // per-verb record handed out by the owner
 };
 struct VerbOwner {
     int GetCount();                 // 0x004accf0
-    int Get(int i);                 // 0x004accb0 (VerbData* as an integer handle)
 };
 bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
 struct SpineRefVec {
@@ -807,7 +811,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
     int i = 0;
     int n = owner->GetCount();
     for (; i < n; ++i) {
-        int verb = owner->Get(i);
+        int verb = ((int)((SP::cSPEditorModel*)owner)->GetBlock(i));
         if (find(seen.begin(), seen.end(), verb) == seen.end()) {
             if (IsVerbUsable((VerbData*)verb)) {
                 seen.push_back(verb);

@@ -159,7 +159,7 @@ virtual void v11();
 // ---- items of slice s00a84ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
-struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
+struct Mat3  { };                  // 0x0041cb40
 struct Xf    { void __thiscall PreRotateX(float);
  };                           // 0x7d1ac0/0x5a2d90/0x6b9050
 struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
@@ -379,7 +379,6 @@ struct Sim_s00a8_6b30 {
 };
 struct Matrix3_s00a8_6b30 {
     char data[0x24];
-    void __thiscall Assign(const void* m);   // 0x0041cb40
 };
 template <class T> static inline T& Fld(void* base, unsigned off) { return *(T*)((char*)base + off); }
 struct TransOps {
@@ -1197,7 +1196,7 @@ Sim* __thiscall Sim::Ctor(void* cfg)
     this->f30 = c;
     float d = *(float*)0x1485720;
     this->f34 = d;
-    ((Mat3*)((char*)this + 0x38))->Assign((void*)0x1677e28);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)this + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((void*)0x1677e28)));
     float k = *(float*)0x13eb1bc;
     this->f5c = k;
     this->f60 = k;
@@ -1216,7 +1215,7 @@ void __thiscall Sim::Build()
     *(float*)((char*)&local + 0x1c) = this->f34;
     *(uint16_t*)((char*)&local + 0x00) = this->w24;
     *(uint16_t*)((char*)&local + 0x02) = this->w26;
-    ((Mat3*)((char*)&local + 0x14))->Assign((char*)this + 0x38);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)&local + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)this + 0x38)));
 
     Cfg* c = this->cfg;
     if (c->arr14 != c->e14)
@@ -1289,7 +1288,7 @@ void __thiscall Sim::Apply(void* src, void* x)
     buf.h.f8  = hx->f8;
     buf.h.fC  = hx->fC;
     buf.h.f10 = hx->f10;
-    ((Mat3*)&buf.m00)->Assign((char*)x + 0x14);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&buf.m00)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)x + 0x14)));
     ((Trn*)&buf)->PreTransformBy(src);
     ((SpTr*)((char*)this + 0x24))->Assign(&buf);
 }
@@ -1820,7 +1819,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<float>(self, 0x02c) = gfb;
     Fld<float>(self, 0x030) = gfc;
     Fld<float>(self, 0x034) = one;
-    ((Matrix3_s00a8_6b30*)((char*)self + 0x38))->Assign(g_default_matrix);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)self + 0x38))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(g_default_matrix)));
     Fld<float>(self, 0x05c) = gf_tenth;
     Fld<unsigned>(self, 0x060) = 0;
     Fld<unsigned>(self, 0x064) = 0;

@@ -1,5 +1,8 @@
+struct string {  // defined in SPGonzago/InteractionAgent.cpp
+    void RangeInitialize(char const*, char const*);  // 0x0047d390
+};
 // Functions near 0x00555b40 whose own source file is not known yet.
-struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
+struct C_0047d390 { };
 #pragma pack(push, 1)
 struct Fr0_00555b40 {
     int v_l20;
@@ -21,7 +24,7 @@ extern "C" void __cdecl FUN_00555b40(int a4, int a8, int a12)
             *(int*)(char*)fb.v_l12 = 0;
             *(int*)((char*)fb.v_l12 + 4) = 0;
             *(int*)((char*)fb.v_l12 + 8) = 0;
-            ((C_0047d390*)fb.v_l12)->FUN_0047d390((unsigned int)(int)*(int*)(char*)a12, (unsigned int)(int)*(int*)((char*)a12 + 4));
+            ((::string*)fb.v_l12)->RangeInitialize((char const*)((unsigned int)(int)*(int*)(char*)a12), (char const*)((unsigned int)(int)*(int*)((char*)a12 + 4)));
             fb.v_l20 = fb.v_l12;
         } else {
             fb.v_l20 = 0;

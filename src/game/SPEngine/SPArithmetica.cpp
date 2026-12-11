@@ -11,6 +11,9 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <math.h>
+struct Vec8 {  // defined in SPEngine/_at_007cf310_b.cpp
+    void resize(unsigned int);  // 0x007cf630
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -115,7 +118,6 @@ struct PairVec {
   void* c;  // +8
   PairVec() : b(0), e(0), c(0) {}
   PairVec& assign(const PairVec& other);    // 0x007f1ac0
-  void sub_7cf630(int n);            // resize (0x007cf630)
   void sub_d018d0(void* a, void* b); // erase (0x00d018d0)
 };
 struct VMContext {
@@ -569,7 +571,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   uint32_t cur = 1 + 4 * count;      // dword index of the last record
 
   // --- callback-pair table ---------------------------------------------------
-  mPair.sub_7cf630((int)p[cur + 4]);
+  ((::Vec8*)&mPair)->resize((int)p[cur + 4]);
   cur += 5;
   uint32_t nPairs = (uint32_t)((char*)mPair.e - (char*)mPair.b) >> 3;
   for (uint32_t k = 0; k < nPairs; k++) {

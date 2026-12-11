@@ -15,6 +15,14 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+struct P;
+namespace EA { namespace UTFWin { class IWindow; } }
+struct W008e3620 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void FUN_008e3620(P const&);  // 0x008e3620
+};
+struct cSPUILayeredObject {  // defined in SPGonzago/SPClassGetters.cpp
+    EA::UTFWin::IWindow* GetWindow();  // 0x00fc7e50
+};
 namespace EA { namespace Allocator { class cStackAllocator; } }
 namespace EA {
 namespace XHTML {
@@ -107,7 +115,6 @@ struct StylesheetVector {
     Stylesheet** mpPoolBegin;   // 0x10
     void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
     void DoInsertValue(Stylesheet** pos, Stylesheet** value);   // 0x008e3230
-    void push_back(Stylesheet** value);                         // 0x008e3620
     Stylesheet** erase(Stylesheet** first, Stylesheet** last);  // 0x00e25bd0
 };
 
@@ -257,7 +264,6 @@ struct Node {
     uint32_t mnType;     // 0x0c
     void*    mpDocument; // 0x10
     void*    mpParent;   // 0x14
-    int      Type();                         // 0x00fc7e50
     Element* AsElement();                    // 0x008e52f0
     void*    Init(void* doc, int type);      // 0x008e52b0
 };
@@ -1013,7 +1019,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
     void* sentinel = &((Node*)&e->mpParent)->link0;
     Node* first = NodeNextPlain((Node*)&e->mpParent);
     for (Node* child = first; child != EA::XHTML::DOM::ListEndP(sentinel); child = ListNext(child)) {
-        if (child->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)child)->GetWindow()) == 1)
             FetchResourcesImpl(child, arg);
     }
 }
@@ -1079,7 +1085,7 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
         if (s == 0)
             return;
         s->AddRef();
-        ((StylesheetVector*)&mStylesheets)->push_back(&s);
+        ((::W008e3620*)&mStylesheets)->FUN_008e3620((*(P const*)(&s)));
         if (s != 0)
             s->Release();
         return;
@@ -1087,7 +1093,7 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
 
     Node* stop = (Node*)&e->mpParent;
     for (Node* child = ListNext((Node*)&e->mpParent); child != stop; child = ListNext(child)) {
-        if (child->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)child)->GetWindow()) == 1)
             GetStylesheets((Element*)child);
     }
 }
@@ -1118,7 +1124,7 @@ void Element::ReleaseChildren()
 {
     void* end = &mChildNodes;
     for (Node* n = ListNext((Node*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
-        if (n->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             ((NodeVtable*)n)->Release_28();
     }
 }
@@ -1128,7 +1134,7 @@ void Element::ReleaseChildren2()
 {
     void* end = &mChildNodes;
     for (Node* n = ListNext((Node*)&mpParent); n != ListEndP(end); n = ListNext(n)) {
-        if (n->Type() == 1)
+        if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1)
             ((NodeVtable*)n)->Release_2c();
     }
 }

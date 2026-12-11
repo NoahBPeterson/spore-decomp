@@ -15,6 +15,7 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+struct ObjT1;
 struct Obj5467_s0054_67e0 {  // defined in SPBake/SmallFunctions.cpp
     int F5467e0();  // 0x005467e0
 };
@@ -46,6 +47,7 @@ struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
 };
 struct Handler {  // defined in Spui/_at_00820000.cpp
     void Reset();  // 0x00829d30
+    void Func1(ObjT1*, unsigned int, ObjT1*, unsigned int);  // 0x00829bc0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct UIWindowInterface;
@@ -521,7 +523,6 @@ struct WinVec {                                      // eastl::vector<AutoRefCou
 };
 struct FeedHelper {                                  // object created at +0x184
     FeedHelper* Init();                                             // 0x00829770 (ctor)
-    void Rebuild(IWin* win, WinVec* wins, uint32_t arg, void* item);    // 0x00829bc0
 };
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct FeedItem_s0066_9430 {
@@ -1653,7 +1654,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
         self->mpHelper = nh;
         if (old) old->Release();
     }
-    ((FeedHelper*)self->mpHelper)->Rebuild(self->mWinRoot, &wins, self->mField9C, self->mSub08);
+    ((::Handler*)self->mpHelper)->Func1((ObjT1*)(self->mWinRoot), (unsigned int)(&wins), (ObjT1*)(self->mField9C), (unsigned int)(self->mSub08));
 
     self->mCount60 = ((FeedItem*)self)->FUN_006693c0();
     if (self->mCount60 != self->mCount64)

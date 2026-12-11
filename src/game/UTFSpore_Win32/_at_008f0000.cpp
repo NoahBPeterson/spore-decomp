@@ -25,6 +25,14 @@ extern "C" char g_1439a3c[];
 #include "EA/Internet/HTTPRequest.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <string.h>
+class RbtNode;
+struct E_009970e0;
+struct V_009970e0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    E_009970e0* ins(E_009970e0*, E_009970e0 const&);  // 0x009970e0
+};
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 namespace EA { namespace XHTML { namespace Layout {
 struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
     void PickTextItem(void*, int);  // 0x008ee400
@@ -123,7 +131,6 @@ namespace XHTML {
 namespace Layout {
 class PageText {
 public:
-    uint32_t GetTextStyle(void* arg);                       // 0x008ec580
 };
 }
 }
@@ -334,7 +341,6 @@ namespace Style {
 struct RbtreeMap {
     RbtreeInsertResult FUN_009c1700(const void* pValue, RbtreeTrueType t);  // 0x009c1700
     void FUN_008f9e70();                                                    // 0x008f9e70
-    void FUN_00d3b370(void* pNode);                                         // 0x00d3b370
 };
 }
 }
@@ -572,7 +578,6 @@ struct UMap {
     }
     unsigned erase(unsigned* key);
     ResourceRequest** GetOrInsert(unsigned* key);   // vector_map operator[] (named so the checker can find it)
-    UPair* insert(UPair* pos, UPair* val);   // 0x009970e0
 };
 // ---- items of slice s008ff610 end
 
@@ -618,7 +623,7 @@ namespace EA { namespace XHTML { namespace Layout {
 void TextItemX::F_8f2350(void* owner, void* styleArg)
 {
     if (mLength > 0) {
-        mTextStyle = mpPage->GetTextStyle(styleArg);
+        mTextStyle = ((uint32_t)((EA::XHTML::Layout::Page*)mpPage)->GetTextStyle((*(EA::XHTML::Style::StyleState*)(styleArg))));
         ((EA::XHTML::Layout::RenderingContext_s008e_ebb0*)owner)->AddTextRun((wchar_t const*)mpStyle, mLength, mTextStyle);
     }
 }
@@ -629,7 +634,7 @@ namespace EA { namespace XHTML { namespace Layout {
 void TextItemX::F_8f2380(void* owner, void* styleArg)
 {
     if (mLength > 0) {
-        mTextStyle = mpPage->GetTextStyle(styleArg);
+        mTextStyle = ((uint32_t)((EA::XHTML::Layout::Page*)mpPage)->GetTextStyle((*(EA::XHTML::Style::StyleState*)(styleArg))));
         ((EA::XHTML::Layout::SizingContext_s008e_ebb0*)owner)->AddRun((wchar_t const*)mpStyle, mLength, mTextStyle);
     }
 }
@@ -744,7 +749,7 @@ void Stylesheet_s008f_9220::Clear()
                 map->FUN_009c1700(&v, RbtreeTrueType());
         }
     }
-    map->FUN_00d3b370(*(void**)(tree + 0xc));
+    ((::RbtreeMap*)map)->DoNukeSubtree((RbtNode*)(*(void**)(tree + 0xc)));
 }
 }}}  // namespace EA::XHTML::Style
 
@@ -849,7 +854,7 @@ ResourceRequest** UMap::GetOrInsert(unsigned* key)
         else
             it = LowerBoundId(b, it, &val.first, mFlag);
         if (it == e || k < it->first)
-            it = insert(it, &val);
+            it = ((UPair*)((::V_009970e0*)this)->ins((E_009970e0*)(it), (*(E_009970e0 const*)(&val))));
     }
     return &it->second;
 }

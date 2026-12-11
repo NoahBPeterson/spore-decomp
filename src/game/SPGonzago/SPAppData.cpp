@@ -40,6 +40,13 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+struct DecalCell;
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
 struct FileWatcher;
 struct EditorResource {  // defined in UTFSpore_Win32/_at_008d0000.cpp
     void dtor();  // 0x008dde10
@@ -57,6 +64,7 @@ struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     void* Next(int*);  // 0x00b72230
     void* Get(unsigned int);  // 0x00b721d0
     void Destroy();  // 0x00b720e0
+    void Free(unsigned int);  // 0x00b72260
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -625,7 +633,7 @@ namespace SP {
 struct Matrix33_s005f_4310 { float m[9]; };
 }
 namespace SP {
-struct M3A { void Assign(const Matrix33_s005f_4310* src); };                 // 0x0041cb40 (Matrix3::Assign)
+struct M3A { };                 // 0x0041cb40 (Matrix3::Assign)
 }
 namespace SP {
 void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  // 0x00453920
@@ -765,7 +773,7 @@ Matrix33_s005f_4310* Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const void* e
 {
   Matrix33_s005f_4310 tmp;
   Matrix33_s005f_4310* p = (Matrix33_s005f_4310*)Matrix33FromEulerXYZ_fpu(&tmp, euler);
-  ((M3A*)out)->Assign(p);
+  ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(p)));
   return out;
 }
 }  // namespace SP
@@ -1229,7 +1237,7 @@ void FUN_00e4b910(const wchar_t* pText)
     ((FileWatcher*)pObject)->Close();
     if (pObject)
         pObject->Destroy(1);
-    gspAppDataGlobals->mSearch.Remove(pEntry->mpKey);
+    ((::cObjectPool*)&gspAppDataGlobals->mSearch)->Free((unsigned int)(pEntry->mpKey));
 }
 
 // @ 0x00e4b990
@@ -1285,7 +1293,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
         v->mpEnd_04 = e + 1;
         if (e) *e = found;
     } else {
-        v->DoInsertValue(v->mpEnd_04, found);
+        ((::DecalCellVector*)v)->DoInsertValue((DecalCell**)v->mpEnd_04, (DecalCell**)found);
     }
     return this;
 }
@@ -1380,7 +1388,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
         cmd->mpVecEnd_08 = end + 1;
         if (end) *end = item;
     } else {
-        ((CtxVec*)&cmd->mpVecBegin_04)->DoInsertValue(end, item);
+        ((::DecalCellVector*)&cmd->mpVecBegin_04)->DoInsertValue((DecalCell**)end, (DecalCell**)item);
     }
     (*(void(__thiscall**)(void*, void*, void*))(*(int*)param_1 + 0x14))(param_1, *(void**)param_2, cmd);
     if (g_appDataEnd < g_appDataCap) {
@@ -1389,7 +1397,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
         if (slot) *slot = cmd;
     } else {
         void* pCmd = cmd;
-        ((CtxVec*)&g_appDataBegin)->DoInsertValue(g_appDataEnd, pCmd);
+        ((::DecalCellVector*)&g_appDataBegin)->DoInsertValue((DecalCell**)g_appDataEnd, (DecalCell**)pCmd);
     }
 }
 
@@ -1803,7 +1811,7 @@ void FUN_00e4c9e0()
     cCellAppData* g2 = (cCellAppData*)g_pCellAppData;
     void** it = g2->mpBegin44;
     while (it != g2->mpEnd48) {
-        ((cLightCtx*)g_lightCtx)->Dtor(*(void**)it);
+        ((::MemPool*)g_lightCtx)->Release((int)(*(void**)it));
         ++it;
         g2 = (cCellAppData*)g_pCellAppData;
     }

@@ -26,6 +26,9 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
+    void TransformVectorByMatrix(float*);  // 0x007cdee0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA {
@@ -3544,8 +3547,8 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
         Vector3_s00f7_9bb0 p = particle->mBase.mPosition;
         if (mEmitColorMapInWorldSpace)
         {
-            mSourceTransform.Transform(p);
-            mRigidTransform.Transform(p);
+            ((::GroundCoverTransform*)&mSourceTransform)->TransformVectorByMatrix((float*)&(p));
+            ((::GroundCoverTransform*)&mRigidTransform)->TransformVectorByMatrix((float*)&(p));
         }
         if (mEmitColorMap->PointInMap(p))
         {
@@ -3728,7 +3731,7 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                 float rot = EvalCurve(mpInfo->mSpinCurve,
                                       (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
                 ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
-                xf.PostTransformBy(mWorld);
+                ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
                 float s = xf.mScale;
                 OutRow* d = (OutRow*)(buf + offMatrix);
                 d[0].v = xf.mRotation.row[0] * s;
@@ -3809,7 +3812,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     one = g1485720.f;
     mF0c0 = one;
 
-    ((Matrix33Ctor*)&mMatrix0)->Assign((const void*)0x16c9b34);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix0)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
 
     mF0e8 = 0;
     mF0ea = 0;
@@ -3819,7 +3822,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     one = g1485720.f;
     mF0f8 = one;
 
-    ((Matrix33Ctor*)&mMatrix1)->Assign((const void*)0x16c9b34);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix1)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const void*)0x16c9b34)));
 
     mF120 = g16c9b28.f;
     mF124 = g16c9b2c.f;

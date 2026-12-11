@@ -12,6 +12,9 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
+};
 struct RefObj;
 struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
     void SetStream(RefObj*);  // 0x00836480
@@ -59,7 +62,6 @@ struct RawFixed {
     void Init(const RawFixed& other);                 // 0x00836850
     RawFixed& Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
-    void AssignStr(const wchar_t* first, const wchar_t* last); // 0x00672750
     RawFixed* AssignCStr(const wchar_t* s);           // 0x008369e0
     RawFixed* SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len); // 0x00836a30
     void Swap(RawFixed& other);                       // 0x00836a90
@@ -485,7 +487,7 @@ RawFixed* RawFixed::AssignCStr(const wchar_t* s)
         *begin = 0;
         mEnd = mBegin;
     }
-    AssignStr(s, s + CharStrlen(s));
+    ((::S_00672750*)this)->f(s, s + CharStrlen(s));
     return this;
 }
 

@@ -32,6 +32,17 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+class cCombatant;
+struct Vec3f;
+struct DirtyStateKey;
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 struct VObj;
 extern "C" void* FUN_00ae66d0(VObj*) throw(...);  // 0x00ae66d0
@@ -94,6 +105,8 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int FindFirstEmpty();  // 0x00c0f620
     unsigned int FindFirstValid();  // 0x00c0f780
     void* GetTargetAsCreature();  // 0x00c0ee70
+    cCombatant* GetAt(unsigned int);  // 0x00c0f8a0
+    unsigned int FindByCombatant(int);  // 0x00c0f8f0
 };
 namespace Simulator {
 struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
@@ -103,6 +116,7 @@ struct cScenarioPlayMode_s00f1_9e70 {  // defined in SPGonzago/_at_00f10000.cpp
 }; }
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c1c080(unsigned int, Vec3f*, Vec3f*, float, float);  // 0x00c1c080
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
 namespace SP {
 struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
@@ -362,7 +376,6 @@ struct cSPTransform_s00d2_f940 {
     Matrix3  mRotation;
     cSPTransform_s00d2_f940();                         // 0x00409930
     void SetOffset(const Vec3& v) { mOffset = v; mFlags |= 4; mModCount++; }
-    void SetOffsetOOL(const Vec3* v);       // 0x00571d40 (out-of-line copy)
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mModCount++; }
 };
 struct XformMsg {
@@ -408,6 +421,7 @@ struct cPlanetModel {
     Vec3* SnapA(Vec3* out, const Vec3* in, int flag);     // 0x00b82b40
     Vec3* SnapB(Vec3* out, const Vec3* in, int flag);     // 0x00b82970
     Vec3* Facing(Vec3* out, const Vec3* in);              // 0x00b7e3b0
+    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
 };
 cPlanetModel* __cdecl PlanetModel();                      // 0x00b3d350
 void __cdecl normalized_safe(Vec3* out, const Vec3* in);  // 0x00449c20
@@ -459,9 +473,6 @@ struct cSPCreatureBase {
     char padb5c[0xb5e - 0xb5c];
     char mB5E;
     // methods (all thiscall)
-    int   FUN_00c0ee60();                        // returns +0xe7c
-    int   FUN_00c0f8a0(int idx);
-    int   FUN_00c0f8f0(void* o);
     int   FUN_00c0bc00();
     bool  FUN_00bfc480();
     bool  FUN_00c13c60(int a, int b, bool c);
@@ -687,7 +698,6 @@ struct cBehaviorTreeData_s00d3_1a70 {
 namespace SP {
 struct cCreatureAnimal {
   void PlayAnimation(uint64_t flags, float range, int a, int b, int c, int d);    // 0x00c03190
-  void MoveToPointAndFacingAtSpeed(int mode, const Vector3* p, const Vector3* d, float s0, float s1);  // 0x00c1c5c0
 
   char pad0[0xc0];
   cLocomotiveObject_s00d3_1a70 mLoco;            // +0xc0
@@ -2271,9 +2281,7 @@ void Matrix3FromFacingAndUp(Matrix3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* faci
 void OrthogonalVector(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0* in);                 // 0x006985b0
 struct cPlanetModel_s00d3_0fb0 {
     float GetWaterDepth(const Vec3_s00d3_0fb0&, bool) const;       // 0x00b7e430
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3_s00d3_0fb0&) const; // 0x00b7f190
     Vec3_s00d3_0fb0* ProjectToSurface(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0&) const; // 0x00b81630
-    Vec3_s00d3_0fb0* GetUp(Vec3_s00d3_0fb0* out, const Vec3_s00d3_0fb0&) const;          // 0x00b7e3b0
 };
 cPlanetModel_s00d3_0fb0* PlanetModel_s00d3_0fb0();                            // 0x00b3d350
 struct XformMsg_s00d3_0fb0 {
@@ -2607,9 +2615,9 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
         cPlanetModel* pm = PlanetModel();
         Vec3 up;
         if (snapA) {
-            xform.SetOffsetOOL(pm->SnapA(&up, &xform.mOffset, 0));
+            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapA(&up, &xform.mOffset, 0))));
         } else if (snapB) {
-            xform.SetOffsetOOL(pm->SnapB(&up, &xform.mOffset, 0));
+            ((::DirtyState*)&xform)->SetKey((*(DirtyStateKey const*)(pm->SnapB(&up, &xform.mOffset, 0))));
         }
         Matrix3 rot;
         if (orient) {
@@ -2671,7 +2679,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (idxS == -1) {
             cSPCreatureBase* cr = FUN_00ae6740(obj);
             if (cr->FUN_00bfc480()) return NotHandled(pHandled);
-            if (avatar->FUN_00c0ee60() != (int)cr) return 7;
+            if (((int)((SP::cSPCreatureBase*)avatar)->GetTargetObject()) != (int)cr) return 7;
             return (IsHUDHidden() != 0 ? 3 : 0) + 0xe;
         }
         if (IsHUDHidden() == 0 || flagS) {
@@ -2690,7 +2698,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (SP::GetCurrentGameMode() == 0x1654c10) return 0x1c;
             int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
             if (idx == -1) return 0;
-            ObjHdr* o = (ObjHdr*)FUN_00ae66d0((VObj*)(avatar->FUN_00c0f8a0(idx)));
+            ObjHdr* o = (ObjHdr*)FUN_00ae66d0((VObj*)(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))));
             if (!o) return 0;
             uint32_t t = o->GetTypeID();
             if (t == 0x2a8fb3f || t == 0x3a2511e) return 6;
@@ -2705,7 +2713,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (c->mB5E != 0) {
             if (gFlag01582df6) {
                 int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-                if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
+                if (idx != -1 && FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) == 0) return 0x16;
             }
             if (sameTeam) return 0;
             if (!(((cSPCreatureBase_s00c0_bb10*)c)->SomeValue() > 0.0f)) return 0;
@@ -2717,14 +2725,14 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (idx != -1) {
             if (IsHUDHidden() == 0 || flag) {
                 if (((SP::cSPCreatureBase*)c)->IsAdult() && avatar->mpB4C->mState != 0x39f6486) {
-                    int h = avatar->FUN_00c0f8a0(idx);
+                    int h = ((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx));
                     if (c->FUN_00c13c60(h, 1, !inGame)) {
                         if (!inGame) return 0xc;
                         if (((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idx, obj)) return 0xc;
                     }
                 }
             } else if (!inGame || ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idx)) {
-                int h = avatar->FUN_00c0f8a0(idx);
+                int h = ((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx));
                 if (!((c->mB58 >> 8 & 1) && FUN_00d2ede0(h))) return 0xd;
             }
         }
@@ -2756,21 +2764,21 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
-        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
+        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) return NotHandled(pHandled);
         return 0x16;
     }
     case 0x2a8fb3f:
     case 0x3a2511e: {
         cEvtTarget* o = (cEvtTarget*)obj->Query(0x1186577);
         if (o->mF50 & 0x100) {
-            return avatar->FUN_00c0f8f0(o) != -1 ? 0x18 : 0;
+            return ((::Simulator_cCreatureBase*)avatar)->FindByCombatant((int)(o)) != -1 ? 0x18 : 0;
         }
         if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
         if (o->mF70 == 0) return NotHandled(pHandled);
         if (avatar->FUN_00c13c60((int)o, 0, SP::GetCurrentGameMode() != 0x1654c10)) {
             if (((Simulator_cCreatureBase*)avatar)->FindFirstEmpty() == -1) {
                 int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-                if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
+                if (idx != -1 && FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) == 0) return 0x16;
             }
             return 0x19;
         }
@@ -2785,7 +2793,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         if (st == 4) return NotHandled(pHandled);
         if (st == 0) {
             int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-            if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
+            if (idx != -1 && FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) == 0) return 0x16;
         }
         return 0x17;
     }
@@ -2797,7 +2805,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
         if (idx == -1) return NotHandled(pHandled);
-        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
+        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) return NotHandled(pHandled);
         return 0x13;
     }
     default:
@@ -2898,14 +2906,14 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const Vec3_s
         if (planet->GetWaterDepth(*goal, true) > kWaterDepthThreshold) {
             GoalTemps tmp;
             Matrix3_s00d3_0fb0 m;
-            Matrix3FromQuaternion(&m, planet->BuildSurfaceOrientation((Quat*)tmp.q, *goal));
+            Matrix3FromQuaternion(&m, ((::cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation((Quat*)tmp.q, (Vec3 const*)&(*goal)));
             xform.mat = m;
             xform.flags |= 2;
             ++xform.count;
             xform.SetPos(*planet->ProjectToSurface((Vec3_s00d3_0fb0*)tmp.projected, *goal));
         } else {
             GoalTemps tmp;
-            planet->GetUp(&tmp.up, *goal);
+            ((::cPlanetModel*)planet)->FUN_00b7e3b0((unsigned int)(&tmp.up), (unsigned int)(&(*goal)));
             OrthogonalVector((Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
             Matrix3_s00d3_0fb0 m;
             Matrix3FromFacingAndUp(&m, (Vec3_s00d3_0fb0*)tmp.ortho, &tmp.up);
@@ -3116,7 +3124,7 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
     } else {
       Vector3 face;
       normalized_safe(&face, &dir);
-      avatar->MoveToPointAndFacingAtSpeed(2, &goal, &face, g_MoveGoalMinDist, g_MoveGoalMaxDist);
+      ((::cSPCreatureBase_s00c1_bad0*)avatar)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&goal), (Vec3f*)(&face), g_MoveGoalMinDist, g_MoveGoalMaxDist);
     }
     if ((avatar->mpBehavior->mFlags & 0x10801) == 0) {
       avatar->PlayAnimation(0x100000, kFloatMax, 1, 0, 0, 0);

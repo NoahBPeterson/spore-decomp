@@ -1,6 +1,10 @@
+namespace SP {
+struct cHierGrid {  // defined in SPEngine/SPGraphicsHierGrid.cpp
+    void* Clear(int);  // 0x00702af0
+}; }
 // Functions near 0x00702da0 whose own source file is not known yet.
 struct C_00700ff0 { int FUN_00700ff0(unsigned int); };
-struct C_00702af0 { int FUN_00702af0(unsigned int); };
+struct C_00702af0 { };
 
 // @ 0x00702da0
 extern "C" void __fastcall FUN_00702da0(char* self, int edx_unused, int a4)
@@ -49,6 +53,6 @@ extern "C" void __fastcall FUN_00702da0(char* self, int edx_unused, int a4)
     }
     *(int*)((char*)(t1003) + 32) -= (int)1;
     t1024 = (int)(t1003);
-    ((C_00702af0*)(t1024))->FUN_00702af0((unsigned int)(t1006));
+    ((SP::cHierGrid*)(t1024))->Clear((unsigned int)(t1006));
     return;
 }

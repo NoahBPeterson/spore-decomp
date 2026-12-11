@@ -19,6 +19,22 @@ using EA::ArgScript::cCommandBase;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Transform;
+struct BoundsVec3;
+struct IP_00bab900;
+struct S_007c3cd0 {  // defined in SPEngine/SmallFunctions.cpp
+    int get();  // 0x007c3cd0
+};
+struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
+    int Fn1(int, bool);  // 0x00b1daf0
+    int Fn2();  // 0x00b1de80
+};
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void f(IP_00bab900*, IP_00bab900 const&);  // 0x00bab900
+};
+struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
+    void Extend(BoundsVec3 const&);  // 0x0041bd50
+};
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 struct cGameObject;
@@ -173,7 +189,6 @@ struct Listed : RefObj {
     LNode* node;                                         // 0x14
 };
 struct SceneB {                                          // FUN_00b3d320 result
-    PropList* Fn2();                                     // 0xb1de80
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
@@ -230,7 +245,6 @@ extern "C" void __cdecl FUN_00b363f0(void* a, void* b, void* c) throw(...);   //
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
 struct TerrainMgr_s00b3 {
-    void* Fn1(int a, bool b);                              // 0x00b1daf0
 };
 extern "C" void* __cdecl FUN_00ad7360(void* a) throw(...);           // 0xad7360
 struct SlotMessage_s00b3 {
@@ -405,7 +419,6 @@ struct AutoRefVec {
     void** mpBegin;         // +0x00
     void** mpEnd;           // +0x04
     void** mpCapacity;      // +0x08
-    void    GrowPush(void** pos, void** value);             // 0x00bab900
 };
 struct IQuerySource {
     virtual void  q00();                                    // +0x00
@@ -695,7 +708,6 @@ struct RasterInfo { u32_s00b3_ac20 handle; u32_s00b3_ac20 pad[2]; u16_s00b3_ac20
 struct cSPEditorPhysicsWorld_s00b3_ac20 {
     char pad[0x174];
     cSPEditorPhysicsWorld_s00b3_ac20();                                // 0x007c3f70
-    RasterInfo* GetRasterInfo();                            // 0x007c3cd0
 };
 struct InitArea {
     void Init(int);                                         // 0x00c77b60
@@ -887,15 +899,12 @@ extern float    DAT_01485720;   // 1.0f
 struct Matrix33
 {
     float m[9];
-    void Assign(const Matrix33& src);       // 0x0041cb40
     void FromMatrix(const void* src);       // 0x0040ce80
 };
 struct cSPBoundingBox_s00b3_ef30
 {
     Vector3 mMin;                           // +0x00
     Vector3 mMax;                           // +0x0c
-    void Extend(const Vector3* v);          // 0x0041bd50
-    void Transform(const void* m);          // 0x00409dd0
 };
 struct cSPTransform_s00b3_ef30
 {
@@ -1061,6 +1070,7 @@ struct BoundingBox {
         return p.x >= lower.x && p.x <= upper.x && p.y >= lower.y && p.y <= upper.y &&
                p.z >= lower.z && p.z <= upper.z;
     }
+    void TransformBy(Transform const&);  // 0x00409dd0
 };
 struct cSPTransform_s00b3_fe40 {
     enum { kTransformFlagScale = 1, kTransformFlagRotation = 2, kTransformFlagOffset = 4 };
@@ -1374,7 +1384,7 @@ float GetEditorFloat()
     Prop* p;
     if (g_Props && g_Props->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
-    PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
+    PropList* t = ((PropList*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
     if (t && t->Get(0x26b7d69, &p) && p->type == 0xd)
         f = *((EA::Variant*)p)->GetFloat();
     return f;
@@ -1591,7 +1601,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* b = ((TerrainMgr_s00b3*)SP::GameModeManager())->Fn1((int)p, false);
+                void* b = ((void*)((::TerrainMgr*)SP::GameModeManager())->Fn1((int)p, false));
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1823,7 +1833,7 @@ bool FilterOwner::FUN_00b382a0(void* a1, float f, AutoRefVec* out, unsigned char
                         q->AddRef();
                     }
                 } else {
-                    out->GrowPush(out->mpEnd, (void**)&tmp);
+                    ((::V_00bab900*)out)->f((IP_00bab900*)(out->mpEnd), (*(IP_00bab900 const*)((void**)&tmp)));
                     q = tmp;
                 }
                 if (q != 0) q->Release();
@@ -1887,7 +1897,7 @@ bool FilterOwner::FUN_00b38420(void* a1, void* a2, AutoRefVec* out, unsigned cha
                             q->AddRef();
                         }
                     } else {
-                        out->GrowPush(out->mpEnd, (void**)&tmp);
+                        ((::V_00bab900*)out)->f((IP_00bab900*)(out->mpEnd), (*(IP_00bab900 const*)((void**)&tmp)));
                         q = tmp;
                     }
                     if (q != 0) q->Release();
@@ -2113,7 +2123,7 @@ void B::Setup()
     phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld_s00b3_ac20();
     ((SP::cViewer*)phys)->Init(0);
     Renderer_0067dd50()->Run();
-    RasterInfo* ri = phys->GetRasterInfo();
+    RasterInfo* ri = ((RasterInfo*)((::S_007c3cd0*)phys)->get());
     raster = SP::CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
 
     ResManager* mm = SP::GetModelManager();
@@ -2748,11 +2758,11 @@ Matrix33* cSpatialProxy::GetMatrix(Matrix33* out)
     {
         cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
         cSPTransform_s00b3_ef30 local(*m);
-        out->Assign(local.mRot);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(local.mRot)));
         return out;
     }
     default:
-        out->Assign(*(Matrix33*)&DAT_0167ec08);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
         return out;
     }
 }
@@ -2776,25 +2786,25 @@ void cSpatialProxy::GetBoundingBox(cSPBoundingBox_s00b3_ef30* out)
         a.x = v * DAT_0167ec2c;
         a.y = v * DAT_0167ec30;
         a.z = v * DAT_0167ec34;
-        out->Extend(&a);
+        ((::BoundsBox*)out)->Extend((*(BoundsVec3 const*)(&a)));
         a.x = -a.x; a.y = -a.y; a.z = -a.z;
-        out->Extend(&a);
+        ((::BoundsBox*)out)->Extend((*(BoundsVec3 const*)(&a)));
 
         float v2 = obj->mRadius;
         Vector3 b;
         b.x = v2 * DAT_0167ec44;
         b.y = v2 * DAT_0167ec48;
         b.z = v2 * DAT_0167ec4c;
-        out->Extend(&b);
+        ((::BoundsBox*)out)->Extend((*(BoundsVec3 const*)(&b)));
         b.x = -b.x; b.y = -b.y; b.z = -b.z;
-        out->Extend(&b);
+        ((::BoundsBox*)out)->Extend((*(BoundsVec3 const*)(&b)));
 
         float v3 = obj->mHalfLength;
         Vector3 c;
         c.x = v3 * DAT_0167ec38;
         c.y = v3 * DAT_0167ec3c;
         c.z = v3 * DAT_0167ec40;
-        out->Extend(&c);
+        ((::BoundsBox*)out)->Extend((*(BoundsVec3 const*)(&c)));
     }
     ScaleBox(out, mBoundsScale);
 }
@@ -2859,9 +2869,9 @@ cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s0
         local.mPos.y = DAT_0167eb90;
         local.mPos.z = DAT_0167eb94;
         local.mScale = DAT_01485720;
-        local.mRot.Assign(*(Matrix33*)&DAT_0167ec08);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
         GetTransform(&local);
-        out->Transform(&local);
+        ((::BoundingBox*)out)->TransformBy((*(Transform const*)(&local)));
         return out;
     }
     ScaleBox(out, mBoundsScale);

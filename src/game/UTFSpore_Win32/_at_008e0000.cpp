@@ -31,6 +31,13 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+struct Element;
+namespace EA {
+namespace XHTML {
+namespace DOM {
+struct Node {  // defined in UTFSpore_Win32/Document.cpp
+    void* Init(void*, int);  // 0x008e52b0
+}; } } }
 struct StylesheetQueue_s008e_2900 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Fn8e2900(unsigned int);  // 0x008e2900
 };
@@ -251,7 +258,7 @@ struct Element : Node {       // sizeof 0x44
     void    Dtor1();                                   // 0x008e4bd0
     void    GatherValues(void* a, void* b);            // 0x008e4f00
     Element* Ctor1(void* doc, const u16* tag);         // 0x008e4940
-    Element* Ctor2(void* doc, void* tag);              // 0x008e4400
+    Element* Ctor2(void*, void*, void*);              // 0x008e4400
 };
 struct Attr {                 // sizeof 0x20
     void* vftable;            // 0x00
@@ -301,18 +308,16 @@ struct XmlParser {
     int   Fn8e60a0(void* stream);                    // 0x008e60a0
 };
 struct GuiThing {
-    void Fn8e4400(int a, int b, int c);   // thiscall
     __declspec(noinline) void* Fn8e5370(int a, int b, int c);
 };
 struct GuiThing2 {
-    void Fn8e52b0(int a, int n);          // thiscall
     __declspec(noinline) void* Fn8e55d0(int a, int b, int c);
 };
 struct GuiThing3 {
     __declspec(noinline) void* Fn8e6130(void* a);
 };
-struct SubA { void* Fn8ec910(); };
-struct SubB { void Fn8eb910(void* a, void* arg); };
+struct SubA { };
+struct SubB { };
 struct Q18 { __declspec(noinline) void Fn8e6180(void* arg); };
 // ---- items of slice s008e5320 end
 
@@ -1738,7 +1743,7 @@ char __stdcall Fn8e5320(float* out)
 // @ 0x008e5370
 void* GuiThing::Fn8e5370(int a, int b, int c)
 {
-    Fn8e4400(a, b, c);
+    ((::Element*)this)->Ctor2((void*)(a), (void*)(b), (void*)(c));
     *(void**)this = (void*)g_1436da8;
     return this;
 }
@@ -1746,7 +1751,7 @@ void* GuiThing::Fn8e5370(int a, int b, int c)
 // @ 0x008e55d0
 void* GuiThing2::Fn8e55d0(int a, int b, int c)
 {
-    Fn8e52b0(a, 2);
+    ((EA::XHTML::DOM::Node*)this)->Init((void*)(a), 2);
     *(void**)this = (void*)g_1437bd8;
     *(int*)((char*)this + 0x18) = b;
     *(int*)((char*)this + 0x1c) = c;
@@ -1784,10 +1789,10 @@ void Q18::Fn8e6180(void* arg)
 {
     char* c = (char*)this;
     if (*(int*)(c + 0x10) == -1) {
-        void* s = ((SubA*)*(void**)(c + 0xc))->Fn8ec910();
+        void* s = ((void*)((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->AllocateResourceSlot());
         *(void**)(c + 0x10) = s;
     }
-    ((SubB*)*(void**)(c + 0xc))->Fn8eb910(*(void**)(c + 0x10), arg);
+    ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
 }
 
 // @ 0x008eaba0

@@ -28,6 +28,20 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+struct T12;
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
+    int GetField78();  // 0x00414e10
+};
+struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+    void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
+};
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
@@ -179,7 +193,7 @@ virtual void m20();
 virtual void m21();
     virtual void* Find(int a, int b); // +0x58
 };
-struct Vec { void push_back(const DeclareParam& v); };
+struct Vec { };
 void* GetMgr401010();                                            // 0x00401010
 void* GetManager67dcd0();                                        // 0x0067dcd0
 bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array); // 0x006a0ae0
@@ -260,12 +274,10 @@ struct VSet : VectorBase {
     uint32_t mPadding;
     VSet(const Alloc& a = Alloc());   // 0x00540470
     ~VSet() { for (ResourceKey* p = mpBegin; p < mpEnd; ++p) {} }
-    void push_back(const DeclareParam& v);   // 0x004e19a0
     ResourceKey* begin() { ResourceKey* it = mpBegin; return it; }
     int size() { return mpEnd - mpBegin; }
     ResourceKey* data() { return mpBegin; }
     ResourceKey* end() { ResourceKey* it = mpEnd; return it; }
-    ResourceKey* erase(ResourceKey* first, ResourceKey* last);   // 0x0050f740
 };
 struct Iface_s004e_a310 {  // Release at +4
     virtual void v0();
@@ -918,7 +930,6 @@ struct BoundingBox {
     Vector3 mMax;
     BoundingBox();                                  // @ 0x00409c00 (min=+FLT_MAX, max=-FLT_MAX)
     void TransformBy(Transform const&);        // @ 0x00409dd0
-    void Add(const BoundingBox& b);                 // @ 0x0043f050
 };
 struct cEditorModelBlock {
     uint32_t mGroupID;              // +0x00
@@ -1135,7 +1146,6 @@ struct cEditorModel_s004f_3de0 {
 struct cEditorResource {
     uint32_t pad[0x78 / 4];
     void* mName;                                             // +0x78
-    void* GetName();                                         // @ 0x414e10 (returns mName)
 };
 extern SP::cPropertyList_s004f_3de0* sAppProperties_s004f_3de0;                    // 0x15fd918
 uint32_t kMinBlockCount = 0;                              // 0x15da6e0
@@ -1310,8 +1320,6 @@ struct KeyVec {
     Key* mpCap;
     Key* begin() { return mpBegin; }
     Key* end() { return mpEnd; }
-    void erase(Key* b, Key* e);                    // 0x0050f740 (copy_impl do_copy, ecx=this)
-    void DoInsertValue(const Key& v);              // 0x004e19a0
 };
 struct KeyPred {
     uint32_t f0, f1;
@@ -1690,13 +1698,13 @@ void Collect9950(DeclareParam param, Vec* out)
     if (holder == 0)
         return;
     if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x3a3b9d21, (EA::ResourceMan::Key*)&param))
-        out->push_back(param);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x18c1dbe0, (EA::ResourceMan::Key*)&param))
-        out->push_back(param);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0xf48eb09, (EA::ResourceMan::Key*)&param))
-        out->push_back(param);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     if (!SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
-        out->push_back(param);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     } else {
         ResourceMgr* rm = (ResourceMgr*)GetManager67dcd0();
         void* ref = 0;
@@ -1744,13 +1752,13 @@ void AddPaintKeys(DeclareParam param, Vec* out)
         n5 = 0;
         if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)s, 0x2196ad5, (unsigned int*)&n5)) {
             if (n5 == 0xbd110a25) {
-                out->push_back(param);
+                ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
             } else if (n5 == (int)0xdee3d8a8) {
                 t23 = 0;
                 if (GetPropertyAsKeyArray(s, 0xb0e066a7, &t23, &t2)) {
                     for (p1 = 0; p1 < t23; p1++) {
                         if (*(int*)((char*)t2 + p1 * 0xc) != 0)
-                            out->push_back(*(DeclareParam*)((char*)t2 + p1 * 0xc));
+                            ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(*(DeclareParam*)((char*)t2 + p1 * 0xc))));
                     }
                 }
             }
@@ -1770,7 +1778,7 @@ void UpgradeParts(DeclareParam param, Vec* out)
     p30 = (int)((Manager*)hi)->Find(param.key, param.b);
     if (p30 != 0) {
         if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)p30, 0xf45f59d7, (EA::ResourceMan::Key*)&param))
-            out->push_back(param);
+            ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     }
 }
 
@@ -1891,7 +1899,7 @@ void FUN_004ea190(int id, Vec* out, int flag)
         d.key = (int)0xc15cfa84;
         d.a = 0;
         d.b = (int)(0x40000000u | (0x61u << 16) | (0x60u << 8));
-        out->push_back(d);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d)));
         break;
     case 0x372e2c04:
     case 0x9ea3031a:
@@ -1901,9 +1909,9 @@ void FUN_004ea190(int id, Vec* out, int flag)
         d.key = 0xd05c53a3;
         d.a = 0;
         d.b = (int)(0x40000000u | (0x62u << 16) | (0x60u << 8));
-        out->push_back(d);
-        out->push_back(g_15dacc8);
-        out->push_back(g_15dabcc);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d)));
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(g_15dacc8)));
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(g_15dabcc)));
         if (flag != 0x5bf8f774)
             FUN_004e9ca0(out);
         break;
@@ -1947,15 +1955,15 @@ void AddSpecialPaints(int id, VSet* out, int flag)
     (void)kSpecialKey;
     if (!special) {
         DeclareParam d1 = { (int)0x2ec624b7, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back(d1);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d1)));
         DeclareParam d2 = { (int)0x2ec624b4, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back(d2);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d2)));
         DeclareParam d3 = { (int)0x2ec624b5, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back(d3);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d3)));
         DeclareParam d4 = { (int)0x2ec624b2, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back(d4);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d4)));
         DeclareParam d5 = { (int)0x2ec624b3, 0, (int)MakeSpecialFlags(2, 0x6a) };
-        out->push_back(d5);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d5)));
     } else {
         FlagWord f1 = FUN_004ea720(0x6a, 2);
         DeclareParam d1 = { (int)0x8ec5176c, 0, *(int*)&f1 };
@@ -1963,9 +1971,9 @@ void AddSpecialPaints(int id, VSet* out, int flag)
         DeclareParam d2 = { (int)0xcf48a38f, 0, *(int*)&f2 };
         FlagWord f3 = FUN_004ea720(0x6a, 2);
         DeclareParam d3 = { (int)0xdd5391a5, 0, *(int*)&f3 };
-        out->push_back(d1);
-        out->push_back(d2);
-        out->push_back(d3);
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d1)));
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d2)));
+        ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(d3)));
     }
 }
 
@@ -2011,7 +2019,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
         v3 = 0;
         t33 = v14;
         if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)t33, tag, (EA::ResourceMan::Key*)&p20))
-            out->push_back(*(DeclareParam*)&p20);
+            ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(*(DeclareParam*)&p20)));
     }
     if (v14)
         ((Iface_s004e_a310*)v14)->Release();
@@ -2027,7 +2035,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
         FUN_004e9fc0(&d.mpBegin[i], &next, 0);
     FUN_004ea190(modelType, &next, param3);
     eastl::sort(next.begin(), next.end());
-    next.erase(eastl::unique(next.begin(), next.end()), next.end());
+    ((::Vec12*)&next)->erase((T12*)(eastl::unique(next.begin(), next.end())), (T12*)(next.end()));
     ScratchSlots<4>();
 
     VSet size;
@@ -2049,7 +2057,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
         FUN_004e9fc0(&size.mpBegin[it], &n4, 1);
     AddSpecialPaints(modelType, &n4, param3);
     eastl::sort(n4.begin(), n4.end());
-    n4.erase(eastl::unique(n4.begin(), n4.end()), n4.end());
+    ((::Vec12*)&n4)->erase((T12*)(eastl::unique(n4.begin(), n4.end())), (T12*)(n4.end()));
     ScratchSlots<4>();
 
     PropListRef src;
@@ -2833,7 +2841,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
                 t.SetScale(block.mScale);
                 ScratchSlots<36>();
                 blockBox.TransformBy(t);
-                base.Add(blockBox);
+                ((::cSPBoundingBox_s0043_e3f0*)&base)->Add((*(cSPBoundingBox_s0043_e3f0 const*)&(blockBox)));
             } else {
                 ok = false;
             }
@@ -3171,7 +3179,6 @@ struct BBoxG4f {
     void Reset();                            // 0x00409c00
     void Scale(float s);                     // 0x0044ad00
     bool Intersects(const BBoxG4f& other) const;   // 0x00490330
-    void TransformBy(const TransformG4f& t);       // 0x00409dd0
 };
 struct LimbOwnerG4f {                        // the object at 0x00401010: +0x54 box from parts, +0x58 property list of a part
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -3236,7 +3243,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
     t.SetTranslation(block->mPosition);
     t.SetRotation(MulMat3G4f(block->mUserOrientation, block->mBaseOrientation));
     t.SetScale(block->mScale);
-    bbox->TransformBy(t);
+    ((::BoundingBox*)bbox)->TransformBy((*(Transform const*)&(t)));
 }
 
 // @ 0x004f31c0
@@ -3525,7 +3532,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
         ResObjPtr3de0 resource(0);
         if (GetResMgr3de0()->GetResource(nameKey, resource.AsPPointer(), 0, 0, 0, 0)) {
             ::cEditorResource* pResource = QueryB(resource);
-            TestName(pResource->GetName(), validity);
+            TestName(((void*)((::EditorObject*)pResource)->GetField78()), validity);
         } else {
             validity.set(kValidityInvalidName, true);
         }
@@ -3647,8 +3654,8 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
 // @ 0x004f5c60
 bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* paints)
 {
-    parts->erase(parts->mpBegin, parts->mpEnd);
-    paints->erase(paints->mpBegin, paints->mpEnd);
+    ((::Vec12*)parts)->erase((T12*)parts->mpBegin, (T12*)parts->mpEnd);
+    ((::Vec12*)paints)->erase((T12*)paints->mpBegin, (T12*)paints->mpEnd);
     ModelRef ref;
     if (ResourceManager_Get()->GetResource(modelKey, &ref, 0, 0, 0, 0)) {
         Model_s004f_56f0* model = ref.mp;
@@ -3686,7 +3693,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
                                 k.a = limb->instance;
                                 k.pad = 0xb1b104;
                                 k.c = limb->group;
-                                parts->DoInsertValue(k);
+                                ((::TripleVector_004e19a0*)parts)->push_back((*(Triple_004e19a0 const*)&(k)));
                             }
                         }
                     }
@@ -3702,7 +3709,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
                                         k.a = model->GetSlot(s);
                                         k.pad = 0xb1b104;
                                         k.c = kGroupEditorPaints;
-                                        paints->DoInsertValue(k);
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
                                     }
                                 }
                             }
@@ -3724,7 +3731,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
                                         k.a = e->GetId(m);
                                         k.pad = 0xb1b104;
                                         k.c = kGroupEditorPaints;
-                                        paints->DoInsertValue(k);
+                                        ((::TripleVector_004e19a0*)paints)->push_back((*(Triple_004e19a0 const*)&(k)));
                                     }
                                 }
                             }

@@ -11,6 +11,9 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
 void operator delete[](void*);  // 0x00f47380
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Translate(float const*);  // 0x0095e890
@@ -278,7 +281,6 @@ struct FixedPoolDesc {                          // fixed_pool_base + params, 5 d
     uintptr_t mpEnd;       // +8
     unsigned  mnNodeSize;  // +0xc
     uintptr_t mpBuckets;   // +0x10
-    void init(void* p, unsigned size, unsigned nodeSize, unsigned align, int flag);  // 0x00921260
 };
 struct PolicyCalc { unsigned NextCount(unsigned n); };   // 0x009213c0
 struct FixedHashTable {                         // eastl::hashtable<...ImageCursor...>
@@ -616,7 +618,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     unsigned need;
 
     pool.mpHead = 0;
-    pool.init(&mNodeBuffer[0], 0x500, 0x14, 4, 0);
+    ((::FixedPool*)&pool)->init((unsigned char*)&mNodeBuffer[0], 0x500, 0x14, 4, 0);
     end = &mNodeBuffer[0x500];
     pool.mpData = (uintptr_t)&mNodeBuffer[0];
     pool.mpEnd = (uintptr_t)end;

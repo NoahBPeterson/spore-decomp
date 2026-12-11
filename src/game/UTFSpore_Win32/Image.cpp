@@ -19,7 +19,6 @@ typedef unsigned char  uchar;
 int  __cdecl EA_atexit(void*);                       // 0x011E07EF atexit
 struct Ext {
     void* ctor(int, int);                                    // 0x009222A0 Mutex::Mutex
-    int   Lock(const void*);                                 // 0x009221B0 Mutex::Lock
     void  tp3(float* out, const float* in);                  // 0x0095EEB0 TransformPoint3
     void  tp4(float* out, const float* in);                  // 0x0095F1C0 TransformPoint4
     void  bb80(void*);                                       // 0x0095BB80
@@ -121,7 +120,7 @@ void* __cdecl GetGlobalImageTable()
 // @ 0x00957bb0
 void ImageTable::Add(void* obj, uchar k)
 {
-    ((Ext*)this)->Lock(g_14405d0);
+    ((EA::Thread::Mutex*)this)->Lock((*(unsigned int const*)(g_14405d0)));
     ((SimpleVec*)&begin)->push_back((unsigned)obj + (unsigned)k);
     ((VTab*)obj)->v00();
     Mutex_Unlock(this);
@@ -168,7 +167,7 @@ char __fastcall Fn00957c40(void* self)
     snap.mVec.mpEnd = snap.mBuffer;
     snap.mVec.mpCapacity = snap.mBuffer + 64;
     snap.mVec.mpFixedBuffer = snap.mBuffer;
-    ((Ext*)self)->Lock(g_14405d0);
+    ((EA::Thread::Mutex*)self)->Lock((*(unsigned int const*)(g_14405d0)));
     ImageTable* table = (ImageTable*)self;
     if (table->begin != table->end) {
         snap.mVec.AssignRange(table->begin, table->end, snap.mAllocator);

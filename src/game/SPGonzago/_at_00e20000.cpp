@@ -18,6 +18,18 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "SP/GonzagoSystems.h"
+struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTitle(int);  // 0x00e18890
+};
+struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetCategory(int);  // 0x005c5de0
+};
+struct VecMgr_s00e0_9c90 {  // defined in SPGonzago/SmallFunctions.cpp
+    int At(int);  // 0x00e09c90
+};
+struct cSPPalettePage_s005c_7f00 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetItem(int);  // 0x005c7f00
+};
 struct FeedItem;
 namespace SP { class cTerrainSphere; }
 struct Target_s0059_39a0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -43,6 +55,7 @@ void operator delete[](void*);  // 0x00f47380
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
     void FUN_00662c10(void*);  // 0x00662c10
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
 };
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
@@ -78,7 +91,6 @@ struct Sub {
     char pad[0x70];
     Item** itemsBegin;   // 0x70
     Item** itemsEnd;     // 0x74
-    Item* At(uint32 i);  // 0x005c7f00
 };
 struct Group : RC {
     uint32 pad04, pad08;
@@ -92,7 +104,6 @@ struct Categories {
     char pad[0xc];
     Group** begin;       // 0x0c
     Group** end;         // 0x10
-    Group* At(uint32 i); // 0x005c5de0
 };
 struct Entry {
     uint32 idx;
@@ -207,7 +218,6 @@ struct SlotList {   // this+0x4c
     Layout** layouts;   // 0x18
     void Reset();                              // 0x00e0a640
     void Build(void* spec, uint32 count);       // 0x00e0a780
-    Layout* At(uint32 i);                       // 0x00e09c90
 };
 struct Inner {
 virtual void v00();
@@ -226,7 +236,6 @@ struct Eff {
 struct Checker {
 };
 struct CheckList {
-    Checker* At(uint32 i);  // 0x00662a20
 };
 struct Target : RC0 {
 };
@@ -309,7 +318,7 @@ void TestWin::Refresh()
         uint32 k = 0;
         if ((int)n <= 0) return;
         for (;;) {
-            Group* g = cats->At(k);
+            Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategory(k));
             if (g != group) {
                 Group* old = group;
                 if (g) g->AddRef();
@@ -329,7 +338,7 @@ void TestWin::Refresh()
     if (checks) {
         uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 i = 0; i < cnt; ++i) {
-            eff = ((Eff*)((cSPUIFeedListCategory*)checks->At(i))->FUN_006646c0(groupId));
+            eff = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
             if (eff) break;
         }
     }
@@ -370,7 +379,7 @@ void TestWin::Refresh()
         Sub* sub = group->At(i);
         uint32 nItems = (uint32)(sub->itemsEnd - sub->itemsBegin);
         for (uint32 j = 0; j < nItems; ++j) {
-            Item* item = sub->At(j);
+            Item* item = ((Item*)((::cSPPalettePage_s005c_7f00*)sub)->GetItem(j));
             if (!item) continue;
             if (holder->ref) {
                 Key64 key = MakeKey(item->c, item->a);
@@ -430,7 +439,7 @@ void TestWin::Refresh()
 
     uint32 nEnt = (uint32)(entries.e - entries.b);
     for (uint32 k = 0; k < count; ++k) {
-        Window* win = ((Window*)((cSPUILayout*)slots.At(k))->FindWindowByID(0x60b1490, true));
+        Window* win = ((Window*)((cSPUILayout*)((::VecMgr_s00e0_9c90*)&slots)->At(k))->FindWindowByID(0x60b1490, true));
         if (!win) continue;
         RC* obj = 0;
         bool flag = false;
@@ -492,7 +501,6 @@ struct PanelBase {
 };
 struct TestWin;
 struct TestWinEx : TestWin {
-    void SetSlotText(const wchar_t* t);       // 0x00e18890
     void UpdateSlot(uint32 v);                // 0x00e20360
 };
 struct WBlob {
@@ -1065,7 +1073,7 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     uint32 i = 0;
     uint32 n = checks ? ((S_00662a10*)checks)->Count() : 0;
     for (; i < n; ++i) {
-        Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(i))->FUN_006646c0(groupId));
+        Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
         if (e) {
             Inner* in = *(Inner**)((char*)e + 0xa0);
             Dispatcher* d = GetGlobalInfo()->disp;
@@ -1094,26 +1102,26 @@ void TestWinEx::UpdateSlot(uint32 v)
         else
             str.Load(0x8b96f855, 0x625b1b0, L"*Accessories unlocked*");
     }
-    SetSlotText(str.c_str());
+    ((::cUIMissionCardPanel_s00e1_8890*)this)->SetTitle((int)(str.c_str()));
     if (checks != 0) {
         uint32 nNodes = 0;
         for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
         if (nNodes != 0) {
             uint32 nCats = (uint32)(cats->end - cats->begin);
             for (uint32 i = 0; i < nCats; ++i) {
-                Group* g = cats->At(i);
+                Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategory(i));
                 uint32 nPages = (uint32)(g->subsEnd - g->subsBegin);
                 for (uint32 j = 0; j < nPages; ++j) {
                     Sub* pg = g->At(j);
                     uint32 nItems = (uint32)(pg->itemsEnd - pg->itemsBegin);
                     for (uint32 k = 0; k < nItems; ++k) {
-                        Item* it = pg->At(k);
+                        Item* it = ((Item*)((::cSPPalettePage_s005c_7f00*)pg)->GetItem(k));
                         if (!it || it->a == 0) continue;
                         LNode* f = FindInList((LNode*)&headNext, it->a);
                         if (f == (LNode*)&headNext) continue;
                         uint32 cnt = ((S_00662a10*)checks)->Count();
                         for (uint32 x = 0; x < cnt; ++x) {
-                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(x))->FUN_006646c0(g->id));
+                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(g->id));
                             if (e) {
                                 Inner* in = *(Inner**)((char*)e + 0xa0);
                                 Dispatcher* d = GetGlobalInfo()->disp;
@@ -1127,7 +1135,7 @@ void TestWinEx::UpdateSlot(uint32 v)
         }
         uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 x = 0; x < cnt; ++x) {
-            Eff* e = ((Eff*)((cSPUIFeedListCategory*)checks->At(x))->FUN_006646c0(groupId));
+            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(groupId));
             if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
         ((FeedList*)checks)->FUN_00662920(true);

@@ -851,9 +851,9 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
         Element174* e = &self->mElems[0];
         for (int i = 0; i < count; ++i) {
             ((SP::cViewer*)e)->Init(0);
-            e->F_7c4a60(vec);
+            ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
             ((SP::cViewer*)e)->SetRenderType(0xa, 0);
-            e->F_7c3c20((void*)0x153a208);
+            ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
             ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
@@ -864,8 +864,8 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
         }
     }
     ((SP::cViewer*)&self->mOwner)->Init(0);
-    self->mOwner.F_7c4a60(vec);
-    self->mOwner.F_7c3c20((void*)0x153a208);
+    ((SP::cViewer*)&self->mOwner)->SetViewport((*(EA::RectT<int> const*)(vec)));
+    ((SP::cViewer*)&self->mOwner)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
     ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
 
     void* s = g_15fd918;

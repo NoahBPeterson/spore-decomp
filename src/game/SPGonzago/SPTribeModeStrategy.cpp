@@ -53,6 +53,224 @@ using SP::cPropertyList;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct cVec3;
+struct DirtyStateKey;
+struct Node00eb6280;
+struct ParticleSelectEntry;
+struct Stimulus;
+struct StimulusTarget;
+struct T12;
+struct node_00a1b6c0;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cTerrainSphere; }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    int DecPauseGate(unsigned int);  // 0x00b32250
+    int IncPauseGate(unsigned int);  // 0x00b32220
+    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
+}; }
+struct TexPreload {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void PreloadTextureList(void*);  // 0x007b1de0
+};
+struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
+    bool Contains(unsigned int);  // 0x00c772c0
+    void FUN_00c77300(unsigned int);  // 0x00c77300
+};
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
+    bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
+}; }
+struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
+    void FUN_00cc99b0(unsigned int);  // 0x00cc99b0
+    void FUN_00cc9cd0(int);  // 0x00cc9cd0
+    void FUN_00cc93b0(int);  // 0x00cc93b0
+};
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned int);  // 0x00473810
+};
+struct pool_00a1b6c0 {  // defined in SPAudio/SmallFunctions.cpp
+    void FUN_00a1b6c0(node_00a1b6c0**, unsigned int);  // 0x00a1b6c0
+};
+struct CamInfo {  // defined in SPGonzago/_at_00ad79d0.cpp
+    CamInfo* initDefault(void*);  // 0x00ad7a30
+};
+struct CActTarget_s00ad_7ad0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Dtor();  // 0x00ad7ad0
+};
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+struct cStarRecordVector_s00ae_6970 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();  // 0x00ae6970
+};
+struct RefHolder {  // defined in SPGonzago/_at_00b1d870.cpp
+    void Reset();  // 0x00b1dfc0
+};
+struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetMode(int);  // 0x00b2fba0
+};
+struct SScenario_s00b3_3ce0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CE0(int);  // 0x00b33ce0
+};
+struct SScenario_s00b3_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void B33CF0(int);  // 0x00b33cf0
+};
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct S_00c79f00 {  // defined in SPGonzago/SmallFunctions.cpp
+    void set(int, int);  // 0x00c79f00
+};
+struct ObjV_s00c8_fee0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c8fee0();  // 0x00c8fee0
+};
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
+struct C9630_s00cc_9630 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void M();  // 0x00cc9630
+};
+struct Obj40_s00cd_57d0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void dtor_00cd57d0();  // 0x00cd57d0
+};
+struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsActive();  // 0x00d09660
+};
+struct ModeStrategy_s00e3_1160 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetFlag(int);  // 0x00e31160
+};
+struct Tree00eb6280 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Erase(Node00eb6280*);  // 0x00eb6280
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
+    SlotMessage* Construct(unsigned int);  // 0x00421c80
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
+    void clear();  // 0x007b1950
+};
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+    void SetDataSize(int);  // 0x007eb820
+}; }
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
+namespace EA {
+namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+struct PaintSystemHost {  // defined in SPEditors/SPPlayModeBGMgr.cpp
+    bool SetPlayMode(int);  // 0x00b1e410
+};
+struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void UpdateMinimap(int, int, int);  // 0x00b8c330
+};
+struct TObj {  // defined in SPGonzago/_at_00b90000.cpp
+    void FUN_00b9c250();  // 0x00b9c250
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct Mission {  // defined in SPGonzago/SPCreatureMissions.cpp
+    void FUN_00c30270(int);  // 0x00c30270
+};
+struct PlanetCls {  // defined in SPGonzago/_at_00c70000.cpp
+    char FUN_00c744e0(unsigned int*);  // 0x00c744e0
+};
+namespace SP {
+struct cTribe_s00c8_fbb0 {  // defined in SPGonzago/SPTribe.cpp
+    void* GetChieftain();  // 0x00c8fd30
+}; }
+struct cFeedbackTimerList {  // defined in SPGonzago/SPNpcTribeController.cpp
+    void Broadcast();  // 0x00cc4fa0
+};
+struct cTribeDisplayStrategy_s00cc_c190 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
+    void NoteTribeMemberAdded(void*);  // 0x00ccc400
+};
+struct cTribeDisplayStrategy_s00cc_d050 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
+    void Deactivate();  // 0x00ccd050
+};
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void*);  // 0x00e012b0
+};
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
+    void ExpandMissionCard(int);  // 0x00e15b90
+}; }
+struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
+    bool RemoveMissionCard(void*);  // 0x00e17fb0
+};
+struct cSPUITimeline_s00e3_a990 {  // defined in SPGonzago/SPUITimeline.cpp
+    void HidePanels();  // 0x00e3b1f0
+};
+namespace SP {
+struct cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
+    bool FUN_00599440(int, int, int);  // 0x00599440
+}; }
+struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10200();  // 0x00b10200
+};
+struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void* getContainer();  // 0x00ac79d0
+};
+struct S_00c8e820 {  // defined in SPGonzago/SmallFunctions.cpp
+    unsigned int get(int) const;  // 0x00c8e820
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
+struct Class12 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void FUN_00d124e0(void*);  // 0x00d124e0
+};
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct cCreatureBase_s00c2_3f80 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    bool FUN_00c24560();  // 0x00c24560
+};
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+namespace SP {
+struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
+    void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
+}; }
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void OnStrategyGone(unsigned int);  // 0x00b700f0
+};
+struct NounObj3_s00c6_a020 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool Func_c6a020();  // 0x00c6a020
+};
 void operator delete[](void*);  // 0x00f47380
 void*         NounManager();                                  // 0x00b3d300
 void* PlanetModel();                                 // 0x00b3d350
@@ -421,7 +639,7 @@ public:
     void          RaiseEvent(uint32_t eventHash);     // 0x00cd6980 (the slice's SignalTribeEvent)
 
     // the embedded cSPTimer at +0x1a8 (s00cd68d0's Teardown calls Reset); cSPTimer is defined later in this file
-    void Timer_Reset() { mTimer1a8.Reset(); }
+    void Timer_Reset() { ((SP::cSPTimer*)&mTimer1a8)->Reset(); }
     // the ID->object hashtable at +0xa8 (s00cd6e40's HasObject); SP::TribeObjectTable is its slice-defined view
     SP::TribeObjectTable& Objects() { return *(SP::TribeObjectTable*)((char*)this + 0xa8); }
     bool AllowAllObjects() { return mbAllowAllObjects; }           // s00cd6ef0's gate at +0x198
@@ -774,8 +992,7 @@ struct SelSet {
     uint32_t m18;                                       // +0x18
 
     void Initialize();
-    ~SelSet() { Nuke(mpRoot); }
-    void Nuke(void* root);                              // 0x00eb6280
+    ~SelSet() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mpRoot); }
     void Insert(SelSetIter* out, void* key, bool b);    // 0x00eb62c0
 };
 }

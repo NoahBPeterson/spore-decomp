@@ -30,6 +30,10 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+namespace SP {
+struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetPropThemeID();  // 0x0113ae10
+}; }
 struct cSPPaletteSwatch_s005f_2290 {  // defined in SPEditors/SmallFunctions.cpp
     void FUN_005f2290(bool);  // 0x005f2290
 };
@@ -571,7 +575,6 @@ class cSPSwatchManager : public EA::RefCountTemplate_s005f_07e0<int> {
   void ReleaseSwatch(cSPSwatch_s005f_07e0* swatch);
   void SetSwatchTimeout(cSPSwatch_s005f_07e0* swatch, float timeout);
   cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);
-  cSPPaletteItemRollover_s005f_07e0* GetSwatchRollover();  // 0x0113ae10
 
   SwatchIDMap mIDToSwatchMap;                              // +0x8
   SwatchFloatMap mSwatchTimeouts;                          // +0x24
@@ -1121,7 +1124,7 @@ void cSPSwatchPlanner::OnRollover()
   if (!mReadyForMessages)
     return;
   UpdateButtonStatus();
-  if (cSPPaletteItemRollover_s005f_07e0* rollover = SP::SwatchManager()->GetSwatchRollover()) {
+  if (cSPPaletteItemRollover_s005f_07e0* rollover = ((cSPPaletteItemRollover_s005f_07e0*)((SP::cSPEditorPaintTheme*)SP::SwatchManager())->GetPropThemeID())) {
     bool showCost = true;
     uint32_t textID = 0x4ecf38a;
     if (mIsLocked)
@@ -1168,7 +1171,7 @@ void cSPSwatchPlanner::OffRollover()
   if (!mReadyForMessages)
     return;
   UpdateButtonStatus();
-  if (cSPPaletteItemRollover_s005f_07e0* rollover = SP::SwatchManager()->GetSwatchRollover())
+  if (cSPPaletteItemRollover_s005f_07e0* rollover = ((cSPPaletteItemRollover_s005f_07e0*)((SP::cSPEditorPaintTheme*)SP::SwatchManager())->GetPropThemeID()))
     ((SP::cSPPaletteItemRollover_s005e_cf80*)rollover)->ResetRollover();
   cSPPaletteItemUI_s005f_07e0::OffRollover();
 }

@@ -20,6 +20,9 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
+    int Get();  // 0x007f54d0
+};
 struct VObj;
 extern "C" void* FUN_00b1fc00(VObj*) throw(...);  // 0x00b1fc00
 namespace SP { class cTerrainSphere; }
@@ -653,7 +656,6 @@ struct MinimapVt {
 };
 struct Matrix3 {
     Vector3 row0, row1, row2;
-    Matrix3& Assign(const Matrix3& m);          // 0x41cb40
 };
 struct XForm {                      // PartTransform: flags, change counter, position, scale, basis
     unsigned short flags;           // +0
@@ -688,7 +690,6 @@ struct Image {
     virtual ResObj* Find(const char* name);          // +0xc
     int f4;                                          // +4
     char pad8[0xc];
-    void* GetAllocator();                            // 0x7f54d0
     Image(TexObj* t);                                // 0x8333b0 UI::Image::Image
 };
 struct TexImage : IRef0 {
@@ -697,7 +698,6 @@ struct TexImage : IRef0 {
 };
 struct AllocObj { int pad; unsigned flags; int Fn46f260(); };
 struct ResObj {
-    AllocObj* GetAllocator();                        // 0x7f54d0 Resource::DatabasePackedFile::GetAllocator
 };
 struct Obj3Ret { void Fn82eb80(int a, void* alloc); };           // 0x82eb80
 struct RefSlot {
@@ -2809,7 +2809,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     xf.flags = 0;
     xf.rev = 0;
     xf.scale = g_1485720;
-    xf.m.Assign(g_16a2070);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16a2070)));
     xf.SetPos(*o->GetPos());
     char tmp[0x24];
     const Matrix3* m = (const Matrix3*)Matrix3FromQuaternion(tmp, o->GetRot());
@@ -2841,7 +2841,7 @@ void MinimapWin::Update()
         Obj3Ret* r3 = 0;
         if (o)
             r3 = (Obj3Ret*)o->f3(0x5234b49);
-        r3->Fn82eb80(1, mImage->GetAllocator());
+        r3->Fn82eb80(1, ((void*)((::C_007f54d0*)mImage)->Get()));
         LockInfo info;
         Tex* t = tex->tex;
         if (t->Lock(2, 0, &info)) {
@@ -2858,8 +2858,8 @@ void MinimapWin::Update()
         if (sp10 == 0) {
             ResObj* r = res->Find(g_147d84e);
             if (r) {
-                if (r->GetAllocator()->flags & 1)
-                    sp10 = r->GetAllocator()->Fn46f260();
+                if (((AllocObj*)((::C_007f54d0*)r)->Get())->flags & 1)
+                    sp10 = ((AllocObj*)((::C_007f54d0*)r)->Get())->Fn46f260();
             }
         }
     }

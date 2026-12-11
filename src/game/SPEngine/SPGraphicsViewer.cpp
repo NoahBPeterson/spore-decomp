@@ -20,6 +20,9 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+struct Mat4 {  // defined in SPEngine/_at_007c2ab0_b.cpp
+    void CopyMat4(Mat4 const*);  // 0x007c3b70
+};
 void operator delete[](void*);  // 0x00f47380
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
@@ -61,7 +64,6 @@ extern "C" void  _ReadWriteBarrier(void);
 
 struct CameraOps : public Camera {
     int   Check();                               // 0x011f3f20
-    void  SetTexture(void* t);                   // 0x007c3b70
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
 };
 
@@ -760,7 +762,7 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
 
     char local[0x40];
     ((Mat44*)sc)->assignTo((Mat44*)local);
-    ((CameraOps*)mCamera)->SetTexture(local);
+    ((::Mat4*)mCamera)->CopyMat4((Mat4 const*)local);
 
     float* dstC2W = &mCameraToWorldTransform.xAxis.x;
     const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;

@@ -14,6 +14,13 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
+    void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+};
+struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
+    void* Find(void**, void*);  // 0x00a21dc0
+};
 struct list_0060c4a0 {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
 };
@@ -216,7 +223,6 @@ struct RBTree {
         mnCount = 0;
     }
 
-    void Find(RBNode** ppOut, const Key* pKey);                            // 0x00a21dc0
     void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
     void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
     void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
@@ -319,7 +325,6 @@ struct KeyVec {
 };
 
 struct KeyVector_008d7a70 {
-    void push_back(const Key& key); // 0x004e19a0
 };
 
 class DatabaseDirectoryFiles : public DdfDatabase {
@@ -623,7 +628,7 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
     mMutex.Lock(kTimeoutNone);
 
     RBNode* pNode = 0;
-    mRecordDataMap.Find(&pNode, pRecord->GetKey());
+    ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(pRecord->GetKey()));
 
     if (pNode != &mRecordDataMap.mAnchor)
     {
@@ -1159,7 +1164,7 @@ bool DatabaseDirectoryFiles::DeleteRecord(const Key& key)
     if (mbInitialized && (mnAccessFlags & 2))
     {
         RBNode* pNode = 0;
-        mRecordDataMap.Find(&pNode, &key);
+        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(&key));
         if (pNode != &mRecordDataMap.mAnchor)
         {
             DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
@@ -1466,7 +1471,7 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
         mMutex.Lock(kTimeoutNone);
 
         RBNode* found;
-        mRecordDataMap.Find(&found, &key);
+        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&found), (void*)(&key));
         RBNode* pNode = found;
         bool bFound = (pNode != &mRecordDataMap.mAnchor);
 
@@ -1509,13 +1514,13 @@ int DatabaseDirectoryFiles::UpdateRecordData(const wchar_t* pFileName, KeyVector
                         static_cast<KeyRBNode*>(pNode)->mValue.mValue.mnTimeLow  = static_cast<uint32_t>(nTime >> 32);
                         nResult = 1;
                         if (pKeys != 0)
-                            pKeys->push_back(key);
+                            ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
                     }
                 }
             }
             ++nResult;
             if (pKeys != 0)
-                pKeys->push_back(key);
+                ((::TripleVector_004e19a0*)pKeys)->push_back((*(Triple_004e19a0 const*)&(key)));
         }
 
         mMutex.Unlock();

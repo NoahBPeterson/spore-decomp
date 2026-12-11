@@ -28,6 +28,9 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 struct VObj;
@@ -156,7 +159,6 @@ struct IntIdxVec {                    // eastl::vector<unsigned int>
     int* mpBegin;
     int* mpEnd;
     int* mpCap;
-    void DoInsertValueI(int* pos, const int& value);            // 0x004558a0
 };
 struct SpatialRefVec {                // vector<AutoRefCount<cSpatialObject>>
     void* mpBegin;
@@ -1318,12 +1320,12 @@ void cCommunity::UpdateLanes()
             int next = laneIndex + spoke + 1;
             if (spoke == 5)
                 next = laneIndex;
-            node->mNext.DoInsertValueI(node->mNext.mpEnd, next);
+            ((::SpUIntVector*)&node->mNext)->DoInsertValue((unsigned int*)(node->mNext.mpEnd), (*(unsigned int const*)&(next)));
 
             int prev = laneIndex + spoke - 1;
             if (spoke == 0)
                 prev = laneIndex + 5;
-            node->mNext.DoInsertValueI(node->mNext.mpEnd, prev);
+            ((::SpUIntVector*)&node->mNext)->DoInsertValue((unsigned int*)(node->mNext.mpEnd), (*(unsigned int const*)&(prev)));
         }
     }
 
@@ -1342,8 +1344,8 @@ void cCommunity::UpdateLanes()
                     float dy = posA.y - pb->mPos.y;
                     float dz = posA.z - pb->mPos.z;
                     if (sqrtf(dz * dz + dy * dy + dx * dx) < kLaneLinkDistance) {
-                        pa->mNext.DoInsertValueI(pa->mNext.mpEnd, b);
-                        pb->mNext.DoInsertValueI(pb->mNext.mpEnd, a);
+                        ((::SpUIntVector*)&pa->mNext)->DoInsertValue((unsigned int*)(pa->mNext.mpEnd), (*(unsigned int const*)&(b)));
+                        ((::SpUIntVector*)&pb->mNext)->DoInsertValue((unsigned int*)(pb->mNext.mpEnd), (*(unsigned int const*)&(a)));
                     }
                     ++b;
                 } while (b < nodeCount);

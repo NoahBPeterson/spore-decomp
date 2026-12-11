@@ -11,6 +11,10 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
 void FUN_00c12400();  // 0x00c12400
 void FUN_00c123f0();  // 0x00c123f0
 namespace SP { struct Vec3; }
@@ -78,7 +82,6 @@ struct PlanetModelStub {
 };
 PlanetModelStub* FUN_00b3d350();                      // 0x00b3d350 (PlanetModel, takes no argument)
 struct CreatureMoveStub {
-    void FUN_00c1c5c0(int mode, void* pos, void* facing, float a, float b);   // 0x00c1c5c0 MoveToPointAndFacingAtSpeed (this in ecx, pops 20)
 };
 float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
@@ -391,7 +394,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         d1.z = vB.z - vA.z;
         Vector3 n1;
         SP::normalized_safe(&n1, &d1);
-        ((CreatureMoveStub*)self)->FUN_00c1c5c0(2, &vA, &n1, g_13ec480, 1.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&vA), (Vec3f*)(&n1), g_13ec480, 1.0f);
 
         Vector3 d2;
         d2.x = vA.x - vB.x;
@@ -399,7 +402,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
         d2.z = vA.z - vB.z;
         Vector3 n2;
         SP::normalized_safe(&n2, &d2);
-        ((CreatureMoveStub*)partner)->FUN_00c1c5c0(2, &vB, &n2, g_13ec480, 1.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)partner)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&vB), (Vec3f*)(&n2), g_13ec480, 1.0f);
         return 1;
     }
     if (mode == 1) {
@@ -654,7 +657,7 @@ uint8_t __cdecl PERSONAL_SPACE_Tick(Creature* self, int a1, int a2, int a3, PSta
         Vector3 facing;
         void* vres = ((void*(__thiscall*)(void*, void*))(*(void***)pfVar11)[0x5c / 4])((void*)pfVar11, &facing);
         Vector3* surf = FUN_00b3d350()->FUN_00b815a0(&outv, &tgt);
-        ((CreatureMoveStub*)self)->FUN_00c1c5c0(2, surf, vres, 1.0f, g_1470f1c);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(surf), (Vec3f*)(vres), 1.0f, g_1470f1c);
         Creature* r = (Creature*)((ThisStub*)((void*)&self->mLoco))->FUN_00c41ec0();
         r->mLoco.mField5c = 4;
         other->mMode = 2;

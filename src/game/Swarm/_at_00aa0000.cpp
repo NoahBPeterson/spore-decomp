@@ -14,6 +14,13 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct P;
+struct W00a7f430 {  // defined in Swarm/SmallFunctions.cpp
+    void FUN_00a7f430(P const&);  // 0x00a7f430
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
 };
@@ -69,7 +76,7 @@ struct ListHead { void destroy(); };                                 // 0x620230
 struct BoolVec  { };                             // 0x4c0410
 struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
-struct EffVec   { void push(void* p); };                             // 0xa7f430
+struct EffVec   { };                             // 0xa7f430
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
@@ -79,7 +86,7 @@ struct TextSvc { };      // FUN_00a71410
 struct TextRef { int* assign(void* p); };                 // FUN_00b5f950
 struct MsgSelf { };                 // FUN_00a9ef80
 void* __cdecl QuaternionToMatrix(void* dst, const void* q);   // 0x004a9b40 (SP::QuaternionToMatrix)
-struct IntVec { void insert(void* pos, void* val); };     // FUN_004558a0
+struct IntVec { };     // FUN_004558a0
 struct XformMsg {                                         // ctor 0x434040, 0x40 bytes
     ushort flags;        // 0x00
     ushort seq;          // 0x02
@@ -461,7 +468,7 @@ void GObj::on_msg(void* msg)
                     void* tmp = (void*)((int*)sp - 1);
                     if (tmp != 0)
                         ((VFn)((void**)*(void**)tmp)[0 / 4])(tmp);
-                    ((EffVec*)op(this, 0x250))->push(&tmp);
+                    ((::W00a7f430*)op(this, 0x250))->FUN_00a7f430((*(P const*)(&tmp)));
                     if (tmp != 0)
                         ((VFn)((void**)*(void**)tmp)[4 / 4])(tmp);
                 }
@@ -511,7 +518,7 @@ void GObj::on_msg(void* msg)
                      ((void**)*(void**)txtobj)[0x4c / 4])(txtobj, 0, at<int>(this, 0x230));
                 ((VFnI)((void**)*(void**)txtobj)[0x30 / 4])(txtobj, at<uchar>(this, 0x22) == 0);
                 ((VFnI)((void**)*(void**)txtobj)[8 / 4])(txtobj, 0);
-                ((EffVec*)op(this, 0x250))->push(&local);
+                ((::W00a7f430*)op(this, 0x250))->FUN_00a7f430((*(P const*)(&local)));
             }
         }
 
@@ -531,7 +538,7 @@ void GObj::on_msg(void* msg)
                 if (dst != 0)
                     *dst = at<int>(m, 0x24);
             } else {
-                ((IntVec*)op(this, 0x200))->insert(dst, (char*)m + 0x90);
+                ((::SpUIntVector*)op(this, 0x200))->DoInsertValue((unsigned int*)(dst), (*(unsigned int const*)((char*)m + 0x90)));
             }
         }
         m[0] = *(int*)&g_free_list;

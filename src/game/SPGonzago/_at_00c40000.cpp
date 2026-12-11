@@ -30,6 +30,13 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct cB3d3d0Obj_s0103_dcc0 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_0103dcc0();  // 0x0103dcc0
+};
 struct cSPMissionMultiDelivery_s00c4_5b80 {  // defined in SPGonzago/SmallFunctions.cpp
     float ReadMinRange();  // 0x00c45b80
 };
@@ -247,7 +254,6 @@ virtual void v180();
 
     char           Init();                                  // 0x00c4ad50
     void           PickGiveOnAcceptItems();                 // 0x00c4a980
-    cPlanet*       GetTargetPlanet();                       // 0x00970b30
     void           SetTargetPlanet(void* pPlanet);          // 0x00c47180
     void           SetInitialized();                        // 0x00c4a0c0
     void           TriggerUIUpdate();                       // 0x00c47d80
@@ -405,10 +411,8 @@ struct cSpaceGame {
 struct cNounObj {                                            // object returned by NounManager::FUN_00f67d90
 };
 struct c6_75250Obj {                                       // object returned by GetController_00675250
-    void FUN_00676e90(int a, int b);                       // 0x00676e90 (ret 8)
 };
 struct cB3d3d0Obj {                                          // object returned by FUN_00b3d3d0
-    void FUN_0103dcc0();                                     // 0x0103dcc0
 };
 struct cPlanetEco {                                          // object stored at planet+0x13c
     u8     pad000[0xbc];
@@ -643,7 +647,7 @@ bool cSPMissionAdventureBase::RerollAdventureAsset()
     void* pOld = mpData1f4;
     bool bResult = StarManager(&mpData1f4, 0)->PickRandomAsset();
     if (mpData1f4 != pOld) {
-        cPlanet* pPlanet = GetTargetPlanet();
+        cPlanet* pPlanet = ((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet());
         void* pPlanetData = pPlanet->mpData13C;
         void* pAssetRef = FUN_01021300(mpData1f4);
         FUN_00baf790(StarManager(pPlanetData, pAssetRef));
@@ -740,9 +744,9 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     }
     ((cPropertyObject_s00c7_5cc0*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
     ((SP::cSPBadgeManager*)((cSpaceGame*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x1e, 1);
-    ((c6_75250Obj*)GetController_00675250())->FUN_00676e90(0x4a559e78, 1);
+    ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x4a559e78, 1);
     ((cSpaceGame*)SpaceGameGet())->FUN_01005d80(0, 1);
-    ((cB3d3d0Obj*)SP::SpaceTrading())->FUN_0103dcc0();
+    ((::cB3d3d0Obj_s0103_dcc0*)SP::SpaceTrading())->FUN_0103dcc0();
 }
 
 // @ 0x00c4db00
