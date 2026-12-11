@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?Free@Vec124@@QAEXXZ  00424b40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?UninitializedCopy124@@YAPAUElem124@@PAU1@00@Z  00424c00  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?Free@SmallVec16@@QAEXXZ  00424ca0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?UninitializedCopy32@@YAPAUElem32@@PAU1@00@Z  00425010  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?Free@Vec140@@QAEXXZ  004250b0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_004248c0_b.cpp  ?UninitializedCopy140@@YAPAUElem140@@PAU1@00@Z  00425110  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

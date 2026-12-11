@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00688ed0_b.cpp  @FUN_00688ed0@12  00688ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

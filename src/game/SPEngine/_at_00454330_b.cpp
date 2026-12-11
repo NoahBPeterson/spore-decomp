@@ -1,0 +1,43 @@
+// Functions near 0x00454330 whose own source file is not known yet.
+#include <math.h>
+
+struct Vector3 { float x, y, z; };
+
+struct RbNode;
+struct RbNodeBase {                    // rbtree node header
+    RbNodeBase* mpLeft;                // +0x000
+    RbNodeBase* mpRight;               // +0x004
+    RbNodeBase* mpParent;              // +0x008
+};
+struct RbNode : RbNodeBase {           // node value: pair<const unsigned, unsigned> at +0x10
+    char     mColor;                   // +0x00c
+    char     pad00d[3];
+    unsigned mKey;                     // +0x010
+    unsigned mValue;                   // +0x014
+};
+
+// @ 0x004547f0  (vector<Vector3Template<float>-element, 4 bytes>::push_back)
+
+// @ 0x00454aa0  (angle between two vectors)
+
+// @ 0x00454b80  (vector<ptr> resize)
+
+// @ 0x00454c00  (cross product)
+Vector3* __cdecl Vec3_Cross(Vector3* out, const Vector3* a, const Vector3* b)
+{
+    Vector3 r;
+    r.x = a->y * b->z - b->y * a->z;
+    r.y = a->z * b->x - a->x * b->z;
+    r.z = a->x * b->y - a->y * b->x;
+    out->x = r.x;
+    out->y = r.y;
+    out->z = r.z;
+    return out;
+}
+
+struct BasicString { char* mpBegin; char* mpEnd; char* mpCapacity;
+    BasicString* assign(const char* first, const char* last);
+    BasicString* append(const char* first, const char* last);   // 0x00455d60
+    char*        erase(char* first, char* last);                // 0x0045f080
+};
+

@@ -1,0 +1,12 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_00838ed0@@YAPAUS_00838ed0@@PAU1@00@Z  00838ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_0083fd70@@YGXPAUS_0083fd70@@0@Z  0083fd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_008daeb0@@YAXPAH0UP_008daeb0@@@Z  008daeb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_008e2ae0@@YAXHPAUC_008e2ae0_008e2a10@@@Z  008e2ae0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_008feea0@@YGXPAPAUnode_008feea0@@I@Z  008feea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_0091a730@@YAPAUS0091a730@@PAU1@HH@Z  0091a730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_0093dc70@@YGXPAPAUnode_0093dc70@@I@Z  0093dc70  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_00950850@@YAPAUS00950850@@PAU1@HH@Z  00950850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_00952790@@YAXPAUS_00952790@@0PBU1@@Z  00952790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_009527c0@@YA?AUR009527c0@@UI009527c0@@0PAUS009527c0@@@Z  009527c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/SmallFunctions3.cpp  ?FUN_00997720@@YAXHPAUC_00997720_009972a0@@@Z  00997720  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

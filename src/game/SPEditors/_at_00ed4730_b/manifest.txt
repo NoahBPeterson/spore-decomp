@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00ed4730_b.cpp  ?f@Obj4840@@QAEHXZ  00ed4840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed4730_b.cpp  ?f@Obj48b0@@QAEHXZ  00ed48b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed4730_b.cpp  ?f@Obj4e90@@QAEXXZ  00ed4e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed4730_b.cpp  ?f@Obj4f00@@QAEXH@Z  00ed4f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

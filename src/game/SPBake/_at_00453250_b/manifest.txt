@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00453250_b.cpp  ??4?$AutoRefCountI@UIRefCounted@@@@QAEAAU0@PAUIRefCounted@@@Z  004535d0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00453250_b.cpp  ?Matrix33FromAxisAngle@@YA?AUMatrix33@@ABUVector3@@M@Z  00453b20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00453250_b.cpp  ?substr@wstring@eastl@@QBE?AU12@II@Z  00453d20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

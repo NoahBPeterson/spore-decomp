@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00f9ae40@@YAPAUE_00f9ae40@@PAU1@00@Z  00f9ae40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00f9f730@@YAPAUS_00f9f730@@PAU1@00@Z  00f9f730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00f9f770@@YAPAUS_00f9f770@@PAU1@00@Z  00f9f770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00f9f8b0@@YAPAUS_00f9f8b0@@PAU1@00@Z  00f9f8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00fa9830@@YAXHPAUC_00fa9830_00fa9790@@@Z  00fa9830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SmallFunctions3.cpp  ?FUN_00fb3210@@YAPAUS_00fb3210@@PAU1@00@Z  00fb3210  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

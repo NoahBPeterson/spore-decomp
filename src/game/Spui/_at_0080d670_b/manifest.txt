@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Spui/_at_0080d670_b.cpp  ?FUN_0080d6d0@@YAEPAXPAE@Z  0080d6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

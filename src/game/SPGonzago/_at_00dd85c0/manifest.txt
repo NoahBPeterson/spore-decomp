@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00dd85c0.cpp  ?SetVisibility@cSPUIEventLog@@QAEX_N@Z  00dd8da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
