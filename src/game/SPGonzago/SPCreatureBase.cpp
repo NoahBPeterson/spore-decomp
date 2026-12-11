@@ -1419,6 +1419,14 @@ typedef unsigned long long uint64;
 uchar gModifierTypesInitialized;
 struct AllocRec { char pad[0x40]; };
 extern AllocRec g_168d998;
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00c0_acd0 {
+ public:
+  float RandomDoubleUniform();  // 0x009360d0 (retail returns it as a float here)
+};
+}
+}
 #define GRAND ((EA::Random::RandomLinearCongruential*)g_1601760)
 bool __cdecl SP_GetPropertyAsUint32Array(unsigned int prop, unsigned int arg,
                                          int* count, int** data);
@@ -7325,7 +7333,7 @@ void* __cdecl FUN_00c0b380(CB* self, TuningObj* tuning)
 bool __cdecl FUN_00c0b410()
 {
   float threshold = g_169e288;
-  return threshold >= GRAND->RandomDoubleUniform();
+  return threshold >= ((EA::Random::RandomLinearCongruential_s00c0_acd0*)g_1601760)->RandomDoubleUniform();
 }
 
 // @ 0x00c0b440

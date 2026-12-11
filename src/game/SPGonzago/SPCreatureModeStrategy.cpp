@@ -4124,14 +4124,15 @@ void cSPCreatureMissionManager::OnTick(void* a, void* b)
         cARC* slot2 = (cARC*)mSpeciesMissions.FUN_d380c0((u32*)key);
         void* candidate = slot2->mpObj;
 
+        bool skipAssign = false;
         if (mDisplayedSpeciesMission.mpObj != 0)
         {
             ((cMission*)mDisplayedSpeciesMission.mpObj)->FUN_c2e780();
             void* prof = cr->GetSpeciesProfile();
             if (slot2->mpObj == prof)
-                goto afterDisplay;
+                skipAssign = true;
         }
-        if (mSpeciesMission.mpObj != candidate)
+        if (!skipAssign && mSpeciesMission.mpObj != candidate)
         {
             mSpeciesMission.Assign(candidate);
             ((cMission*)mSpeciesMission.mpObj)->FUN_c2fc10();
@@ -4143,7 +4144,6 @@ void cSPCreatureMissionManager::OnTick(void* a, void* b)
             panel->CollapseMissionCard(mDisplayedSpeciesMission.mpObj);
     }
 
-afterDisplay:
     if (mDisplayedSpeciesMission.mpObj != 0)
         ((FnV0)VTBL(mDisplayedSpeciesMission.mpObj)[0x80 / 4])(mDisplayedSpeciesMission.mpObj);
 
