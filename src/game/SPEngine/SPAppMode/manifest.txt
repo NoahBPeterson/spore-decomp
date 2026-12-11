@@ -12,3 +12,4 @@
 ../src/game/SPEngine/SPAppMode.cpp  ??1cAppDtor@@UAE@XZ  007d8d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?RemoveAppMode@cApp@SP@@QAE_NI@Z  007d8ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?HandleMessage@AppMessageHandler@@UAE_NIPAX@Z  007d8180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ??$uninitialized_copy_ptr@UcAppModeInfoC@@@eastl@@YAPAUcAppModeInfoC@@PAU1@00@Z  007d8890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

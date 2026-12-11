@@ -840,3 +840,8 @@ extern "C" bool Pixie_Register(void) throw(...)
 
 // globals this file uses, with the values the game starts with
 char kSymUse[] = "use";  // 0x01453a40
+
+#include "eastl/memory.h"
+
+// @ 0x00a3e040
+template PixieSlot* eastl::uninitialized_copy_ptr<PixieSlot>(PixieSlot*, PixieSlot*, PixieSlot*);
