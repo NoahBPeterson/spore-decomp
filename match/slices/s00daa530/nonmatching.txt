@@ -1,7 +1,6 @@
 00daa530 234 x87 float accumulation + branch layout in behavior-tree executor not byte-reproducible (253 vs 262)
 00daa640 153 x87 float range math + early-return block placement differ (251 vs 252)
 00daa740 296 large multi-branch codegen: frame size, spills and register roles differ (369 vs 381)
-00daa8c0 206 xmm register numbering reversed vs original on the distance sum (242 vs 234)
 00daa9b0 1 regalloc: 464 vs 465, one instruction pair differs - retail colours the two halves of the +0x1cc 64-bit zero test as value=ecx/zero=eax (`mov ecx,[eax+0x1cc]; and ecx,0x80000; xor eax,eax; or eax,ecx`), cl15 uses value=eax/zero=ecx. The flag must be read as a 64-bit word (`union { unsigned long long mFlags1cc64; struct { uint32_t mFlags1cc; StimOwner mOwner1d0; }; }` with `#pragma pack(push,4)`), the Vec3 fill as one struct copy and the distance as `d = dx*dx; d += dy*dy; d += dz*dz;`; c2force's two register directives flip the OR destination instead, so the allocation is not expressible. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00daac00 216 long-long compare/loop codegen + stimuli ordering not byte-reproducible (254 vs 259)
 00daaf60 61 x87 stack discipline: duplicate fld st(0) + fcomip vs fcomi not reproducible (80 vs 69)

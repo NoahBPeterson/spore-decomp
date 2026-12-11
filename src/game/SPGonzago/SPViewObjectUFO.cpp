@@ -13,9 +13,8 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int32_t gkSpaceEffects[16];               // 0x016c6340
-extern int32_t gkPlanetEffects[16];              // 0x016c6380
-extern char gGameModeSpace;                      // 0x01654c10
+int32_t gkSpaceEffects[16];               // 0x016c6340
+int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <math.h>
 #include "SP/cViewer.h"
 #include "EA/ResourceMan/Manager.h"
@@ -36,6 +35,72 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
+struct Owner;
+struct Src;
+void FUN_00ad4930(Owner*, Src*);  // 0x00ad4930
+namespace SP { class cTerrainSphere; }
+namespace SP { struct Vec3; }
+struct SpaceGame_s00c3_7170 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool testA();  // 0x00c37170
+};
+struct Loco_s00d2_0610 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetVelocity();  // 0x00d20610
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    void* GetMissionList();  // 0x00fedd50
+};
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
+struct cSpatialObjectView_s00e8_7cf0 {  // defined in SPGonzago/SPCityViews.cpp
+    void SetIsVisible(bool);  // 0x00e889f0
+};
+struct Variant;
+struct Vec3;
+struct cSPMission_s00fe_e3d0;
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct cSPGameDataUFO_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void UpdateDestinationFromTarget();  // 0x00c3b4d0
+};
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3dac0(void*);  // 0x00c3dac0
+};
+struct cSPMissionBiosphere_s00c4_cb90 {  // defined in SPGonzago/SPMissionBiosphere.cpp
+    char FindClosestDiseasedAnimal(void*, Vec3*);  // 0x00c4cb90
+};
+struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_e3d0* GetMissionByID(int);  // 0x00fee480
+};
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct Vector3_s0040_a9c0;
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+class cSPUFOGfx;
+struct cTrailSample;
+void FUN_00e99280(cSPUFOGfx*, cTrailSample*);  // 0x00e99280
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cPropertyList; }
+namespace eastl { class allocator; }
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
+struct Ufo;
+extern "C" void __fastcall FUN_00c37230(Ufo*, void*, unsigned int*, unsigned char*) throw(...);  // 0x00c37230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
@@ -473,27 +538,23 @@ struct cTrailSample {
 };
 extern Vector3 gDefaultTrailOffset;              // 0x016c6350
 cPlanet* __cdecl SP_GetActivePlanet();           // 0x01021260
-cSPMissionManager_s00e9_8bd0* __cdecl SP_GetMissionManager(); // 0x00feb9f0
 cTerraformingInfo* __stdcall SP_TerraformingManager(Key* pOut);  // 0x00b3d430
 cTerraformingInfo* __cdecl SP_TerraformingManager();             // 0x00b3d430
 int32_t __cdecl SP_GetUniverseContext();         // 0x01021080
 cGonzagoWorld* __cdecl SP_GonzagoModelWorld();   // 0x00b3d520
-cAudioSystem* __cdecl EA_Audio_GetSystemAT();    // 0x00a206f0
-cEffectsManager* __cdecl SP_EffectsManagerPtr(); // 0x0067ddd0
-cPropertyManager* __cdecl SP_PropertyManager();  // 0x0067de30
+extern "C" cAudioSystem* __cdecl GetSystemAT() throw(...);    // 0x00a206f0
 void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl FUN_00572020(cIVisualEffect* pEffect, int32_t nMode);  // 0x00572020
 void __cdecl FUN_00b3d460();                     // 0x00b3d460
 int32_t __cdecl FUN_00e98a40(cSpatialObject* pModel);  // 0x00e98a40
-int32_t __cdecl FUN_00c37360();                  // 0x00c37360
+extern "C" int32_t __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
 char __cdecl FUN_00c37500();                     // 0x00c37500
 float __cdecl FUN_00c37510();                    // 0x00c37510
 float __cdecl FUN_00c37520();                    // 0x00c37520
 float __cdecl FUN_00c37530();                    // 0x00c37530
 float __cdecl FUN_00c37540();                    // 0x00c37540
-cPlanet* __cdecl SP_GetCurrentGameMode();        // 0x00b5b800
 void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
 void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
 class cPlanetModel {
@@ -565,7 +626,6 @@ virtual void v24();
 virtual void v28();
     virtual bool CreateEffect(int key, int unused, IEffect** out);   // +0x2c
 };
-EffectsMgr* SP_EffectsManager();             // @0x67ddd0
 struct cTransformSub {               // embedded spatial transform, at target+0x34
 virtual void t00();
 virtual void t04();
@@ -620,24 +680,19 @@ extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
-void*   SP_App();                                                  // @0x67dd10
 void*   SP_PlanetModel(void* in);                                  // @0xb3d350
 void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
 char    SP_FUN_b7e3e0(void* in);                                   // @0xb7e3e0
-float   SP_VectorLength(void* in);                                 // @0x40ae50
-void    SP_Vector3_Normalize(Vector3_s00e9_98d0* dest, Vector3_s00e9_98d0* src);         // @0x436ce0
-Vector3_s00e9_98d0* SP_normalized_safe(Vector3_s00e9_98d0* out, Vector3_s00e9_98d0* in);            // @0x449c20
 Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up); // @0x69b440
 Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
 void*   SP_GetUFOSimulator();                                      // @0xffbe50
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
-void*   SP_IsArchived();                                           // @0x1021240
+extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 Vector3_s00e9_98d0* SP_GetCities(void* self);                                 // @0x5c65e0
 int     SP_FUN_1046fc0(int id);                                    // @0x1046fc0
 char    SP_FUN_10449e0(int value);                                 // @0x10449e0
-void    SP_FUN_e99280(void* obj, void* msg);                       // @0xe99280
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
     void*   m_pObj0c;                    // +0x00c render subject
@@ -797,7 +852,6 @@ struct cSPMissionManager
 };
 struct cSPMissionBiosphere
 {
-    char FindClosestDiseasedAnimal(void* a, void* b);      // 0x00c4cb90
 };
 struct cSPMissionEradicate
 {
@@ -806,13 +860,12 @@ struct cSPMissionEradicate
 // ---- items of slice s00e97bf0 end
 
 // ---- items of slice s00e9a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kRadarTimerHandlers[2];                            // 0x01486fb0
-extern const uint32_t kUfoDefaultKeyGroup;                               // 0x015a8b3c
-extern const char kEastlAllocatorFile[];                                 // 0x013ebb38
+extern const uint32_t kRadarTimerHandlers[2] = { 0x604c6f4, 0x6834927 };                            // 0x01486fb0
+extern "C" const uint32_t kUfoDefaultKeyGroup;                               // 0x015a8b3c
+extern "C" const char kEastlAllocFile[];                                 // 0x013ebb38
 #pragma warning(disable: 4100 4355)
 void operator delete[](void* p);                                         // 0x00f47380
-void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                          // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
 struct Vector3_s00e9_a7c0 { float x, y, z; };
 struct ResourceKey {
     uint32_t instanceID;
@@ -842,10 +895,10 @@ struct Variant {
     uint16_t mFlags;
     uint16_t mFlags2;
     __forceinline Variant() { mFlags = 0; mFlags2 = 0; }
-    __forceinline ~Variant() { if (mFlags & 4) Destruct(0); }
+    __forceinline ~Variant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
     void Set(int type, int a, const void* data, int size, int count);    // 0x0093dd80 (ret 0x14)
     void Destruct(int arg);                                             // 0x0093db80 (ret 4)
-    void SetU32(const uint32_t* value);                                  // 0x00422eb0 (ret 4)
+    Variant* SetU32(unsigned int const*);                                  // 0x00422eb0 (ret 4)
 };
 class cPropertyList {
 public:
@@ -890,9 +943,7 @@ struct WStr {
         if ((mpCapacity - mpBegin) * 2 > 2 && mpBegin)
             operator delete[](mpBegin);
     }
-    void RangeInitialize(const wchar_t* psz);                            // 0x00579a90 (ret 4)
 };
-bool GetPropertyAsString16(cPropertyList* list, uint32_t id, WStr* out); // 0x006a1400 (cdecl)
 struct IWinText : IRefObject {
     const wchar_t* GetText();                                            // 0x00414e10
 };
@@ -914,7 +965,6 @@ virtual void v04();
 virtual void v08();
     virtual bool GetResource(const ResourceKey* key, IResource** out, int a, int b, int c, int d);   // 0x0c
 };
-IResourceManager* GetManager();                                          // 0x0067dcd0
 class IMessageBus {
 public:
 virtual void v00();
@@ -1130,7 +1180,6 @@ virtual void vc0();
 virtual void vc4();
     virtual void SetModelParam(cGameModel* model, int id, const float* value, int a, int b);   // 0xc8 (ret 0x14)
 };
-cModelWorld* GonzagoModelWorld();                                        // 0x00b3d520
 class cModelManager {
 public:
 virtual void v00();
@@ -1145,11 +1194,9 @@ virtual void v20();
 virtual void v24();
     virtual uint32_t GetBitIndex(uint32_t hash, int arg);                // 0x28
 };
-cModelManager* ModelManager();                                           // 0x0067dd80
 class cEmpire { public: void GetColor(Vector3_s00e9_a7c0* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
 cStarManager* StarManager();                                             // 0x00b3d2a0
-uint32_t GetCurrentGameMode();                                           // 0x00b5b800
 int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
 public:
@@ -1265,8 +1312,6 @@ virtual void v48();
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
     bool GetVisible();                                                   // 0x00c37170
-    void Refresh();                                                      // 0x00c3b4d0
-    void SetName(const WStr* name);                                      // 0x00c3dac0 (ret 4)
 };
 class IGameObject {
 public:
@@ -1308,7 +1353,6 @@ virtual void v1c();
     virtual void v20();
     virtual void AddListener(const void* owner, uint32_t handler);       // 0x24 (ret 8)
 };
-IMessageServer* MessageServer();                                         // 0x0067dcc0
 struct cServerBinding {
     const uint32_t* mpHandlers;                                          // +0x00 (0x01486fb0)
     int32_t mRefCount;                                                   // +0x04
@@ -1389,11 +1433,9 @@ __forceinline void EnsureEffect(IEffect_s00e9_a7c0*& slot, uint32_t id)
         slot->Stop(1);
     }
 }
-void __fastcall FUN_00c37230(cSPGameDataUFO* ufo, void* dummy,
-                             ResourceKey* key, bool* flag);              // 0x00c37230 (ret 8)
 AssetInfo* FUN_0065ce10(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x0065ce10
 AssetInfo* FUN_00e990f0(AssetInfo* first, AssetInfo* last, AssetInfo* dest);  // 0x00e990f0
-void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest);        // 0x0065c750
+extern "C" void FUN_0065c750(AssetInfo* first, AssetInfo* last, AssetInfo* dest) throw(...);        // 0x0065c750
 class AssetInfoVector {
 public:
     void Insert(AssetInfo* pos, const AssetInfo* value);                  // 0x00e9b030 (ret 8)
@@ -1636,7 +1678,7 @@ struct Matrix3_s00e9_bb40 {
     }
     static const Matrix3_s00e9_bb40 IDENTITY; // 0x016c6910
 };
-extern const Vector3_s00e9_bb40 kUFOUpAxis;   // 0x015a8afc  (0, 1, 0)
+extern "C" const Vector3_s00e9_bb40 kUFOUpAxis;   // 0x015a8afc  (0, 1, 0)
 inline Vector3_s00e9_bb40 RotateByQuaternion(const Quaternion& q, const Vector3_s00e9_bb40& v)
 {
     float xx = q.x * q.x;
@@ -2137,26 +2179,23 @@ virtual void* v61();
 namespace SP {
 class cSPMissionManager_s00e9_bb40 {
 public:
-    cSPMission_s00e9_bb40* GetMissionByID(int id);                  // 0x00fee480
 };
 }
 namespace SP {
-cSPMissionManager_s00e9_bb40* GetMissionManager();                  // 0x00feb9f0
 }
 namespace SP {
 typedef bool (*NounFilterFn)(cPropertyObject_s00e9_bb40*);
 }
 namespace SP {
-bool NounFilter_00cd7d10(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool CreateGameDataVector(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
-bool NounFilter_00d3d420(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool Fn_00d3d420(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
-bool NounFilter_00ad4930(cPropertyObject_s00e9_bb40* pObject);
 }
 namespace SP {
-bool NounFilter_00b1e500(cPropertyObject_s00e9_bb40* pObject);
+extern "C" bool FUN_00b1e500(cPropertyObject_s00e9_bb40* pObject) throw(...);
 }
 namespace SP {
 class cGameNounManager_s00e9_bb40 {
@@ -2183,7 +2222,7 @@ Vector3_s00e9_bb40 FUN_00c4bdc0(void* pVector, int param);          // 0x00c4bdc
 // ---- items of slice s00e9bb40 end
 
 // @ 0x00e98a40
-int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet)
+extern "C" int __cdecl GetCreatureDetailLevel(SimPlanetOrbitView* planet) throw(...)
 {
     float orbitRadius = planet->mOrbitRadius540;
     float reference = planet->mOrbit508.GetRadius();
@@ -2208,15 +2247,15 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     cMission* pEradicate = 0;
     cMission* pBiosphere = 0;
 
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cMissionList*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList());
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != activePlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != activePlanet)
             continue;
         if (pEradicate == 0)
             pEradicate = (cMission*)pMission->M00c(0x2f9998c);
@@ -2228,7 +2267,7 @@ char __cdecl sGetClosestDiseasedCreature(void* param_1, void* param_2)
     if (pEradicate != 0)
         bResult = ((cSPMissionEradicate*)pEradicate)->GetClosestDiseasedAnimal(param_1, param_2);
     else if (pBiosphere != 0)
-        bResult = ((cSPMissionBiosphere*)pBiosphere)->FindClosestDiseasedAnimal(param_1, param_2);
+        bResult = ((cSPMissionBiosphere_s00c4_cb90*)pBiosphere)->FindClosestDiseasedAnimal(param_1, (Vec3*)param_2);
     return bResult;
 }
 
@@ -2240,17 +2279,17 @@ bool FUN_00e98bd0(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cMissionList*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList());
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
             break;
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x3470926);
     }
@@ -2269,17 +2308,17 @@ bool FUN_00e98c80(void* pArg1, void* pArg2)
         return false;
 
     cSPMissionFetch* pFound = nullptr;
-    cMissionList* pList = SP_GetMissionManager()->GetMissionList();
+    cMissionList* pList = ((cMissionList*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList());
     int32_t nCount = (int32_t)(pList->m_pEnd - pList->m_pBegin);
     for (int32_t i = 0; i < nCount; i++) {
         if (pFound != nullptr)
             break;
         cMission* pMission = pList->m_pBegin[i];
-        if (!pMission->IsActive())
+        if (!((SP::cSPMission*)pMission)->IsActive())
             continue;
         if (pMission->M0f8())
             continue;
-        if (pMission->GetTargetPlanet() != pPlanet)
+        if (((SP::cSPMission*)pMission)->GetTargetPlanet() != pPlanet)
             continue;
         pFound = (cSPMissionFetch*)pMission->M00c(0x2afd27e);
     }
@@ -2316,7 +2355,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
     else
         pModel = m_pObject->Pb8(0xb033b403);
 
-    SetIsVisible(bVisible);
+    ((cSpatialObjectView_s00e8_7cf0*)this)->SetIsVisible(bVisible);
 
     cRenderInstance* pRender = GetRenderS2c();
     m_bShadowed = bVisible ? 1 : 0;
@@ -2347,7 +2386,7 @@ void cSPUFOGfx::SetVisible(bool bVisible)
         && (SP_GetUniverseContext() == 0 || nKind != 3)) {
         Vector3* pPos = ((cLocomotiveObject*)((uint8_t*)pObj + 0x34))
                             ->GetPositionV2c();
-        cAudioSystem* pAudio = EA_Audio_GetSystemAT();
+        cAudioSystem* pAudio = GetSystemAT();
         cIVisualEffect* pEffect;
         if (pAudio == nullptr)
             pEffect = nullptr;
@@ -2387,7 +2426,7 @@ void* FUN_00e98f60(cNounVector* pNouns, const Vector3* pPos, char (*pFilter)(voi
     for (; pCur != pEnd; pCur++) {
         void* pNoun = *pCur;
         if (pFilter(pNoun)) {
-            Vector3* pNounPos = ((cNearNoun*)pNoun)->GetPosition();
+            Vector3* pNounPos = ((Vector3*)((SP::cNearNoun*)pNoun)->GetPosition());
             float fY = pNounPos->y - pPos->y;
             float fX = pNounPos->x - pPos->x;
             float fZ = pNounPos->z - pPos->z;
@@ -2444,7 +2483,7 @@ cEffectInfo* FUN_00e990f0(cEffectInfo* pSrc, cEffectInfo* pEnd, cEffectInfo* pDs
 }
 
 // @ 0x00e99140
-cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst)
+extern "C" cEffectRecord* FUN_00e99140(cEffectRecord* pSrc, cEffectRecord* pEnd, cEffectRecord* pDst) throw(...)
 {
     for (; pSrc != pEnd; pSrc++, pDst++) {
         *pDst = *pSrc;
@@ -2460,7 +2499,7 @@ bool FUN_00e991b0(cPropertyObject* pObject)
     if (pObject->m_nKind658 != 4)
         return true;
 
-    cPropertyManager* pManager = SP_PropertyManager();
+    cPropertyManager* pManager = (cPropertyManager*)SP::PropertyManager();
     cIUnknown* pValue = nullptr;
     pManager->GetV2c(pObject->m_nProp64c, 0x34d97fa, &pValue);
 
@@ -2494,7 +2533,7 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
     float fNy = fInvLen * fY;
     float fNz = fInvLen * fZ;
 
-    Vector3* pVel = pObject->GetVelocity();
+    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pObject)->GetVelocity());
     float fScale = pVel->y;
     pSample->m_nFlags |= 4;
     pSample->m_nCount++;
@@ -2509,7 +2548,7 @@ void FUN_00e99280(cSPUFOGfx* pGfx, cTrailSample* pSample)
 
     uint8_t quat[16];
     SP_PlanetModel(quat, &offset);
-    ((cPlanetModel*)quat)->BuildSurfaceOrientation(quat, &offset);
+    ((cPlanetModel_s00b7_ea80*)quat)->BuildSurfaceOrientation((Quat*)quat, (Vec3 const*)&offset);
 
     float matrix[9];
     SP_Matrix3FromQuaternion(matrix, quat);
@@ -2618,7 +2657,7 @@ cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
 
     pGfx->S24(pOwner);
     cRenderInstance* pRender = pGfx->GetRenderS2c();
-    if (SP_GetCurrentGameMode() != (cPlanet*)&gGameModeSpace)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         pRender->m_nFlags |= 0x20;
     return pGfx;
 }
@@ -2673,7 +2712,7 @@ void cSPUFOGfx::UpdateTrail()
             m_pFilterRangeEffect = nullptr;
         }
         if (nEffectId != 0) {
-            cEffectsManager* pManager = SP_EffectsManagerPtr();
+            cEffectsManager* pManager = (cEffectsManager*)SP::EffectsManager();
             m_pFilterRangeEffect = nullptr;
             pManager->CreateV2c(nEffectId, 0, &m_pFilterRangeEffect);
         }
@@ -2687,7 +2726,7 @@ void cSPUFOGfx::UpdateTrail()
     if (m_pFilterRangeEffect == nullptr)
         return;
 
-    FUN_00c37360();
+    GetUFOKinestheticsTuning();
     if (!FUN_00c37500() && pObj->m_bFlag74c != 0) {
         m_pFilterRangeEffect->V0c(false);
         return;
@@ -2704,15 +2743,15 @@ void cSPUFOGfx::UpdateTrail()
     switch (nContext) {
     case 0:
     case -1:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37510();
         break;
     case 1:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37520();
         break;
     case 2:
-        FUN_00c37360();
+        GetUFOKinestheticsTuning();
         fScale = FUN_00c37530();
         break;
     default:
@@ -2723,10 +2762,10 @@ void cSPUFOGfx::UpdateTrail()
 
     cLocomotiveObject* pLoco = (cLocomotiveObject*)((uint8_t*)this + 0x34);
     float fLoco = pLoco->GetScaleV34();
-    Vector3* pVel = pLoco->GetVelocity();
+    Vector3* pVel = ((Vector3*)((Loco_s00d2_0610*)pLoco)->GetVelocity());
     float fSpeed = sqrtf((pVel->x * pVel->x + pVel->y * pVel->y)
                          + pVel->z * pVel->z) / fScale;
-    FUN_00c37360();
+    GetUFOKinestheticsTuning();
     float fMin = FUN_00c37540();
     if (fSpeed <= fMin)
         fSpeed = fMin;
@@ -2770,14 +2809,14 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
         return;
     }
 
-    void* app     = SP_App();
+    void* app     = SP::App();
     void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
     cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
 
     Vector3_s00e9_98d0 camPos = g_camDefault;
     Vector3_s00e9_98d0 camDir = g_camDefault;
     if (view != 0)
-        view->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+        ((SP::cViewer*)view)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
 
     cTransformSub* xf = &uni->m_transform;
     Vector3_s00e9_98d0* p0 = xf->GetPosition();
@@ -2794,7 +2833,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     if (SP_GetUniverseContext_s00e9_98d0() == 0) {
         SP_PlanetModel(p0);
         if (SP_FUN_b7e3e0(p0) != 0) {
-            float dist = SP_VectorLength(p0) -
+            float dist = VectorLength((Vector3_s0040_a9c0 const*)p0) -
                          (float)sqrt(surface.x * surface.x + surface.y * surface.y +
                                      surface.z * surface.z);
             if (dist < g_distEpsilon) {
@@ -2805,7 +2844,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
                 xf->GetLocalPoint(&edge);
                 Vector3_s00e9_98d0* p1 = xf->GetPosition();
                 Vector3_s00e9_98d0 dir;
-                SP_Vector3_Normalize(&dir, p1);
+                Vector3_Normalize((cSPVector3*)&dir, (cSPVector3 const*)p1);
 
                 Vector3_s00e9_98d0 normal;
                 SP_PlanetModel(&normal, &dir);
@@ -2815,11 +2854,11 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
                 tangent.x = edge.y * dir.z - edge.z * dir.y;
                 tangent.y = edge.z * dir.x - edge.x * dir.z;
                 tangent.z = edge.x * dir.y - edge.y * dir.x;
-                Vector3_s00e9_98d0* nt = SP_normalized_safe(&tangent, &tangent);
+                Vector3_s00e9_98d0* nt = (Vector3_s00e9_98d0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tangent, (rw::math::fpu::Vector3Template<float, 0> const*)&tangent);
                 up.x = nt->y * dir.z - nt->z * dir.y;
                 up.y = nt->z * dir.x - nt->x * dir.z;
                 up.z = nt->x * dir.y - nt->y * dir.x;
-                SP_normalized_safe(&up, &up);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&up);
 
                 XformMsg msg;
                 msg.pos = *p1;
@@ -2865,7 +2904,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
                 msg.pos.y = uni->m_v71c;
                 msg.pos.z = uni->m_v720;
             } else {
-                Vector3_s00e9_98d0* city = SP_GetCities(SP_IsArchived());
+                Vector3_s00e9_98d0* city = SP_GetCities(FUN_01021240());
                 msg.pos = *city;
             }
             msg.flags |= 4; msg.count += 1;
@@ -2914,7 +2953,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateAOERepairEffect(cSpatialObj* obj)
         i32 key = obj->m_state714 != 0 ? (i32)(0xa0018993 + 0xb8438bce)
                                        : (i32)0xa0018993;
         DROP_EFFECT(m_9c);
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         DROP_EFFECT(m_9c);
         mgr->CreateEffect(key, 0, &m_9c.mpObject);
         if (m_9c.mpObject)
@@ -2945,7 +2984,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateRallyCallEffect(cSpatialObj* obj)
         i32 key = obj->m_state714 != 0 ? (i32)(0x2c860712 + 0xf3ab5d75)
                                        : (i32)0x2c860712;
         DROP_EFFECT(m_a0);
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         DROP_EFFECT(m_a0);
         mgr->CreateEffect(key, 0, &m_a0.mpObject);
         if (m_a0.mpObject)
@@ -2983,12 +3022,12 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
     }
 
     if (key != 0) {
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         DROP_EFFECT(m_ac);
         mgr->CreateEffect(key, 0, &m_ac.mpObject);
         if (m_ac.mpObject) {
             XformMsg msg;
-            SP_FUN_e99280(obj, &msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             m_ac.mpObject->Start(0);
         }
@@ -2997,7 +3036,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
     if (m_ac.mpObject) {
         if (m_ac.mpObject->IsActive()) {
             XformMsg msg;
-            SP_FUN_e99280(obj, &msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
             m_ac.mpObject->SetTransform(&msg);
             return;
         }
@@ -3020,7 +3059,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShieldEffect(cSpatialObj* obj)
         // An AutoRefCount::Clear() here, not the DROP_EFFECT macro: the macro
         // would be folded away (the guard already implies the slot is null).
         m_a4.Clear();
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         m_a4.Clear();
         mgr->CreateEffect((i32)0xdc08f952, 0, &m_a4.mpObject);
         if (m_a4.mpObject)
@@ -3046,7 +3085,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A470(cSpatialObj* obj)
 
     if (obj->m_contact.IsConnected()) {
         if (m_bc.mpObject == 0) {
-            EffectsMgr* mgr = SP_EffectsManager();
+            EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
             DROP_EFFECT(m_bc);
             mgr->CreateEffect((i32)0x46cca23c, 0, &m_bc.mpObject);
             if (m_bc.mpObject)
@@ -3087,7 +3126,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateCloakEffect(cSpatialObj* obj)
     } else if (m_a8.mpObject == 0) {
         // AutoRefCount::Clear() rather than DROP_EFFECT; see UpdateShieldEffect.
         m_a8.Clear();
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         m_a8.Clear();
         mgr->CreateEffect((i32)0xaa0ddbdf, 0, &m_a8.mpObject);
         if (m_a8.mpObject)
@@ -3113,12 +3152,12 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A6A0(cSpatialObj* obj)
 
     if (obj->HasFlag(8)) {
         obj->SetFlag(8, 0);
-        EffectsMgr* mgr = SP_EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         DROP_EFFECT(m_b4);
         mgr->CreateEffect((i32)0x4338a32d, 0, &m_b4.mpObject);
         if (m_b4.mpObject) {
             XformMsg msg;
-            SP_FUN_e99280(obj, &msg);
+            FUN_00e99280((cSPUFOGfx*)obj, (cTrailSample*)&msg);
             m_b4.mpObject->SetTransform(&msg);
             m_b4.mpObject->Start(0);
         }
@@ -3183,7 +3222,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
 void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
 {
     const ResourceKey origKey = *key;
-    cModelWorld* world = GonzagoModelWorld();
+    cModelWorld* world = (cModelWorld*)SP::GonzagoModelWorld();
     IGameObject* gameObject = GetGameObject();
     cSPGameDataUFO* ufo = gameObject ? (cSPGameDataUFO*)gameObject->Cast(0xb033b403) : 0;
     const bool isMode0 = ufo->mMode == 0;
@@ -3233,12 +3272,12 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
     if (model) {
         model->mRefCount++;
         SetModel(model, world);
-        if (GetCurrentGameMode() != 0x1654c10)
+        if (SP::GetCurrentGameMode() != 0x1654c10)
             model->mFlags |= 0x20;
         model->mFlags |= 0x10;
         model->mMask[0] = 0;
         model->mMask[1] = 0;
-        uint32_t bit = ModelManager()->GetBitIndex(0x64ac354, 0);
+        uint32_t bit = ((cModelManager*)SP::ModelManager())->GetBitIndex(0x64ac354, 0);
         if (bit < 0x40)
             model->mMask[bit >> 5] &= ~(1 << (bit & 0x1f));
 
@@ -3267,7 +3306,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             world->SetModelParam(model, 0x13, &zero, 1, 0);
         }
 
-        ufo->Refresh();
+        ((cSPGameDataUFO_s00c3_ae70*)ufo)->UpdateDestinationFromTarget();
         const bool visible = !((model->mFlags >> 14) & 1);
         mbModelVisible = visible;
         if (visible)
@@ -3283,7 +3322,7 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
     EnsureEffect(mSelectionEffect, 0x3d6f0d2);
     EnsureEffect(mRolloverEffect, 0x829c3007);
     EnsureEffect(mRadarEffect, 0xdec8dff8);
-    SetVisible(ufo->GetVisible());
+    ((cSPUFOGfx*)this)->SetVisible(((SpaceGame_s00c3_7170*)ufo)->testA());
 
     if (model) {
         if (model->mpPropertyList) {
@@ -3293,19 +3332,19 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
             textKey.instanceID = origKey.instanceID;
             textKey.typeID = 0x30bdee3;
             textKey.groupID = origKey.groupID;
-            IResourceManager* manager = GetManager();
+            IResourceManager* manager = (IResourceManager*)SP::ResourceManager();
             if (manager->GetResource(&textKey, (IResource**)resource.AsPointer(), 0, 0, 0, 0)) {
                 text = resource.mpObject ? (IWinText*)resource.mpObject->Cast(0x30bdee3) : 0;
             }
             if (text.mpObject) {
                 WStr name(0, 0);
-                name.RangeInitialize(text.mpObject->GetText());
-                ufo->SetName(&name);
+                ((cWString*)&name)->RangeInitialize(text.mpObject->GetText());
+                ((UFO*)ufo)->func3dac0(&name);
                 text.mpObject->Release();
             } else {
                 WStr name;
-                GetPropertyAsString16(model->mpPropertyList, 0x43afa7e, &name);
-                ufo->SetName(&name);
+                SP::GetPropertyAsString16((SP::cPropertyList const*)model->mpPropertyList, 0x43afa7e, (eastl::basic_string<wchar_t, eastl::allocator>*)&name);
+                ((UFO*)ufo)->func3dac0(&name);
             }
         }
         if (model->mRefCount > 1)
@@ -3336,7 +3375,7 @@ void AssetInfoVector::Insert(AssetInfo* pos, const AssetInfo* value)
     AssetInfo* pNew = 0;
     if (nNewCapacity != 0)
         pNew = (AssetInfo*)operator new(nNewCapacity * sizeof(AssetInfo), "Simulator", 0, 0,
-                                        kEastlAllocatorFile, 0xd1);
+                                        kEastlAllocFile, 0xd1);
 
     AssetInfo* pNewPos = FUN_00e990f0(mpBegin, pos, pNew);
     FUN_0065c750(mpBegin, pos, pNew);
@@ -3364,7 +3403,7 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     if (object != 0) {
         ufo = (cSPGameDataUFO*)((IGameObject*)object)->Cast(0xb033b403);
         if (ufo != 0) {
-            FUN_00c37230(ufo, 0, &key, &announce);
+            FUN_00c37230((Ufo*)ufo, 0, (unsigned int*)&key, (unsigned char*)&announce);
             if (key.instanceID == 0 && key.typeID == 0 && key.groupID == 0) {
                 key.typeID = 0x476a98c7;
                 key.groupID = kUfoDefaultKeyGroup;
@@ -3376,10 +3415,10 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
 
     reinterpret_cast<cSpatialObjectView_s00e9_a7c0*>(this)->Init(object);
     SetUFOModel(&key, announce);
-    SetVisible(ufo->GetVisible());
+    ((cSPUFOGfx*)this)->SetVisible(((SpaceGame_s00c3_7170*)ufo)->testA());
 
     const void* cookie = this ? &mListener : 0;
-    IMessageServer* server = MessageServer();
+    IMessageServer* server = (IMessageServer*)SP::MessageServer();
     mpMessageServer = server;
     mpMessageServerCookie = cookie;
     mServerBinding.mpHandlers = kRadarTimerHandlers;
@@ -3482,7 +3521,7 @@ void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 namespace SP {
 cSPUFOGfx_s00e9_bb40::~cSPUFOGfx_s00e9_bb40()
 {
-    ClearEffects();
+    ((cSPUFOGfx_s00e9_b2b0*)this)->ClearEffects();
 }
 }  // namespace SP
 
@@ -3492,8 +3531,8 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 {
     cGameNounManager_s00e9_bb40* manager = NounManager();
     NounVector* nouns = manager->GetGameDataVector(
-        NounFilter_00cd7d10, NounFilter_00d3d420, NounFilter_00ad4930,
-        NounFilter_00b1e500, 0x2dd8c42);
+        CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
+        FUN_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
     Vector3List positions;
     for (int i = 0; i < count; ++i) {
@@ -3513,12 +3552,12 @@ namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
     bool bResult = false;
-    cMission* mission = (cMission*)GetMissionManager()->GetMissionByID(0x7bdbb97d);
+    cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
     bool bActive = false;
     if (mission) {
         cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);
         if (context) {
-            bActive = context->IsActive();
+            bActive = ((SP::cSPMission*)context)->IsActive();
             if (bActive && context->M0f8())
                 bActive = false;
             if (bActive && GetUniverseContext_s00e9_bb40() != 0)
@@ -3526,9 +3565,9 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
             if (bActive) {
                 void* planetRecord = GetActivePlanetRecord();
                 if (planetRecord != context->FUN_00c5f3d0()
-                    || NounManager()->GetCurrentTerrainSphere()->Contains(0x4922e21)) {
+                    || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
                     if (planetRecord != context->FUN_00c5f3b0()
-                        || NounManager()->GetCurrentTerrainSphere()->Contains(0x4922e1f))
+                        || ((cHashTableD*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
                         bActive = false;
                 }
             }

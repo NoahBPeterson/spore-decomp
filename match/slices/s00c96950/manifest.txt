@@ -2,3 +2,4 @@
 # flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 # (no /EHsc: the region has no EH prologues, matching the sibling slices)
 slices/s00c96950/s00c96950.cpp  ?FUN_00c96e80@CRes@@QAEXI@Z  00c96e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c96950/s00c96950_lift.cpp  @FUN_00c96950@12  00c96950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

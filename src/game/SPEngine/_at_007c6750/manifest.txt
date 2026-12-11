@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007c6750.cpp  ?DoFreeNodes@HTStr@@QAEXHI@Z  007c7050  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

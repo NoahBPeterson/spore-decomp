@@ -369,7 +369,7 @@ int get_using_str_hashClass(TsiHashClass* h, const char* str, unsigned short* ou
 }
 
 // @ 0x008d1c50
-void put_hashClass(TsiHashClass* h, unsigned key, unsigned short value, const char* str)
+extern "C" void put_hashClass(TsiHashClass* h, unsigned key, unsigned short value, const char* str) throw(...)
 {
     unsigned short* table = h->mpTable;
     unsigned short found;

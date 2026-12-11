@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct Vector3_s0040_a9c0;
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
 // ---- items of slice s0043a460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -83,7 +85,6 @@ class cSPEditorBlock_s0043_a460 { public:
 };
 }
 namespace SP {
-float VectorLength(const Vec3* v);                        // 0040AE50
 }
 namespace SP {
 void* Sub_41DCA0(void* out, void* table, const float* key);  // 0041DCA0
@@ -102,7 +103,7 @@ float cSPEditorBlock_s0043_a460::Length1()
 {
     Vec3 v;
     ReserveBlockLengthInlineFrame<7>();
-    return VectorLength(GetVec1(&v));
+    return VectorLength((Vector3_s0040_a9c0 const*)(GetVec1(&v)));
 }
 }  // namespace SP
 
@@ -127,7 +128,7 @@ float cSPEditorBlock_s0043_a460::Length2()
 {
     Vec3 v;
     ReserveBlockLengthInlineFrame<7>();
-    return VectorLength(GetVec2(&v));
+    return VectorLength((Vector3_s0040_a9c0 const*)(GetVec2(&v)));
 }
 }  // namespace SP
 

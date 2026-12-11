@@ -9,6 +9,56 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct cSPVector3;
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c709d0();  // 0x00c709d0
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct AtmosphereObj_s00e2_8a00 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    float GetAtmosphereDensity();  // 0x00e28a00
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
+namespace EA { namespace Audio { class Command_s00a0_f350; } }
+struct PlanetModel_s00b7_ec40 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool GetIsPlanetLoaded();  // 0x00b7ec40
+};
+struct CmdQueue {  // defined in SPAudio/AudioCommandQueue.cpp
+    EA::Audio::Command_s00a0_f350* BeginRead();  // 0x00a0f9f0
+};
+namespace SP { class cSPCreatureAnimal; }
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
+namespace SP {
+class cPlanetModel {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    float GetWaterHeight() const;  // 0x00b7e390
+}; }
+void operator delete[](void*);  // 0x00f47380
+struct ObstaclePoint;
+struct cSPVector3;
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
+}; }
+struct cObstacleManager {  // defined in SPGonzago/_at_00b70000.cpp
+    int Count(ObstaclePoint*, float, char);  // 0x00b79e50
+};
+struct cIntVec {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void FUN_00eade60(unsigned int);  // 0x00eade60
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cRelationshipManager; }
@@ -37,14 +87,14 @@ extern "C" char vtbl_Prim1Main[];                                               
 extern "C" char vtbl_Prim2Main[];                                                     // 0x0148741c
 extern "C" char vtbl_PrimRef[];                                                       // 0x01487628
 extern "C" char vtbl_PrimGme[];                                                       // 0x01487a48
-extern "C" char kOneFloat[];                                                          // 0x01485720 (1.0f)
+extern "C" char DAT_01485720[];                                                          // 0x01485720 (1.0f)
 extern "C" char kFiveFloat[];                                                         // 0x01486110 (5.0f)
 extern "C" char kTenFloat[];                                                          // 0x01487370 (10.0f)
 extern "C" char kZeroFloat[];                                                         // 0x01485378 (0.0f)
 extern "C" char kNegOneFloat[];                                                       // 0x013eb1bc (-1.0f)
 extern "C" char kMaxFloat[];                                                          // 0x01487378 (FLT_MAX)
 extern "C" char g_13f09b4[];   // 0x013f09b4 ("Simulator")
-extern "C" char g_13ebb38[];   // 0x013ebb38 (allocator)
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 (allocator)
 extern "C" char g_emptyString16;                                                      // 0x01667bac
 extern "C" char g_EditorState;                                                        // 0x015e4ef0
 extern "C" char kDefaultPosX;                                                         // 0x016c6adc
@@ -53,29 +103,18 @@ extern "C" char kDefaultPosZ;                                                   
 
 struct Server;
 Server* GetServer();                                                                  // 0x00883860
-void __cdecl operator_delete(void* p);                                                // 0x00f47380
-float VectorLength(float v);                                                          // 0x0040ae50
+extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
-void* SP_App();                                                                       // 0x0067dd10
-void* SP_EffectsManager();                                                            // 0x0067ddd0
-void* SP_AudioSystem();                                                               // 0x0067cb00
-void* SP_PlanetModel();                                                               // 0x00b3d350
-void* SP_MessageServer();                                                             // 0x0067dcc0
-void* SP_NounManager();                                                               // 0x00b3d300
-void* SP_RelationshipManager2();                                                      // 0x00b3d3c0
-u32   SP_GetCurrentGameMode();                                                        // 0x00b5b800
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
-void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
-void* __cdecl GetSystemAT();                                                          // 0x00a206f0
+extern "C" void* FUN_00bc30b0() throw(...);                                                         // 0x00bc30b0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
-void* __cdecl EAAllocate(u32, const char*, int, int, int, int);                       // 0x00f473a0
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
 };
 struct DbHandleRef {
-    PackedFileRef* GetPackedFile();   // 0x00a0f9f0
 };
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
@@ -90,15 +129,12 @@ struct MessageArg {
 };
 
 struct AtmosphereObj {
-    float GetAtmosphereDensity();                                                     // 0x00e28a00
 };
 
 struct RelMgr2 {
-    float GetRelationship(void* a, void* b, int c);                                   // 0x00d00a10
 };
 
 struct RelMgr {
-    int CountNearbyObjects(void* obj, float f, int one);                              // 0x00b79e50
 };
 
 struct AutoRef {
@@ -111,11 +147,9 @@ struct NounManager {
 };
 
 struct TerrainMapSet {
-    float GetHeightAt(const void* pPos);                                                           // 0x00f927c0
 };
 
 struct Viewer {
-    void GetCameraLocationInfo(float*, float*, float*, int);                          // 0x007c3d30
 };
 
 struct LivingUniverse {
@@ -262,7 +296,6 @@ struct PlanetModel {
     float GetWaterHeight();                             // 0x00b7e390
     bool  CheckAbove(float h);                          // 0x00b7e3e0
     float GetWaterDepth(float h, int o);                // 0x00b7e430
-    bool  GetIsPlanetLoaded();                          // 0x00b7ec40
     float* DirectionToSurfaceOrWaterPosition(void* out, const float* dir); // 0x00b81630
 };
 
@@ -282,9 +315,7 @@ struct TimeOfDay {
 };
 
 struct Terraforming {
-    float GetTemperatureScore();                        // 0x00c70a20
     void* GetTerraformScore();                          // 0x00c70fb0
-    float GetAtmosphereScore();                         // 0x00c709d0
 };
 
 __forceinline void SetValueDispatch(Prim* p, float v) {
@@ -300,7 +331,6 @@ struct SoundVector {
     u32* mCap;     // +0x08
     u32  mAlloc[2];// +0x0c
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
-    void Reserve(u32 n);                                // 0x00eade60
 };
 
 class cMixModeManager {
@@ -412,6 +442,25 @@ bool PrimBase::HandleMessage(int id, void* arg)
     return true;
 }
 
+// @ 0x00a16f40
+struct IPrimitive_00a16f40 {
+    virtual void v00();
+    virtual int v04();
+};
+struct AutoRefCount {
+    void* mp;
+    AutoRefCount* AsPPTypeParam();
+};
+AutoRefCount* AutoRefCount::AsPPTypeParam()
+{
+    void* p = mp;
+    if (p != 0) {
+        mp = 0;
+        ((IPrimitive_00a16f40*)p)->v04();
+    }
+    return this;
+}
+
 // @ 0x00ea4fd0
 namespace SP { namespace Audio {
 IEventModifier::IEventModifier()
@@ -428,18 +477,18 @@ u32 __stdcall GetSurfaceTypeAt(float height)
 {
     if (((SettingObj*)SP::AssetBrowser())->mbDisabled != 0)
         return 0;
-    void* app = SP_App();
+    void* app = SP::App();
     if (vt::call0<u32>(app, 0x38) == 0xdbdba1 && *(void**)&g_EditorState != 0)
         return GetEditorSurfaceType(height);
 
-    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     if (planet == 0)
         return 0;
-    void* obj = ((PlanetModel*)SP_PlanetModel())->m24;
+    void* obj = ((PlanetModel*)SP::PlanetModel())->m24;
     if (obj == 0)
         return 0;
 
-    void* effect = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x107ae878, 0);
+    void* effect = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x107ae878, 0);
     if (effect != 0) {
         vt::call0<void>(effect, 0x0);
         float v = vt::call1<float>(effect, 0x20, height);
@@ -450,7 +499,7 @@ u32 __stdcall GetSurfaceTypeAt(float height)
     }
 
     if (planet->CheckAbove(height)) {
-        float d = VectorLength(height) - planet->GetWaterHeight();
+        float d = VectorLength(height) - ((SP::cPlanetModel*)planet)->GetWaterHeight();
         if (d > 0.5f) {
             if (effect != 0)
                 vt::call0<void>(effect, 0x4);
@@ -458,9 +507,9 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         }
         Terraforming* tf = (Terraforming*)GetActivePlanet();
         if (tf != 0) {
-            tf->GetTemperatureScore();
-            bool low = (0.2f <= tf->GetTemperatureScore()) || (tf->GetTerraformScore() != 0) ? false : true;
-            bool high = (tf->GetTemperatureScore() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
+            ((::VPlanet*)tf)->FUN_00c70a20();
+            bool low = (0.2f <= ((::VPlanet*)tf)->FUN_00c70a20()) || (tf->GetTerraformScore() != 0) ? false : true;
+            bool high = (((::VPlanet*)tf)->FUN_00c70a20() <= 0.8f) || (tf->GetTerraformScore() != 0) ? false : true;
             if (low) {
                 if (effect != 0)
                     vt::call0<void>(effect, 0x4);
@@ -489,7 +538,7 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         MapInfo* info = vt::call0<MapInfo*>(obj, 0xc);
         float h = (info->f44 + info->f3c) * info->f38 + info->f34;
         TerrainMapSet* set = vt::call0<TerrainMapSet*>(obj, 0xc);
-        float gh = set->GetHeightAt((const void*)(size_t)*(u32*)&height);
+        float gh = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)((const void*)(size_t)*(u32*)&height)));
         if (h > gh) {
             if (effect != 0)
                 vt::call0<void>(effect, 0x4);
@@ -497,9 +546,9 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         }
     }
 
-    void* pa = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
+    void* pa = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
     AutoRef ra(pa);
-    void* pb = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
+    void* pb = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
     AutoRef rb(pb);
     if (ra.mp != 0 && rb.mp != 0) {
         float x = vt::call1<float>(ra.mp, 0x20, height);
@@ -529,7 +578,7 @@ void* Prim::ScalarDeletingDtor(unsigned char flags)
     this->v0 = &vtbl_EventMod0;
     this->v4 = &vtbl_GmeRefCount;
     if ((flags & 1) != 0)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -626,13 +675,13 @@ bool Prim::Init1()
 void Prim::Update0(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* app = SP_App();
+    void* app = SP::App();
     if (vt::call0<u32>(app, 0x38) != 0x1654c05)
         return;
     LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
     if (lu == 0)
         return;
-    void* avatar = lu->mpNounMgr->GetAvatar();
+    void* avatar = ((SP::cGameNounManager*)lu->mpNounMgr)->GetAvatar();
     EmpireObj* empire = (EmpireObj*)GetPlayerEmpire();
     void* owner = empire->mpAvatar;
     bool isOwner = (avatar == owner);
@@ -643,11 +692,11 @@ void Prim::Update0(float dt, u32 id)
     }
     if (avatar == (void*)-1)
         return;
-    if (SP_GetCurrentGameMode() == 0xdbdba1)
+    if (SP::GetCurrentGameMode() == SP::kEditorMode)
         return;
     if (SP::RelationshipManager() == 0)
         return;
-    *(float*)&this->m28 = ((RelMgr2*)SP::RelationshipManager())->GetRelationship(avatar, owner, 0);
+    *(float*)&this->m28 = ((::RelBook*)SP::RelationshipManager())->GetRel((unsigned int)(avatar), (unsigned int)(owner), 0);
 }
 
 // 0x00ea55b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea55b0/s00ea55b0.cpp
@@ -676,7 +725,7 @@ Prim* Prim::Ctor0()
 // @ 0x00ea5650
 bool Prim::MsgShutdown()
 {
-    void* srv = SP_MessageServer();
+    void* srv = SP::MessageServer();
     if (srv != 0) {
         void* self = this ? (void*)((char*)this + 4) : 0;
         void** vtbl = *(void***)srv;
@@ -691,13 +740,13 @@ bool Prim::Init2()
 {
     if (!this->Init())
         return false;
-    void* srv = SP_MessageServer();
+    void* srv = SP::MessageServer();
     if (srv != 0) {
         void* self = this ? (void*)((char*)this + 4) : 0;
         void** vtbl = *(void***)srv;
         ((void (__thiscall*)(void*, void*, u32))vtbl[0x20 / 4])(srv, self, (u32)0x1959007);
     }
-    float one = *(float*)&kOneFloat;
+    float one = *(float*)&DAT_01485720;
     this->m3c = one;
     this->m38 = one;
     this->m40 = 0.0f;
@@ -717,7 +766,7 @@ void Prim::Update1(float dt, u32 id)
     this->BaseUpdate(dt, id);
     if (this->m3c != this->m38) {
         float delta = this->m38 - this->m3c;
-        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&kOneFloat : *(float*)&kNegOneFloat;
+        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&DAT_01485720 : *(float*)&kNegOneFloat;
         float ad = (float)fabs(delta);
         float step = this->m40 * dt;
         if (step > ad)
@@ -772,13 +821,13 @@ Prim* Prim::Ctor1()
 void Prim::Update2(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* sub = vt::call0<void*>(SP_App(), 0x50);
+    void* sub = vt::call0<void*>(SP::App(), 0x50);
     void* viewer = vt::call0<void*>(sub, 0x1c);
     if (viewer == 0)
         return;
     float pos[3];
-    ((Viewer*)viewer)->GetCameraLocationInfo(pos, 0, 0, 0);
-    TimeOfDay* tod = (TimeOfDay*)SP_TimeOfDayInstance();
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, 0, 0, 0);
+    TimeOfDay* tod = (TimeOfDay*)FUN_00bc30b0();
     if (tod == 0)
         return;
     float dayLen = tod->m24;
@@ -820,17 +869,17 @@ Prim* Prim::Ctor2()
 void Prim::Update3(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* s1 = vt::call0<void*>(SP_AudioSystem(), 0x24);
+    void* s1 = vt::call0<void*>(SP::AudioSystem(), 0x24);
     float* p = vt::call0<float*>(s1, 0x24);
     if (p[0] != this->m38 || p[1] != this->m3c || p[2] != this->m40) {
         *(u32*)&this->m38 = *(u32*)&p[0];
         *(u32*)&this->m3c = *(u32*)&p[1];
         *(u32*)&this->m40 = *(u32*)&p[2];
-        void* s2 = vt::call0<void*>(SP_AudioSystem(), 0x24);
+        void* s2 = vt::call0<void*>(SP::AudioSystem(), 0x24);
         float f = vt::call0<float>(s2, 0x20);
         int n = 0;
-        if (SP_RelationshipManager2() != 0)
-            n = ((RelMgr*)SP_RelationshipManager2())->CountNearbyObjects(p, f, 1);
+        if (SP::ObstacleManager() != 0)
+            n = ((cObstacleManager*)SP::ObstacleManager())->Count((ObstaclePoint*)p, f, 1);
         SetValueDispatch(this, (float)n);
     }
 }
@@ -839,14 +888,14 @@ void Prim::Update3(float dt, u32 id)
 void Prim::Update4(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP_App(), 0x58);
-    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     float dist = 0.0f;
     if (viewer != 0 && planet != 0) {
-        if (planet->GetIsPlanetLoaded()) {
+        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
+            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
@@ -866,12 +915,12 @@ void Prim::Update4(float dt, u32 id)
 void Prim::Update5(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     float v;
     if (planet == 0 || planet->m24 == 0)
         v = 0.0f;
     else
-        v = *(float*)&kOneFloat;
+        v = *(float*)&DAT_01485720;
     SetValueDispatch(this, v);
 }
 
@@ -879,12 +928,12 @@ void Prim::Update5(float dt, u32 id)
 void Prim::Update6(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     void* o = planet->m24;
     if (o != 0) {
         void** vtbl = *(void***)this;
         AtmosphereObj* p = ((AtmosphereObj* (__thiscall*)(void*))((*(void***)o)[0x10 / 4]))(o);
-        ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, p->GetAtmosphereDensity());
+        ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, ((::AtmosphereObj_s00e2_8a00*)p)->GetAtmosphereDensity());
     }
 }
 
@@ -894,7 +943,7 @@ void Prim::Update7(float dt, u32 id)
     Terraforming* tf = (Terraforming*)GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = tf->GetAtmosphereScore();
+        float r = ((::VPlanet*)tf)->FUN_00c709d0();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }
@@ -905,7 +954,7 @@ void Prim::Update8(float dt, u32 id)
     Terraforming* tf = (Terraforming*)GetActivePlanet();
     if (tf != 0) {
         void** vtbl = *(void***)this;
-        float r = tf->GetTemperatureScore();
+        float r = ((::VPlanet*)tf)->FUN_00c70a20();
         ((void (__thiscall*)(Prim*, float))vtbl[0x34 / 4])(this, r);
     }
 }
@@ -914,14 +963,14 @@ void Prim::Update8(float dt, u32 id)
 void Prim::Update9(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP_App(), 0x58);
-    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    void* viewer = vt::call0<void*>(SP::App(), 0x58);
+    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
     float v = 0.0f;
     if (viewer != 0 && planet != 0) {
-        if (planet->GetIsPlanetLoaded()) {
+        if (((PlanetModel_s00b7_ec40*)planet)->GetIsPlanetLoaded()) {
             float pos[3];
             float cam1[3], cam2[3], out[3];
-            ((Viewer*)viewer)->GetCameraLocationInfo(pos, cam1, cam2, 0);
+            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)pos, (cSPVector3*)cam1, (cSPVector3*)cam2, 0);
             float invLen = (float)(1.0 / sqrt((double)pos[0] * pos[0]
                       + ((double)pos[1] * pos[1] + (double)pos[2] * pos[2])));
             float dir[3];
@@ -939,10 +988,10 @@ void Prim::Update9(float dt, u32 id)
 void Prim::Update10(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    NounManager* nm = (NounManager*)SP_NounManager();
+    NounManager* nm = (NounManager*)SP::NounManager();
     if (nm == 0)
         return;
-    void* av = nm->GetAvatar();
+    void* av = ((SP::cGameNounManager*)nm)->GetAvatar();
     if (av == 0)
         return;
     struct V3 { float x, y, z; };
@@ -1006,7 +1055,7 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, b, a * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            u32 flags = ((DbHandleRef*)(size_t)h)->GetPackedFile()->GetAccessFlags();
+            u32 flags = ((PackedFileRef*)((CmdQueue*)(size_t)h)->BeginRead())->GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);
@@ -1100,9 +1149,9 @@ cMixMode::cMixMode(cMixModeManager* mgr, Key key)
 namespace SP { namespace Audio {
 cMixMode::~cMixMode()
 {
-    if (mC.mBegin) operator_delete(mC.mBegin);
-    if (mB.mBegin) operator_delete(mB.mBegin);
-    if (mA.mBegin) operator_delete(mA.mBegin);
+    if (mC.mBegin) operator delete[](mC.mBegin);
+    if (mB.mBegin) operator delete[](mB.mBegin);
+    if (mA.mBegin) operator delete[](mA.mBegin);
     if (mpConfig)
         ((Fn0)VT(mpConfig, 0x04))(mpConfig);
     mVtbl2 = (void*)vtbl_GmeRefCount;
@@ -1131,8 +1180,8 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     u32 newCap = count ? count * 2 : 1;
     u32* dst = 0;
     if (newCap)
-        dst = (u32*)EAAllocate(newCap * 4, (const char*)g_13f09b4, 0, 0,
-                               (int)(size_t)g_13ebb38, 0xd1);
+        dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
+                               (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
     u32* slot = (u32*)MemCopyBytes(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
               + (u32)(pos - mBegin);
     if (slot)
@@ -1140,7 +1189,7 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     u32* newEnd = (u32*)MemCopyBytes(slot + 1, pos, (u32)((char*)mEnd - (char*)pos))
               + (u32)(mEnd - pos);
     if (mBegin)
-        operator_delete(mBegin);
+        operator delete[](mBegin);
     mBegin = dst;
     mEnd = newEnd;
     mCap = dst + newCap;
@@ -1157,7 +1206,7 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
         return;
     if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
         return;
-    v->Reserve(cnt);
+    ((cIntVec*)v)->FUN_00eade60(cnt);
     for (u32 i = 0; i < cnt; ++i) {
         u32 val = *(u32*)(arr + i * 0xc);
         if (v->mEnd < v->mCap)
@@ -1167,3 +1216,12 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
     }
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+extern "C" char kNegOneFloat[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" char kFiveFloat[4] = { 0, 0, -96, 64 };  // 0x01486110
+extern "C" char kTenFloat[8] = { 0, 0, 32, 65, -37, 15, 73, 63 };  // 0x01487370
+extern "C" char kMaxFloat[4] = { -1, -1, 127, 127 };  // 0x01487378
+extern "C" char kDefaultPosX = 0;  // 0x016c6adc
+extern "C" char kDefaultPosY = 0;  // 0x016c6ae0
+extern "C" char kDefaultPosZ = 0;  // 0x016c6ae4

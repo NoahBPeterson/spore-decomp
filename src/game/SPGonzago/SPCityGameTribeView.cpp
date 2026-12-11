@@ -20,7 +20,37 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "SP/cSpatialObject.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+#include "SP/GameMode.h"
+struct Sim {  // defined in SPGonzago/_at_00ae2e20.cpp
+    bool HasId(int);  // 0x00ae3d40
+};
+struct cTribe_s00c9_bf10 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_00c9bf10();  // 0x00c9bf10
+};
+namespace EA { namespace ResourceMan { class Key; } }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+namespace Simulator { struct SpatialEffect; }
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    Simulator::SpatialEffect* FindEntry(int);  // 0x00c888e0
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+}; }
+struct cTribe_s00c9_0b40 {  // defined in SPGonzago/SPTribe.cpp
+    void CheckFoodTutorialComplete();  // 0x00c91970
+};
+struct cTribe_s00c9_a080 {  // defined in SPGonzago/SPTribe.cpp
+    bool CheckToolsTimeout();  // 0x00c9a960
+};
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
@@ -28,7 +58,7 @@ using SP::cGonzagoTimer;
 // ---- items of slice s00e93c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  gGameModeSentinel;                           // 0x01654c04
 extern const float    kZeroPoint999;                         // 0x01486cd8  (0.999f)
-extern const float    kEpsilon;                              // 0x013ec4b8  (1e-8f)
+static const float kEpsilon = 1e-08f;                              // 0x013ec4b8  (1e-8f)
 static const float kQuarter = 0.25f;                              // 0x013ec480  (0.2f)
 extern const float kOneThousandTwentyFour = 1024.0f;                // 0x013ef574  (1024.0f)
 static const float kTwenty = 20.0f;                               // 0x013eecd8  (20.0f)
@@ -41,7 +71,6 @@ struct Quat { float x, y, z, w; };
 extern const Vec3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
-void*  GetCurrentGameMode();                                 // 0x00b5b800
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
 class cSpatialObjectView;
@@ -74,9 +103,6 @@ namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
     void               Start();                              // 0x00bc30f0
-    void               Restart();                            // 0x00bc3130
-    unsigned long long GetElapsedTime();                     // 0x00bc3190
-    void               FUN_00bc3170();                       // 0x00bc3170
     uint8_t pad[0x20];
 };
 }
@@ -150,11 +176,7 @@ class cTribe_s00e9_3c60 {
     uint8_t  pad2d4[0x556 - 0x2d4];
     uint8_t  mByte_556;                                      // +0x556
 
-    bool FUN_00c9bf10();                                     // 0x00c9bf10
-    int  FUN_00a1ad10b();                                    // 0x00a1ad10
     void ChooseNewHutModel();                                // 0x00c99c30
-    void CheckFoodTutorialComplete();                        // 0x00c91970
-    bool CheckToolsTimeout();                                // 0x00c9a960
 };
 }
 namespace SP {
@@ -201,7 +223,6 @@ class cSpatialObjectView {
     uint8_t  padA4[0x0c];
     uint8_t  mbZoomOutScale_b0;                              // +0xb0
 
-    void   MakeView_740(void* a, void* b, void* c, void* d); // 0x00e92740
     void   Init(void* a);                                    // 0x00e92910
     void   HandleSimulationUpdateBase(void* a, void* b);     // 0x00e92ca0
     cTribeView* CreateTribeView(cTribe_s00e9_3c60* iface);              // 0x00e93c60
@@ -209,11 +230,8 @@ class cSpatialObjectView {
 
     bool   GetEffect(uint32_t id);                           // 0x00c88910
     bool   IsEffectActive(uint32_t id);                      // 0x00c88940
-    void   EnableEffect(uint32_t id, int on);                // 0x00c8ad30
     void*  CreateEffect(uint32_t id, int a, uint32_t id2);   // 0x00c8b130
-    void*  GetEffectObj(uint32_t id);                        // 0x00c888e0
     void   RemoveEffect(uint32_t id);                        // 0x00c8b1a0
-    void   SetEffectFloatA(uint32_t id, float f);            // 0x00c88a00
     void   SetEffectFloatB(uint32_t id, float f);            // 0x00c8a020
     void   SetEffectX(uint32_t id);                          // 0x00c8b210
 };
@@ -228,14 +246,12 @@ class cTribeView : public cSpatialObjectView {
     void UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3);// 0x00e93f50
     void UpdateMatingEffect(cTribe_s00e9_3c60* param_2);                // 0x00e94450
     void HandleSimulationUpdate(void* a, void* b);           // 0x00e946b0
-    void FUN_00e93160(int a, int b);                         // 0x00e93160
 };
 }
 namespace SP {
 class cSimSingleton {
  public:
     cSimSingleton();                                         // 0x00ae5c30
-    bool FUN_00ae3d40(cTribe_s00e9_3c60* tribe);                        // 0x00ae3d40
 };
 }
 namespace SP {
@@ -289,7 +305,6 @@ struct cSpatialObject {
     // effect-list helpers (retail methods on cSpatialObject).
     void* FindEffectRaw(uint32_t id);        // 0x00c888e0
     bool  GetEffect(uint32_t id);            // 0x00c88910
-    void  KillEffect(uint32_t id, int flag); // 0x00c8ad30
     void  CreateEffect2(uint32_t id, int a, int b); // 0x00c8b130
     void* CreateEffect3(uint32_t a, uint32_t b, uint32_t c); // 0x00c8b060
     void  sub_b1a0(int id);                  // 0x00c8b1a0
@@ -365,7 +380,7 @@ public:
     cGonzagoTimer mTransitionTimer;                      // +0x40
     uint32_t mTransitionEnd;                             // +0x60
 };
-cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
+inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
 // ---- items of slice s00e92ca0 end
@@ -384,10 +399,10 @@ cTribeView_s00e9_2ca0::cTribeView_s00e9_2ca0()
 cTribeView_s00e9_2ca0::~cTribeView_s00e9_2ca0()
 {
     *(void**)this = (void*)g_1486ca4;
-    mpObject->KillEffect(0x50b2c615, 1);
-    mpObject->KillEffect(0x50b2c617, 1);
-    mpObject->KillEffect(0x50b2c616, 1);
-    mpObject->KillEffect(0x05daac1a, 1);
+    ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c615, 1);
+    ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c617, 1);
+    ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c616, 1);
+    ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x05daac1a, 1);
 }
 
 // @ 0x00e93c60
@@ -417,7 +432,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
 namespace SP {
 void cSpatialObjectView::SetupTribeView(void* a, void* b, void* c, void* d)
 {
-    MakeView_740(a, b, c, d);
+    ((Simulator::cSpatialObjectView*)this)->MakeView_740(a, b, c, d);
     if (a == 0)
         return;
     cTribe_s00e9_3c60* t = (cTribe_s00e9_3c60*)((cTribe_s00e9_3c60*)a)->AsInterface(0xee02c7);
@@ -445,8 +460,8 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 {
     bool sel = mpObject->Slot24();
     cEffectsView* e = mpObject->SlotAC();
-    void* mode = GetCurrentGameMode();
-    if (mode == &gGameModeSentinel && e != 0)
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode == SP::kCivMode && e != 0)
     {
         bool cursor = false;
         void* cur = SP_GetGameTerrainCursor();
@@ -494,7 +509,7 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
     else
     {
         if (obj->GetEffect(0x50b2c616))
-            obj->EnableEffect(0x50b2c616, 1);
+            ((Simulator::cSpatialObject*)obj)->DestroyEffect(0x50b2c616, 1);
     }
 }
 }  // namespace SP
@@ -503,7 +518,7 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 namespace SP {
 void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
 {
-    int mode = param_2->FUN_00a1ad10b();
+    int mode = ((SP::cCityData*)param_2)->GetSize();
     uint32_t id;
     if (mode == 0)
         id = 0x79610ed9;
@@ -512,15 +527,15 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     else
         id = 0x4ae13146;
 
-    if (param_2->FUN_00c9bf10() == 0 || mpObject->IsEffectActive(id))
+    if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 || mpObject->IsEffectActive(id))
     {
-        if (param_2->FUN_00c9bf10() == 0 && mpObject->IsEffectActive(id))
-            mpObject->EnableEffect(id, 1);
+        if (((cTribe_s00c9_bf10*)param_2)->FUN_00c9bf10() == 0 && mpObject->IsEffectActive(id))
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(id, 1);
     }
     else
     {
         mpObject->RemoveEffect(id);
-        void* e = mpObject->GetEffectObj(id);
+        void* e = ((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
         Vec3 off = kDefaultOffset;
         Matrix3 rot(kDefaultRotationMatrix);
         const Vec3* pos = param_2->mSpatial.GetPosition();
@@ -596,10 +611,10 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         else if (state == 5)
         {
             mbTransition_35 = 1;
-            mTimer_40.Restart();
+            ((SP::cSPTimer*)&mTimer_40)->Restart();
             mTimerTarget_38 = 0x12c;
             mTimerTargetHi_3c = 0;
-            int mode2 = param_3->FUN_00a1ad10b();
+            int mode2 = ((SP::cCityData*)param_3)->GetSize();
             uint32_t id2;
             if (mode2 == 0)
                 id2 = 0x8324e848;
@@ -607,7 +622,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
                 id2 = 0x47604335;
             else
                 id2 = 0xa4f54965;
-            mpObject->EnableEffect(id2, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(id2, 1);
             mpObject->SetEffectX(id2);
         }
         else
@@ -619,26 +634,26 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 
     if (mbTransition_35 != 0)
     {
-        unsigned long long el = mTimer_40.GetElapsedTime();
+        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
         uint32_t hi = (uint32_t)(el >> 32);
         uint32_t lo = (uint32_t)el;
         if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
         {
-            mTimer_40.FUN_00bc3170();
+            ((SP::cSPTimer*)&mTimer_40)->Reset();
             mbTransition_35 = 0;
             changed = true;
         }
     }
 
-    void* mode3 = GetCurrentGameMode();
-    if (mode3 == &gGameModeSentinel)
+    SP::eGameMode mode3 = SP::GetCurrentGameMode();
+    if (mode3 == SP::kCivMode)
     {
         if (gSimSingleton == 0)
         {
             void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
             gSimSingleton = mem ? new(mem) cSimSingleton() : 0;
         }
-        if (gSimSingleton->FUN_00ae3d40(param_3))
+        if (((::Sim*)gSimSingleton)->HasId((int)(param_3)))
         {
             mState_60 = state;
             return;
@@ -694,18 +709,18 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
 {
     if (param_2->mByte_218 == 0 && param_2->mInt_21c < 1)
     {
-        FUN_00e93160(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         if (mpObject->GetEffect(0x50b2c615))
-            mpObject->EnableEffect(0x50b2c615, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c615, 1);
         if (mpObject->GetEffect(0x50b2c617))
         {
-            mpObject->EnableEffect(0x50b2c617, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c617, 1);
             return;
         }
     }
     else
     {
-        FUN_00e93160(1, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
         uint32_t id;
         if (param_2->mByte_218 == 0)
         {
@@ -721,7 +736,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
             mpObject->CreateEffect(0x50b2c615, 0, 0xe0a5a6c2);
             id = 0x50b2c615;
         }
-        cEffectsView* e = (cEffectsView*)mpObject->GetEffectObj(id);
+        cEffectsView* e = (cEffectsView*)((Simulator::cSpatialObject*)mpObject)->FindEntry(id);
         if (e != 0)
         {
             Vec3 pos;
@@ -754,7 +769,7 @@ void cTribeView::HandleSimulationUpdate(void* a, void* b)
     if (tribe != 0)
     {
         UpdateHighlight(tribe);
-        tribe->CheckFoodTutorialComplete();
+        ((cTribe_s00c9_0b40*)tribe)->CheckFoodTutorialComplete();
         UpdateDamageState(iface, tribe);
         UpdateMatingEffect(iface);
         cEffectsView* e = mpObject->SlotAC();
@@ -799,20 +814,20 @@ void cTribeView::HandleSimulationUpdate(void* a, void* b)
                 }
             }
         }
-        tribe->CheckToolsTimeout();
+        ((cTribe_s00c9_a080*)tribe)->CheckToolsTimeout();
     }
     if ((tribe->mFlags_170 & 0x800) != 0)
     {
         if (mpObject->GetEffect(0x5de3b92) == 0)
         {
             mpObject->CreateEffect(0x5de3b92, 0, 0x56192017);
-            mpObject->SetEffectFloatA(0x5de3b92, kOneThousandTwentyFour);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x5de3b92, kOneThousandTwentyFour);
             mpObject->SetEffectFloatB(0x5de3b92, kTwenty);
         }
         tribe->mFlags_170 &= 0xfffff7ff;
         return;
     }
     if (mpObject->GetEffect(0x5de3b92))
-        mpObject->EnableEffect(0x5de3b92, 1);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x5de3b92, 1);
 }
 }  // namespace SP

@@ -1,3 +1,2 @@
-00eb2f50 50 diff complete spring commit/copy; identical instruction multiset, only the placement of the +0x130..+0x13c copy differs from the scheduler. difftest PASS (100% coverage). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00eb3340 223 diff complete Lerp3 clamp+curve+angle wrap; only scheduling/register allocation differs from the original. difftest FAIL (5/170 valid inputs: memory @4001000c -0.0 vs 0.0). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00eb3490 1170 diff complete Spring3::Set (clamp+curve+normalise+terrain-sample); float control flow reconstructed but instruction selection/scheduling differs throughout. difftest FAIL (5/44 valid inputs: write fault at 00b0fd8f). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

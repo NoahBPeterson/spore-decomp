@@ -1,3 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-slices/s009dfc40/s009dfc40.cpp  ?DoInsertValue@Vec0CS@@QAEXPAUElem0CS@@ABU2@@Z  009e06a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s009dfc40/s009dfc40.cpp  ?DoInsertValue@Vec58@@QAEXPAUElem58@@ABU2@@Z  009e0230  /O2 /MD /Gy /TP /arch:SSE /fp:fast

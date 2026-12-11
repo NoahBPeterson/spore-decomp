@@ -5,6 +5,12 @@
 #include "game/types.h"
 #include <string.h>
 #include <xmmintrin.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 #pragma function(memcpy)
 
 // ---- items of slice s0114cb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -30,8 +36,6 @@ namespace audio {
 namespace core {
 class System_s0114_cb60 { public:
     char** mpObjectTable; // +0x00
-    void* Alloc(u32 size, const char* tag, int flags, int align); // thiscall on the singleton 0x0112c820
-    void  Free(void* p, int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
 }
@@ -134,7 +138,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
+inline s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const
 {
     if (count == 0)
         return 0;
@@ -157,7 +161,7 @@ s32 DelayLine::ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
+inline void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const
 {
     f32* dst = p->mpCursor - backOffset;
     if (dst < p->mpStart || p->mpEnd <= dst)
@@ -176,7 +180,7 @@ void DelayLine::WriteData(const ChannelPointers* p, const f32* src, s32 backOffs
 namespace rw {
 namespace audio {
 namespace core {
-f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
+inline f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const
 {
     taps[0].miSelect = 0;
     if (tapCount == 2) {
@@ -214,7 +218,7 @@ f32* DelayLine::LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
+inline void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 {
     if (miCleanCursor >= miCapacity)
         return;
@@ -246,7 +250,7 @@ void DelayLine::IncrementalClean(s32 count, s32 offset, TapContext* c) const
 namespace rw {
 namespace audio {
 namespace core {
-s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
+inline s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c)
 {
     ChannelPointers ptrs;
     TapRecord taps[2];
@@ -277,7 +281,7 @@ s32 DelayLine::MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* 
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
+inline void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 {
     ChannelPointers ptrs;
     CalcChannelPointers(&ptrs, channel, 0);
@@ -289,7 +293,7 @@ void DelayLine::UnmarshalDelayData(s32 channel, s32 count, TapContext* c)
 namespace rw {
 namespace audio {
 namespace core {
-void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
+inline void DelayLine::ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src)
 {
     f32 ramp[128];
     if (mbFilterChanged) {
@@ -367,7 +371,7 @@ bool DelayLine::Init(s32 channels, s32 maxDelaySamples, s32 readLength)
 
     void* pRing = 0;
     if (delay != 0) {
-        pRing = g_pSystem->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
+        pRing = ((rw::audio::core::System*)g_pSystem)->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (!pRing)
             return false;
     }
@@ -395,7 +399,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
     const s32 newCapacity = ((maxDelaySamples + 0x20) & ~31) + miGuardSamples;
 
     if (miCapacity < newCapacity) {
-        f32* pNew = (f32*)g_pSystem->Alloc(4u * (u32)miChannelCount * (u32)newCapacity,
+        f32* pNew = (f32*)((rw::audio::core::System*)g_pSystem)->Alloc(4u * (u32)miChannelCount * (u32)newCapacity,
                                            "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (!pNew)
             return false;
@@ -423,7 +427,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
         }
 
         if (mpBuffer)
-            g_pSystem->Free(mpBuffer, 0);
+            ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
 
         miWritePhase = miGuardSamples;
         mpBuffer = pNew;

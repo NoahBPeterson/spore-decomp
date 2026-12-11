@@ -30,7 +30,7 @@ SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-extern "C" char g_1485720[];          // 0x01485720
+extern "C" char DAT_01485720[];          // 0x01485720
 extern "C" char g_13eb1bc[];          // 0x013eb1bc
 extern "C" char g_16882ac[];          // 0x016882ac
 extern "C" char g_16882b0[];          // 0x016882b0
@@ -39,6 +39,25 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct RefObj;
+struct cSPMission_s00fe_d430;
+struct cTerrainEditor_s00f6_7a60 {  // defined in SPTerrain/SmallFunctions.cpp
+    void SetActiveObject(RefObj*);  // 0x00f67a60
+};
+struct cSPMissionAdventureBase {  // defined in SPGonzago/_at_00c40000.cpp
+    void* PickAdventureAsset();  // 0x00c4b220
+};
+struct cSPMissionManager_s00fe_d430 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_d430* FindMissionByTargetPlanet(void*);  // 0x00fee220
+};
+void operator delete[](void*);  // 0x00f47380
+struct Rule;
+struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp
+    void SetRampEnabled(bool);  // 0x00fbd6b0
+};
+struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
+    Rule* erase(Rule*, Rule*);  // 0x00fea240
+};
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
@@ -77,11 +96,9 @@ public:
 };
 class cPlanet {
 public:
-    void SetRampEnabled(bool bEnabled);        // 0x00fbd6b0
 };
 class cTerrainEditor {
 public:
-    void SetActiveObject(void* pObject);       // 0x00f67a60
 };
 class cInputManager {
 public:
@@ -423,10 +440,10 @@ namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0
 }
 namespace SP {
-    void  GetPropertyAsKey(uint32_t property, uint32_t key, void* out); // 0x006a1250
+    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
-void* __cdecl FUN_00f48a80();                             // 0x00f48a80
-uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
+extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
+extern "C" uint32_t __cdecl Renderer_0067dd50() throw(...);                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
     virtual int32_t v1(uint32_t* key);                    // +0x04
@@ -455,10 +472,8 @@ struct cStarObject {
     void*    FUN_00bb9b80();                              // 0x00bb9b80
 };
 struct cMission {
-    int32_t FUN_00c4b220();                               // 0x00c4b220
 };
 struct cMissionManager {
-    cMission* FUN_00fee220(cPlanetModel_s00b8_d190* planet); // 0x00fee220
 };
 struct cOwnedElem {
     void FUN_00ff2e30();                                  // 0x00ff2e30
@@ -568,7 +583,6 @@ struct PtrVec {
     // 0x00b8ef40 (__thiscall): copy assignment.
     PtrVec* assignSlow(const PtrVec& o);
     // 0x00fea240 (__thiscall, two stack args): erase a range.
-    void eraseRange(void* b, void* e);                                         // 0x00fea240
 };
 #define KeyVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 #define FloatVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
@@ -587,7 +601,7 @@ void __stdcall RuleVecPush(void* self, void* dst, void* src);                 //
 #define PushRuleBack(pv, d, s) RuleVecPush(pv, d, s)
 void* __cdecl VarListConstruct(void* self, void* global, unsigned id);        // 0x00692f90
 char __stdcall VarListSerialize(void* self, void* stream);                    // 0x00693e10
-void __cdecl WStrFromLit(void* dst, int lit);                                 // 0x004010a0
+extern "C" void __cdecl NameGenerator(void* dst, int lit) throw(...);                                 // 0x004010a0
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CtorObj {
     void Ctor();          // 0x00ff3440 (cCivData)
@@ -741,7 +755,7 @@ bool cPropertyList::Serialize(void* stream)
     // --- rules (0x2c-byte) ---
     EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
-    rv->eraseRange(rv->begin, rv->end);
+    ((RuleVector*)rv)->erase((Rule*)rv->begin, (Rule*)rv->end);
     for (unsigned i = 0; i < count; i++) {
         unsigned char rule[0x2c];
         unsigned* r = (unsigned*)rule;
@@ -789,7 +803,7 @@ bool cPropertyList::Serialize(void* stream)
         // compare the stored name against the global wstring, update if it matches
         {
             unsigned char tmp[0x30];
-            WStrFromLit(tmp, 0x7e1310a);
+            NameGenerator(tmp, 0x7e1310a);
             int* p = (int*)WStrResolve(tmp, 0x7e1310a);
             if (p[0] != p[1] && (*(unsigned char*)((int)a + 0x2c) & 1) == 0
                 && p != a + 6)
@@ -873,7 +887,7 @@ struct S : cPlantCargoInfo {
   void  FUN_00b8f9b0(int* out);                                             // 0x00b8f9b0
   bool  FUN_00b8fa40(void* stream);                                         // 0x00b8fa40
   bool  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
-  char  FUN_00b8fb70();                                                     // 0x00b8fb70
+  char  IsAvailableInCurrentPlanet();                                                     // 0x00b8fb70
   int   FUN_00b8fbb0(void* src);                                            // 0x00b8fbb0
   void* FUN_00b8fdd0(void** out, TreeNode* pos, int* key);                  // 0x00b8fdd0
   void  FUN_00b8ff60();                                                     // 0x00b8ff60
@@ -932,12 +946,12 @@ void cPlanetModel::Shutdown()
     }
 
     EffectsManagerPtr()->SetTime(0, -1);
-    TerrainEditor()->SetActiveObject(0);
+    ((::cTerrainEditor_s00f6_7a60*)TerrainEditor())->SetActiveObject(0);
     FUN_00f48af0(0);
 
     if (mpISphere != 0) {
         cPlanet* pPlanet = mpWorldEditor->v10();
-        pPlanet->SetRampEnabled(false);
+        ((TerrainStateMgrLayout*)pPlanet)->SetRampEnabled(false);
         mpISphere->SetInputManager(InputManager());
         mpISphere->vAC();
         g_Renderer->SetFlag(0);
@@ -974,7 +988,7 @@ bool cPlanetModel_s00b8_d190::FUN_00b8d8a0(uint32_t a, bool refresh, uint32_t c)
 {
     bool inserted = FUN_00b8d750(a, c);
     if (refresh) {
-        mField24->v35(FUN_0067dd50());
+        mField24->v35(Renderer_0067dd50());
     }
     return inserted;
 }
@@ -1017,9 +1031,9 @@ int32_t cPlanetModel_s00b8_d190::FUN_00b8d9b0()
     int32_t result = ((cStarObject*)SP::StarManager())->FUN_00bb99e0(this);
     if (result == 0) {
         cMission* mission =
-            ((cMissionManager*)SP::GetMissionManager())->FUN_00fee220(this);
+            ((cMission*)((::cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->FindMissionByTargetPlanet(this));
         if (mission != 0) {
-            result = mission->FUN_00c4b220();
+            result = ((int32_t)((::cSPMissionAdventureBase*)mission)->PickAdventureAsset());
         }
     }
     return result;
@@ -1047,18 +1061,18 @@ cKey3* cPlanetModel_s00b8_d190::FUN_00b8dd60(cKey3* out)
     out->m4 = 0;
     out->m8 = 0;
     if (mField1A4 != 0) {
-        int32_t found = ((cKeyService*)FUN_00f48a80())->v1(&mField1A4);
+        int32_t found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
         if (found == 0) {
             mField1A4 = 0;
             mField1A8 = 0;
             mField1AC = 0;
             ((cStarObject*)SP::StarManager())->FUN_00ba6660(this);
-            found = ((cKeyService*)FUN_00f48a80())->v1(&mField1A4);
+            found = ((cKeyService*)PlanetGenerator())->v1(&mField1A4);
             if (found == 0) {
                 return out;
             }
         }
-        SP::GetPropertyAsKey((uint32_t)found, 0x3d03f84, out);
+        SP::GetPropertyAsKey_006a1250((uint32_t)found, 0x3d03f84, out);
     }
     return out;
 }
@@ -1231,7 +1245,7 @@ void cPropertyList::Ctor()
     *((float*)p + 0x27) = *(const float*)0x0156b730;
     *((float*)p + 0x28) = *(const float*)0x0156b734;
     *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)g_1485720;
+    *((float*)p + 0x2a) = *(const float*)DAT_01485720;
     *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
     *((float*)p + 0x2d) = *((float*)p + 0x2c);
     *((float*)p + 0x2e) = *((float*)p + 0x2c);
@@ -1383,7 +1397,7 @@ void cPropertyList::EraseRule(int key)
 void cPropertyList::EraseAllRules()
 {
     PtrVec* v = (PtrVec*)this;
-    v->eraseRange(v->begin, v->end);
+    ((RuleVector*)v)->erase((Rule*)v->begin, (Rule*)v->end);
 }
 
 // @ 0x00b8e860
@@ -1621,12 +1635,11 @@ extern void __fastcall FUN_00c87660(void* self);   // 0x00c87660 cSpaceInventory
 extern "C" char g_1465798[];                        // 0x01465798 cPlantCargoInfo vtable
 extern "C" char g_1465790[];                        // 0x01465790
 extern "C" char g_146576c[];                        // 0x0146576c
-extern "C" const float g_1470f1c;                   // 0x01470f1c
 cPlantCargoInfo* S::FUN_00b8f690()
 {
   cPlantCargoInfo* self = this;
   FUN_00c87660(this);
-  self->mImposterScale = g_1470f1c;
+  self->mImposterScale = 2.0f;
   self->mModelIDLOD0 = 0;
   self->mModelIDLOD1 = 0;
   self->mModelIDLOD2 = 0;
@@ -1763,7 +1776,7 @@ bool S::FUN_00b8fad0(void* stream)
 }
 
 // @ 0x00b8fb70
-char S::FUN_00b8fb70()
+char S::IsAvailableInCurrentPlanet()
 {
   char* self = (char*)this;
   char result = 0;
@@ -1903,3 +1916,9 @@ void* S::FUN_00b8ffd0(char del)
   if (del & 1) EastlDelete(self);
   return self;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13eb1bc[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" { char g_16882ac[4]; }  // 0x016882ac
+extern "C" { char g_16882b0[4]; }  // 0x016882b0
+extern "C" { char g_16882b4[1480]; }  // 0x016882b4

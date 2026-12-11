@@ -12,8 +12,6 @@ namespace audio {
 namespace core {
 class System_s0115_de20 {
  public:
-    void* Alloc(uint32_t size, const char* name, uint32_t align, uint32_t flags);  // 0x0112c820
-    void  Free(void* p, uint32_t flags);                                             // 0x0112c850
 };
 }
 }  // namespace rw::audio::core
@@ -44,7 +42,7 @@ int FFT_Alloc(int n, char flag, FftPair* out)
     unsigned size = 1u << n;
     int half = (int)(size / 2) + 1;
     unsigned bytes = (size + 2u * half + 8u) * 4u;
-    FftTable* table = (FftTable*)gAudioSystem->Alloc(bytes, "FFT instance", 0x80, 0);
+    FftTable* table = (FftTable*)((rw::audio::core::System*)gAudioSystem)->Alloc(bytes, "FFT instance", 0x80, 0);
     if (!table) {
         out->table = 0;
         out->size = 0;
@@ -63,9 +61,9 @@ int FFT_Alloc(int n, char flag, FftPair* out)
 }
 
 // @ 0x0115e3c0
-int FFT_Free(FftPair* out)
+extern "C" int FFT_Free(FftPair* out) throw(...)
 {
-    gAudioSystem->Free(out->table, 0);
+    ((rw::audio::core::System*)gAudioSystem)->Free(out->table, 0);
     out->table = 0;
     out->size = 0;
     return 0;

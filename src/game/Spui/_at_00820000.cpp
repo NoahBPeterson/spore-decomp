@@ -18,6 +18,32 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
+struct Batch2D;
+struct IRenderMode;
+namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
+namespace EA {
+namespace UTFWin {
+struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
+    EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
+}; } }
+void operator delete[](void*);  // 0x00f47380
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void RotateX(float);  // 0x0095eb00
+    void RotateY(float);  // 0x0095ec30
+    void RotateZ(float);  // 0x0095ed60
+};
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();  // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -235,7 +261,7 @@ struct CPL : WinProcBase, RefCountBase {
   void SetPositionAndOffset(float x, float y, float offX, float offY);
   void ForceVisibleLocation();
 };
-Elem& Elem::operator=(const Elem& o) {
+inline Elem& Elem::operator=(const Elem& o) {
   first = o.first;
   void* old = mpObject;
   void* nw = o.mpObject;
@@ -249,7 +275,7 @@ Elem& Elem::operator=(const Elem& o) {
   return *this;
 }
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst);  // 0x00828560 (defined below; used by a stub's inline body)
-void ElemVec::clear() {
+inline void ElemVec::clear() {
   Elem* first = mpBegin;
   Elem* last = mpEnd;
   Elem* newEnd = ElemCopy(last, last, first);
@@ -260,7 +286,6 @@ void ElemVec::clear() {
 
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_wrapAllocName[];   // 0x013f6b3c
-extern void __cdecl OperatorDeleteRaw(void* p);                                        // 0x00f47380
 struct C25c {
   char pad0[0x10];
   void* m10;          // +0x10
@@ -466,14 +491,11 @@ class IRC {
 };
 class cRender2D {
  public:
-  IRef* F9557c0();   // 0x009557c0
 };
 class RenderContext {
  public:
-  void End2D();                 // 0x0095bb20
-  cRender2D* Begin2D(IText* r);  // 0x0095bc10
 };
-IWin* F951d50();   // 0x00951d50
+extern "C" IWin* GetDefaultMode() throw(...);   // 0x00951d50
 class cWrap : public IResBase, public IRC {
  public:
   AutoRef<IText> mC;     // +0xc
@@ -481,7 +503,7 @@ class cWrap : public IResBase, public IRC {
   cRender2D* m14;        // +0x14
   cWrap(IProv* prov, IRef* ref);
   static void operator delete(void* p);
-  void* operator new(unsigned sz, const void* name, int a, int b, int c, int d);
+  void* operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 };
 class PropRefVec {
  public:
@@ -529,7 +551,7 @@ IRef*** __cdecl UninitCopyRefs5(IRef*** res, IRef** first, IRef** last, IRef** d
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_sfvBase0Vtbl;    // 0x13eb938
 extern char g_sfvBase1Vtbl;    // 0x13ec458
-extern const float kRotEps;    // 0x1419f4c
+static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
 extern const float kDeg2Rad;   // 0x1419f1c
 struct Rect_s0082_9bc0 { float left, top, right, bottom; };
 struct ObjT1 {
@@ -726,10 +748,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
-  void RotateX(float a);   // 0x0095eb00
-  void RotateY(float a);   // 0x0095ec30
-  void RotateZ(float a);   // 0x0095ed60
-  void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
@@ -801,7 +819,7 @@ struct SPUILayout : ObjT2 {
   bool SetParentWin(ObjT1* parent, bool a, unsigned id);
   void Shutdown(int a);
 };
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
@@ -939,7 +957,7 @@ struct Prop {                   // Pool16 record
 
 // ---- items of slice s0082dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_d3d;            // 0x16f89d0
-extern void* g_counter;        // 0x16f6e78
+void* g_counter = 0;        // 0x16f6e78
 struct ImgHolder { int mDummy; void GetImageResource(void* r); };
 struct LayerWinProc {
   char pad0[0x178];
@@ -962,7 +980,6 @@ struct Stream {
   virtual void AddRef();
   virtual void Release();
   Stream* Ctor(void*, void*, void*);          // 0x93c270
-  void Set(int, float);                       // 0x93bb40
 };
 struct DispObj { void Dispose(); };           // 0x903120
 struct Q4 { int a, b, c, d; };
@@ -973,8 +990,6 @@ struct LayoutMgr {
   void Dtor();                                // 0x82c5a0
   bool ProcessTokens();                       // 0x82dc00
 };
-void* __cdecl NewMem(unsigned, void*, int, int, int, int);   // 0xf473a0
-void __cdecl DeleteMem(void*);                                // 0xf47380
 typedef void (__stdcall *DrawProc)(void*, void*, int*, int);
 // ---- items of slice s0082dc00 end
 
@@ -1007,7 +1022,7 @@ cWrap::cWrap(IProv* prov, IRef* ref)
 : m10(ref) {
   m14 = 0;
   IWin* w = prov->GetWindow();
-  if (!w) w = F951d50();
+  if (!w) w = GetDefaultMode();
   IText* t;
   if (w) t = w->QueryText(0x5234b49);
   else t = 0;
@@ -1031,24 +1046,24 @@ void C25b::Do(int arg)
 // @ 0x00828e30
 cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 {
-  ctx->End2D();
+  ((RenderCtx*)ctx)->End2D();
   cWrap* w = new (g_wrapAllocName, 0, 0, 0, 0) cWrap(prov, 0);
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;
-  (*out)->m14 = ctx->Begin2D(target);
+  (*out)->m14 = ((cRender2D*)((RenderCtx*)ctx)->Begin2D((IRenderMode*)target));
   return (*out)->m14;
 }
 
 // @ 0x00828ef0
-void __cdecl EndRender(RenderContext* ctx, cWrap* w)
+extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
 {
   if (w && w->m14) {
-    IRef* r = w->m14->F9557c0();
+    IRef* r = ((IRef*)((EA::UTFWin::Draw2D_s0095_4a00*)w->m14)->Flush());
     w->m10 = r;
     w->m14 = 0;
   }
-  ctx->End2D();
+  ((RenderCtx*)ctx)->End2D();
 }
 
 // @ 0x00829080
@@ -1085,7 +1100,7 @@ struct RefIter_00829110 {
 };
 
 // @ 0x00829110
-RefIter_00829110 __cdecl UninitCopyRefs(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest)
+extern "C" RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest) throw(...)
 {  RefIter_00829110 res(dest.mp);
   for (; first.mp != last.mp; ++first.mp, ++res.mp) {
     if (res.mp) {
@@ -1166,7 +1181,7 @@ PropRefVec& PropRefVec::operator=(const PropRefVec& x)
     if (n > (unsigned)(mpCap - mpBegin)) {
       IRef** pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
       DoDestroy(mpBegin, mpEnd);
-      if (mpBegin && ((int*)mpBegin)[-1] != 0) OperatorDeleteRaw(mpBegin);
+      if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
       mpCap = pNew + n;
       mpEnd = pNew + n;
       mpBegin = pNew;
@@ -1241,10 +1256,10 @@ void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
   if (n <= 0) return;
   float a = (mRotAngle * t + mRotStartAngle) * kDeg2Rad;
   switch (axis) {
-    case 0: pMat->RotateX(a); return;
-    case 1: pMat->RotateY(a); return;
-    case 2: pMat->RotateZ(a); return;
-    case 3: pMat->RotateAxis(*(V3*)&mRotAxisX, a); return;
+    case 0: ((Mat4*)pMat)->RotateX(a); return;
+    case 1: ((Mat4*)pMat)->RotateY(a); return;
+    case 2: ((Mat4*)pMat)->RotateZ(a); return;
+    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(V3*)&mRotAxisX), a); return;
   }
 }
 
@@ -1283,13 +1298,13 @@ void LayerWinProcInit()
 }
 
 // @ 0x0082e1d0
-bool __cdecl LayerProc1(char* p)
+extern "C" bool __cdecl LayerProc1(char* p) throw(...)
 {
   if (*(void**)(p + 0x1c)) {
-    void* m = NewMem(0x24, (void*)g_13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);
     Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
     if (s) s->AddRef();
-    s->Set(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 1.0f);
     LayoutMgr mgr;
     mgr.Ctor(s, *(void**)(p + 0x1c));
     if (!mgr.ProcessTokens()) {
@@ -1297,7 +1312,7 @@ bool __cdecl LayerProc1(char* p)
       if (s) s->Release();
       return false;
     }
-    s->Set(1, 0.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)s)->SetProperty(1, 0.0f);
     mgr.Dtor();
     Stream* old = *(Stream**)(p + 0x18);
     if (s != old) {
@@ -1309,7 +1324,7 @@ bool __cdecl LayerProc1(char* p)
     *(void**)(p + 0x1c) = 0;
     if (q) {
       q->Dispose();
-      DeleteMem(q);
+      operator delete[](q);
     }
     *(void**)(p + 0x20) = 0;
     if (s) s->Release();

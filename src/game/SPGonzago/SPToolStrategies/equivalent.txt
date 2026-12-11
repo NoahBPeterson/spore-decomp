@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01055130@@YGDPAX@Z  01055130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DefaultAoEOnHit@SP@@YG_NPAVcSpaceToolData_s0105_93e0@@PBUVector3_s0105_93e0@@HH@Z  0105a050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

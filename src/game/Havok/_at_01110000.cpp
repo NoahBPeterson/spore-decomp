@@ -6,6 +6,9 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+struct hkCollisionContact {  // defined in Havok/_at_01113e90.cpp
+    hkCollisionContact* assign(hkCollisionContact const*);  // 0x01114310
+};
 
 // ---- items of slice s01111330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef float hkReal;
@@ -440,6 +443,8 @@ virtual void v2();
     char* m_stackPrev;      // +0x24
     char* m_stackBase;      // +0x28
     char* m_stackEnd;       // +0x2c
+    public: void* allocateChunk(int, int);  // 0x0107daa0
+    public: void deallocateChunk(void*, int, int);  // 0x0107db10
 };
 template <class T> static __forceinline T* hkAllocateStack(int n)
 {
@@ -491,7 +496,7 @@ static __forceinline void transformPoints(const hkTransform_s0111_2950& t, const
 
 // ---- items of slice s01114370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;   // 0x01485378
-extern const float kOne;    // 0x01485720
+extern "C" const float DAT_01485720;    // 0x01485720
 class hkBool_s0111_4370 { public:
     char m_bool;
     hkBool_s0111_4370() {}
@@ -549,7 +554,6 @@ struct hkMoppXform {
     float m_scale;         // +0x28
     int   m_primOffset;    // +0x2c
     uint32_t m_prop[4];    // +0x30 properties
-    void assign(const hkMoppXform& o);   // 0x01114310
 };
 struct hkMoppQueryInput {
     float p[8];            // +0x00 start, +0x10 end
@@ -655,7 +659,6 @@ struct hkMoppAabbCastVirtualMachine_s0111_5400
     void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
                   hkCdPointCollector_s0111_5400* collector2);
 
-    void m_step(const hkVector4_s0111_5400* offset, const uchar* code, hkVector4_s0111_5400* points); // 01114370
 };
 typedef void* (__thiscall* HkVtFunc)(void*);
 __forceinline HkVtFunc Vt(void* obj, int index)
@@ -690,8 +693,6 @@ enum { HK_MEMORY_CLASS_ARRAY = 0x14 };
 class hkThreadMemory_s0111_7840
 {
 public:
-	void* allocateChunk(int nbytes, int memClass);               // 0x0107DAA0
-	void deallocateChunk(void* p, int nbytes, int memClass);     // 0x0107DB10
 	static hkThreadMemory_s0111_7840& getInstance() { return *(hkThreadMemory_s0111_7840*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil
@@ -708,7 +709,7 @@ public:
 	int m_capacityAndFlags;
 
 	__forceinline hkArray(int size, const T& fill)
-		: m_data((T*)hkThreadMemory_s0111_7840::getInstance().allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
+		: m_data((T*)((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->allocateChunk(size * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY)),
 		  m_size(size), m_capacityAndFlags(size)
 	{
 		for (int i = 0; i < size; i++)
@@ -717,7 +718,7 @@ public:
 	~hkArray()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_7840::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_7840::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -739,7 +740,7 @@ public:
 };
 #define HK_REAL_MAX 3.40282e+38f
 __forceinline float hkMath_sqrt(float r) { return (float)sqrt((double)r); }       // hkMath::sqrt (inline fsqrt)
-__forceinline float hkMath_sqrtInverse(float r) { return kOne / hkMath_sqrt(r); }  // hkMath::sqrtInverse
+__forceinline float hkMath_sqrtInverse(float r) { return DAT_01485720 / hkMath_sqrt(r); }  // hkMath::sqrtInverse
 __forceinline float hkMath_fabs(float r) { return (float)fabs((double)r); }        // hkMath::fabs
 struct __declspec(align(16)) hkVector4_s0111_7840
 {
@@ -767,7 +768,7 @@ struct __declspec(align(16)) hkVector4_s0111_7840
 	__forceinline void normalize3()
 	{
 		const float len2 = lengthSquared3();
-		const float inv = (len2 != kZero) ? kOne / hkMath_sqrt(len2) : kZero;
+		const float inv = (len2 != kZero) ? DAT_01485720 / hkMath_sqrt(len2) : kZero;
 		mul4(inv);
 	}
 	// Plane through p with this (unit) normal: w = -n.p
@@ -783,7 +784,7 @@ public:
 };
 static __forceinline void makeSidePlane(hkVector4_s0111_7840& plane, const hkVector4_s0111_7840& outside, const hkVector4_s0111_7840& p)
 {
-	const float sign = (plane.dot3(outside) < 1e-6f) ? -1.0f : kOne;
+	const float sign = (plane.dot3(outside) < 1e-6f) ? -1.0f : DAT_01485720;
 	plane.mul4(sign);
 	plane.normalize3();
 	plane.setPlaneDistance(p);
@@ -802,7 +803,6 @@ public:
 class hkThreadMemory_s0111_87d0
 {
 public:
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_87d0& getInstance() { return *(hkThreadMemory_s0111_87d0*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil_s0111_87d0
@@ -823,7 +823,7 @@ public:
 	~hkArray_s0111_87d0()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_87d0::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_87d0::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -876,7 +876,7 @@ struct __declspec(align(16)) hkVector4_s0111_87d0
 	__forceinline void normalize3()
 	{
 		const float len2 = lengthSquared3();
-		const float inv = (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2);
+		const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
 		mul4(inv);
 	}
 };
@@ -913,7 +913,6 @@ public:
 class hkThreadMemory_s0111_8f50
 {
 public:
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_8f50& getInstance() { return *(hkThreadMemory_s0111_8f50*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 };
 struct hkArrayUtil_s0111_8f50
@@ -933,7 +932,7 @@ public:
 	~hkArray_s0111_8f50()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_8f50::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_8f50::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -991,7 +990,7 @@ struct __declspec(align(16)) hkVector4_s0111_8f50
 	__forceinline void normalize3()
 	{
 		const float len2 = lengthSquared3();
-		const float inv = (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2);
+		const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
 		mul4(inv);
 	}
 	// normalize3 of a cross product the original had just stored: it re-reads the stored (float-rounded)
@@ -1002,7 +1001,7 @@ struct __declspec(align(16)) hkVector4_s0111_8f50
 		const float y0 = *(volatile float*)&y;
 		const float z0 = *(volatile float*)&z;
 		const float len2 = z0 * z0 + y0 * y0 + x0 * x0;
-		const float inv = (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2);
+		const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
 		x = x0 * inv; y = y0 * inv; z = z0 * inv; w = w * inv;
 	}
 	// Plane through p with this (unit) normal: w = -n.p
@@ -1106,7 +1105,6 @@ public:
 	uint32_t m_pad4[7];
 	Stack m_stack;   // +0x20
 
-	void deallocateChunk(void* p, int nbytes, int memClass);   // 0x0107DB10
 	static hkThreadMemory_s0111_b170& getInstance() { return *(hkThreadMemory_s0111_b170*)TlsGetValue(g_hkThreadMemoryTlsIndex); }
 
 	inline void* allocateStack(int nbytesin)
@@ -1142,7 +1140,7 @@ public:
 	~hkArray_s0111_b170()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0111_b170::getInstance().deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			((hkThreadMemory*)&hkThreadMemory_s0111_b170::getInstance())->deallocateChunk(m_data, getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	int getSize() const { return m_size; }
 	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
@@ -1180,7 +1178,7 @@ struct __declspec(align(16)) hkVector4_s0111_b170
 		y = ny;
 		z = nz;
 	}
-	static __forceinline float invSqrtOrZero(float len2) { return (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2); }
+	static __forceinline float invSqrtOrZero(float len2) { return (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2); }
 	__forceinline void mul4(float s) { x = x * s; y = y * s; z = z * s; w = w * s; }
 	// The original sums z, y, x (Havok's hkVector4 FPU path); written in that order for /fp:precise.
 	__forceinline float lengthSquared3() const { return z * z + y * y + x * x; }
@@ -2164,21 +2162,21 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             continue;
         case 9: {
             unsigned v = pc[1];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset += v;
             pc += 2;
             continue;
         }
         case 10: {
             unsigned v = pc[1] * 0x100 + pc[2];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset += v;
             pc += 3;
             continue;
         }
         case 11: {
             unsigned v = ((pc[1] * 0x100 + pc[2]) * 0x100 + pc[3]) * 0x100 + pc[4];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_primOffset = v;
             pc += 5;
             continue;
@@ -2292,7 +2290,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
         case 0x20: case 0x21: case 0x22:
             axis = op - 0x20;
             lo = (float)pc[1] - xf->f[axis];
-            hi = ((float)pc[1] + kOne) + xf->f[axis];
+            hi = ((float)pc[1] + DAT_01485720) + xf->f[axis];
             p0 = seg[axis];
             p1 = seg[axis + 4];
             skipA = pc[2];
@@ -2345,18 +2343,18 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             t0[4] = seg[4]; t0[5] = seg[5]; t0[6] = seg[6]; t0[7] = seg[7];
             if (d * (q1 - hi2) < kZero) {
                 float* dst = seg + (4 - side * 4);
-                dst[0] = t0[0] * (kOne - (d / (d - (q1 - hi2)))) + t0[4] * (d / (d - (q1 - hi2)));
-                dst[1] = t0[1] * (kOne - (d / (d - (q1 - hi2)))) + t0[5] * (d / (d - (q1 - hi2)));
-                dst[2] = t0[2] * (kOne - (d / (d - (q1 - hi2)))) + t0[6] * (d / (d - (q1 - hi2)));
-                dst[3] = t0[3] * (kOne - (d / (d - (q1 - hi2)))) + t0[7] * (d / (d - (q1 - hi2)));
+                dst[0] = t0[0] * (DAT_01485720 - (d / (d - (q1 - hi2)))) + t0[4] * (d / (d - (q1 - hi2)));
+                dst[1] = t0[1] * (DAT_01485720 - (d / (d - (q1 - hi2)))) + t0[5] * (d / (d - (q1 - hi2)));
+                dst[2] = t0[2] * (DAT_01485720 - (d / (d - (q1 - hi2)))) + t0[6] * (d / (d - (q1 - hi2)));
+                dst[3] = t0[3] * (DAT_01485720 - (d / (d - (q1 - hi2)))) + t0[7] * (d / (d - (q1 - hi2)));
             }
             d = q0 - lo2;
             if (d * (q1 - lo2) < kZero) {
                 float* dst = seg + side * 4;
-                dst[0] = t0[0] * (kOne - (d / (d - (q1 - lo2)))) + t0[4] * (d / (d - (q1 - lo2)));
-                dst[1] = t0[1] * (kOne - (d / (d - (q1 - lo2)))) + t0[5] * (d / (d - (q1 - lo2)));
-                dst[2] = t0[2] * (kOne - (d / (d - (q1 - lo2)))) + t0[6] * (d / (d - (q1 - lo2)));
-                dst[3] = t0[3] * (kOne - (d / (d - (q1 - lo2)))) + t0[7] * (d / (d - (q1 - lo2)));
+                dst[0] = t0[0] * (DAT_01485720 - (d / (d - (q1 - lo2)))) + t0[4] * (d / (d - (q1 - lo2)));
+                dst[1] = t0[1] * (DAT_01485720 - (d / (d - (q1 - lo2)))) + t0[5] * (d / (d - (q1 - lo2)));
+                dst[2] = t0[2] * (DAT_01485720 - (d / (d - (q1 - lo2)))) + t0[6] * (d / (d - (q1 - lo2)));
+                dst[3] = t0[3] * (DAT_01485720 - (d / (d - (q1 - lo2)))) + t0[7] * (d / (d - (q1 - lo2)));
             }
             continue;
         }
@@ -2399,7 +2397,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x60] = pc[1];
             pc += 2;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }
@@ -2407,7 +2405,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x64] = (pc[1] << 8) + pc[2];
             pc += 3;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }
@@ -2415,7 +2413,7 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
             local.m_prop[op - 0x68] = (((pc[1] << 8) + pc[2]) * 0x100 + pc[3]) * 0x100 + pc[4];
             pc += 5;
             uint32_t p0v = local.m_prop[0];
-            if (xf != &local) { local.assign(*xf); xf = &local; }
+            if (xf != &local) { ((::hkCollisionContact*)&local)->assign((hkCollisionContact const*)&(*xf)); xf = &local; }
             local.m_prop[0] = p0v;
             continue;
         }
@@ -2441,30 +2439,30 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
                 float d3 = p1 - lo;
                 if (d2 <= d0) {
                     if (d3 * d1 < kZero) {
-                        t0[4] = (kOne - (d1 / (d1 - d3))) * seg[0] + (d1 / (d1 - d3)) * seg[4];
-                        t0[5] = (d1 / (d1 - d3)) * seg[5] + (kOne - (d1 / (d1 - d3))) * seg[1];
-                        t0[6] = (d1 / (d1 - d3)) * seg[6] + (kOne - (d1 / (d1 - d3))) * seg[2];
-                        t0[7] = (d1 / (d1 - d3)) * seg[7] + (kOne - (d1 / (d1 - d3))) * seg[3];
+                        t0[4] = (DAT_01485720 - (d1 / (d1 - d3))) * seg[0] + (d1 / (d1 - d3)) * seg[4];
+                        t0[5] = (d1 / (d1 - d3)) * seg[5] + (DAT_01485720 - (d1 / (d1 - d3))) * seg[1];
+                        t0[6] = (d1 / (d1 - d3)) * seg[6] + (DAT_01485720 - (d1 / (d1 - d3))) * seg[2];
+                        t0[7] = (d1 / (d1 - d3)) * seg[7] + (DAT_01485720 - (d1 / (d1 - d3))) * seg[3];
                     }
                     cast(xf, pc, t0);
                     if (d2 * d0 < kZero) {
-                        seg[0] = (d0 / (d0 - d2)) * seg[4] + (kOne - (d0 / (d0 - d2))) * seg[0];
-                        seg[1] = (d0 / (d0 - d2)) * seg[5] + (kOne - (d0 / (d0 - d2))) * seg[1];
-                        seg[2] = (d0 / (d0 - d2)) * seg[6] + (kOne - (d0 / (d0 - d2))) * seg[2];
-                        seg[3] = (d0 / (d0 - d2)) * seg[7] + (kOne - (d0 / (d0 - d2))) * seg[3];
+                        seg[0] = (d0 / (d0 - d2)) * seg[4] + (DAT_01485720 - (d0 / (d0 - d2))) * seg[0];
+                        seg[1] = (d0 / (d0 - d2)) * seg[5] + (DAT_01485720 - (d0 / (d0 - d2))) * seg[1];
+                        seg[2] = (d0 / (d0 - d2)) * seg[6] + (DAT_01485720 - (d0 / (d0 - d2))) * seg[2];
+                        seg[3] = (d0 / (d0 - d2)) * seg[7] + (DAT_01485720 - (d0 / (d0 - d2))) * seg[3];
                     }
                     if (m_frac < m_best) {
                         float* in = m_in->p;
                         m_best = m_frac;
                         __declspec(align(16)) float p[4];
-                        p[0] = (kOne - m_frac) * in[0] + m_frac * in[4];
-                        p[1] = (kOne - m_frac) * in[1] + m_frac * in[5];
-                        p[2] = (kOne - m_frac) * in[2] + m_frac * in[6];
+                        p[0] = (DAT_01485720 - m_frac) * in[0] + m_frac * in[4];
+                        p[1] = (DAT_01485720 - m_frac) * in[1] + m_frac * in[5];
+                        p[2] = (DAT_01485720 - m_frac) * in[2] + m_frac * in[6];
                         const float* base = m_info->v;
                         seg[4] = p[0] - base[0];
                         seg[5] = p[1] - base[1];
                         seg[6] = p[2] - base[2];
-                        seg[7] = ((kOne - m_frac) * in[3] + m_frac * in[7]) - base[3];
+                        seg[7] = ((DAT_01485720 - m_frac) * in[3] + m_frac * in[7]) - base[3];
                         float s = xf->m_scale;
                         seg[4] = s * seg[4];
                         seg[5] = s * seg[5];
@@ -2480,30 +2478,30 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
                     pc += skipB - skipA;
                 } else {
                     if (d2 * d0 < kZero) {
-                        t0[4] = (d0 / (d0 - d2)) * seg[4] + (kOne - (d0 / (d0 - d2))) * seg[0];
-                        t0[5] = (kOne - (d0 / (d0 - d2))) * seg[1] + (d0 / (d0 - d2)) * seg[5];
-                        t0[6] = (kOne - (d0 / (d0 - d2))) * seg[2] + (d0 / (d0 - d2)) * seg[6];
-                        t0[7] = (kOne - (d0 / (d0 - d2))) * seg[3] + (d0 / (d0 - d2)) * seg[7];
+                        t0[4] = (d0 / (d0 - d2)) * seg[4] + (DAT_01485720 - (d0 / (d0 - d2))) * seg[0];
+                        t0[5] = (DAT_01485720 - (d0 / (d0 - d2))) * seg[1] + (d0 / (d0 - d2)) * seg[5];
+                        t0[6] = (DAT_01485720 - (d0 / (d0 - d2))) * seg[2] + (d0 / (d0 - d2)) * seg[6];
+                        t0[7] = (DAT_01485720 - (d0 / (d0 - d2))) * seg[3] + (d0 / (d0 - d2)) * seg[7];
                     }
                     cast(xf, pc + (skipB - skipA), t0);
                     if (d3 * d1 < kZero) {
-                        seg[0] = (kOne - (d1 / (d1 - d3))) * seg[0] + (d1 / (d1 - d3)) * seg[4];
-                        seg[1] = (kOne - (d1 / (d1 - d3))) * seg[1] + (d1 / (d1 - d3)) * seg[5];
-                        seg[2] = (kOne - (d1 / (d1 - d3))) * seg[2] + (d1 / (d1 - d3)) * seg[6];
-                        seg[3] = (kOne - (d1 / (d1 - d3))) * seg[3] + (d1 / (d1 - d3)) * seg[7];
+                        seg[0] = (DAT_01485720 - (d1 / (d1 - d3))) * seg[0] + (d1 / (d1 - d3)) * seg[4];
+                        seg[1] = (DAT_01485720 - (d1 / (d1 - d3))) * seg[1] + (d1 / (d1 - d3)) * seg[5];
+                        seg[2] = (DAT_01485720 - (d1 / (d1 - d3))) * seg[2] + (d1 / (d1 - d3)) * seg[6];
+                        seg[3] = (DAT_01485720 - (d1 / (d1 - d3))) * seg[3] + (d1 / (d1 - d3)) * seg[7];
                     }
                     if (m_frac < m_best) {
                         float* in = m_in->p;
                         m_best = m_frac;
                         __declspec(align(16)) float p[4];
-                        p[0] = (kOne - m_frac) * in[0] + m_frac * in[4];
-                        p[1] = (kOne - m_frac) * in[1] + m_frac * in[5];
-                        p[2] = (kOne - m_frac) * in[2] + m_frac * in[6];
+                        p[0] = (DAT_01485720 - m_frac) * in[0] + m_frac * in[4];
+                        p[1] = (DAT_01485720 - m_frac) * in[1] + m_frac * in[5];
+                        p[2] = (DAT_01485720 - m_frac) * in[2] + m_frac * in[6];
                         const float* base = m_info->v;
                         seg[4] = p[0] - base[0];
                         seg[5] = p[1] - base[1];
                         seg[6] = p[2] - base[2];
-                        seg[7] = ((kOne - m_frac) * in[3] + m_frac * in[7]) - base[3];
+                        seg[7] = ((DAT_01485720 - m_frac) * in[3] + m_frac * in[7]) - base[3];
                         float s = xf->m_scale;
                         seg[4] = s * seg[4];
                         seg[5] = s * seg[5];
@@ -2579,7 +2577,7 @@ void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& in
 
     (void)shape;
     (void)sum;
-    m_step(&offset, (const uchar*)(const char*)m_mopp_at_0x20, pts);
+    ((hkMoppAabbCastVirtualMachine*)this)->cast((hkMoppXform const*)&offset, (const uchar*)(const char*)m_mopp_at_0x20, (float*)pts);
 }
 
 // @ 0x011155b0
@@ -2914,7 +2912,7 @@ void hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints(const hkVe
 
 	// A direction inside the plane.
 	hkVector4_s0111_7840 perp;
-	if (hkMath_fabs(kOne - hkMath_fabs(normal.z)) < 1e-6f)
+	if (hkMath_fabs(DAT_01485720 - hkMath_fabs(normal.z)) < 1e-6f)
 	{
 		hkVector4_s0111_7840 xAxis;
 		xAxis.set(1.0f, kZero, kZero, kZero);
@@ -3171,7 +3169,7 @@ void markRedundantVertices(hkGeomHull& hull, int first, int last, const hkGeomCo
 			const int v = onLine[j];
 			if (v != loVert && v != hiVert)
 			{
-				verts[v].w = kOne;
+				verts[v].w = DAT_01485720;
 				changed = true;
 			}
 		}
@@ -3229,12 +3227,12 @@ void markRedundantVertices(hkGeomHull& hull, int first, int last, const hkGeomCo
 				const float len2 = sum.z * sum.z + (sum.y * sum.y + sum.x * sum.x);
 				if (tol.m_coplanarTol < len2)
 				{
-					const float inv = (len2 == kZero) ? kZero : kOne / hkMath_sqrt(len2);
+					const float inv = (len2 == kZero) ? kZero : DAT_01485720 / hkMath_sqrt(len2);
 					hkVector4_s0111_87d0 avg;
 					avg.x = inv * sum.x;
 					avg.y = sum.y * inv;
 					avg.z = sum.z * inv;
-					const float threshold = kOne - tol.m_coplanarTol;
+					const float threshold = DAT_01485720 - tol.m_coplanarTol;
 					bool flat = true;
 					for (int i = 0; i < normals.getSize(); i++)
 					{
@@ -3247,7 +3245,7 @@ void markRedundantVertices(hkGeomHull& hull, int first, int last, const hkGeomCo
 					}
 					if (flat)
 					{
-						vert.w = kOne;
+						vert.w = DAT_01485720;
 						changed = true;
 					}
 				}
@@ -4093,3 +4091,6 @@ MoppChainNode* MoppCompiler_s0111_ffc0::buildNode(MoppChainNode* parent, const i
     node->m_first = this->buildNode(node, &childIdx[0], 0, depth + 1);
     return node;
 }
+
+// globals this file uses, with the values the game starts with
+MoppBasis g_moppBasis[13];  // 0x016e5ad0

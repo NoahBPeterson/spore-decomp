@@ -4,7 +4,6 @@
 011402f0 118 SndDecoder::DecodeS16 complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (367 valid, 100% coverage)
 011403b0 102 SndDecoder::DecodeRaw complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (379 valid, 100% coverage)
 01140460 104 SndDecoder::DecodeSwap complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (374 valid, 100% coverage)
-01140530 37 SndDecoder::Setup complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (400 valid, 100% coverage)
 01140560 111 SndDecoder::DecodeMul complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (375 valid, 100% coverage)
 01140650 106 F_01140650 (apply per-channel mix gains) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (213 valid, 61.1% coverage)
 011406e0 84 F_011406e0 (reset/alternate voice gain table) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (183 valid, 83.3% coverage)

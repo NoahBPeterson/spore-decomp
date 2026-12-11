@@ -11,11 +11,25 @@
 #include <intrin.h>
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/IO/IStream.h"
+#include "SP/Accessor.h"
+struct UShortVec;
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
+struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
+    void BuildAssign(int const*, UShortVec*);  // 0x009574c0
+};
+struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
+    void f98fc0(void*);  // 0x00998fc0
+};
+void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
 using EA::Allocator::StackAllocator;
 
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned short g_abWord;   // 0x141a154
+unsigned short g_abWord = 0;   // 0x141a154
 struct Node { Node* pNext; uint32_t e; uint32_t f; };
 struct Cursor {
   char pad0[4];
@@ -289,7 +303,6 @@ struct ResourceManager {
     virtual void m00(); virtual void m04(); virtual void m08();
     virtual int GetResource(void* key, IUnknown32** out, int a, int b, int c, void* desc);   // +0x0c
 };
-ResourceManager* GetResourceManager();                       // @ 0x67DCD0
 struct ObjectFactory {
     virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0C();
     virtual void m10(); virtual void m14(); virtual void m18(); virtual void m1C(); virtual void m20();
@@ -392,7 +405,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   while (b) {
     if (b->mTag != 4) break;
     unsigned n = b->mCount * 2;
-    if (mAlloc.mCur + n <= mAlloc.mCap || mAlloc.AllocateNewBlock(n)) {
+    if (mAlloc.mCur + n <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(n)) {
       memcpy((void*)mAlloc.mCur, b->mData, n);
       mAlloc.mCur += n;
     }
@@ -400,7 +413,7 @@ uint32_t Alloc::AddBlock(Blk* b)
   }
   if (mAlloc.mCur != mAlloc.mBase) {
     uint32_t old = mAlloc.mBase;
-    if (mAlloc.mCur + 2 <= mAlloc.mCap || mAlloc.AllocateNewBlock(2)) {
+    if (mAlloc.mCur + 2 <= mAlloc.mCap || ((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(2)) {
       *(unsigned short*)mAlloc.mCur = g_abWord;
       mAlloc.mCur += 2;
     }
@@ -439,7 +452,7 @@ Value20* SerializeHelper::NewArrayValue(int count)
   uint32_t size = (count * 0x20 + 7) & 0xfffffff8u;
   TempAlloc* pAlloc = &mTemp;
   if ((int)(pAlloc->mLimit - size) - (int)pAlloc->mCur < 0) {
-    if (!pAlloc->Grow(size)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(size)) {
       memset((void*)0, 0, count * 0x20);
       return 0;
     }
@@ -469,7 +482,7 @@ void StackAlloc::AllocateNewBlock(Bookmark* b)
     mCur = mCur2;
   }
   if ((int)(mLimit - mCur) - 0x10 < 0) {
-    if (!Grow(0x10)) return;
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(0x10)) return;
   }
   uint32_t p = mCur;
   uint32_t nxt = p + 0x10;
@@ -501,7 +514,7 @@ void* SerAlloc::Allocate(uint32_t align, uint32_t size)
   TempAlloc* a = &mAlloc;
   uint32_t aligned = (align + 7) & 0xfffffff8u;
   if ((int)(a->mLimit - aligned - a->mCur) < 0) {
-    if (!a->Grow(aligned)) return 0;
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(aligned)) return 0;
   }
   uint32_t p = a->mCur;
   uint32_t nxt = p + aligned;
@@ -530,7 +543,7 @@ void RefSlot::Write64(unsigned a, unsigned b)
 Pair16* Pool16::NewPair()
 {
   if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!mAlloc.Grow(0x10)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
       Pair16* p = 0;
       p->a = 0; p->b = 0; p->c = 0; p->d = 0;
       return 0;
@@ -548,7 +561,7 @@ Pair16* Pool16::NewPair()
 Tri12* Pool12::NewTri()
 {
   if ((int)(mAlloc.mLimit - mAlloc.mCur) - 0x10 < 0) {
-    if (!mAlloc.Grow(0x10)) {
+    if (!((EA::Allocator::StackAllocator_s0092_8b00*)&mAlloc)->AllocateNewBlock(0x10)) {
       Tri12* p = 0;
       p->a = 0; p->b = 0; p->c = 0;
       return 0;
@@ -567,15 +580,15 @@ void SerializeHelperProcessTokens2()
 {
 }
 
-extern char g_013f6b3c[];
-extern char g_013ebb38[];
+extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 // @ 0x0082bfa0
 U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
   unsigned short* p;
   if (n != 0) {
-    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_013f6b3c, 0, 0, (int)g_013ebb38, 0xd1));
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_allocName_13f6b3c, 0, 0, (int)kEastlAllocFile, 0xd1));
   } else {
     p = 0;
   }
@@ -679,7 +692,7 @@ bool DeserializeHelper::ProcessStream()
     AllocScope scope;
     scope.mpAlloc = pAlloc;
     pAlloc->AllocateNewBlock(0);
-    ResourceManager* const mgr = GetResourceManager();
+    ResourceManager* const mgr = (ResourceManager*)SP::ResourceManager();
     ObjectFactory* const factory = GetObjectFactory();
 
     if (mgr == 0) {
@@ -1026,3 +1039,6 @@ SerObject* SerializeHelper_s0082_cd30::ParseObject(Token* tok)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char DATA_141a134[32] = { 19, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };  // 0x0141a134

@@ -790,9 +790,8 @@ long double FUN_00da84f0(Creature* p)
         src = &g_15d1164;
     }
     ObjR* o = (ObjR*)p->V_b4((void*)*src);
-    if (o != 0 && o->mField08 == 0x39)
-        return g_1485720;
-    return 0.0f;
+    bool on = o != 0 && o->mField08 == 0x39;
+    return on ? g_1485720 : 0.0f;
 }
 
 // @ 0x00da8580

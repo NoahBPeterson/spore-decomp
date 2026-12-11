@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_007c2ab0_b.cpp  ?CopyMat4@Mat4@@QAEXPBU1@@Z  007c3b70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

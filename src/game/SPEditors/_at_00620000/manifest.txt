@@ -20,7 +20,7 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624df0@@YGPAUQuaternion@@PAU1@PBUVector3@@M@Z  00624df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624e40@@YGPAUQuaternion@@PAU1@PBUVector3@@1M@Z  00624e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062ca80@@YIXPAX@Z  0062ca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062cb90@@YIXPAX@Z  0062cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?ClearPathList@@YIXPAX@Z  0062cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?FUN_0062cdb0@Obj_s0062_cdb0@@QAEPAXI@Z  0062cdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?StartPath@cSPCasual_Path@@QAE_NXZ  0062dbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ??_GcNamedRefCount@@UAEPAXI@Z  0062e2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

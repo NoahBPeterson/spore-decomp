@@ -27,3 +27,4 @@
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?Write@cSPCameraControllerSolarSystem@@QAEXPAX@Z  01017290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?InitListener@Cam@@QAEXXZ  01020fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?ReadProperties@cDefaultCameraController@SP@@QAEXXZ  0101fb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?PropTableInit_0c40@@YAXXZ  013a0c40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

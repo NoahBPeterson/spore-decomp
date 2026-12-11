@@ -12,9 +12,10 @@
 #include "SP/cSPEditorPageControls.h"
 #include "SP/cSPPaletteCategoryUI.h"
 #include "cSPUILayout.h"
+void operator delete[](void*);  // 0x00f47380
 
 // Unnamed retail callees and globals (address in the comment).
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 extern wchar_t gEmptyString[2];
 }  // namespace eastl

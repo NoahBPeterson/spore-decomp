@@ -232,6 +232,24 @@ def rows_anywhere(repo, ref):
     return vas
 
 
+def note_rows(repo, ref):
+    """{address: row files that list it} for every nonmatching / partial row at ref"""
+    out = git(repo, "grep", "-I", "", ref, "--", "src/game/*nonmatching.txt", "src/game/*partial.txt")
+    rows = {}
+    for line in out.split("\n"):
+        m = re.match(r"[^:]+:([^:]+):\s*([0-9a-fA-F]{8})\s", line)
+        if m:
+            rows.setdefault(int(m.group(2), 16), set()).add(m.group(1))
+    return rows
+
+
+def kept_copies(repo, base, head):
+    """addresses that had notes in two sources or more at base and keep one of them at head: a duplicate went, the
+    copy that stays was there before and is compared in its own file"""
+    b, h = note_rows(repo, base), note_rows(repo, head)
+    return {va for va, files in b.items() if len(files) > 1 and files & h.get(va, set())}
+
+
 def markers(text):
     """addresses of the line-start `// @ 0xVA` markers (not `(source in ...)` pointers)"""
     out = []
@@ -302,8 +320,11 @@ def func_extent(coff, sym):
                    if s.secno == sym.secno and s.value > sym.value and s.cls in (2, 3) and s.is_func
                    and not s.name.startswith(FUNCLET))
     end = later[0] if later else len(sec.data)
-    data = sec.data[sym.value:end].rstrip(b"\xcc")
-    return sym.value, sym.value + len(data)
+    data = sec.data[sym.value:end]
+    n = len(data.rstrip(b"\xcc"))
+    if data[n - 1:n + 1] == b"\xeb\xcc":     # a short jump's displacement, not padding (fingerprint.code_size)
+        n += 1
+    return sym.value, sym.value + n
 
 
 def raw_function(coff, sym):
@@ -1344,8 +1365,9 @@ ORDER = ("away from retail", "unplaced name", "missing at head", "no longer comp
          "compiles at head only")
 
 
-def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset()):
-    """covered_elsewhere: addresses with a manifest or equivalent row anywhere at head (any source file)"""
+def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset(), kept=frozenset()):
+    """covered_elsewhere: addresses with a manifest or equivalent row anywhere at head (any source file);
+    kept: addresses whose duplicate copy went while another copy stays (kept_copies)"""
     results = []
     for f in files:
         b, h = base.get(f), head.get(f)
@@ -1365,6 +1387,9 @@ def compare(files, base, head, sizes, retail, covered_elsewhere=frozenset()):
                     # the function now has a manifest/equivalent row in another source (a lifted slice, a move):
                     # the gate checks it there
                     r["result"] = "covered"
+                    continue
+                if va in kept:
+                    r["result"], r["why"] = "unchanged", "a duplicate copy was removed; the other one stays"
                     continue
                 r["result"], r["why"] = "missing at head", "no `// @` marker or row at head"
                 continue
@@ -1533,6 +1558,7 @@ def main(argv=None):
         st = parse_rows({n: trees[1].read(row_dir(f) + "/" + n) for n in ROW_FILES}, f)
         covered[f] = {va for va, k in st.items() if k in COVERED}
     covered_elsewhere = rows_anywhere(a.repo, a.head_sha)
+    kept = kept_copies(a.repo, a.base_sha, a.head_sha)
     for t in trees:
         t.close()
     if a.only:
@@ -1567,7 +1593,7 @@ def main(argv=None):
             shutil.rmtree(tree)
     finally:
         shutil.rmtree(os.path.join(tmp, "tree") if a.obj_dir else tmp, ignore_errors=True)
-    results = compare(files, data["base"], data["head"], sizes, retail, covered_elsewhere)
+    results = compare(files, data["base"], data["head"], sizes, retail, covered_elsewhere, kept)
     report(results, files, a, retail is not None, sys.stdout)
     if a.json:
         c = counts_of(results)

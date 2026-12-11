@@ -6,6 +6,8 @@
 
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
+unsigned int FUN_00922bf0();  // 0x00922bf0
+unsigned int FUN_009227f0();  // 0x009227f0
 using EA::Allocator::ICoreAllocator;
 
 typedef unsigned int uint;
@@ -16,8 +18,6 @@ inline void* operator new(unsigned int, void* place) { return place; }   // plac
 // allocator interface used by MovieDecoder (vtable +0x04 = Alloc, +0x0c = Free)
 // ---------------------------------------------------------------------------------------------
 
-unsigned int ThreadMemSize();       // 0x00922bf0 (4)
-unsigned int SemaphoreMemSize();    // 0x009227f0 (0x10)
 
 namespace EA { namespace Thread {
 struct Mutex { ~Mutex(); };                                        // 0x00922130
@@ -123,10 +123,10 @@ MovieDecoder::MovieDecoder(ICoreAllocator* allocator)
     mVideoStreamTapHandle = 0;
     mAudioStreamTapHandle = 0;
     mOverlayStreamTapHandle = 0;
-    mVideoDecodeThreadMem = mAllocator->Alloc(ThreadMemSize(), "mVideoDecodeThreadMem", 1, 0x10, 0);
+    mVideoDecodeThreadMem = mAllocator->Alloc(FUN_00922bf0(), "mVideoDecodeThreadMem", 1, 0x10, 0);
     mVideoDecodeThread = EA::Thread::ThreadFactory::ConstructThread(mVideoDecodeThreadMem);
     mEmptyVideoRenderablesSemaphoreMem =
-        mAllocator->Alloc(SemaphoreMemSize(), "mEmptyVideoRenderablesSemaphoreMem", 1, 0x10, 0);
+        mAllocator->Alloc(FUN_009227f0(), "mEmptyVideoRenderablesSemaphoreMem", 1, 0x10, 0);
     mEmptyVideoRenderablesSemaphore = EA::Thread::MakeSemaphore(mEmptyVideoRenderablesSemaphoreMem);
     mVideoRenderableManager =
         (VideoRenderableManager*)mAllocator->Alloc(0x50, "VideoRenderableManager object", 1, 4, 0);

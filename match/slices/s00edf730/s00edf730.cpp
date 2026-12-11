@@ -1,0 +1,122 @@
+// 0x00edf730: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00edef10/s00edef10.cpp.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" unsigned char g_015ac654[];
+extern "C" int __cdecl FUN_0067de30(...);
+extern "C" void __cdecl FUN_006a08b0(...);
+
+extern "C" bool __cdecl FUN_00edf730(float a4, int a8, int a12, int a16, int a20)
+{
+    int t1001;
+    int v_l12;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1026;
+    int t1028;
+    int v_l8;
+    int t1030;
+    int v_l4;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    float t1038;
+    float t1039;
+    int t1040;
+    bool t1048;
+    int t1051;
+    bool t1059;
+    t1001 = (int)((int)0);
+    if ((int)(a8) != t1001) {
+        if ((int)(a12) != t1001) {
+            if ((int)(a16) != t1001) {
+                v_l12 = (int)(t1001);
+                t1008 = (int)FUN_0067de30();
+                t1011 = (int)(v_l12);
+                t1012 = (int)(t1008);
+                if (t1011 != t1001) {
+                    il2c_vc0* __restrict rq1 = (il2c_vc0*)(t1011);
+                    v_l12 = (int)(t1001);
+                    _ReadWriteBarrier();
+                    rq1->s1();
+                }
+                t1018 = (int)((int)(*(int*)g_015ac654));
+                t1021 = (int)((int)&v_l12);
+                t1022 = (int)(t1012);
+                ((il2c_vc1*)(t1022))->s11((int)((int)696279310), (int)(t1018), (int)(t1021));
+                t1026 = (int)(v_l12);
+                if (t1026 != t1001) {
+                    t1028 = (int)((int)&v_l8);
+                    t1030 = (int)((int)&v_l4);
+                    v_l4 = (int)(t1001);
+                    v_l8 = (int)(t1001);
+                    FUN_006a08b0((unsigned int)(t1026), (unsigned int)((int)(a20)), (unsigned int)(t1030), (unsigned int)(t1028));
+                    t1034 = (int)(v_l8);
+                    if (t1034 != t1001) {
+                        t1035 = (int)(v_l4);
+                        if (t1035 > (int)2) {
+                            t1036 = (int)(t1035 + (int)(-1));
+                            *(int*)((char*)((int)(a12))) = (int)(t1001);
+                            *(int*)((char*)((int)(a16))) = (int)(t1036);
+                            t1037 = (int)((int)0);
+                            if (t1035 > t1001) {
+                                t1038 = (float)((float)(a4));
+                                do {
+                                    t1039 = (float)(*(float*)((char*)(t1034) + (t1037)*4));
+                                    if (t1039 >= t1038) {
+                                        *(int*)((char*)((int)(a8))) = (int)(t1037);
+                                        t1051 = (int)(v_l12);
+                                        if (t1051 != t1001) {
+                                            ((il2c_vc3*)(t1051))->s1();
+                                        }
+                                        t1059 = true;
+                                        return (bool)(t1059);
+                                    }
+                                    t1037 = (int)(t1037 + (int)1);
+                                } while (t1037 < t1035);
+                            }
+                        }
+                    }
+                    t1040 = (int)(v_l12);
+                    if (t1040 != t1001) {
+                        ((il2c_vc2*)(t1040))->s1();
+                    }
+                }
+            }
+        }
+    }
+    t1048 = false;
+    return (bool)(t1048);
+}

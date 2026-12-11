@@ -1,2 +1,0 @@
-# 0x01064000: c2's choices that make cl 15.00 build retail's bytes from _at_01060000.cpp (tools/c2force/c2force.py)
-reg ?FUN_01064000@@YIEPAX0H0@Z nd edi

@@ -17,9 +17,9 @@ extern "C" char g_154f964[];
 #include "EA/UTFWin/IWindow.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const wchar_t g_OK[];        // 0x014439bc
+extern "C" const wchar_t g_OK[];        // 0x014439bc
 extern const wchar_t g_Yes[] = L"Yes";       // 0x014439b4
-extern const wchar_t g_No[];        // 0x014439ac
+extern "C" const wchar_t g_No[];        // 0x014439ac
 extern const wchar_t g_Cancel[] = L"Cancel";    // 0x0144399c
 #include <intrin.h>
 #include "EA/UTFWinControls/WinGrid.h"
@@ -227,7 +227,6 @@ struct WString {
     const wchar_t* mpBegin;               // +0x00
     const wchar_t* mpEnd;                 // +0x04
     const wchar_t* mpCapacity;            // +0x08
-    void assign(const wchar_t* first, const wchar_t* last);
 };
 }
 }
@@ -689,7 +688,7 @@ void IWinDialogSub::SetTitleText(const wchar_t* p)
     const wchar_t* e = p;
     while (*e != 0)
         ++e;
-    msTitleText.assign(p, &p[e - p]);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&msTitleText)->assign(p, &p[e - p]);
     ((WinDialog*)((char*)this - 0x20c))->SetRefreshFlag(1);
 }
 }}  // namespace EA::UTFWinControls
@@ -966,3 +965,11 @@ void init_154f94c()
     *(int*)g_154f960 = 0x340;
     *(int*)g_154f964 = 1;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154f94c[4]; }  // 0x0154f94c
+extern "C" { char g_154f950[4]; }  // 0x0154f950
+extern "C" { char g_154f954[4]; }  // 0x0154f954
+extern "C" { char g_154f958[4]; }  // 0x0154f958
+extern "C" { char g_154f95c[4]; }  // 0x0154f95c
+extern "C" { char g_154f960[4]; }  // 0x0154f960

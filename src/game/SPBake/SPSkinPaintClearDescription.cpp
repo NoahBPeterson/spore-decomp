@@ -9,6 +9,9 @@
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 using rw::math::vpu::Vector3;
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
@@ -20,8 +23,7 @@ extern float kDefaultHairAngle;     // 0x015e0574
 extern const char* kSPSkinPaintClearName;       // "spSkinPaintClear"
 extern const char* kSPSkinPaintSettingsName;    // "spSkinPaintSettings"
 inline void* operator new(unsigned int, void* p) { return p; }
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                            // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                            // 0x00f473a0
 namespace EA {
 struct RefCountTemplateInt {        // EA::RefCountTemplate<int>
     virtual ~RefCountTemplateInt();
@@ -175,7 +177,6 @@ char gFormatScratch[0x800];
 extern void*   DAT_01667bac;
 int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
-    void Assign(const char* first, const char* last);                  // 0x00454cb0
 };
 // ---- items of slice s0052d460 end
 
@@ -196,11 +197,11 @@ void WriteClearDescriptionCommand(cSPSkinPaintClearDescription* params, IStream*
 }
 
 // @ 0x0052df30
-int* ErrorStringCtor(int* out, const char* fmt, ...)
+extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...)
 {    struct LocalStr {
         __forceinline static void Assign(EastlString* self, const char* p) {
             unsigned int scratch[1];
-            self->Assign(p, p + strlen(p));
+            ((BasicString*)self)->assign(p, p + strlen(p));
         }
     };
     out[0] = 0;

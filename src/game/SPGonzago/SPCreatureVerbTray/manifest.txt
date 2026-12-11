@@ -9,8 +9,8 @@
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49b60@@YAXI@Z  00d49b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  _LocalizeButtonId  00d49ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  _PickButtonField  00d49f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?VerbTray_HandleKeyPress@@YA_NH@Z  00d4a4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?VerbTray_HandleRebuild@@YA_NPAX0@Z  00d4a570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureVerbTray.cpp  _VerbTray_HandleKeyPress  00d4a4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureVerbTray.cpp  _VerbTray_HandleRebuild  00d4a570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d48ff0@@YAHPAUCmpObj@@@Z  00d48ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49270@@YAHH@Z  00d49270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureVerbTray.cpp  ?FUN_00d49450@@YAXXZ  00d49450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

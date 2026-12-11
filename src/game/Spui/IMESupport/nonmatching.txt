@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007f4920 76 complete; vtable stores reordered (needs the real ctor hierarchy)
 007f50f0 184 c2force-equivalent: logic fixed - the allocation block now sits inside a second `if (mpWinComposition == 0)`, the mpWinMgr vf4 window is read before it and the +4 composition window argument is null-guarded at each use. The stock build differs only in issue order (retail add ecx,4 then mov edx,[ecx]; ours folds it into mov edx,[ecx+4], 295 vs 294 bytes); one order directive builds retail's exact bytes, see equivalent/007f50f0.c2force

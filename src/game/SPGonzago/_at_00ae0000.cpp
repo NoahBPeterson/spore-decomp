@@ -4,6 +4,18 @@
 
 #include "game/types.h"
 #include <math.h>
+struct D961 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    int* Find(int*, int);  // 0x00496140
+};
+struct hkCollisionListener;
+struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
+    void removeCollisionListener(hkCollisionListener*);  // 0x01088a70
+    void activate();  // 0x01088ae0
+    void addCollisionListener(hkCollisionListener*);  // 0x01088c90
+};
+struct cContactProxy {  // defined in SPGonzago/ContactProxy.cpp
+    void Update(bool, float);  // 0x00af8a10
+};
 
 // ---- items of slice s00aee680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -57,8 +69,8 @@ extern unsigned long g_hkThreadMemoryTls;       // 0x016E4174
 extern void* g_locoListenerVtbl;              // 0x0145C160
 extern void* g_locoListenerVtblDestroyed;     // 0x013F8990
 static const float g_kLocoSoftFactor = 30.0f;         // 0x014853BC
-extern const float g_kLocoPointOne;           // 0x01488874 = 0.1f
-extern const float g_kLocoOne;                // 0x01485720 = 1.0f
+extern "C" const float k1488874;           // 0x01488874 = 0.1f
+extern "C" const float DAT_01485720;                // 0x01485720 = 1.0f
 extern const float g_kLocoNegOne;             // 0x013EB1BC = -1.0f
 extern const float g_kLocoTwoHundred;         // 0x01567258 = 200.0f
 #pragma pack(push, 8)
@@ -276,12 +288,11 @@ public:
 };
 }
 namespace SP {
-void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body);                     // 0x00B4D8E0
+extern "C" void FUN_00b4d8e0(void* a, hkRigidBody_s00ae_f610* body) throw(...);                     // 0x00B4D8E0
 }
 namespace SP {
 class D961 {
 public:
-    int* Find(int* out, int tag);                                 // 0x00496140
 };
 }
 namespace SP {
@@ -317,7 +328,7 @@ void* cDebugBehavior::GetOwner()
 // @ 0x00aef2f0
 void cDebugBehavior::ReleaseOwner()
 {    if (((hkRigidBody_s00ae_f610*)mpOwnerRef)->m_field08 != 0) {
-        ((hkRigidBody_s00ae_f610*)mpOwnerRef)->removeCollisionListener((uint8_t*)this + 0x58);
+        ((hkEntity_s0108_8960*)mpOwnerRef)->removeCollisionListener((hkCollisionListener*)((hkCollisionListener*)((uint8_t*)this + 0x58)));
         bool bFlag;
         ((hkWorld_s00ae_f610*)mpOwner)->removeEntity(&bFlag, (hkRigidBody_s00ae_f610*)mpOwnerRef);
     }
@@ -332,7 +343,7 @@ void cDebugBehavior::UpdateTransform()
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setPosition(*(hkVector4_s00ae_f610*)&mTarget);
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setRotation(&mTransform);
         hkRigidBody_s00ae_f610* pBody = (hkRigidBody_s00ae_f610*)mpOwnerRef;
-        pBody->activate();
+        ((hkEntity_s0108_8960*)pBody)->activate();
         ((void(__thiscall*)(void*, void*))((void**)*(void***)pBody->m_motion)[0x58 / 4])(pBody->m_motion, &mVelocity);
         ((hkRigidBody_s00ae_f610*)mpOwnerRef)->setMotionType(1, 1, 0);
     }
@@ -465,11 +476,11 @@ void SP::cHavokLocomotiveController::FUN_00aef6b0(int a, float f)
 void SP::cHavokLocomotiveController::AddToWorld()
 {
     m_world->addEntity(m_body, 1);
-    m_body->addCollisionListener(&m_listener);
-    FUN_00aef330();
+    ((hkEntity_s0108_8960*)m_body)->addCollisionListener((hkCollisionListener*)&m_listener);
+    ((cDebugBehavior*)this)->UpdateTransform();
 
     int local[2];
-    int* found = ((SP::D961*)m_body)->Find(local, 1);
+    int* found = ((::D961*)m_body)->Find(local, 1);
     SP::cCreatureComponent* obj = (SP::cCreatureComponent*)*found;
     if (!obj)
         return;
@@ -527,7 +538,7 @@ void SP::cHavokLocomotiveController::SetPosition(const hkVector4_s00ae_f610& pos
 
     if (m_body->m_field08 != 0)
         m_body->setPosition(pos);
-    FUN_00aef410();
+    ((cDebugBehavior*)this)->Update();
 }
 
 // @ 0x00aef8c0
@@ -650,7 +661,7 @@ void* SP::cHavokLocomotiveCollisionListener::FUN_00aefb30(unsigned int flags)
 // @ 0x00aefb80
 SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f610* body)
 {
-    float soft = g_kLocoPointOne;
+    float soft = k1488874;
     m_listener.m_vtbl = &g_locoListenerVtbl;
     m_listener.m_field04 = 0;
     m_listener.m_field08 = 0;
@@ -681,8 +692,8 @@ SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f61
     m_field40 = 0.0f;
     m_field44 = 0.0f;
     m_field48 = 0.0f;
-    m_field4c = g_kLocoOne;
-    m_entityListener.ma8 = *(uint32_t*)&g_kLocoOne;
+    m_field4c = DAT_01485720;
+    m_entityListener.ma8 = *(uint32_t*)&DAT_01485720;
     m_entityListener.mac = *(uint32_t*)&g_kLocoNegOne;
     m_world = 0;
     m_listener.m_owner = this;

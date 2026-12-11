@@ -8,7 +8,7 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ctor@EapdSymbolTable@@QAEPAU1@XZ  009206d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ComponentAt@@YAPA_WPA_W0H@Z  00920da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?NormalizeSeparators@@YAPAURange@@PAU1@@Z  00920f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00921210@@YAXPAXPAURange@@@Z  00921210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  _FUN_00921210  00921210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?DebugPrint@@YAXPBD@Z  00921250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?UpperBound@@YAPAIPAI0PBI@Z  009212c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LowerBound@@YAPAIPAI0PBI@Z  00921300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

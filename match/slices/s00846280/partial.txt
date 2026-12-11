@@ -1,2 +1,1 @@
 00846a50  127  anonymous-namespace macro/command helper: body is a stand-in (the 0x008448f0 grow and 0x00844ac0 append helpers are called through guessed signatures); not the original control flow. flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: UNSUPPORTED — unresolved _CopyBytes extern]
-00847120  173  hashtable<...>::DoRehash: relink loop is a reconstruction, not a transcription. flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: UNSUPPORTED — unresolved ThrowException/_CopyBytes externs]

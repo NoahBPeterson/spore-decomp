@@ -12,6 +12,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include <math.h>
+#include "SP/GameMode.h"
 
 // ---- items of slice s00d6aa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -529,7 +530,6 @@ namespace SP {
 cPlanetModel_s00d6_b020* PlanetModel();                                    // 0x00b3d350
 }
 namespace SP {
-void* GetCurrentGameMode();                                     // 0x00b5b800
 }
 namespace SP {
 void PlayScaredAnimation(cSPCreatureBase_s00d6_b020* c, ThreatOwner_s00d6_b020* owner, int* slot);   // 0x00d6ab00
@@ -869,7 +869,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
     st->mTimer1 = st->mTimer1 - dt;
     st->mTimer2 = st->mTimer2 - dt;
 
-    if (SP::GetCurrentGameMode() == &DAT_01654c10 && self->FUN_00c04750() != 0 &&
+    if (SP::GetCurrentGameMode() == 0x1654c10 && self->FUN_00c04750() != 0 &&
         *(int*)((char*)self->FUN_00c04750() + 0x4b8) == 1) {
         SP::PlayScaredAnimation(self, owner, &st->mFreakOut);
         if (0.0f < st->mTimer1)

@@ -17,13 +17,15 @@ extern "C" char g_1486b1c[];
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-extern const Matrix33 g_16c5afc;                  // 0x016c5afc
+extern "C" const Matrix33 g_16c5afc;                  // 0x016c5afc
 using SP::cRotationRing;
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -33,9 +35,8 @@ extern float g_defB;            // 0x016c5a68
 float g_k13ebc68 = 18.0f;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-void* __cdecl FUN_0067de30();                                       // 0x0067de30
-void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
-void  __cdecl FUN_006bb600();                                       // 0x006bb600
+extern "C" void  __cdecl DefaultVector3() throw(...);                                       // 0x006bb5e0
+extern "C" void  __cdecl FUN_006bb600() throw(...);                                       // 0x006bb600
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {
     void*    mpObj;        // +0x00
@@ -137,7 +138,7 @@ public:
     char     pad_15[3];
     V3       mColor;                            // +0x18
 };
-void cSpatialObjectView::BaseInit()
+inline void cSpatialObjectView::BaseInit()
 {
     uint32_t z = 0;
     *(uint32_t*)((char*)this + 8) = z;
@@ -166,7 +167,6 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def); // 0x00e914f0
 int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
-void* __cdecl GetCurrentGameMode();                                      // 0x00b5b800
 void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
 void* Mat3MulV3(void* out, const void* m, const void* v);                // 0x0059aed0
 struct cSPTransformOps {
@@ -214,7 +214,7 @@ bool cViewA::GetFlag0()
 V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = FUN_0067de30();
+    void* obj = SP::PropertyManager();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 
@@ -231,7 +231,7 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
                 else
                     src = (ty != 0) ? val : 0;
             } else {
-                FUN_006bb5e0();
+                DefaultVector3();
                 src = 0;
             }
             float* f = (float*)src;
@@ -253,7 +253,7 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = FUN_0067de30();
+    void* obj = SP::PropertyManager();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 
@@ -524,7 +524,7 @@ cRotationRingView::~cRotationRingView()
 // @ 0x00e91ce0
 float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(float param)
 {
-    if (GetCurrentGameMode() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         cRotationRing* obj = mpObject;
         if (obj != 0)
             return VC0(float, obj, 0x68) * 0.01f;
@@ -575,7 +575,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
                    id("CityRotationRingOffset"), *(V3*)0x016c5ac0);
 
-    if (GetCurrentGameMode() != (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
         void* pi = (void*)VC0(void*, mpObject, 0x70);
         if (pi != 0 && VC1(int, pi, 0xc, uint32_t, 0x4f396a66) != 0) {
             ringScale = FUN_00bcea30(SPIDFromName("CommunityEditor"), 0,

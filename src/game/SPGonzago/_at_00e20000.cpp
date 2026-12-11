@@ -17,6 +17,56 @@ extern wchar_t gEmptyWString[];     // 0x013ec468
 #include "SP/cSPAssetData.h"
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
+#include "SP/GonzagoSystems.h"
+struct cUIMissionCardPanel_s00e1_8890 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetTitle(int);  // 0x00e18890
+};
+struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetCategory(int);  // 0x005c5de0
+};
+struct VecMgr_s00e0_9c90 {  // defined in SPGonzago/SmallFunctions.cpp
+    int At(int);  // 0x00e09c90
+};
+struct cSPPalettePage_s005c_7f00 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetItem(int);  // 0x005c7f00
+};
+struct FeedItem;
+namespace SP { class cTerrainSphere; }
+struct Target_s0059_39a0 {  // defined in SPEditors/SmallFunctions.cpp
+    void* GetUnlockedItems();  // 0x005939a0
+};
+struct S_00662a10 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00662a10
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_006646c0(int);  // 0x006646c0
+};
+bool FUN_00e21720(void*);  // 0x00e21720
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void SetVisibleSlot(int);  // 0x00e18860
+}; }
+void operator delete[](void*);  // 0x00f47380
+struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00662920(bool);  // 0x00662920
+    void FUN_00662c10(void*);  // 0x00662c10
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Pair;
+void FUN_00e1fa90(Pair*, Pair*, int);  // 0x00e1fa90
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+struct UIWindowInterface;
+void SetWindowProgress(UIWindowInterface*, float);  // 0x00807430
 using SP::cString;
 using SP::cSPUIAssetView;
 
@@ -41,7 +91,6 @@ struct Sub {
     char pad[0x70];
     Item** itemsBegin;   // 0x70
     Item** itemsEnd;     // 0x74
-    Item* At(uint32 i);  // 0x005c7f00
 };
 struct Group : RC {
     uint32 pad04, pad08;
@@ -55,7 +104,6 @@ struct Categories {
     char pad[0xc];
     Group** begin;       // 0x0c
     Group** end;         // 0x10
-    Group* At(uint32 i); // 0x005c5de0
 };
 struct Entry {
     uint32 idx;
@@ -164,14 +212,12 @@ struct Window {
 struct Layout {
     char pad[0x14];
     Window* root;
-    Window* FindWindowByID(uint32 id, bool recursive);  // 0x008105b0 (cSPUILayout)
 };
 struct SlotList {   // this+0x4c
     char pad[0x18];
     Layout** layouts;   // 0x18
     void Reset();                              // 0x00e0a640
     void Build(void* spec, uint32 count);       // 0x00e0a780
-    Layout* At(uint32 i);                       // 0x00e09c90
 };
 struct Inner {
 virtual void v00();
@@ -188,16 +234,10 @@ struct Eff {
     Inner* inner;          // 0xa0
 };
 struct Checker {
-    Eff* Check(uint32 id);  // 0x006646c0
 };
 struct CheckList {
-    uint32 Count();         // 0x00662a10
-    Checker* At(uint32 i);  // 0x00662a20
-    void Remove(Eff* e);    // 0x00662c10
-    void SetEnabled(bool v); // 0x00662920
 };
 struct Target : RC0 {
-    void* GetUnlockedItems();   // 0x005939a0
 };
 struct TribeNode {
     uint32 key;
@@ -216,7 +256,6 @@ struct Sphere {
     Target* p;
 };
 struct NounMgr {
-    Sphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 struct Holder { char pad[0x10]; Target* ref; };
 struct TestWin {
@@ -239,14 +278,12 @@ struct TestWin {
 
     void Refresh();
 };
-TribeStrategy* TribeInstance();                    // 0x00cd40b0
-NounMgr* GetNounManager();                         // 0x00b3d300
+extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0
 Target* GetDefaultTarget();                        // 0x00e5c4f0
 struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
-void __cdecl SortEntries(Entry* b, Entry* e, uint32 n);   // 0x00e1fa90
-void __cdecl SetWindowImage(Window* w, void* img, int idx);  // 0x00807bb0
+extern "C" void __cdecl SetWindowImage_00807bb0(Window* w, void* img, int idx) throw(...);  // 0x00807bb0
 struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
 };
@@ -281,7 +318,7 @@ void TestWin::Refresh()
         uint32 k = 0;
         if ((int)n <= 0) return;
         for (;;) {
-            Group* g = cats->At(k);
+            Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategory(k));
             if (g != group) {
                 Group* old = group;
                 if (g) g->AddRef();
@@ -299,9 +336,9 @@ void TestWin::Refresh()
 
     Eff* eff = 0;
     if (checks) {
-        uint32 cnt = checks->Count();
+        uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 i = 0; i < cnt; ++i) {
-            eff = checks->At(i)->Check(groupId);
+            eff = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
             if (eff) break;
         }
     }
@@ -312,12 +349,12 @@ void TestWin::Refresh()
         target = GetDefaultTarget();
         break;
     case 0x1654c01: {
-        Sphere* s = GetNounManager()->GetCurrentTerrainSphere();
+        Sphere* s = ((Sphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
         if (s && s->p) target = s->p;
         break;
     }
     case 0x1654c02:
-        if (id != 0x6722bd6) target = TribeInstance()->selected;
+        if (id != 0x6722bd6) target = TribeModeStrategy()->selected;
         break;
     }
     {
@@ -334,7 +371,7 @@ void TestWin::Refresh()
 
     PList list;
     list.next = list.prev = &list;
-    if (holder->ref) list.Fill(holder->ref->GetUnlockedItems());
+    if (holder->ref) list.Fill(((Target_s0059_39a0*)holder->ref)->GetUnlockedItems());
 
     uint32 count = 0;
     uint32 nSubs = (uint32)(group->subsEnd - group->subsBegin);
@@ -342,7 +379,7 @@ void TestWin::Refresh()
         Sub* sub = group->At(i);
         uint32 nItems = (uint32)(sub->itemsEnd - sub->itemsBegin);
         for (uint32 j = 0; j < nItems; ++j) {
-            Item* item = sub->At(j);
+            Item* item = ((Item*)((::cSPPalettePage_s005c_7f00*)sub)->GetItem(j));
             if (!item) continue;
             if (holder->ref) {
                 Key64 key = MakeKey(item->c, item->a);
@@ -361,14 +398,14 @@ void TestWin::Refresh()
                     ++idx;
                 }
             } else if (id == 0x6722bd6) {
-                TribeStrategy* t = TribeInstance();
+                TribeStrategy* t = TribeModeStrategy();
                 TribeNode** pb = t->buckets;
                 TribeNode* n = *pb;
                 if (!n) {
                     do { ++pb; } while (!*pb);
                     n = *pb;
                 }
-                t = TribeInstance();
+                t = TribeModeStrategy();
                 TribeNode* endNode = t->buckets[t->nBuckets];
                 uint32 idx = 0;
                 while (n != endNode) {
@@ -393,7 +430,7 @@ void TestWin::Refresh()
         }
     }
 
-    SortEntries(entries.b, entries.e, nSubs);
+    FUN_00e1fa90((Pair*)entries.b, (Pair*)entries.e, nSubs);
     SpecHeader spec;
     spec.key = specKey;
     spec.a = 0x510a95b;
@@ -402,7 +439,7 @@ void TestWin::Refresh()
 
     uint32 nEnt = (uint32)(entries.e - entries.b);
     for (uint32 k = 0; k < count; ++k) {
-        Window* win = slots.At(k)->FindWindowByID(0x60b1490, true);
+        Window* win = ((Window*)((cSPUILayout*)((::VecMgr_s00e0_9c90*)&slots)->At(k))->FindWindowByID(0x60b1490, true));
         if (!win) continue;
         RC* obj = 0;
         bool flag = false;
@@ -423,7 +460,7 @@ void TestWin::Refresh()
         Window* c = win->FindWindowByID(0x60b1040, false);
         if (c) {
             c->SetFlag(1, has);
-            if (has) SetWindowImage(c, (char*)obj + 0x18, -1);
+            if (has) SetWindowImage_00807bb0(c, (char*)obj + 0x18, -1);
         }
         c = win->FindWindowByID(0x60b0f50, false);
         if (c) c->SetFlag(1, !has);
@@ -441,8 +478,7 @@ void TestWin::Refresh()
     }
     group->Release();
 }
-TribeStrategy* TribeInstance();                    // 0x00cd40b0 (decl above)
-NounMgr* GetNounManager();                         // 0x00b3d300
+extern "C" TribeStrategy* TribeModeStrategy() throw(...);                    // 0x00cd40b0 (decl above)
 Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
 bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
@@ -465,15 +501,12 @@ struct PanelBase {
 };
 struct TestWin;
 struct TestWinEx : TestWin {
-    void SetVisibleSlot(uint32 v);            // 0x00e18860
-    void SetSlotText(const wchar_t* t);       // 0x00e18890
     void UpdateSlot(uint32 v);                // 0x00e20360
 };
 struct WBlob {
     void* mpBegin;      // +0x00
     void* mpCapacity;   // +0x04
     void* mpEnd;        // +0x08
-    void  RangeInit(const void* src);  // 0x00579a90 eastl::wstring::range_initialize
     ~WBlob() {
         if ((int)((uint32)((char*)mpEnd - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) {
             operator delete[](mpBegin);
@@ -579,8 +612,7 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
-void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
-void* __cdecl FUN_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
 void* __cdecl FUN_0080fac0(void*, void*, int);  // 0x0080fac0 cSPUILayeredObject::MethodFAC0
@@ -596,7 +628,7 @@ static inline void Transform_Assign(void* dst, const void* src) { ((void*(__this
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
 void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
 void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
-void  __cdecl FUN_0077d1d0(void*);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
+extern "C" void  __cdecl FUN_0077d1d0(void*) throw(...);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 void* __cdecl FUN_004558a0(void*, void*, int); // 0x004558a0 VectorInsertU32
 void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
 void  __cdecl WStr_Append(void*, const wchar_t*); // 0x00429580
@@ -715,7 +747,7 @@ struct BehaviorMessage {
   u32    mF38;      // +0x38
 };
 static BehaviorMessage* MakeBehaviorMessage() {
-  BehaviorMessage* m = (BehaviorMessage*)operator_new(0x40, "App", 0, 0, 0, 0);
+  BehaviorMessage* m = (BehaviorMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
   if (!m)
     return 0;
   m->mKind = 0;
@@ -804,13 +836,11 @@ struct IWindow {
     virtual void      v108(void* pArg);                     // +0x108
 };
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
-void            __cdecl SPUIFrameCallbackB();              // 0x00e21720
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_kHundred;               // 0x013ec4d0 100.0f
 extern float  g_kPercent;               // 0x013eb960 0.01f
-uint32_t __cdecl GetPlayerEmpireID();                                  // 0x01021090
 class tIWindow;
 class tIWindow {
 public:
@@ -882,8 +912,6 @@ public:
     int32_t FUN_00d00780(float fValue);                         // 0x00d00780
 };
 float __cdecl FUN_00d00d00(uint32_t nEmpireA, uint32_t nEmpireB); // 0x00d00d00
-cRelationshipManager* __cdecl RelationshipManager();    // 0x00b3d2c0
-void   __cdecl FUN_00807430(void* pWindow, float fAmount);                      // 0x00807430
 // ---- items of slice s00e2e6e0 end
 
 // ---- items of slice s00e2f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1008,8 +1036,6 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* GetPropertyAsFloat();
 void* GetPropertyAsKeyArray();
 void* GetPropertyAsVariant(void* pValue, int a);
@@ -1024,9 +1050,9 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     if (msg == 0x1e8c9e0) {
         if (f34 == 0 && id == 0x6722bd6) {
             uint32 tribe = *(uint32*)((char*)p + 8);
-            GetPlayerTribe(GetNounManager());
-            if (tribe == (uint32)(uintptr_t)GetPlayerTribe(GetNounManager())) {
-                GetPlayerTribe(GetNounManager());
+            GetPlayerTribe((NounMgr*)SP::NounManager());
+            if (tribe == (uint32)(uintptr_t)GetPlayerTribe((NounMgr*)SP::NounManager())) {
+                GetPlayerTribe((NounMgr*)SP::NounManager());
                 const char* name = IsHerbivoreTribe() ? "PaletteIDTribeHerbivore"
                                                       : "PaletteIDTribeCarnivore";
                 uint32 a = SPIDFromName(name, 0x41, 0);
@@ -1045,9 +1071,9 @@ bool Panel12::OnMessage(uint32 msg, void* p)
         return ((PanelBase*)this)->BaseOnMessage(msg, p);
 
     uint32 i = 0;
-    uint32 n = checks ? checks->Count() : 0;
+    uint32 n = checks ? ((S_00662a10*)checks)->Count() : 0;
     for (; i < n; ++i) {
-        Eff* e = checks->At(i)->Check(groupId);
+        Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
         if (e) {
             Inner* in = *(Inner**)((char*)e + 0xa0);
             Dispatcher* d = GetGlobalInfo()->disp;
@@ -1063,7 +1089,7 @@ bool Panel12::OnMessage(uint32 msg, void* p)
 // @ 0x00e20360
 void TestWinEx::UpdateSlot(uint32 v)
 {
-    SetVisibleSlot(v);
+    ((SP::cUIMissionCardPanel*)this)->SetVisibleSlot(v);
     cString str;
     uint32 m = mode;
     if (m == 0x1654c00) {
@@ -1076,26 +1102,26 @@ void TestWinEx::UpdateSlot(uint32 v)
         else
             str.Load(0x8b96f855, 0x625b1b0, L"*Accessories unlocked*");
     }
-    SetSlotText(str.c_str());
+    ((::cUIMissionCardPanel_s00e1_8890*)this)->SetTitle((int)(str.c_str()));
     if (checks != 0) {
         uint32 nNodes = 0;
         for (LNode* n = headNext; (LNode*)&headNext != n; n = n->next) ++nNodes;
         if (nNodes != 0) {
             uint32 nCats = (uint32)(cats->end - cats->begin);
             for (uint32 i = 0; i < nCats; ++i) {
-                Group* g = cats->At(i);
+                Group* g = ((Group*)((::cSPPalette_s005c_5de0*)cats)->GetCategory(i));
                 uint32 nPages = (uint32)(g->subsEnd - g->subsBegin);
                 for (uint32 j = 0; j < nPages; ++j) {
                     Sub* pg = g->At(j);
                     uint32 nItems = (uint32)(pg->itemsEnd - pg->itemsBegin);
                     for (uint32 k = 0; k < nItems; ++k) {
-                        Item* it = pg->At(k);
+                        Item* it = ((Item*)((::cSPPalettePage_s005c_7f00*)pg)->GetItem(k));
                         if (!it || it->a == 0) continue;
                         LNode* f = FindInList((LNode*)&headNext, it->a);
                         if (f == (LNode*)&headNext) continue;
-                        uint32 cnt = checks->Count();
+                        uint32 cnt = ((S_00662a10*)checks)->Count();
                         for (uint32 x = 0; x < cnt; ++x) {
-                            Eff* e = checks->At(x)->Check(g->id);
+                            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(g->id));
                             if (e) {
                                 Inner* in = *(Inner**)((char*)e + 0xa0);
                                 Dispatcher* d = GetGlobalInfo()->disp;
@@ -1107,12 +1133,12 @@ void TestWinEx::UpdateSlot(uint32 v)
                 }
             }
         }
-        uint32 cnt = checks->Count();
+        uint32 cnt = ((S_00662a10*)checks)->Count();
         for (uint32 x = 0; x < cnt; ++x) {
-            Eff* e = checks->At(x)->Check(groupId);
-            if (e) { checks->Remove(e); break; }
+            Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(x))->FUN_006646c0(groupId));
+            if (e) { ((FeedList*)checks)->FUN_00662c10(e); break; }
         }
-        checks->SetEnabled(true);
+        ((FeedList*)checks)->FUN_00662920(true);
     }
     Refresh();
 }
@@ -1169,10 +1195,10 @@ PatchMgr::PatchMgr()
 {
     WBlob* s = &str44;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    s->RangeInit(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(gEmptyWString);
     s = &str2068;
     s->mpBegin = 0; s->mpCapacity = 0; s->mpEnd = 0;
-    s->RangeInit(gEmptyWString);
+    ((cWString*)s)->RangeInitialize(gEmptyWString);
     *(uint32*)((char*)this + 0x08) = 0;
     *(uint32*)((char*)this + 0x0c) = 0;
     *(uint32*)((char*)this + 0x38) = 0;
@@ -1412,7 +1438,7 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());   // Sound/Audio get
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());   // Sound/Audio get
   void* ob  = ((void*(__thiscall*)(void*, void*, int))(*(void***)sys)[0xa8 / 4])(sys, model, -1);
   if (!ob)
     return;
@@ -1461,7 +1487,7 @@ void __cdecl FUN_00e210b0(void* effect)
     return;
   *(u32*)((char*)effect + 4) |= 0x12;
 
-  MapDescription* md = (MapDescription*)operator_new(0x10c, "Simulator", 0, 0, 0, 0);
+  MapDescription* md = (MapDescription*)operator new[](0x10c, "Simulator", 0, 0, 0, 0);
   if (md) {
     md->w4 = 0x206;
     md->w6 = 0x100;
@@ -1474,7 +1500,7 @@ void __cdecl FUN_00e210b0(void* effect)
   f[8] = 0.0f; f[9] = 0.0f; f[10] = 1.0f; f[11] = 0.0f;
   f[12] = 0.0f; f[13] = 0.0f; f[14] = 0.0f; f[15] = 1.0f;
 
-  SimAbility* ca = (SimAbility*)operator_new(0x1c, "Simulator", 0, 0, 0, 0);
+  SimAbility* ca = (SimAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
   if (ca)
     ca = (SimAbility*)((void*(__fastcall*)(void*))FUN_0077d1d0)(ca);
 
@@ -1487,7 +1513,7 @@ void __cdecl FUN_00e210b0(void* effect)
   } else {
     ((void(__thiscall*)(void*, void**, void**))FUN_004558a0)((char*)ca + 8, cur, &mdv);
   }
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(Canvas_0067cad0());
   ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
 }
 
@@ -1534,7 +1560,7 @@ void __fastcall PosseSetFrameCallbackA(IWindow* pThis)
 // @ 0x00e21980
 void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
 {
-    pThis->v0a0(SPUIFrameCallbackB, 0);
+    pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
 // @ 0x00e21ab0
@@ -1544,12 +1570,12 @@ int32_t SPUIInvalidIndex()
 }
 
 // @ 0x00e2e6e0
-void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
+extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(...)
 {
-    uint32_t nPlayer = GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     bool bFriend = nEmpire == nPlayer;
     if (nEmpire != 0xffffffffu && nPlayer != 0xffffffffu && nPlayer != nEmpire)
-        bFriend = RelationshipManager()->FUN_00d01b50(nEmpire, nPlayer) != 0;
+        bFriend = ((cRelationshipManager*)SP::RelationshipManager())->FUN_00d01b50(nEmpire, nPlayer) != 0;
     if (pWindow != 0)
     {
         pWindow->v7c(1, bFriend);
@@ -1558,7 +1584,7 @@ void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow)
             float fAmount = 100.0f;
             if (nEmpire != nPlayer)
                 fAmount = FUN_00d00d00(nEmpire, nPlayer);
-            FUN_00807430(pWindow, fAmount * 0.01f);
+            SetWindowProgress((UIWindowInterface*)pWindow, fAmount * 0.01f);
         }
     }
 }
@@ -1648,7 +1674,7 @@ static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simu
 static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
 AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
-    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(
+    AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator new[](
         0x18, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     AssetCardValue_e2fda0* value = &node->mValue;
     if (value != nullptr) {          // copy-construct the value: both references are taken
@@ -1679,7 +1705,7 @@ void cSPUIAssetDiscoveryManager::Init()
     ReloadTuning();
 
     if (mpAnimator == nullptr) {
-        void* pMemory = (void*)(intptr_t)operator_new(0x20, "UI/AssetDiscoveryAnimator", 0, 0, 0, 0);
+        void* pMemory = (void*)(intptr_t)operator new[](0x20, "UI/AssetDiscoveryAnimator", 0, 0, 0, 0);
         if (pMemory != nullptr)
             mpAnimator = (cSPUIAnimator_s00e2_f6e0*)CreateTimer();
         else
@@ -1726,3 +1752,10 @@ bool cSPUIAssetDiscoveryManager::HandleAssetMessage(uint32_t nMessage, const voi
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_016a0dd4 = 0.0f;  // 0x016a0dd4
+float DAT_016a0dd8 = 0.0f;  // 0x016a0dd8
+float DAT_016ac208 = 0.0f;  // 0x016ac208
+float DAT_016ac20c = 0.0f;  // 0x016ac20c
+float DAT_016ac210 = 0.0f;  // 0x016ac210

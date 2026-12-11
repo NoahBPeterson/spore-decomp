@@ -3,7 +3,19 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-void pd_send_bang(unsigned int, unsigned int);  // 0x00a67210
+struct S_00a47f30;
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
+struct S_00a47f70;
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
+struct S_00a47f10;
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
+struct S_00a47f90;
+extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+struct Atom;
+float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
+extern "C" void pd_send_bang(unsigned int, unsigned int) throw(...);  // 0x00a67210
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
@@ -57,12 +69,12 @@ struct Toggle : t_iemgui {        // 0x44
     float     mValue;             // +0x40
 };
 
-extern int       gOutletCount;    // 0x0167545c
+extern "C" int       gOutletCount;    // 0x0167545c
 extern t_symbol  gFloatSymbol;    // 0x016758c4
 extern t_symbol  gBangSymbol;     // 0x016758b4
-extern t_symbol  sGuiEmptySymbol; // 0x0167580c
-extern t_symbol  sHslider;        // 0x01675814
-extern t_symbol  sHsl;            // 0x0167581c
+t_symbol sGuiEmptySymbol; // 0x0167580c
+t_symbol sHslider;        // 0x01675814
+t_symbol sHsl;            // 0x0167581c
 t_class* spToggleClass = 0;   // 0x01675808
 t_class* spBngClass = 0;      // 0x01675828
 t_class* spSliderClass = 0;   // 0x01675824
@@ -75,20 +87,14 @@ t_symbol* gensym(t_symbol* out, const char* s);                                /
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
 bool      class_addcreator(void* newmethod, t_symbol name, int a3, int a4);    // 0x00a48e00
-bool      class_doaddfloat(t_class* c, void* fn);                              // 0x00a47f30
-bool      class_addbang(t_class* c, void* fn);                                 // 0x00a47f10
-bool      class_addsymbol(t_class* c, void* fn);                               // 0x00a47f50
-bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
-bool      class_addanything(t_class* c, void* fn);                             // 0x00a47f90
-void*     pd_new(t_class* c);                                                  // 0x00a49390
+extern "C" bool      FUN_00a47f50(t_class* c, void* fn) throw(...);                               // 0x00a47f50
+extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
-void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
-void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
+extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
 void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
 void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
-int       atom_getint_at(int idx, int argc, t_atom* argv);                     // 0x00a46920
-float     atom_getfloat_at(int idx, int argc, t_atom* argv);                   // 0x00a468f0
-t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv);   // 0x00a46950
+extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);                     // 0x00a46920
+extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv) throw(...);   // 0x00a46950
 
 // @ 0x00a60aa0
 void* bng_new(void* a, void* b, int argc, t_atom* argv)
@@ -102,7 +108,7 @@ void* bng_new(void* a, void* b, int argc, t_atom* argv)
 
         if (argc == 0xe) {
             t_symbol tmp;
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(3, 0xe, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloat_at(3, 0xe, (Atom*)argv);
             t_symbol* ts = atom_getsymbol_at(&tmp, 4, 0xe, argv);
             x->mSym = *ts;
             ts = atom_getsymbol_at(&tmp, 5, 0xe, argv);
@@ -145,11 +151,11 @@ bool g_bng_setup()
     sym = gensym(&s, "bng");
     spBngClass = class_new7(*sym, reinterpret_cast<void*>(bng_new), 0, 0x3c, 0, 9, 0);
     bool ok = spBngClass != 0;
-    ok &= class_addbang(spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= class_doaddfloat(spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= class_addsymbol(spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= class_addlist(spBngClass, reinterpret_cast<void*>(bng_any));
-    ok &= class_addanything(spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f10((S_00a47f10*)spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f30((S_00a47f30*)spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f50(spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f70((S_00a47f70*)spBngClass, reinterpret_cast<void*>(bng_any));
+    ok &= FUN_00a47f90((S_00a47f90*)spBngClass, reinterpret_cast<void*>(bng_any));
     sym = gensym(&s, "loadbang");
     ok &= EA::Audio::Eapd::class_addmethod(spBngClass, reinterpret_cast<void*>(bng_loadbang), *sym, 0);
     return ok;
@@ -169,13 +175,13 @@ void* toggle_new(void* a, void* b, int argc, t_atom* argv)
 
         if (argc == 0xe) {
             t_symbol tmp;
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(1, 0xe, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloat_at(1, 0xe, (Atom*)argv);
             t_symbol* ts = atom_getsymbol_at(&tmp, 2, 0xe, argv);
             x->mSym = *ts;
             ts = atom_getsymbol_at(&tmp, 3, 0xe, argv);
             x->mSymTo = *ts;
-            x->mState = 0.0f != atom_getfloat_at(0xc, 0xe, argv);
-            x->mValue = atom_getfloat_at(0xd, 0xe, argv);
+            x->mState = 0.0f != atom_getfloat_at(0xc, 0xe, (Atom*)argv);
+            x->mValue = atom_getfloat_at(0xd, 0xe, (Atom*)argv);
         }
     }
     return x;
@@ -189,7 +195,7 @@ static void toggle_output(Toggle* x)
 
     if (++gOutletCount < 1000) {
         for (t_outconnect* oc = o->o_connections; oc != 0; oc = oc->oc_next)
-            outlet_float(oc->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
     }
     gOutletCount--;
 
@@ -242,13 +248,13 @@ struct TX : t_iemgui {            // 0x48 (slider)
     float mMax;                   // +0x44
 };
 
-void slider_loadbang();           // 0x00a61230
+extern "C" void FUN_00a61230() throw(...);           // 0x00a61230
 void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
-void slider_float(TX* x);
+extern "C" void slider_float(TX* x) throw(...);
 void slider_setfloat(TX* x, float v);
 
 // @ 0x00a60ef0
-uint8_t g_toggle_setup(void)
+extern "C" uint8_t g_toggle_setup(void) throw(...)
 {
     t_symbol s;
     t_symbol* p = gensym(&s, "empty");
@@ -259,8 +265,8 @@ uint8_t g_toggle_setup(void)
     ok &= 1;
     p = gensym(&s, "tgl");
     ok &= class_addcreator(reinterpret_cast<void*>(toggle_new), *p, 9, 0);
-    ok &= class_addbang(spToggleClass, reinterpret_cast<void*>(toggle_bang));
-    ok &= class_doaddfloat(spToggleClass, reinterpret_cast<void*>(toggle_float));
+    ok &= FUN_00a47f10((S_00a47f10*)spToggleClass, reinterpret_cast<void*>(toggle_bang));
+    ok &= FUN_00a47f30((S_00a47f30*)spToggleClass, reinterpret_cast<void*>(toggle_float));
     p = gensym(&s, "loadbang");
     ok &= EA::Audio::Eapd::class_addmethod(spToggleClass, reinterpret_cast<void*>(toggle_loadbang), *p, 0);
     return ok;
@@ -279,20 +285,20 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
         x->mSymTo = sGuiEmptySymbol;
         x->mValue = 0.0f;
         if (argc >= 0x12) {
-            x->mMin = atom_getfloat_at(2, argc, argv);
-            x->mMax = atom_getfloat_at(3, argc, argv);
-            x->mLoadbangFlag = 0.0f != atom_getfloat_at(5, argc, argv);
+            x->mMin = atom_getfloat_at(2, argc, (Atom*)argv);
+            x->mMax = atom_getfloat_at(3, argc, (Atom*)argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloat_at(5, argc, (Atom*)argv);
             t_symbol tmp;
             x->mSym = *atom_getsymbol_at(&tmp, 6, argc, argv);
             x->mSymTo = *atom_getsymbol_at(&tmp, 7, argc, argv);
-            float f = atom_getfloat_at(0x10, argc, argv);
+            float f = atom_getfloat_at(0x10, argc, (Atom*)argv);
             x->mValue = f;
             if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
                 float v;
                 if (sHslider.mHash == s1 || sHsl.mHash == s1)
-                    v = atom_getfloat_at(0, argc, argv);
+                    v = atom_getfloat_at(0, argc, (Atom*)argv);
                 else
-                    v = atom_getfloat_at(1, argc, argv);
+                    v = atom_getfloat_at(1, argc, (Atom*)argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
                 x->mValue = (hi - lo) * x->mValue / ((v - g_1485720) * g_13ec4d0) + lo;
@@ -309,7 +315,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 }
 
 // @ 0x00a61180
-void slider_float(TX* x)
+extern "C" void slider_float(TX* x) throw(...)
 {
     float f = x->mValue;
     t_outlet* o = x->mpOutlet;
@@ -317,7 +323,7 @@ void slider_float(TX* x)
     (void)n;
     if (gOutletCount < 1000) {
         for (t_outconnect* oc = o->o_connections; oc != 0; oc = oc->oc_next)
-            outlet_float(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
     }
     gOutletCount--;
     uint32_t sym = x->mSym.mHash;
@@ -341,7 +347,7 @@ void slider_setfloat(TX* x, float v)
 }
 
 // @ 0x00a61250
-uint8_t g_hslider_setup(void)
+extern "C" uint8_t g_hslider_setup(void) throw(...)
 {
     t_symbol s;
     t_symbol* p = gensym(&s, "empty");
@@ -360,10 +366,10 @@ uint8_t g_hslider_setup(void)
     ok &= class_addcreator(reinterpret_cast<void*>(slider_new), *p, 9, 0);
     p = gensym(&s, "vsl");
     ok &= class_addcreator(reinterpret_cast<void*>(slider_new), *p, 9, 0);
-    ok &= class_addbang(spSliderClass, reinterpret_cast<void*>(slider_float));
-    ok &= class_doaddfloat(spSliderClass, reinterpret_cast<void*>(slider_setfloat));
+    ok &= FUN_00a47f10((S_00a47f10*)spSliderClass, reinterpret_cast<void*>(slider_float));
+    ok &= FUN_00a47f30((S_00a47f30*)spSliderClass, reinterpret_cast<void*>(slider_setfloat));
     p = gensym(&s, "loadbang");
-    ok &= EA::Audio::Eapd::class_addmethod(spSliderClass, reinterpret_cast<void*>(slider_loadbang), *p, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spSliderClass, reinterpret_cast<void*>(FUN_00a61230), *p, 0);
     return ok;
 }
 

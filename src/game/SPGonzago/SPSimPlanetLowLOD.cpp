@@ -37,6 +37,7 @@ extern "C" char g_1694bb4[];
 #include "SP/cSolarSystem.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+#include "SP/GameMode.h"
 namespace SP { bool FUN_01044640(); }  // 0x01044640
 void TerraBlend(float*, float, float);  // 0x00fc20e0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -402,8 +403,7 @@ void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e);  // 0x00c7e530 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_ColonyReason[];                                // 0x01694bac
 bool g_TerraformDisabled = false;                             // 0x016e06dc
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);                                   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
 struct Property {
     uint32_t pad00[4];
@@ -518,7 +518,6 @@ struct cPlanet_s00c8_30f0* GetActivePlanet_s00c8_30f0();                        
 cPlanetRecord_s00c8_30f0* GetActivePlanetRecord();                      // 0x010212a0
 cEmpire_s00c8_30f0*       GetPlayerEmpire();                            // 0x01021300
 uint32_t       GetPlayerEmpireID();                          // 0x01021090
-int            GetCurrentGameMode();                         // 0x00b5b800
 struct cRelationshipManager_s00c8_30f0 {
     float RecordEvent(uint32_t politicalID, uint32_t otherID, uint32_t eventID, float scale);  // 0x00d06240
 };
@@ -2200,7 +2199,7 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
     if (mLastTerraformLevel < 0)
         mLastTerraformLevel = mpPlanet->GetTScore() - 2;
 
-    if (!g_TerraformDisabled && mbFinishPending && GetCurrentGameMode() == 0x1654c05) {
+    if (!g_TerraformDisabled && mbFinishPending && SP::GetCurrentGameMode() == SP::kSpaceMode) {
         FUN_00c7fab0(arg);
         if (FUN_00c7ee50()) {
             mbFinishPending = false;

@@ -1,0 +1,3 @@
+# 0x00d95510: c2's choices that make cl 15.00 build retail's bytes from s00d95510.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00d95510@@YA_NPAUCreature@@HHHHPAURefState@@@Z pOld ebp

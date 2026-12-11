@@ -6,15 +6,27 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
-extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
+extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
+namespace rw {
+namespace audio {
+namespace core {
+struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+    rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
+}; } } }
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+public:
+    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+}; } } }
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t  g_vtbl_014bb50c[];          // 0x14bb50c  PacketPlayer vtable
-extern void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
+extern "C" void*    g_tbl_014bb508[];           // 0x14bb508  [channel] -> decoder-name table
 static inline uint8_t&  B(void* p, unsigned o) { return *(uint8_t*)((char*)p + o); }
 static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p + o); }
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
@@ -25,13 +37,11 @@ struct Ctx {
 
     // callees (other TUs) - declared, mapped by address
     void     PlugInInit16();                 // 0x114f4f0  PlugIn::Initialize<Pan3D>
-    void     InitSndPlayer1();               // 0x112dbb0  PlugIn::Initialize<SndPlayer1>
     void*    SysAlloc(uint32_t, const char*, int, int); // 0x112c820 System::Alloc
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0
     void     RemoveTimer(void*);             // 0x112dad0
     void     SysLock();                      // 0x112c600
     void     SysUnlock();                    // 0x112c620
-    uint32_t SysGetDec();                    // 0x112dc80
     void*    RegGet(void*);                  // 0x1133ed0
     void*    DecoderFactory(void*, uint8_t, int, void*); // 0x1133fc0
     uint32_t SubFeed(void*, int, int, int, int, int); // 0x114c8c0
@@ -138,7 +148,7 @@ bool Ctx::FUN_0113bc60()
     uint8_t* feed = (uint8_t*)P(this, 0x48);
     bool ok = false;
     ((Ctx*)sys)->SysLock();
-    uint32_t reg = ((Ctx*)P(this, 4))->SysGetDec();
+    uint32_t reg = ((uint32_t)((rw::audio::core::System_s0112_ce20*)P(this, 4))->GetDecoderRegistry());
     void* name = g_tbl_014bb508[B(feed, 4)];
     void* d = ((Ctx*)reg)->RegGet(name);
     void* dec = ((Ctx*)reg)->DecoderFactory(d, B(this, 0x153), 0x14, P(this, 4));
@@ -152,7 +162,7 @@ bool Ctx::FUN_0113bc60()
     return ok;
 }
 
-// @ 0x0113bcf0
+// 0x0113bcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113bcf0/s0113bcf0.cpp
 uint32_t FUN_0113bcf0(uint32_t* rec)
 {
     uint8_t* self = (uint8_t*)rec[1];
@@ -207,7 +217,7 @@ bool FUN_0113be10(uint8_t* p)
 {
     if (p != 0) {
         P(p, 0) = g_vtbl_014bb50c;
-        ((Ctx*)(p + 0x30))->InitSndPlayer1();
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x30))->Initialize_SndPlayer1();
         W(p, 0x140) = 0;
         W(p, 0x144) = 0;
     }

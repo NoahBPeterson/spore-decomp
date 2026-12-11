@@ -2,6 +2,4 @@
 008de020  89  swizzle of 64-bit value; shift/pack instruction schedule differs
 008de0c0  172 EA::ResourceMan::ReadKey; wcstoul/StrtoU6416 parse branch layout differs
 008de8e0  129 InternalDatabaseList constructor; allocator-ctor codegen differs
-008dee90  90  rbtree DoInsertValueImpl; payload copy/insert codegen differs (equiv PASS)
-008de9d0  164  Manager::CheckCacheInternal complete; param-slot reuse for the ref and register allocation differ (equiv UNSUPPORTED: fake-arity)
 008dead0  252  Manager::Fn8dead0 complete (vf34 6 args, vf28 4 args, tmp reuses param slot); register allocation differs (equiv FAIL only on ah of char return)

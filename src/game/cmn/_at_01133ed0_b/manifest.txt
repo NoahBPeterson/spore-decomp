@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/cmn/_at_01133ed0_b.cpp  @FUN_01133ed0@12  01133ed0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

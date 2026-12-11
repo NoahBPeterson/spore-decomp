@@ -30,7 +30,6 @@ struct BufferedWriter_s00fc_8450 {
   int            mBase;     // +0x14
   int            mEnd;      // +0x18
 
-  void Flush();                                        // 0x00fc83b0
   void Seek(int offset, int origin);                   // 0x00fc8450
   void Write(const void* data, int count);             // 0x00fc84b0
   void WriteFill(unsigned char value, int count);      // 0x00fc8500
@@ -123,7 +122,7 @@ void rw::movie::BufferedWriter_s00fc_8450::Seek(int offset, int origin)
     mPos = newPos;
     return;
   }
-  Flush();
+  ((Writer*)this)->Flush();
   mBase += delta;
 }
 
@@ -135,7 +134,7 @@ void rw::movie::BufferedWriter_s00fc_8450::Write(const void* data, int count)
     memcpy(mBuffer + mPos, data, n);
     mPos += n;
     if (mPos == mCapacity)
-      Flush();
+      ((Writer*)this)->Flush();
     count -= n;
     data = (const char*)data + n;
   }
@@ -149,7 +148,7 @@ void rw::movie::BufferedWriter_s00fc_8450::WriteFill(unsigned char value, int co
     memset(mBuffer + mPos, value, n);
     mPos += n;
     if (mPos == mCapacity)
-      Flush();
+      ((Writer*)this)->Flush();
     count -= n;
   }
 }
@@ -158,7 +157,7 @@ void rw::movie::BufferedWriter_s00fc_8450::WriteFill(unsigned char value, int co
 void rw::movie::BufferedWriter_s00fc_8450::Write16(unsigned short value)
 {
   if (mCapacity - mPos < 2)
-    Flush();
+    ((Writer*)this)->Flush();
   *(unsigned short*)(mBuffer + mPos) = value;
   mPos += 2;
 }
@@ -167,7 +166,7 @@ void rw::movie::BufferedWriter_s00fc_8450::Write16(unsigned short value)
 void rw::movie::BufferedWriter_s00fc_8450::Write32(unsigned int value)
 {
   if (mCapacity - mPos < 4)
-    Flush();
+    ((Writer*)this)->Flush();
   *(unsigned int*)(mBuffer + mPos) = value;
   mPos += 4;
 }

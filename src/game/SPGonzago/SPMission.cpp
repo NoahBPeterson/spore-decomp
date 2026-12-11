@@ -18,6 +18,10 @@ extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
 
 #include "SPGonzago/SPMissionTypes.h"
+namespace SP {
+struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
+    void FUN_00dd27c0();  // 0x00dd27c0
+}; }
 
 MissionNarrowString gMissionPartTexts[7];     // text for each mArrCC kind
 MissionNarrowString gMissionKindTexts[6];     // text for mKindF8 1..5, then 0
@@ -982,7 +986,7 @@ u8 __cdecl GetPropertyAsKey16(void* props, u32 key, void* out); // 0x006a1250
 ::cStarMap* __cdecl GetStarMapNoArg();                   // 0x01046fc0 (no-arg singleton)
 cSPMissionManager* __cdecl GetMissionManagerNoArg();     // 0x00feb9f0 (no-arg getter)
 cSPMissionManager* __cdecl GetPropertyManagerNoArg();    // 0x0067de30 (SP::PropertyManager accessor; SetMissionProperty is its vtable slot 11)
-struct cSPUILayout16 { void Add(); };                    // 0x00dd27c0
+struct cSPUILayout16 { };                    // 0x00dd27c0
 void* __cdecl cSPUILayoutCtor16();                       // 0x00dd1ca0
 }
 
@@ -997,7 +1001,7 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
         RelationshipManager()->RecordEvent(empireId, GetPlayerEmpireID(), 0x526e51e, value);
         empireId = owner->mEmpireID;
         RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
-        ((cSPUILayout16*)cSPUILayoutCtor16())->Add();
+        ((SP::cSPUICommScreen*)cSPUILayoutCtor16())->FUN_00dd27c0();
     }
     SP::MissionIntVector* vec = (SP::MissionIntVector*)((SimGame*)::SpaceGameGet())->f5180(7);
     vec->resize(8);
@@ -1245,7 +1249,7 @@ void* __cdecl   FUN_00aed3f0_474b0(void*);               // 0x00aed3f0
 void* __stdcall FUN_00b3d2a0_474b0(void*);               // 0x00b3d2a0
 void* __stdcall GetMissionManager474b0(void*);           // 0x00feb9f0
 }
-void* __thiscall cSPMission_s00c4_6ab0::FUN_00c474b0(uint32_t nType)
+void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t nType)
 {
     cSPMission_s00c4_6ab0* self = this;
     void* result = 0;
@@ -2733,3 +2737,6 @@ void * SP::cSPMissionBase::AsInterface(EA::COM::InterfaceId id)
     }
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13f5c04[100] = { 37, 0, 115, 0, 0, 0, 0, 0, 83, 0, 112, 0, 111, 0, 114, 0, 101, 0, 95, 0, 71, 0, 73, 0, 70, 0, 95, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 85, 0, 115, 0, 101, 0, 114, 0, 95, 0, 37, 0, 104, 0, 115, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 79, 0, 102, 0, 102, 0, 108, 0, 105, 0, 110, 0, 101, 0, 85, 0, 115, 0, 101, 0, 114, 0, 0, 0 };  // 0x013f5c04

@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ListUnlink@@YAXPAH0@Z  0075d8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  _ListUnlink  0075d8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceLost@@YAXXZ  0075d930  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?DeviceRelease@@YAXXZ  0075d950  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetViewer@RendererImpl@@QAEXHPAX@Z  0075daa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
@@ -14,7 +14,7 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetDisplayName@@YGXH@Z  0075da90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePostRenderJob@RendererImpl@@QAE_NI@Z  0075f8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RemovePreRenderJob@RendererImpl@@QAE_NI@Z  0075f900  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyForward@@YAPAUElem@@PAU1@00@Z  0075f4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  _CopyForward_0075f4a0  0075f4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyBackward@@YAPAUElem@@PAU1@00@Z  0075f430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Layer@RendererImpl@@QAEPAXI@Z  0075e090  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetInfoFlags@RendererImpl@@QAEIII@Z  0075e130  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

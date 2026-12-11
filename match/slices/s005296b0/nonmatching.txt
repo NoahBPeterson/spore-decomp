@@ -1,2 +1,1 @@
-00529d30 260 RGB->HSV; complete but /Od layout differs
 0052a030 160 HSV->RGB; complete; scratch output plus (float*)&param_3+1 input reproduces the original Vector3_Scale call; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (400 valid, 59.3% coverage, no mismatch), replay PASS

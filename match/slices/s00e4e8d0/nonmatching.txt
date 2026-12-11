@@ -1,3 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE)
-00e4ecc0  240  fluid particle buffer init; complete. difftest: UNSUPPORTED (0/400 valid)
-00e4efb0   42  cell-gfx child build; complete. difftest: UNSUPPORTED (0/400 valid) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]

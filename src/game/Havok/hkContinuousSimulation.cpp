@@ -11,6 +11,22 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+struct hkAgentNnEntry;
+struct hkProcessCollisionInput;
+struct ProcessCollisionInput;
+struct SimIsland;
+struct ContinuousSim {  // defined in Havok/_at_010f0000.cpp
+    void collideIsland(SimIsland*, ProcessCollisionInput*);  // 0x010f1a90
+};
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    void executePendingOperations();  // 0x01082bf0
+};
+struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
+    void deallocateChunk(void*, int, int);  // 0x0107db10
+};
+struct hkSolverInfo_s0108_2350 {  // defined in Havok/hkSolverInfo.cpp
+    void setTauAndDamping(float, float);  // 0x01082890
+};
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
@@ -37,6 +53,7 @@ class hkContinuousSimulation
 {
 public:
     virtual void warpTime(hkWorld_s010e_f580* world, float deltaTime);
+    public: void addToiEvent(hkProcessCollisionInput*, hkAgentNnEntry*);  // 0x010f0b00
 };
 // ---- items of slice s010ef580 end
 
@@ -64,7 +81,7 @@ class hkContactPointMaterial { public: void* m_userData; uint16_t m_friction; ui
 // ---- items of slice s010f25f0 end
 
 // ---- items of slice s010f3460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float hkRealOne;      // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;      // 0x01485720 (1.0f)
 bool g_hkSolverKeycodeValid = false;                                              // 0x016E5ABD
 #ifndef _WIN64
 #else
@@ -114,7 +131,6 @@ struct hkThreadMemoryRaw {
     char* m_stackPrev;        // +0x24
     char* m_stackBase;        // +0x28
     char* m_stackEnd;         // +0x2c
-    void deallocateChunk(void* p, int numBytes, int memoryClass);          // 0x0107DB10
 };
 static inline hkThreadMemoryRaw* hkThreadMemoryGet() { return (hkThreadMemoryRaw*)TlsGetValue(g_hkThreadMemoryTls_s010f_3460); }
 static inline char* hkAllocateStackChars(int n)
@@ -138,7 +154,7 @@ static inline void hkDeallocateStackChars(char* p)
 static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemSize)
 {
     if (capacityAndFlags >= 0)
-        hkThreadMemoryGet()->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
+        ((hkThreadMemory*)hkThreadMemoryGet())->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
 }
 void hkString_memSet(void* dst, int value, int n);                       // 0x0107F470 (cdecl)
 __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
@@ -168,7 +184,6 @@ struct hkSolverInfo_s010f_3460 {                    // 0x140 bytes
     float m_invNumSteps;                 // +0x130
     char pad134[0x140 - 0x134];
     hkSolverInfo_s010f_3460& operator=(const hkSolverInfo_s010f_3460& other);                  // 0x010F0260 (out of line)
-    void setTauAndDamping(float tau, float damping);                     // 0x01082890
 };
 struct hkConstraintSolverResources_s010f_3460 { char m_data[0x30]; };               // layout owned by hkConstraintSolverSetup
 void hkConstraintSolverResources_destruct(hkConstraintSolverResources_s010f_3460*); // 0x00C2E4E0 (empty body, `ret`)
@@ -344,12 +359,11 @@ class hkWorld_s010f_3460 { public:
     hkSolverInfo_s010f_3460 m_dynamicsStepInfoSolverInfo;       // +0x180
 
     void queueOperation(const void* op);             // 0x010829D0
-    void executePendingOperations();                 // 0x01082BF0
     void lockCriticalOperations() { ++m_lockCount; }
     void unlockAndAttemptToExecutePendingOperations()
     {
         if (--m_lockCount == 0 && m_pendingOperationsCount != 0 && !m_blockExecutingPendingOperations)
-            executePendingOperations();
+            ((hkWorld_s0108_2350*)this)->executePendingOperations();
     }
 };
 struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities (0x14 bytes)
@@ -391,8 +405,6 @@ public:
     void processAgentsOfEntities(hkEntity_s010f_3460** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
                                  void (hkContinuousSimulation_s010f_3460::*cb)(hkAgentNnEntry_s010f_3460*, const hkProcessCollisionInput_s010f_3460&, hkProcessCollisionOutput&)); // 0x01099BE0
     void processAgentCollideContinuous(hkAgentNnEntry_s010f_3460* entry, const hkProcessCollisionInput_s010f_3460& input, hkProcessCollisionOutput& output); // 0x010F1CC0
-    void collideIslandNarrowPhaseContinuous(hkSimulationIsland_s010f_3460* island, const hkProcessCollisionInput_s010f_3460& input);   // 0x010F1A90
-    void addToiEvent(const hkProcessCollisionOutput& output, hkAgentNnEntry_s010f_3460& entry);                            // 0x010F0B00
     void collide(hkWorld_s010f_3460* world, const hkStepInfo_s010f_3460& stepInfo);                      // 0x010F3600
     void simulateToi(hkWorld_s010f_3460* world, hkToiEvent_s010f_3460& event, hkReal physicsDeltaTime);  // 0x010F3A40
 };
@@ -508,7 +520,7 @@ void hkContinuousSimulation_s010f_3460::collide(hkWorld_s010f_3460* world, const
     world->lockCriticalOperations();
     for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
         hkSimulationIsland_s010f_3460* island = world->m_activeSimulationIslands.m_data[i];
-        collideIslandNarrowPhaseContinuous(island, *world->m_collisionInput);
+        ((::ContinuousSim*)this)->collideIsland((SimIsland*)(island), (ProcessCollisionInput*)&(*world->m_collisionInput));
         if (g_hkMemoryInstance->m_memoryState == 1) {
             world->unlockAndAttemptToExecutePendingOperations();
             hkMonitorStamp("Et");
@@ -553,20 +565,20 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     stepInfo.m_startTime = event.m_time;
     stepInfo.m_endTime = world->m_timeOfNextPsi;
     stepInfo.m_deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
-    stepInfo.m_invDeltaTime = hkRealOne / stepInfo.m_deltaTime;
+    stepInfo.m_invDeltaTime = DAT_01485720 / stepInfo.m_deltaTime;
 
     // single-step solver info derived from the world's
     hkSolverInfo_s010f_3460 solverInfo;
     solverInfo = world->m_dynamicsStepInfoSolverInfo;
     solverInfo.m_deltaTime = physicsDeltaTime;
-    solverInfo.m_invDeltaTime = hkRealOne / physicsDeltaTime;
+    solverInfo.m_invDeltaTime = DAT_01485720 / physicsDeltaTime;
     solverInfo.m_numSteps = 1;
     solverInfo.m_invNumSteps = 1.0f;
     solverInfo.m_globalAccelerationPerSubStep.x = 0.0f; solverInfo.m_globalAccelerationPerSubStep.y = 0.0f;
     solverInfo.m_globalAccelerationPerSubStep.z = 0.0f; solverInfo.m_globalAccelerationPerSubStep.w = 0.0f;
     solverInfo.m_globalAccelerationPerStep.x = 0.0f; solverInfo.m_globalAccelerationPerStep.y = 0.0f;
     solverInfo.m_globalAccelerationPerStep.z = 0.0f; solverInfo.m_globalAccelerationPerStep.w = 0.0f;
-    solverInfo.setTauAndDamping(0.5f, 1.4f);
+    ((hkSolverInfo_s0108_2350*)&solverInfo)->setTauAndDamping(0.5f, 1.4f);
 
     queryIn.m_substepDeltaTime = solverInfo.m_deltaTime;
     queryIn.m_substepInvDeltaTime = solverInfo.m_invDeltaTime;
@@ -681,7 +693,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
                     if (output.m_firstFreeContactPoint != output.m_contactPoints)
                         agent->m_contactMgr->processContact(*agent->m_collidable[0], *agent->m_collidable[1], *input, output);
                     if (output.m_toi < HK_REAL_MAX)
-                        addToiEvent(output, *agent);
+                        ((::hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)&(output), (hkAgentNnEntry*)&(*agent));
                 }
             }
 

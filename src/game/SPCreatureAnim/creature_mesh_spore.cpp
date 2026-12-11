@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <xmmintrin.h>
+void operator delete[](void*);  // 0x00f47380
 
 #pragma intrinsic(fabs)
 

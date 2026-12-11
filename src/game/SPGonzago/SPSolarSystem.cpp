@@ -53,6 +53,7 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -185,8 +186,7 @@ struct PropDesc {
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" uint8_t g_1579d78;                             // 0x01579d78
 extern float g_147346c;                                   // 0x0147346c
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);                                   // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
 template <class T> struct intrusive_ptr {
     T* mpObject;
@@ -497,7 +497,6 @@ extern float __cdecl GetStarRotationRate(void* star);                           
 extern float __cdecl GetStarRadius(void* star);                                       // 0x00c84120
 extern float __cdecl GetStarMass(void* star);
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
-extern int   __cdecl FUN_00b5b800();                            // 0x00b5b800
 extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
 extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
 extern void  __cdecl FUN_00c72770(float f);                     // 0x00c72770
@@ -645,7 +644,7 @@ extern float kTwoPi;                                       // 0x01694c6c
 float gStarCache[13] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };                                     // 0x01579d10 (-1.0 = not yet computed)
 extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94/98/9c
 extern const float kOne;                                           // 0x01485720
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
 namespace Random {
@@ -1754,7 +1753,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
         return;
 
     Vector3 target;
-    if (FUN_00b5b800() == (int)&g_mode_01654c01) {
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
         void* mgr = FUN_00b3d300();
         void* avatar = mgr ? FUN_00b1fdb0(mgr) : 0;
         if (avatar) {

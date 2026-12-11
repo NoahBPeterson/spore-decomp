@@ -7,14 +7,17 @@ extern "C" char g_1459be8[];
 
 #include "game/types.h"
 #include "SP/cInteractionTarget.h"
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+void operator delete[](void*);  // 0x00f47380
+struct SlotIter;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl operator_delete_array(void*);     // 0xf47380
 
 // ---- items of slice s00ac0180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-extern "C" void  __cdecl operator_delete_array(void*);     // 0xf47380
 #define VTBL_01459be8  ((void*)g_1459be8)
 struct RefObj {
     void* mpVftable;                                // +0x00
@@ -35,7 +38,6 @@ struct SlotEntry {
     InnerDeque mInner;                              // +0x0c
 };
 struct VecDtor_s00ac_0180 {
-    void dtor();                                    // 0xae6970
 };
 struct RefItem {
     virtual void AddRef();
@@ -94,11 +96,11 @@ SP::cInteractionTarget::cInteractionTarget()
 struct SlotIter {
     int* mpOwner;
     u32  mIndex;
-    void increment();   // 0x00abe9b0
+    SlotIter& increment();   // 0x00abe9b0
 };
 
 // @ 0x00ac03f0
-void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target)
+extern "C" void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target) throw(...)
 {
     SlotIter it;
     it.mpOwner = begin;
@@ -154,7 +156,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
+    ((C_00ae6970*)((char*)this + 4))->Run();
 }
 
 // @ 0x00ac0540
@@ -162,8 +164,8 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
+    ((C_00ae6970*)((char*)this + 4))->Run();
     if (free & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }

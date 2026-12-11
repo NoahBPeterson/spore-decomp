@@ -34,11 +34,9 @@ extern "C" float g_13ec4b8;                              // kVectorEpsilon
 bool __cdecl FUN_00dadbc0(Creature* pCreature)
 {
     void* pRecord = pCreature->mpStim->mQueue.Play(0, 0x2000);
-    if (!pRecord)
-        return false;
+    if (pRecord) {
     Creature* pTarget = FUN_00d999d0(pRecord);
-    if (!pTarget)
-        return false;
+    if (pTarget) {
     Locomotion* pLoco = (Locomotion*)&pCreature->mpLoco;
     const Vec3* pPos = pLoco->GetPosition();
     const Vec3* pTargetPos = ((Locomotion*)&pTarget->mpLoco)->GetPosition();
@@ -46,11 +44,17 @@ bool __cdecl FUN_00dadbc0(Creature* pCreature)
     d.x = pTargetPos->x - pPos->x;
     d.y = pTargetPos->y - pPos->y;
     d.z = pTargetPos->z - pPos->z;
-    float inv = 1.0f / (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z + g_13ec4b8);
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    float inv = 1.0f / (float)sqrt(s + g_13ec4b8);
     Vec3 dir;
     dir.x = inv * d.x;
     dir.y = inv * d.y;
     dir.z = inv * d.z;
     pCreature->MoveToPointAndFacingAtSpeed(2, pLoco->GetPosition(), &dir, 1.0f, g_1470f1c);
     return true;
+    }
+    }
+    return false;
 }

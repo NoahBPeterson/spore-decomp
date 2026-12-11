@@ -13,10 +13,13 @@ The address comes from a matched function that uses the name (its fingerprint ho
 itself (FUN_00abcdef), from a manifest, symbols/ or data.txt row that names it, or from the address in a comment beside
 its declaration.
 
-  python3 tools/site/link_report.py --history FILE [--jobs 4]     adds today's point to FILE ({"days": {date: counts}})
+  python3 tools/site/link_report.py --history FILE [--jobs 4] [--list LIST]
+    adds today's point to FILE ({"days": {date: counts}}).  LIST gets one line per reference, tab-separated:
+    reason, address ("-" when unknown), the file that uses the name, the name, and (reason "name") the file that
+    defines the function and the name it defines it by ("-" when no manifest row gives it).
 
 Needs the compilers (tools/ci/setup_toolchain.sh), not the game.  link-report.yml runs it nightly and publishes the
-file on the `link-report` branch, which the site build reads.  Counts only: no names leave this script.
+file on the `link-report` branch, which the site build reads; the list is the run's `unresolved-references` artifact.
 """
 import argparse, bisect, collections, concurrent.futures as cf, datetime, glob, hashlib, json, os, re, struct
 import subprocess, sys, tempfile
@@ -28,6 +31,7 @@ import fingerprint as F         # noqa: E402
 import run_all as R             # noqa: E402
 from coff import Coff, REL_DIR32, REL_REL32, SCN_LNK_COMDAT   # noqa: E402
 
+NODUPLICATES = 1                # a COMDAT section the linker refuses to find twice
 DATA_LO = 0x013cc000            # where retail's read-only data starts (its vtables and strings)
 RUNTIME_LO = 0x011e0000         # OpenSSL, the C runtime and compiler glue follow the game's code
 DEFAULT = ("/O2", "/MD", "/Gy", "/EHsc", "/TP", "/arch:SSE", "/GS-")
@@ -147,7 +151,9 @@ def one(src, flags, prints, mine):
             continue
         if s.secno > 0:
             sec = coff.section_of(s)
-            comdat = bool(sec.flags & SCN_LNK_COMDAT)
+            # cl /Gy puts every function in a COMDAT section; only inline ones may be defined in several files
+            # (an ordinary function's section says "no duplicates")
+            comdat = bool(sec.flags & SCN_LNK_COMDAT) and sec.comdat_sel != NODUPLICATES
             defined[s.name] = comdat
             if comdat and not s.name.startswith("??_C"):     # string literals are named by their content
                 shared[s.name] = contents(coff, sec)
@@ -161,7 +167,7 @@ def one(src, flags, prints, mine):
     return src, (defined, undefined, shared, adr)
 
 
-def measure(jobs):
+def measure(jobs, listing=None, defs=None):
     prints = {int(d["va"], 16): d for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")))}
     sizes = {v: d["size"] for v, d in prints.items()}
     per, flags, named = rows()
@@ -175,6 +181,7 @@ def measure(jobs):
     bad = [f for f in files if out[f] is None]
     if len(bad) * 4 > len(files):
         sys.exit("%d of %d files do not compile: the compilers are not set up" % (len(bad), len(files)))
+    strong = collections.defaultdict(list)
     where, shared, adr = collections.Counter(), collections.defaultdict(set), collections.defaultdict(set)
     known, have, notes = set(system_names()), set(), {}
     for f, r in out.items():
@@ -184,12 +191,27 @@ def measure(jobs):
         have |= {int(m, 16) for m in MARK.findall(text)}
         notes[f] = commented(text)
         known |= set(r[0])
-        where.update(n for n, comdat in r[0].items() if not comdat)
+        for n, comdat in r[0].items():
+            if not comdat:
+                where[n] += 1
+                strong[n].append(f)
         for n, h in r[2].items():
             shared[n].add(h)
         for n, v in r[3].items():
             adr[n] |= v
+    if defs:
+        with open(defs, "w") as fh:
+            fh.write("".join("%s\t%s\n" % (s, f) for s in sorted(strong) for f in strong[s]))
+    for s in sorted(strong):
+        if len(strong[s]) > 1:
+            print("defined twice: %s in %s" % (s, ", ".join(strong[s])), flush=True)
     have |= {va for f, l in per.items() if out.get(f) for _s, va in l}
+    home = {}                                                # address: (file, symbol) of the definition
+    for f, r in out.items():
+        if r:
+            for m in MARK.findall(open(os.path.join(ROOT, f), errors="replace").read()):
+                home.setdefault(int(m, 16), (f, "-"))
+    home.update({va: (f, s) for f, l in per.items() if out.get(f) for s, va in l})
     data_rows = collections.defaultdict(set)
     for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
         for l in open(p, errors="replace"):
@@ -212,20 +234,26 @@ def measure(jobs):
             if va is None and len(c) == 1:
                 va = next(iter(c))
         if va is None or not 0x401000 <= va < 0x02000000:
-            return "unknown"
+            return "unknown", None
         if va in have:
-            return "name"
+            return "name", va
         if va >= DATA_LO:
-            return "data"
+            return "data", va
         if va >= RUNTIME_LO or module(va) == B.LIBS:
-            return "library"
-        return "missing"
+            return "library", va
+        return "missing", va
 
-    n = collections.Counter()
+    n, lines = collections.Counter(), []
     for f, r in out.items():
         for name in r[1] if r else ():
             if name not in known:
-                n[reason(f, name, r[3].get(name, ()))] += 1
+                why, va = reason(f, name, r[3].get(name, ()))
+                n[why] += 1
+                lines.append("\t".join((why, "%08x" % va if va else "-", f, name,
+                                        *(home.get(va, ("-", "-")) if why == "name" else ()))))
+    if listing:
+        with open(listing, "w") as fh:
+            fh.write("".join(l + "\n" for l in sorted(lines)))
     done = B.current(sizes)
     eqv = B.current_equivalent(sizes, done)
     part = set()
@@ -245,9 +273,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--history", required=True)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--list", help="write one line per reference to this file")
+    ap.add_argument("--defs", help="write 'symbol<TAB>file' for each function and global to this file (tools/ci/dup_check.py)")
     ap.add_argument("--date", help="the point's day (default: today, UTC)")
     a = ap.parse_args()
-    p = measure(a.jobs)
+    p = measure(a.jobs, a.list, a.defs)
     p["sha"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     try:
         hist = json.load(open(a.history))

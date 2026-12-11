@@ -1,5 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fdc0@CStub@@QAEPAMPAM@Z  00c9fdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fd40@CStub@@QAEXPAX@Z  00c9fd40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca71d0@@YIPAXPAUObject71d0@@@Z  00ca71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?SortClosestBegin@@YAXPAPAURefCounted@@0UVec4@@@Z  00ca0ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  @FUN_00ca71d0@4  00ca71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

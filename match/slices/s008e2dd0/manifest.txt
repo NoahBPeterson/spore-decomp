@@ -7,3 +7,4 @@ slices/s008e2dd0/s008e2dd0.cpp  Fn8e3960  008e3960
 slices/s008e2dd0/s008e2dd0.cpp  Fn8e42c0  008e42c0
 slices/s008e2dd0/s008e2dd0.cpp  Fn8e42d0  008e42d0
 slices/s008e2dd0/s008e2dd0.cpp  Fn8e42e0  008e42e0
+slices/s008e2dd0/s008e2dd0_lift.cpp  @FUN_008e2dd0@12  008e2dd0  /O2 /MD /Gy /EHsc /TP /GS-

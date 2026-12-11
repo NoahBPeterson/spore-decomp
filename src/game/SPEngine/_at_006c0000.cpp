@@ -12,6 +12,9 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include <math.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c2970
+void InsertionSortOne(unsigned int*, unsigned int*);  // 0x006c28a0
+unsigned int* InsertionSort6(unsigned int*, unsigned int*);  // 0x006c27b0
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -123,7 +126,7 @@ struct RBNode {
   int key0;  // +0x10
   int key1;  // +0x14
 };
-void RBTreeInsert(RBNode* node, RBNode* hint, RBNode* header, int side); // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* node, RBNode* hint, RBNode* header, int side) throw(...); // 0x009216a0
 struct RBTree {
   char pad0[0x14];
   int count;       // +0x14
@@ -176,11 +179,10 @@ void SortHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                 
 struct Mat4_s006c_3b90 {
   float m[16];
   void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);
-  void Assign(const float* a, const float* b, const float* c, const float* d); // 0x006c2740
 };
 float* ScaleMatrixReversed(float* out, const float* m, float s); // 0x006c2cd0
 inline void Mat4_s006c_3b90::SetRows(const float* r0, const float* r1, const float* r2, const float* r3) {
-  Assign(r0, r1, r2, r3);
+  ((KeyPack*)this)->Assign((unsigned int const*)r0, (unsigned int const*)r1, (unsigned int const*)r2, (unsigned int const*)r3);
 }
 static void BakeWeighted(float* outA, float* outB, const float* base, const float* dir,
                          const float* s, const int* idx, int layout, int count) {
@@ -222,9 +224,6 @@ struct Rec24_s006c_4a70 {
 };
 Rec24_s006c_4a70* GetPartition(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, Rec24_s006c_4a70 pivot);           // 0x006c4870
 void PartialSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* middle, Rec24_s006c_4a70* last);            // 0x006c4960
-Rec24_s006c_4a70* Median(Rec24_s006c_4a70* a, Rec24_s006c_4a70* b, Rec24_s006c_4a70* c);                           // 0x006c2970
-void InsertionSortA(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last);                        // 0x006c27b0
-void InsertionSortB(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last);                        // 0x006c28a0
 static inline int Log2(int n) {
   int i;
   for (i = 0; n; ++i)
@@ -575,7 +574,7 @@ Rec16* Rec16::CopyFrom(const Rec16* src)
 }
 
 // @ 0x006c2b10
-Rec16* CopyRange(Rec16* first, Rec16* last, Rec16* out)
+extern "C" Rec16* CopyRange_006c2b10(Rec16* first, Rec16* last, Rec16* out) throw(...)
 {
     for (; first != last; ++first, ++out)
         new ((void*)out) Rec16(*first);
@@ -705,7 +704,7 @@ float* PackUV(TmpOut* out, const AxisBits& axis, float* normal, const float* sca
 
 // @ 0x006c3080
 
-bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj)
+extern "C" bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj) throw(...)
 {
   StreamEntry* e = FindStreamEntry((const Model*)res, 3);
   if (e != 0) {
@@ -791,7 +790,7 @@ RBNode** RBTree::insert(RBNode** out, RBNode* hint, const int* key, bool flag)
     pKey[0] = key[0];
     pKey[1] = key[1];
   }
-  RBTreeInsert(node, hint, (RBNode*)((char*)this + 4), side);
+  RBTreeInsert_009216a0(node, hint, (RBNode*)((char*)this + 4), side);
   RBNode** pp = *(RBNode** volatile*)&out;
   *(volatile int*)&count += 1;
   *pp = node;
@@ -948,7 +947,7 @@ void QuickSortImpl(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, int depth)
 {
   int n = (int)(last - first);
   while (n > 0x1c && depth > 0) {
-    Rec24_s006c_4a70 pivot = *Median(first, first + (last - first) / 2, last - 1);
+    Rec24_s006c_4a70 pivot = *(Rec24_s006c_4a70*)Median3((unsigned int*)first, (unsigned int*)(first + (last - first) / 2), (unsigned int*)(last - 1));
     Rec24_s006c_4a70* mid = GetPartition(first, last, pivot);
     --depth;
     QuickSortImpl(mid, last, depth);
@@ -965,10 +964,10 @@ void QuickSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last)
   if (first != last) {
     QuickSortImpl(first, last, 2 * Log2(last - first));
     if ((last - first) > 0x1c) {
-      InsertionSortA(first, first + 0x1c);
-      InsertionSortB(first + 0x1c, last);
+      InsertionSort6((unsigned int*)first, (unsigned int*)(first + 0x1c));
+      InsertionSortOne((unsigned int*)(first + 0x1c), (unsigned int*)last);
     } else {
-      InsertionSortA(first, last);
+      InsertionSort6((unsigned int*)first, (unsigned int*)last);
     }
   }
 }

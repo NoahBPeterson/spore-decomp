@@ -72,6 +72,15 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
+    void FUN_00ac0520();  // 0x00ac0520
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cVarListSerializer;
 using SP::cOrnament;
 using SP::cHitSphere;
@@ -125,7 +134,6 @@ public:
     virtual IOStream* GetStream();
     virtual void ReadBlock(void* pDest, int nCount);
 };
-void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
 void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cSpatialObject : public IRefCounted {
 public:
@@ -364,16 +372,16 @@ extern float g_f168df30;         // 0x0168df30
 // ---- items of slice s00c368c0 end
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
+struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
 struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
-struct FnAc0520 { void __thiscall f(); };                      // 0x00ac0520
+struct FnAc0520 { };                      // 0x00ac0520
 struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
 // ---- items of slice s00c3daa0 end
 
 // @ 0x00c3f250
 void cInteractableObject::Shutdown()
 {
-    ((FnAc0520*)((uint8_t*)this + 0x210))->f();
+    ((cInteractionTarget*)((uint8_t*)this + 0x210))->FUN_00ac0520();
     ((FnBfcd00*)((uint8_t*)this + 0x148))->f();
     *(uint32_t*)((uint8_t*)this + 0x144) = (int)g_1466c14;
     ((FnC8a420*)((uint8_t*)this + 0x70))->f();
@@ -391,7 +399,7 @@ void cInteractableObject::Shutdown()
     IRefCounted* pRef4c = *(IRefCounted**)((uint8_t*)this + 0x4c);
     if (pRef4c != nullptr)
         pRef4c->Release();
-    ((FnB184c0*)this)->f();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00c3f850
@@ -481,7 +489,6 @@ extern void* g_vtbl_0146ca7c[];
 extern void* g_vtbl_0146c9b8[];
 struct InteractableDtorHelper_00c3fa70 {
     void FUN_00c8a420();
-    void FUN_00b184c0();
 };
 // @ 0x00c3fa70
 void cInteractableObject::Destroy()
@@ -519,7 +526,7 @@ void cInteractableObject::Destroy()
     if (self->p108 != nullptr)
         self->p108->Release();
     self->spatial.FUN_00c8a420();
-    ((InteractableDtorHelper_00c3fa70*)this)->FUN_00b184c0();}
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();}
 
 // @ 0x00c3fad0
 void cInteractableObject::ClearEffectState(void* pArg)
@@ -532,7 +539,7 @@ void cInteractableObject::ClearEffectState(void* pArg)
     }
 }
 
-extern SP::cDataSerializerGeneric gInteractableSerializerList[]; // 0x01573ee8
+extern "C" SP::cDataSerializerGeneric gInteractableSerializerList[]; // 0x01573ee8
 struct InteractableStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
@@ -545,7 +552,7 @@ struct InteractableArchive {
     virtual InteractableStreamHolder* GetStreamHolder(); // slot 8
 };
 
-extern SP::cDataSerializerGeneric gInteractableSpatialSerializerList[]; // 0x0157a1f8
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[]; // 0x0157a1f8
 
 // @ 0x00c3f920
 int RetailInteractableObject::cInteractableObject::GetFieldValues(InteractableFields& fields)
@@ -583,7 +590,7 @@ bool RetailInteractableObject::cInteractableObject::Read(void* data)
     InteractableStreamHolder* __restrict holder = ((InteractableArchive*)data)->GetStreamHolder();
     uint32_t type;
     IOStream* stream = holder->GetStream();
-    ReadInt32(stream, &type, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&type, 1, 0);
     bool ok;
     if (cSpatialObject::Read(data) && cGameData::Read(data))
         ok = true;

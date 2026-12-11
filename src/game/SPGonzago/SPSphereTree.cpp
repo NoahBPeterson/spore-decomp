@@ -72,7 +72,7 @@ struct SpherePool {
     freeHead = 0;
   }
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct SphereTree {
   int field00;                // +0x00
   SpherePool* pool;           // +0x04

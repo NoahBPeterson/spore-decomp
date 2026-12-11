@@ -18,6 +18,7 @@ extern "C" char g_143fbd8[];
 
 #include <intrin.h>
 #include <string.h>
+void operator delete[](void*);  // 0x00f47380
 
 using EA::Sockets::IPAddress;
 
@@ -33,7 +34,7 @@ extern "C" __declspec(dllimport) int __stdcall getsockname(unsigned s, void* nam
 extern "C" __declspec(dllimport) int __stdcall bind(unsigned s, const char* name, int namelen);
 extern "C" __declspec(dllimport) int __stdcall ioctlsocket(unsigned s, long cmd, unsigned long* argp);
 extern "C" __declspec(dllimport) int __stdcall select(int nfds, void* rd, void* wr, void* ex, void* to);
-extern "C" int __stdcall WSAFDIsSet(unsigned s, void* set);  // 0x0112c53c
+extern "C" int __stdcall FUN_0112c53c(unsigned s, void* set) throw(...);  // 0x0112c53c
 extern "C" __declspec(dllimport) unsigned __stdcall socket(int af, int type, int protocol);
 extern "C" __declspec(dllimport) unsigned int __stdcall accept(unsigned s, void* addr, int* addrlen);
 extern "C" __declspec(dllimport) int __stdcall connect(unsigned s, const void* name, int namelen);
@@ -59,9 +60,8 @@ struct SocketErrorPOD {
 
 extern "C" int g_sockAddrInit = 0;                              // 0x0166AAA4
 extern "C" SocketAddressPOD g_sockLocalAddress;             // 0x0166AA88
-bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index);  // 0x0094C1D0
-void Fn0094d350();                                          // 0x0094D350
-void __cdecl operator_delete__(void* p) throw();            // 0x00F47380
+extern "C" bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index) throw(...);  // 0x0094C1D0
+extern "C" void Socket_CloseRaw() throw(...);                                          // 0x0094D350
 
 struct TimeVal {
     long tv_sec;
@@ -537,9 +537,9 @@ int EA::Sockets::Socket::IsReadableAndOrWritable(EA::Sockets::IOType mode, unsig
         return 0x80;
     }
     int result = 0;
-    if (WSAFDIsSet(view->mSocketId, &rd) != 0)
+    if (FUN_0112c53c(view->mSocketId, &rd) != 0)
         result = 1;
-    if (WSAFDIsSet(view->mSocketId, &wr) != 0)
+    if (FUN_0112c53c(view->mSocketId, &wr) != 0)
         result |= 2;
     return result;
 }
@@ -865,7 +865,7 @@ bool SocketSecondaryView::Connect(bool* ok, void* stream)
     ConnectCallback cb;
     cb.ctor();
     if (stream != 0) {
-        cb.Set(&Fn0094d350, isock->mSocketId, 0);
+        cb.Set(&Socket_CloseRaw, isock->mSocketId, 0);
         cb.SetProcessor(1);
         cb.SetStream(stream);
         cb.Schedule(1);
@@ -1034,7 +1034,7 @@ void* SocketDtorView::DestroyScalar(unsigned flags)
     mpISocketVtbl = g_13eb938;
     mpVtbl = g_13fb19c;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1096,3 +1096,6 @@ int __fastcall RefCount_Release_M8(int* self)
     }
     return n;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { SocketAddressPOD g_sockLocalAddress; }  // 0x0166aa88

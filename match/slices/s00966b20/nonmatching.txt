@@ -16,7 +16,6 @@
           original keeps (inlined-base-ctor DSE, same as the factories).
 00966ed0  same dead base-vtable stores at +4/+0xc removed by /O2.
           (thiscall bases at +0x280/+0x7b0/+0x860 modelled correctly now).
-009671c0  WinButton::CreateDefault; behaviour matches (3 stack args, ctor return
           value, d+0xc secondary subobject to slot 0x60), but VC8 lays the
           merged `return 0` block out inline instead of at 0x96727c.
 009673b0  CascadeEffect::DoMessage; same algorithm, VC8 keeps the elapsed-time

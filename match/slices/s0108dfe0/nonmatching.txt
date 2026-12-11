@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0108dfe0 60 schedule: hkAabbPhantom ctor: all stores and the base call match; retail computes the collidable owner offset (this - &collidable) at run time (lea/sub) and stores it before the vtable, cl folds it to the constant -0x1c and orders the array stores differently.

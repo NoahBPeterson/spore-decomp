@@ -11,6 +11,16 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
+struct CObjBef8e0_s00be_f8e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsReference();  // 0x00bef8e0
+};
+class cCity {  // defined in SPGonzago/SPLinkMissingB.cpp
+public:
+    cCity* GetCivilization();  // 0x00bd9bf0
+};
+struct CObjC8e7e0_s00c8_e7e0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsReference();  // 0x00c8e7e0
+};
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -19,11 +29,10 @@ struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp1i)(void*, int);
 typedef int   (__thiscall *FnVp0i)(void*);
 struct CNounManagerA {
-    int __thiscall GetPlayerEmpireOrMinus1();   // 0x00b1f9d0
 };
-struct CObjBef8e0 { void* __thiscall AsReference(); };   // 0x00bef8e0
-struct CObjC8e7e0 { void* __thiscall AsReference(); };   // 0x00c8e7e0
-struct CObjBD9BF0 { void* __thiscall GetCivilization(); }; // 0x00bd9bf0
+struct CObjBef8e0 { };   // 0x00bef8e0
+struct CObjC8e7e0 { };   // 0x00c8e7e0
+struct CObjBD9BF0 { }; // 0x00bd9bf0
 // ---- items of slice s00ff4d50 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -31,10 +40,10 @@ struct Vector3;
 void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3);  // 0x00ff51f0 (stays in the slice: not this object's)
 
 // @ 0x00ff5270
-void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3)
+extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3) throw(...)
 {
     CNounManagerA* mgr = (CNounManagerA*)SP::NounManager();
-    int empire = mgr->GetPlayerEmpireOrMinus1();
+    int empire = ((SP::cGameNounManager*)mgr)->GetPlayerPoliticalID();
     if (((FnVp0i)((VObj*)param_1)->vt[0x4c / 4])(param_1) == empire)
         return;
 
@@ -44,11 +53,11 @@ void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& 
 
     void* r = 0;   // kept in ecx
     if (a != 0)
-        r = a->AsReference();
+        r = ((::CObjBef8e0_s00be_f8e0*)a)->AsReference();
     if (b != 0)
-        r = b->AsReference();
+        r = ((CObjC8e7e0_s00c8_e7e0*)b)->AsReference();
     if (c != 0)
-        r = ((CObjBef8e0*)c->GetCivilization())->AsReference();
+        r = ((::CObjBef8e0_s00be_f8e0*)((cCity*)c)->GetCivilization())->AsReference();
 
     if (param_2 != 0.0f)
         FUN_00ff51f0(r, param_2, param_3);

@@ -3,7 +3,7 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeNoWrap@cMapInfo@Swarm@EA@@QAEXXZ  00a751a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeFloor@cMapInfo@Swarm@EA@@QAEXXZ  00a75200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?NormalizeRound@cMapInfo@Swarm@EA@@QAEXXZ  00a75270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  ?cMapInfo_ResetGrid@Swarm@EA@@YAXPAXPAI@Z  00a75390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  _cMapInfo_ResetGrid  00a75390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?MulScale@cMapInfo@Swarm@EA@@QAEPAMPAM0@Z  00a756d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Fill@cMapInfo@Swarm@EA@@QAEXPAMI@Z  00a75720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?SampleDir@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMI@Z  00a761d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -24,9 +24,9 @@
 ../src/game/Swarm/_at_00a70000.cpp  ??_GMaterialDescription@@UAEPAXI@Z  00a78c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FastSine@@YAMM@Z  00a78c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadRec@@YAXPAUIStream_s00a7_8ce0@@PAUKeyRec@@@Z  00a796d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  ?WriteRec@@YAXPAUIStream_s00a7_8ce0@@PAUKeyRec@@@Z  00a79710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  _WriteRec_00a79710  00a79710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadRecB@@YAXPAUIStream_s00a7_8ce0@@PAUKeyRecB@@@Z  00a79760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/_at_00a70000.cpp  ?WriteRecB@@YAXPAUIStream_s00a7_8ce0@@PAUKeyRecB@@@Z  00a797a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  _WriteRecB  00a797a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadRecordA@@YAXPAVIStream@IO@EA@@PAUcRandomWalk@Swarm@3@@Z  00a7b9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ReadRecordB@@YAXPAVIStream@IO@EA@@PAUcAttractor@Swarm@3@@Z  00a7ba10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?QueryTypeId@@YGHPAII@Z  00a7ba60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

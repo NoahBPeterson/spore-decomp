@@ -10,12 +10,14 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include <new>
+struct C_8011f0 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
+    void Dtor();  // 0x008011f0
+};
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
 class cSellBackRollover {
  public:
-  void DestroyBase();  // 0x008011f0 (cSPUICursorAttachmentLayout destructor)
   cSellBackRollover* ScalarDeletingDestructor(unsigned int flags);
   bool BaseInit();  // 0x00828250
   bool Init(unsigned short value);   // 0x005cc5a0
@@ -80,12 +82,12 @@ class cSellBackTextControl {
   virtual void v04(); virtual void v05(); virtual void v06();
   virtual void SetShown(bool shown);     // +0x1c
 };
-cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
-void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
+extern "C" cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window) throw(...);   // 0x005994b0 (cdecl)
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym) throw(...);   // 0x008822e0 (cdecl)
 
 extern const float g_13f8698 = 7.0f;   // 0x013f8698 (7.0f)
 extern const float g_13f8734 = 9.0f;   // 0x013f8734 (9.0f)
-extern const float g_1486110;   // 0x01486110 (5.0f)
+extern "C" const float g_f1486110;   // 0x01486110 (5.0f)
 
 // @ 0x005cc750
 void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool bVisible)
@@ -108,7 +110,7 @@ void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool b
   sym[0] = mCurrencyChar;
   sym[1] = 0;
   wchar_t buf[40];
-  SetMoneyString((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
+  SetMoneyString_008822e0((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
   mWinPrice->SetText(buf);
   mWinPriceShadow->SetText(buf);
   FUN_005994b0(mWinPrice)->SetShown(false);
@@ -122,7 +124,7 @@ void SP::cSPEditorSellBackRollover::Show(wchar_t const * text, int price, bool b
   float h = *pick;
 
   float textRight = mWinText->GetArea().mRight;
-  mWinPrice->SetPosition(textRight + g_13f8698, g_1486110);
+  mWinPrice->SetPosition(textRight + g_13f8698, g_f1486110);
   mWinPriceShadow->SetPosition(textRight + g_13f8734, g_13f8698);
 
   const EA::RectT<float>& rootArea = mWinRoot->GetArea();
@@ -163,7 +165,7 @@ bool SP::cSPEditorSellBackRollover::Shutdown()
 // @ 0x005cc730
 cSellBackRollover* cSellBackRollover::ScalarDeletingDestructor(unsigned int flags)
 {
-    DestroyBase();
+    ((C_8011f0*)this)->Dtor();
     if (flags & 1)
         operator delete(this);
     return this;

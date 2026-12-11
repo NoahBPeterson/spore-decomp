@@ -1,3 +1,4 @@
 # slice s00cfd220 -- event-notify handler, module 0x00cfxxxx.
 # Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 # (no byte-exact rows)
+slices/s00cfd220/s00cfd220_lift.cpp  @FUN_00cfd220@12  00cfd220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -16,13 +16,16 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
+void operator delete[](void*);  // 0x00f47380
+struct RCObj;
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 using EA::Allocator::FixedAllocatorBase;
 
 // ---- items of slice s00a168c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct SystemAT;                       // EA::Audio::System (huge vtable)
-SystemAT* GetSystemAT();               // 0x00a206f0
+extern "C" SystemAT* GetSystemAT() throw(...);               // 0x00a206f0
 struct IPrimitive;
 struct AggVec {
     void** mpBegin;
@@ -31,7 +34,7 @@ struct AggVec {
     void   DoInsertValue(void** pos, IPrimitive* const& val); // 0x00899480
 };
 int       FUN_00899480(void*, void*);
-void*     FUN_006abeb0(u32 size);
+extern "C" void*     FUN_006abeb0(u32 size) throw(...);
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
 struct IPrimitive {
@@ -143,14 +146,12 @@ extern char g_01453124;         // 0x1453124
 extern char g_01453120;         // 0x1453120
 extern char g_013ef094;         // 0x13ef094
 extern char g_013eb938;         // 0x13eb938
-extern char c_013ebb38[];       // 0x13ebb38 EASTL allocator.h path
-extern char c_013f2150[];       // 0x13f2150 "EASTL"
+extern "C" char kEastlAllocFile[];       // 0x13ebb38 EASTL allocator.h path
+char c_013f2150[] = "EASTL";       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
 void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0
-void   __cdecl    fAC97A0(void* a, void* b, void* c);                               // 0xac97a0
 void*  __cdecl    VecDoInsertValue(void* self, void* src, int nbytes);              // 0x11e0744
-void   __cdecl    opDelete(void* p);                                                // 0xf47380
 namespace EA {
 namespace Audio {
 class PrimitiveAggregate_s00a3_5d20 { public:
@@ -433,7 +434,7 @@ void S106::vecInsert(void** pos, void** value)
             *dest = v;
             if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
         }
-        fAC97A0(pos, end - 1, end);
+        FUN_00ac97a0((RCObj**)pos, (RCObj**)(end - 1), (RCObj**)end);
         int* nv = *(int**)src;
         int* ov = *(int**)pos;
         if (nv != ov) {
@@ -451,7 +452,7 @@ void S106::vecInsert(void** pos, void** value)
     else newcap = count * 2;
     int* buf = 0;
     if (newcap != 0)
-        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, c_013ebb38, 0xd1);
+        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, kEastlAllocFile, 0xd1);
     int before = (int)((char*)pos - (char*)begin);
     void* r1 = VecDoInsertValue(buf, begin, before);
     int* mid = (int*)((char*)r1 + before);
@@ -463,7 +464,7 @@ void S106::vecInsert(void** pos, void** value)
     int after = (int)((char*)end - (char*)pos);
     void* r2 = VecDoInsertValue((char*)mid + 4, pos, after);
     int* newend = (int*)((char*)r2 + after);
-    if (begin && begin != *(int**)(self + 0x10)) opDelete(begin);
+    if (begin && begin != *(int**)(self + 0x10)) operator delete[](begin);
     *(int**)(self + 4) = newend;
     *(int**)(self + 0) = buf;
     *(int**)(self + 8) = (int*)((char*)buf + newcap * 4);
@@ -490,3 +491,7 @@ bool S106::vecRemove(u32 key)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_alloc_166d8f0 = 0;  // 0x0166d8f0
+extern "C" void* g_freeList_6d900 = 0;  // 0x0166d900

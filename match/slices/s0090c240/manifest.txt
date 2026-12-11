@@ -14,3 +14,4 @@ slices/s0090c240/s0090c240.cpp  ?utf8_isNmstrt3@@YAHPBUencoding@@PBD@Z  0090c9c0
 slices/s0090c240/s0090c240.cpp  ?utf8_isInvalid2@@YAHPBUencoding@@PBD@Z  0090ca10  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0090c240/s0090c240.cpp  ?utf8_isInvalid3@@YAHPBUencoding@@PBD@Z  0090ca30  /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s0090c240/s0090c240.cpp  ?utf8_isInvalid4@@YAHPBUencoding@@PBD@Z  0090cab0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0090c240/s0090c240_lift.cpp  _FUN_0090c240  0090c240  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

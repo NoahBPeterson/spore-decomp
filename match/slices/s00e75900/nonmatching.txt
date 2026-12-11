@@ -3,6 +3,5 @@
 00e75ea0  232  complete; x87 float copies / store order differ. difftest: WEAK (1044 valid, 14.4% coverage)
 00e760f0  334  inline: the original calls its TU-local helper 0x00e5cae0 (normalise a direction in place) with the pointer in ESI and returns it in EAX; from another TU the call can only push it, so the call site (lea esi vs lea eax/push) and every later stack offset differ. Frame is now the original 0x20 (ref at +8, s at +0xc, v2 at +0x10, v1 at +0x1c), 0xe4cce0 is the 7-parameter call (0x1a, level, 1.0f, 0.0f, 1, 0, 0), and the record fill / second Get / 0xe53d50(fv) match. Still missing: retail's dead load of gspCellGame->0x5190->0x1c after 0xe82130, and the v1*s+v2 block keeps s in xmm0 where the original uses xmm3. difftest: WEAK (671 valid, 58.8% coverage)
 00e76360  174  complete; 12-arg placement call ABI/scheduling differs. difftest: WEAK (633 valid, 14.9% coverage)
-00e76480  114  complete; 16-arg build call ABI differs. difftest: UNSUPPORTED (0/1200 valid, fault(read))
 00e76540  247  complete; level-clamp + 16-arg call scheduling differs. difftest: UNSUPPORTED (0/1200 valid, fault(read))
 00e76660  388  complete; level-table lookup + switch scheduling differ. difftest: UNSUPPORTED (0/1200 valid, fault(read)/memset)

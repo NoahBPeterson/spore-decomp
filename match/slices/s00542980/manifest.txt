@@ -17,3 +17,4 @@ slices/s00542980/s00542980.cpp  ?EndUpdated@AtomParser@Feed@SP@@QAEXXZ  00543440
 slices/s00542980/s00542980.cpp  ?EndPublished@AtomParser@Feed@SP@@QAEXXZ  005434a0  /Od /Ob1 /MD /Gy /TP
 slices/s00542980/s00542980.cpp  ?EndFlag110@AtomParser@Feed@SP@@QAEXXZ  005434e0  /Od /Ob1 /MD /Gy /TP
 slices/s00542980/s00542980.cpp  ?EndText78@AtomParser@Feed@SP@@QAEXXZ  00543520  /Od /Ob1 /MD /Gy /TP
+slices/s00542980/s00542980_lift.cpp  ?FUN_00542980@D_00542980@@QAEXXZ  00542980  /Od /Ob1 /MD /Gy /TP

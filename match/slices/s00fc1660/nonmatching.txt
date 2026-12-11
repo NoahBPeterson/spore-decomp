@@ -1,1 +1,0 @@
-00fc1660 0 schedule: same calls and stores; retail loads begin/end through the vector base held in edi after the field stores, ours loads them from this

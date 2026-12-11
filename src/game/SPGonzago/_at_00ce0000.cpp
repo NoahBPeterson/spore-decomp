@@ -2,6 +2,11 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/cGameData.h"
+void operator delete[](void*);  // 0x00f47380
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 using SP::cGameData;
 
 namespace SP {
@@ -104,7 +109,6 @@ struct IFace {
 struct Sub {
     char mPad[0xc];
     int mCount;          // +0x0c, object +0xa8
-    void DoNuke(int n);  // 0x009a9600
 };
 struct Obj {
     char mPad00[0x80];
@@ -119,7 +123,7 @@ struct Obj {
 // ---- items of slice s00ce6a90 end
 
 // @ 0x00ce6610
-void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self)
+extern "C" void* __fastcall TribeTokenTranslatorCtor(SP::cTokenTranslatorFields* self) throw(...)
 {
     ((void (__thiscall*)(void*))SP::BaseCivTokenTranslatorCtor)(self);
     self->mValue0c = 0;
@@ -164,7 +168,7 @@ void Obj::FUN_00ce6a90()
 {
     Sub* sub = &mSub;
     int count = sub->mCount;
-    sub->DoNuke(count);
+    ((WorldMapStorage*)sub)->DoNukeSubtree((eastl::rbtree_node_base*)count);
     IFace* p8c = mp8c;
     if (p8c)
         p8c->Release();
@@ -192,3 +196,4 @@ cBuildingTuning::cBuildingTuning()
 {
 }
 }  // namespace SP
+extern "C" float gMassThreshold = 0.0f;  // 0x015d9930

@@ -36,6 +36,28 @@ extern "C" char g_14747c0[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cString.h"
 #include "SP/cVehicle.h"
+#include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+};
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    void SetLocalExtents(float*, float);  // 0x00c89160
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // ---- items of slice s004e12c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder {
@@ -96,14 +118,11 @@ struct Stream {
     virtual bool vf2c(void* p);                         // +0x2c
 };
 void EA_WriteUint32(void* stream, const uint32_t* p, int a, int b);   // 0x0093aa70
-void EA_ReadInt32(void* stream, uint32_t* p, int a, int b);           // 0x0093a780
 struct cVarListSerializer {
     cVarListSerializer(void* owner, void* vtbl, uint32_t hash);       // 0x00692f90
-    bool Serialize(Stream* s);                                        // 0x00692900 (writer variant)
     bool SerializeRead(Stream* s);                                    // 0x00693e10 (reader variant)
     uint8_t pad[0xa14];
 };
-uint32_t GetCurrentGameMode();                     // 0x00b5b800
 struct Worm {                                      // object at cPlanetModel +0x24
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
@@ -118,21 +137,18 @@ struct cPlanetModel {
 struct PmBuf {                                     // the 16-byte scratch handed to PlanetModel
     cPlanetModel* Init(void* v);                   // 0x00b3d350
 };
-cPlanetModel* PlanetModel();                       // 0x00b3d350 (singleton accessor)
 struct LocExt {                                    // box returned by the spatial +0xac slot
     uint8_t pad00[0x90];
     void*   mp90;                                  // +0x90
 };
 struct cSPTimer {                                  // 8 bytes (lives at spatial +0xcc / abs 0x100)
     uint8_t pad[8];
-    void Stop();                                   // 0x00bc3110
     void Restart();                                // 0x00bc3130
 };
 struct cGonzagoTimer {                             // 0x20 bytes
     uint8_t pad[0x20];
     void Ctor();                                   // 0x00b63890
     void Dtor();                                   // 0x00b638b0
-    void Restart();                                // 0x00bc3130
 };
 struct cGameData {
     void*    vft0;                                 // +0x00
@@ -141,7 +157,6 @@ struct cGameData {
     void*    mp2c;                                 // +0x2c
     uint8_t  pad30[0x04];
     void Ctor();                                   // 0x00b18660
-    void Dtor();                                   // 0x00b184c0
     bool Write(Stream* s);                         // 0x00b18590
     bool Read(Stream* s);                          // 0x00b18600
     void IsDestroyed(uint32_t p);                  // 0x00bfd0d0
@@ -162,7 +177,6 @@ struct cSpatialObject {
     bool Write(Stream* s);                         // 0x00c88a90
     bool Read(Stream* s);                          // 0x00c88b00
     void FUN_00c8a420();                           // 0x00c8a420
-    void FUN_00c8b2e0();                           // 0x00c8b2e0
     void* Cast_00c884f0(int typeID);               // 0x00c884f0 (ret 4)
 };
 struct cSpatialObjectV {                           // no-argument +0x2c form
@@ -214,8 +228,6 @@ struct cCombatant {
     AnimOwner* mpAnim;                             // +0xb4c (abs 0xc6c)
     void Ctor();                                   // 0x00bfd4e0
     bool Write(Stream* s);                         // 0x00bfc4a0
-    bool Read(Stream* s);                          // 0x00bfc540
-    void FUN_00bfc720();                           // 0x00bfc720
     void FUN_00bfcd00();                           // 0x00bfcd00
     void TakeHit(float dmg, int a, uint32_t b, uint32_t c, void* d);   // 0x00bfcdd0, ret 0x14
 };
@@ -233,7 +245,6 @@ struct Found {                                     // object returned by FUN_00b
     PV(20) PV(21) PV(22) PV(23)
     virtual void* vf60(uint32_t a, void* b, void* c);   // +0x60
 };
-Found* FUN_00b3d240();                             // 0x00b3d240
 struct cTribeTool {
     cGameData          gameData;                   // +0x000
     cSpatialObject     spatial;                    // +0x034
@@ -254,11 +265,8 @@ struct cTribeTool {
     bool Read(Stream* s);
     void FUN_00c9dd50();
 
-    void FUN_43c0(int p);                          // 0x00c88670
-    void SetLocalExtentsRaw(uint32_t a, float b);  // same body as cSpatialObject::SetLocalExtents
 };
-struct GameNounManager { uint32_t GetPlayerTribe(); };   // 0x00bfc5f0
-GameNounManager* NounManager();                          // 0x00b3d300
+struct GameNounManager { };   // 0x00bfc5f0
 // ---- items of slice s00c9d230 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -272,8 +280,6 @@ struct IRefCounted {
 };
 struct cSPTimer_s00c9_c1b0 {
     uint8_t pad00[0x10];
-    bool  IsRunning();                                                          // 00feba90 0x00feba90
-    unsigned long long GetElapsedTime();                                        // 00bc3190 0x00bc3190
 };
 struct cTribeToolData {
     uint8_t  pad00[0x10];
@@ -287,7 +293,6 @@ extern cTribeToolData* gTribeTools[12];              // 01699a14
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void* FUN_00b18460(void* p);                         // 00b18460
 uint32_t FUN_011e0810(float f);                      // 011e0810
-cPlanetModel* PlanetModel_s00c9_c1b0();                         // 00b3d350
 class cTribeTool_s00c9_c1b0 {
 public:
     // --- vtable (this+0x00)
@@ -364,7 +369,6 @@ virtual void     v19();
     uint32_t GetToolPosition(void* pOut);            // 00c9c5e0 0x00c9c5e0
     bool  HasToolNoun();                             // 00c9c2e0 0x00c9c2e0
     void  RefreshModelProps();                       // 00c9c680 0x00c9c680
-    void* GetBase_00b18460(void* pIID);              // 0x00b18460 (thiscall: ecx = this)
     void* AsInterface(void* pIID);                   // 00c9cee0 0x00c9cee0
     void  AddStrikePoint(bool b);                    // 00c9cf90
     uint32_t SpawnToolIcon();                        // 00c9cfd0
@@ -377,7 +381,7 @@ virtual void     v19();
 // ---- items of slice s00c9c1b0 end
 
 // ---- items of slice s00c9de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const int      kDefaultInt32Value;   // 015d1160
+extern "C" const int      kDefaultInt32Value;   // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
 bool gTribeToolsLoaded = false;              // 01699a44
 extern const uint32_t kPropTypeIndex;       // 0157c578
@@ -430,14 +434,13 @@ struct Property {
     }
     const ResourceKey* GetValueKey();               // inline body below
     const ResourceKey* GetKeyTPTR();                // 00454b10 VariantTypeTraits<Key>::GetTPTR
-    const float* GetFloat();                        // 0041ea70
 };
-const ResourceKey* DefaultResourceKey();            // 006bb640
+extern "C" const ResourceKey* DefaultKey() throw(...);            // 006bb640
 inline const ResourceKey* Property::GetValueKey()
 {
     if (mnType == 0x20 || mnType == 0x10)
         return (const ResourceKey*)GetValuePtr();
-    return DefaultResourceKey();
+    return DefaultKey();
 }
 struct PropertyList {
     virtual int AddRef();                           // +0x00
@@ -490,7 +493,6 @@ virtual void v16();
 virtual void v17();
     virtual bool GetPropertyListIDs(uint32_t groupID, UIntVector& result);                      // +0x48
 };
-void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380   // 00f47380
 struct UIntVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -500,7 +502,7 @@ struct UIntVector {
     {
         uint32_t* p = mpBegin;
         if (p) {
-            if (((uint32_t*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); }
+            if (((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); }
         }
     }
 };
@@ -537,8 +539,7 @@ struct AbilityRef {
         }
     }
 };
-void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
-                   const char* file, int line);      // 00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 00f473a0
 struct cTribeToolData_s00c9_de50 {
     ResourceKey mListKey;       // +0x00 key of the property list
     uint32_t mTypeIndex;        // +0x0c
@@ -564,12 +565,12 @@ namespace SP {
 IPropManager* PropertyManager();                                              // 0067de30
 }
 namespace SP {
-bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut);           // 006a1360
+extern "C" bool GetPropertyAsText(PropertyList* p, uint32_t id, cString_s00c9_de50* pOut) throw(...);           // 006a1360
 }
 namespace SP {
 bool ReadAbilityData(cCreatureAbility_s00c9_de50* pAbility, PropertyList* pList);         // 004d92b0
 }
-uint32_t TribeToolIntProperty(PropertyList* p, uint32_t id, int zero);        // 00ac8fa0
+extern "C" uint32_t FUN_00ac8fa0(PropertyList* p, uint32_t id, int zero) throw(...);        // 00ac8fa0
 extern cTribeToolData_s00c9_de50* gTribeTools_s00c9_de50[12];     // 01699a14
 namespace SP {
 class cTribeTool_s00c9_de50 { public:
@@ -767,8 +768,26 @@ struct DefaultRefCounted {
 };
 // ---- items of slice s00c9de50 end
 
+// @ 0x004e19a0
+#include <new>
+struct Triple_004e19a0 { int a, b, c; };
+struct TripleVector_004e19a0 {
+    char pad0[4];
+    Triple_004e19a0* mpEnd;
+    Triple_004e19a0* mpCapacity;
+    void DoPushBack_004e19a0(Triple_004e19a0* pos, const Triple_004e19a0* v);  // 0x004e3e10
+    void push_back(const Triple_004e19a0& v);
+};
+void TripleVector_004e19a0::push_back(const Triple_004e19a0& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new (mpEnd++) Triple_004e19a0(v);
+    else
+        DoPushBack_004e19a0(mpEnd, &v);
+}
+
 // @ 0x004e1c30
-int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue)
+extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue) throw(...)
 {
     int value;
     int dummy;
@@ -790,7 +809,7 @@ void* cTribeTool_s00c9_c1b0::AsInterface(void* pIID)
     case 0x102a041a:
         return this ? (void*)(mSpatial + (0x108 - 0x34)) : 0;
     }
-    void* p = GetBase_00b18460(pIID);
+    void* p = ((::cGameData_s00b1_8460*)this)->AsInterface((unsigned int)(pIID));
     if (p != 0)
         return p;
     return ((cSpatialObject*)((uint8_t*)this + 0x34))->Cast_00c884f0((int)pIID);
@@ -834,7 +853,7 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x00c9d030
 void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 {
-    Worm* p = PlanetModel_s00c9_c1b0() ? PlanetModel_s00c9_c1b0()->mp24 : 0;
+    Worm* p = (cPlanetModel*)SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->mp24 : 0;
     _ReadWriteBarrier();
     if (p && mpField248) {
         p->vf58(mpField248, 1);
@@ -875,8 +894,8 @@ uint32_t cTribeTool_s00c9_c1b0::GetToolIconKey()
 // @ 0x00c9d160
 float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 {
-    if (mTimer200.IsRunning()) {
-        unsigned long long t = mTimer200.GetElapsedTime();
+    if (((SP::cSPTimer*)&mTimer200)->IsRunning()) {
+        unsigned long long t = ((SP::cSPTimer*)&mTimer200)->GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -886,8 +905,8 @@ float cTribeTool_s00c9_c1b0::GetTimeSinceCreation()
 // @ 0x00c9d1c0
 float cTribeTool_s00c9_c1b0::GetTimeSinceLastUse()
 {
-    if (mTimer220.IsRunning()) {
-        unsigned long long t = mTimer220.GetElapsedTime();
+    if (((SP::cSPTimer*)&mTimer220)->IsRunning()) {
+        unsigned long long t = ((SP::cSPTimer*)&mTimer220)->GetElapsedTime();
         float f = (float)t;
         return f * g_13f9428;
     }
@@ -944,7 +963,7 @@ cTribeTool::~cTribeTool()
     combatant.FUN_00bfcd00();
     interact.FUN_00ac0520();
     spatial.FUN_00c8a420();
-    gameData.Dtor();
+    ((SP::cGameData_s00b1_81d0*)&gameData)->DtorBody();
 }
 
 // @ 0x00c9d440
@@ -975,7 +994,7 @@ void cTribeTool::Init(DefObj* p)
     struct { uint32_t pad; uint8_t buf[12]; } frame;   // retail's out buffer sits 4 bytes above the frame bottom
     SpatialVt*   svt = *(SpatialVt**)&spatial;
     void*        v  = svt->f2c(&spatial, (void*)g_01699a84);
-    void*        r  = PlanetModel()->BuildSurfaceOrientation2((void*)frame.buf, v);
+    void*        r  = ((cPlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation2((void*)frame.buf, v);
     svt->f3c(&spatial, r);
 
     if (combatant.mpOwner) {
@@ -996,15 +1015,15 @@ void cTribeTool::FUN_00c9d4d0()
 
     if (combatant.m128) {
         Worm* w = 0;
-        if (PlanetModel())
-            w = PlanetModel()->mp24;
+        if ((cPlanetModel*)SP::PlanetModel())
+            w = ((cPlanetModel*)SP::PlanetModel())->mp24;
         if (w && combatant.m128) {
             w->vf58((void*)combatant.m128, 1);
             combatant.m128 = 0;
         }
     }
 
-    combatant.FUN_00bfc720();
+    ((SP::cCombatant*)&combatant)->ReleaseSlots();
     interact.FUN_00ac0450();
 
     if (gameData.mp2c) {
@@ -1013,13 +1032,13 @@ void cTribeTool::FUN_00c9d4d0()
         ((DefObj*)t)->Release();
     }
 
-    spatial.FUN_00c8b2e0();
+    ((Simulator::cSpatialObject*)&spatial)->sub_b2e0();
 }
 
 // @ 0x00c9d570
 void cTribeTool::SetLocalExtents(uint32_t a, float b)
 {
-    SetLocalExtentsRaw(a, b);
+    ((cSO*)this)->SetLocalExtents((float*)a, b);
     if (combatant.mDefObj)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
@@ -1028,7 +1047,7 @@ void cTribeTool::SetLocalExtents(uint32_t a, float b)
 void cTribeTool::FUN_00c9d5b0(uint32_t p)
 {
     gameData.IsDestroyed(p);
-    ((cSPTimer*)&combatant.mCc)->Stop();
+    ((SP::cSPTimer*)&combatant.mCc)->Stop();
 
     int st = (int)combatant.mDefID;
     uint32_t tag;
@@ -1038,7 +1057,7 @@ void cTribeTool::FUN_00c9d5b0(uint32_t p)
         tag = 0x498ef2a;
 
     uint8_t here[12];
-    Found*  ebx = FUN_00b3d240();
+    Found*  ebx = (Found*)SP::GameViewManager();
     void*   r   = ((cTribeToolV*)this)->vf5c(here);
     void*   pos = ((cTribeToolV*)this)->vf2c();
     ebx->vf60(tag, pos, r);
@@ -1054,7 +1073,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 
     combatant.TakeHit(dmg, a, b, c, d);
 
-    if (GetCurrentGameMode() != 0x1654c02)
+    if (SP::GetCurrentGameMode() != SP::kTribeMode)
         return;
     if (!combatant.mpOwner)
         return;
@@ -1078,7 +1097,7 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
             ((DefObj3*)combatant.mpOwner)->vf4c(a, 0x530cf05, 1.0f);
         }
 
-        combatant.timer2.Restart();
+        ((SP::cSPTimer*)&combatant.timer2)->Restart();
 
         long* vec = (long*)combatant.mpOwner->vf90();
         long* beg = (long*)*vec;
@@ -1094,13 +1113,13 @@ void cTribeTool::FUN_00c9d670(float dmg, int a, uint32_t b, uint32_t c, void* d)
 bool cTribeTool::GetIsPlayerOwned()
 {
     uint32_t owner = (uint32_t)combatant.mDefObj;
-    return NounManager()->GetPlayerTribe() == owner;
+    return ((uint32_t)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe()) == owner;
 }
 
 // @ 0x00c9d9f0
 void cTribeTool::GetCastID(int p)
 {
-    FUN_43c0(p);
+    ((VecThing*)this)->Set3((float*)p);
     if (combatant.mDefObj)
         combatant.mDefObj->FUN_00c987b0(combatant.mDefID);
 }
@@ -1130,13 +1149,13 @@ bool cTribeTool::Write(Stream* s)
 
     cVarListSerializer ser(this, (void*)0x157c5d0, 0x1a80d26);
     if (ok) {
-        if (ser.Serialize(s))
+        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(s))))
             return true;
     }
     return false;
 }
 
-extern char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
+extern "C" char g_tribeToolVars_157c5d0[];   // 0x0157c5d0 cTribeTool variable table
 
 // @ 0x00c9db70
 // drops the owner reference, then reads it back from the stream
@@ -1154,16 +1173,16 @@ bool cTribeTool::Read(Stream* s)
 {
     uint32_t tmp;
     void* io = s->vf20()->vf18();
-    EA_ReadInt32(io, &tmp, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tmp, 1, 0);
 
-    bool ok = gameData.Read(s) && spatial.Read(s) && combatant.Read(s) && ReadOwnerRef(&combatant.mpOwner, s);
+    bool ok = gameData.Read(s) && spatial.Read(s) && ((SP::cCombatant*)&combatant)->Read((*(SP::cIObjectDatabaseIStream*)(s))) && ReadOwnerRef(&combatant.mpOwner, s);
 
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m98, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m98, 1, 0);
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m90, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m90, 1, 0);
     io = s->vf20()->vf18();
-    EA_ReadInt32(io, &spatial.m94, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&spatial.m94, 1, 0);
 
     cVarListSerializer ser(this, g_tribeToolVars_157c5d0, 0x1a80d26);
     if (ok) {
@@ -1176,7 +1195,7 @@ bool cTribeTool::Read(Stream* s)
 // @ 0x00c9dd50
 void cTribeTool::FUN_00c9dd50()
 {
-    Worm* w = PlanetModel()->mp24;
+    Worm* w = ((cPlanetModel*)SP::PlanetModel())->mp24;
     if (!w)
         return;
     if (combatant.m128)
@@ -1243,8 +1262,8 @@ bool cTribeTool_s00c9_de50::LoadTribeToolData()
                         t->mKey3 = *pList.mpObject->GetProperty(kPropKey3)->GetKeyTPTR();
                     t->mKey3.type = 0xb1b104;
                     if (pList.mpObject->HasProperty(kPropFloat40))
-                        t->mFloat40 = *pList.mpObject->GetProperty(kPropFloat40)->GetFloat();
-                    t->m20 = TribeToolIntProperty(pList.mpObject, kPropField20, 0);
+                        t->mFloat40 = *((EA::Variant*)pList.mpObject->GetProperty(kPropFloat40))->GetFloat();
+                    t->m20 = FUN_00ac8fa0(pList.mpObject, kPropField20, 0);
                     t->m28 = *pList.mpObject->GetProperty(kPropM28)->GetValueUInt32();
                     t->m2c = *pList.mpObject->GetProperty(kPropM2c)->GetValueUInt32();
                     t->m30 = *pList.mpObject->GetProperty(kPropM30)->GetValueUInt32();
@@ -1286,7 +1305,7 @@ void DestroyTribeToolData()
                     delete pAbility;
                 }
             }
-            EASTL_allocator_deallocate(pTool);
+            operator delete[](pTool);
         }
         gTribeTools_s00c9_de50[i] = 0;
     }
@@ -1300,3 +1319,7 @@ void cLoco::FormatName(cString_s00c9_de50* out)
     cVehicle_s00c9_de50* pOwner = (cVehicle_s00c9_de50*)((char*)this - 0x34);
     StringSprintf(out, kNameFormat, pOwner->Slot5c());
 }
+
+// globals this file uses, with the values the game starts with
+cTribeToolData* gTribeTools[12];  // 0x01699a14
+uint8_t g_01699a84[12];  // 0x01699a84

@@ -23,7 +23,6 @@
 #                reconstruction (164 vs 166).  equiv UNSUPPORTED: 4 unresolved
 #                references (the tribe getter, the can-join helpers and the find stub
 #                are external).
-00d79000   85  PostAction(): the mirror of PreAction -- walk the agent tree and clear
 #                the per-agent action byte for every agent whose join test passes.
 #                Complete reconstruction (113 vs 115); the original folds the two
 #                `cmp [mem],imm` tests into loaded registers, ours keeps the

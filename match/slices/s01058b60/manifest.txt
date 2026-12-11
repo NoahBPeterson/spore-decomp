@@ -1,2 +1,3 @@
 # no byte-exact functions in this slice; every target is listed in
 # partial.txt or nonmatching.txt
+slices/s01058b60/s01058b60_lift.cpp  _FUN_01058b60@12  01058b60  /O2 /MD /Gy /TP /arch:SSE /GS-

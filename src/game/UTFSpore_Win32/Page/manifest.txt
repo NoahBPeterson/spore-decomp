@@ -12,7 +12,7 @@
 ../src/game/UTFSpore_Win32/Page.cpp  ??0TableRow@Layout@XHTML@EA@@QAE@PAVPage@123@PAVElement@DOM@23@@Z  008ec170  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?ScalarDeletingDestructor@TableRow@Layout@XHTML@EA@@QAEPAXE@Z  008ec1c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?SetViewportSize@Page@Layout@XHTML@EA@@QAEXMM@Z  008ec8c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Page.cpp  ?IntRange_Equals@@YAHPAUIntRange@@0@Z  008eba70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Page.cpp  _IntRange_Equals  008eba70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?SetResource@Page@Layout@XHTML@EA@@QAEXIPAVIUnknown32@COM@4@@Z  008eb910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?DestroyLayoutItems@Page@Layout@XHTML@EA@@QAEXPAVItem@234@@Z  008ebd50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Page.cpp  ?Layout@Page@0XHTML@EA@@QAEXXZ  008ec360  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -14,6 +14,14 @@
 #include <string.h>
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { struct Vec3; }
+namespace SP {
+struct cSPEditorBlock_s0044_0110 {  // defined in SPBake/SPEditorBlock.cpp
+    SP::Vec3* F_00440b90(SP::Vec3*);  // 0x00440b90
+}; }
+void operator delete[](void*);  // 0x00f47380
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsChar8Ptr(SP::cPropertyList const*, unsigned int, char const**) throw(...); }  // 0x006a1450
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace ResourceMan { class Manager; } }
@@ -21,7 +29,7 @@ namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s0059d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
@@ -81,7 +89,6 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern void  FreeAllocImpl(void* p);                              // 0x00f47380
 }
 namespace SP {
 extern unsigned int kResFilterField4;   // 0x00b1b104
@@ -102,7 +109,6 @@ namespace SP {
 bool GetPropertyAsKeyArray(cPropertyList_s0059_d300* list, uint32_t id, int* count, Key** keys);   // 0x006a0ae0
 }
 namespace SP {
-bool GetPropertyAsChar8Ptr(cPropertyList_s0059_d300* list, uint32_t id, const char** value);       // 0x006a1450
 }
 namespace SP {
 void __cdecl EASTL_allocator_deallocate(void* p);                                        // 0x00f47380
@@ -111,7 +117,7 @@ namespace SP {
 extern const uint32_t kDefaultUIntValue;   // 0x015d1164
 }
 namespace SP {
-extern const bool kDefaultBoolValue;       // 0x015d115d
+extern "C" const bool kDefaultBoolValue;       // 0x015d115d
 }
 namespace SP {
 struct Property {
@@ -211,7 +217,6 @@ template <> struct SpVector<char> {
 namespace SP {
 struct Entity {                      // editor block
     bool HasAnyBlockFlag();          // 0x00435d40
-    Key* GetKey(Key* out);           // 0x00440b90 (copies 12 bytes at +0x5f8)
     char pad0[0x28];
     struct EditorModel* mpModel;     // +0x28 (when used via the request's block)
 };
@@ -219,7 +224,6 @@ struct Entity {                      // editor block
 namespace SP {
 struct EditorModel {
     int GetBlockCount();             // 0x004accf0
-    Entity* GetBlock(uint32_t i);    // 0x004accb0
 };
 }
 namespace SP {
@@ -341,7 +345,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
 
     // ~SpVector: free the allocation if it owns one.
     if (outBegin != 0 && *((void**)outBegin - 1) != 0) {
-        SP::FreeAllocImpl(outBegin);
+        operator delete[](outBegin);
     }
 }
 
@@ -388,10 +392,10 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     if (model) {
                         int numBlocks = model->GetBlockCount();
                         for (int b = 0; b < numBlocks; b++) {
-                            SP::Entity* blk = model->GetBlock(b);
+                            SP::Entity* blk = ((Entity*)((SP::cSPEditorModel*)model)->GetBlock(b));
                             if (blk->HasAnyBlockFlag()) {
                                 SP::Key bk;
-                                blk->GetKey(&bk);
+                                ((SP::cSPEditorBlock_s0044_0110*)blk)->F_00440b90((SP::Vec3*)&bk);
                                 for (int j = 0; j < numReq; j++) {
                                     if (SP::KeyMatches(&bk, &reqKeys[j])) found.mpBegin[j] = 1;
                                 }
@@ -410,7 +414,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     bAnyAllowed = false;
                     for (int j = 0; j < numAllow; j++) {
                         SP::Key bk;
-                        if (SP::KeyMatches(req->mpBlock->GetKey(&bk), &allowKeys[j])) { bAnyAllowed = true; break; }
+                        if (SP::KeyMatches(((Key*)((SP::cSPEditorBlock_s0044_0110*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk)), &allowKeys[j])) { bAnyAllowed = true; break; }
                     }
                 }
 
@@ -451,7 +455,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     const uint32_t* idp = (t == 10 || t == 0x10) ? (const uint32_t*)p->GetValuePtr() : &SP::kDefaultUIntValue;
                     out->mID = *idp;
                     const char* name;
-                    if (SP::GetPropertyAsChar8Ptr(chosen.mpObject, 0xf711981f, &name)) {
+                    if (SP::GetPropertyAsChar8Ptr((SP::cPropertyList const*)chosen.mpObject, 0xf711981f, &name)) {
                         char buf[4] = { 0, 0, 0, 0 };
                         strncpy(buf, name, 4);
                         out->mFourCC = ((((uint32_t)(uint8_t)buf[3] << 8 | (uint8_t)buf[2]) << 8 | (uint8_t)buf[1]) << 8) | (uint8_t)buf[0];

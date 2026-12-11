@@ -10,6 +10,12 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+void operator delete[](void*);  // 0x00f47380
+struct WStr;
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*) throw(...);  // 0x006309e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -77,7 +83,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 }
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern "C" void* __cdecl FUN_00422950(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
 extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0
@@ -140,7 +146,7 @@ extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, uns
                 return true;
             }
             if (holder != 0) {
-                void* byHolder = FUN_00422950(holder);
+                void* byHolder = QueryByHolder(holder);
                 if (byHolder != 0) {
                     unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
                                       (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName);
@@ -266,15 +272,12 @@ struct WStr16 {
     wchar_t* mpEnd;      // +0x04
     wchar_t* mpEndCap;   // +0x08
     void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
-    void append(const wchar_t* first, const wchar_t* last);  // 0x00429580
 };
 extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
 extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
 extern const wchar_t g_14369ac[] = L"0x%08x!0x%08x.0x%08x";                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
-extern const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
+extern "C" const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
 extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
-extern "C" void* __cdecl FUN_006309e0(void* out, const wchar_t* left, const void* right); // 0x006309e0 operator+
 
 // @ 0x008ddc80
 namespace EA {
@@ -309,15 +312,15 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         while (*prefixScan)
             ++prefixScan;
         const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
-        result->assign(prefix, prefixEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(prefix, prefixEnd);
         WStr16 joined;
-        WStr16* appended = (WStr16*)FUN_006309e0(&joined, g_13fe614, &text);
-        result->append(appended->mpBegin, appended->mpEnd);
+        WStr16* appended = (WStr16*)FUN_006309e0(&joined, (short const*)g_13fe614, (WStr const*)&text);
+        ((WStr_s0042_92a0*)result)->Append((unsigned short const*)appended->mpBegin, (unsigned short const*)appended->mpEnd);
         if ((((char*)joined.mpEndCap - (char*)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
             operator delete[](joined.mpBegin);
     } else {
         if (&text != result)
-            result->assign(text.mpBegin, text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(text.mpBegin, text.mpEnd);
     }
     if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
         operator delete[](text.mpBegin);

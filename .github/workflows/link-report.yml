@@ -1,10 +1,14 @@
-# Compile all of src/game every night and count what stops it from linking (tools/site/link_report.py), on the
+# Compile all of src/game every night, and whenever main's source changes, and count what stops it from linking (tools/site/link_report.py), on the
 # `link-report` branch; then rebuild the site, whose Burndown page shows the counts.
 name: Link report
 
 on:
   schedule:
     - cron: "41 8 * * *"          # 2:41 AM US Central
+  # so the list of what main defines, which dup_check.py compares pull requests with, stays current
+  push:
+    branches: [main]
+    paths: ["src/game/**"]
   workflow_dispatch:
 
 permissions:
@@ -33,7 +37,13 @@ jobs:
       - name: Fetch the history
         run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Compile src/game and count
-        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4
+        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4 --list "$RUNNER_TEMP/unresolved.tsv" --defs "$RUNNER_TEMP/definitions.txt"
+      - name: The list of references that do not resolve
+        uses: actions/upload-artifact@v4
+        with:
+          name: unresolved-references
+          path: ${{ runner.temp }}/unresolved.tsv
+          retention-days: 14
       - name: Publish to the link-report branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,12 +51,13 @@ jobs:
           cd "$RUNNER_TEMP"
           rm -rf pub && mkdir pub && cd pub
           git init -q -b link-report
-          cp ../link_report.json .
-          git add link_report.json
+          cp ../link_report.json ../definitions.txt .
+          git add link_report.json definitions.txt
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "What stops src/game from linking"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" link-report
       - name: Rebuild the site
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -158,8 +158,11 @@ def body(src, va):
 
 
 def library_functions():
-    """Addresses rebuilt from published library sources, outside the matching queue."""
-    out = set()
+    """Addresses rebuilt from published library sources, outside the matching queue: the ones symbols/lib_names.txt
+    names, and the unnamed ones the module map puts in an open-source library, which the pull request check refuses."""
+    import license_check
+    is_oss = license_check.oss_module()
+    out = {va for va in fingerprints() if is_oss(va)}
     with open(os.path.join(ROOT, "symbols", "lib_names.txt")) as stream:
         for line in stream:
             fields = line.split("#", 1)[0].split()
@@ -196,7 +199,7 @@ def open_work(max_size):
 
 def never_tried(max_size):
     """functions nobody has started: no manifest row, no nonmatching/partial line, not open-source library code
-    (symbols/lib_names.txt). Same row shape as open_work."""
+    (library_functions). Same row shape as open_work."""
     import run_all as R
     done = {r[2] for r in R.read_rows(R.manifests() + sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"),
                                                                   recursive=True)), "")}

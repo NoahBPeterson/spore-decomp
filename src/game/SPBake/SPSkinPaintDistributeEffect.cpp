@@ -27,6 +27,16 @@
 #include "nSPSkinner/cMeshPosition.h"
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
+#include "SP/Accessor.h"
+struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
+    void push_back(unsigned int const&);  // 0x00422380
+};
+struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
+    void FUN_004c0410(int);  // 0x004c0410
+};
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 
 using EA::Random::RandomLinearCongruential;
 using EA::Swarm::cComponentBase;
@@ -63,7 +73,6 @@ struct VectorAutoRef {
         ScratchSlots<7>(); // Reserved inline frame before the vector receiver.
         erase(mpBegin, mpEnd);
     }
-    bool empty() const;                                                     // 0x00526430
     uint32_t size() const { return mpEnd - mpBegin; }
     cIVisualEffect** at(uint32_t i) { return mpBegin + i; }
     cIVisualEffect** erase(cIVisualEffect** first, cIVisualEffect** last);  // 0x00533500
@@ -71,8 +80,8 @@ struct VectorAutoRef {
 
 cPaintSystem* GetPaintSystem();                                             // 0x00401080
 extern RandomLinearCongruential sRandom;                                    // 0x016778dc (Swarm random)
-extern const cSPVector3 kZeroVector3;                                       // 0x015e12d8
-extern const cSPVector2 kZeroVector2;                                       // 0x015e1394
+extern "C" const cSPVector3 kZeroVector3_15e12d8;                                       // 0x015e12d8
+extern "C" const cSPVector2 kZeroVector2;                                       // 0x015e1394
 
 // Retail inlines these dev-only members (bodies written from retail's /Od code).
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3fL;
@@ -114,13 +123,13 @@ cSPVector3 operator/(const cSPVector3& v, const float& f);                  // 0
 cSPVector3 operator*(const cSPVector3& v, const cSPMatrix3& m);             // 0x0041daf0 (row vector * M)
 cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b);                 // 0x0041ddb0
 cSPVector3& operator*=(cSPVector3& a, const float& f);                      // 0x0041dba0
-float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v);     // 0x00532f80
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v) throw(...);     // 0x00532f80
 cSPVector3 Normalize(const cSPVector3& v);                                  // 0x00436ce0
 cSPVector3 normalized_safe(const cSPVector3& v);                            // 0x00449c20
 cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b);                 // 0x0044e460
 float Dot(const cSPVector3& a, const cSPVector3& b);                        // 0x00455cc0
 void OrthonormalBasis(const cSPVector3& n, cSPVector3& right, cSPVector3& up); // 0x00520220
-cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point); // 0x00532fe0
+extern "C" cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point) throw(...); // 0x00532fe0
 
 __forceinline float DotInline(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
@@ -151,7 +160,6 @@ struct UIntVector : UIntVectorBase {
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
     }
-    bool empty() const;                                                     // 0x00526430
     void push_back(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
@@ -189,7 +197,6 @@ struct IdVector : IdVectorBase {
         for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
         }
     }
-    void push_back(const int& value);                                       // 0x00422380
     int size() const { return mpEnd - mpBegin; }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
@@ -211,7 +218,6 @@ struct ByteVector : ByteVectorBase {
         mpEnd = mpBegin + n;
     }
     ~ByteVector();                                                          // 0x0041e5d0
-    void resize(uint32_t n);                                                // 0x004c0410
     uint32_t size() const { uint32_t n = mpEnd - mpBegin; return n; }
     uint8_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -372,14 +378,12 @@ struct cPaintEffectsManager {
     virtual cPaintParticleEffect* CreateEffect(int kind, int id, int componentId); // +0x70
 };
 
-cPaintEffectsManager* GetEffectsManager();                                  // 0x0067ddd0
 
 struct ParticleSelectVec {
     eastl::pair<int, float>* mpBegin;
     eastl::pair<int, float>* mpEnd;
     eastl::pair<int, float>* mpCapacity;
     uint32_t mAlloc[2];
-    bool empty() const;                                                     // 0x00526430
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     const eastl::pair<int, float>& operator[](uint32_t i) const { return mpBegin[i]; }
 };
@@ -510,7 +514,7 @@ __forceinline cSPVec3_AE& operator*=(cSPVec3_AE& a, const Mat33_AE& m) { a = (co
 float LengthSquared_AE(const Vec3T_AE& v);                                  // 0x00532f80
 cSPVec3_AE Normalize_AE(const cSPVec3_AE& v);                               // 0x00436ce0
 cSPVec3_AE normalized_safe_AE(const cSPVec3_AE& v);                         // 0x00449c20
-void OrthonormalBasis_AE(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up); // 0x00520220
+extern "C" void BuildOrthonormalBasis(const cSPVec3_AE& n, cSPVec3_AE& right, cSPVec3_AE& up) throw(...); // 0x00520220
 cSPVector2 BarycentricCoords_AE(cSPVec3_AE a, cSPVec3_AE b, cSPVec3_AE c, cSPVec3_AE normal, cSPVec3_AE point); // 0x00532fe0
 inline float DotInline_AE(const cSPVec3_AE& a, const cSPVec3_AE& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 extern const cSPVec3_AE kZeroVector3_AE;                                    // 0x015e12d8
@@ -608,7 +612,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
     (void)stats;
     if (mNeedsFirstTick) {
     mNeedsFirstTick = false;
-    if (!mEffectsList.empty())
+    if (!((VectorU32*)&mEffectsList)->empty())
         return;
 
     uint32_t p6 = mpDesc->mLimit;
@@ -639,7 +643,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
     float t32 = mpDesc->mSpacing * mpDesc->mSpacing;
     UIntVector t24;
     ByteVector p12;
-    p12.resize(b);
+    ((D_004c0410*)&p12)->FUN_004c0410(b);
     NearbyVec v8;
     ScratchSlots<3>();
 
@@ -698,8 +702,8 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         // with the weighted t7 up axis.
                         v8.erase(v8.mpBegin, v8.mpEnd);
                         q->EvaluateWeightsAt(bucket, reinterpret_cast<eastl::vector<eastl::pair<unsigned int, float>, eastl::sp_vector_allocator>&>(v8));
-                        cSPVec3_AE n26(*(const cSPVec3_AE*)&kZeroVector3);
-                        cSPVec3_AE up(*(const cSPVec3_AE*)&kZeroVector3);
+                        cSPVec3_AE n26(*(const cSPVec3_AE*)&kZeroVector3_15e12d8);
+                        cSPVec3_AE up(*(const cSPVec3_AE*)&kZeroVector3_15e12d8);
                         for (int j = 0, n = v8.size(); j < n; j++) {
                             cRetailCreatureBlock_AE* nb = (cRetailCreatureBlock_AE*)GetElement(p30, v8[j].first);
                             if (nb != 0 && nb->mBlockType == SP::cRuntimeCreatureBlock::kTypeVertebra) {
@@ -757,11 +761,11 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         // Pick the particle effects for this spot.
         IdVector last;
         Dead36_AE v33;
-        if (!mpDesc->mParticleSelect.empty()) {
+        if (!((VectorU32*)&mpDesc->mParticleSelect)->empty()) {
             if (mpDesc->mParticleSelectIndependent) {
                 for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
                     if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
-                        last.push_back(mpDesc->mParticleSelect[n26].first);
+                        ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[n26].first)));
                 }
             } else {
                 int chosen = -1;
@@ -772,16 +776,16 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                         chosen = n26;
                 }
                 if (chosen != -1)
-                    last.push_back(mpDesc->mParticleSelect[chosen].first);
+                    ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleSelect[chosen].first)));
             }
         } else if (mpDesc->mParticleDescId != -1) {
-            last.push_back(mpDesc->mParticleDescId);
+            ((::IntVec*)&last)->push_back((*(unsigned int const*)&(mpDesc->mParticleDescId)));
         }
 
         ScratchSlots<4>();
         for (int n26 = 0, n = last.size(); n26 < n; n26++) {
             cPaintParticleEffect* effect =
-                GetEffectsManager()->CreateEffect(0x26, last[n26], mComponentId);
+                ((cPaintEffectsManager*)SP::EffectsManager())->CreateEffect(0x26, last[n26], mComponentId);
             effect->mRuntimeComponentId = mComponentId;
             uint32_t seed = sRandom.RandomUint32Uniform();
             GetPS_AE()->AddParticle(effect, t18, seed);
@@ -796,7 +800,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
             ScratchSlots<22>();
             // Builds the effect transform; the result is not used in this build.
             cSPVec3_AE t15, pNode;
-            OrthonormalBasis_AE(n34, t15, pNode);
+            BuildOrthonormalBasis(n34, t15, pNode);
             RawMat33 rot;
             rot[0] = *(const Vec3fL*)&t15;
             rot[1] = *(const Vec3fL*)&pNode;
@@ -811,7 +815,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         // Flood-fill the neighbourhood within mSpacing as p.
         t24.push_back(count);
         memset(p12.mpBegin, 0, p12.size());
-        while (!t24.empty()) {
+        while (!((VectorU32*)&t24)->empty()) {
             uint32_t t = t24.back();
             t24.pop_back();
             if (p12[t])
@@ -839,7 +843,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
 }
 
 // @ 0x00532f80
-float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v)
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v) throw(...)
 {
     return VecComponent(v, 0) * VecComponent(v, 0)
          + VecComponent(v, 1) * VecComponent(v, 1)
@@ -858,7 +862,7 @@ cSPVector3 CrossConv(const V3Conv& a, const V3Copy& b);                 // 0x004
 
 #pragma inline_depth(0)
 // @ 0x00532fe0
-cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point)
+extern "C" cSPVector2 BarycentricCoords(cSPVector3 a, cSPVector3 b, cSPVector3 c, cSPVector3 normal, cSPVector3 point) throw(...)
 {
     float tS, j, tA, t;
     j = DotInline(normal, Cross(V3Copy(b - point), V3Copy(c - point)));

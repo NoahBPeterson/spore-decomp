@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0046a8a0  247  MakeBabyRuntimeCreature: complete behaviour port (541 bytes, instruction stream identical) but /Od temp-slot layout differs (six float/int init temporaries plus loop locals hold different stack slots; the six temps are block-scoped here and allocated after the loop locals in the original); flags /Od /Ob1 /MD /Gy /TP /arch:SSE; equiv WEAK 312 valid (59.4% cov), no mismatch

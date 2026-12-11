@@ -3,4 +3,3 @@
 006df470  79  eastl::partial_sort<SortKeyObj**,SortKeyGreater>; make_heap/select/sort_heap shape matches, pointer register schedule differs
 006dfb00  183  eastl::quick_sort_impl<cClusterRect*,int,cRectAreaSort>; median/partition/recursion reproduced, value partition schedule differs
 006dfd90  n/a  Elem16 vector DoInsertValues; all grow in-place branches reproduced (source complete, 462 vs 547 bytes), helper/temp schedule differs; equiv: WEAK (502 valid, 14.3% coverage)
-006dffc0  95  cluster-map constructor; all 20 stores reproduced and it now returns this in eax; register allocation/order differs; equiv: PASS (400 valid inputs, 100% coverage)

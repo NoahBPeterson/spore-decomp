@@ -3,9 +3,9 @@
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ac470@@YIXH@Z  006ac470  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegList@@UAE@XZ  006ac6f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??0RegList@@QAE@XZ  006ac770  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPResource.cpp  ?FUN_006ad010@@YA_NPAD@Z  006ad010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPResource.cpp  ?FUN_006ad030@@YA_NPAD@Z  006ad030  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPResource.cpp  ?FUN_006ad050@@YA_NPAD@Z  006ad050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  _FUN_006ad010  006ad010  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  _FUN_006ad030  006ad030  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  _FUN_006ad050  006ad050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegTableOwner@@QAE@XZ  006ad0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad250@@YGXPAD@Z  006ad250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad590@@YA_NPAD_N@Z  006ad590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -16,7 +16,7 @@
 ../src/game/SPEngine/SPResource.cpp  ?AddRegistrationCallback@SP@@YAXIPAX@Z  006adfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?SetCachingType@@YA_NHPAX@Z  006ac040  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad800@@YAXH@Z  006ad800  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEngine/SPResource.cpp  ?FUN_006acfe0@@YA_NPAVKey@ResourceMan@EA@@PAVResource@23@@Z  006acfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  _FUN_006acfe0  006acfe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?PushNull@IObjVec@@QAEXXZ  006ad180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?DoAllocateNode@NodeAlloc_6adda0@@QAEPAUNode_6adda0@@ABUNodeVal_6adda0@@@Z  006adda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??0FixVecCopy_6add30@@QAE@ABU0@@Z  006add30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

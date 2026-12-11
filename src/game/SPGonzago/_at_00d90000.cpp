@@ -25,6 +25,7 @@
 #include "SP/cObstacleManager.h"
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
+#include "SP/GameMode.h"
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace EA { namespace Messaging { class Server; } }
@@ -228,7 +229,6 @@ public:
     void FUN_00c0d0c0(int a, int b);                    // 0x00c0d0c0
 };
 void* FUN_00d51660();                                   // 0x00d51660
-void* GetCurrentGameMode();                             // 0x00b5b800
 cPlanetModel_s00d9_0640* PlanetModel();                            // 0x00b3d350
 cGameNounManager_s00d9_0640* NounManager();                        // 0x00b3d300
 bool FUN_00c38990(void* self, int flag);                // 0x00c38990
@@ -1226,11 +1226,11 @@ static inline bool IsBelowCap_d90a60(cSPCreatureCitizen_s00d9_0640* q, float& sl
 namespace SP {
 float FUN_00d90a60(cSPCreatureCitizen_s00d9_0640* p)
 {
-    void* mode = GetCurrentGameMode();
+    SP::eGameMode mode = SP::GetCurrentGameMode();
     _ReadWriteBarrier();
     cSPCreatureCitizen_s00d9_0640* q = p;
-    if ((mode == (void*)0x01654c05 && q->mf5E0 <= 0.0f) ||
-        (GetCurrentGameMode() == (void*)0x01654c04 && IsBelowCap_d90a60(q, (float&)p)))
+    if ((mode == SP::kSpaceMode && q->mf5E0 <= 0.0f) ||
+        (SP::GetCurrentGameMode() == SP::kCivMode && IsBelowCap_d90a60(q, (float&)p)))
         return 1.0f;
     return 0.0f;
 }

@@ -8,6 +8,27 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+struct P8;
+struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
+    void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
+};
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct DrawStats;
+struct Rec16 {  // defined in SPEngine/_at_006c0000.cpp
+    Rec16* CopyFrom(Rec16 const*);  // 0x006c2ad0
+};
+struct Rec24_s006c_4a70;
+void QuickSort(Rec24_s006c_4a70*, Rec24_s006c_4a70*);  // 0x006c4c20
+struct Model;
+int FindMeshStreamIndex(Model const*, int, int, int, int);  // 0x0071e090
+float* FUN_006c4200(float*, float*, float const*, float const*, float const*, int const*, int);  // 0x006c4200
+struct Vertex3D;
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
+struct Elem16;
+Elem16* CopyBackwardElem16(Elem16*, Elem16*, Elem16*);  // 0x006df340
 void Obj15_20070(void*);  // 0x00720070
 
 // ---- items of slice s006d35a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -70,8 +91,6 @@ struct ScaleInfo
     char pad[0x10];
     float scale;
 };
-void FUN_006c4200(void* out0, void* out1, const void* pos3, const void* dir3,
-                  const void* color, const void* uv, int param);
 // ---- items of slice s006d35a0 end
 
 // ---- items of slice s006d8880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -140,11 +159,8 @@ struct TreeInsert
 };
 struct VecElem
 {
-    void Destroy(void* elem);   // out-of-line helper 0x006c2ad0
-    void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
-void* __cdecl FUN_006c2b10(void* first, void* last, void* dst);
-void* __cdecl CopyBackwardElem16(void* first, void* last, void* dst);   // 0x006df340
+extern "C" void* __cdecl CopyRange_006c2b10(void* first, void* last, void* dst) throw(...);
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
 void __cdecl eastl_allocator_deallocate(void* p);
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
@@ -159,7 +175,7 @@ struct HandleVec
 // ---- items of slice s006dbed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* addend, long value);
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
-extern const uint32_t kElementMask[];   // 0x140a644
+extern "C" const uint32_t kElementMask[];   // 0x140a644
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
@@ -253,7 +269,6 @@ struct BakeVertex
     uint16_t mPad;      // +12
     int32_t  mUnused;   // +14
 };
-BakeVertex* CopyBakeVertices(BakeVertex* first, BakeVertex* last, BakeVertex* dest);   // 0x00720250
 struct PrefixAllocator
 {
     void deallocate(void* p)
@@ -297,7 +312,6 @@ struct Vector2Vector : SimpleVector<Vector2>
     void push_back(const Vector2& value);                                       // 0x00473f30
     void reserve(unsigned n);                                                   // 0x00473e40
     void DoInsertValue(Vector2* position, const Vector2& value);               // 0x00476000
-    void DoInsertValues(Vector2* position, unsigned n, const Vector2& value);  // 0x00479830
 
     void PushBack(const Vector2& value)
     {
@@ -318,7 +332,7 @@ struct Vector2Vector : SimpleVector<Vector2>
     void resize(unsigned n)
     {
         if (n > size())
-            DoInsertValues(mpEnd, n - size(), Vector2());
+            ((::V8*)this)->Insert8((P8*)(mpEnd), n - size(), (*(P8 const*)&(Vector2())));
         else
             erase(mpBegin + n, mpEnd);
     }
@@ -342,7 +356,7 @@ struct BakeVertexVector : SimpleVector<BakeVertex>
 
     void erase(BakeVertex* first, BakeVertex* last)
     {
-        CopyBakeVertices(last, mpEnd, first);
+        CopyVertex3D((Vertex3D*)last, (Vertex3D*)mpEnd, (Vertex3D*)first);
         mpEnd = mpEnd - (last - first);
     }
 
@@ -415,14 +429,13 @@ struct IntMap
         IntMapNode* pNode = mAnchor.mpNodeParent;
         while (pNode)
         {
-            DoNukeSubtree(pNode->mpNodeRight);
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpNodeRight);
             IntMapNode* const pNodeLeft = pNode->mpNodeLeft;
             operator delete[](pNode);
             pNode = pNodeLeft;
         }
     }
 
-    void DoNukeSubtree(IntMapNode* pNode);   // 0x009a9600
     int& operator[](const int& key);         // 0x006d95e0
 
     bool contains(int key) const
@@ -546,14 +559,12 @@ namespace SP
     void FindPrimitives(Mesh_s006d_bed0* mesh, PrimIndexVector* out, int geometry, int type, int material); // 0x0071ee10
 }
 int  FindElement(Mesh_s006d_bed0* mesh, int usage, int index, int type, int count);            // 0x0071ddc0
-int  FindStream(Mesh_s006d_bed0* mesh, int geometry, int usage, int index, int type);          // 0x0071e090
 void PrepareGeometry(Geometry* geometry);                                           // 0x007368a0
-void SortBakeVertices(BakeVertex* first, BakeVertex* last);                         // 0x006c4c20
 void FinishMesh(Mesh_s006d_bed0* mesh);                                                        // 0x00735a90
 bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dacf0
 bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db1d0
 bool BakeType2(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db6b0
-bool BakeType3(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006c3080
+extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int) throw(...);   // 0x006c3080
 bool BakeType4(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da9c0
 bool BakeType5(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dbba0
 bool BakeType6(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da360
@@ -574,11 +585,11 @@ int* gBufferDrawImpl = 0;           // cBufferDrawImpl singleton
 void __fastcall CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
 void __fastcall FUN_006dd8b0(void* self);
-struct CBufferDraw { void IssueDraw(int param_2); int Lock(int count, void* out, uint32_t* stride, int flag); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
+struct CBufferDraw { void IssueDraw(int param_2); int Lock(int, void**, unsigned int*, DrawStats*); bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); };
 // ---- items of slice s006dd250 end
 
 // ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl DestroyIndexBufferEntry(void* p);  // 0x00762a30
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...);  // 0x00762a30
 void __cdecl FUN_00f47410(void* p);
 void* DAT_016079a0 = 0;
 void* DAT_016079a4 = 0;
@@ -613,7 +624,7 @@ Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
 // ---- items of slice s006de020 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 record);  // 0x006dea60 (stays in the slice: not this object's)
+extern "C" void AdjustHeapCR_Body(int param_1, int param_2, int param_3, int param_4, Rec13 record) throw(...);  // 0x006dea60 (stays in the slice: not this object's)
 
 // ---- items of slice s006deee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedIncrement(volatile long*);
@@ -699,7 +710,7 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
             p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
             float res[3];
             float scratch[3];
-            FUN_006c4200(res, scratch, p3, axisDir, color, (void*)u, param10);
+            FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)u, param10);
             float scale = scaleInfo->scale;
             o[0] = (res[0] * axis[0] + axis[2]) * scale;
             o[1] = (1.0f - (res[1] * axis[1] + axis[3])) * scale;
@@ -725,7 +736,7 @@ bool Bake_6d8880(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -744,7 +755,7 @@ bool Bake_6d8c00(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -764,7 +775,7 @@ bool Bake_6d8f60(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -783,7 +794,7 @@ bool Bake_6d9280(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -829,9 +840,9 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
         if (position <= value && value < end)
             value += 0x10;
         if (end != 0)
-            ((VecElem*)(uint32_t)end)->Destroy((void*)(end - 0x10));
-        CopyBackwardElem16((void*)position, (void*)(self[1] - 0x10), (void*)self[1]);
-        ((VecElem*)(uint32_t)position)->Assign((const void*)value);
+            ((Rec16*)(uint32_t)end)->CopyFrom((Rec16 const*)((end - 0x10)));
+        CopyBackwardElem16((Elem16*)position, (Elem16*)((self[1] - 0x10)), (Elem16*)self[1]);
+        ((Handle*)(uint32_t)position)->Assign((Handle const*)value);
         self[1] = self[1] + 0x10;
         return;
     }
@@ -853,13 +864,13 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
 
     uint32_t begin = self[0];
-    void* mid = FUN_006c2b10((void*)begin, (void*)position, newBlock);
+    void* mid = CopyRange_006c2b10((void*)begin, (void*)position, newBlock);
     FUN_0047d3f0((void*)begin, (void*)position, newBlock);
     if (mid != 0)
-        ((VecElem*)mid)->Destroy((void*)value);
+        ((Rec16*)mid)->CopyFrom((Rec16 const*)value);
 
     uint32_t oldEnd = self[1];
-    void* newEnd = FUN_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
+    void* newEnd = CopyRange_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
     FUN_0047d3f0((void*)position, (void*)oldEnd, (char*)mid + 0x10);
 
     uint32_t begin2 = self[0];
@@ -871,7 +882,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
 }
 
 // @ 0x006dbed0
-void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
+extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage) throw(...)
 {
     AutoRefCount<Mesh_s006d_bed0> mesh(pMesh);
 
@@ -901,7 +912,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
     for (int g = 0; g < nGeometries; ++g)
     {
         Geometry* const geometry = &pMesh->mGeometries.mpBegin[g];
-        const int iRef = FindStream(pMesh, g, 1, -1, 0);
+        const int iRef = FindMeshStreamIndex((Model const*)pMesh, g, 1, -1, 0);
 
         if (iRef >= 0 && geometry->mStreamRefs.mpBegin[iRef].mElement == iPosElement)
         {
@@ -936,11 +947,11 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 
         SP::FindPrimitives(pMesh, &prims, 0, 0, iMaterial);
 
-        const int iPosRef   = FindStream(pMesh, 0, 1,  -1, 0);
-        const int iRefA     = FindStream(pMesh, 0, 2,  -1, 0);
-        const int iRefB     = FindStream(pMesh, 0, 10, -1, 0);
-        const int iRefC     = FindStream(pMesh, 0, 9,  -1, 0);
-        const int iIndexRef = FindStream(pMesh, 0, 8, (int)usage, 0);
+        const int iPosRef   = FindMeshStreamIndex((Model const*)pMesh, 0, 1,  -1, 0);
+        const int iRefA     = FindMeshStreamIndex((Model const*)pMesh, 0, 2,  -1, 0);
+        const int iRefB     = FindMeshStreamIndex((Model const*)pMesh, 0, 10, -1, 0);
+        const int iRefC     = FindMeshStreamIndex((Model const*)pMesh, 0, 9,  -1, 0);
+        const int iIndexRef = FindMeshStreamIndex((Model const*)pMesh, 0, 8, (int)usage, 0);
 
         // build the bake records
         const int nPrims = (int)prims.size();
@@ -1012,7 +1023,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
                     vertices.mpBegin[i].mAttrA = -1;
             }
 
-            SortBakeVertices(vertices.mpBegin, vertices.mpEnd);
+            QuickSort((Rec24_s006c_4a70*)vertices.mpBegin, (Rec24_s006c_4a70*)vertices.mpEnd);
 
             const unsigned base = buffer->mVertices.size();
 
@@ -1052,7 +1063,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
             Vector2* const pOut = buffer->mVertices.mpBegin + base;
             switch (*shaderData)
             {
-                case 3: bBaked = BakeType3(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
+                case 3: bBaked = FUN_006c3080(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
                 case 6: bBaked = BakeType6(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
                 case 7: bBaked = BakeType7(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
                 case 4: bBaked = BakeType4(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
@@ -1076,8 +1087,8 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
             const Primitive* const prim = &pMesh->mpPrimBegin[prims.mpBegin[p]];
             Geometry* const geometry = &pMesh->mGeometries.mpBegin[prim->mGeometry];
 
-            const int iSrcRef = FindStream(pMesh, prim->mGeometry, 8, 0, 2);
-            const int iDstRef = FindStream(pMesh, prim->mGeometry, 8, 2, 2);
+            const int iSrcRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 0, 2);
+            const int iDstRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 2, 2);
 
             if (iSrcRef >= 0 && iDstRef >= 0)
             {
@@ -1126,10 +1137,10 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 }
 
 // @ 0x006ddcc0
-bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) // @ 0x006ddcc0
+extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006ddcc0
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
-    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void*)param_3, (uint32_t*)param_4, 0);
+    int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
     if (param_2 == iVar1)
         return true;
     FUN_006dd8b0(gBufferDrawImpl);
@@ -1148,7 +1159,7 @@ void FUN_006ddde0(int param_1, int param_2) // @ 0x006ddde0
 }
 
 // @ 0x006dde30
-void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dde30
+extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) throw(...) // @ 0x006dde30
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
@@ -1160,9 +1171,9 @@ void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dde30
 }
 
 // @ 0x006dde90
-void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) // @ 0x006dde90
+extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006dde90
 {
-    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void*)param_2, (uint32_t*)param_3, param_4);
+    ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void**)param_2, (uint32_t*)param_3, (DrawStats*)param_4);
 }
 
 // @ 0x006de350
@@ -1209,7 +1220,7 @@ void FUN_006de530(int param_1, int param_2, int param_3, int param_4)
     *(int*)(param_1 + param_3 * 4) = param_4;}
 
 // @ 0x006de580
-void FUN_006de580(int param_1, int param_2, int param_3, uint32_t param_4, ...)
+extern "C" void FUN_006de580(int param_1, int param_2, int param_3, uint32_t param_4, ...) throw(...)
 {
     uint32_t* args = &param_4;
     while (param_2 < param_3)
@@ -1242,7 +1253,7 @@ void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006de
     uint32_t* pu16 = old;
     for (int i = 0xd; i != 0; --i)
         *pu16++ = *pu15++;
-    FUN_006dea60((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
+    AdjustHeapCR_Body((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
     (void)param_3;
 }
 

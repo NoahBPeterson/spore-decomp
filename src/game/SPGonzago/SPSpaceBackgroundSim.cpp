@@ -19,15 +19,33 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include <string.h>
+#include "SP/GonzagoSystems.h"
+struct VObj3;
+struct VSink;
+bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
+struct cGameObject;
+struct cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+    cGameObject** erase(cGameObject**, cGameObject**);  // 0x00b48e40
+};
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteObjectId_lookup(Simulator::ISerializerWriteStream*, void*); }  // 0x00bd1780
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // unnamed retail callees and globals (address in the comment)
-extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
-extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
+extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
+extern float DAT_013f9428, DAT_013ec4b8;
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
-extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
+extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
+extern float DAT_013f9428, DAT_013ec4b8;
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
 struct Ext {
     void* FUN_00c70f90(int);                 // float
@@ -45,14 +63,13 @@ void  FUN_00ad92d0();
     void  FUN_0140efa0();
 };
 struct Obj;
-Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet
+extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 __declspec(noinline) void* FUN_01021260();  // 0x01021260 (stays in the slice: not this object's)
-void* FUN_01021300();  // 0x01021300 (stays in the slice: not this object's)
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -83,7 +100,6 @@ public:
 typedef int (__cdecl *cPointerCompare)(void*, void*);
 class cPlanetList {
 public:
-    void Erase(void** ppFirst, void** ppLast);
 
     void** mpBegin;                             // 0x000
     void** mpEnd;                               // 0x004
@@ -98,7 +114,7 @@ int ComparePlanetsByDistance(void* pLhs, void* pRhs);       // 0x1021110
 int ComparePlanetsByRadius(void* pLhs, void* pRhs);         // 0x1021140
 void SwapPlanetsByDistance(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
 void SwapPlanetsByRadius(void** ppBegin, void** ppEnd, cPointerCompare pCompare);
-void SwapPlanetSlots(void** ppLhs, void** ppRhs);           // 0x10216a0
+extern "C" void FUN_010216a0(void** ppLhs, void** ppRhs) throw(...);           // 0x10216a0
 void** SelectMedianPlanet(void** ppFirst, void** ppMiddle, void** ppLast,
                           cPointerCompare pCompare);        // 0x1021180
 void BuildPlanetHeap(int32_t nFirst, int32_t nLast, cPointerCompare pCompare);
@@ -148,7 +164,6 @@ public:
     cDispatchObject* GetActiveStar();
     void Tick(int32_t nDelta);
 };
-void* StarManager();
 void* GetStateManager();
 void* __cdecl operator_new(uint32_t nSize, const char* pName);
 void FUN_00d05010(void* pObject);
@@ -175,26 +190,19 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
-void FUN_00572810();
-void FUN_0057cde0();
-void FUN_00675ca0();
-void FUN_00ac8050();
-void FUN_00ac88f0();
-void FUN_00acbb80();
-void FUN_00b6f550();
-void FUN_00b6f860();
-void FUN_00bca960();
-void FUN_00bd1780();
-void FUN_00bdd350();
+extern "C" void FUN_00ac88f0() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00bdd350() throw(...);
 struct IStreamWrite; struct SpatialObjectVector;
-void __cdecl WriteSTLSequenceT(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
-void FUN_00c6c390();
+extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects) throw(...);  // 0x00c43790
+extern "C" void FUN_00c6c390() throw(...);
 void FUN_00c86560();
 class cSpaceInventoryItem;
-bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
-void FUN_010213f0();
-void FUN_00c3b930();
-void FUN_01021b70();
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
+extern "C" void FUN_010213f0() throw(...);
+extern "C" void FUN_01021b70() throw(...);
 // ---- items of slice s01399700 end
 
 // ---- slice-local stubs used by functions landed from other slices (moved here by the landing agent,
@@ -257,7 +265,7 @@ struct PlanetRef {
 };
 
 // @ 0x01021180
-int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int))
+extern "C" int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int)) throw(...)
 {    if (cmp(*a, *b) != 0) {
         int vc1 = *c;
         int vb1 = *b;
@@ -298,7 +306,7 @@ void SP::cSPLivingUniverse::PostUpdateTick(unsigned int nTick, unsigned int nDel
 }
 
 // @ 0x01021240
-int FUN_01021240()
+extern "C" int FUN_01021240() throw(...)
 {
     int* p = *(int**)((char*)DAT_016dda8c + 8);
     if (p) return *(int*)((char*)p + 0x48);
@@ -308,7 +316,7 @@ int FUN_01021240()
 // @ 0x01021370
 void* FUN_01021370()
 {
-    if (FUN_01021300()) {
+    if (SP::GetPlayerEmpire()) {
         void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         if (home) return cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         void* ap = FUN_01021260();
@@ -362,7 +370,7 @@ void FUN_01021d40()
         u32 m1c, m20, m24, m28;
     };
     Sim* p = (Sim*)operator new[](0x34, "Simulator", 0, 0, 0, 0);
-    float one = DAT_01485720;
+    float one = 1.0f;
     if (p) {
         p->m04 = 0;
         p->m08 = 0;
@@ -392,7 +400,7 @@ void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointer
             --ppLast;
         if (!(ppFirst < ppLast))
             break;
-        SwapPlanetSlots(ppFirst, ppLast);
+        FUN_010216a0(ppFirst, ppLast);
         ++ppFirst;
     }
     if (pivot.p != nullptr)
@@ -447,7 +455,7 @@ void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCom
 // @ 0x010220e0
 void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
 {
-    mPlanets.Erase(mPlanets.mpBegin, mPlanets.mpEnd);
+    ((cSpatialVec*)&mPlanets)->erase((cGameObject**)mPlanets.mpBegin, (cGameObject**)mPlanets.mpEnd);
     if (mpRequest != nullptr) {
         cRefCounted* pRequest = mpRequest;
         mpRequest = nullptr;
@@ -461,7 +469,7 @@ void cSPBackgroundSimManager::Read(cVarListSerializer* pSerializer)
 void cSPBackgroundSimManager::ActivatePlanet(void* pPlanetKey)
 {
     cDispatchObject* pPlanet = nullptr;
-    ((cStarManager*)StarManager())->GetOrActivatePlanet(pPlanetKey, &pPlanet);
+    ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(pPlanetKey, &pPlanet);
 
     void** ppSlot = mPlanets.mpBegin;
     while (ppSlot != mPlanets.mpEnd && *ppSlot != pPlanet)
@@ -516,7 +524,7 @@ void InitBackgroundSimulator(void* pStar)
         pManager->mnElapsedTime = 0x3e8;
     }
 
-    void* pWorld = ((cStarManager*)StarManager())->GetActiveStar();
+    void* pWorld = ((cStarManager*)SP::StarManager())->GetActiveStar();
     ((cDispatchObject*)pStar)->CallVoid(0x00);
     if (pManager->mpSimulator != nullptr) {
         cDispatchObject* pOldSim = pManager->mpSimulator;
@@ -525,7 +533,7 @@ void InitBackgroundSimulator(void* pStar)
     }
     pManager->mpStar = (cDispatchObject*)pStar;
     pManager->mnState = 1;
-    pManager->mPlanets.Erase(pManager->mPlanets.mpBegin, pManager->mPlanets.mpEnd);
+    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
     pManager->mnTimeRemaining = -1;
     pManager->mnUnused14 = 0;
 }
@@ -552,7 +560,7 @@ void ShutdownBackgroundSimulator()
         pManager->mpRequest = nullptr;
         pRequest->Release();
     }
-    pManager->mPlanets.Erase(pManager->mPlanets.mpBegin, pManager->mPlanets.mpEnd);
+    ((cSpatialVec*)&pManager->mPlanets)->erase((cGameObject**)pManager->mPlanets.mpBegin, (cGameObject**)pManager->mPlanets.mpEnd);
     pManager->mnTimeRemaining = -1;
 
     cDispatchObject* pComm = pManager->mpCommObject;
@@ -567,7 +575,7 @@ void ShutdownBackgroundSimulator()
 }
 
 // @ 0x01022510
-void SortPlanetsByDistance(cPlanetRange* pRange)
+extern "C" void SortPlanetsByDistance(cPlanetRange* pRange) throw(...)
 {
     SwapPlanetsByDistance(pRange->mpBegin, pRange->mpEnd, ComparePlanetsByDistance);
 }
@@ -601,7 +609,7 @@ void StartBackgroundSim()
     cSPBackgroundSimManager* pManager = g_pBackgroundSim;
     g_bBackgroundSimStarted = 1;
     if (pManager->mpStar == nullptr)
-        InitBackgroundSimulator(((cStarManager*)StarManager())->GetActiveStar());
+        InitBackgroundSimulator(((cStarManager*)SP::StarManager())->GetActiveStar());
     if (g_pBackgroundSim->mnState != 0)
         g_pBackgroundSim->mnState = 0;
 }
@@ -612,10 +620,10 @@ void PropTableInit_1150()
     PropDesc d;
     d.name = "mMillisecondsSinceLastUpdate"; d.hash = 0x366df4cu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_0057cde0;
+    d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0u;
     g_props_1150[0] = d;
 
@@ -624,7 +632,7 @@ void PropTableInit_1150()
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c3b930;
     d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 4u;
     g_props_1150[1] = d;
 
@@ -633,52 +641,55 @@ void PropTableInit_1150()
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_010213f0;
     d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 8u;
     g_props_1150[2] = d;
 
     d.name = "mCurrentContext"; d.hash = 0x366e013u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
     d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_0057cde0;
+    d.f38 = (void*)&Simulator::ToXmlInt32;
     d.offset = 0x10u;
     g_props_1150[3] = d;
 
     d.name = "mRotationRateFactor"; d.hash = 0x366e045u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
     d.f30 = (void*)&FormatFloat; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00acbb80;
+    d.f38 = (void*)&Simulator::ToXmlFloat;
     d.offset = 0x14u;
     g_props_1150[4] = d;
 
     d.name = "mPlayerEmpire"; d.hash = 0x366e0c2u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::ReadInt32;
     d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
     d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
-    d.f38 = (void*)&FUN_00675ca0;
+    d.f38 = (void*)&Simulator::ToXmlUint32;
     d.offset = 0x18u;
     g_props_1150[5] = d;
 
     d.name = "mTribeCivRelationships"; d.hash = 0x6494431u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_01021b70;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
-    d.f38 = (void*)&FUN_00ac8050;
+    d.f38 = (void*)&Simulator::ToXmlObjectPtr;
     d.offset = 0xcu;
     g_props_1150[6] = d;
 
     d.name = "mPlayerColonies"; d.hash = 0x4f3cd9bu;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c86560;
-    d.f28 = (void*)&WriteSTLSequenceT; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&WriteSTLSequenceT_00c43790; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
     g_props_1150[7] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_1150[8];  // 0x015b70d0

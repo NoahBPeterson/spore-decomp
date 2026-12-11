@@ -14,6 +14,15 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
 void __fastcall Fn8e2ed0(void*);  // 0x008e2ed0
 
 extern "C" {
@@ -31,9 +40,9 @@ extern char    gPropFunc0Vtable[];                                            //
 extern char    gPropFuncURLVtable[];                                          // 0x01439a60
 extern char    gFontFamilyVtable[];                                           // 0x01439a6c
 extern wchar_t gEmptyStr[1];                                                  // 0x01667bac
-extern wchar_t gEmptyStrEnd;                                                  // 0x01667bae
+extern "C" wchar_t g_1667bae;                                                  // 0x01667bae
 extern char    gTokStart[];                                                   // 0x01667b04
-extern int     gTokFlag;                                                      // 0x01667b08
+int gTokFlag = 0;                                                      // 0x01667b08
 extern char    gIdentPred[];                                                  // 0x01439ac4
 extern const char gPropertyTable[];                                           // 0x0154d020
 extern const unsigned char gUnitsTable[];                                     // 0x0154d2e0
@@ -50,12 +59,11 @@ namespace Allocator {
 // dev header EA/Allocator/StackAllocator.h declares it returning void at 0x0082b0d0).
 class cStackAllocator : public StackAllocator {
  public:
-    bool AllocateNewBlockBool(unsigned int nSize);                            // 0x00928ba0
 
     void* AllocateBytes(unsigned int size)
     {
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
-            if (!AllocateNewBlockBool(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -149,7 +157,6 @@ static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
 }
 
 struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
-    void push_back(wchar_t c);                                                // 0x004f6510
     void trim();                                                              // 0x0057eda0
 
     void swap(cWideString& x)
@@ -182,7 +189,6 @@ struct IErrorListener {
                          unsigned int col, const wchar_t* lineText);
 };
 
-extern uint32_t AppendWide(void* dst, const wchar_t* src, uint32_t maxChars);
 extern const uint8_t gEdgeMap[];
 
 bool WStrLess_KeyElem(const wchar_t* key, const SymbolEntry* elem);           // 0x008f2e10
@@ -499,8 +505,8 @@ struct PropCtx {
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj,
                                int vbase, int vdisp);                         // 0x008f2550
 Property* CreateURLPropertyFunc(cStackAllocator* pool, PropCtx ctx, void* url); // 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
-                                 int vbase, int vdisp, int arg);              // 0x008f25f0
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj,
+                                 int vbase, int vdisp, int arg) throw(...);              // 0x008f25f0
 Property* CreatePropertyFunc_float(cStackAllocator* a, void* setter, int adj,
                                    int vbase, int vdisp, float value);        // 0x008f3020
 Property* CreatePropertyFunc_Length(cStackAllocator* a, void* setter, int adj,
@@ -684,7 +690,7 @@ void SelectorList::Append(Selector* node)
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || pool->AllocateNewBlockBool(0x18)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x18)) {
         Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -720,9 +726,9 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 }
 
 // @ 0x008f25f0
-Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
+extern "C" Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg) throw(...)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || pool->AllocateNewBlockBool(0x20)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -764,7 +770,7 @@ void StyleState::SetFontFamilies(const wchar_t** names, int count)
     for (unsigned int i = 0; i < 8; ++i) {
         wchar_t* dst = mTextStyle.mFamilyNameArray[i];
         if (i < static_cast<unsigned int>(count))
-            AppendWide(dst, names[i], 0x20);
+            AppendWide(dst, (unsigned short const*)names[i], 0x20);
         else
             dst[0] = 0;
     }
@@ -1472,7 +1478,7 @@ void* CSSTokenReader::Init(wchar_t* s)
     wchar_t* g = gEmptyStr;
     mMatchText.mpBegin = g;
     mMatchText.mpEnd = g;
-    mMatchText.mpCapacity = &gEmptyStrEnd;
+    mMatchText.mpCapacity = &g_1667bae;
     mResult = 0;
     return this;
 }
@@ -1486,7 +1492,7 @@ void* CSSParser::InitRange(cStackAllocator* pAlloc, wchar_t* begin, wchar_t* end
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = end;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -1516,7 +1522,7 @@ void* CSSParser::InitCount(cStackAllocator* pAlloc, wchar_t* begin, int count)
     mReader.mCurrentLine = 1;
     mReader.mpScanEnd = begin + count;
     wchar_t* ga = gEmptyStr;
-    wchar_t* ge = &gEmptyStrEnd;
+    wchar_t* ge = &g_1667bae;
     mReader.mMatchText.mpBegin = ga;
     mReader.mMatchText.mpEnd = ga;
     mReader.mMatchText.mpCapacity = ge;
@@ -1543,7 +1549,7 @@ char CSSTokenReader::MatchCharPush(int c)
     if (mpScanPos < mpScanEnd) {
         wchar_t ch = *mpScanPos;
         if (c == static_cast<int>(ch)) {
-            mMatchText.push_back(ch);
+            ((wstring*)&mMatchText)->push_back(ch);
             mpScanPos = mpScanPos + 1;
             return 1;
         }
@@ -1558,7 +1564,7 @@ char CSSTokenReader::MatchDigitPush(int)
         wchar_t ch = *mpScanPos;
         int t = ch;
         if (t >= 0x30 && t <= 0x39) {
-            mMatchText.push_back(ch);
+            ((wstring*)&mMatchText)->push_back(ch);
             mpScanPos = mpScanPos + 1;
             return 1;
         }
@@ -1573,7 +1579,7 @@ void CSSTokenReader::MatchDigitsPush(int)
         wchar_t ch = *mpScanPos;
         int t = ch;
         if (t < 0x30 || t > 0x39) break;
-        mMatchText.push_back(ch);
+        ((wstring*)&mMatchText)->push_back(ch);
         mpScanPos = mpScanPos + 1;
     }
 }
@@ -1607,7 +1613,7 @@ char CSSTokenReader::MatchString(T c)
         if (MatchEscape()) continue;
         p = mpScanPos;
         if (p >= mpScanEnd) return 0;
-        mMatchText.push_back(*p);
+        ((wstring*)&mMatchText)->push_back(*p);
         mpScanPos = p + 1;
     }
 }
@@ -1679,64 +1685,64 @@ bool CSSParser::Advance()
         switch (static_cast<wchar_t>(ch)) {
         case L'#':
             mToken = TokenPound;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'@':
             mToken = TokenAt;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'!':
             mToken = 8;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L':':
             mToken = TokenColon;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L';':
             mToken = TokenSemicolon;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'(':
             mToken = TokenOpenParen;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L')':
             mToken = 0xc;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'{':
             mToken = 0xd;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'}':
             mToken = 0xe;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'[':
             mToken = TokenOpenBracket;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L']':
             mToken = TokenCloseBracket;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'.':
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
                 mReader.MatchDigitsPushPred(digitPred);
                 mToken = TokenNumber;
                 return true;
             }
             mToken = TokenDot;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L',':
             mToken = TokenComma;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'+':
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
                 mReader.MatchDigitsPushPred(digitPred);
                 if (mReader.MatchCharPush(L'.'))
@@ -1745,46 +1751,46 @@ bool CSSParser::Advance()
                 return true;
             }
             mToken = 0x14;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'*':
             mToken = TokenStar;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'/':
             mToken = 0x17;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'%':
             mToken = TokenPercent;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'>':
             mToken = 0x15;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'=':
             mToken = TokenEquals;
-            mReader.mMatchText.push_back(ch);
+            ((wstring*)&mReader.mMatchText)->push_back(ch);
             return true;
         case L'~':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenIncludes;
-                mReader.mMatchText.push_back(ch);
+                ((wstring*)&mReader.mMatchText)->push_back(ch);
                 return true;
             }
             break;
         case L'|':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenDashMatch;
-                mReader.mMatchText.push_back(ch);
+                ((wstring*)&mReader.mMatchText)->push_back(ch);
                 return true;
             }
             break;
         }
 
         ErrorCode(0x23b0000);
-        mReader.mMatchText.push_back(ch);
+        ((wstring*)&mReader.mMatchText)->push_back(ch);
         return true;
     }
 
@@ -1920,7 +1926,7 @@ bool CSSParser::MatchURL()
                                 ErrorCode(0x23b0000);
                                 break;
                             }
-                            r->mMatchText.push_back(*r->mpScanPos);
+                            ((wstring*)&r->mMatchText)->push_back(*r->mpScanPos);
                             r->mpScanPos += 1;
                         }
                         if (r->mpScanPos >= r->mpScanEnd)
@@ -1945,7 +1951,7 @@ bool CSSParser::MatchURL()
                             ErrorCode(0x23b0000);
                             break;
                         }
-                        r->mMatchText.push_back(*r->mpScanPos);
+                        ((wstring*)&r->mMatchText)->push_back(*r->mpScanPos);
                         r->mpScanPos += 1;
                     }
                 }
@@ -2087,7 +2093,7 @@ bool CSSParser::ParseSimpleSelector(SelectorList* pList)
                     if (!(c - 0x61 < 0x1a || c - 0x41 < 0x1a || c == 0x5f || c - 0x30 < 10 || c - 0xa1 < 0x5f ||
                           c == 0x2d))
                         break;
-                    mReader.mMatchText.push_back(static_cast<wchar_t>(c));
+                    ((wstring*)&mReader.mMatchText)->push_back(static_cast<wchar_t>(c));
                     mReader.mpScanPos += 1;
                 }
             } while (mReader.MatchEscape());
@@ -2289,10 +2295,10 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     parser.mReader.Init(pSource);
     parser.mTokenValue.mpBegin = gEmptyStr;
     parser.mTokenValue.mpEnd = gEmptyStr;
-    parser.mTokenValue.mpCapacity = &gEmptyStrEnd;
+    parser.mTokenValue.mpCapacity = &g_1667bae;
     parser.mConvertedText.mpBegin = gEmptyStr;
     parser.mConvertedText.mpEnd = gEmptyStr;
-    parser.mConvertedText.mpCapacity = &gEmptyStrEnd;
+    parser.mConvertedText.mpCapacity = &g_1667bae;
     parser.mDefaultUnits = units;
     parser.mToken = 0;
     parser.mTokenLine = 0;
@@ -2471,3 +2477,6 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 }  // namespace Style
 }  // namespace XHTML
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" { char gTokStart[4]; }  // 0x01667b04

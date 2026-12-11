@@ -42,6 +42,154 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct DirtyStateKey;
+struct V3_;
+struct Vec3;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP { struct tMarkerNode; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+namespace SP {
+struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
+    void AutoTest(unsigned int, int);  // 0x00676e90
+}; }
+struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    int PostTrigger(int, int, int, unsigned int*, int, int);  // 0x00ae0930
+};
+namespace SP {
+struct cGameplayMarkerView {  // defined in SPGonzago/_at_00ae3ed0_b.cpp
+    SP::tMarkerNode* FindMarkerNear(float*, float);  // 0x00ae41b0
+}; }
+struct MC_s00bb_9b90 {  // defined in SPGonzago/SmallFunctions.cpp
+    void f_00bb9b90(V3_ const&);  // 0x00bb9b90
+};
+struct cSPGameDataUFO {  // defined in SPGonzago/_at_00c37a90_b.cpp
+    void PopToDestination();  // 0x00c37e60
+};
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    int FUN_00c70e00();  // 0x00c70e00
+};
+struct tHost_s00c7_5640 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+    void FUN_00c75640();  // 0x00c75640
+};
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetKey(DirtyStateKey const&);  // 0x00571d40
+};
+struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
+    void SpawnHerdFromProfile(Vec3*, void*);  // 0x00acf3e0
+};
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
+struct MinimapSource;
+int FUN_01041d30(MinimapSource*);  // 0x01041d30
+struct VObj3;
+struct VSink;
+bool FUN_00bca770(VSink*, VObj3**);  // 0x00bca770
+struct node_00961d60;
+void __stdcall FUN_00961d60(node_00961d60**, unsigned int);  // 0x00961d60
+struct cSPMission_s00fe_e3d0;
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+struct SpaceGame_s00c3_7170 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool testA();  // 0x00c37170
+};
+struct tHost_s00ff_c0a0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00ffc0a0();  // 0x00ffc0a0
+};
+struct cUFOSimulator_s00ff_c0b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void PopState();  // 0x00ffc0b0
+};
+struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
+    cSPMission_s00fe_e3d0* GetMissionByID(int);  // 0x00fee480
+};
+namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+void NoOp();  // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteTimer(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3490
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+namespace eastl { class allocator; }
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+struct cSPPlayerInventory;
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cFetchSampleVector {  // defined in SPGonzago/SPMissionFetch.cpp
+    void clear();  // 0x00c53a90
+};
+struct cSPSimPlanetHighLOD_s00ff_b180 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void FUN_00ffb180();  // 0x00ffb180
+};
+void operator delete[](void*);  // 0x00f47380
+struct cInvItem;
+class cPropertyList;
+struct SPUISpace {  // defined in SPGonzago/SPUISpace.cpp
+    void ShowToolChargeBar();  // 0x01065ea0
+    void HideToolChargeBar();  // 0x01065ed0
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool Flag388();  // 0x00c0c0e0
+};
+struct cSpaceInventoryItem {  // defined in SPGonzago/SPSpaceInventory.cpp
+    void SetPropList(cPropertyList*);  // 0x00c877f0
+};
+namespace SP {
+struct cAppModeSpace_s00fd_cd40 {  // defined in SPGonzago/SPAppModeSpace.cpp
+    void TransitionFromPlanetToSolar(void*, int);  // 0x00fdd390
+}; }
+struct cAppModeSpace_s00fd_dba0 {  // defined in SPGonzago/SPAppModeSpace.cpp
+    void TransitionFromPlanetToSolar(bool);  // 0x00fde3e0
+};
+struct CSporeSim {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+    void SyncEmbassy(void*);  // 0x0100aec0
+};
+struct Vec3;
+void ComputeToolEffectPosition(Vec3*, float, float, float, float);  // 0x0104e060
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct Planet;
+bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+namespace SP { class cString; }
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+void* FUN_01021370();  // 0x01021370
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
@@ -156,27 +304,23 @@ struct cVarListSerializer_s0104_bcc0 {
     void ctorRaw(void* owner, u32 a, u32 b);                     // 0x00692f90
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
-void* __cdecl PlanetModel();                                  // 0x00b3d350
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
-u32   __cdecl GetPlayerEmpireID();                            // 0x01021090
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
-bool  __cdecl cSPSpaceCommCanTarget(void* a, void* b);        // 0x0102aa50
-bool  __cdecl cSPSpaceCommCanTarget(void* a, void* b, bool c); // 0x0102aa50 (3-arg)
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
 struct cTerrainSphere;
 struct cTerrainEditor {
     cTerrainSphere* GetCurrentTerrainSphere();                // 0x00f67d90
 };
-extern cItemID gShieldItemID;                                 // 0x016e14d0
-extern cItemID gCloakItemID;                                  // 0x016e15e4
-extern cItemID gRallyCallItemID;                              // 0x016e17a0
-extern cItemID gSoothingSongItemID;                           // 0x016e174c
-extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
-extern u32 gToolGlobalD8;                                     // 0x016e12d8
-extern u32 gToolGlobalDC;                                     // 0x016e12dc
-extern u32 gToolGlobalE0;                                     // 0x016e12e0
+cItemID gShieldItemID;                                 // 0x016e14d0
+cItemID gCloakItemID;                                  // 0x016e15e4
+cItemID gRallyCallItemID;                              // 0x016e17a0
+cItemID gSoothingSongItemID;                           // 0x016e174c
+extern "C" u8      DAT_013f94d4;                    // 0x013f94d4
+u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
+u32 gToolGlobalDC = 0;                                     // 0x016e12dc
+u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
 extern u32     gVerbEventIDs[0xe];                            // 0x0149acd4
 extern u8 vtbl_cSpaceToolData;                                // 0x0149ad40
 extern u8 vtbl_cSpaceToolData8;                               // 0x0149ad38
@@ -349,9 +493,6 @@ struct Property_s0104_cf20 {
     char pad[0x12];
     short type;   // 1 bool, 9 int, 0xa uint, 0xd float
     bool* GetBool();
-    int* GetInt();  // 0x0041e990 (Property::GetInt)
-    uint32_t* GetUInt();   // 0x0041ea00 (Property::GetUInt)
-    float* GetFloat();
 };
 struct PropertyList {
 virtual void v0();
@@ -376,8 +517,6 @@ struct cString {
     PropertyList* mpLocalString;
 };
 struct Key { uint32_t instance, type, group; };
-bool GetPropertyAsKeyInstance(PropertyList* pl, uint32_t id, uint32_t* out);
-bool GetPropertyAsText(PropertyList* pl, uint32_t id, int* out);  // 0x006a1360
 void UpdateColorTuning(PropertyList* pl, int* out);  // 0x0104c120
 struct cSPSpaceToolData {
     char pad0[0x2c];
@@ -462,17 +601,17 @@ struct cSPSpaceToolData {
     __forceinline void ReadInt(uint32_t id, int* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *p->GetInt();
+        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *((EA::Variant*)p)->GetInt();
     }
     __forceinline void ReadFloat(uint32_t id, float* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 13) *dst = *p->GetFloat();
+        if (pl && pl->Get(id, &p) && p->type == 13) *dst = *((EA::Variant*)p)->GetFloat();
     }
     __forceinline void ReadUInt(uint32_t id, uint32_t* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 10) *dst = *p->GetUInt();
+        if (pl && pl->Get(id, &p) && p->type == 10) *dst = *((EA::Variant*)p)->GetUint32();
     }
 };
 // ---- items of slice s0104cf20 end
@@ -529,7 +668,6 @@ public:
 };
 class cSPSimulatorSpaceGame {
 public:
-    void* GetPlayerInventory();
 };
 class cSPTimer {
 public:
@@ -666,11 +804,8 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
     uint8_t mbField1c;                       // +0x1c
     uint8_t mPad1d[0x5f];                    // +0x1d
     int mnCharges;                           // +0x7c
-    void SetPropList(PropertyList* pList);   // 0x00c877f0 (cSpaceInventoryItem::SetPropList)
 };
 extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
-void* FUN_00b3d420(void);                    // 0x00b3d420
-void* FUN_00b3d450(void);                    // 0x00b3d450
 void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
@@ -696,11 +831,8 @@ public:
     cSPToolManager* mpToolManager;              // 0x00
     cSpatialObject* mpToolTarget;               // 0x04
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
-void* App();
-void* SpaceGameGet();
+extern "C" void* SpaceGameGet() throw(...);
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
 void ReadCameraBasis(float* pForward, float* pUp);
@@ -790,7 +922,6 @@ struct CPropertyList
     virtual void     vfn40();
     virtual uint32_t vfn44(uint32_t nValue);
 };
-CStrategyMap* GetToolStrategyMap();                 // 0x00b3d390: returns [0x0167eb08]
 bool __fastcall SP_cSPTimer_IsRunning(void* pTimer);         // 0x00feba90  SP::cSPTimer::IsRunning
 uint64_t __fastcall SP_cSPTimer_GetElapsedTime(void* pTimer); // 0x00bc3190  SP::cSPTimer::GetElapsedTime
 bool __fastcall FUN_0104ff10(CToolObject* pThis);   // 0x0104ff10
@@ -805,16 +936,14 @@ __forceinline CPropertyList* GetToolProperty(uint32_t nID)
 {
     if (nID)
     {
-        CPropertyList* pList = GetToolStrategyMap()->Find(nID);
+        CPropertyList* pList = ((CStrategyMap*)SP::ToolManager())->Find(nID);
         if (pList)
             return pList;
     }
-    return GetToolStrategyMap()->Find(kDefaultPropertyID);
+    return ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
 }
-eastl::rbtree_node_base* __cdecl FUN_00921580(eastl::rbtree_node_base* pNode);   // 0x00921580 eastl::RBTreeIncrement (not declared in eastl/map.h yet)
 void  __cdecl FUN_00921880(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pHeader); // 0x00921880 eastl::RBTreeErase (not declared yet)
 void  __cdecl FUN_0104ef30();                               // 0x0104ef30 EraseEffectTree (thiscall + node)
-void  __cdecl FUN_00961d60();                               // 0x00961d60 eastl::hashtable::DoFreeNodes
 void  __cdecl FUN_00b5b9a0();                               // 0x00b5b9a0 cGonzagoSubsystem::~cGonzagoSubsystem
 void  __cdecl FUN_00b5b960();                               // 0x00b5b960 cGonzagoSubsystem::cGonzagoSubsystem
 void  __cdecl FUN_00645ed0();                               // 0x00645ed0 eastl::hashtable::find
@@ -881,11 +1010,8 @@ typedef unsigned __int64 uint64;
 #define VT(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 struct cSPTimer_s0105_0070;
 struct cSPUISpace_s0105_0070 {
-  void ShowToolChargeBar();                                      // 0x01065ea0
-  void HideToolChargeBar();                                      // 0x01065ed0
 };
 struct cSPSimulatorSpaceGame_s0105_0070 {
-  int* GetPlayerInventory();                                     // 0x00a1ad60
 };
 struct Msg {                       // message posted to the FX system
   char   pad00[0x04];              // +0x00..0x03
@@ -902,31 +1028,22 @@ struct Msg {                       // message posted to the FX system
 };
 void* __cdecl eOperatorNew(unsigned size, const char* name, int a, int b,
                            const char* file, int line);          // 0x00f473a0
-void  __cdecl eOperatorDeleteArray(void* p);                     // 0x00f47380
 void  __cdecl FUN_0104f140(void* a, uint b, void* c);            // 0x0104f140
 void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e); // 0x0104f100
 void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
 void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
-bool  __cdecl SP_GetPropertyAsKeyInstance(int obj, uint key, int* out); // 0x006a12a0
-void* __cdecl SP_EffectsManager();                               // 0x0067ddd0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
 int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
-void* __cdecl MessageServer();                                   // 0x0067dcc0
-struct cPlayer { void Spend(int cost); };                        // 0x00c31a00
+struct cPlayer { void Spend(int cost); bool IsSoothingSongActive(); };                        // 0x00c31a00
 struct UFOThing { float FUN_00c389f0(float v); };                // 0x00c389f0
-struct cSPPlayerInventory { void FUN_00ff4540(void* item); };    // 0x00ff4540
+struct cSPPlayerInventory { void FUN_00ff4540(cInvItem*); };    // 0x00ff4540
 struct cInventory { char pad00[0x34]; void* m34; };              // player inventory view
 struct cInventorySlot { char pad00[0x34]; int m34; };            // same view, item lives at +0x34
-void* __cdecl GetPlayerEmpire();                                 // 0x01021300 cSPLivingUniverse::GetPlayerEmpire
 struct cSPTimer_s0105_0070 {
   char   pad[0x20];              // +0x00..0x1f
-  void   Restart();              // 0x00bc3130
-  void   Stop();                 // 0x00bc3170
-  uint64 GetElapsedTime();       // 0x00bc3190
-  bool   IsRunning();            // 0x00feba90
 };
 struct cSPToolManager_s0105_0070;
 struct cProperty {
@@ -935,7 +1052,6 @@ struct cProperty {
   char*    GetBool();            // 0x0041e920
 };
 struct ArrayHeader { int count; };   // +0x00: element count; buffer begins at +0x04
-cSPToolManager_s0105_0070* __cdecl FUN_00b3d390_s0105_0070();              // 0x00b3d390
 void __cdecl DoChargeEffects(cSPToolManager_s0105_0070* self);  // 0x0104ea80
 struct cSPToolManager_s0105_0070 {
   char     pad00[0x0c];          // +0x00..0x0b
@@ -972,7 +1088,6 @@ struct cSPToolManager_s0105_0070 {
 
   bool  FUN_0104fe50();          // 0x0104fe50
   bool  FUN_0104feb0();          // 0x0104feb0
-  void* Lookup(uint key);        // 0x0104f850
   void  UseToolStop(cSPToolManager_s0105_0070* self);                                   // 0x0104fa90
   char  UseToolStart(cSPToolManager_s0105_0070* self, int a2, int a3, int a4, int a5,
                      int a6, int a7);                                        // 0x01050070
@@ -989,14 +1104,10 @@ struct cVec14 {
 
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
-extern "C" void  __cdecl FUN_0104e060(void* pOut, float, float, float, float);       // 0x0104e060  ComputeToolEffectPosition
 extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_00ffbe50(void);                 // 0x00ffbe50  GetUFOSimulator
-extern "C" void* __cdecl FUN_00b3d390(void);                 // 0x00b3d390  palette/property manager getter
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
 extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
-extern "C" void* __cdecl FUN_00b3d300(void);                 // 0x00b3d300  NounManager
-extern "C" void* __cdecl FUN_0067de30(void);                 // 0x0067de30  PropertyManager
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
 extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
@@ -1006,24 +1117,19 @@ extern EA::Random::RandomLinearCongruential g_RandomLCG;                        
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
-extern "C" void* __cdecl FUN_01002bd0_s0105_0bb0(void);                 // 0x01002bd0  SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x01002bd0  SpaceGameGet
 class tHost {
 public:
     void*    __thiscall FUN_00a1ad60();                            // 0x00a1ad60  cSPSimulatorSpaceGame::GetPlayerInventory
     uint32_t __thiscall FUN_00c30cb0();                            // 0x00c30cb0  [ecx+0xd0]
     uint32_t __thiscall FUN_00ffc2d0();                            // 0x00ffc2d0  [ecx+0xd8]
-    void*    __thiscall FUN_0104f850(uint32_t key);                // 0x0104f850
     uint32_t __thiscall FUN_0104bff0();                            // 0x0104bff0  tool flag query
-    uint32_t __thiscall FUN_01050020();                            // 0x01050020  cSPSpaceToolData::GetUseCost
+    uint32_t __thiscall GetUseCost();                            // 0x01050020  cSPSpaceToolData::GetUseCost
     int      __thiscall FUN_0104cb70();                            // 0x0104cb70  cSPSpaceToolData::IsInContext
     uint8_t  __thiscall FUN_00feba90();                            // 0x00feba90  cSPTimer::IsRunning
-    bool     __thiscall FUN_00c37170();                            // 0x00c37170  empire bool query
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
-    void     __thiscall FUN_00ffc0a0();                            // 0x00ffc0a0  ++dword[ecx+0x24]
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
-    void*    __thiscall FUN_008414c0();                            // 0x008414c0  [ecx+0x154]
     void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
-    void     __thiscall FUN_00c75640();                            // 0x00c75640  cSPTimer::Stop(ecx+0x1258)
     void*    __thiscall FUN_01050070(void* pTool, void* pSub, Vec3_s0105_0bb0* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
     uint32_t __thiscall FUN_010504a0(void* pTool, Vec3_s0105_0bb0* pPos, int flag, uint32_t d);   // 0x010504a0 UseToolUpdate
     void     __thiscall FUN_0104fa90(void* pTool);                 // 0x0104fa90 UseToolStop
@@ -1090,7 +1196,7 @@ struct Vector3 {
 struct Matrix3 { float m[9]; };
 Quaternion QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80
 Matrix3 Matrix3FromQuaternion(const Quaternion& q);   // 0x0059c190 (cdecl, result by value)
-extern Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
+Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
 };
@@ -1122,7 +1228,6 @@ struct EffectTransform {
     Matrix3 mRotation;
 
     EffectTransform();                                      // 0x00434040
-    void SetOffset(const Vector3& v);                       // 0x00571d40
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mnRevision++; }
 };
 template <typename T>
@@ -1171,7 +1276,6 @@ struct IVisualEffectPtr {
     IVisualEffect* mpObject;
     IVisualEffectPtr() : mpObject(0) {}
     ~IVisualEffectPtr() { if (mpObject) mpObject->Release(); }
-    IVisualEffect** AsPPTypeParam();                        // 0x00a16f40
     IVisualEffect* get() const { return mpObject; }
     IVisualEffect* operator->() const { return mpObject; }
 };
@@ -1189,8 +1293,6 @@ virtual void v24();
 virtual void v28();
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect** dst); // +0x2c
 };
-IEffectsManager* EffectsManager();          // 0x0067ddd0
-IEffectsManager* EffectsManager2();         // 0x0067de30
 struct IMessageManager {
 virtual void v00();
 virtual void v04();
@@ -1224,7 +1326,6 @@ struct cToolEffectHolder {
     int mEffectHandle;                                      // +0x38
 };
 struct cToolEffectHost {
-    cToolEffectHolder* Add(const Vector3& pos, float radius);   // 0x00ae41b0
 };
 cToolEffectHost* ToolEffectHost();          // 0x00b26930
 struct IPlanetEffects {
@@ -1270,7 +1371,6 @@ struct cGameModeState {
     uint32_t GetModeID(const char* name);                   // 0x00ad7db0
     bool IsInEditor();                                      // 0x00ac80f0
     void Trigger(uint32_t id, cSimulationEvent* evt, int flags);   // 0x00ae09b0
-    void Announce(const char* name, int a, int b, int c, int d, int e);  // 0x00ae0930
 };
 cGameModeState* GameModeState();            // 0x00b3d4d0
 void TriggerAdventureEvent(const char* name, uint32_t id, int flag);   // 0x01041c50 (cdecl)
@@ -1302,7 +1402,6 @@ struct cPlantProfile {
 };
 struct cPlanetRecord;
 struct cStarRecordView {
-    void SetSpeciesKey(const ResourceKey& key);             // 0x00bb9b90
 };
 struct cPlanetRecord {
     uint32_t pad[0xbc / 4];
@@ -1310,7 +1409,6 @@ struct cPlanetRecord {
     sp_vector<ResourceKey> mAnimalSpecies;                  // +0xd0
     uint32_t pad2[(0x134 - 0xe4) / 4];
     PlanetObjectVector mPlanetObjects;                      // +0x134
-    uint32_t GetID();                                       // 0x00ce6950
     cStarRecordView* GetStarView();                         // 0x00b8de30
 };
 struct PlantSwapData {   // 0x50 bytes; ctor 0x0104ef00, dtor 0x0104e6f0
@@ -1329,31 +1427,23 @@ struct cPlanet {
     cPlanetRecord* mpPlanetRecord;                          // +0x13c
     void ReplaceSpecies(const ResourceKey& key, int a, int b);   // 0x00c74690
     cPlanetSim* GetPlanetSim();                             // 0x008414c0
-    int GetTechLevel();                                     // 0x00c70e00
 };
 cPlanet* GetActivePlanet();                 // 0x01021260
 cPlanetRecord* GetActivePlanetRecord();     // 0x010212a0
-cPlanetRecord* GetPlayerHomePlanet();       // 0x01021370
 struct cSpeciesManager {
     void GetMatchingPlantProfiles(PlantProfileArray& dst, int count, uint32_t type);  // 0x004dfd50
-    cPlantProfile* GetPlantProfile(const ResourceKey& key);     // 0x004df440
-    cPlantProfile* GetProfile(const ResourceKey& key);          // 0x004df550
 };
 cSpeciesManager* SpeciesManager();          // 0x00401090
-uint32_t GetReplacementSpecies(cPlantProfile* profile);     // 0x01041d30 (cdecl)
 struct cSpeciesPool {
     cPlantProfile* Pick(uint32_t id);                       // 0x00ac10a0
 };
-cSpeciesPool* SpeciesPool();                // 0x00b3d450
 struct cTerraformingManager {
     int GetTerraformLevel(cPlanetRecord* rec);                          // 0x00bbc670
     ResourceKey GetPlantKey(int level, uint32_t type, cPlanetRecord* rec);      // 0x00bbc870
     ResourceKey GetAnimalKey(int level, int kind, cPlanetRecord* rec);          // 0x00bbc950
     ResourceKey GetCreatureKey(int level, cPlanetRecord* rec);                  // 0x00bbca30
 };
-cTerraformingManager* TerraformingManager();    // 0x00b3d430
 struct cTerrainObjectList {
-    void Clear();                                           // 0x00c53a90
 };
 struct cTerrainObjectEntry {
     uint32_t pad[2];
@@ -1365,7 +1455,6 @@ struct cTerrainObjectMap {
 struct cTerrainSphere {
     uint32_t pad[0x11c0 / 4];
     cTerrainObjectMap mObjects;                             // +0x11c0
-    bool Check();                                           // 0x00c75650
 };
 struct cCreatureAnimal {
     uint32_t pad[0xc0 / 4];
@@ -1375,7 +1464,6 @@ struct cCreatureAnimal {
     bool mbAlive;                                           // +0x135
     uint8_t pad4[0xb5e - 0x136];
     bool mbIsPlayer;                                        // +0xb5e
-    bool IsInTribe();                                       // 0x00c0c0e0
     const ResourceKey& GetSpeciesKey();                     // 0x00c0bc00
 };
 struct CreatureVector {
@@ -1383,7 +1471,6 @@ struct CreatureVector {
     cCreatureAnimal** mpEnd;
 };
 struct cOrnament {
-    void SetModelKey(uint32_t instance, int type, uint32_t group);  // 0x00c6f770
     uint32_t pad[0x70 / 4];
     cSpatialObjectI mSpatial;                               // +0x70
 };
@@ -1392,14 +1479,11 @@ struct cGameNounManager {
     const CreatureVector& GetCreatures();                   // 0x00ace2f0
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
-cGameNounManager* NounManager();            // 0x00b3d300
 struct cPositionTracker {
-    void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
 cPositionTracker* PositionTracker();        // 0x00b3d480
 struct cUFO {
     void SetToolActive(bool b);                             // 0x00c37130
-    void PopToDestination();                                // 0x00c37e60
     void SetDestination(const Vector3& pos);                // 0x00c3bfe0
     void SetDestinationStar(uint32_t star);                 // 0x00c3c190
     uint32_t pad[0x34 / 4];
@@ -1408,8 +1492,6 @@ struct cUFO {
     uint32_t mDestinationStar;                              // +0x75c
 };
 struct cUFOSimulator {
-    cUFO* GetPlayerUFO();                                   // 0x00a1ad60
-    void PopState();                                        // 0x00ffc0b0
     void ClearPending();                                    // 0x00ffc0d0
     uint32_t pad[0x18 / 4];
     bool mb18;                                              // +0x18
@@ -1460,30 +1542,20 @@ void AddPlantItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, 
 void AddAnimalItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count);  // 0x0104e570
 struct cAvatar {
     void Abduct();                                          // 0x00ffb030
-    void Release();                                         // 0x00ffb180
 };
 struct cSpaceGame_s0105_1850 {
-    cSpaceInventory* GetPlayerInventory();                  // 0x00a1ad60
-    cAvatar* GetAvatar();                                   // 0x00b1fdb0
-    void OnPlanetUplifted(cPlanet* planet);                 // 0x0100aec0
 };
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
-    void SetMode(int mode);                                 // 0x00fde3e0
-    void TransitionFromPlanetToSolar(cStarRecordView* star, int flag);   // 0x00fdd390
 };
-cAppModeSpace* AppModeSpace();              // 0x00fd9c60
+extern "C" cAppModeSpace* AppModeSpace() throw(...);              // 0x00fd9c60
 struct cMission {
-    cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
 struct cMissionManager {
-    cMission* GetMissionByID(uint32_t id);                  // 0x00fee480
 };
-cMissionManager* MissionManager();          // 0x00feb9f0
 struct cAchievements {
-    void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
-cAchievements* AchievementsController();    // 0x00675250
+extern "C" cAchievements* GetController_00675250() throw(...);    // 0x00675250
 struct ToolMessage {
     uint32_t mID;                                           // +0x00
     uint32_t mField4;
@@ -1528,37 +1600,19 @@ struct PropDesc {
         f[0] = f0; f[1] = a; f[2] = b; f[3] = c; f[4] = d; f[5] = e; f[6] = ff; off = o;
     }
 };
-void FUN_00572810();
-void FUN_00572840();
-void FUN_0057cde0();
-void FUN_0057ce00();
-void FUN_00692ca0();
-void FUN_00692fb0();
-void FUN_00692ff0();
-void FUN_00693090();
-void FUN_006930b0();
-void FUN_00694ee0();
-void FUN_00694fa0();
-void FUN_00694fc0();
-void FUN_00ac8050();
-void FUN_00ac8750();
-void FUN_00ac8780();
-void FUN_00ac88f0();
-void FUN_00acbb80();
+extern "C" void FUN_00ac8750() throw(...);
+extern "C" void FUN_00ac8780() throw(...);
+extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00ae3310();
 void FUN_00ae3470();
-void FUN_00ae3490();
-void FUN_00b1fbf0();
-void FUN_00b6f550();
-void FUN_00bca770();
-void FUN_00bca7e0();
-void FUN_00bca960();
+extern "C" void FUN_00b6f550() throw(...);
+extern "C" void FUN_00bca7e0() throw(...);
+extern "C" void FUN_00bca960() throw(...);
 void FUN_00bdc650();
-void FUN_00bdd350();
-void FUN_00c2e4e0();
+extern "C" void FUN_00bdd350() throw(...);
 void FUN_0104e750();
 void FUN_0104e780();
-extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
+extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
 
@@ -1863,7 +1917,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gShieldItemID.typeID == mItemID.typeID &&
         gShieldItemID.groupID == mItemID.groupID) {
         if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&gChargePropertyId_013f94d4));
+            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
         return FUN_00bfc480(0);
     }
     if (gCloakItemID.instanceID == mItemID.instanceID &&
@@ -1888,8 +1942,8 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
     if (gSoothingSongItemID.instanceID == mItemID.instanceID &&
         gSoothingSongItemID.typeID == mItemID.typeID &&
         gSoothingSongItemID.groupID == mItemID.groupID) {
-        cTerrainEditor* te = (cTerrainEditor*)NounManager();
-        return te->GetCurrentTerrainSphere()->Check();
+        cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
+        return ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
     }
     return result;
 }
@@ -1900,7 +1954,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::IsInContext()
     bool result = false;
     if (mUpgradeInstance != 0) {
         if (mUpgradeInstance != 0x5f848353
-            || (PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)PlanetModel())->mpAnchor24 != 0
+            || (SP::PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)SP::PlanetModel())->mpAnchor24 != 0
                 && (SP::GetCurrentGameMode() != SP::kSpaceMode || GetUniverseContext() == 0))) {
             result = true;
         }
@@ -1959,7 +2013,7 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cc90()
 // @ 0x0104cdb0
 u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
 {    if ((mFlagsBytes.mByte176 & 1) != 0) {
-        if ((u32)target->Call(0x4c) == GetPlayerEmpireID()) return 0;
+        if ((u32)target->Call(0x4c) == SP::GetPlayerEmpireID()) return 0;
     }
     if (mStrategyClassID == 0) return 1;
     bool tookCase = false;
@@ -1992,8 +2046,8 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
         void* s = FUN_00b67740(target);
         result = (u8)b;
         if (s != 0) {
-            result = (u8)cSPSpaceCommCanTarget(
-                s, ((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory(), b);
+            result = (u8)FUN_0102aa50(
+                (Planet*)s, (Planet*)(((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()), b);
         }
     }
     return result;}
@@ -2004,11 +2058,11 @@ void cSPSpaceToolData::UpdateTuning()
     BaseUpdateTuning();
     if (mName.mpLocalString) {
     mStrategyClassID = 0;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x51191d92, &mWeaponSubtype);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x23fbb0e, &mProjectileType);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x23fbe00, &mProjectileMotion);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x317c936, &mContext);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x10609ee4, &mUpgradeID.instance);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x51191d92, &mWeaponSubtype);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbb0e, &mProjectileType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbe00, &mProjectileMotion);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x317c936, &mContext);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x10609ee4, &mUpgradeID.instance);
     UpdateFlag(0xf0609ed3, 0x20, false);
     UpdateFlag(0x4163a04, 0x40, false);
     UpdateFlag(0x4163a05, 0x80, false);
@@ -2038,7 +2092,7 @@ void cSPSpaceToolData::UpdateTuning()
     UpdateFlag(0x4d4190d, 0x200, true);
     UpdateFlag(0x5e778e7, 0x400, false);
     uint32_t upgradeType = 0;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x711d1aee, &upgradeType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x711d1aee, &upgradeType);
     mUpgradeID.type = upgradeType;
     mUpgradeID.group = 0;
     mAmmoUsedPerShot = 0;
@@ -2048,26 +2102,26 @@ void cSPSpaceToolData::UpdateTuning()
     ReadFloat(0x39a4caf, &mBeamFlags);
     ReadFloat(0x686ef4e, &mPickFlags);
     ReadFloat(0x686f4b2, &mPassFlags);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0xa70d87ac, &mToolType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0xa70d87ac, &mToolType);
     ReadInt(0x488bb2c, &mCulturalRewardCount);
     ReadInt(0x488bb52, &mMilitaryRewardCount);
     ReadInt(0x488bb57, &mEconomicRewardCount);
     ReadInt(0x4ed2f4f, &mMeaningOfLifeRewardCount);
     bool hasLob = false;
     { Property_s0104_cf20* p; PropertyList* pl = mName.mpLocalString;
-      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *p->GetFloat(); hasLob = true; } }
+      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *((EA::Variant*)p)->GetFloat(); hasLob = true; } }
     if (hasLob) mStrategyClassID |= 0x800; else mStrategyClassID &= ~0x800u;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x47f7359, &mLobAngle);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0bf, &mBeamEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0c2, &mHitGroundEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0c6, &mHitWaterEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3025b14, &mHitCombatantEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3025b0b, &mMuzzleEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x317b2cc, &mToolProjectileEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x47f7359, &mLobAngle);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0bf, &mBeamEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0c2, &mHitGroundEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0c6, &mHitWaterEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3025b14, &mHitCombatantEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3025b0b, &mMuzzleEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x317b2cc, &mToolProjectileEffectID);
     ReadFloat(0x30c073a, &mToolTargetEffectID);
     ReadUInt(0x4d164aa, &mPlacedModelID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x4e3eca1, &mToolProjectileExplosionExpansionRate);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x4e3eca1, &mToolProjectileExplosionExpansionRate);
     UpdateFlag(0x4f4c626, 0x1000, false);
     ReadUInt(0x521abf7, &mpButtonImageKeys);
     ReadInt(0x535a500, &mDoesActionPostEffect);
@@ -2084,7 +2138,7 @@ void cSPSpaceToolData::UpdateTuning()
     UpdateFlag(0x6157363, 0x10000, false);
     UpdateFlag(0x69423b2, 0x80000, false);
     UpdateColorTuning(mName.mpLocalString, &mTerrainColorID); // 0x0104c120
-    GetPropertyAsText(mName.mpLocalString, 0x5e62e33, &mWaterColorID); // 0x006a1360
+    SP::GetPropertyAsText((SP::cPropertyList const*)mName.mpLocalString, 0x5e62e33, (SP::cString*)&mWaterColorID); // 0x006a1360
     ReadFloat(0x30fd84d, &mField26c);
     ReadFloat(0x30fd85a, &mField270);
     ReadFloat(0x30fd85d, &mField274);
@@ -2106,7 +2160,7 @@ void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float f
     if (fRange == -1.0f)
         fRange = 5000.0f;
 
-    void* pApp = App();
+    void* pApp = SP::App();
     (void)pApp;
 
     Vec3 origin;
@@ -2147,9 +2201,9 @@ void cSPToolManager::TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool)
         return;
 
     cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SpaceGameGet();
-    cSPPlayerInventory* pInventory = (cSPPlayerInventory*)pSpaceGame->GetPlayerInventory();
+    cSPPlayerInventory* pInventory = (cSPPlayerInventory*)((SP::cSPSimulatorSpaceGame*)pSpaceGame)->GetPlayerInventory();
     if (pInventory != nullptr)
-        pInventory->FUN_00ff4540(pTool);
+        pInventory->FUN_00ff4540((cInvItem*)pTool);
 }
 
 // @ 0x0104e290
@@ -2210,7 +2264,7 @@ static inline bool GetInt32Prop_0104e470(PropertyList* pl, uint32_t id, int& out
 {
     Property_s0104_cf20* p;
     if (pl && pl->Get(id, &p) && p->type == 9) {
-        out = *p->GetInt();
+        out = *((EA::Variant*)p)->GetInt();
         return true;
     }
     return false;
@@ -2223,7 +2277,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
     int nMax = 0;
 
     PropertyListPtr_0104e470 pPropList;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
     pPropertyManager->GetPropertyList(toolKey.instance, 0x30608f0bu, pPropList.put());
 
     if (pPropList.mpObject != nullptr) {
@@ -2239,7 +2293,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
 bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut)
 {
     PropertyList* pPropList = nullptr;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
     if (pPropList != nullptr) {
         PropertyList* pOld = pPropList;
         pPropList = nullptr;
@@ -2249,18 +2303,18 @@ bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_
     if (pPropList == nullptr)
         return false;
 
-    void* pMemory = operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+    void* pMemory = operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
     ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
     pTool->SetKey(pToolKey);
     pTool->mbField1c = 1;
     pTool->mnField10 = 1;
-    pTool->SetPropList(pPropList);
+    ((cSpaceInventoryItem*)pTool)->SetPropList((cPropertyList*)pPropList);
 
     Property_s0104_cf20* pProperty;
     if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
-        pTool->mnField18 = *pProperty->GetUInt();
+        pTool->mnField18 = *((EA::Variant*)pProperty)->GetUint32();
     if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
-        pTool->mnCharges = *pProperty->GetInt();
+        pTool->mnCharges = *((EA::Variant*)pProperty)->GetInt();
 
     *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
     pTool->AddRef();
@@ -2276,7 +2330,7 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    FUN_00ac0cb0(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    FUN_00ac0cb0(SP::AnimalSpeciesManager(), nArg4, &pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
         bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
         if (*pnCount > 0 || bHandled) {
@@ -2294,7 +2348,7 @@ void cSPToolManager::ActivateToolEffect(IToolOwner_s0104_e570* pOwner, const Key
     if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)FUN_00b3d420())->Find(pKey);
+    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)SP::PlantSpeciesManager())->Find(pKey);
     if (pSource != nullptr) {
         bool bHandled = pOwner->v70(pSource->mnKey14, pSource->v18());
         if (*pnCount > 0 || bHandled) {
@@ -2328,7 +2382,7 @@ void cSPSpaceToolData_s0104_e060::FreeEffectBuffers()
 cToolCategoryNode* CreateToolCategoryNode(cToolManagerOwning* pOwner)
 {
     cToolCategoryNode* pNode = (cToolCategoryNode*)
-        (intptr_t)operator_new(0x18, "Simulator", 0, 0,
+        (intptr_t)operator new[](0x18, "Simulator", 0, 0,
                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                0xd1);
     pOwner = pOwner;
@@ -2424,14 +2478,14 @@ cSPSpaceToolData_s0104_e060* cSPSpaceToolData_s0104_e060::CopyFrom(cSPSpaceToolD
 cSPSpaceInventoryItem* cSPSpaceToolData_s0104_e060::Clone() const
 {
     cSPSpaceToolData_s0104_e060* pTool = (cSPSpaceToolData_s0104_e060*)
-        (intptr_t)operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
-    if (pTool != nullptr) {
+        (intptr_t)operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+    if (pTool != nullptr)
         pTool = ConstructToolData(pTool);
-        if (pTool != nullptr)
-            pTool->CopyFrom(const_cast<cSPSpaceToolData_s0104_e060*>(this));
-        return pTool;
-    }
-    return nullptr;
+    else
+        pTool = nullptr;
+    if (pTool != nullptr)
+        pTool->CopyFrom(const_cast<cSPSpaceToolData_s0104_e060*>(this));
+    return pTool;
 }
 
 // @ 0x0104ea80
@@ -2558,7 +2612,7 @@ void cSPToolManager::ShutdownGonzagoSubsystem()
         uint32_t mElementCount;
         void Clear()
         {
-            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))FUN_00961d60)(
+            ((void(__thiscall*)(StrategyTable*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
                 this, mpBuckets, mBucketCount);
             mElementCount = 0;
         }
@@ -2610,7 +2664,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
         if (!bAlive)
         {
             --pThis->mTreeCount;
-            eastl::rbtree_node_base* pNext = FUN_00921580(pNode);
+            eastl::rbtree_node_base* pNext = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
             FUN_00921880(pNode, pHeader);
             void* pSpatial = *(void**)((char*)pNode + 0x14);
             if (pSpatial != 0)
@@ -2622,7 +2676,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
         }
         else
         {
-            pNode = FUN_00921580(pNode);
+            pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
         }
     }
 
@@ -2664,7 +2718,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
             ((void(__thiscall*)(void*, void*))
                 (*(void***)pEffect)[0x18 / 4])(pEffect, &pkt);
         }
-        pNode = FUN_00921580(pNode);
+        pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
     }
 }
 
@@ -2696,7 +2750,7 @@ void __fastcall FUN_0104f740(CToolManager* pThis)
     ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
         (char*)pThis + 0x58, pThis->mEffectAnchor.mpNodeParent);
 
-    ((void(__thiscall*)(void*, void*, uint32_t))FUN_00961d60)(
+    ((void(__thiscall*)(void*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
         &pThis->mu38, pThis->mpBuckets, pThis->mBucketCount);
     pThis->mu44 = 0;
     if (pThis->mBucketCount > 1)
@@ -2803,9 +2857,9 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
 
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178 != 0)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList != 0)
         pList->vfn00();
     pList->vfn38(pTool);
@@ -2853,13 +2907,13 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
 }
 
 // @ 0x0104fbb0
-bool __stdcall FUN_0104fbb0(CToolObject* pTool)
+bool __stdcall ActivateTool(CToolObject* pTool)
 {
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList)
         pList->vfn00();
     bool bResult = pList->vfn18(pTool);
@@ -2872,9 +2926,9 @@ bool __fastcall FUN_0104fc10(CToolManager* pThis, int, CToolObject* pTool)
 {
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178 != 0)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList != 0)
         pList->vfn00();
 
@@ -2963,7 +3017,7 @@ bool __fastcall FUN_0104fd70(char* pThis, int, void* pObj)
     ((void(__thiscall*)(void*))
         (*(void***)pOwner)[0x4c / 4])(pOwner);
     if (pThis[0x1c] != 0)
-        GetToolStrategyMap()->ActivateTool(reinterpret_cast<CToolObject*>(pOwner));
+        ((CStrategyMap*)SP::ToolManager())->ActivateTool(reinterpret_cast<CToolObject*>(pOwner));
     return bResult;
 }
 
@@ -3026,7 +3080,7 @@ bool __fastcall FUN_0104ff10(CToolObject* pThis)
 }
 
 // @ 0x0104fff0
-int32_t __fastcall FUN_0104fff0(CToolObject* pThis)
+extern "C" int32_t __fastcall FUN_0104fff0(CToolObject* pThis) throw(...)
 {
     if (!IsFlagSet(pThis->mFlags_174, 5) || pThis->mField_07c > 0)
     {
@@ -3037,7 +3091,7 @@ int32_t __fastcall FUN_0104fff0(CToolObject* pThis)
 }
 
 // @ 0x01050020
-void __fastcall FUN_01050020(CToolObject* pThis)
+void __fastcall GetUseCost(CToolObject* pThis)
 {
     CPropertyList* pList = GetToolProperty(pThis->mPropertyID_178);
     pList->vfn44(pThis->mEnergyCost_1a4);
@@ -3050,18 +3104,18 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
   void* tool = 0;
   if (self->m178)
-    tool = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    tool = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
   if (!tool)
-    tool = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    tool = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   void* toolObj = ((void*(__thiscall*)(void*, int))VT(tool, 0x44))(tool, self->m1a4);
   float saved1a8 = self->m1a8;
 
   self->m13c = 0;
   void* p6 = 0;
   if (self->m178)
-    p6 = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    p6 = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
   if (!p6)
-    p6 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    p6 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   if (p6)
     ((void(__thiscall*)(void*))VT(p6, 0))(p6);
 
@@ -3097,17 +3151,17 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
     int f = (int)(self->m1d4 * 1000.0f);
     if (0 < f) {
       cSPTimer_s0105_0070* tC8 = &self->mTimerC8;
-      uint64 el = tC8->GetElapsedTime();
+      uint64 el = ((SP::cSPTimer*)tC8)->GetElapsedTime();
       if (el < (uint64)(int64)f) {
-        if (!tC8->IsRunning()) {
+        if (!((SP::cSPTimer*)tC8)->IsRunning()) {
           if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip)
-              ((cSPUISpace_s0105_0070*)FUN_010666a0())->ShowToolChargeBar();
+              ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
           }
-          tC8->Restart();
+          ((SP::cSPTimer*)tC8)->Restart();
         }
         bCharging = true;
       }
@@ -3116,7 +3170,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
       if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-        cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+        cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
         int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
         if ((int*)self->m114 == ip) {
           for (int i = 0; i < 3; i++) {
@@ -3130,7 +3184,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
               }
             }
           }
-          ((cSPUISpace_s0105_0070*)FUN_010666a0())->HideToolChargeBar();
+          ((SPUISpace*)FUN_010666a0())->HideToolChargeBar();
         }
       }
 
@@ -3140,26 +3194,26 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
         if (iv < 0)
           iv = -1;
         if (0.0f <= (float)iv)
-          self->mTimer88.Stop();
+          ((SP::cSPTimer*)&self->mTimer88)->Reset();
         else
-          self->mTimer88.Restart();
-        self->mTimerA8.Restart();
+          ((SP::cSPTimer*)&self->mTimer88)->Restart();
+        ((SP::cSPTimer*)&self->mTimerA8)->Restart();
         self->m80 = 1;
 
         if ((((uint)self->m174 >> 5) & 1) != 0) {
           self->m7c = self->m7c - self->m19c;
           if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-            cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+            cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip) {
-              void* ms = MessageServer();
+              void* ms = SP::MessageServer();
               ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
               if (self->m7c < 1) {
                 cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
-                cSPPlayerInventory* inv2 = (cSPPlayerInventory*)s2->GetPlayerInventory();
+                cSPPlayerInventory* inv2 = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)s2)->GetPlayerInventory());
                 if (inv2)
-                  inv2->FUN_00ff4540(self);
+                  inv2->FUN_00ff4540((cInvItem*)self);
               }
             }
           }
@@ -3167,7 +3221,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
           cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-          cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
+          cSPPlayerInventory* inv = (cSPPlayerInventory*)((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
           int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
           if ((int*)self->m114 == ip) {
             int   esi = (int)toolObj;
@@ -3178,7 +3232,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
               esi = (int)((float)esi * t);
               ebp = t * ebp;
             }
-            ((cPlayer*)GetPlayerEmpire())->Spend(-esi);
+            ((cPlayer*)SP::GetPlayerEmpire())->Spend(-esi);
             void* user = 0;
             if (self->m114)
               user = ((void*(__thiscall*)(void*, uint))VT(self->m114, 0xb8))(self->m114, 0xb033b403);
@@ -3198,11 +3252,11 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
 {
   void* piVar4;
   if (self->m178) {
-    piVar4 = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    piVar4 = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
     if (!piVar4)
-      piVar4 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+      piVar4 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   } else {
-    piVar4 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    piVar4 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   }
   if (piVar4)
     ((void(__thiscall*)(void*))VT(piVar4, 0))(piVar4);
@@ -3224,13 +3278,13 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
   ((void(__thiscall*)(void*, void*, void*))VT(piVar4, 0x28))(piVar4, self, (void*)a2);
   DoChargeEffects(self);
   int f = (int)(self->m1d4 * 1000.0f);
-  uint64 el = self->mTimerC8.GetElapsedTime();
+  uint64 el = ((SP::cSPTimer*)&self->mTimerC8)->GetElapsedTime();
   if (el >= (uint64)(int64)f || f <= 0) {
     int g = (int)(self->m1c4 * 1000.0f);
     if (g < 0)
       g = -1;
     cSPTimer_s0105_0070& t = self->mTimerA8;
-    if (!t.IsRunning() || (g >= 0 && t.GetElapsedTime() >= (uint64)(int64)g)) {
+    if (!((SP::cSPTimer*)&t)->IsRunning() || (g >= 0 && ((SP::cSPTimer*)&t)->GetElapsedTime() >= (uint64)(int64)g)) {
       flag = UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
       if (!flag)
         UseToolStop(self);
@@ -3247,11 +3301,11 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   if (!self->m30)
     return 0;
   int local64[5];
-  if (!SP_GetPropertyAsKeyInstance((int)self->m30, 0x306c86ef, local64))
+  if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)((int)self->m30), 0x306c86ef, (unsigned int*)local64))
     return 0;
 
   void* src = 0;
-  void* effects = SP_EffectsManager();
+  void* effects = (IEffectsManager*)SP::EffectsManager();
   if (src) {
     src = 0;
     ((void(__thiscall*)(void*))VT(src, 4))(src);
@@ -3284,7 +3338,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   if (m114 &&
       ((int(__thiscall*)(void*, uint))VT(m114, 0xb8))(m114, 0xb033b403) != 0) {
     cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
-    int* inv = sim->GetPlayerInventory();
+    int* inv = ((int*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
     void* ph = inv ? ((cInventory*)inv)->m34 : 0;
     fVar10 = ((float(__thiscall*)(void*))VT(ph, 0x34))(ph);
   }
@@ -3325,7 +3379,7 @@ void cVec14::insert(void* pos, uint count, void* val)
     int   s6b = (int)end - (int)pos;
     char* p3  = (char*)memcpy(p2 + count * 0x14, pos, (size_t)s6b);
     if (begin != 0 && ((ArrayHeader*)begin - 1)->count != 0)
-      eOperatorDeleteArray(begin);
+      operator delete[](begin);
     begin = nb;
     end   = p3 + (s6b / 0x14) * 0x14;
     cap   = nb + newcap * 0x14;
@@ -3350,7 +3404,7 @@ void cVec14::insert(void* pos, uint count, void* val)
     }
     FUN_0104f900(pos, p7, local14);
     if (local14[0] != 0 && (((ArrayHeader*)(void*)local14[0]) - 1)->count != 0)
-      eOperatorDeleteArray((void*)local14[0]);
+      operator delete[]((void*)local14[0]);
   }
 }
 
@@ -3368,14 +3422,14 @@ float __fastcall FUN_01050a60(cSPToolManager_s0105_0070* self)
       b = -1;
     float fb = (float)b;
     if (fb > 0.0f) {
-      if (self->mTimerA8.IsRunning()) {
-        uint64 t = self->mTimerA8.GetElapsedTime();
+      if (((SP::cSPTimer*)&self->mTimerA8)->IsRunning()) {
+        uint64 t = ((SP::cSPTimer*)&self->mTimerA8)->GetElapsedTime();
         r = (float)((double)t / fb);
       }
     }
     if (fa > 0.0f) {
-      if (self->mTimer88.IsRunning()) {
-        uint64 t = self->mTimer88.GetElapsedTime();
+      if (((SP::cSPTimer*)&self->mTimer88)->IsRunning()) {
+        uint64 t = ((SP::cSPTimer*)&self->mTimer88)->GetElapsedTime();
         r = (float)((double)t / fa);
       }
     }
@@ -3395,10 +3449,10 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     uint32_t toolType = pTool->m178;
     void* pr;
     if (toolType == 0) {
-        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
+        pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
     } else {
-        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(toolType);
-        if (pr == 0) pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
+        pr = ((CStrategyMap*)SP::ToolManager())->Find(toolType);
+        if (pr == 0) pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
     }
 
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
@@ -3479,7 +3533,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
             }
         }
         if (bump)
-            ((tHost*)FUN_00ffbe50())->FUN_00ffc0a0();
+            ((tHost_s00ff_c0a0*)FUN_00ffbe50())->FUN_00ffc0a0();
     }
 
     {
@@ -3490,8 +3544,8 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     if (pTool->m17c == 0xe810d505u) {
-        void* pTerrain = ((tHost*)FUN_00b3d300())->FUN_00f67d90();
-        ((tHost*)pTerrain)->FUN_00c75640();
+        void* pTerrain = ((tHost*)SP::NounManager())->FUN_00f67d90();
+        ((::tHost_s00c7_5640*)pTerrain)->FUN_00c75640();
     }
 
     if (pTool->m17c == 0x293e3f3du) {
@@ -3499,7 +3553,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
         if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
             void* pPlanet = FUN_01021260();
             if (pPlanet != 0) {
-                void* p154 = ((tHost*)pPlanet)->FUN_008414c0();
+                void* p154 = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
                 if (p154 != 0) ((tHost*)p154)->FUN_00c7e2f0(1);
             }
         }
@@ -3509,7 +3563,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     have = ((tHost*)pEmpire)->FUN_00c30cb0();
-    cost = ((tHost*)pTool)->FUN_01050020();
+    cost = ((tHost*)pTool)->GetUseCost();
     if (have < cost) FUN_010527f0(pTool, 0x1999ea5fu, 1);
     if (pTool->m1a8 > pInv->m7f4) FUN_010527f0(pTool, 0xf04aa52au, 1);
     return 0;
@@ -3530,12 +3584,12 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
     if (((tHost*)pTool)->FUN_0104cb70() != 0) {
         uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
-        uint32_t cost = ((tHost*)pTool)->FUN_01050020();
+        uint32_t cost = ((tHost*)pTool)->GetUseCost();
         if (cost <= have) {
             cSpaceGame* pInv = (cSpaceGame*)((tHost*)FUN_00ffbe50())->FUN_00a1ad60();
             if (pTool->m1a8 <= pInv->m7f4) {
                 cSpaceGame* pInv2 = (cSpaceGame*)((tHost*)FUN_00ffbe50())->FUN_00a1ad60();
-                if (((tHost*)pInv2)->FUN_00c37170() != 0) {
+                if (((SpaceGame_s00c3_7170*)pInv2)->testA() != 0) {
                     Vec3_s0105_0bb0 pos;
                     pos.x = pPos[0]; pos.y = pPos[1]; pos.z = pPos[2];
 
@@ -3571,7 +3625,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
                     if (((tHost*)pTool)->FUN_0104bff0() != 0) {
                         float* pf2 = (float*)((void*(__thiscall*)(void*))VFN(pInv2->mSub34, 0x2c))(pInv2->mSub34);
-                        FUN_0104e060(&pos, pf2[0], pf2[1], pf2[2], pTool->m1cc * pTool->m148);
+                        ComputeToolEffectPosition((Vec3*)&pos, pf2[0], pf2[1], pf2[2], pTool->m1cc * pTool->m148);
                         result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
                         return result;
                     }
@@ -3589,7 +3643,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
 {
     uint8_t qbuf[0x20];
 
-    void* pPM = FUN_0067de30();
+    void* pPM = SP::PropertyManager();
 
     ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pPM, 0x2c))(pPM, 0x59252ee9u, 0x30608f0bu, qbuf);
 
@@ -3620,11 +3674,11 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
         int n = count;
         if (n > 0) {
             do {
-                void* pm2 = FUN_0067de30();
+                void* pm2 = SP::PropertyManager();
                 uint8_t q2[0x20];
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
 
-                void* sg = FUN_01002bd0_s0105_0bb0();
+                void* sg = SpaceGameGet();
                 void* inv = ((tHost*)sg)->FUN_00a1ad60();
                 uint32_t l2[2];
                 l2[0] = 0; l2[1] = 0;
@@ -3689,13 +3743,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         Transform* xf = msg->mpTransform;
         uint32_t effectID = msg->mID;
         Vector3 position = xf->GetOffset();
-        cToolEffectHolder* holder = ToolEffectHost()->Add(position, 5.0f);
+        cToolEffectHolder* holder = ((cToolEffectHolder*)((SP::cGameplayMarkerView*)ToolEffectHost())->FindMarkerNear((float*)&(position), 5.0f));
         Transform transform;
         transform.SetOffset(xf->GetOffset());
         transform.SetRotation(xf->mRotation);
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
-        if (EffectsManager2()->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
+        if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
             int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
@@ -3716,9 +3770,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         uint32_t value = msg->mValue;
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
-            cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
+            cOrnament* ornament = ((cGameNounManager*)SP::NounManager())->CreateNoun(0x018c88e4);
             if (ornament) {
-                ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
+                ((::SimOrnament*)ornament)->SetStyleModel(0x0345bd5d, (void*)(-1), 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
                 ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
@@ -3731,14 +3785,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x0611691f:
-        UFOSimulator()->GetPlayerUFO()->SetToolActive(false);
+        ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory())->SetToolActive(false);
         return true;
 
     case 0x06116922:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
         cPlanet* planet = GetActivePlanet();
-        int level = TerraformingManager()->GetTerraformLevel(record);
+        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(record);
         PlantProfileArray smallPlants(level, 0);
         PlantProfileArray mediumPlants(level, 0);
         PlantProfileArray largePlants(level, 0);
@@ -3748,13 +3802,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
+        ((cFetchSampleVector*)&((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->mObjects[((uint32_t)((::cStarRecordRef_s00ce_6950*)record)->GetCommContext())].mList)->clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
         {
             for (int i = 0; i < numPlants; i++) {
-                cPlantProfile* profile = species->GetPlantProfile(record->mPlantSpecies.mpBegin[i]);
+                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetPlantProfile((*(EA::ResourceMan::Key const*)&(record->mPlantSpecies.mpBegin[i]))));
                 swap.mOldPlants.push_back(profile->mKey);
                 switch (profile->mPlantType) {
                 case 0xb8669ec9:
@@ -3775,9 +3829,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         int numAnimals = (int)(record->mAnimalSpecies.mpEnd - record->mAnimalSpecies.mpBegin);
         {
             for (int i = 0; i < numAnimals; i++) {
-                cPlantProfile* profile = species->GetProfile(record->mAnimalSpecies.mpBegin[i]);
+                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetProfile((*(EA::ResourceMan::Key const*)&(record->mAnimalSpecies.mpBegin[i]))));
                 swap.mOldAnimals.push_back(profile->mKey);
-                cPlantProfile* replacement = SpeciesPool()->Pick(GetReplacementSpecies(profile));
+                cPlantProfile* replacement = ((cSpeciesPool*)SP::AnimalSpeciesManager())->Pick(FUN_01041d30((MinimapSource*)profile));
                 swap.mNewAnimals.push_back(replacement->mKey);
                 record->mAnimalSpecies.mpBegin[i] = swap.mNewAnimals.back();
                 planet->ReplaceSpecies(swap.mNewAnimals.back(), 1, 0);
@@ -3794,14 +3848,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
             MessageManager()->PostMSG(0x06117665, 0, 0, 0);
             return true;
         }
-        AppModeSpace()->SetMode(0);
-        AppModeSpace()->TransitionFromPlanetToSolar(GetPlayerHomePlanet()->GetStarView(), 1);
+        ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(0);
+        ((SP::cAppModeSpace_s00fd_cd40*)AppModeSpace())->TransitionFromPlanetToSolar(((cPlanetRecord*)FUN_01021370())->GetStarView(), 1);
         IVisualEffectPtr effect;
-        if (EffectsManager()->CreateVisualEffect(0x719a262a, 0, effect.AsPPTypeParam())) {
-            cUFO* ufo = UFOSimulator()->GetPlayerUFO();
-            ufo->PopToDestination();
+        if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
+            cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
+            ((::cSPGameDataUFO*)ufo)->PopToDestination();
             EffectTransform transform;
-            transform.SetOffset(ufo->mSpatial.GetPosition());
+            ((::DirtyState*)&transform)->SetKey((*(DirtyStateKey const*)&(ufo->mSpatial.GetPosition())));
             transform.SetRotation(Matrix3FromQuaternion(ufo->mSpatial.GetOrientation()));
             effect->SetTransform(transform);
             effect->Start(0);
@@ -3812,9 +3866,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x0612d770:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
-        cSpaceInventory* inventory = SpaceGame()->GetPlayerInventory();
+        cSpaceInventory* inventory = ((cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGame())->GetPlayerInventory());
         int capacity = inventory->GetCapacity();
-        cTerraformingManager* terraform = TerraformingManager();
+        cTerraformingManager* terraform = (cTerraformingManager*)SP::TerraformingManager();
         int level = terraform->GetTerraformLevel(record);
         for (int i = 1; i <= level; i++) {
             ResourceKeyZ key;
@@ -3837,15 +3891,15 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x06255124:
     {
         Transform* xf = msg->mpTransform;
-        cUFO* ufo = UFOSimulator()->GetPlayerUFO();
+        cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
         uint32_t star = ufo->mDestinationStar;
         Vector3 destination = xf->GetOffset();
         ufo->SetDestination(destination);
-        ufo->PopToDestination();
+        ((::cSPGameDataUFO*)ufo)->PopToDestination();
         ufo->SetDestinationStar(star);
         ufo->SetToolActive(true);
         UFOSimulator()->mb18 = false;
-        UFOSimulator()->PopState();
+        ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
         UFOSimulator()->mb20 = false;
         return true;
     }
@@ -3869,19 +3923,19 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         cSimulationEvent evt(position, orientation);
         GameModeState()->Trigger(0x14a7d231, &evt, 0);
         field_290 = position;
-        GameModeState()->Announce("SPG_CreatureTribeUplift", 1, 0, 0, 0, 0);
+        ((::cTriggerMgr*)GameModeState())->PostTrigger((int)("SPG_CreatureTribeUplift"), 1, 0, 0, 0, 0);
         cPlanet* planet = GetActivePlanet();
         cPlanetRecord* record = planet->mpPlanetRecord;
-        SpaceGame()->OnPlanetUplifted(planet);
-        if (planet->GetTechLevel() == 2)
-            AchievementsController()->AutoTest(0x313be103, 1);
-        if (planet->GetTechLevel() == 1) {
+        ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
+        if (((::VPlanet*)planet)->FUN_00c70e00() == 2)
+            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x313be103, 1);
+        if (((::VPlanet*)planet)->FUN_00c70e00() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
-            const CreatureVector& creatures = NounManager()->GetCreatures();
+            const CreatureVector& creatures = ((cGameNounManager*)SP::NounManager())->GetCreatures();
             for (cCreatureAnimal** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
                 cCreatureAnimal* creature = *it;
-                if (creature && creature->mbAlive && !creature->mbIsPlayer && !creature->IsInTribe()) {
+                if (creature && creature->mbAlive && !creature->mbIsPlayer && !((C_s00c0_bd70*)creature)->Flag388()) {
                     const Vector3& pos = creature->mSpatial.GetPosition();
                     float dy = field_290.y - pos.y;
                     float dx = field_290.x - pos.x;
@@ -3893,18 +3947,18 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
                     }
                 }
             }
-            record->GetStarView()->SetSpeciesKey(
-                closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0]);
+            ((::MC_s00bb_9b90*)record->GetStarView())->f_00bb9b90(
+                (*(V3_ const*)&(closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0])));
         }
         return true;
     }
 
     case 0x0653a95b:
     {
-        cMission* mission = MissionManager()->GetMissionByID(0x398aca5e);
+        cMission* mission = ((cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x398aca5e));
         if (!mission)
             return true;
-        if (mission->GetTargetPlanet() != GetActivePlanet())
+        if (((cPlanet*)((SP::cSPMission*)mission)->GetTargetPlanet()) != GetActivePlanet())
             return true;
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
@@ -3917,18 +3971,18 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x06565534:
         if (field_2C != kInvalidPosition) {
-            PositionTracker()->Update(field_20, field_2C);
+            ((::cCastingManager*)PositionTracker())->SpawnHerdFromProfile((Vec3*)&(field_20), (void*)&(field_2C));
             field_2C = kInvalidPosition;
         }
         return true;
 
     case 0x066605a6:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
         if (avatar) {
-            avatar->Release();
+            ((cSPSimPlanetHighLOD_s00ff_b180*)avatar)->FUN_00ffb180();
             UFOSimulator()->mb18 = false;
-            UFOSimulator()->PopState();
+            ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
             UFOSimulator()->ClearPending();
         }
         return true;
@@ -3936,7 +3990,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x0668af00:
     {
-        cAvatar* avatar = SpaceGame()->GetAvatar();
+        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
         if (avatar)
             avatar->Abduct();
         return true;
@@ -3948,36 +4002,39 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 // @ 0x013ac650
 void FUN_013ac650()
 {
-    g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)&FUN_00692ca0,
-        (fp)&FUN_00572810, (fp)&FUN_00572840, (fp)&FUN_00692ff0, (fp)&FUN_00694ee0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057cde0);
-    g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
-    g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
-    g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
-    g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
-    g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)&FUN_00692ca0,
-        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
-    g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)&FUN_00692ca0,
-        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
-    g_015b89f4 = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)&FUN_00692ca0,
-        (fp)&FUN_00572810, (fp)&FUN_00572840, (fp)&FUN_00692ff0, (fp)&FUN_00694ee0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057cde0);
-    g_015b8a30 = PropDesc("mpArea", 0x03850926u, 288, (fp)&FUN_00692ca0,
-        (fp)&FUN_0104e750, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
-    g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)&FUN_00692ca0,
-        (fp)&FUN_0104e780, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
-    g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)&FUN_00692ca0,
-        (fp)&FUN_00bca770, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00bca7e0, (fp)&FUN_00ac8050);
-    g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
-    g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)&FUN_00692ca0,
-        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
-    g_015b8b5c = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)&FUN_00692ca0,
-        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
-    g_015b8b98 = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)&FUN_00692ca0,
-        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
-    g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)&FUN_00692ca0,
-        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
+    g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
+    g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b89f4 = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
+    g_015b8a30 = PropDesc("mpArea", 0x03850926u, 288, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_0104e750, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_0104e780, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&FUN_00bca770, (fp)&FUN_00bca960, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00bca7e0, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+    g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)(void (__cdecl*)())&ParseULong, (fp)(void (__cdecl*)())&FormatBool8, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlBool);
+    g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)&FUN_00ac88f0, (fp)(void (__cdecl*)())&ParseFloat, (fp)(void (__cdecl*)())&FormatFloat, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlFloat);
+    g_015b8b5c = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)&FUN_00ac88f0, (fp)(void (__cdecl*)())&ParseFloat, (fp)(void (__cdecl*)())&FormatFloat, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlFloat);
+    g_015b8b98 = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)&FUN_00ac88f0, (fp)(void (__cdecl*)())&ParseFloat, (fp)(void (__cdecl*)())&FormatFloat, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlFloat);
+    g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)(void (__cdecl*)())&Info_AddOffset,
+        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)(void (__cdecl*)())&ParseULong, (fp)(void (__cdecl*)())&FormatBool8, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlBool);
 }
+
+// globals this file uses, with the values the game starts with
+u32 gVerbEventIDs[14] = { 0x4a32d09u, 0x5e667a2u, 0x611691fu, 0x6117665u, 0x6255124u, 0x6116922u, 0x612d770u, 0x643d5cbu, 0x643d5ccu, 0x653a95bu, 0x6565534u, 0x66605a6u, 0x668af00u, 0x44f1189u };  // 0x0149acd4

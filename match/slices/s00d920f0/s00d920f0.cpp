@@ -32,12 +32,15 @@ bool __cdecl FUN_00d920f0(Creature* pCreature, int, int, int, int, unsigned int*
     City* pCity = pCreature->mpCity;
     if (index >= (unsigned int)(pCity->mpWaypointsEnd - pCity->mpWaypointsBegin))
         return false;
-    const Vec3* pWaypoint = &pCity->mpWaypointsBegin[index];
+    const Vec3* pWaypoint = &pCreature->mpCity->mpWaypointsBegin[index];
     const Vec3* pPos = ((Locomotion*)&pCreature->mpLoco)->GetPosition();
     float dx = pWaypoint->x - pPos->x;
     float dy = pWaypoint->y - pPos->y;
     float dz = pWaypoint->z - pPos->z;
-    if (dx * dx + dy * dy + dz * dz > g_147b9f0) {
+    float s = dx * dx;
+    s += dy * dy;
+    s += dz * dz;
+    if (s > g_147b9f0) {
         pCreature->InterruptAnimation(0x2481db0, -1, 0);
         pCreature->MoveToPointAtSpeed(3, pWaypoint, 1.0f, g_147b9f0);
     }

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a5c9e0 16 regalloc: argument push order in the inlet_new tail differs by one load slot; the build here reloads argc from [esp+0x14] and the argv global after the count/atoms stores, while the original loads the class global before the argc load, which looks like the cl 15.00.21022 RTM compiler or an /LTCG build (SP1 15.00.30729 also checks ecx != eax against the class global); c2force cannot place the value in the register the original picks ("fixed class") flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00a5ca60 155 alloca/grow copy loops keep different induction registers than the original flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00a5cb40 194 alloca/grow copy loops keep different induction registers than the original flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00a5cd30 168 alloca/grow copy loops keep different induction registers than the original flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -5,11 +5,20 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+struct cSPVector3;
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+    float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
+}; }
+struct VarMap {  // defined in SPEngine/SPArithmetica.cpp
+    float GetVar(char const*);  // 0x007f2590
+    void SetVar(char const*, float);  // 0x007f25c0
+};
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_zero;      // 0x13eb1bc = 0.0f
+static const float g_zero = -1.0f;      // 0x13eb1bc = 0.0f
 static const float g_one = 1.0f;       // 0x1485720 = 1.0f
 extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
@@ -21,7 +30,7 @@ extern float acosf(float);
 typedef unsigned char u8;
 typedef void* (__thiscall *tc1_t)(void*, int);
 static inline void* vt1(void* p, int slot, int a) { return ((tc1_t*)(*(void***)p))[slot](p, a); }
-extern const float g_zero;      // 0x13eb1bc = 0.0f
+// 0x13eb1bc = 0.0f
 extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
@@ -117,11 +126,8 @@ struct TerrainSphereS {
     float FUN_00f987f0();                                   // 0x00f987f0
 };
 struct MapSetS {
-    float GetHeightAt(const void* pos) const;               // 0x00f927c0
 };
 struct CameraVarMapS {
-    float GetVar(const char* name);                         // 0x007f2590
-    void  SetVar(const char* name, float v);                // 0x007f25c0
 };
 extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap
 struct cTerrainCameraController_s00b1_0200
@@ -342,7 +348,7 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 }
 
 // @ 0x00b0fd00
-void RotateTowards(float* out, float* a, float* b, float t)
+extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t) throw(...)
 {
   (void)out; (void)a; (void)b; (void)t;
 }
@@ -386,7 +392,7 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
     if (!grid) return;
     float a = ((TerrainSphereS*)grid)->FUN_00f987f0();
     void* set = vcall0<void*>(grid, 0xc);
-    float b = ((MapSetS*)set)->GetHeightAt(&m6c);
+    float b = ((SP::cTerrainMapSet*)set)->GetHeightAt((*(cSPVector3 const*)(&m6c)));
     float v = a;
     if (!(a <= b)) v = b;
     float h = m2b4 + v;
@@ -482,15 +488,22 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     // three mouse sensitivities, then sets up the interpolation targets.
     if (!*(int*)((char*)this + 0x314)) return;
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float dist = ((CameraVarMapS*)g_167bc78)->GetVar("default_distance");
+    float dist = ((VarMap*)g_167bc78)->GetVar("default_distance");
     float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
     m29c = dd;
-    ((CameraVarMapS*)g_167bc78)->SetVar("distance", m29c);
-    ((CameraVarMapS*)g_167bc78)->SetVar("height_above_water", m2a4);
+    ((VarMap*)g_167bc78)->SetVar("distance", m29c);
+    ((VarMap*)g_167bc78)->SetVar("height_above_water", m2a4);
     FUN_00b0f270(0, 0, 0, 0, 0);
-    float pitch = ((CameraVarMapS*)g_167bc78)->GetVar("pitch") * 0.017453292f;
+    float pitch = ((VarMap*)g_167bc78)->GetVar("pitch") * 0.017453292f;
     m294 = pitch;
-    m298 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
-    m2a0 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
-    m2a4 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
+    m298 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
+    m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
+    m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
+
+// globals this file uses, with the values the game starts with
+float g_zero_s00b1_0200 = 0.0f;  // 0x01485378
+float g_edgeX = 0.0f;  // 0x0167bc14
+float g_edgeY = 0.0f;  // 0x0167bc18
+extern "C" { char g_167bc78[152]; }  // 0x0167bc78
+float g_kClamp = 0.0f;  // 0x0167bd10

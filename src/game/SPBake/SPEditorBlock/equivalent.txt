@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPBake/SPEditorBlock.cpp  ?F3a0@cSPEditorBlock_s0043_f3a0@SP@@QAEMXZ  0043f3a0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

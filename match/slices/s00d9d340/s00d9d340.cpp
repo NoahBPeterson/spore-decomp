@@ -40,8 +40,7 @@ extern "C" float g_145b9c0;
 float __cdecl FUN_00d9d340(Creature* pCreature, int, int, int, Result* pResult, char* pFound)
 {
     void* pRecord = pCreature->mpStim->mQueue.Play(0x1000, 0);
-    if (!pRecord)
-        return 0.0f;
+    if (pRecord) {
     Creature* pTarget = FUN_00d994c0(FUN_00d999d0(pRecord));
     if (!pTarget) {
         FUN_00da6270(pCreature, 0x15);
@@ -52,7 +51,10 @@ float __cdecl FUN_00d9d340(Creature* pCreature, int, int, int, Result* pResult, 
     float dx = pTargetPos->x - pPos->x;
     float dy = pTargetPos->y - pPos->y;
     float dz = pTargetPos->z - pPos->z;
-    if (dx * dx + dy * dy + dz * dz > g_145b9c0) {
+    float s = dx * dx;
+    s += dy * dy;
+    s += dz * dz;
+    if (s > g_145b9c0) {
         if (pResult)
             pResult->GetAny();
         pResult->mpTarget = pTarget;
@@ -60,6 +62,7 @@ float __cdecl FUN_00d9d340(Creature* pCreature, int, int, int, Result* pResult, 
         pResult->mField1c = 2;
         *pFound = 1;
         return 1.0f;
+    }
     }
     return 0.0f;
 }

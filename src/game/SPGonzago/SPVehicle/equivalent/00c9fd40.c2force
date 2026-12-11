@@ -1,2 +1,0 @@
-# 0x00c9fd40: c2's choices that make cl 15.00 build retail's bytes from SPVehicle.cpp (tools/c2force/c2force.py)
-order ?FUN_00c9fd40@CStub@@QAEXPAX@Z 1 13 < 15 < 10

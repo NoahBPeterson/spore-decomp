@@ -1,11 +1,9 @@
 # va  diff-bytes  reason
 0112ce20 47 ReChannelGainWrite1x2: complete; /LTCG register/x87 scheduling (scaled gain live across the calls); flags /vc71 /O2 /MD /Gy /TP; equiv PASS (255 valid, 100% cov)
 0112ce70 67 ReChannelGainWrite1x4: complete; /LTCG register scheduling + memset thunk; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (122 valid < 200; 100% cov; garbage destinations make memset fault)
-0112cfa0 48 ReChannelGainWrite2x2: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (243 valid, 100% cov)
 0112d050 77 ReChannelGainWrite2x6: complete; /LTCG register scheduling + memset thunk; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (153 valid < 200; 100% cov)
 0112d1c0 68 ReChannelGainWrite4x4: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (196 valid < 200; 100% cov)
 0112d370 94 ReChannelGainWrite6x2: complete; /LTCG register scheduling (fold gain live across calls); flags /vc71 /O2 /MD /Gy /TP; equiv PASS (204 valid, 100% cov)
 0112d420 99 ReChannelGainWrite6x4: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (175 valid < 200; 100% cov)
 0112e9b0 177 sound-packet submit: complete; object-heavy (sound player vtable); flags /vc71 /O2 /MD /Gy /TP; equiv UNSUPPORTED (0/400 valid; original reaches import WaitForSingleObject)
-0112eab0 141 stream chunk pump: complete; Stream::ReleaseChunk thiscall; /LTCG scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS at --inputs 1200 (325 valid, 60.6% cov); default 400 -> WEAK (119 valid < 200)
 0112e980  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py

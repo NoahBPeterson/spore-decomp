@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason>
 00523690  -  complete draft carried over from s00523690 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 649, retail 612
-00524150  -  complete draft carried over from s00523690 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 135, retail 130

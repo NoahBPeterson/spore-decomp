@@ -18,6 +18,7 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include "EA/AutoRefCount.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -98,13 +99,12 @@ class IPropertyManager {
 };
 }
 namespace SP {
-IPropertyManager* PropertyManager();                                                // 0x0067de30
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
 namespace SP {
-bool GetPropertyAsKey(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result);               // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005c_6340* list, uint32_t id, EA::ResourceMan::Key* result) throw(...);               // 0x006a1250
 }
 namespace SP {
 bool GetBoolProperty(cPropertyList_s005c_6340* list, uint32_t id, bool* result);               // 0x00407190
@@ -165,18 +165,18 @@ bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index,
         return true;
       }
       AutoRefCount_s005c_6340<cPropertyList_s005c_6340> list;
-      if (PropertyManager()->GetPropertyList(mItemKey.mInstance, mItemKey.mGroup, list.AsPPTypeParam())) {
+      if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mItemKey.mInstance, mItemKey.mGroup, list.AsPPTypeParam())) {
         if (!list)
           break;
         GetPropertyAsKeyInstance(list, 0x2196ad5, (uint32_t*)&mItemType);
         mPriority = 0;
         GetPropertyAsKeyInstance(list, 0x65f9e78, (uint32_t*)&mPriority);
-        GetPropertyAsKey(list, 0x65f9e79, &mSwatchKey);
+        GetPropertyAsKey_006a1250(list, 0x65f9e79, &mSwatchKey);
         mSwatchKey.mType = 0x510a95b;
         mSwatchKey.mGroup = 0x40464100;
         mSwatchColor = 0;
         GetPropertyAsKeyInstance(list, 0x65f9e7a, &mSwatchColor);
-        GetPropertyAsKey(list, 0x65f9e7b, &mSwatchKey2);
+        GetPropertyAsKey_006a1250(list, 0x65f9e7b, &mSwatchKey2);
         mSwatchKey2.mType = 0x510a95b;
         mSwatchKey2.mGroup = 0x40464100;
         mbHidden = false;

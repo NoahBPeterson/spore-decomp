@@ -1,4 +1,3 @@
-007e1830  145  eastl uninitialized_move/copy<AutoRef>; helper-call/EH frame schedule differs
 007e1950  138  hashtable rehash; bucket-walk codegen differs
 007e2ce0  390  cTransitionCommand instance dispatch; vtable/loop codegen differs; equiv: WEAK (40% coverage, member fix)
 007e3160  190  AVec::assign: grow/destroy are thiscall members, the split path calls 007e17a0 with the out temp, and every non-self path returns this (eax=esi); equiv: WEAK (160 valid, 69.2% coverage, no mismatch)

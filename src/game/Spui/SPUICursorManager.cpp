@@ -21,6 +21,13 @@
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+#include "SP/Accessor.h"
+struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
+    int* Init(unsigned int, void*);  // 0x00686430
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
@@ -34,8 +41,8 @@ __declspec(dllimport) void* __stdcall LoadImageW(void* hinst, const wchar_t* nam
 }
 
 // Globals (retail addresses in comments)
-extern float sCursorAttachmentOffsetX;  // 0x015435bc
-extern float sCursorAttachmentOffsetY;  // 0x015435c0
+float sCursorAttachmentOffsetX = 32.0f;  // 0x015435bc
+float sCursorAttachmentOffsetY = 32.0f;  // 0x015435c0
 
 struct ICursorAppSystem {
   virtual void slot00();
@@ -310,24 +317,20 @@ struct CursorByteBuffer {
   int* mpEnd;
   int* mpCapacity;
   int mAlloc[2];
-  int* Init(unsigned n, EmptyCursorTag* tag);  // 0x00686430 (ret 8)
 };
 
 // External callees and vtables (retail addresses in comments)
-void* __stdcall UI_GetAllocator();                                                         // 0x009512c0
-CursorWindowAlloc* __cdecl UI_Alloc(unsigned size, int align, const char* name, void* a);  // 0x009512d0
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
-void __cdecl GetCursorPositionFloat(float* outX, float* outY);                             // 0x00804ed0
+extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
 bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
 CursorLayoutManager* __stdcall GetLayoutManager(unsigned worldId);                         // 0x00805070
 void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
 
-void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
-                           const char* file, int line);
+void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
-IPropertyManagerView* __cdecl SP_PropertyManager();
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
 void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
@@ -394,7 +397,7 @@ void __stdcall SetCursorPositionInt(int x, int y)
 void __stdcall GetCursorPositionInt(int* outX, int* outY)
 {
   float x, y;
-  GetCursorPositionFloat(&x, &y);
+  HelpWFun(&x, &y);
   *outX = static_cast<int>(x);
   *outY = static_cast<int>(y);
 }
@@ -404,7 +407,7 @@ int cSPUICursorManager::Init()
 {
   if (mbInitialized)
     return 1;
-  CursorWindowAlloc* mem = UI_Alloc(0x20c, 4, "UI/UI/Cursor info parent window", UI_GetAllocator());
+  CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
   ICursorWindow* win = 0;
   if (mem) {
     UI_Window_Ctor(mem);
@@ -478,7 +481,7 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
           mpAttachmentParent->SetFlag(1, 1);
           rootWin->SetFlag(1, 1);
           float x, y;
-          GetCursorPositionFloat(&x, &y);
+          HelpWFun(&x, &y);
           mpVtable->OnMouseMove(this, x, y);
           return true;
         }
@@ -489,6 +492,12 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
   }
   return true;
 }
+
+// @ 0x00801920
+#pragma pack(push, 1)
+struct C_00801920 { char pad[0x48]; int field; int Get(); };
+#pragma pack(pop)
+int C_00801920::Get() { return field; }
 
 // @ 0x00801950
 bool cSPUICursorManager::RunCustomCursorProc(int arg)
@@ -518,7 +527,7 @@ void cSPUICursorManager::SetCustomCursorEnabled(bool enabled)
 void LoadAttachmentOffsets()
 {
   PropertyListRef propList;
-  IPropertyManagerView* pm = SP_PropertyManager();
+  IPropertyManagerView* pm = (IPropertyManagerView*)SP::PropertyManager();
   if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
     const CursorVariant* prop;
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {
@@ -635,7 +644,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       unsigned size = stream->GetSize();
       EmptyCursorTag tag;
       CursorByteBuffer vec;
-      vec.Init(size, &tag);
+      ((VecBuf*)&vec)->Init(size, &tag);
       int* data = vec.mpBegin;
       stream->Read(data, size);
       fs.Write(data, size);

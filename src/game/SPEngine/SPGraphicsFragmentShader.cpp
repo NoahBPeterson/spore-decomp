@@ -17,6 +17,7 @@ extern char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_011f4200();                                         // 0x011f4200 Shader::Release

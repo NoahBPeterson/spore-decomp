@@ -11,12 +11,26 @@ extern "C" char g_1491b68[];
 #endif
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t FCC_RIFF[16]; // 0x015b179c
+extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
 extern uint32_t g_aviFlagA;   // 0x01491800
 extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
 extern uint16_t g_waveFormatTag; // 0x01491838
 #include <intrin.h>
+struct cUILayeredObject_s0093_b6c0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();  // 0x0093b6c0
+};
+namespace rw { namespace movie {
+struct BufferedWriter_s00fc_8450 {  // defined in SPMovie/bufferedwriter.cpp
+    void Seek(int, int);  // 0x00fc8450
+    void Write(void const*, int);  // 0x00fc84b0
+    void Write16(unsigned short);  // 0x00fc8550
+    void WriteFill(unsigned char, int);  // 0x00fc8500
+    void Write32(unsigned int);  // 0x00fc8580
+}; } }
+struct Writer {  // defined in SPMovie/bufferedwriter.cpp
+    void Flush();  // 0x00fc83b0
+};
 #pragma intrinsic(__rdtsc)
 
 // ---- items of slice s00fc9310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,9 +81,8 @@ class BufferedWriter
     int32_t mRemotePos;              // +0x1c
 
     void Write32(uint32_t v);        // 0x00fc8580 (ret 4)
-    void Write16(uint16_t v);        // 0x00fc8550 (ret 4)
-    void WriteFill(int v, int n);    // 0x00fc8500 (ret 8)
     void Init();                     // 0x00fc8350
+    public: void SetBuffer(void*, int);  // 0x00fc8390
 };
 }
 }
@@ -197,7 +210,7 @@ class MovieEncoder_Avi
 };
 }
 }
-extern const uint32_t FCC_RIFF[16]; // 0x015b179c
+extern "C" const uint32_t FCC_RIFF[16]; // 0x015b179c
 extern uint32_t g_aviFlagA;   // 0x01491800
 extern uint32_t g_aviFlagB;   // 0x014917f0
 extern uint32_t g_aviFlagC;   // 0x014917f8 (audio present)
@@ -260,13 +273,6 @@ namespace movie {
 class BufferedWriter_s00fc_a300
 { public:
     void*   pc0; void* pc1; void* pbuf; int32_t sz, pos, rpos, rsz, rpos2;
-    uint8_t* GetBuffer();          // 0x0093b6c0
-    void SetBuffer(void*, int);    // 0x00fc8390
-    void Write32(uint32_t);        // 0x00fc8580
-    void WriteFill(int, int);      // 0x00fc8500
-    void WriteData(const void*, int);  // 0x00fc84b0
-    void FlushRemote(int a, int b);   // 0x00fc8450
-    void Flush();                  // 0x00fc83b0
 };
 }
 }
@@ -335,9 +341,6 @@ class MovieEncoder_Avi_s00fc_a300
     void Init(void* allocator);  // 0x00fca640 (rw::movie::MovieEncoder_Avi::Init)
     void SetAudioEncoder(IAudioEncoder_s00fc_a300* e);  // 0x00fca6a0 (rw::movie::MovieEncoder_Avi::SetAudioEncoder)
     void SetVideoEncoder(IVideoEncoder_s00fc_a300* e);  // 0x00fca6c0 (rw::movie::MovieEncoder_Avi::SetVideoEncoder)
-    uint32_t WriteAVIHeaders();           // 0x00fc9a60
-    void AddAVIIndexEntry(const int* entry);   // 0x00fca160
-    void FreeAVIIndexEntries();           // 0x00fca250
 };
 }
 }
@@ -478,8 +481,8 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         w->Write32(sh.fccType);
         w->Write32(sh.fccHandler);
         w->Write32(0);
-        w->Write16(0);
-        w->Write16(0);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
         w->Write32(0);
         w->Write32(sh.dwScale);
         w->Write32(1000000);
@@ -488,10 +491,10 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         w->Write32(sh.dwSuggestedBufferSize);
         w->Write32(sh.dwQuality);
         w->Write32(0);
-        w->Write16(0);
-        w->Write16(0);
-        w->Write16(sh.rcRight);
-        w->Write16(sh.rcBottom);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(sh.rcRight);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(sh.rcBottom);
     }
 
     // video strf: BITMAPINFOHEADER
@@ -510,8 +513,8 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
         w->Write32(0x28);
         w->Write32(bi.biWidth);
         w->Write32(bi.biHeight);
-        w->Write16(bi.biPlanes);
-        w->Write16(bi.biBitCount);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(bi.biPlanes);
+        ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(bi.biBitCount);
         w->Write32(bi.biCompression);
         w->Write32(bi.biSizeImage);
         w->Write32(0);
@@ -541,8 +544,8 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
             w->Write32(sh.fccType);
             w->Write32(0);
             w->Write32(0);
-            w->Write16(0);
-            w->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
             w->Write32(0);
             w->Write32(sh.dwScale);
             w->Write32(sh.dwRate);
@@ -551,10 +554,10 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
             w->Write32(sh.dwSuggestedBufferSize);
             w->Write32(sh.dwQuality);
             w->Write32(sh.dwSampleSize);
-            w->Write16(0);
-            w->Write16(0);
-            w->Write16(0);
-            w->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(0);
         }
 
         // audio strf: WAVEFORMAT
@@ -568,12 +571,12 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
             wf.nAvgBytesPerSec = mAudioEncoder->GetSlot34() >> 3;
             wf.nBlockAlign = (uint16_t)mAudioEncoder->GetSlot40();
             wf.wBitsPerSample = (uint16_t)mAudioEncoder->GetSlot3C();
-            w->Write16(wf.wFormatTag);
-            w->Write16(wf.nChannels);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(wf.wFormatTag);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(wf.nChannels);
             w->Write32(wf.nSamplesPerSec);
             w->Write32(wf.nAvgBytesPerSec);
-            w->Write16(wf.nBlockAlign);
-            w->Write16(wf.wBitsPerSample);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(wf.nBlockAlign);
+            ((rw::movie::BufferedWriter_s00fc_8450*)w)->Write16(wf.wBitsPerSample);
         }
     }
 
@@ -584,7 +587,7 @@ uint32_t rw::movie::MovieEncoder_Avi::WriteAVIHeaders()
     uint32_t aligned = (blocks == 0) << 11;
     uint32_t pad = aligned - used;
     w->Write32(pad);
-    w->WriteFill(0, pad);
+    ((rw::movie::BufferedWriter_s00fc_8450*)w)->WriteFill(0, pad);
     w->Write32(FCC_RIFF[2]);
     w->Write32(mNextChunkOffset);
     w->Write32(FCC_RIFF[9]);
@@ -728,7 +731,7 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::Shutdown()
         (*(void (__thiscall**)(void*, Stopwatch_s00fc_a300*, int))((uint8_t*)(*(void**)alloc) + 0xc))(alloc, sw, 0);
         mStopwatch = 0;
     }
-    uint8_t* buf = mBufferedWriter.GetBuffer();
+    uint8_t* buf = ((uint8_t*)((cUILayeredObject_s0093_b6c0*)&mBufferedWriter)->GetBuffer());
     if (buf != 0) {
         if (mAllocator != 0) {
             (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);
@@ -761,26 +764,26 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::EndEncoding()
         mAudioEncoder->v4();
     if (mVideoEncoder != 0) {
         mVideoEncoder->v4();
-        mBufferedWriter.Write32(g_aviIdx1Fcc);
-        mBufferedWriter.Write32(mNumAVIIndexEntries * 16);
+        ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(g_aviIdx1Fcc);
+        ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(mNumAVIIndexEntries * 16);
 
         rw::movie::AviIndexBlock* b = &mFirstIndexBlock;
         while (b != 0) {
             if (b->data != 0) {
                 for (uint32_t i = 0; i < b->count; ++i) {
-                    mBufferedWriter.Write32(b->data[i].dwChunkId);
-                    mBufferedWriter.Write32(b->data[i].dwFlags);
-                    mBufferedWriter.Write32(b->data[i].dwOffset);
-                    mBufferedWriter.Write32(b->data[i].dwSize);
+                    ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(b->data[i].dwChunkId);
+                    ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(b->data[i].dwFlags);
+                    ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(b->data[i].dwOffset);
+                    ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Write32(b->data[i].dwSize);
                 }
             }
             b = b->next;
         }
         mRiffChunkSize += mNumAVIIndexEntries * 16 + 8;
-        mBufferedWriter.FlushRemote(0, 1);
-        WriteAVIHeaders();
-        mBufferedWriter.Flush();
-        FreeAVIIndexEntries();
+        ((rw::movie::BufferedWriter_s00fc_8450*)&mBufferedWriter)->Seek(0, 1);
+        ((rw::movie::MovieEncoder_Avi*)this)->WriteAVIHeaders();
+        ((Writer*)&mBufferedWriter)->Flush();
+        ((rw::movie::MovieEncoder_Avi*)this)->FreeAVIIndexEntries();
     }
     mStopwatch->Stop();}
 
@@ -790,17 +793,17 @@ void rw::movie::EncodeAudioData(const void* data, int size, rw::movie::MovieEnco
     if (self == 0)
         return;
     rw::movie::BufferedWriter_s00fc_a300& w = self->mBufferedWriter;
-    w.Write32(((uint32_t)g_aviAudioFourccHi << 16) | 0x3130);
-    w.Write32((uint32_t)size);
-    w.WriteData(data, size);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write32(((uint32_t)g_aviAudioFourccHi << 16) | 0x3130);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write32((uint32_t)size);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write(data, size);
     int pad = ((size + 1) & ~1) - size;
-    w.WriteFill(0xff, pad);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->WriteFill(0xff, pad);
     int entry[4];
     entry[0] = (int)(((uint32_t)g_aviAudioFourccHi << 16) | 0x3130);
     entry[1] = (int)(g_aviIndexFlagsA | g_aviIndexFlagsB);
     entry[2] = (int)self->mNextChunkOffset;
     entry[3] = size;
-    self->AddAVIIndexEntry(entry);
+    ((rw::movie::MovieEncoder_Avi*)self)->AddAVIIndexEntry((rw::movie::AviIndexEntry const*)entry);
     self->mNextChunkOffset += pad + size + 8;
     self->mRiffChunkSize += pad + size + 8;
 }
@@ -811,17 +814,17 @@ void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie:
     if (self == 0)
         return;
     rw::movie::BufferedWriter_s00fc_a300& w = self->mBufferedWriter;
-    w.Write32(((uint32_t)g_aviVideoFourccHi << 16) | 0x3030);
-    w.Write32((uint32_t)size);
-    w.WriteData(data, size);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write32(((uint32_t)g_aviVideoFourccHi << 16) | 0x3030);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write32((uint32_t)size);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->Write(data, size);
     int pad = ((size + 1) & ~1) - size;
-    w.WriteFill(0xff, pad);
+    ((rw::movie::BufferedWriter_s00fc_8450*)&w)->WriteFill(0xff, pad);
     int entry[4];
     entry[0] = (int)(((uint32_t)g_aviVideoFourccHi << 16) | 0x3030);
     entry[1] = (int)g_aviIndexFlagsB;
     entry[2] = (int)self->mNextChunkOffset;
     entry[3] = size;
-    self->AddAVIIndexEntry(entry);
+    ((rw::movie::MovieEncoder_Avi*)self)->AddAVIIndexEntry((rw::movie::AviIndexEntry const*)entry);
     self->mNextChunkOffset += pad + size + 8;
     self->mRiffChunkSize += pad + size + 8;
 }
@@ -829,7 +832,7 @@ void rw::movie::EncodeVideoData(const void* data, int size, int type, rw::movie:
 // @ 0x00fca5c0
 void rw::movie::MovieEncoder_Avi_s00fc_a300::AllocateBuffer()
 {
-    uint8_t* buf = mBufferedWriter.GetBuffer();
+    uint8_t* buf = ((uint8_t*)((cUILayeredObject_s0093_b6c0*)&mBufferedWriter)->GetBuffer());
     if (buf != 0) {
         if (mAllocator != 0) {
             (*(void (__thiscall**)(void*, uint8_t*, int))((uint8_t*)(*(void**)mAllocator) + 0xc))(mAllocator, buf, 0);
@@ -843,7 +846,7 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::AllocateBuffer()
     if (mAllocator != 0) {
         void* p = (*(void* (__thiscall**)(void*, uint32_t, const char*, int))
                    ((uint8_t*)(*(void**)mAllocator) + 8))(mAllocator, mBufferSize, "AVI Compression Buffer", 1);
-        mBufferedWriter.SetBuffer(p, mBufferSize);
+        ((rw::movie::BufferedWriter*)&mBufferedWriter)->SetBuffer(p, mBufferSize);
         return;
     }
     if (mEncodingErrorCallback != 0) {
@@ -886,3 +889,12 @@ void rw::movie::MovieEncoder_Avi_s00fc_a300::SetVideoEncoder(rw::movie::IVideoEn
         mVideoEncoder->SetOutputBufferCallback((void*)&rw::movie::EncodeVideoData, this);
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_aviFlagB = 16;  // 0x014917f0
+uint32_t g_aviFlagC = 256;  // 0x014917f8
+uint32_t g_aviFlagA = 0x20000u;  // 0x01491800
+uint16_t g_waveFormatTag = 1;  // 0x01491838
+uint32_t g_aviIdx1Fcc = 0x31786469u;  // 0x015b17d8
+uint16_t g_aviVideoFourccHi = 25444;  // 0x015b17e0
+uint16_t g_aviAudioFourccHi = 25207;  // 0x015b17e8

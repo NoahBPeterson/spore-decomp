@@ -8,22 +8,29 @@
 #include "SP/cSPUIFeedList.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** arrayOut); // 0x006a0ae0
 #include <intrin.h>
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
+struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void* Ctor();  // 0x00664c90
+};
+namespace eastl { struct rbtree_node_base; }
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void Shutdown();  // 0x00663e50
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void(__thiscall* FnThV)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
-    void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
-    void  Shutdown();                                // 0x00663e50
 };
 struct ThProp {                                      // cSPProperty
     void* GetBoolPtr();                              // 0x0041e920
@@ -69,7 +76,7 @@ struct cSPUIFeedList {
 };
 struct VecAutoRef {
     void* begin; void* end; void* cap;
-    void erase(void* first, void* last);
+    void* erase(void*, void*);
 };
 // ---- items of slice s00662d70 end
 
@@ -177,13 +184,11 @@ class Vec {
 };
 struct MapU {
     unsigned& operator[](const unsigned& k);   // 0x00643a40
-    void DoNukeSubtree(void* node);   // 0x009a9600
 };
 extern MapU gMapU;        // 0x01527b8c
 struct ObjA { char pad0[0xc]; void* c; };
 struct ObjB { char pad0[0xc]; void* c; };
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   int file, int line);   // 0x00f473a0 (EA allocator, 6 args)
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA allocator, 6 args)
 extern "C" char g_14004e0[];   // vtable of SpHandlerB
 extern "C" char g_1400500[];   // vtables of the eight 8-byte handlers (0x20 apart)
 extern "C" char g_1400520[];
@@ -225,7 +230,7 @@ struct SpHandlerVec {                       // global vector of refcounted handl
     SpHandler** mCap;                       // +0x08
     void DoInsertValueEnd(SpHandler** pos, const struct SpRefSlot& v);   // 0x005c8480 (thiscall, ret 8)
 };
-extern SpHandlerVec gSpHandlers;            // 0x015fb120
+SpHandlerVec gSpHandlers;            // 0x015fb120
 struct SpRefSlot { SpHandler* mp; };
 struct SpRef {                              // AutoRefCount<SpHandler>
     SpHandler* mp;
@@ -275,7 +280,7 @@ void cSPUIFeedList::FUN_006634d0()
     char* p = (char*)this;
     int n = (int)((*(char**)(p + 0x3c) - *(char**)(p + 0x38)) >> 2);
     for (int i = 0; i < n; ++i)
-        ((ThCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
+        ((cSPUIFeedListCategory*)*(void**)(*(int*)(p + 0x38) + i * 4))->Shutdown();
     ((VecAutoRef*)(p + 0x38))->erase(*(void**)(p + 0x38), *(void**)(p + 0x3c));
 
     if (*(void**)(p + 0x30) == 0)
@@ -289,8 +294,8 @@ void cSPUIFeedList::FUN_006634d0()
         return;
 
     for (int i = 0; i < count; ++i) {
-        void* mem = EASTL_allocator_allocate(0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
-        void* fresh = mem ? ((ThCategory*)mem)->Ctor() : 0;
+        void* mem = operator new[](0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
+        void* fresh = mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0;
         if (fresh != cat) {
             if (fresh) (*(FnThV)Vslot(fresh, 8))(fresh);
             if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);
@@ -330,7 +335,7 @@ void cSPUIFeedList::FUN_006634d0()
 }
 
 // @ 0x0066a5c0
-int FindIndex0066a5c0(int x)
+extern "C" int FindIndex0066a5c0(int x) throw(...)
 {
   int i = 0;
   do {
@@ -392,7 +397,7 @@ unsigned CmpA680::operator()(int a, int b)
 }
 
 // @ 0x0066a800
-int GetElem0066a800(int i)
+extern "C" int GetElem0066a800(int i) throw(...)
 {
   if (i >= 0 && i < (int)(g_vecEnd15fb1a0 - g_vecBegin15fb19c))
     return g_vecBegin15fb19c[i];
@@ -634,7 +639,7 @@ void __cdecl FUN_0066b050(void* p)
 // @ 0x0066b0c0
 void __cdecl FUN_0066b0c0(unsigned** vec)
 {
-    gMapU.DoNukeSubtree(gTreeRoot);
+    ((WorldMapStorage*)&gMapU)->DoNukeSubtree((eastl::rbtree_node_base*)gTreeRoot);
     gTreeHead = &gTreeHead;
     gTreeHead2 = &gTreeHead;
     gTreeRoot = 0;
@@ -670,3 +675,7 @@ void __cdecl FUN_0066b480()
     REGISTER_HANDLER(NEW_SP(SpHandlerB, (3)))
     REGISTER_HANDLER_LAST(NEW_SP(SpHandlerB, (4)))
 }
+
+// globals this file uses, with the values the game starts with
+int g_ids24[24] = { -425029036, -1006820943, 499238785, 1162069484, 865938423, -1457256794, -424608304, 1842303896, 869465332, 1742608498, 17020231, -1314301516, -1753213125, -1418951972, -1481691660, 767859675, -648044111, -432128420, -1222657189, -245384517, -367769363, -2134746451, -2003774087, -2143011728 };  // 0x01400420
+MapU gMapU;  // 0x01527b8c

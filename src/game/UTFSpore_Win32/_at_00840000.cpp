@@ -7,6 +7,11 @@
 #include <setjmp.h>
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+}; } }
 void* __stdcall galloc(int);  // 0x0087d4a0
 unsigned int __stdcall gwrite(void*, void*, unsigned int);  // 0x0087d510
 using EA::Messaging::IHandler;
@@ -112,7 +117,6 @@ class cArguments_s0084_7200 {
     public: unsigned char pad[0x44];
     cArguments_s0084_7200();
     ~cArguments_s0084_7200();
-    void** MainArguments(int);  // 0x00838320 (EA::ArgScript::cArguments::MainArguments)
 };
 }
 }
@@ -238,7 +242,7 @@ extern "C" BOOL __stdcall ImmSetConversionStatus(HIMC, DWORD, DWORD);
 extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
-void* FUN_008d3110();                                          // 0x008d3110
+extern "C" void* FUN_008d3110() throw(...);                                          // 0x008d3110
 struct WString {
     wchar_t* mpBegin;      // +0
     wchar_t* mpEnd;        // +4
@@ -352,7 +356,7 @@ virtual void c35();
     virtual void c36();
     virtual void* c37();
 };
-IHandler::~IHandler() {}
+inline IHandler::~IHandler() {}
 class IMEServer {
 public:
 virtual void v00();
@@ -415,7 +419,7 @@ public:
     bool AssignComposition(const wchar_t* s, int len);   // @ 0084aab0
     bool SetCompositionData(const wchar_t* s, int len);  // @ 0084ab80
 };
-IMEServerWin32::IMEServerWin32() {
+inline IMEServerWin32::IMEServerWin32() {
 }
 // ---- items of slice s00849f70 end
 
@@ -454,7 +458,7 @@ extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c
 // ---- items of slice s0084faf0 end
 
 // @ 0x008407c0
-unsigned char __cdecl LookupName8(const char* name, int* table, int* out)
+extern "C" unsigned char __cdecl LookupName8(const char* name, int* table, int* out) throw(...)
 {
     int key = *table;
     for (;;) {
@@ -470,7 +474,7 @@ unsigned char __cdecl LookupName8(const char* name, int* table, int* out)
 }
 
 // @ 0x00840810
-int __cdecl LookupInt8(int key, int* table)
+extern "C" int __cdecl LookupInt8(int key, int* table) throw(...)
 {
     int k = *table;
     while (k) {
@@ -565,7 +569,7 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_4C)(void*, unsigned);
     typedef void  (__thiscall *PFN_0)(void*);
 
-    void** mainArgs = args->MainArguments(1);
+    void** mainArgs = ((void**)((EA::ArgScript::cArguments*)args)->MainArguments(1));
     void* err = ObjectErrorSingleton();
     string16W str;
     WStr_Format(&str, &gLocalizedStringFmt, mainArgs[0]);
@@ -698,7 +702,7 @@ bool IMEServerWin32::SetConversion(bool b)
 }
 
 // @ 0x0084dc90
-void __cdecl PNG_read_data(void* png, void* buf, int len)
+extern "C" void __cdecl PNG_read_data(void* png, void* buf, int len) throw(...)
 {
     void* io = png_get_io_ptr(png);
     if (gread(io, buf, len) != len)
@@ -723,7 +727,7 @@ int __stdcall TGA_free(void* p)
 }
 
 // @ 0x0084fa60
-int TGA_display_check(u8* arr, int count, int elemsize)
+extern "C" int TGA_display_check(u8* arr, int count, int elemsize) throw(...)
 {
     int i = 0;
     const u8* base = arr;

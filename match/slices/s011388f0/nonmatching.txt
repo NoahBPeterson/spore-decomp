@@ -4,11 +4,7 @@
 01138d40  46 inline: fixed the descriptor callback (was &SNDVOICEI_free, original stores the address of the first call, &FUN_01142690) and the +0xc field (was u8, original stores a dword 0; now int). Still differs: the original has no frame (no ebp/and esp) and loads the cfg bytes in cl/al before the cvtss2si, and it is registered as __stdcall ret 4 while the source spells a single float arg (our this-less shape needs a frame). /vc71 prologue/regalloc shape. fix1: quick check UNSUPPORTED (0/150 inputs; 2 unresolved cfg globals)
 01138d90  256 complete Snd9Service timer client mix loop; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (127 valid, 100% coverage, no mismatch)
 01138ec0  123 complete Snd9Service::CreateInstance; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (329 valid, 100% coverage)
-01139000  59 complete SinePlayer command ring; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (400 valid, 100%) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 edi]
 011390b0  200 complete SinePlayer process; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (342 valid, 100% coverage)
 011391a0  145 complete SinePlayer record handler; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (4/313 inputs; the out-of-range mix-channel read in FUN_01137450 consumes the caller's return address, which embeds our OBJ_BASE code address instead of 0x011391b1, so the float-sum result differs; same class as 01139230)
-011392c0  103 complete command ring; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (306 valid, 100%)
-011394b0  56 complete dtor; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (334 valid, 100%)
 01139500  295 complete SampleCapture::StartHandler; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (streams fault on the random object graph; 1 unresolved reference _ceil)
-011398b0  49 complete dtor; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (343 valid, 100% coverage)
 01139920  71 complete frequency/table converter (__stdcall, ret 0xc); flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (361 valid, 100% coverage)

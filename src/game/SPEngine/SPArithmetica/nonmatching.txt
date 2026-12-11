@@ -6,5 +6,4 @@
 007f20d0 247 other: cArithmeticaProgram::LookupRun: complete; retail's frame has an exception handler for the two temporary vectors, ours has none
 007f2340 293 VarMap::GetTokenIndex - token interning/lookup; reconstruction matches the semantics (always-run memcpy + grow/shrink) but the original inlines the eastl string/vector paths, so instruction selection differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007f2600 829 VarMap::LoadProgram - blob deserialization reconstructed from the decompile's field permutation and cursor logic; instruction selection differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-007f2960 90 ArithReadThing - read length-prefixed blob; reconstruction matches the original's calls and arguments but register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007f2a70 1276 VMContext::Execute - 0x21-op bytecode VM; the original uses a jump table (0x7f3048) with per-op inlined push/pop, ours is a switch flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

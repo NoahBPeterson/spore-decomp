@@ -29,15 +29,12 @@
 0088e740 91 eastl::list<FaceSource,...>::DoAssign<ListIterator<FaceSource,...> >(...): complete; cause (B) -- retail is out-of-line 187 B, our DoAssign is inlined-smaller (112 B). difftest verdict UNSUPPORTED (4 unresolved refs: ??_U, FaceData::AddRef, FaceData::Release, ??_V).
 
 
-0088e860 125 eastl::hashtable<string16,pair<const string16,Face>,...>::DoFreeNodes(hash_node**,uint): complete; cause (A) (retail 139 B, ours 244 B: our DoClear/DoFreeNode path not folded the same). difftest verdict UNSUPPORTED (1 unresolved ref: ??_V).
 
-0088e8f0 6 eastl::hashtable<string16,pair<const string16,Face>,...>::erase(iterator): complete; only cause (A) -- 6 differing bytes, all hash bucket / node-pool offsets. difftest verdict UNSUPPORTED (2 unresolved refs: ??_V, FaceData::Release).
 
 0088e980 123 eastl::fixed_list<FaceSource,4,true>::fixed_list(const fixed_list&) (FaceSourceList copy ctor): complete; cause (A) shifts the pool base and the FaceSource element copies. difftest verdict UNSUPPORTED (our symbol not found: template-class-ctor name does not resolve).
 
 0088ea20 94 EA::Text::FontServer::Shutdown: complete; cause (A)/(B) -- retail 576 B vs ours 116 B (retail does not fold the FaceSource/map teardown the same way). difftest verdict UNSUPPORTED (2 unresolved refs: ??_V, FaceData::Release).
 
-0088ec60 159 EA::Text::FontServer::RemoveFace(const char16_t*): complete; cause (A)/(B) -- loop/erase scheduling and Stricmp. difftest verdict UNSUPPORTED (3 unresolved refs: EA::Text::Stricmp, ??_V, FaceData::Release).
 
 
 

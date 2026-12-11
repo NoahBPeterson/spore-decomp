@@ -4,13 +4,14 @@
 
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern char g_data_13f6b3c;
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern char g_data_13f6b3c;
 struct Blob {
     int i0, i1, i2, i3, i4, i5;
@@ -22,7 +23,7 @@ struct Blob {
 // @ 0x0080a470
 void __stdcall FUN_0080a470(Blob* src)
 {
-    Blob* p = (Blob*)dbgnew(0x34, &g_data_13f6b3c, 0, 0,
+    Blob* p = (Blob*)operator new[](0x34, &g_data_13f6b3c, 0, 0,
                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                             0xd1);
     if (p) {
@@ -64,7 +65,6 @@ struct IAtlasResourceManager {
     virtual void v20(); virtual void v21();
     virtual IAtlasDatabase* GetDatabase(AtlasKey* key);             // +0x58
 };
-extern "C" IAtlasResourceManager* GetResourceManager();             // 0x008de1a0
 extern "C" bool ReadInt32(IAtlasStream* s, void* out, int count, int endian);   // 0x0093a780
 
 struct AtlasInsertResult { void* mpNode; void* mpBucket; char mInserted; };
@@ -80,7 +80,7 @@ void cSPUIImageAtlasMap_Init()
     key.mInstance = 0xb038bef1;
     key.mType = 0;
     key.mGroup = 0x0248e873;
-    IAtlasDatabase* db = GetResourceManager()->GetDatabase(&key);
+    IAtlasDatabase* db = ((IAtlasResourceManager*)EA::ResourceMan::GetManager())->GetDatabase(&key);
     if (!db)
         return;
     IAtlasRecord* rec;
@@ -116,3 +116,6 @@ void cSPUIImageAtlasMap_Init()
     db->CloseRecord(rec);
     rec->Release();
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { AtlasMapTable g_15446c8; }  // 0x015446c8

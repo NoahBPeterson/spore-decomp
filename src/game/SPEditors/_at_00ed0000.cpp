@@ -15,22 +15,43 @@
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+void operator delete[](void*);  // 0x00f47380
+struct XGet;
+int f_00eebf80(XGet*);  // 0x00eebf80
+struct cGameObject;
+void FUN_00e09bf0(cGameObject*);  // 0x00e09bf0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct UIWindowInterface;
+namespace EA { namespace ResourceMan { class Key; } }
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct cSPUIAssetBrowserLaunch;
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 void FUN_00efe510(float);  // 0x00efe510
 int FUN_00efcd90();  // 0x00efcd90
-void LogEvent_3475365(unsigned int);  // 0x006572b0
+extern "C" void LogEvent_3475365(unsigned int) throw(...);  // 0x006572b0
 void FUN_00efc860();  // 0x00efc860
-bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 void FUN_00efe4a0(int);  // 0x00efe4a0
 void FUN_00efe310(int);  // 0x00efe310
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void FUN_00efc890();  // 0x00efc890
 int __stdcall _E366(int);  // 0x00f3b2c0
 void SetGlobalProperty(int, float);  // 0x005ca880
-bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 typedef EA::Text::Typesetter::RunInfo RunInfo;
 using SP::cString;
 
@@ -48,8 +69,7 @@ struct VecAt5cae30 {
 };
 typedef void* (__thiscall* FV_i)(void*, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
-void* __cdecl FUN_009512c0(void);                                  // 0x009512c0
-void* __cdecl FUN_009512d0(int, int, const char*, void*);          // 0x009512d0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                                  // 0x009512c0
 void* __cdecl FUN_00ece870(void*, void*);                          // 0x00ece870
 void* __cdecl FUN_00572620(void*, void*);                          // 0x00572620
 void* __cdecl FUN_005cae30(void*, int);                            // 0x005cae30 GetSubCategory
@@ -120,22 +140,17 @@ struct Container {
 // ---- items of slice s00ed1880 end
 
 // ---- items of slice s00ed2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 extern char* g_16c7aa4;   // 0x016c7aa4
 extern unsigned g_015da7c4; // 0x015da7c4
-unsigned g_015da7c8 = 0; // 0x015da7c8
+extern "C" unsigned g_15da7c8 = 0; // 0x015da7c8
 unsigned g_015da7cc = 0; // 0x015da7cc
-unsigned g_015da7d0 = 0; // 0x015da7d0
-void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
+extern "C" unsigned g_15da7d0 = 0; // 0x015da7d0
 int   __stdcall FUN_00ed1f00(void*, int);                                         // 0xed1f00
 void  __cdecl eastl_RBTreeErase(void*, void*);           // 0x00921880
-void  __cdecl eastl_RBTreeInsert(void*, void*, void*, int); // 0x009216a0
-void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
-void  __cdecl RemoveHandler(void*, int, int, int, int);  // 0x00571db0
-void* __cdecl FUN_006447c0(int, void**);                 // 0x006447c0
+extern "C" void  __cdecl RBTreeInsert_009216a0(void*, void*, void*, int) throw(...); // 0x009216a0
+extern "C" void* __cdecl MakeLaunchData(int, void**) throw(...);                 // 0x006447c0
 void* __fastcall FUN_00644b10(void*, int);               // 0x00644b10
-int   __cdecl GetCurrentGameMode();                      // 0x00b5b800
-void  __cdecl FUN_0064a990(void*);                       // 0x0064a990
 struct Singleton;
 struct RBNode {
     RBNode*  mpLeft;   // +0x00
@@ -318,7 +333,7 @@ struct BigVector {
 };
 BigElem* FUN_00ed3520(BigElem* first, BigElem* last, BigElem* dst);        // 0x00ed3520
 int   FUN_00ed34a0(int a, int b, int c);                                  // 0x00ed34a0
-inline void* SpNew(size_t n) { return operator_new((unsigned)n, "Simulator", 0, 0, (const char*)&g_13ebb38, 0xd1); }
+inline void* SpNew(size_t n) { return operator new[]((unsigned)n, "Simulator", 0, 0, (const char*)&kEastlAllocFile, 0xd1); }
 void  FUN_00ed3570(BigElem* first, BigElem* last, BigElem* dst);           // 0x00ed3570
 struct SimPalette {
     void*    mpVtbl00;    // +0x00
@@ -368,8 +383,8 @@ struct SimPalette {
     void        UpdateCategory(CategoryUI* cat, char flag); // 0x00ed3120
     void        RemoveCategory(int unused, void* arg);      // 0x00ed33f0
 };
-void Pal::f_ed3120(int, int) {}
-void RefMap::Nuke(RBNode* node)
+inline void Pal::f_ed3120(int, int) {}
+inline void RefMap::Nuke(RBNode* node)
 {
     while (node) {
         Nuke(node->mpLeft);
@@ -381,7 +396,7 @@ void RefMap::Nuke(RBNode* node)
         node = next;
     }
 }
-void RefMap::Insert(MapInsertResult* result, void** key, int flag)
+inline void RefMap::Insert(MapInsertResult* result, void** key, int flag)
 {
     (void)flag;
     RBNode* parent = (RBNode*)&mAnchor;
@@ -398,7 +413,7 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
         if (parent == mBegin)
             atBegin = true;
         else
-            pos = (RBNode*)eastl_RBTreeDecrement(parent);
+            pos = (RBNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
     if (!atBegin && *key <= pos->mpValue) {
         result->mpNode = pos;
@@ -453,7 +468,7 @@ struct PalVec {
         }
     }
 };
-void* __cdecl operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct Row {                         // element of Category::rows (+0x34/+0x38 = item pointers)
     uint32_t  pad[0x34 / 4];
     void** itemsBegin;
@@ -487,7 +502,6 @@ struct AvatarUI : Any {
     void Setup(int a);     // 0x00ed1880
 };
 struct MsgServer { void Register(void* listener, unsigned id); };   // vtable slot 9
-MsgServer* __cdecl MessageServer();                          // 0x0067dcc0
 struct CallbackBase {                                        // EA::CallbackSystem::Callback
     uint32_t pad[0x20 / 4];
     CallbackBase(int a, int b, int c, int d, int e, int f, int g);   // 0x00929e70 (ret 0x1c)
@@ -630,7 +644,7 @@ struct UIPlacement {
     int  RefreshGrids(int id, void* data);                      // 0x00f01f40
 };
 extern "C" UIPlacement g_15ad328;                               // 0x015ad328
-void Scn::Finish()
+inline void Scn::Finish()
 {
     ((ScnRecBody*)(void*)this)->Finish();
 }
@@ -666,17 +680,17 @@ extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 static const float g_1488874 = 0.1f;        // 0x01488874: 0.1f
 extern const float g_1485378;        // 0x01485378: 0.0f
 static const float g_148a228 = 3.4028234663852886e+38f;        // 0x0148a228: FLT_MAX
-extern char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
-extern char     g_148a018;           // 0x0148a018
-extern char     g_148a048;           // 0x0148a048
-extern char     g_148a078;           // 0x0148a078
-extern char     g_148a0a8;           // 0x0148a0a8
+extern "C" char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
+extern "C" char     g_148a018;           // 0x0148a018
+extern "C" char     g_148a048;           // 0x0148a048
+extern "C" char     g_148a078;           // 0x0148a078
+extern "C" char     g_148a0a8;           // 0x0148a0a8
 struct Key12 {                       // resource key: instance/type/group
     uint32_t a, b, c;
 };
-extern Key12    g_15ac1f0;   // 0x015ac1f0
-extern Key12    g_15ac1fc;   // 0x015ac1fc
-extern Key12    g_15ac208;   // 0x015ac208
+extern "C" Key12    g_15ac1f0;   // 0x015ac1f0
+extern "C" Key12    g_15ac1fc;   // 0x015ac1fc
+extern "C" Key12    g_15ac208;   // 0x015ac208
 struct cNotifyTarget {
 virtual void v0();
 virtual void v1();
@@ -740,7 +754,7 @@ struct cGlobals {
 };
 extern cGlobals* g_16c7aa4_s00ed_74f0;                          // 0x016c7aa4
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
-cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
+extern "C" cNotifyHost*    __cdecl StatusDisplay() throw(...);                // 0x0067de40
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -862,9 +876,7 @@ struct Obj8610 {
     RefArr3_ed8610 m1c;                      // +0x1c
     void f();
 };
-void* __cdecl FUN_00b3d300(void);                 // SP::NounManager
 void* __cdecl FUN_00b1f9b0(void*);                // cGameNounManager::GetAllNouns
-void* __cdecl SP_EffectsManager(void);            // 0x67ddd0
 int   __cdecl FUN_006c0200(void*);                // 0x6c0200
 typedef void  (__thiscall *FVf_v)(void*);
 typedef void* (__thiscall *FVf_p)(void*);
@@ -879,7 +891,7 @@ struct S_c8a200 { void f(int, float); };
 struct Obj8780 { void f(unsigned char b); };
 static void grab(int id, int* field)
 {
-    int* em = (int*)SP_EffectsManager();
+    int* em = (int*)SP::EffectsManager();
     int* old = *(int**)field;
     if (old != 0) {
         *(int**)field = 0;
@@ -907,7 +919,7 @@ struct GData8a30 {                                // per-player data holder (SP:
 
 // ---- items of slice s00ed9150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1470f1c;
-extern unsigned char g_16065f8;
+extern "C" unsigned char g_bEditorMode = 0;  // 0x016065f8
 extern void* g_15ad298;
 typedef void  (__thiscall *FV_v_s00ed_9150)(void*);
 typedef void* (__thiscall *FV_p_s00ed_9150)(void*);
@@ -924,31 +936,25 @@ extern void* g_16c7aa4_s00ed_9150;
 void  __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f);
 void  __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step);
 void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
-void* __cdecl SP_GameInputManager(void);       // 0xb3d250
 void* __cdecl FUN_00efc510(void);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
-void* __cdecl SP_App(void);                    // 0x67dd10
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
 void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
-void* __cdecl FUN_00b3d230(void);              // 0xb3d230
 char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
-void* __cdecl FUN_00b3d240(void);              // 0xb3d240
 void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
-char  __cdecl FUN_00e09ad0(void*);             // 0xe09ad0
+extern "C" char  __cdecl FUN_00e09ad0(void*) throw(...);             // 0xe09ad0
 void* __fastcall FUN_00f3e8a0(void*, int, int);     // 0xf3e8a0 (edx = dummy)
 char  __fastcall FUN_00f25530(void*, int);     // 0xf25530 (edx = dummy)
-void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9150 end
 
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
-extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
-extern "C" void* GameInputManager();                  // 0x00b3d250
+extern "C" int   GetSystemAT() throw(...);              // 0x00a206f0
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 int HasActiveModalWindow();  // 0x00809970
@@ -956,8 +962,6 @@ extern "C" void* GetRecorderState();                  // 0x00435e90
 extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 extern "C" void  FUN_00f03ff0(int, void*, int);       // 0x00f03ff0
 extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
-extern "C" void  FUN_00e09bf0(void*);                 // 0x00e09bf0
-extern "C" void* GetRefCounted18(void*);              // 0x00eebf80
 extern "C" void  cUIBanningContent_ShowConfirmationDialog(int); // 0x00dd1aa0
 struct Menu2 { private: char mPad[1]; };
 struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
@@ -973,14 +977,14 @@ typedef void* (__thiscall *FnP)(void*);
 typedef void* (__thiscall *FnPI)(void*, int);
 typedef void* (__thiscall *FnPIII)(void*, int, int, int);
 typedef int   (__thiscall *FnII)(void*, int, int);
-extern uint8_t g_bEditorMode;          // 0x016065f8
+extern "C" uint8_t g_bEditorMode;          // 0x016065f8
 struct ModeObj {
     bool FUN_00ed4840();           // 0x00ed4840
     bool FUN_00ed48b0();           // 0x00ed48b0
     void FUN_00ed9c20();           // 0x00ed9c20
     void FUN_00ed9c60();           // 0x00ed9c60
 };
-extern ModeObj g_modeObj;          // 0x016065d8
+ModeObj g_modeObj;          // 0x016065d8
 struct UpdateObj {
     void FUN_00ee9260();           // 0x00ee9260
 };
@@ -993,17 +997,14 @@ struct CameraCtl {
 struct CursorTableObj {
     unsigned AddCursor(unsigned id, const wchar_t* name, int load, int a, int b);   // 0x00802050
 };
-extern uint32_t g_msgTable[];          // 0x0148a238  (0x7c bytes of message ids)
-extern uint32_t g_menuTable[];         // 0x015ac448  (0x78 entries of 0xc bytes)
+extern "C" uint32_t g_msgTable[];          // 0x0148a238  (0x7c bytes of message ids)
+extern "C" uint32_t g_menuTable[];         // 0x015ac448  (0x78 entries of 0xc bytes)
 struct ResourceMan {
     virtual void Unk00();
     virtual void Unk04();
     virtual void Unk08();
     virtual bool Load(const void* key, int, int, int, int, int);  // slot +0x0c
 };
-extern "C" void* MessageServer_s00ed_9f10();                     // 0x0067dcc0
-extern "C" void  cSPUISpace_KillSetiEffects(uint32_t, uint32_t); // 0x00435ed0
-extern "C" ResourceMan* ResourceMan_GetManager();     // 0x0067dcd0
 struct InputStrategy {
     void*    mVtbl;               // +0x00
     uint32_t mField04;            // +0x04
@@ -1069,7 +1070,6 @@ struct NamingBase {
 // ---- items of slice s00edaf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void cSPEditorNaming_ctor();        // 0x005bfff0
 extern int   FUN_00edabf0(int);            // 0x00edabf0
-extern void  SPUIHelpers_SetWindowImage(void*, void*, int);          // 0x00807bb0
 extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
 extern int   FUN_0067dd60();                                         // 0x0067dd60
 extern void  FUN_00edaca0();               // 0x00edaca0
@@ -1082,7 +1082,7 @@ extern void  FUN_00f03ff0();               // 0x00f03ff0
 extern void  FUN_00efbbe0(int, int);       // 0x00efbbe0
 extern int   EA_Messaging_MessageServer(); // 0x0067dcc0
 extern void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern int   ScenarioTutorials_GetActive();// 0x00efc520
+extern "C" int   FUN_00efc520() throw(...);// 0x00efc520
 extern int   FUN_00f3be60(int);            // 0x00f3be60
 extern void  FUN_00edfda0(int, int*);      // 0x00edfda0
 extern int   FUN_006c0200();               // 0x006c0200
@@ -1098,7 +1098,6 @@ extern "C" char g_148a478[];   // cScenarioEditModeScriptActsBarUI vftable
 extern "C" char g_148a470[];   // cScenarioEditModeScriptActsBarUI IHandler vftable
 #pragma intrinsic(_ReadWriteBarrier)
 typedef void* (__thiscall *FnPII)(void*, int, int);
-extern void* operator_new(uint32_t size, const char* name, int, int, const char*, int); // 0x00f473a0
 struct cSPEditorNamingBase {
     void Shutdown();                       // 0x005bfb90
     void SetExpanded(int on);              // 0x005c0380
@@ -1221,7 +1220,7 @@ struct ActsBarView_00edbd30 {
 // ---- items of slice s00edaf10 end
 
 // @ 0x00ed1cf0
-void __cdecl FUN_00ed1cf0(char* p, int a, int b)
+extern "C" void __cdecl FUN_00ed1cf0(char* p, int a, int b) throw(...)
 {
     if (p != 0) {
         char* t = *(char**)(p + 0x24);
@@ -1238,8 +1237,8 @@ void* __stdcall FUN_00ed1d70(int a, void* spec)
 {
     void* p;
     if (spec == 0)
-        spec = FUN_009512c0();
-    p = FUN_009512d0(0xa0, 8, "UTFWin/cSPScenarioSwatchEditItemUI", spec);
+        spec = GetDefaultAllocator_009512c0();
+    p = AllocAligned(0xa0, 8, "UTFWin/cSPScenarioSwatchEditItemUI", (EA::Allocator::ICoreAllocator*)spec);
     if (p != 0) {
         p = ((SwatchUIRaw*)p)->CtorEditItem();
         if (p != 0) {
@@ -1677,20 +1676,20 @@ void SimPalette::Launch(void* resource, char flag)
     }
 
     void* data = 0;
-    FUN_006447c0(0, &data);
+    MakeLaunchData(0, &data);
     ((unsigned*)((char*)data + 0x24))[0] = g_015da7c4;
-    ((unsigned*)((char*)data + 0x24))[1] = g_015da7c8;
+    ((unsigned*)((char*)data + 0x24))[1] = g_15da7c8;
     ((unsigned*)((char*)data + 0x24))[2] = g_015da7cc;
-    ((unsigned*)((char*)data + 0x24))[3] = g_015da7d0;
+    ((unsigned*)((char*)data + 0x24))[3] = g_15da7d0;
     *((char*)data + 0x34) = 0;
 
     if (hash) {
-        mp44 = (Obj44*)operator_new(0x48, "Simulator", 0, 0, 0, 0);
+        mp44 = (Obj44*)operator new[](0x48, "Simulator", 0, 0, 0, 0);
         if (mp44)
             mp44 = (Obj44*)FUN_00644b10(mp44, 0);
         mp44->mFlag14 = 0;
         mp44->mpAddr30 = (void*)0x00ad0e52;
-        mp44->mGameMode = GetCurrentGameMode();
+        mp44->mGameMode = SP::GetCurrentGameMode();
         mp44->mHash = hash;
         mp44->mpLookup0c = res->mEmbed08.mpVtbl->mSlot0c(&res->mEmbed08, 0xee3f516e);
         mp44->mRec0 = v0;
@@ -1711,7 +1710,7 @@ void SimPalette::Launch(void* resource, char flag)
 
         mp44->mpInner3c = (void*)((char*)this + 0x0c);
         mp44->mIndex34 = isDefault ? 1 : count;
-        FUN_0064a990(mp44);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)mp44);
     }
 
     if (data)
@@ -1722,13 +1721,13 @@ void SimPalette::Launch(void* resource, char flag)
 void** RefMap::InsertUnique(void** result, RBNode* pos, void** key, char flag)
 {
     int side = (flag == 0 && pos != (RBNode*)&mAnchor && *key >= pos->mpValue) ? 1 : 0;
-    RBNode* node = (RBNode*)operator_new(0x14, "Simulator", 0, 0, (const char*)g_13ebb38, 0xd1);
+    RBNode* node = (RBNode*)operator new[](0x14, "Simulator", 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (&node->mpValue) {
         node->mpValue = *key;
         if (node->mpValue)
             ((RefObj*)node->mpValue)->mpVtbl->mSlot08(node->mpValue);
     }
-    eastl_RBTreeInsert(node, pos, &mAnchor, side);
+    RBTreeInsert_009216a0(node, pos, &mAnchor, side);
     void** destination = *(void** volatile*)&result;
     mSize++;
     *destination = node;
@@ -1791,12 +1790,12 @@ void SimPalette::Destroy()
     if (mpHandler24) {
         Handler* h = mpHandler24;
         mpHandler24 = 0;
-        RemoveHandler(h, mH28, mH2c, mH30, mH34);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH28, (unsigned int const*)mH2c, mH30, mH34);
     }
     if (mpHandler10) {
         Handler* h = mpHandler10;
         mpHandler10 = 0;
-        RemoveHandler(h, mH14, mH18, mH1c, mH20);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH14, (unsigned int const*)mH18, mH1c, mH20);
     }
 
     mpVtbl08 = g_13eb394;
@@ -2198,7 +2197,7 @@ void ScnRecBody::ChooseSubCategory(void* sub, int key)
         node->FUN_00f40370();
         node->FUN_00f427c0();
     }
-    MsgServer* m = MessageServer();
+    MsgServer* m = (MsgServer*)SP::MessageServer();
     ((void(__thiscall*)(MsgServer*, unsigned, void*, void*))(*(void***)m)[5])(m, 0x07a12a49, 0, 0);
 }
 
@@ -2408,7 +2407,7 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
                 ShowCallout();
             } else if (key.a != 0) {
                 cUIHint* h = UIHints()->FindByID(hint);
-                cNotifyTarget* t = NotifyHost()->GetTarget();
+                cNotifyTarget* t = StatusDisplay()->GetTarget();
                 if (h == 0) t->SetText(g_13ec468, 0);
                 else        t->SetText(h->mText.GetText(), 0);
                 FUN_00809db0(&mCallout, &key);
@@ -2604,7 +2603,7 @@ void Obj8610::f()
 // 0x00ed8690: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed8690/s00ed8690.cpp
 void FUN_00ed8690(void)
 {
-    void* nm = FUN_00b3d300();
+    void* nm = SP::NounManager();
     int* v = (int*)FUN_00b1f9b0(nm);
     int* end = (int*)((char*)v - 0xc);
     int* it = (*v == 0) ? 0 : (int*)((char*)*v - 0xc);
@@ -2788,7 +2787,7 @@ void __cdecl FUN_00ed9150(int* out, float* pos, void* objPos, float f)
         if (b)
             ((FV_i_s00ed_9150)(*(void***)cur)[0xc / 4])(cur, 1);
         void* old = *(void**)out;
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         if (old != 0) {
             *(void**)out = 0;
             ((FV_v_s00ed_9150)(*(void***)old)[4 / 4])(old);
@@ -2934,18 +2933,18 @@ bool __stdcall FUN_00ed9cd0(int unused)
     if (t == 1 || t == 2)
         return false;
 
-    void* q = FUN_00b3d230();
+    void* q = SP::GonzagoSystem();
     if (FUN_00b5ca60(q, 0) == 1)
         return false;
 
-    void* s = FUN_00b3d240();
+    void* s = SP::GameViewManager();
     void* obj = ((FV_p_s00ed_9150)(*(void***)s)[0x30 / 4])(s);
     void* edi = 0;
     if (obj != 0)
         edi = (void*)((FV_ip)(*(void***)obj)[0xc / 4])(obj, 0x17f243b);
 
     void* ebp = FUN_00b18e00(edi);
-    void* gm = SP_GameInputManager();
+    void* gm = SP::GameInputManager();
     int ebx = (int)((FV_p_s00ed_9150)(*(void***)gm)[0x34 / 4])(gm);
     if (FUN_00efcd90() != 0)
         return false;
@@ -3010,7 +3009,7 @@ bool __stdcall FUN_00ed9cd0(int unused)
 // @ 0x00ed9e60
 bool __stdcall FUN_00ed9e60(char a)
 {
-    if (g_16065f8 == 0)
+    if (g_bEditorMode == 0)
         return false;
     if (((FV_r0)(*(void***)g_15ad298)[0x38 / 4])(g_15ad298) != 0)
         return false;
@@ -3024,7 +3023,7 @@ bool __stdcall FUN_00ed9e60(char a)
             return false;
     }
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* viewer = ((FV_p_s00ed_9150)(*(void***)app)[0x50 / 4])(app);
     void* obj = ((FV_p_s00ed_9150)(*(void***)viewer)[0x38 / 4])(viewer);
     if (obj == 0)
@@ -3057,13 +3056,12 @@ struct AudioSystem14 { virtual void v0(); virtual void v1(); virtual void v2(); 
 extern "C" ResourceMan* GetResourceManager();                                              // 0x008de1a0
 extern bool __cdecl GetPropertyAsUint32_14(TriggerPropList14* p, uint32_t id, uint32_t* out);   // 0x004af210
 extern bool __cdecl GetFloatProperty_14(TriggerPropList14* p, uint32_t id, float* out);          // 0x0040cf10
-extern void __cdecl LogEvent_3475331_14(uint32_t id, uint32_t state, float* position);          // 0x00657240
-extern AudioSystem14* __cdecl AudioSystem_14();                                                 // 0x0067cb00
+extern "C" void __cdecl LogEvent_3475331(uint32_t id, uint32_t state, float* position) throw(...);          // 0x00657240
 
 // @ 0x00ed9f10
 void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
 {
-    if (!EA_Audio_GetSystemAT())
+    if (!GetSystemAT())
         return;
     if (!pMsg->mpObject)
         return;
@@ -3085,9 +3083,9 @@ void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
                             GetFloatProperty_14(props, 0x0cd928a9, &z);
         SetGlobalProperty(0x8dff6314, 1.0f);
         mCursorState6c = GetRecorderState_s00ed_af10();
-        const float* pos = AudioSystem_14()->GetListener()->GetPosition(0);
+        const float* pos = ((AudioSystem14*)SP::AudioSystem())->GetListener()->GetPosition(0);
         float listener[3] = { pos[0], pos[1], pos[2] };
-        LogEvent_3475331_14(eventId, mCursorState6c, listener);
+        LogEvent_3475331(eventId, mCursorState6c, listener);
         RecordEvent4(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
         RecordEvent4(mCursorState6c, 0xba134192, 0.0f, 0);
         if (bHasPosition) {
@@ -3105,9 +3103,9 @@ void InputStrategy::FUN_00eda130()
 {
     char* self = (char*)this;
     char* si = (self != 0) ? (self + 0x3c) : (char*)0;
-    void** in = (void**)FUN_00b3d230();
+    void** in = (void**)SP::GonzagoSystem();
     ((FnII)(*(void***)in)[0x38 / 4])(in, (int)si, 1);
-    void** gim = (void**)GameInputManager();
+    void** gim = (void**)SP::GameInputManager();
     ((FnPIII)(*(void***)gim)[0x10 / 4])(gim, (int)"TriggerConfigScenarioEdit", 0, 1);
     void* fr = ((FnPI)(*(void***)gim)[0x14 / 4])(gim, 0x13f9b6c);   // L"fr-fr"
     void* found = Hashtable_DoFindNode(fr, (const void*)0x13f9b6c);
@@ -3124,7 +3122,7 @@ void InputStrategy::FUN_00eda130()
     ((CursorTableObj*)cm)->AddCursor(0x7391920bu, L"cursor-translate-Z", 1, 0, 0);
 
     char* handler = (self != 0) ? (self + 0x44) : (char*)0;
-    void* srv = MessageServer_s00ed_9f10();
+    void* srv = (MsgServer*)SP::MessageServer();
     *(void**)(self + 0x54) = srv;
     *(void**)(self + 0x58) = handler;
     *(uint32_t*)(self + 0x5c) = (uint32_t)g_msgTable;
@@ -3135,7 +3133,7 @@ void InputStrategy::FUN_00eda130()
             ((FnII)(*(void***)srv)[0x24 / 4])(srv, (int)handler, (int)g_msgTable[off / 4]);
     }
 
-    void** b = (void**)FUN_00b3d240();
+    void** b = (void**)SP::GameViewManager();
     uint32_t local[3] = {0, 0, 0};
     ((FnII)(*(void***)b)[0x2c / 4])(b, (int)local, 1);
     if (local[0] != 0 && *(uint32_t*)(local[0] - 4) != 0)
@@ -3154,7 +3152,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         if (IsMouseButtonDown(1000) || IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
             allow = false;
         } else {
-            void** app = (void**)SP_App();
+            void** app = (void**)SP::App();
             void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
             void* sub = ((FnP)(*(void***)cam)[0x38 / 4])(cam);
             if (sub) {
@@ -3186,7 +3184,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0x44eaa93:
     case 0x452e0ca:
-        cSPUISpace_KillSetiEffects(0xe76c9b4fu, GetRecorderState_s00ed_af10());
+        RecordEvent2(0xe76c9b4fu, GetRecorderState_s00ed_af10());
         ((InputStrategy*)self)->FUN_00ed9b80();
         return true;
     case 0x522f9cd:
@@ -3220,7 +3218,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86390:
         if (allow) {
             if (g_modeObj.FUN_00ed4840()) {
-                cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
+                RecordEvent2(0x5416f867u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c20();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3229,7 +3227,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86391:
         if (allow) {
             if (g_modeObj.FUN_00ed48b0()) {
-                cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
+                RecordEvent2(0x370d9c35u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c60();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3290,7 +3288,7 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
         FUN_00efe310(ebp == 4);
         return 1;
     case 0x25db76c: FUN_00efe4a0(ebp == 4); return 1;
-    case 0x62663dc: FUN_00e09bf0((void*)v17f); return 1;
+    case 0x62663dc: FUN_00e09bf0((cGameObject*)v17f); return 1;
     case 0x7438ac6: ((FnII)(*(void***)self)[0x14 / 4])(self, ebp, v17f); return 1;
     case 0x7438ac7: {
         int r = ((FnII)(*(void***)self)[0x2c / 4])(self, ebp, v17f);
@@ -3311,11 +3309,11 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
         return 1;
     case 0x7da2d5a: {
         if (v17f == 0) return 0;
-        uint32_t* r = (uint32_t*)GetRefCounted18((void*)v17f);
+        uint32_t* r = (uint32_t*)f_00eebf80((XGet*)v17f);
         if (!r) return 1;
         if (*r == 0xfffffffeu) return 1;
         uint32_t id = *r;
-        void* srv = MessageServer_s00ed_9f10();
+        void* srv = (MsgServer*)SP::MessageServer();
         ((FnII)(*(void***)srv)[0x14 / 4])(srv, (int)&id, 0x7465518);
         return 1;
     }
@@ -3381,7 +3379,7 @@ extern "C" unsigned char FUN_00edabf0(uint32_t idx)
     uint32_t c = key.c ^ (((idx + 1) ^ key.c) & 0xff);
     key.b = 0x2f7d0004;
     key.c = c;
-    ResourceMan* m = ResourceMan_GetManager();
+    ResourceMan* m = (ResourceMan*)SP::ResourceManager();
     return (unsigned char)m->Load(&key, 0, 0, 0, 0, 0);
 }
 
@@ -3439,7 +3437,7 @@ void InputStrategy::FUN_00edad00()
             key.a = *(uint32_t*)(t + 8);
             key.c = (((i + 1) ^ *(uint32_t*)(t + 0x10)) & 0xff) ^ *(uint32_t*)(t + 0x10);
             key.b = 0x2f7d0004;
-            ResourceMan* m = ResourceMan_GetManager();
+            ResourceMan* m = (ResourceMan*)SP::ResourceManager();
             ok = (uint8_t)m->Load(&key, 0, 0, 0, 0, 0);
         }
         *(uint32_t*)(self + 0x7c + i * 4) = (ok == 0) ? 0xffffffffu : 0xfffffffdu;
@@ -3527,7 +3525,7 @@ void ActsBarUI::FUN_00edb120(int idx)
     int state = *(int*)(self + 0x7c + idx * 4);
     if (state == -3) {
         *(int*)(self + 0xbc + idx * 4) = 2;
-        SPUIHelpers_SetWindowImage(icon, 0, -1);
+        SetWindowImage_00807bb0((UIWindowInterface*)icon, 0, -1);
     } else if (state == -1) {
         *(int*)(self + 0xbc + idx * 4) = 3;
         int* q = (int*)(self + 0x8c + idx * 0xc);
@@ -3651,7 +3649,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
             char* gd = *(char**)(g_pMagic + 0x74);
             (*(FnI)(*(void**)(*(char**)gd + 0xc)))(gd, (int)g_acts[n].a);
         }
-        char* snd = (char*)EA_Audio_GetSystemAT();
+        char* snd = (char*)GetSystemAT();
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
@@ -3659,7 +3657,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
         return true;
     }
     if (id == 0x685a2b9) {
-        char* snd = (char*)EA_Audio_GetSystemAT();
+        char* snd = (char*)GetSystemAT();
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
@@ -3705,7 +3703,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
                     g2->FUN_00f03ff0(*other, self + 0x8c + i * 0xc, 0);
                 }
             }
-            char* snd2 = (char*)EA_Audio_GetSystemAT();
+            char* snd2 = (char*)GetSystemAT();
             void* ar2 = 0;
             if (snd2)
                 ar2 = (*(FnP)(*(void**)(*(char**)snd2 + 0x20)))(snd2);
@@ -3752,7 +3750,7 @@ void ActsBarUI::FUN_00edb9b0(int on)
 }
 
 // @ 0x00edba80
-RunInfo* do_copy(RunInfo* first, RunInfo* last, RunInfo* result)
+extern "C" RunInfo* do_copy_00edba80(RunInfo* first, RunInfo* last, RunInfo* result) throw(...)
 {
     while (last != first) {
         --last;
@@ -3767,7 +3765,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
 {
     char* s = (char*)this;
     char* dlg = 0;
-    void* buf = operator_new(0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
+    void* buf = operator new[](0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
     if (buf)
         dlg = (char*)new (buf) cSPUILayout();
     char* old = *(char**)(s + 0xc);
@@ -3812,7 +3810,7 @@ bool cScenarioEditModeScriptActsBarUI::FUN_00edbac0(void* parent)
     (*(FnII)(*(void**)(*(char**)q + 0x74)))(q, *(int*)&wd, *(int*)&h);
     void* found = ((cSPUILayout*)*(void**)(s + 0xc))->FindWindowByID(0x7c3fbfe, 1);
     if (found) {
-        void* obj = operator_new(0x44, (const char*)0x013f6b3c, 0, 0, 0, 0);
+        void* obj = operator new[](0x44, (const char*)0x013f6b3c, 0, 0, 0, 0);
         if (obj)
             obj = ((cSPDialogMem*)obj)->FUN_00f38c70();
         else
@@ -3948,11 +3946,11 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
     if (*(void**)(g_pMagic + 0x74) != 0) {
         int cmp = *(int*)(self + 0x44) ? (*(int*)(self + 0x44) + 4) : 0;
         if (*(int*)((char*)p + 0x10) == cmp) {
-            int idx = ScenarioTutorials_GetActive();
+            int idx = FUN_00efc520();
             int r = ((cSPGuardMgr*)*(void**)(g_pMagic + 0x74))->FUN_00f3be60(idx);
             if (r) {
                 FUN_00edfda0(r + 0x78, &a);
-                char* snd = (char*)EA_Audio_GetSystemAT();
+                char* snd = (char*)GetSystemAT();
                 void* ar = 0;
                 if (snd)
                     ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
@@ -3964,3 +3962,11 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_148a46c[4] = { -23, 26, -60, 7 };  // 0x0148a46c
+extern "C" char g_148a018 = 0;  // 0x0148a018
+extern "C" char g_148a078 = 0;  // 0x0148a078
+extern "C" char g_148a048 = 0;  // 0x0148a048
+extern "C" char g_148a0a8 = 0;  // 0x0148a0a8
+extern "C" char g_1489fe8 = 0;  // 0x01489fe8

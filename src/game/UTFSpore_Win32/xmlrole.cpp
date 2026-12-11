@@ -6,16 +6,16 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t* const g_CDATA_kw[8];      // 0x0154dc1c
-extern const wchar_t  kStr_IMPLIED[];           // "IMPLIED"
-extern const wchar_t  kStr_REQUIRED[];          // "REQUIRED"
-extern const wchar_t  kStr_FIXED[];             // "FIXED"
-extern const wchar_t  kStr_SYSTEM[];            // "SYSTEM"
-extern const wchar_t  kStr_PUBLIC[];            // "PUBLIC"
-extern const wchar_t  kStr_PCDATA[];            // "PCDATA"
-extern const wchar_t  kStr_NOTATION[];          // "NOTATION"
-extern const wchar_t  kStr_EMPTY[];             // "EMPTY"
-extern const wchar_t  kStr_ANY[];               // "ANY"
-extern const wchar_t  kStr_NDATA[];             // "NDATA"
+extern "C" const wchar_t  kStr_IMPLIED[];           // "IMPLIED" 0x0143adc8
+extern "C" const wchar_t  kStr_REQUIRED[];          // "REQUIRED" 0x0143ae10
+extern "C" const wchar_t  kStr_FIXED[];             // "FIXED" 0x0143ada4
+extern "C" const wchar_t  kStr_SYSTEM[];            // "SYSTEM" 0x0143ae1c
+extern "C" const wchar_t  kStr_PUBLIC[];            // "PUBLIC" 0x0143ae08
+extern "C" const wchar_t  kStr_PCDATA[];            // "PCDATA" 0x0143ae00
+extern "C" const wchar_t  kStr_NOTATION[];          // "NOTATION" 0x0143adf4
+extern "C" const wchar_t  kStr_EMPTY[];             // "EMPTY" 0x0143ad88
+extern "C" const wchar_t  kStr_ANY[];               // "ANY" 0x0143ad64
+extern "C" const wchar_t  kStr_NDATA[];             // "NDATA" 0x0143add8
 extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b160();                 // 0x0090b160  declClose
 extern void __cdecl S_90b1c0();                 // 0x0090b1c0  entity6
@@ -33,16 +33,16 @@ extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::
 
 // ---- items of slice s0090b310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* const g_CDATA_kw[8];      // 0x0154dc1c
-extern const wchar_t  kStr_IMPLIED[];           // "IMPLIED"
-extern const wchar_t  kStr_REQUIRED[];          // "REQUIRED"
-extern const wchar_t  kStr_FIXED[];             // "FIXED"
-extern const wchar_t  kStr_SYSTEM[];            // "SYSTEM"
-extern const wchar_t  kStr_PUBLIC[];            // "PUBLIC"
-extern const wchar_t  kStr_PCDATA[];            // "PCDATA"
-extern const wchar_t  kStr_NOTATION[];          // "NOTATION"
-extern const wchar_t  kStr_EMPTY[];             // "EMPTY"
-extern const wchar_t  kStr_ANY[];               // "ANY"
-extern const wchar_t  kStr_NDATA[];             // "NDATA"
+extern "C" const wchar_t  kStr_IMPLIED[];           // "IMPLIED" 0x0143adc8
+extern "C" const wchar_t  kStr_REQUIRED[];          // "REQUIRED" 0x0143ae10
+extern "C" const wchar_t  kStr_FIXED[];             // "FIXED" 0x0143ada4
+extern "C" const wchar_t  kStr_SYSTEM[];            // "SYSTEM" 0x0143ae1c
+extern "C" const wchar_t  kStr_PUBLIC[];            // "PUBLIC" 0x0143ae08
+extern "C" const wchar_t  kStr_PCDATA[];            // "PCDATA" 0x0143ae00
+extern "C" const wchar_t  kStr_NOTATION[];          // "NOTATION" 0x0143adf4
+extern "C" const wchar_t  kStr_EMPTY[];             // "EMPTY" 0x0143ad88
+extern "C" const wchar_t  kStr_ANY[];               // "ANY" 0x0143ad64
+extern "C" const wchar_t  kStr_NDATA[];             // "NDATA" 0x0143add8
 extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b160();                 // 0x0090b160  declClose
 extern void __cdecl S_90b1c0();                 // 0x0090b1c0  entity6

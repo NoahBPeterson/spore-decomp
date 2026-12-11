@@ -5,3 +5,4 @@ slices/s01141a90/s01141a90.cpp  FUN_01142270  01142270  /vc71 /O2 /MD /Gy /TP /a
 slices/s01141a90/s01141a90.cpp  FUN_01142650  01142650  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01141a90/s01141a90.cpp  FUN_01142670  01142670  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01141a90/s01141a90.cpp  FUN_01142730  01142730  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s01141a90/s01141a90_lift.cpp  _FUN_01141a90  01141a90  /O2 /MD /Gy /TP /arch:SSE /GS-

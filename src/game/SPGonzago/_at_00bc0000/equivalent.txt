@@ -1,6 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0Big@@QAE@XZ  00bc4630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bc0000.cpp  ?init@Entry_s00bc_4730@@QAEPAU1@XZ  00bc4820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Reset@State44@@QAEPAU1@I@Z  00bc9ea0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Insert@RawList@@QAEPAUListEntry@@PBDIHH@Z  00bcb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?CreateEntryCopy@SimClass@@QAEHPBUSub@@PBUV3_s00bc_6360@@1@Z  00bc65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

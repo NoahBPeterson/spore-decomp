@@ -19,6 +19,17 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char*, char**, int);
@@ -31,25 +42,21 @@ typedef unsigned int u32;
 extern void* g_RegVtbl;
 extern char gEmptyString[];                                                   // 0x01667bac
 extern "C" char gA[];                                                         // 0x01667bac
-extern "C" char gB[];                                                         // 0x01667bae
-extern "C" char g_bTextFlag;                                                  // 0x01600c5c
+extern "C" char g_1667bae[];                                                         // 0x01667bae
+extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
 
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
 __declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
-bool EA_IO_WriteBytes(void*, const void*, int);
-bool EA_IO_WriteUint16(void*, const void*, int, int);
 void EA_IO_ReadUint64(void*, void*, void*, void*);                            // 0x0093a800
 void EA_IO_WriteUint64(void*, const void*, void*, void*);                     // 0x0093ab10
 
 extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
-extern "C" bool EA_IO_ReadUint8(void* io, void* p, int n);                    // 0x0093a6c0
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
-void* operator new(unsigned int size, const char* name, int flags,
-                   unsigned int dflags, const char* file, int line);          // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
 extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780
@@ -65,7 +72,7 @@ extern "C" bool WriteBlob16IO(void* io, void* v);                             //
 #define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
 
 static inline bool WriteU16(EA::IO::IStream* io, unsigned int v, int param) {
-  return EA_IO_WriteUint16(io, &v, 1, param);
+  return EA::IO::WriteUint16((EA::IO::IStream*)io, (unsigned short const*)&v, 1, param);
 }
 static inline bool WriteU32Val(EA::IO::IStream* io, unsigned int v, int param) {
   return EA_IO_WriteUint32(io, &v, 1, param);
@@ -88,7 +95,7 @@ struct VarListSerializer : SP::cVarListSerializer {
 
 // Sort / Blob / RegList helpers
 struct SortRec { unsigned int f[15]; };
-extern cRegNode* g_pRegList;                                                  // 0x01600c58
+cRegNode* g_pRegList = 0;                                                  // 0x01600c58
 
 struct Elem {
   unsigned int m0;
@@ -113,7 +120,6 @@ struct NarrowStringBuf {
   char* begin;
   char* end;
   char* cap;
-  void assign(const char* b, const char* e);
 };
 
 struct CString {
@@ -129,7 +135,6 @@ struct Str16 {
   char* cap;
   void* mAlloc;
   void RangeInitialize(int n);
-  void assign(const char* b, const char* e);
   Str16(const Str16& src);
 };
 
@@ -168,9 +173,6 @@ typedef bool (__thiscall* VFnB)(void*);
 #define VTABLE(o) (*(void***)(o))
 
 // Variant I/O helpers
-extern "C" bool ReadUInt16IO(EA::IO::IStream* io, void* p, int n, int endian);        // 0x0093a700
-extern "C" bool ReadInt32IO(EA::IO::IStream* io, void* p, int n, int endian);         // 0x0093a780
-extern "C" bool ReadBoolIO(EA::IO::IStream* io, void* v);                             // 0x0093ac80
 extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
 extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
 extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
@@ -246,7 +248,6 @@ struct FieldVec {
   FieldEntry* mpBegin;
   FieldEntry* mpEnd;
   FieldEntry* mpCapacity;
-  void reserve(unsigned n);                                                   // 0x00695490
   void push_back(const FieldEntry& e);                                        // 0x006956f0
 };
 
@@ -304,9 +305,8 @@ struct WStr {
       delete[] (char*)mpBegin;
   }
   WStr& sprintf(const wchar_t* fmt, ...);                                     // 0x0041e050
-  WStr& assign(const wchar_t* b, const wchar_t* e);                           // 0x00423650
   WStr& operator=(const WStr& x) {
-    if (&x != this) assign(x.mpBegin, x.mpEnd);
+    if (&x != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
     return *this;
   }
 };
@@ -373,31 +373,31 @@ struct ProfileNodeTable {
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c
 
 // @ 0x00692720
-void IO_Fwd_A(void* a, void* b, void* c)
-{ ReadUInt16IO((EA::IO::IStream*)a, b, 1, (int)c); }
+extern "C" void IO_Fwd_A(void* a, void* b, void* c) throw(...)
+{ EA::IO::ReadUint16((EA::IO::IStream*)((EA::IO::IStream*)a), (unsigned short*)b, 1, (int)c); }
 
 // @ 0x00692740
-void IO_ReadInt32(void* a, void* b, void* c)
+extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
 { EA_IO_ReadInt32(a, b, 1, (int)c); }
 
 // @ 0x00692760
-void IO_Fwd_B(void* a, void* b, void* c)
+extern "C" void IO_Fwd_B(void* a, void* b, void* c) throw(...)
 { EA_IO_ReadUint64(a, b, (void*)1, c); }
 
 // @ 0x00692780
-void IO_WriteValue(void* a, int value)
-{ EA_IO_WriteBytes(a, &value, 1); }
+extern "C" void IO_WriteValue(void* a, int value) throw(...)
+{ EA::IO::StreamWrite((EA::IO::IStream*)a, &value, 1); }
 
 // @ 0x006927a0
 void IO_WriteUint16(void* a, unsigned short b, void* c)
-{ EA_IO_WriteUint16(a, &b, 1, (int)c); }
+{ EA::IO::WriteUint16((EA::IO::IStream*)a, (unsigned short const*)&b, 1, (int)c); }
 
 // @ 0x006927c0
-void IO_WriteUint32(void* a, unsigned int b, void* c)
+extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(...)
 { EA_IO_WriteUint32(a, &b, 1, (int)c); }
 
 // @ 0x006927e0
-void IO_Fwd_C(void* a, void* b, void* c, void* d)
+extern "C" void IO_Fwd_C(void* a, void* b, void* c, void* d) throw(...)
 { EA_IO_WriteUint64(a, &b, (void*)1, d); }
 
 // @ 0x00692880
@@ -494,7 +494,7 @@ void* Info_AddOffset(SP::cDataSerializerGeneric* pSerializer)
 }
 
 // @ 0x00692cb0
-void SortRecords_A(void* first, void* last)
+extern "C" void SortRecords_A(void* first, void* last) throw(...)
 {
   SortRec* f = (SortRec*)first;
   SortRec* l = (SortRec*)last;
@@ -514,7 +514,7 @@ void SortRecords_A(void* first, void* last)
 }
 
 // @ 0x00692d20
-void SortRecords_B(SortRec* first, SortRec* last)
+extern "C" void SortRecords_B(SortRec* first, SortRec* last) throw(...)
 {
   struct Cmp {
     static inline bool Less(const SortRec& a, const SortRec& b) {
@@ -533,7 +533,7 @@ void SortRecords_B(SortRec* first, SortRec* last)
 }
 
 // @ 0x00692d90
-void SortRecords_C(SortRec* base, int top, int hole, SortRec value)
+extern "C" void SortRecords_C(SortRec* base, int top, int hole, SortRec value) throw(...)
 {
   int parent = (hole - 1) >> 1;
   while (hole > top && base[parent].f[1] < value.f[1]) {
@@ -552,7 +552,7 @@ bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value)
   if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
     const char* begin = value.mpBegin;
-    return EA_IO_WriteBytes(pStream, begin, size);
+    return EA::IO::StreamWrite((EA::IO::IStream*)pStream, begin, size);
   }
   return true;
 }
@@ -565,7 +565,7 @@ bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value)
   if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
     const wchar_t* begin = value.mpBegin;
-    return EA_IO_WriteUint16(pStream, begin, size, 1);
+    return EA::IO::WriteUint16((EA::IO::IStream*)pStream, (unsigned short const*)begin, size, 1);
   }
   return true;
 }
@@ -628,7 +628,7 @@ void ClearBuffer(eastl::string8& dest, void*)
 }
 
 // @ 0x00692fd0
-void ParseInt64(eastl::string8& source, void* pData)
+extern "C" void ParseInt64_00692fd0(eastl::string8& source, void* pData) throw(...)
 {
   const char* s = source.c_str();
   *static_cast<long long*>(pData) = ParseInt64Str(s, 0, 10);
@@ -668,7 +668,7 @@ void ParseFloat(eastl::string8& source, void* pData)
 }
 
 // @ 0x006930d0
-void ParseVector2(eastl::string8& source, void* pData)
+extern "C" void ParseVector2_006930d0(eastl::string8& source, void* pData) throw(...)
 { float* out = static_cast<float*>(pData); sscanf(source.c_str(), "%f,%f", out, out + 1); }
 
 // @ 0x006930f0
@@ -684,6 +684,21 @@ void ParseColorRGB(eastl::string8& source, void* pData)
 {
   unsigned int* out = static_cast<unsigned int*>(pData);
   sscanf(source.c_str(), "0x%08x,0x%08x,0x%08x", out, out + 2, out + 1);
+}
+
+// @ 0x00693230
+struct node_00693230 { unsigned pad[2]; node_00693230* mpNext; };
+void __stdcall FUN_00693230(node_00693230** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00693230* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00693230* pCur = pNode;
+            pNode = pNode->mpNext;
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
 }
 
 // @ 0x00693280
@@ -877,7 +892,7 @@ extern "C" bool ReadCStringIO(void* io, CString* str)
   if (n != 0) {
     str->resize(n, 0);
     char* begin = str->begin;
-    return EA_IO_ReadUint8(io, begin, n);
+    return EA::IO::ReadBytes((EA::IO::IStream*)io, begin, n);
   }
   return true;
 }
@@ -973,11 +988,11 @@ Obj* Obj::copyAssign(const Obj& src)
   x = src.x;
   if (&src.s1 != &s1) {
     const Str16* p = &src.s1;
-    s1.assign(p->begin, p->end);
+    ((BasicString*)&s1)->assign(p->begin, p->end);
   }
   if (&src.s2 != &s2) {
     const Str16* p = &src.s2;
-    s2.assign(p->begin, p->end);
+    ((BasicString*)&s2)->assign(p->begin, p->end);
   }
   return this;
 }
@@ -1024,11 +1039,11 @@ extern "C" Obj60* CopyBackwardObj60(Obj60* first, Obj60* last, Obj60* out)
     out->x = last->x;
     if (&last->s1 != &out->s1) {
       const Str16* p = &last->s1;
-      out->s1.assign(p->begin, p->end);
+      ((BasicString*)&out->s1)->assign(p->begin, p->end);
     }
     if (&last->s2 != &out->s2) {
       const Str16* p = &last->s2;
-      out->s2.assign(p->begin, p->end);
+      ((BasicString*)&out->s2)->assign(p->begin, p->end);
     }
   }
   return out;
@@ -1041,12 +1056,12 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     EA::Variant tmp;
     *v = tmp;
   }
-  bool ok = ReadUInt16IO(io, &v->mTypeId, 1, endian) && ReadUInt16IO(io, &v->mFlags, 1, endian);
+  bool ok = EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mTypeId, 1, endian) && EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mFlags, 1, endian);
   bool bResult;
 
   if ((v->mFlags & 0x30) == 0) {
     switch (v->mTypeId) {
-    case 1: bResult = ok && ReadBoolIO(io, v); break;
+    case 1: bResult = ok && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)v); break;
     case 2: case 6: bResult = ok && ReadUint8IO(io, v); break;
     case 3: case 8: bResult = ok && ReadUint16Val(io, v, endian); break;
     case 5: bResult = ok && ReadUint8IO(io, v); break;
@@ -1066,7 +1081,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     case 19:
       ((void**)v)[0] = gA;
       ((void**)v)[1] = gA;
-      ((void**)v)[2] = gB;
+      ((void**)v)[2] = g_1667bae;
       bResult = ok && ReadString16IO(io, v);
       break;
     case 17:
@@ -1083,8 +1098,8 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
   }
 
   if ((v->mFlags & 0x40) == 0) {
-    bResult = ok && ReadInt32IO(io, &v->mPointer.mElementCount, 1, endian) &&
-              ReadInt32IO(io, &v->mPointer.mElementSize, 1, endian);
+    bResult = ok && EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementCount, 1, endian) &&
+              EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&v->mPointer.mElementSize, 1, endian);
     char* p = (char*)operator new(v->mPointer.mElementSize * v->mPointer.mElementCount,
                                   "App/PropertyList/Variant/PointerPtr", 0, 0, 0, 0);
     char* end = p + v->mPointer.mElementCount * v->mPointer.mElementSize;
@@ -1092,7 +1107,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
     if (p < end) {
       do {
         switch (v->mTypeId) {
-        case 1: bResult = bResult && ReadBoolIO(io, p); break;
+        case 1: bResult = bResult && EA::IO::ReadBool8((EA::IO::IStream*)io, (bool*)p); break;
         case 2: case 6: bResult = bResult && ReadUint8IO(io, p); break;
         case 3: bResult = bResult && ReadUint16Val(io, p, endian); break;
         case 5: bResult = bResult && ReadUint8IO(io, p); break;
@@ -1116,7 +1131,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
           if (p) {
             ((void**)p)[0] = gA;
             ((void**)p)[1] = gA;
-            ((void**)p)[2] = gB;
+            ((void**)p)[2] = g_1667bae;
           }
           bResult = bResult && ReadString16IO(io, p);
           break;
@@ -1148,14 +1163,38 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
 // @ 0x00694bf0
 extern "C" void CopyNarrowStringBuf(NarrowStringBuf* dst, NarrowStringBuf* src)
 {
-  if (src != dst) dst->assign(src->begin, src->end);
+  if (src != dst) ((BasicString*)dst)->assign(src->begin, src->end);
 }
 
 // @ 0x00694c10
-void AssignVariantString8(StrBuf* dst, void* v)
+extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...)
 {
   StrBuf tmp = EA_ConvertToString8(v);
   if (&tmp != dst) dst->assign(tmp.begin, tmp.end);
+}
+
+// @ 0x00694c80
+struct WString_00694c80 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocator;
+    WString_00694c80& operator=(const WString_00694c80& o)
+    {
+        if (&o != this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd);
+        return *this;
+    }
+    ~WString_00694c80()
+    {
+        if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+WString_00694c80 __cdecl ConvertToString16_00694c80(const WString_00694c80* src);  // 0x0093c6d0
+void __cdecl FUN_00694c80(const WString_00694c80* src, WString_00694c80* dst)
+{
+    *dst = ConvertToString16_00694c80(src);
 }
 
 // @ 0x00694d00
@@ -1201,9 +1240,9 @@ Big2* Big2::init(void* a)
   f0 = (u32)a;
   f4 = 0; f8 = 0; fc = 0;
   f18 = 0; f1c = 0; f20 = 0;
-  f2c = gA; f30 = gA; f34 = gB;
-  f3c = gA; f40 = gA; f44 = gB;
-  f4c = gA; f50 = gA; f54 = gB;
+  f2c = gA; f30 = gA; f34 = g_1667bae;
+  f3c = gA; f40 = gA; f44 = g_1667bae;
+  f4c = gA; f50 = gA; f54 = g_1667bae;
   f5c = 0; f60 = 0; f64 = 0;
   f70 = 0;
   return this;
@@ -1410,7 +1449,7 @@ int VarListSerializer::Execute(FieldReport* report)
 // @ 0x00695960
 int VarListSerializer::GetFields(FieldVec& out)
 {
-  out.reserve(mSerializableVarCount);
+  ((Vec60*)&out)->reserve(mSerializableVarCount);
   for (int i = 0; i < mSerializableVarCount; ++i) {
     SP::cDataSerializationInfo& info = mDataSerializationInfos[i];
     SP::cDataSerializerGeneric* ser = info.mpSerializer;
@@ -1443,3 +1482,6 @@ bool ProfileParent::AddChild(unsigned obj, const void* desc, const wchar_t* name
   node->mParents.push_back(this);
   return true;
 }
+
+// globals this file uses, with the values the game starts with
+ProfileNodeTable gNodeTable;  // 0x0152d69c

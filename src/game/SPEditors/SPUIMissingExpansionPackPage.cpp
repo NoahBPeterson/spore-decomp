@@ -15,13 +15,27 @@ extern "C" void FUN_00623f40();
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 #include <stdio.h>
 #include <intrin.h>
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(wchar_t const*);  // 0x00599bb0
+};
+namespace SP { namespace Pollen { class IAuthManager; } }
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
+void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct String8;
+extern "C" bool GetURL(unsigned int, String8*) throw(...);  // 0x006214c0
+struct Key;
+struct KeyVec;
+bool GetListOfUnknownPartsAndPaints(Key const*, KeyVec*, KeyVec*);  // 0x004f5c60
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s006708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -32,14 +46,9 @@ typedef void*  (__thiscall *FnV0)(void*);
 struct FrameSet {
     void  Ctor(void* factory);                                   // 0x00996cc0
     void  Dtor();                                                // 0x009968a0
-    void  Setup(int a, int b, int c, int d);                     // 0x00996280
-    void* GetFrame(unsigned key);                                // 0x00996d40
-    bool  CheckWin(void* win, unsigned key);                     // 0x009979f0
-    bool  HandleLocationChange(unsigned key, unsigned a, unsigned b, int c); // 0x00997730
-    bool  HandleFormSubmit(unsigned a, unsigned b);              // 0x009978b0
 };
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 struct MissingPage {
     void** vt;            // +0x00
     void** vt4;           // +0x04
@@ -66,17 +75,14 @@ extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L
 extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
 extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
-extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
-void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
+extern "C" const wchar_t kUrlComma[];                 // 0x013f027c  L","
 struct UrlString {                                // eastl::basic_string<wchar_t>
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   // no destructor: the original frees by hand at the end of ShowMissingExpansionPacks (the function has no unwind table)
   void Free() {
-    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
-  void AppendString(const wchar_t* s);            // 0x00599bb0 (operator+=)
-  void Append(const wchar_t* b, const wchar_t* e);   // 0x00429580
   void* sprintf(const wchar_t* fmt, ...);         // 0x004e0850
 };
 static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
@@ -84,7 +90,7 @@ struct KeyTriple { unsigned instanceID, typeID, groupID; };
 struct KeyList {                                  // eastl::vector<Key> (12-byte elements)
   KeyTriple* mpBegin; KeyTriple* mpEnd; KeyTriple* mpCapacity;
   KeyList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct IAuthManager_s0067_1840 {
@@ -97,10 +103,7 @@ struct AssetDirectory {
   bool GetServerId(const void* key, unsigned long long* out, int flag) const;   // 0x0054e530
 };
 struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
-IAuthManager_s0067_1840* __cdecl Pollen_AuthManager();                     // 0x00607a60
-bool __cdecl Pollen_GetURL(unsigned id, UrlString* out);                   // 0x006214c0
-DownloadMgr_s0067_1840* __cdecl FUN_0067cb30();                            // 0x0067cb30
-bool __cdecl GetListOfUnknownPartsAndPaints(const void* key, KeyList* blocks, KeyList* paints);   // 0x004f5c60
+extern "C" DownloadMgr_s0067_1840* __cdecl Pollinator_0067cb30() throw(...);                            // 0x0067cb30
 // ---- items of slice s00671840 end
 
 // @ 0x006715d0
@@ -143,10 +146,10 @@ bool MissingPage::Init(void* w)
         if (old) ((FnV1)((VObj*)old)->vt[1])(old);
     }
     if (!mpContentWin) return false;
-    ((FrameSet*)((char*)this + 0xc))->Setup(0x1002, 0x1006, 0x1003, 0x1024);
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
     ((FnV1)((VObj*)w)->vt[0x104 / 4])(w);
-    if (!((FrameSet*)((char*)this + 0xc))->CheckWin(w, 0x34a5bc79)) return false;
-    void* fr = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    if (!((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->Attach((WindowOps*)w, 0x34a5bc79)) return false;
+    void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     void* nw = fr ? (char*)fr + 4 : 0;
     void* old2 = mpXHTMLWin;
     if (nw != old2) {
@@ -165,12 +168,10 @@ bool MissingPage::DoMessage(int unused, int* msg)
     int k = msg[2];
     if (k == 0x3326e8a) {
         int* p = (int*)msg[6];
-        return ((FrameSet*)((char*)this + 0xc))
-            ->HandleLocationChange((unsigned)msg[0], (unsigned)p[0], (unsigned)p[1], 0);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleLocationChange((EA::UTFWin::IWindow*)((unsigned)msg[0]), (wchar_t const*)((unsigned)p[0]), (wchar_t const*)((unsigned)p[1]), 0);
     }
     if (k == 0x3326e8b) {
-        return ((FrameSet*)((char*)this + 0xc))
-            ->HandleFormSubmit((unsigned)msg[0], (unsigned)msg[6]);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleFormSubmit((EA::UTFWin::IWindow*)((unsigned)msg[0]), (EA::XHTML::DOM::Form*)((unsigned)msg[6]));
     }
     if (k == 0x43b0aee) {
         FUN_00809db0(0, &g_key_xhtml_dialog);
@@ -182,7 +183,7 @@ bool MissingPage::DoMessage(int unused, int* msg)
 // @ 0x006717e0
 void MissingPage::SetVisibility(int vis)
 {
-    void* fr = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     if (fr) {
         void* p = (char*)fr + 4;
         ((FnV2ii)((VObj*)p)->vt[0x7c / 4])(p, 1, vis);
@@ -195,54 +196,55 @@ void MissingPage::SetVisibility(int vis)
 // @ 0x00671840
 bool MissingPage::ShowMissingExpansionPacks(const void* key)
 {
-    const bool offline = Pollen_AuthManager()->IsOffline();
+    const bool offline = ((IAuthManager_s0067_1840*)SP::Pollen::AuthManager())->IsOffline();
 
     void* content = mpContentWin;
     void* flagWin = (void*)((FnVi2ii)((VObj*)content)->vt[0xf0 / 4])(content, 0x34a5bc7a, 1);
     if (flagWin) ((FnV2ii)((VObj*)flagWin)->vt[0x7c / 4])(flagWin, 1, offline);
 
-    void* frame = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     if (!frame) return false;
     void* frameWin = (char*)frame + 4;
     ((FnV2ii)((VObj*)frameWin)->vt[0x7c / 4])(frameWin, 1, !offline);
     if (offline) return true;
 
     UrlString url;
-    Pollen_GetURL(0xf4a5bd1e, &url);
+    GetURL(0xf4a5bd1e, (String8*)&url);
     bool first = true;
     unsigned long long serverID;
-    if (FUN_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
-        url.AppendString(kUrlAssetIdParam);
+    if (Pollinator_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
+        ((UrlString_s0059_9bb0*)&url)->AppendString(kUrlAssetIdParam);
         url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
         first = false;
     }
 
     KeyList paints;
     KeyList blocks;
-    GetListOfUnknownPartsAndPaints(key, &blocks, &paints);
+    GetListOfUnknownPartsAndPaints((Key const*)key, (KeyVec*)&blocks, (KeyVec*)&paints);
 
     if (blocks.mpBegin != blocks.mpEnd) {
-        url.AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
         first = false;
         const int n = blocks.size();
         for (int i = 0; i < n; ++i) {
             url.sprintf(kUrlKeyFormat, blocks.mpBegin[i].groupID, blocks.mpBegin[i].instanceID);
-            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
         }
     }
     if (paints.mpBegin != paints.mpEnd) {
-        url.AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
         const int n = paints.size();
         for (int i = 0; i < n; ++i) {
             url.sprintf(kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);
-            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+            if (i != n - 1) ((WStr_s0042_92a0*)&url)->Append((unsigned short const*)kUrlComma, (unsigned short const*)(WideEnd(kUrlComma)));
         }
     }
 
     unsigned frameKey = (unsigned)(size_t)((FnV0)((VObj*)frame)->vt[0x8c / 4])(frame);
-    const bool handled = ((FrameSet*)((char*)this + 0xc))->HandleLocationChange(frameKey, (unsigned)(size_t)url.mpBegin, 0, 0);
+    const bool handled = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleLocationChange((EA::UTFWin::IWindow*)frameKey, (wchar_t const*)((unsigned)(size_t)url.mpBegin), 0, 0);
     paints.Free();
     blocks.Free();
     url.Free();
     return handled;
 }
+extern "C" char g_key_xhtml_dialog = -89;  // 0x015285a4

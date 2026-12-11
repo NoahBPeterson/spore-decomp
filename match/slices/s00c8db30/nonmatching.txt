@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00c8dc10  530  TP_AddSegment: complete; control-flow and register allocation diverge around the eastl value-insert path and the extents/bounding-radius recompute. [equiv WEAK: 219 valid inputs, 36.4% coverage, no mismatch]
-00c8e310  133  F8e310 stream writer: complete; target reuses the incoming argument home slot for the first uint32 local (no extra frame slot), we allocate a distinct slot (extra push). [equiv UNSUPPORTED: 0/400 valid inputs fault on unmodelled IStream chains]
 00c8e490   33  cTribe relation release helper: complete; the compiler value-propagates the null planet path straight into the tail test, so no xor/jmp materialisation as in the target.  [equiv WEAK: 400 valid inputs, 50.0% coverage, no mismatch]
 00c8e5a0  114  cTribe::CreateCreature: complete; codegen of the create / vtable-call sequence differs.  [equiv WEAK: 236 valid inputs, 15.8% coverage, no mismatch]
 00c8e890  156  segment-table Vec6 lookup: complete and structurally faithful, but the target materialises a 24-byte Vec6 temporary (zero/-1 fill, copy-out) whereas we store the six fields directly (121 vs 157 bytes).  [equiv FAIL: only the uninitialised debug fill of that stack temp differs (orig cccc0000, ours 0)]

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00722ba0  147  complete; original has an SEH/fs:[0] frame (cl emits none) plus thiscall IVec copy-ctors at 0x473b00/0x473a60; only the byte-exact SEH prologue is unreproducible; equiv FAIL (fault at modelled copy helper) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 esp, ret#0 eax]

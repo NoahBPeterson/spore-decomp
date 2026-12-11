@@ -7,7 +7,12 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "EA/Messaging/HandlerHelpers.h"
-float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+extern "C" float f010307a0(void*, unsigned int, unsigned int) throw(...);  // 0x010307a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
@@ -82,8 +87,6 @@ class Property {
   uint16_t mnFlags;   // +0x10
   uint16_t mnType;    // +0x12
   bool* GetBool();    // 0x0041e920
-  int* GetInt();      // 0x0041e990
-  float* GetFloat();  // 0x0041ea70
 };
 
 class PropertyList {
@@ -115,7 +118,6 @@ class IPropManager {
 };
 }  // namespace App
 
-App::IPropManager* PropertyManager();   // 0x0067de30
 class CMessage {
  public:
   char mPad00[0x18];
@@ -126,9 +128,6 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
-IMessageServer* MessageManager();   // 0x0067dcc0
-void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, int nIdCount,
-                   int nPriority);   // 0x00571db0
 namespace SP {
 
 // The space-relationship tuning object, seen from its message-handling slice:
@@ -248,7 +247,7 @@ static inline bool GetPropFloat(App::PropertyList* pList, uint32_t id, float& ds
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropFloat) {
-    dst = *p->GetFloat();
+    dst = *((EA::Variant*)p)->GetFloat();
     return true;
   }
   return false;
@@ -258,7 +257,7 @@ static inline bool GetPropInt(App::PropertyList* pList, uint32_t id, int& dst)
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropInt32) {
-    dst = *p->GetInt();
+    dst = *((EA::Variant*)p)->GetInt();
     return true;
   }
   return false;
@@ -376,12 +375,12 @@ namespace SP {
 void cSpaceRelationshipTuning_s0104_09b0::ReloadTuning()
 {
   if (!mPropList.mpObject) {
-    App::IPropManager* pm = PropertyManager();
+    App::IPropManager* pm = (App::IPropManager*)SP::PropertyManager();
     mPropList.Reset();
     pm->GetPropertyList(kPropListGroupInstance, kPropListGroupKind, &mPropList);
   }
   if (!mUIPropList.mpObject) {
-    App::IPropManager* pm = PropertyManager();
+    App::IPropManager* pm = (App::IPropManager*)SP::PropertyManager();
     mUIPropList.Reset();
     pm->GetPropertyList2(kUIPropListInstance, &mUIPropList);
   }
@@ -445,7 +444,7 @@ void cSpaceRelationshipTuning_s0104_09b0::Init()
         mpServer->AddHandler(mpHandler, 0xf62def);
     }
   };
-  ((LocalAutoHandler*)&mpServer)->AddHandler(MessageManager(), this, gSpaceRelationshipMessageIds);
+  ((LocalAutoHandler*)&mpServer)->AddHandler((IMessageServer*)SP::MessageServer(), this, gSpaceRelationshipMessageIds);
   ReloadTuning();}
 
 // @ 0x010410e0
@@ -466,7 +465,7 @@ void* cTuningEntrySet::ScalarDeletingDestructor(unsigned char nFlags)
   if (mpServer != 0) {
     IMessageServer* pServer = mpServer;
     mpServer = 0;
-    RemoveHandler(pServer, mpHandler, mpIdArray, mnIdCount, mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdCount, mnPriority);
   }
   CMessageHandlerBase::~CMessageHandlerBase();
   if (nFlags & 1)
@@ -484,4 +483,13 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
             RegisterShaderDataInfo((void*)this);
     }
     return false;
+}
+
+extern char gSpaceRelationshipTuning[];
+namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }
+
+// @ 0x010407c0
+void* SP::GetSpaceRelationshipTuning()
+{
+    return gSpaceRelationshipTuning;
 }

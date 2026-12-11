@@ -14,6 +14,20 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/GonzagoSystems.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+};
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
 using SP::cGameNounManager;
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -30,17 +44,13 @@ struct Node {
     u32  mFlags;                // +0x6c
     int  Parent();              // 0x00ff0420
 };
-Node* GetActiveNode();          // 0x00d51660
+extern "C" Node* DramaManagerInstance() throw(...);          // 0x00d51660
 struct CreatureB {
-    void FUN_00c0b370(int a);       // 0x00c0b370
-    void UpdateLocomotion(int m);   // 0x00c14750
 };
 struct StimSetB {
-    void ClearAll(int type, int flags);   // 0x00bc98f0
 };
-struct AvatarN { int Get(); };            // 0x00c04590
-struct NounMgr { AvatarN* GetAvatar(); }; // 0x00b1fdb0
-NounMgr* NounManagerB();                  // 0x00b3d300
+struct AvatarN { };            // 0x00c04590
+struct NounMgr { }; // 0x00b1fdb0
 // ---- items of slice s00d60ce0 end
 
 // ---- items of slice s00d61c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,7 +77,6 @@ struct cDramaManager {
     char mPad00[0x6c];
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
-cGameNounManager* __cdecl NounManager();                  // 0x00b3d300
 void*             __cdecl FUN_00d51660();                 // 0x00d51660
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
 cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
@@ -119,10 +128,7 @@ public:
 
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
-    cSPCreatureBase* GetTargetAsCreature();   // 0x00c0ee70
-    u32     PlayAnimation(u32 id, int a, int b);   // 0x00c12190 (ret 0x0c)
     bool    AnimationFinished(u32 id);        // 0x00c12400 (ret 4)
-    void    MoveToPointAtSpeed(int a, const Vec3* p, f32 s0, f32 s1);  // 0x00c1c1d0 (ret 0x10)
 };
 struct cPlanetModel {
     void DirectionToSurfacePosition(Vec3* out, const Vec3* pos);              // 0x00b815a0 (ret 8)
@@ -134,7 +140,6 @@ struct cPlanetModel {
 struct IRef {
   virtual void AddRef();      // +0x00
   virtual void Release();     // +0x04
-  void* Get();                // 0x00c04590
 };
 struct ListNode {
   ListNode* mpNext;           // +0x00
@@ -170,7 +175,6 @@ struct Pool {
 typedef int (__thiscall* FnI)(void*);
 void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 struct CreatureLocoT {
-  void UpdateLocomotion(int flag);   // 0x00c14750, thiscall ret 4
 };
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
@@ -189,7 +193,6 @@ namespace SP {
 struct cBehaviorStimuli {
     uint8_t pad000[8];                                  // +0x00 .. +0x07
 
-    void ClearAll(uint32_t mask, uint32_t flags);        // 0x00bc98f0
 };
 }
 namespace SP {
@@ -208,11 +211,9 @@ public:
 namespace SP {
 class cGameNounManager_s00d6_f1c0 {
 public:
-    cAvatar_s00d6_f1c0* GetAvatar();                               // 0x00b1fdb0
 };
 }
 namespace SP {
-cGameNounManager_s00d6_f1c0* __cdecl NounManager_s00d6_f1c0();                 // 0x00b3d300
 }
 namespace SP {
 class cBehaviorActor {
@@ -271,6 +272,7 @@ public:
 class Simulator_cCreatureBase {
 public:
     int CountValid(); // 0x00c0f570
+    public: void* GetTargetAsCreature();  // 0x00c0ee70
 };
 // ---- items of slice s00d6dcd0 end
 
@@ -278,13 +280,13 @@ public:
 void FUN_00d61b20(Creature* c)
 {
     VC3<void, int, int, int>(c, 33, 0, 0, 0);
-    ((CreatureB*)c)->UpdateLocomotion(0);
+    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
 }
 
 // @ 0x00d61b50
 float FUN_00d61b50(int v)
 {
-    Node* n = GetActiveNode();
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0 && n->Parent() == v)
         return 1.0f;
     return 0.0f;
@@ -293,15 +295,15 @@ float FUN_00d61b50(int v)
 // @ 0x00d61b80
 void FUN_00d61b80(CreatureB* c, int a2, int a3, int a4, int a5, int* out)
 {
-    c->FUN_00c0b370(-1);
-    ((StimSetB*)(F<char*>(c, 0xb4c) + 8))->ClearAll(0, 0x10);
+    ((SP::cSPCreatureBase*)c)->SetForcedIdleAnimation(-1);
+    ((Stimuli*)(F<char*>(c, 0xb4c) + 8))->ClearAll(0, 0x10);
     out[2] = -1;
 }
 
 // @ 0x00d61bb0
 float FUN_00d61bb0()
 {
-    Node* n = GetActiveNode();
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0 && n->Parent() != 0)
         return 1.0f;
     return 0.0f;
@@ -310,11 +312,11 @@ float FUN_00d61bb0()
 // @ 0x00d61be0
 float FUN_00d61be0(void* a1)
 {
-    AvatarN* avatar = NounManagerB()->GetAvatar();
-    Node* n = GetActiveNode();
+    AvatarN* avatar = ((AvatarN*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
+    Node* n = DramaManagerInstance();
     if (((u8)(n->mFlags >> 4) & 1) != 0) {
-        int x = avatar->Get();
-        int y = ((AvatarN*)a1)->Get();
+        int x = ((int)((::COps_s00c0_4590*)avatar)->FUN_00c04590());
+        int y = ((int)((::COps_s00c0_4590*)a1)->FUN_00c04590());
         if (y == x)
             return 1.0f;
     }
@@ -324,7 +326,7 @@ float FUN_00d61be0(void* a1)
 // @ 0x00d61c20
 bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
 {
-    cGameNounManager* nouns = NounManager();
+    cGameNounManager* nouns = SP::NounManager();
     nouns->GetAvatar();
     cDramaManager* dm = (cDramaManager*)FUN_00d51660();
     if (((u8)(dm->mMode6c >> 4) & 1) == 0)
@@ -337,7 +339,7 @@ bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
     case 1: {
         AnimPlayRes* r = c->mpBTree->mStimuli.Play(0, 0x10);
         if (r != 0)
-            c->PlayAnimation(r->mAnimId, 1, -1);
+            ((CreatureBase*)c)->PlayAnimation(r->mAnimId, 1, -1);
         c->mpBTree->mStimuli.ClearAll(0, 0x10);
         return true;
     }
@@ -418,9 +420,9 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     Vec3 rnd;
     PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
-    cSPCreatureBase* tc = owner->GetTargetAsCreature();
+    cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
 
     st[0] = 0;
     st[1] = 0;
@@ -478,7 +480,7 @@ void FUN_00d652f0(IRef* object)
   if (object != 0)
     object->AddRef();
 
-  ((Manager*)object->Get())->mList.Remove(&p);
+  ((Manager*)((COps_s00c0_4590*)object)->FUN_00c04590())->mList.Remove(&p);
 
   if (object != 0)
     object->Release();}
@@ -503,7 +505,7 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   void* spatial = (uint8_t*)self + 0xc0;
   char ok = (char)((FnI)(*(void***)spatial)[0xf8 / 4])(spatial);
   if (ok == 0)
-    ((CreatureLocoT*)self)->UpdateLocomotion(1);
+    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
 
   FUN_00d99ac0(anchor, spatial, 1);
 
@@ -576,7 +578,7 @@ namespace SP {
 void __cdecl FUN_00d6f760(cBehaviorActor* pActor)
 {
     pActor->PushTargetAction(0, 0, 0);
-    pActor->mpBehavior->mStimuli.ClearAll(0, 0x80);
+    ((Stimuli*)&pActor->mpBehavior->mStimuli)->ClearAll(0, 0x80);
 }
 }  // namespace SP
 
@@ -588,7 +590,7 @@ bool __cdecl FUN_00d6f790(cBehaviorActor* pActor, int p1, int p2, int p3, int p4
     (void)p2;
     (void)p3;
     (void)p4;
-    cAvatar_s00d6_f1c0* pAvatar = NounManager_s00d6_f1c0()->GetAvatar();
+    cAvatar_s00d6_f1c0* pAvatar = ((cAvatar_s00d6_f1c0*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
     uint32_t* pTarget = pAvatar ? &pAvatar->mTargetHandle : 0;
     pActor->PushTargetAction(pTarget, 1, 0);
     pOut[0] = 0;

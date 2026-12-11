@@ -47,10 +47,8 @@ extern char gTrueLiteral[];                                                     
 extern char gFalseLiteral[];                                                         // 0x013fc778 ("false")
 }
 
-void* operator new(unsigned int n, const char* name, int flags, unsigned dbg,
-                   const char* file, int line);                                      // 0x00f473a0
-void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags,
-                     const char* file, int line);                                    // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                      // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                    // 0x00f473a0
 void operator delete(void* p) throw();                                               // 0x00f47380
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -61,7 +59,7 @@ extern char gEmptyStrAlt[1];        // 0x01667bad
 extern char gCurrentDirBegin[1];    // 0x0141b840 ("./")
 extern char gCurrentDirEnd[1];      // 0x0141b842
 extern char gNewline[1];            // 0x01401b70 ("\n")
-extern char gThrowInfo;
+extern "C" char g_TI_cError;  // 0x014f9174
 extern void* gEmptyBucketArray[1];  // 0x0154df28
 
 static const char kAllocFile[] =
@@ -1737,7 +1735,7 @@ void EA::ArgScript::cEndCommand::Execute(cArguments* pArgs)
     if (stack.mpBegin == stack.mpEnd) {
         char buf[16];
         ConstructError(buf, "Not inside a block");
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     _ReadWriteBarrier();
     cParser* state = mState;
@@ -1758,7 +1756,7 @@ void cPurgeCommand::Execute(cArguments* pArgs)
     } else {
         char buf[16];
         ConstructError(buf, "Bad scope '%s' specified", pName);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
 }
 
@@ -1773,14 +1771,14 @@ void cVersionCommand::Execute(cArguments* pArgs)
         ConstructError(buf,
                        "Script version no longer supported: have %d, need at least %d",
                        version, mState->mMinVersion);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     if (version > mState->mMaxVersion) {
         char buf[16];
         ConstructError(buf,
                        "Script version more recent than code: have %d, can only handle up to %d",
                        version, mState->mMaxVersion);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
 }
 
@@ -1789,7 +1787,7 @@ void cMatchFunction::EvalReal()
 {
     char buf[16];
     ConstructError(buf, "boolean function");
-    ThrowException(buf, &gThrowInfo);
+    ThrowException(buf, &g_TI_cError);
 }
 
 // @ 0x00842ac0
@@ -1826,7 +1824,7 @@ void cParser::ParseFile(const char* pPath)
         Sprintf(&mLastErrorString, "File not found: '%s'", pPath);
         char buf[16];
         ConstructError(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     eastl::cCopyString8 savedBaseDir(mIncludeBaseDir);
     FindParentDir(pPath, &mIncludeBaseDir);
@@ -1854,7 +1852,7 @@ void cParser::ParseFile(const char* pPath)
                 fclose(f);
                 char buf2[16];
                 ConstructError(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &gThrowInfo);
+                ThrowException(buf2, &g_TI_cError);
             }
             if (mOutStream.mpObject) {
                 LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
@@ -1867,13 +1865,13 @@ void cParser::ParseFile(const char* pPath)
     if (static_cast<int>(mBlockCommandStack.mpEnd - mBlockCommandStack.mpBegin) != blockCount) {
         char buf[16];
         ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n", pPath);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
         char buf[16];
         ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
                             "(e.g. endif/enddef)\n", pPath);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     mIncludeBaseDir.assign(savedBaseDir.mpBegin, savedBaseDir.mpEnd);
 }
@@ -1885,7 +1883,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
         mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
         char buf[16];
         ConstructError(buf, mLastErrorString.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     cString8 streamName;
     {
@@ -1922,7 +1920,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
                 mErrorStringHasFileQualification = 1;
                 char buf2[16];
                 ConstructError(buf2, mLastErrorString.mpBegin);
-                ThrowException(buf2, &gThrowInfo);
+                ThrowException(buf2, &g_TI_cError);
             }
             if (mOutStream.mpObject) {
                 LogAppend(LogAppend(LogAppend(mOutStream.mpObject, gNewline),
@@ -1935,13 +1933,13 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
         char buf[16];
         ConstructError(buf, "Unbalanced block command in '%s': too many or two few 'end's.\n",
                        streamName.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     if (static_cast<int>(mMetaCommandStack.mpEnd - mMetaCommandStack.mpBegin) != metaCount) {
         char buf[16];
         ConstructError(buf, "Unbalanced meta command in '%s': look for missing close tag "
                             "(e.g. endif/enddef)\n", streamName.mpBegin);
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
 }
 
@@ -2050,7 +2048,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
     if (total > 0x7ff) {
         char errBuf[16];
         ConstructError(errBuf, "buffer overflow");
-        ThrowException(errBuf, &gThrowInfo);
+        ThrowException(errBuf, &g_TI_cError);
     }
 
     char buf[2048];
@@ -2071,7 +2069,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
         if (start >= total) {
             char errBuf[16];
             ConstructError(errBuf, "missing variable name");
-            ThrowException(errBuf, &gThrowInfo);
+            ThrowException(errBuf, &g_TI_cError);
         }
         unsigned char ch = static_cast<unsigned char>(buf[start]);
         if ((isalpha(ch) || isdigit(ch) || ch == '_' || ch == ':') &&
@@ -2086,7 +2084,7 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             if (bBrace && (k >= total || buf[k] != '}')) {
                 char errBuf[16];
                 ConstructError(errBuf, "missing '}'");
-                ThrowException(errBuf, &gThrowInfo);
+                ThrowException(errBuf, &g_TI_cError);
             }
 
             char saved = buf[k];
@@ -2117,12 +2115,12 @@ void cParser::SubstituteVariables(cString8* pLine, int bFlag)
             } else {
                 char errBuf[16];
                 ConstructError(errBuf, "Unknown variable: '%s'", buf + start);
-                ThrowException(errBuf, &gThrowInfo);
+                ThrowException(errBuf, &g_TI_cError);
             }
         } else {
             char errBuf[16];
             ConstructError(errBuf, "bad variable name");
-            ThrowException(errBuf, &gThrowInfo);
+            ThrowException(errBuf, &g_TI_cError);
         }
     }
 }
@@ -2968,7 +2966,7 @@ void EA::ArgScript::cSetECommandBody::ExecuteBody(cArguments* pArgs)
     if (i == nCount) {
         char buf[16];
         ConstructError(buf, "Unknown enum");
-        ThrowException(buf, &gThrowInfo);
+        ThrowException(buf, &g_TI_cError);
     }
     mFullParser->SetVariableNoSubstitution(pArg[0], pArg[1]);
 }
@@ -3100,7 +3098,7 @@ void EA::ArgScript::cUndefineCommand::ExecuteBody(cArguments* pArgs)
     if (r.mpNode == mFullParser->mMacroDefinitions.end().mpNode) {
         char err[16];
         ConstructError(err, "Unknown definition %s", pArg[0]);
-        ThrowException(err, &gThrowInfo);
+        ThrowException(err, &g_TI_cError);
     }
     mFullParser->mMacroDefinitions.erase(r);
 }
@@ -3280,3 +3278,11 @@ cParser::cParser()
     , mTotalLinesParsed(0)
 {
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char gFalseLiteral[4] = { 48, 0, 0, 0 };  // 0x013fc778
+extern "C" char gTrueLiteral[212] = { 49, 0, 0, 0, 95, 37, 100, 0, 44, 32, 48, 120, 37, 48, 56, 120, 0, 0, 0, 0, 37, 108, 108, 117, 0, 0, 0, 0, 48, 120, 37, 48, 56, 120, 0, 0, 37, 108, 108, 100, 0, 0, 0, 0, 114, 97, 116, 105, 110, 103, 0, 0, 65, 100, 100, 79, 110, 75, 101, 121, 115, 0, 0, 0, 44, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 0, 83, 112, 111, 114, 101, 45, 80, 114, 111, 100, 117, 99, 116, 67, 111, 100, 101, 0, 0, 0, 71, 97, 109, 101, 45, 83, 101, 115, 115, 105, 111, 110, 45, 73, 68, 0, 97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 47, 111, 99, 116, 101, 116, 45, 115, 116, 114, 101, 97, 109, 0, 0, 0, 0, 67, 97, 110, 99, 101, 108, 108, 101, 100, 32, 98, 121, 32, 80, 111, 108, 108, 105, 110, 97, 116, 111, 114, 0, 65, 117, 116, 104, 61, 37, 115, 10, 89, 111, 117, 84, 117, 98, 101, 85, 115, 101, 114, 61, 37, 115, 0, 0, 47, 37, 115, 47, 117, 112, 108, 111, 97, 100, 115, 0 };  // 0x013fc77c
+char gNewline[1] = { 10 };  // 0x01401b70
+char gCurrentDirBegin[1] = { 46 };  // 0x0141b840
+char gCurrentDirEnd[1];  // 0x0141b842
+void* gEmptyBucketArray[1];  // 0x0154df28

@@ -15,6 +15,7 @@
 #include <intrin.h>
 #include <math.h>
 #include "SP/cModelManager.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s005a7d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -51,7 +52,6 @@ class cModelManager_s005a_7d00 { public: PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(
     virtual unsigned GetGroupIndex(unsigned key, int flag); };  // +0x28
 }
 namespace SP {
-cModelManager_s005a_7d00* ModelManager();  // 0x0067dd80
 }
 namespace SP {
 class cSPEditorBlock_s005a_7d00 {
@@ -111,17 +111,17 @@ void SP::cSPEditorHandleSpine_s005a_7d00::Init(void* param, const cSPVector3* of
         *(int*)&mOffset.z = *(const int*)&offset->z;
         mOrient = *orient;
         if (model) {
-            cModelManager_s005a_7d00* mgr = ModelManager();
+            cModelManager_s005a_7d00* mgr = (cModelManager_s005a_7d00*)SP::ModelManager();
             cMWModel_s005a_7d00* m = mModel;
             unsigned i = mgr->GetGroupIndex(0x31390734, 0);
             if (i < 0x40) m->mGroups[i >> 5] |= 1u << (i & 0x1f);
         }
         if (mOverdrawModel) {
-            cModelManager_s005a_7d00* mgr = ModelManager();
+            cModelManager_s005a_7d00* mgr = (cModelManager_s005a_7d00*)SP::ModelManager();
             cMWModel_s005a_7d00* m = mOverdrawModel;
             unsigned i = mgr->GetGroupIndex(0x31390735, 0);
             if (i < 0x40) m->mGroups[i >> 5] |= 1u << (i & 0x1f);
-            mgr = ModelManager();
+            mgr = (cModelManager_s005a_7d00*)SP::ModelManager();
             m = mOverdrawModel;
             i = mgr->GetGroupIndex(0x22fff11, 0);
             if (i < 0x40) m->mGroups[i >> 5] |= 1u << (i & 0x1f);

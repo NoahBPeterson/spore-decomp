@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPAudio/eapdsystem.cpp  ?fill_pair8@@YAXPAUPair8@@0PBU1@@Z  00a52da0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  _fill_pair8  00a52da0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1FixedPool@Eapd@Audio@EA@@QAE@XZ  00a531b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Alloc@FixedPool@Eapd@Audio@EA@@QAEPAXXZ  00a532b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/SPAudio/eapdsystem.cpp  ?artists_play_setname@Eapd@Audio@EA@@YAXPAUt_play@123@IPBD@Z  00a53310  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  _artists_play_setname  00a53310  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1VoiceList@Eapd@Audio@EA@@QAE@XZ  00a53790  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ??1ParamTable@Eapd@Audio@EA@@QAE@XZ  00a538e0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Shutdown@EapdSystemImpl@@QAE_NXZ  00a678d0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
@@ -19,7 +19,7 @@
 ../src/game/SPAudio/eapdsystem.cpp  ?AssetOpC@EapdSystemImpl@@QAE_NI@Z  00a67c00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?SysGfxStubFree@@YGXPAX@Z  00a67c50  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?GetVoiceStartTime@EapdSystemImpl@@SAMM@Z  00a67c70  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
-../src/game/SPAudio/eapdsystem.cpp  ?GetVoiceManager@@YAPAXXZ  00a67d00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsystem.cpp  _GetVoiceManager  00a67d00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?Update@EapdSystemImpl@@QAEXN@Z  00a68010  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?UpdateNoTime@EapdSystemImpl@@QAEXXZ  00a680c0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsystem.cpp  ?GetInfoA@EapdSystemImpl@@QAEXPAH@Z  00a68140  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

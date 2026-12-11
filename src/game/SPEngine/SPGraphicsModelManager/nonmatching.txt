@@ -17,7 +17,6 @@
 00745f90 181 0x94-byte render/cull record ctor shape differs
 007460b0 352 FilterModelFrustum register allocation differs
 00746b90 233 cModelWorld::ShutdownModel shape/order differs
-00746fc0 140 load-entry destructor shape differs
 007470c0 142 member release sequence shape differs; equiv: WEAK 81.8% cov
 00747270 90 cLoadingModel dtor shape differs; equiv: FAIL 5/5 mismatch (execution)
 00747b70 179 uninitialized_copy of refcounted 0x3c elements shape differs
@@ -40,7 +39,6 @@
 0074b760 1199 complete UpdateFromPropList; frame/regalloc differs (original keeps 0x20000 flag const in edi, pl reloaded from stack; flags merged to 0x30000 here) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 0074bda0 72 complete slot-list find; ChunkFind 16B quad copy register/scheduling order differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 0074be40 109 complete slot-list erase-by-key; EH frame + local scratch elided, regalloc differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-0074bf10 262 other: 264/262 bytes; eastl::vector<T8>::insert(pos,value) written out (the non-growing path first, then the growth path). Retail's first range check is `test eax,eax; je` with `eax` = `end` (a null check, not a compare with begin), the growth arm begins at a fresh label (`sub eax,[esi]; push ebp; sar eax,3; test eax,eax; jbe` = `size() <= 0`), and `ebp` is saved only on the growth path (`push ebp` after the `sub`, `pop ebp` before `add esp` at the end), i.e. retail's operator[]/copy-n path is fully out of line or the source never dereferences `end` in the empty case; c2 here always pushes `ecx`+`ebp` in the prologue (264) because the source loads `self[0]` before the branch. Rewriting the shift loop as `cur = end; while (src != position) { *cur = *src; --cur; --src; }` (in-place from the end) gives 260, the current `while (src != position) { --src; --cur; *cur = *src; }` 264, and moving the growth path first or the position init before the branch 274-291. Not tried further: making the growth path a separate `push_back`-like helper is outside the allowed files (it would need a new class member). Tried: the current body, the in-place shift loop, growth-first and non-growth-first orders, `int nNew` vs `uint32_t nNew` for the alloc size (260-291 bytes); all keep `push ebp`/`push ecx` in the prologue.
 0074c670 532 complete ModelIsResidentInMemory; scratch vector/EH frame layout and register allocation differ  ; difftest WEAK (OpDeleteArr annotated 0xf47380; 27% coverage, random inputs rarely pass the GetDescription/GetPropertyAsKey gates)
 0074c910 272 complete ScheduleForLoad; EH state and LoadReq temp layout differ  ; difftest WEAK (LoadQueue::Push/Remove, Load74a920 annotated; 47 valid inputs, callee read faults)
 0074cad0 500 complete load-job Step state machine; scratch vector/EH layout differ  ; difftest WEAK after fix: GetStatus now called on the old job (was null this), 0x73bd60 list fill is thiscall on the resource (was cdecl 0x7141e0), 0x6913c0 and Continuation are thiscall on cj with fn 0x74d080 (was cdecl with fn 0), returns bool

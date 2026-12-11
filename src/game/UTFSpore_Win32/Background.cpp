@@ -8,6 +8,9 @@
 #include <wchar.h>
 #include "EA/XHTML/Layout/Page.h"
 #include <math.h>
+struct Page_s008e_b960 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetResource(unsigned int);  // 0x008eb960
+};
 
 // ---- items of slice s008e5320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RectF {
@@ -178,7 +181,6 @@ namespace XHTML {
 namespace Layout {
 class Page_s008e_6340 {
 public:
-    COM::IUnknown32_s008e_6340* GetResource(unsigned int index);                    // 0x008eb960
     void LoadImage(ImageRequester* pRequester, const wchar_t* pURL);     // 0x008ec5e0
 };
 }
@@ -344,7 +346,7 @@ bool Background::Draw(RenderingContext& ctx, const RectT_s008e_6340<float>& pen,
     if (rect.mTop == rect.mBottom)
         return false;
 
-    COM::IUnknown32_s008e_6340* pRes = mpPage->GetResource(mImageTableIndex);
+    COM::IUnknown32_s008e_6340* pRes = ((COM::IUnknown32_s008e_6340*)((::Page_s008e_b960*)mpPage)->GetResource(mImageTableIndex));
     if (pRes == 0)
         return false;
     COM::IUnknown32_s008e_6340* pImage = pRes->AsInterface(0xee3f516e);

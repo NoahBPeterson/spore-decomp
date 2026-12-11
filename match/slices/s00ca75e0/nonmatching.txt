@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
-00ca75e0 64 Simulator::cVehicle::FUN_00ca75e0 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (fake cListArchive stream, 0/400 valid). Not exact: MSVC register/slot allocation differs (loop counter and count/v temps land in different dead argument slots vs the inlined deque push_back copy)
 00ca78a0 741 Simulator::cVehicle::cVehicle (ctor) complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (99.5% coverage). Not exact: base-constructor call sequencing and partial ctor inlining differ
 00ca81d0 Simulator::cVehicle::FUN_00ca81d0 161 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid). Not exact: locomotor vtable slot 0x2c call argument layout and timer restart sequence differ
-00ca8340 Simulator::cVehicle::FUN_00ca8340 202 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (9.6% coverage). Not exact: virtual GetPositionPtr/GetContinent call scheduling and branch layout differ
 00ca8470 FUN_00ca8470 315 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (68.1% coverage). Not exact: inlined eastl wstring construction (ConvertToString16 / range_initialize / copy-ctor sequence) and frame layout differ
 00ca85c0 FUN_00ca85c0 304 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (12.6% coverage). Not exact: inlined eastl wstring construction and element-reader loop scheduling differ

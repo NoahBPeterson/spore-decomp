@@ -23,7 +23,7 @@ struct Parser_s00f94d00 {
     virtual void f10(); virtual void f14();
     virtual void AddCommand(void* key, void* cmd);
 };
-extern "C" void FUN_00f94d00(void* script)
+extern "C" void SWARM_TerrainScriptAddCommands(void* script)
 {
     void* cmd = operator new[](0x10, "ArgScript/GroupTerrainScript", 0, 0, 0, 0);
     if (cmd) {

@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/Havok/MoreSmallFunctions.cpp  ?queueOperation@hkWorld_s0108_29d0@@QAEXXZ  010829d0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/Havok/MoreSmallFunctions.cpp  ?m@S_01088330@@QAEXPAX@Z  01088330  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/MoreSmallFunctions.cpp  _FUN_0112c53c  0112c53c  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

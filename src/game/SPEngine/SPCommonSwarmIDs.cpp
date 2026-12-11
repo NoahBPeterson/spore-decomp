@@ -6,6 +6,13 @@
 #include "SP/cPlanetModel.h"
 #include <math.h>
 #include "eastl/map.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
 using eastl::rbtree_node_base;
 
 // ---- items of slice s00ebdc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -85,17 +92,12 @@ virtual void v8();
 virtual void v9();
     virtual const Vec3* GetDirection(Vec3* out, const Vec3* pos);            // +0x28
 };
-EffectsManager* GetEffectsManager();     // 0x0067ddd0
 struct PlanetModel {
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos);  // 0x00b7f190 (stdcall)
     const Vec3* SnapToSurface(Vec3* out, const Vec3* in);        // 0x00b81630 (stdcall)
 };
-PlanetModel* GetPlanetModel();           // 0x00b3d350
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0x0059c190 (cdecl)
 struct Timer {                           // cSPTimer / cGonzagoTimer, 0x20 bytes
     uint32_t pad[8];
-    uint64_t GetElapsedTime() const;     // 0x00bc3190
-    void Restart();                      // 0x00bc3130
     ~Timer();                            // 0x00b638b0
 };
 struct EffectDef {
@@ -235,11 +237,11 @@ void Effects::Tick(float dt)
     Entry* e = mpBegin;
     do {
         bool kill = noEffects;
-        float el = (float)e->timer.GetElapsedTime() * 0.001f;
+        float el = (float)((SP::cSPTimer*)&e->timer)->GetElapsedTime() * 0.001f;
         EffectDef* d = e->def;
         if (e->state == 0) {
             if (el > d->startDelay) {
-                e->timer.Restart();
+                ((SP::cSPTimer*)&e->timer)->Restart();
                 e->state = 1;
             }
         } else if ((unsigned)(e->state - 1) < 2) {
@@ -261,7 +263,7 @@ void Effects::Tick(float dt)
                 n.y = (dy * inv) * k;
                 n.z = (dz * inv) * k;
             } else if (d->useLibrary) {
-                EffectLibrary* lib = GetEffectsManager()->GetLibrary(0x354a47b, 0);
+                EffectLibrary* lib = ((EffectsManager*)SP::EffectsManager())->GetLibrary(0x354a47b, 0);
                 Vec3 tmp;
                 const Vec3* q = lib->GetDirection(&tmp, &e->pos);
                 n.x = q->x * 50.0f;
@@ -313,7 +315,7 @@ void Effects::Tick(float dt)
             e->vel = n;
         } else if ((unsigned)(d->type - 2) < 2) {
             Vec3 tmp;
-            const Vec3* s = GetPlanetModel()->SnapToSurface(&tmp, &e->pos);
+            const Vec3* s = ((PlanetModel*)SP::PlanetModel())->SnapToSurface(&tmp, &e->pos);
             e->pos.x = s->x;
             e->pos.y = s->y;
             e->pos.z = s->z;
@@ -331,7 +333,7 @@ void Effects::Tick(float dt)
         xf.mfScale = d->scale;
         xf.mnCount = 2;
         Quat qtmp;
-        Quat* q = GetPlanetModel()->BuildSurfaceOrientation(&qtmp, &e->pos);
+        Quat* q = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&qtmp, &e->pos);
         Matrix3 mtmp;
         xf.mRotation = *Matrix3FromQuaternion(&mtmp, q);
         xf.mnFlags |= 2;
@@ -350,3 +352,6 @@ void Effects::Tick(float dt)
         }
     } while (e != mpEnd);
 }
+
+// globals this file uses, with the values the game starts with
+Matrix3 g_IdentityMatrix;  // 0x015d1434

@@ -3,3 +3,4 @@ slices/s00647f40/s00647f40.cpp  ?EraseAt@GridVec@@QAEPAUEntry14@@PAU2@@Z  00648a
 slices/s00647f40/s00647f40.cpp  ?Insert@GridVec@@QAEPAUEntry14@@PAU2@ABU2@@Z  00648b40  /O2 /MD /Gy /TP
 slices/s00647f40/s00647f40.cpp  ?GrowTo@GridVec@@QAEXI@Z  00648bb0  /O2 /MD /Gy /TP
 slices/s00647f40/s00647f40.cpp  ?InsertSorted@GridVec@@QAEPAUEntry14@@PAU2@ABU2@@Z  00648c60  /O2 /MD /Gy /TP
+slices/s00647f40/s00647f40_lift.cpp  @FUN_00647f40@8  00647f40  /O2 /MD /Gy /TP /GS-

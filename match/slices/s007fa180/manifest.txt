@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s007fa180/s007fa180.cpp  ?FUN_007fa180@D_007fa180@@QAEHH@Z  007fa180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

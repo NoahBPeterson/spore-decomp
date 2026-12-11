@@ -24,14 +24,28 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+struct ModelDst;
+struct ModelSrc;
+struct GeomBuilder {  // defined in SPEngine/SPGraphicsSplitModel.cpp
+    ModelDst* Build(ModelSrc*);  // 0x007a1400
+};
+struct cMeshCtx;
+struct cMeshDrawObj;
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+    void DispatchMesh(cMeshDrawObj*, unsigned int, int, cMeshCtx*);  // 0x0073ede0
+    bool GetMeshes(void*);  // 0x0073eb90
+    void SetDrawTransform(void const*, void*);  // 0x0073eca0
+}; }
+struct Quad16;
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
-void FUN_007a0360(void*, void*);  // 0x007a0360
+void CompileSplitModels(void*, void*);  // 0x007a0360
 using rw::graphics::CompiledState;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void* p);                            // 0x00f47380
 
 // ---- items of slice s0079f8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -40,6 +54,7 @@ struct VecBase {
   void* mpEnd;                        // +0x04
   void* mpCapacity;                   // +0x08
   void* mAllocator;                   // +0x0c
+    void DestroyRange(void**, void**);  // 0x0070f520
 };
 struct Tc {
   // --- 0x14-byte-element vector helpers: original __thiscall (receiver in ecx) ---
@@ -69,14 +84,13 @@ struct Tc {
 void  FUN_0079a710(int a, int b, int c, int d, int e);
 int   FUN_0079ab00(int a, int b, int c);
 int   FUN_0079f730(int a, int b, int c);         // returns dst
-extern "C" void  operator_delete(void* p);                            // 0x00f47380
 static inline int count14(void* beg, void* end) {
   return (int)((char*)end - (char*)beg) / 0x14;   // signed /20, matches 0x66666667 reciprocal
 }
 static inline bool spNeedsDelete(void* p) {
   return p != 0 && *((int*)p - 1) != 0;
 }
-void Tc::m_0079fa20(int first, int last) {
+inline void Tc::m_0079fa20(int first, int last) {
   VecBase* v = (VecBase*)this;
   char* res = (char*)FUN_0079ab00(last, (int)v->mpEnd, first);  // relink tail
   ((Tc*)this)->m_01023030((int)res, (int)v->mpEnd);                     // destroy range
@@ -92,7 +106,7 @@ extern "C" long _InterlockedDecrement(long volatile*);
 extern unsigned g_renderStateDirty;     // 0x16fa38c
 extern int g_drawFlag;                  // 0x16f9238
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement)
-void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*) throw();
 static __forceinline unsigned ByteDiff(const void* last, const void* first) { return (unsigned)((const char*)last - (const char*)first); }
 #define MOVE(d, s, n) memmove_thunk_11e0744((d), (s), (n))
@@ -117,7 +131,6 @@ struct VecV20 {
 struct VecPod20 {
     V20Pod* mpBegin; V20Pod* mpEnd; V20Pod* mpCapacity;
     void Resize(unsigned n);
-    void UninitInsertN(V20Pod* pos, unsigned n, const V20Pod& val);   // 0x7a0110
     V20Pod* DestroyRangeP(V20Pod* first, V20Pod* last);              // 0x7a00c0
 };
 struct RefBase {
@@ -133,7 +146,6 @@ struct RefBase {
 };
 struct Transform0x30 { void Reset(int arg); };       // 0x79a3f0 (thiscall)
 struct V16 { int a, b, c, d; };
-V16* CopyV16(V16* first, V16* last, V16* dest);        // 0x705250 (cdecl)
 struct SplitMgr : RefBase {
     int a8[3]; int pad14, pad18; int a1c[3]; int pad28, pad2c; Transform0x30 t30; int a30tail[2];
     int pad3c, pad40; int a44[3]; int pad50, pad54;
@@ -276,9 +288,6 @@ struct SplitInstEntry { int key; char pad[0x3c]; char xform[0x38]; };           
 struct SplitInstList { int nextFree; SplitInstEntry* b; SplitInstEntry* e; int pad[4]; };  // 0x1c bytes
 struct SplitMgrData { char pad[0x40]; SplitInstList* mb; SplitInstList* me; };
 struct ModelInstance {
-    void GetMeshes(MeshList* out);                                   // 0x73eb90
-    void SetTransform(const void* xf, int a);                        // 0x73eca0
-    void DrawMesh(int mesh, int material, int b, int a);             // 0x73ede0
 };
 struct SplitDrawImpl {
     int pad0[3];
@@ -364,7 +373,6 @@ struct C {  // sub-object at B+8
   int f34;
   uint32_t pad38;
   int f3c;
-  RcBase* Build(A* src);  // 0x007a1400 (called on the sub-object at B+8)
 };
 struct B {  // builder / destination
   A* p;               // +0
@@ -465,8 +473,8 @@ struct cStaticBuffer {
 };
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
-extern RendererFns* gRendererFns;   // 0x016f6568
-extern IndexInfo* gDefaultIndexSet; // 0x016079a4
+extern "C" RendererFns* gRendererFns;   // 0x016f6568
+IndexInfo* gDefaultIndexSet = 0; // 0x016079a4
 extern D3DDevice* gDevice;          // 0x016f89d0
 // ---- items of slice s007a3260 end
 
@@ -523,13 +531,12 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a41c0 end
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
-extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
+extern "C" void* uninitialized_copy_Rec20(void*, void*, void*) throw(...);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
-    void free_0070f520(void* begin, void* end);
 };
 struct GlyphCacheObj {                          // the 0x1a8-byte object the factory allocates
     void init_0088ae10(void* arg);
@@ -592,7 +599,7 @@ void* Tc::m_007a0460(void* other_)
   if ((uint)count14(self->mpBegin, self->mpCapacity) < uVar2) {
     char* nb = (char*)((Tc*)self)->m_0079ae00((int)uVar2, (int)oBegin, (int)oEnd);
     ((Tc*)self)->m_0079b0d0((int)self->mpBegin, (int)self->mpEnd);
-    if (spNeedsDelete(self->mpBegin)) operator_delete(self->mpBegin);
+    if (spNeedsDelete(self->mpBegin)) operator delete[](self->mpBegin);
     self->mpCapacity = nb + uVar2 * 0x14;
     self->mpBegin = nb;
     self->mpEnd = nb + uVar2 * 0x14;
@@ -624,7 +631,7 @@ SplitDrawBase::~SplitDrawBase()
 void VecPod20::Resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin))
-        UninitInsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), V20Pod());
+        ((::Tc*)this)->m_007a0110((void*)(mpEnd), n - (unsigned)(mpEnd - mpBegin), (void*)&(V20Pod()));
     else
         DestroyRangeP(mpBegin + n, mpEnd);
 }
@@ -654,7 +661,7 @@ void SplitState::Reset(int a, int b)
     ((SplitMgr*)mMgr.mp)->t30.Reset(a);
     V16* first = mpBegin;
     V16* last = mpEnd;
-    CopyV16(last, last, first);
+    copy_705250((Quad16 const*)last, (Quad16 const*)last, (Quad16*)first);
     mpEnd += -(last - first);
     mLists.Resize(b);
     U16Vec* it = (U16Vec*)mLists.mpBegin;
@@ -693,7 +700,7 @@ void IModelSplitter::Split(int meshes, V12* out)
 {
     V12 tmp;
     Process(meshes, &tmp);
-    FUN_007a0360(&tmp, out);
+    CompileSplitModels(&tmp, out);
 }
 
 // @ 0x007a1000
@@ -734,7 +741,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
     ElemList** pVec = &mpBegin;
     if (pVec[0] == pVec[1]) {
         MeshList meshes;
-        model->GetMeshes(&meshes);
+        ((SP::cModelInstanceRetail*)model)->GetMeshes(&meshes);
         mSplitter->Split((int)&meshes, (V12*)pVec);
     }
     g_renderStateDirty |= 0x8000;
@@ -747,7 +754,7 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
                 ElemList* el = (ElemList*)((char*)*pVec + off);
                 unsigned cnt = (unsigned)(el->e - el->b);
                 for (unsigned j = 0; j < cnt; ++j)
-                    model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
+                    ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
                 off += 0x14;
                 --n;
             } while (n != 0);
@@ -765,10 +772,10 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
                 for (; it != last && it->key != -2; ++it) {}
                 if (it != last) {
                     do {
-                        model->SetTransform(it->xform, a);
+                        ((SP::cModelInstanceRetail*)model)->SetDrawTransform(it->xform, (void*)(a));
                         unsigned cnt = (unsigned)(el->e - el->b);
                         for (unsigned j = 0; j < cnt; ++j)
-                            model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
+                            ((SP::cModelInstanceRetail*)model)->DispatchMesh((cMeshDrawObj*)(el->b[j].mesh), el->b[j].material, b, (cMeshCtx*)a);
                         do {
                             ++it;
                         } while (it != last && it->key != -2);
@@ -815,7 +822,7 @@ void B::CopyFrom(A* src)
       pp->Release();
     }
   }
-  RcBase* np = c.Build(src);
+  RcBase* np = ((RcBase*)((GeomBuilder*)&c)->Build((ModelSrc*)src));
   RcBase* old = q;
   if (np != old) {
     if (np) np->AddRef();
@@ -957,8 +964,8 @@ void __fastcall FreeArrayBlock(void** pp)
 struct cStaticBufferDrawNew_7a41c0 {
   char mData[0x44];
   cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
-  static void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-  static void operator delete(void* p, const char* name, int a, int b, int c, int d);
+  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
 // @ 0x007a41c0
@@ -973,7 +980,7 @@ void* TextRenderWare::ScalarDelete(unsigned char flags)
 {
     TextRenderWare* self = this;
     PtrPair* pair = (PtrPair*)((char*)self + 0x190);
-    pair->free_0070f520(*(void**)((char*)self + 0x190), *(void**)((char*)self + 0x194));
+    ((VecBase*)pair)->DestroyRange((void**)(*(void**)((char*)self + 0x190)), (void**)(*(void**)((char*)self + 0x194)));
     void* p = *(void**)((char*)self + 0x190);
     if (p && *(int*)((char*)p - 4) != 0)
         operator delete[](p);
@@ -1011,8 +1018,8 @@ void GlyphVec::InsertAt(void* position, void* value)
     int newCap = (count == 0) ? 1 : count * 2;
     void* newBegin = 0;
     if (newCap != 0)
-        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
-    void* newEnd = FUN_00951bb0(begin, position, newBegin);
+        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    void* newEnd = uninitialized_copy_Rec20(begin, position, newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
         *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
@@ -1020,7 +1027,7 @@ void GlyphVec::InsertAt(void* position, void* value)
         *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
         *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
     }
-    void* r = FUN_00951bb0(position, end, (char*)newEnd + 0x14);
+    void* r = uninitialized_copy_Rec20(position, end, (char*)newEnd + 0x14);
     void* old = begin;
     if (old && old != mInline)
         operator delete[](old);
@@ -1047,3 +1054,7 @@ bool TextureListOwner::FindAndErase(int* obj)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Stream gStream0;  // 0x016f9138
+Stream gStreams[3];  // 0x016f9144

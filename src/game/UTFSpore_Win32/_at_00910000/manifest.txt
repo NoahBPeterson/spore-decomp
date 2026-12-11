@@ -10,4 +10,4 @@
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?ReadSymbolBytes@MapFile@@QAEEHPAE@Z  0091bd70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?StrConcat3@@YAPAUEStr@@PAU1@0PBD1@Z  0091ba90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00910000.cpp  ?Load@SymbolEngine@@QAEHPBDI@Z  0091d6b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00910000.cpp  ?GetUptime@@YAXPAI@Z  0091ff50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00910000.cpp  _GetUptime  0091ff50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

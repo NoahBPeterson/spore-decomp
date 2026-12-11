@@ -5,8 +5,6 @@
 00720920 492 MinMaxIndices: complete; original is 4x unrolled with min+max fused, ours is a simple loop flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00720b60 97 HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ
 00720c90 89 UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs
-00720dd0 98 MoveCopy34: complete; mixed fld/int copy register allocation differs
-00720ea0 82 CopyFace28: complete; loop register allocation differs
 00721240 214 SortFloatsByDist: complete; min-scan unroll and qsort call schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00721850 179 ChartHash::GrowF: complete; schedule:/other: retail computes `mov esi,[esp+0x10]` (newSize) and `lea ebx,[esi*4]` before pushing the EA allocator's six arguments (it needs no spill); ours keeps `push ecx`, spills `this` to `[esp+0x28]` and loads newSize afterwards with `mov edi,[esp+0x18]`. The loop/index/allocator code itself is identical. Tried: hoisting `size` into a block-scoped local, for-loop vs do/while, re-reading `this` through a pointer - all still spill (only the small Grow@HashTable at 00720b60 in the same file has the retail order).
 007219f0 110 ChartHash::FindF: complete; float-key compare sequence differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
@@ -16,7 +14,6 @@
 007221c0 246 cMeshClusterer::CollapseEdges: complete; heap/offset schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00723680 102 complete IntVecObj(n) ctor; base-class ctor chain / EH state not reproduced; difftest PASS
 00723930 212 complete ChartRec copy ctor; EH prolog/state stores missing
-00723af0 16 schedule: complete vector<cSPTransform>::DoAssign; retail stores cap before end in the grow path and loads the UninitCopyXform tag/out-argument addresses in a different order (mov edx,[esp+0x24]; push edx; push [esi+4]; mov eax,[esp+0x2c]; push eax; lea ecx,[esp+0x30]).
 007249f0 1317 Large /O2 EH chart-connectivity builder; full transcription of all paths/calls, not byte-exact.
 00725130 2602 (flags /O2 /MD /Gy /EHsc /TP /GS-) CreateEdges complete: all 5 FindElementArray fallbacks, corner list (4/2-byte/no index), degenerate-triangle compaction for 4- and 2-byte position indices, edge-ring merging, index write-back, primitive remap, ring collapse into the adjacency stream, EH-scoped AutoRefCount/vector temporaries; call sequence identical (41 calls), size 0.977x; frame 0xb8 vs 0xd4, slot layout and register allocation differ AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
 00725e40 2240 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; SP::cMeshClusterer::AssignCharts complete (all 16 calls in order, EH, both bool paths); register allocation/scheduling and frame 0xe8 vs 0xdc differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

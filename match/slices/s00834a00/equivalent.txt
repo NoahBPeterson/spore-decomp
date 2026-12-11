@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-slices/s00834a00/s00834a00.cpp  ?OnMessage@TextZoomProc@@QAE_NII@Z  00834f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

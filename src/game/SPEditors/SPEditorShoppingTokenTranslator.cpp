@@ -15,6 +15,13 @@
 #include "SP/cStringTokenTranslator.h"
 #include "SP/cString.h"
 #include <intrin.h>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+void operator delete[](void*);  // 0x00f47380
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char    vtbl_013f8798[];
@@ -34,12 +41,9 @@ class cEAWString16 {
   void* mpCap;                       // +0x08
   void* mpAllocator;                 // +0x0c
   __forceinline void Initialize(const wchar_t* s) {
-    mpBegin = 0; mpEnd = 0; mpCap = 0; range_initialize(s);
+    mpBegin = 0; mpEnd = 0; mpCap = 0; ((cWString*)this)->RangeInitialize(s);
   }
-  void range_initialize(const wchar_t* s);   // 0x00579a90
-  void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (eastl::wstring::assign(first, last))
   void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
-  void DeallocateSelf();                                      // 0x00933960
 };
 class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
  public:
@@ -130,7 +134,7 @@ void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
       case 7: text.Load(0x7c6511a1, 0x5b175ee, L"*Saturday*"); break;
     }
     const wchar_t* begin = text.c_str();
-    out->Assign(begin, begin + StringLength(begin));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(begin, begin + StringLength(begin));
     return;
   }
   // the locale numbers its weekdays from Monday == 1; ours count from Sunday == 1
@@ -145,7 +149,7 @@ void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
   }
   wchar_t name[0x80];
   if (GetLocaleInfoString(0xb, index, name, 0x80, g_1517d44) != -1) {
-    out->Assign(name, name + StringLength(name));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(name, name + StringLength(name));
   }
 }
 
@@ -208,7 +212,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     day.InitializeEmpty();
     GetDayOfWeekStringStub(now.GetParameter(7), &day, false);
     WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
-    day.DeallocateSelf();
+    ((WideStr*)&day)->DeallocateSelf();
     return true;
   }
   if (weekNow - 1 == weekThen) {
@@ -219,7 +223,7 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     SP::cString text;
     text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");
     out->Append(text.c_str());
-    day.DeallocateSelf();
+    ((WideStr*)&day)->DeallocateSelf();
     return true;
   }
 

@@ -132,6 +132,7 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
 
   EA::ResourceMan::Key const & GetPlanetKey();                           // 0x00b7e380
   float GetWaterHeight() const;                                          // 0x00b7e390
+  float GetMinAltitude() const;                                          // 0x00b7e4d0
   float GetAverageRadius() const;                                        // 0x00b7e840
   float GetRadiusAt(cSPVector3 const &) const;                           // 0x00b7ef70
   cSPQuaternion BuildSurfaceOrientation(cSPVector3 const &) const;       // 0x00b7f190
@@ -152,7 +153,7 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   cSPVector3 GetNormal(cSPVector3 const &) const;                        // dev only
   bool IsUnderWater(cSPVector3 const &) const;                           // dev only
   float GetWaterDepth(cSPVector3 const &, bool) const;                   // dev only
-  float GetGravityConstant() const;                                      // dev only
+  float GetGravityConstant() const;                                      // 0x00b7e490
   void DirtyRoutes();                                                    // dev only
   unsigned int GetPathFindingDataFlags(cSPVector3 const &);              // dev only
   void SetPoliticalZoneController(int, unsigned int);                    // dev only

@@ -7,6 +7,33 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void func3daa0(float);  // 0x00c3daa0
+};
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void FUN_00c38b10();  // 0x00c38b10
+    void FUN_00c38b90();  // 0x00c38b90
+};
+struct behavior_stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    behavior_stimuli& GetAny();  // 0x00d997e0
+};
+struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatUtilities.cpp
+    float LootChanceB(int);  // 0x0102a8f0
+};
+struct Planet;
+bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -59,12 +86,10 @@ struct UfoBehaviour {
     char pad6bc[0x718 - 0x6bc];
     float mPos[3];                            // +0x718
     void SetOrigin(const float* p);           // 0x00c3be70 (ret 4)
-    void SetAltitude(float v);                // 0x00c3daa0 (ret 4)
     bool FUN_00c372b0();                      // 0x00c372b0
     uint32_t FUN_00c37260();                  // 0x00c37260
     void FUN_00c37270();                      // 0x00c37270
     void* FUN_00c38b80();                     // 0x00c38b80
-    void  FUN_00c38b90();                     // 0x00c38b90
 };
 struct UfoInventory {
     char pad000[0x508];
@@ -110,26 +135,20 @@ struct TriggerMgr {
 };
 struct PlanetModelObj {
     float GetRadiusAt(const float* pos);      // 0x00b7ef70 (ret 4)
-    float GetWaterHeight2();                  // 0x00b7e4d0
 };
 struct PlanetRecord {
     int GetKind();                            // 0x00b8dab0
 };
 struct MissionRecord {
-    void* GetAvatar();                        // 0x00b1fdb0
 };
 struct StarMgrObj {
     Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
-void*  __cdecl GetCurrentGameMode();          // 0x00b5b800
 int    __cdecl GetPlayerEmpireID();           // 0x01021090
-RelMgr* __cdecl RelationshipMgr();            // 0x00b3d2c0
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
-PlanetModelObj* __cdecl PlanetModel();        // 0x00b3d350
-StarMgrObj* __cdecl StarManager();            // 0x00b3d2a0
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
-MissionRecord* __cdecl GetMissionRecord();    // 0x01021240
+extern "C" MissionRecord* __cdecl FUN_01021240() throw(...);    // 0x01021240
 extern const float kUfoAltitudeA;             // 0x0159d5a0
 extern const float kUfoScaleA;                // 0x0159d5a4
 extern const float kUfoScaleB;                // 0x0159d5a8
@@ -212,7 +231,6 @@ virtual void s5c();
     // 0x00bfc600 -- bounds/validity check on this component (thiscall)
     bool CheckAlive();
     // 0x00bfc490 -- scalar metric of this component (thiscall)
-    float Metric();
 };
 struct EntityRoot {
 virtual void e00();
@@ -263,11 +281,9 @@ struct Behaviour : EntityRoot {
 
     // helpers implemented outside the slice (thiscall, hence members)
     Component* GetTargetComponent();                  // 0x00c38b00
-    void       ReleaseTargetComponent();              // 0x00c38b10
     Component* GetService();                          // 0x00c38b80
     void       SetOrigin(const float* p);             // 0x00c3be70
     void       SetTarget(void* t);                    // 0x00c3b700
-    void       SetAltitude(float v);                  // 0x00c3daa0
 };
 struct BehaviourState {
     float f00;                                        // +0x00  angle accumulator
@@ -280,31 +296,27 @@ struct BehaviourState {
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
-struct StimuliCalls { void* f_00d997e0(); };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
+struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
-bool   __cdecl f_0102aa50(void* t, Behaviour* o, bool f); // 0x0102aa50 cSPSpaceCommCanTarget
-void*  __cdecl f_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
-struct SpaceCombatTuningCalls { float f_0102a8f0(int kind); };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
-SpaceCombatTuningCalls* __cdecl f_01029940();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
-bool   __cdecl f_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
+extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
+struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
+extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
+extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmpire
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
-StarManagerCalls* __cdecl f_00b3d2a0();              // 0x00b3d2a0 SP::StarManager (global getter)
-void*  __cdecl f_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
-void   __cdecl f_00436ce0(const float* src, float* dst);      // 0x00436ce0 Vector3_Normalize
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
-void*  __cdecl f_00449c20(const float* src, float* dst);      // 0x00449c20 SP::normalized_safe
 void*  __cdecl f_00cc15b0(char* entity, void* calc);  // 0x00cc15b0
 void*  __cdecl f_00ffbe50();                          // 0x00ffbe50 SP::GetUFOSimulator
-struct Rng { double Uniform(); };
+struct Rng { };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
 extern Rng g_1601760;                                 // 0x01601760
@@ -328,7 +340,7 @@ static const uint32 kSetiByType[9] = {
 float __cdecl FUN_00dbec30()
 {
     float r;
-    if (GetCurrentGameMode() == (void*)0x1654c05) r = kOne;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) r = kOne;
     else r = 0.0f;
     return r;
 }
@@ -337,8 +349,8 @@ float __cdecl FUN_00dbec30()
 float __cdecl FUN_00dbec60()
 {
     float r;
-    if (GetCurrentGameMode() == (void*)0x1654c01
-        || GetCurrentGameMode() == (void*)0x1654c02) r = kOne;
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode
+        || SP::GetCurrentGameMode() == SP::kTribeMode) r = kOne;
     else r = 0.0f;
     return r;
 }
@@ -381,7 +393,7 @@ float __cdecl FUN_00dbed70(EmpireRef* obj)
 {
     int const id = obj->GetEmpireID();
     if (id != GetPlayerEmpireID()) {
-        if (!RelationshipMgr()->IsAllied(obj->GetEmpireID(), GetPlayerEmpireID())) return 1.0f;
+        if (!((RelMgr*)SP::RelationshipManager())->IsAllied(obj->GetEmpireID(), GetPlayerEmpireID())) return 1.0f;
     }
     return 0.0f;
 }
@@ -414,10 +426,10 @@ float __cdecl FUN_00dbee30()
 // @ 0x00dbee70
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
-    void* avatar = GetMissionRecord()->GetAvatar();
-    Empire* a = StarManager()->GetEmpireByID((int)avatar);
+    void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
+    Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
-    Empire* b = StarManager()->GetEmpireByID(id);
+    Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     if (a && a != b) return 1.0f;
     float r;
     if (b && !b->IsAtWarWithPlayer()) r = kOne;
@@ -441,7 +453,7 @@ char __cdecl FUN_00dbef10(UfoBehaviour* self)
 // @ 0x00dbef30
 void __cdecl FUN_00dbef30(UfoBehaviour* self)
 {
-    if (self->FUN_00c38b80()) self->FUN_00c38b90();
+    if (self->FUN_00c38b80()) ((UFOThing*)self)->FUN_00c38b90();
     self->mSelf.u50(0);
 }
 
@@ -450,8 +462,8 @@ bool __cdecl FUN_00dbef60(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = PlanetModel()->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
-    self->SetAltitude(r);
+    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
+    ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleA;
     self->mField6b8 = kUfoScaleB;
     return true;
@@ -480,7 +492,7 @@ bool __cdecl FUN_00dbf000(UfoBehaviour* self, int a2, int a3, int a4, int a5, fl
     float const r = (float)sqrt((double)pos[0] * pos[0]
                                 + (double)pos[1] * pos[1]
                                 + (double)pos[2] * pos[2]);
-    self->SetAltitude(r);
+    ((UFO*)self)->func3daa0(r);
     out[1] = kOne;
     out[0] = kThree;
     return true;
@@ -491,8 +503,8 @@ bool __cdecl FUN_00dbf060(UfoBehaviour* self)
 {
     self->SetOrigin(&self->mPos[0]);
     self->mField624 = 1;
-    float const r = PlanetModel()->GetWaterHeight2() + kUfoAltitudeA;
-    self->SetAltitude(r);
+    float const r = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() + kUfoAltitudeA;
+    ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleC;
     self->mField6b8 = kUfoScaleD;
     return true;
@@ -504,7 +516,7 @@ void f_00dbf0c0(Behaviour* self)
     Component* c = self->GetTargetComponent();
     if (c != 0) {
         if (!c->IsReady())
-            self->ReleaseTargetComponent();
+            ((UFOThing*)self)->FUN_00c38b10();
     }
     self->f6b4 = 1.0f;
     self->f6b8 = 1.0f;
@@ -513,7 +525,7 @@ void f_00dbf0c0(Behaviour* self)
 // @ 0x00dbf100
 bool f_00dbf100(Behaviour* self)
 {
-    self->ReleaseTargetComponent();
+    ((UFOThing*)self)->FUN_00c38b10();
     return false;
 }
 
@@ -597,7 +609,7 @@ float f_00dbf340(Behaviour* self)
         Component* t = (Component*)c->Cast(0xb033b403);
         if (t != 0) {
             if (t->IsReady()) {
-                self->ReleaseTargetComponent();
+                ((UFOThing*)self)->FUN_00c38b10();
                 return 0.0f;
             }
             if (t->IsReady())
@@ -631,7 +643,7 @@ float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     float dz = theirs[2] - mine[2];
     if (MathSqrt(dx * dx + dy * dy + dz * dz) < 1000.0f) {
         if (stimuli != 0)
-            ((StimuliCalls*)stimuli)->f_00d997e0();
+            ((behavior_stimuli*)stimuli)->GetAny();
         *(void**)((char*)stimuli + 4) = (char*)target + 0x508;
         *out = 1;
         return 1.0f;
@@ -644,7 +656,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 {
     (void)a2; (void)a3;
     int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)f_0102bc90(self, bit, 0);   /* returns the chosen object */
+    void* target = (void*)FUN_0102bc90(self, bit, 0);   /* returns the chosen object */
 
     float range = 1000.0f;
     if (self->kind == 5)
@@ -658,7 +670,7 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < range) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -666,9 +678,9 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     }
 
     if (self->mpCommTarget != 0) {
-        if (f_0102aa50(self->mpCommTarget, self, bit)) {
+        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, bit)) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             void* t = self->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -686,7 +698,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         return 0.0f;
 
     int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)f_0102bc90(self, bit, 0);
+    void* target = (void*)FUN_0102bc90(self, bit, 0);
 
     if (target != 0) {
         Behaviour* owner = (Behaviour*)self->mpTarget;
@@ -697,7 +709,7 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
         float dz = tpos[2] - mpos[2];
         if (MathSqrt(dx * dx + dy * dy + dz * dz) < 230.0f) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             *(void**)((char*)stimuli + 4) = target;
             *out = 1;
             return 1.0f;
@@ -706,9 +718,9 @@ float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 
     void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
     if (comm != 0) {
-        if (f_0102aa50(comm, self, bit)) {
+        if (FUN_0102aa50((Planet*)comm, (Planet*)self, bit)) {
             if (stimuli != 0)
-                ((StimuliCalls*)stimuli)->f_00d997e0();
+                ((behavior_stimuli*)stimuli)->GetAny();
             void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
             *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
             *out = 1;
@@ -749,7 +761,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && self->mSelf.Metric() <= gBehaviourTuning.mMaxMetric && g_1601760.Uniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810
@@ -797,7 +809,7 @@ float f_00dbf8f0(Behaviour* self, int a2, int a3, uint32 flags)
     (void)a2; (void)a3;
     void* t = self->mpTarget;
     if (t != 0) {
-        if (f_0102aa50(t, self, (flags & FLAG_BIT12) != 0))
+        if (FUN_0102aa50((Planet*)t, (Planet*)self, (flags & FLAG_BIT12) != 0))
             return 1.0f;
     }
     return 0.0f;
@@ -841,7 +853,7 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
 
     void* pm = f_00b3d350(p);
     SP::cPlanetModel_s00db_f0c0* model = (SP::cPlanetModel_s00db_f0c0*)pm;
-    self->SetAltitude(model->GetRadiusAt() + kUfoAltitudeA);
+    ((UFO*)self)->func3daa0(model->GetRadiusAt() + kUfoAltitudeA);
 
     switch (self->kind) {
     case 3:
@@ -866,7 +878,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     (void)a2; (void)a3; (void)a6; (void)a7; (void)a10;
 
     if (self->kind == 4) {
-        void* best = (void*)f_0102bc90(self, (flags & FLAG_BIT12) != 0, 0);
+        void* best = (void*)FUN_0102bc90(self, (flags & FLAG_BIT12) != 0, 0);
 
         if (s->state == 0) {
             if (((BehaviourCalls*)self)->f_00c37890(best, 3)) {
@@ -878,7 +890,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
         if (s->state == 3) {
             s->timer = s->timer + dTimer;
-            float chance = f_01029940()->f_0102a8f0(self->kind);
+            float chance = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->LootChanceB(self->kind);
             if (s->timer >= chance) {
                 ((BehaviourCalls*)self)->f_00c3a930(best, 3);
                 s->timer = 0.0f;
@@ -919,7 +931,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
 
     if (ship != 0) {
         void* record = f_010212a0();
-        if (f_01029a10(planet, record) && ((Behaviour*)ship)->i74c == empireId
+        if (FUN_01029a10(planet, record) && ((Behaviour*)ship)->i74c == empireId
             && ((Behaviour*)ship)->f748 >= 100.0f)
             return false;
     }
@@ -929,13 +941,13 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     const float* planetPos = ((Spatial*)planet)->Slot2c();
 
     float dir[3];
-    f_00436ce0(planetPos, dir);
+    Vector3_Normalize((cSPVector3*)planetPos, (cSPVector3 const*)dir);
 
     float phase = -((s->f00 * 1.0f) / (s->f04 * 2.2f));
 
     float orth[3];
     f_006985b0(dir, orth);
-    f_00436ce0(orth, orth);
+    Vector3_Normalize((cSPVector3*)orth, (cSPVector3 const*)orth);
 
     /* cross = orth x dir, then normalized */
     float cr[3];
@@ -944,7 +956,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     cr[2] = orth[0] * dir[1] - orth[1] * dir[0];
 
     float side[3];
-    f_00449c20(cr, side);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)cr, (rw::math::fpu::Vector3Template<float, 0> const*)side);
 
     float sn = MathSin(phase * 2.2f) * s->f08;
     float cs = MathCos(phase);
@@ -990,7 +1002,7 @@ bool f_00dbfe80(Behaviour* self)
     Component* svc = self->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
-    void* empire = f_00b3d2a0()->f_00ba9370(empireId);
+    void* empire = ((StarManagerCalls*)SP::StarManager())->f_00ba9370(empireId);
     if (empire != 0) {
         int t = *(int*)((char*)empire + 0x58);
         uint32 setId;
@@ -999,7 +1011,7 @@ bool f_00dbfe80(Behaviour* self)
         else
             setId = (void*)empire == f_01021300() ? 0xea351526u : 0u;
 
-        void* aud = f_00a206f0();
+        void* aud = GetSystemAT();
         void* audSys = 0;
         if (aud != 0)
             audSys = ((Component*)aud)->Slot20();

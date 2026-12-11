@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
 010531b0  181  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) scan event log post; six event-log calls are modelled through unresolved services, changing the register shuffle; equiv UNSUPPORTED (unresolved EventLog methods)
-01053320  146  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tribe scan; planet/tribe accessors and the editor tray duration lookup are unresolved; equiv UNSUPPORTED (unresolved cPlanet/cPlanetSpecies)
-010533d0  196  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) colony scan; the UFO/colony accessors are modelled through unresolved helpers and the upfront flag test is simplified; equiv UNSUPPORTED (unresolved cSPSimulatorSpaceGame accessors)
 01053980  524  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) use-location validity; space-game inventory, item direction and event-log calls are unresolved so the target/range checks collapse; equiv UNSUPPORTED (unresolved accessors)
 01053f20  118  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) AoE area update; the area/target position accessors are unresolved; equiv UNSUPPORTED (unresolved position accessors)

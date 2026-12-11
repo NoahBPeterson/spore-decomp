@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPTribeTool.cpp  ?GetTutorialToolPrice@@YAHPAUPropertyHolder@@HH@Z  004e1c30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  _GetTutorialToolPrice  004e1c30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?AddStrikePoint@cTribeTool_s00c9_c1b0@@QAEX_N@Z  00c9cf90  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetToolTypeAsCharStar@cTribeTool_s00c9_c1b0@@QAEPBDXZ  00c9d090  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?GetToolIconKey@cTribeTool_s00c9_c1b0@@QAEIXZ  00c9d110  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPTribeTool.cpp  ?Read@cTribeTool@@QAE_NPAUStream@@@Z  00c9db70  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?SpawnToolIcon@cTribeTool_s00c9_c1b0@@QAEIXZ  00c9cfd0  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?Init@cTribeTool@@QAEXPAUDefObj@@@Z  00c9d440  /O2 /MD /Gy /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?push_back@TripleVector_004e19a0@@QAEXABUTriple_004e19a0@@@Z  004e19a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

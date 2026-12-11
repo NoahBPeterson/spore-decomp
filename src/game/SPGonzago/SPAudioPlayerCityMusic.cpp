@@ -13,6 +13,17 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/LimitStopwatch.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP {
+namespace Audio {
+struct cEapdMessage {  // defined in SPAudio/SPAudioEapdMessage.cpp
+    bool GetNextFloat(float*);  // 0x00a34e30
+}; } }
+struct IntV {  // defined in SPGonzago/SPCreatureBehaviorTrees.cpp
+    void assign(int const*, int const*, int);  // 0x00da1e70
+};
 #pragma warning(disable : 4035)
 
 // ---- items of slice s00eac530 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -39,7 +50,7 @@ virtual void f1c();
     virtual void f20();
     virtual bool Query(uint32_t id, void* out);  // +0x24
 };
-SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
 void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
@@ -62,7 +73,6 @@ struct Stopwatch160 {
     float    m34;                                // +0x34  (abs +0x194)
     void     Start();                            // 0x00435480
     int64_t  GetElapsedTimeFloat();              // 0x0093a3a0
-    void     SetBoolProperty();                  // 0x0093a2e0
 };
 struct cCreatureBase {
     char  pad000[0x1e0];
@@ -137,7 +147,7 @@ struct Elem6c {
 // ---- items of slice s00ead1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy_(void* d, const void* s, unsigned n);                          // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove_imp(void* d, const void* s, unsigned n); // 0x013cc480
-extern void* g_tab_1488420[3];     // 0x01488420
+extern "C" void* g_tab_1488420[3];     // 0x01488420
 extern char PTR_01488444;          // 0x01488444 (vftable)
 extern char PTR_0148843c;          // 0x0148843c
 extern char PTR_0148842c;          // 0x0148842c
@@ -197,13 +207,10 @@ struct cIntV_00da1e70 {
     int* mpBegin_00;
     int* mpEnd_04;
     int* mpCap_08;
-    void FUN_00da1e70(const void* first, const void* last, int n);   // 0x00da1e70 (IntV::assign, thiscall, ret 12)
 };
 struct cWStrInit_00579a90 {
-    void RangeInitialize(const unsigned short* p);   // 0x00579a90 (thiscall, ret 4)
 };
 struct cRng_00a68fb0 {
-    unsigned RandomUint32Uniform(unsigned range);    // 0x00a68fb0 (thiscall, ret 4)
     double   RandomDoubleUniform();                  // 0x009360d0 (thiscall)
 };
 struct cFloatVec {
@@ -447,7 +454,6 @@ cMessageServer* MessageServer_s00eb_0ea0();                                // 0x
 class cEapdMessage {
 public:
     uint32_t GetType();                                         // 0x00fcc210
-    bool GetNextFloat(float* pValue);                           // 0x00a34e30
     void MarkProcessed();                                       // 0x00a34e80
 
     uint8_t  mPad004[0x04];                                     // 0x004
@@ -574,12 +580,10 @@ public:
 };
 class cRandom {
 public:
-    void SetSeed(uint32_t nSeed);                               // 0x00936090
 };
 class cStopwatch {
 public:
     void Init(int32_t nCycles, bool bStart);                    // 0x0093a560
-    void Restart();                                             // 0x00571e80
 
     uint8_t mPad00[0x0c];                                       // 0x00
 };
@@ -1281,7 +1285,7 @@ void SP::Audio::cPlayerCityMusic::Pause(uint8_t p)
         PauseSound(mp10c, p);
         m100 = p;
         if (p != 0)
-            m160.SetBoolProperty();
+            ((EA::Stopwatch*)&m160)->Stop();
         else
             m160.Start();
     }
@@ -2248,7 +2252,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x00eaf350
-void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
+extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc) throw(...)
 {
     if (pDst == pEnd)
         return;
@@ -2267,7 +2271,7 @@ void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
 }
 
 // @ 0x00eaf410
-ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pBegin != pEnd) {
         do {
@@ -2288,7 +2292,7 @@ ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
 }
 
 // @ 0x00eaf490
-ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pEnd == pBegin)
         return pDst;
@@ -2317,7 +2321,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     u32 degreeCount = (u32)((char *)pThis->mVec13c.mpEnd - (char *)pThis->mVec13c.mpBegin) >> 2;
     u32 drawn;
     if (pThis->mVec13c.mpBegin == pThis->mVec13c.mpEnd) {
-        drawn = ((cRng_00a68fb0*)pThis->mRng)->RandomUint32Uniform(7);
+        drawn = ((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomUint32Uniform(7);
     } else {
         u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
         u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
@@ -2530,7 +2534,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
 }
 
 // @ 0x00eafcf0
-char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
+extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName) throw(...)
 {
     (void)pThis;
     // Serializer: opens a "list", writes each circular-list node's payload as a
@@ -2546,7 +2550,7 @@ char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
             pKey = w;
         } else {
             u32 z[3] = { 0, 0, 0 };
-            ((cWStrInit_00579a90*)z)->RangeInitialize(0);
+            ((cWString*)z)->RangeInitialize(0);
             pKey = z;
         }
         void *pNameStr;
@@ -2566,7 +2570,7 @@ char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
 }
 
 // @ 0x00eafe40
-char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
+extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) throw(...)
 {
     // Serializer over a (begin,end) range of u32: BeginList(name), Write each
     // element as "uint32_t", EndList(name).
@@ -2579,7 +2583,7 @@ char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
             pKey = w;
         } else {
             u32 z[3] = { 0, 0, 0 };
-            ((cWStrInit_00579a90*)z)->RangeInitialize(0);
+            ((cWString*)z)->RangeInitialize(0);
             pKey = z;
         }
         void *pNameStr;
@@ -3005,7 +3009,7 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
     FUN_00eadee0((char*)self + 0x1b8, 0, *(void**)(in + 0x44), *(void**)(in + 0x48), in);
     if ((((*(u32*)(in + 0x5c) - *(u32*)(in + 0x58)) ^
           (*(u32*)((char*)self + 0x19c) - *(u32*)((char*)self + 0x198))) & 0xfffffffcU) == 0)
-        ((cIntV_00da1e70*)((char*)self + 0x198))->FUN_00da1e70(*(void**)(in + 0x58), *(void**)(in + 0x5c), (int)(intptr_t)in);
+        ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), (int)(intptr_t)in);
     FUN_00eb05a0(self);
     FUN_00ead1a0(self, 0, 1);
     return 1;
@@ -3145,7 +3149,7 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
 
     mbPaused = 0;
     mbQuiet = 0;
-    mRandom.SetSeed(0xffffffff);
+    ((EA::Random::RandomLinearCongruential*)&mRandom)->SetSeed(0xffffffff);
     mnMagic = 0x5293d931;
 
     mpArray10CBegin = nullptr;
@@ -3330,13 +3334,13 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
         uint32_t nSubType = pMessage->GetType();
         if (nSubType == 0x620bba33) {
             float fValue;
-            pMessage->GetNextFloat(&fValue);
+            ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
             mnField15C = (int32_t)fValue;
             mfField174 = GetCyclesToUnitsCoefficient(5) * fValue * 0.0010416667f;
         }
         else if (nSubType == 0xdec4e95f) {
             float fValue;
-            pMessage->GetNextFloat(&fValue);
+            ((SP::Audio::cEapdMessage*)pMessage)->GetNextFloat(&fValue);
             mnField158 = (int32_t)fValue;
             pMessage->MarkProcessed();
             return true;
@@ -3346,7 +3350,7 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
             return false;
         }
 
-        mStopwatch.Restart();
+        ((EA::Stopwatch*)&mStopwatch)->Restart();
         pMessage->MarkProcessed();
         return true;
     }
@@ -3358,17 +3362,65 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
     return false;
 }
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_00acbbc0();
+void Shared1_00b1fbf0();
+void Row0_00694c10();
+void Row0_00694c80();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
+void Row1_00694c10();
+void Row1_00694c80();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
+void Row2_0103c3a0();
+void Row2_00b1fbf0();
+void Shared2_00692fb0();
+void Shared3_00c2e4e0();
+void Row2_00f26ca0();
+void Row2_00eae8a0();
+void Row3_00eafcf0();
+extern "C" void FUN_00c31ca0() throw(...);
+extern "C" void FUN_00c332a0() throw(...);
+extern "C" void FUN_00c33820() throw(...);
+void Row4_00675ca0();
+void Row4_00b1fbf0();
+void Row4_00694f00();
+void Row4_00693090();
+void Row4_00572840();
+void Row4_00572810();
+void Row5_00675ca0();
+void Row5_00b1fbf0();
+void Row5_00694f00();
+void Row5_00693090();
+void Row5_00572840();
+void Row5_00572810();
+void Row6_00eafe40();
+void Row6_00b1fbf0();
+extern "C" void WriteU32Vector() throw(...);
+void Row6_00eae9b0();
+void Row7_0103c3a0();
+void Row7_00b1fbf0();
+void Row7_00f26ca0();
+void Row7_00eaea80();
+
 // @ 0x01387660
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    ADD_MUSIC(0, "mName", 0x511dfb9, 0x178, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, AlwaysValid<int>, ToXml_00acbbc0)
-    ADD_MUSIC(1, "mDescription", 0x511dfc3, 0x188, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, AlwaysValid<int>, ToXml_00acbbc0)
-    ADD_MUSIC(2, "mVolumes", 0x4d81cfe, 0x198, Read_00eae8a0, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
-    ADD_MUSIC(3, "mAmbienceHistory", 0x4226180, 0x1b8, Read_00c33820, Write_00c332a0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c31ca0, ToXml_00eafcf0)
-    ADD_MUSIC(4, "mRhythm", 0x4226186, 0x1c4, INT_ATTR)
-    ADD_MUSIC(5, "mInstrument", 0x4226189, 0x1c8, INT_ATTR)
-    ADD_MUSIC(6, "mNotePitches", 0x4e551ee, 0x1cc, Read_00eae9b0, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00eafe40)
-    ADD_MUSIC(7, "mNoteDurations", 0x4f7c02d, 0x1e0, Read_00eaea80, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&Row0_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&Row1_00694c10, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Shared0_00acbbc0); *(Attribute*)&cMusicData_sAttributes[1] = a; }
+    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&Row2_00eae8a0, (Simulator::WriteFunction_t)&Row2_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
+    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
+    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Row4_00572810, (Simulator::WriteFunction_t)&Row4_00572840, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&Row4_00694f00, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Row4_00675ca0); *(Attribute*)&cMusicData_sAttributes[4] = a; }
+    { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Row5_00572810, (Simulator::WriteFunction_t)&Row5_00572840, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&Row5_00694f00, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Row5_00675ca0); *(Attribute*)&cMusicData_sAttributes[5] = a; }
+    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&Row6_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
+    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&Row7_00eaea80, (Simulator::WriteFunction_t)&Row7_00f26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+int32_t g_1488414[3] = { 1179248664, 2140472587, -1937810501 };  // 0x01488414
+namespace Simulator { AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198

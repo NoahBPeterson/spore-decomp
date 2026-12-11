@@ -9,6 +9,22 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+void operator delete[](void*);  // 0x00f47380
+void NoOp();  // 0x00c2e4e0
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+}; } }
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+void Copy24(unsigned int*, unsigned int*, unsigned int const*);  // 0x007144b0
+struct Vertex3D;
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace EA { namespace Swarm { void cMapInfo_SortRect3R(float*, float const*, float const*); } }  // 0x00a75480
+namespace EA { namespace Swarm { void cMapInfo_SortRect3(float*, float const*, float const*); } }  // 0x00a75410
+namespace EA { namespace Swarm { void cMapInfo_SortRect2(float*, float const*, float const*); } }  // 0x00a753b0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 float FastSine(float);  // 0x00a78c80
@@ -98,22 +114,19 @@ float __stdcall cMapInfo_One(void*);                                     // 0x00
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_ResetGrid(void* a, uint32_t* b);                      // 0x00a75390
+extern "C" void  __cdecl   cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...);                      // 0x00a75390
 }
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect2(float* out, const float* a, const float* b);  // 0x00a753b0
 }
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect3(float* out, const float* b, const float* a);  // 0x00a75410
 }
 }
 namespace EA {
 namespace Swarm {
-void  __cdecl   cMapInfo_SortRect3R(float* out, const float* b, const float* a); // 0x00a75480
 }
 }
 // ---- items of slice s00a75000 end
@@ -206,7 +219,7 @@ extern "C" extern float g_1676da0;
 extern "C" extern float g_1676da4;
 extern "C" extern float g_1676da8;
 extern "C" extern float g_1676dac;
-extern "C" extern const float g_13eeda0;   //  8.0f
+extern "C" extern const float kPathTwo;   //  8.0f 0x013eeda0
 struct IRefObj { virtual void AddRef(); virtual void Release(); };   // slots 0 / 4
 struct IValue {
     virtual void  v00();
@@ -274,11 +287,8 @@ struct MapInfo : SwarmRef {
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
     void Set(int kind, float* rect, IPxSource* src);                  // 0x00a77b70
 };
-void  cMapInfo_SortRect2(float* out, const float* a, const float* b);    // 0x00a753b0
-void  cMapInfo_SortRect3(float* out, const float* b, const float* a);    // 0x00a75410
-void  cMapInfo_SortRect3R(float* out, const float* b, const float* a);   // 0x00a75480
-void  Swarm_Normalize(float* out, const float* v);                       // 0x006e6df0
-void  Swarm_Min(float* out, const float* a, const float* b);             // 0x006e6e30
+extern "C" void  Normalize3(float* out, const float* v) throw(...);                       // 0x006e6df0
+extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);             // 0x006e6e30
 // ---- items of slice s00a76cf0 end
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -289,12 +299,7 @@ extern void* g_MaterialFns[8];   // 0x01675a24
 extern const float kSineScale;       // 0x016770d8
 extern const float kSineStep;        // 0x01677160
 extern const float kSineTable[];     // 0x01677840
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
-void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
-void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain cdecl)
-bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
-bool ReadUInt16(void* s, void* p, unsigned n, int endian);   // 0x93a700
-bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
     int mRef;
@@ -388,18 +393,16 @@ struct MaterialParam {          // 0x18 bytes
 };
 struct DefaultCopyTag {};
 struct GenIter { MaterialParam* p; };
-MaterialParam* UninitCopy(MaterialParam* first, MaterialParam* last, MaterialParam* dest);      // 0x00720200
+extern "C" MaterialParam* Obj15_20200(MaterialParam* first, MaterialParam* last, MaterialParam* dest) throw(...);      // 0x00720200
 GenIter*       UninitCopyGen(GenIter* out, MaterialParam* first, MaterialParam* last, MaterialParam* dest); // 0x00720d70
 MaterialParam* CopyBackward(MaterialParam* first, MaterialParam* last, MaterialParam* destEnd); // 0x00cc8b50
-void           FillRange(MaterialParam* first, MaterialParam* last, const MaterialParam* v);    // 0x007144b0
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v);            // 0x00714910
 void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v, DefaultCopyTag t);
-MaterialParam* CopyPtr(MaterialParam* first, MaterialParam* last, MaterialParam* dest);         // 0x00720250
 struct ParamVec {
     MaterialParam* mpBegin;
     MaterialParam* mpEnd;
     MaterialParam* mpCapacity;
-    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    __forceinline ~ParamVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void erase(MaterialParam* first, MaterialParam* last) {
         MaterialParam* dst = first;
         for (MaterialParam* src = last; src != mpEnd; ++src, ++dst) *dst = *src;
@@ -421,25 +424,23 @@ struct MaterialDescription : B4 {
     void Clear();              // 0x00a78a80
 };
 void ReadParams(IStream* s, ParamVec* v);
-void SetSerializer();            // 0x00c2e4e0
 // ---- items of slice s00a77c80 end
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl asin(double);                          // 0x011e08bc lib_cblock asin
-extern float g_SinFreq;                                          // 0x016770d8 16 / 2pi
-extern float g_SinPeriod;                                        // 0x01677160 2pi / 16
-extern float g_TwoPi;                                            // 0x01677174 2pi
-extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
-extern float g_HalfPi;                                           // 0x01554b54 pi / 2
+float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
+float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
+float gSwarmTwoPi = 0.0f;                                            // 0x01677174 2pi
+extern "C" float gSinCosTable[32];                                     // 0x01677840 {sin, cos} of i * period
+float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;
-double __cdecl cConfigManagerUnnamedB90(float* pair);            // 0x007cdb90 random float of a pair
+extern "C" double __cdecl cConfigManagerUnnamedB90(float* pair) throw(...);            // 0x007cdb90 random float of a pair
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00a7_8ce0 {                                  // 0x009360d0
 public:
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -480,7 +481,6 @@ virtual void v11();
     virtual void v13();
     virtual bool Write(const void* data, uint32 size);            // +0x38
 };
-bool ReadInt32(IStream_s00a7_8ce0* s, int* p, uint32 count, int endian);     // 0x0093a780
 bool WriteUint32(IStream_s00a7_8ce0* s, const uint32* p, uint32 count, int endian); // 0x0093aa70
 inline bool WriteFloat32(IStream_s00a7_8ce0* s, float value) { return WriteUint32(s, (uint32*)&value, 1, 0); }
 static __forceinline double Clamp(double v, double lo, double hi)
@@ -495,7 +495,7 @@ static __forceinline double Clamp(double v, double lo, double hi)
 // ---- items of slice s00a78ce0 end
 
 // ---- items of slice s00a7b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* ReadIntVector(void* s, void* vec);                     // 0x7d27d0
+extern "C" void* ReadIntVector(void* s, void* vec) throw(...);                     // 0x7d27d0
 struct RcObj {                   // slot 2 = deleting destructor, counter at +4
     virtual void v0();
     virtual void v1();
@@ -575,7 +575,7 @@ virtual void c7();
     virtual void c8();
     virtual bool Create(IVec3Source* a, CollectionResource* r, int arg, uint32_t tag);   // +0x24
 };
-IRefA* GetDefaultResource();   // 0x00a6b970
+extern "C" IRefA* FUN_00a6b970() throw(...);   // 0x00a6b970
 struct Loader {
     ICreator* creator() { return (ICreator*)this; }
     bool Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t tag);   // 0x00a7bba0
@@ -758,7 +758,7 @@ void cMapInfo::NormalizeRound()
 
 // @ 0x00a75390
 namespace EA { namespace Swarm {
-void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b)
+extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...)
 {
     void* p = *(void**)((char*)a + 8);
     int n = *(int*)((char*)a + 0xc);
@@ -768,7 +768,7 @@ void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b)
 
 // @ 0x00a753b0
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect2(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect2(float* out, const float* b, const float* a)
 {
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
     const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
@@ -781,7 +781,7 @@ void cMapInfo_SortRect2(float* out, const float* b, const float* a)
 
 // @ 0x00a75410
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect3(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect3(float* out, const float* b, const float* a)
 {
     const float* p3 = (a[3] < b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
@@ -796,7 +796,7 @@ void cMapInfo_SortRect3(float* out, const float* b, const float* a)
 
 // @ 0x00a75480
 namespace EA { namespace Swarm {
-void cMapInfo_SortRect3R(float* out, const float* b, const float* a)
+void EA::Swarm::cMapInfo_SortRect3R(float* out, const float* b, const float* a)
 {
     const float* p3 = (a[3] > b[3]) ? a + 3 : b + 3;
     const float* p2 = (a[2] > b[2]) ? a + 2 : b + 2;
@@ -1412,30 +1412,30 @@ float* MapInfo::EvalVec3(float* out, int id)
     case 1: {
         float t[3];
         t[0] = fb[0] + fa[0]; t[1] = fb[1] + fa[1]; t[2] = fb[2] + fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 2: {
         float t[3];
         t[0] = fb[0] * fa[0]; t[1] = fb[1] * fa[1]; t[2] = fb[2] * fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 3: {
         float t[3];
         t[0] = fa[0] - fb[0]; t[1] = fa[1] - fb[1]; t[2] = fa[2] - fb[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     case 4:
-        cMapInfo_SortRect2(out, fb, fa);
+        EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
         break;
     case 5:
-        Swarm_Min(out, fb, fa);
+        MaxVector3(out, fb, fa);
         break;
     case 6: {
         float t[3];
         t[0] = fb[0] * fa[0] + fc[0];
         t[1] = fc[1] + fb[1] * fa[1];
         t[2] = fc[2] + fb[2] * fa[2];
-        Swarm_Normalize(out, t);
+        Normalize3(out, t);
         break; }
     default:
         out[0] = g_1676d7c;
@@ -1485,10 +1485,10 @@ float* MapInfo::EvalVec4(float* out, int id)
         out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
         break;
     case 4:
-        cMapInfo_SortRect2(out, b, a);
+        EA::Swarm::cMapInfo_SortRect2(out, b, a);
         break;
     case 5:
-        Swarm_Min(out, b, a);
+        MaxVector3(out, b, a);
         break;
     case 6:
         out[0] = b[0] * a[0] + c[0];
@@ -1543,10 +1543,10 @@ float* MapInfo::EvalVec4b(float* out, int id)
         out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; out[3] = a[3] - b[3];
         break;
     case 4:
-        cMapInfo_SortRect3(out, b, a);
+        EA::Swarm::cMapInfo_SortRect3(out, b, a);
         break;
     case 5:
-        cMapInfo_SortRect3R(out, b, a);
+        EA::Swarm::cMapInfo_SortRect3R(out, b, a);
         break;
     case 6:
         out[0] = b[0] * a[0] + c[0];
@@ -1580,7 +1580,7 @@ void __stdcall MapInfo_DefaultRect44(float* out)
 // @ 0x00a77c40
 bool __stdcall MapInfo_TileContains(float* p)
 {
-    return 0.0f <= p[0] && p[0] < g_13eeda0 && 0.0f <= p[1] && p[1] < g_13eeda0;
+    return 0.0f <= p[0] && p[0] < kPathTwo && 0.0f <= p[1] && p[1] < kPathTwo;
 }
 
 // @ 0x00a77c80
@@ -1655,42 +1655,42 @@ void AddMapDescription(MapDescription* d, IContext* ctx)
 // @ 0x00a78610
 void ReadMaterialParam(IStream* s, MaterialParam* o)
 {
-    ReadUInt64(s, o, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)o, 1, 0);
     EA::IO::ReadBytes(s, &o->mType, 1);
     switch (o->mType) {
     case 0:
     case 1:
-        ReadInt32(s, &o->mValue.i, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&o->mValue.i, 1, 0);
         return;
     case 2:
         EA::IO::ReadBytes(s, &o->mValue.b, 1);
         return;
     case 3: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) int32_t[n];
         for (int i = 0; i < n; ++i)
-            ReadInt32(s, (int32_t*)o->mValue.p + i, 1, 0);
+            EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int32_t*)o->mValue.p + i), 1, 0);
         return; }
     case 4: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) int32_t[n];
         for (int i = 0; i < n; ++i)
-            ReadInt32(s, (int32_t*)o->mValue.p + i, 1, 0);
+            EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int32_t*)o->mValue.p + i), 1, 0);
         return; }
     case 5: {
         int16_t n;
-        ReadUInt16(s, &n, 1, 0);
+        EA::IO::ReadUint16((EA::IO::IStream*)s, (unsigned short*)&n, 1, 0);
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) char[n];
         for (int i = 0; i < n; ++i)
             EA::IO::ReadBytes(s, (char*)o->mValue.p + i, 1);
         return; }
     case 6:
-        ReadUInt64(s, &o->mValue, 1, 0);
+        EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&o->mValue, 1, 0);
         return;
     }
 }
@@ -1706,10 +1706,10 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
         MaterialParam* pNewData = 0;
         if (nNewSize)
             pNewData = (MaterialParam*)operator new(nNewSize * sizeof(MaterialParam), "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-        MaterialParam* pNewEnd = UninitCopy(mpBegin, position, pNewData);
+        MaterialParam* pNewEnd = Obj15_20200(mpBegin, position, pNewData);
         UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
-        pNewEnd = UninitCopy(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
+        pNewEnd = Obj15_20200(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -1722,14 +1722,14 @@ void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& 
             UninitCopyGen(&tmp, pOldEnd - n, pOldEnd, pOldEnd);
             mpEnd += n;
             CopyBackward(position, pOldEnd - n, pOldEnd);
-            FillRange(position, position + n, &temp);
+            Copy24((unsigned int*)position, (unsigned int*)(position + n), (unsigned int const*)&temp);
         } else {
             UninitFillN(pOldEnd, n - nExtra, &temp);
             mpEnd += n - nExtra;
             GenIter tmp;
             UninitCopyGen(&tmp, position, pOldEnd, mpEnd);
             mpEnd += nExtra;
-            FillRange(position, pOldEnd, &temp);
+            Copy24((unsigned int*)position, (unsigned int*)pOldEnd, (unsigned int const*)&temp);
         }
     }
 }
@@ -1746,7 +1746,7 @@ void ParamVec::resize(uint32_t n)
         insert(pEnd, n - size, v);
     } else {
         MaterialParam* newEnd = mpBegin + n;
-        CopyPtr(pEnd, pEnd, newEnd);
+        CopyVertex3D((Vertex3D*)pEnd, (Vertex3D*)pEnd, (Vertex3D*)newEnd);
         mpEnd -= (pEnd - newEnd);
     }
 }
@@ -1757,7 +1757,7 @@ void MaterialDescription::Clear()
     int count = (int)(mParams.mpEnd - mParams.mpBegin);
     for (int i = 0; i < count; ++i) {
         MaterialParam* p = mParams.mpBegin + i;
-        if (p->mCount != 0) operator_delete__(p->mValue.p);
+        if (p->mCount != 0) operator delete[](p->mValue.p);
     }
     mIdB[0] = 0xffffffff; mIdB[1] = 0xffffffff;
     mParams.erase(mParams.mpBegin, mParams.mpEnd);
@@ -1767,8 +1767,8 @@ void MaterialDescription::Clear()
 MaterialDescription* ReadMaterialDescription(IStream* s)
 {
     MaterialDescription* d = new("Swarm/MaterialDescription", 0, 0, 0, 0) MaterialDescription();
-    ReadUInt64(s, &d->mIdA, 1, 0);
-    ReadUInt64(s, &d->mIdB, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mIdA, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mIdB, 1, 0);
     ReadParams(s, &d->mParams);
     return d;
 }
@@ -1777,7 +1777,7 @@ MaterialDescription* ReadMaterialDescription(IStream* s)
 void InitMaterialTable()
 {
     g_MaterialFns[0] = (void*)&AddMapDescription;
-    g_MaterialFns[1] = (void*)&SetSerializer;
+    g_MaterialFns[1] = (void*)&NoOp;
     g_MaterialFns[2] = (void*)&ReadMaterialDescription;
     g_MaterialFns[5] = 0;
     g_MaterialFns[6] = 0;
@@ -1809,7 +1809,7 @@ __declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos
     unsigned idx = *(unsigned*)&scaled & 0xf;
     int ip = *(int*)&scaled + (int)0xB4C00000u;
     float frac = angle - (float)ip * g_SinPeriod;
-    float* e = &g_SinTable[idx * 2];
+    float* e = &gSinCosTable[idx * 2];
     float& a = e[0];
     float& b = e[1];
     *outSin = (b - (a * frac) * 0.5f) * frac + a;
@@ -1879,7 +1879,7 @@ __declspec(noinline) double RandomRangeAboutZero(float range)
 {
     const double lo = -range;
     const double hi = range;
-    const double v = lo + (hi - lo) * g_Random.RandomDoubleUniform();
+    const double v = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
     if (v >= hi)
         return hi;
     if (v < lo)
@@ -1916,13 +1916,13 @@ void cRWState::Update(cRandomWalk& walk)
     {
         double lo = walk.mTime.x;
         double hi = walk.mTime.y;
-        float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
+        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
         mNextTime = mNextTime + v;
     }
     {
         double lo = walk.mStrength.x;
         double hi = walk.mStrength.y;
-        float v = (float)Clamp(g_Random.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
+        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
         if (walk.mMix < 0.5f) {
             mStrengthH = v;
             mStrengthV = walk.mMix * v * 2.0f;
@@ -1933,7 +1933,7 @@ void cRWState::Update(cRandomWalk& walk)
     }
     if (walk.mMix < 1.0f) {
         float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         mTheta = w * r + mTheta;
         float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
@@ -1943,7 +1943,7 @@ void cRWState::Update(cRandomWalk& walk)
     }
     if (walk.mMix > 0.0f) {
         float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         mGamma = w * r + mGamma;
         float sp = walk.mTurnOffset * w;
         if (r >= 0.0f)
@@ -1956,7 +1956,7 @@ void cRWState::Update(cRandomWalk& walk)
     if (turnsBegin != turnsEnd) {
         int n = (int)(turnsEnd - turnsBegin);
         unsigned i = mTurnCounter;
-        float w = g_TwoPi;
+        float w = gSwarmTwoPi;
         if (i < (unsigned)n) {
             mTheta = turnsBegin[i] * w + mTheta;
             if (mTheta > w)
@@ -2082,13 +2082,13 @@ bool InitFromPath(cParticleBase* particle, const eastl::vector<cPathPoint, eastl
 // @ 0x00a796d0
 void ReadRec(IStream_s00a7_8ce0* s, KeyRec* r)
 {
-    ReadInt32(s, (int*)&r->f0, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int*)&r->f0), 1, 0);
     s->Read(&r->a, 0xc);
     s->Read(&r->b, 0xc);
 }
 
 // @ 0x00a79710
-void WriteRec(IStream_s00a7_8ce0* s, KeyRec* r)
+extern "C" void WriteRec_00a79710(IStream_s00a7_8ce0* s, KeyRec* r) throw(...)
 {
     WriteFloat32(s, r->f0);
     s->Write(&r->a, 0xc);
@@ -2100,11 +2100,11 @@ void ReadRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
 {
     s->Read(&r->a, 0xc);
     s->Read(&r->b, 0xc);
-    ReadInt32(s, (int*)&r->c, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)((int*)&r->c), 1, 0);
 }
 
 // @ 0x00a797a0
-void WriteRecB(IStream_s00a7_8ce0* s, KeyRecB* r)
+extern "C" void WriteRecB(IStream_s00a7_8ce0* s, KeyRecB* r) throw(...)
 {
     s->Write(&r->a, 0xc);
     s->Write(&r->b, 0xc);
@@ -2116,9 +2116,9 @@ void ReadRecordA(IStream* s, cRandomWalk* walk)
 {
     s->Read(&walk->mTime, 8);
     s->Read(&walk->mStrength, 8);
-    ReadInt32(s, &walk->mTurnRange, 1, 0);
-    ReadInt32(s, &walk->mTurnOffset, 1, 0);
-    ReadInt32(s, &walk->mMix, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mTurnRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mTurnOffset, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&walk->mMix, 1, 0);
     ReadIntVector(s, &walk->mTurnOffsets);
     EA::IO::ReadBytes(s, &walk->mWalkLoopType, 1);
 }
@@ -2127,8 +2127,8 @@ void ReadRecordA(IStream* s, cRandomWalk* walk)
 void ReadRecordB(IStream* s, cAttractor* attractor)
 {
     ReadIntVector(s, &attractor->mStrengthCurve);
-    ReadInt32(s, &attractor->mRange, 1, 0);
-    ReadInt32(s, &attractor->mKillRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&attractor->mRange, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)s, (int*)&attractor->mKillRange, 1, 0);
 }
 
 // @ 0x00a7ba60
@@ -2182,7 +2182,7 @@ bool Loader::Load(IVec3Source* a, CollectionResource** out, int arg, uint32_t ta
 {
     if (tag == 0xea5118b0) {
         CollectionResource* obj = new("Swarm/CollectionResource", 0, 0, 0, 0) CollectionResource();
-        IRefA* res = GetDefaultResource();
+        IRefA* res = FUN_00a6b970();
         IRefA* old = obj->mpRes;
         if (res != old) {
             if (res) res->AddRef();
@@ -2490,3 +2490,6 @@ Halton3::Halton3(int index)
         f = f * 0.2f;
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_MaterialFns[8];  // 0x01675a24

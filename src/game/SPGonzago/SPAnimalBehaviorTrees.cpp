@@ -57,6 +57,8 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void* FUN_01021370();  // 0x01021370
 void UnregisterCell(void*, int);  // 0x00b530e0
@@ -1050,7 +1052,6 @@ float g_fMineAlertRadius = 20.0f;
 float g_fMineSpeedThreshold = 0.5f;
 float g_fMineNearRadius = 5.0f;
 float g_fMineInteractRadius = 3.0f;
-void* GetCurrentGameMode();                     // 0x00b5b800
 int32_t FUN_00efe5c0();                         // 0x00efe5c0
 cSpriteEffect* FUN_00d51660_s00d7_c3e0();                  // 0x00d51660
 cOrderManager* __cdecl FUN_00bc9b00_s00d7_c3e0();   // 0x00bc9b00
@@ -2249,7 +2250,6 @@ class cPosseSimulator_s00d8_24a0 { public:
 };
 }
 namespace SP {
-void* __cdecl GetCurrentGameMode();                              // 0xb5b800
 }
 namespace SP {
 cGameNounManager_s00d8_24a0* __cdecl NounManager_s00d8_24a0();                         // 0xb3d300
@@ -4784,7 +4784,6 @@ cStarManager*           StarManager();               // 0x00b3d2a0
 cSPSpaceEconomyTuning*  GetSpaceEconomyTuning();     // 0x0102f810
 cSPRelationshipTuning*  GetSpaceRelationshipTuning();// 0x010407c0
 cSpaceGame*             SpaceGameGet();              // 0x01002bd0
-int                     GetCurrentGameMode_s00ae_d700();        // 0x00b5b800
 int                     CountTargets(cPlanetRef* planet, int kind);   // 0x00c705c0
 struct PFRecordRead {
     void* vptr;         // +0x00
@@ -6675,7 +6674,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             if (a != player && a->mFlags.test(6))
                 out[1] |= 8;
             if (planet) {
-                if (GetCurrentGameMode_s00ae_d700() == 0x1654c05 && g_016dc798) {
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode && g_016dc798) {
                     if (g_016dc798->CanSeePlanet(planet, a))
                         out[1] |= 0x10;
                     else
@@ -6947,7 +6946,7 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
 
     if (arg3 != 0 && arg4 != 0) {
         int category;
-        if (GetCurrentGameMode_s00ae_d700() == 0x1654c04 || arg6 == 0)
+        if (SP::GetCurrentGameMode() == SP::kCivMode || arg6 == 0)
             category = 6;
         else
             category = *(int*)((char*)arg6 + 0x58);
@@ -8850,7 +8849,7 @@ bool FUN_00d7cb90(cCreatureBase* pCreature, int32_t nArg2, int32_t nArg3, int32_
 // @ 0x00d7cc00
 float FUN_00d7cc00(int32_t nToolId)
 {
-    if (GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1) {
         if (FUN_00efe5c0() == nToolId)
             return 1.0f;
     }
@@ -8873,7 +8872,7 @@ void FUN_00d7cc50(cCreatureBase* pCreature)
 // @ 0x00d7cc70
 bool FUN_00d7cc70(int32_t nToolId)
 {
-    if (GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1) {
         if (FUN_00efe5c0() == nToolId)
             return true;
     }
@@ -8883,7 +8882,7 @@ bool FUN_00d7cc70(int32_t nToolId)
 // @ 0x00d7cca0
 float FUN_00d7cca0(cCreatureBase* pCreature)
 {
-    if (GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1) {
         cNearNoun_s00d7_c3e0* pNearNoun = (cNearNoun_s00d7_c3e0*)pCreature->GetFocusTarget();
         if (pNearNoun != nullptr && pNearNoun->mbField002 != 0)
             return 1.0f;
@@ -8901,7 +8900,7 @@ bool FUN_00d7cce0(cCreatureBase* pCreature)
 // @ 0x00d7cd00
 bool FUN_00d7cd00(cCreatureBase* pCreature)
 {
-    if (GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1) {
+    if (SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1) {
         cNearNoun_s00d7_c3e0* pNearNoun = (cNearNoun_s00d7_c3e0*)pCreature->GetFocusTarget();
         if (pNearNoun != nullptr && pNearNoun->mbField002 != 0)
             return true;
@@ -8912,7 +8911,7 @@ bool FUN_00d7cd00(cCreatureBase* pCreature)
 // @ 0x00d7cd40
 float FUN_00d7cd40()
 {
-    if (GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1)
+    if (SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1)
         return 1.0f;
     return 0.0f;
 }
@@ -8920,7 +8919,7 @@ float FUN_00d7cd40()
 // @ 0x00d7cd80
 bool FUN_00d7cd80(cCreatureBase* pCreature, int32_t nArg2, int32_t nArg3, int32_t nArg4, int32_t nArg5, uint32_t* phAnim)
 {
-    if (!(GetCurrentGameMode() == &g_gameMode && g_pGameState->mnField0CC == 1))
+    if (!(SP::GetCurrentGameMode() == 0x1654c10 && g_pGameState->mnField0CC == 1))
         return false;
 
     if (pCreature->FUN_00c0e2c0(*phAnim))
@@ -9109,7 +9108,7 @@ void FUN_00d7d220(cCreatureBase* pCreature, void* pTool)
         pHandPart->mnField1F0 = 3;
     }
 
-    if (GetCurrentGameMode() == &g_gameMode) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         cCreaturePart* pFakePart = (cCreaturePart*)pCreature->FindPart(0x17f243b);
         if (pFakePart != nullptr)
             ((cToolController*)g_pGameState->mpField078)->OnToolEnter(pTool, pFakePart);
@@ -9133,7 +9132,7 @@ void FUN_00d7d2c0(cCreatureBase* pCreature, void* pTool)
         pHandPart->mnField1F0 = 3;
     }
 
-    if (GetCurrentGameMode() == &g_gameMode) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         cCreaturePart* pFakePart = (cCreaturePart*)pCreature->FindPart(0x17f243b);
         if (pFakePart != nullptr)
             ((cToolController*)g_pGameState->mpField078)->OnToolExit(pTool, pFakePart);
@@ -10677,7 +10676,7 @@ bool __cdecl FUN_00d82410(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, u32
 namespace SP {
 bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, int, POSSE_IDLE_memory_block* mem, int, float dt)
 {
-    bool isCreatureGame = GetCurrentGameMode() == &g_GameModeCreature;
+    bool isCreatureGame = SP::GetCurrentGameMode() == 0x1654c10;
     cSPCreatureBase_s00d8_24a0* avatar = NounManager_s00d8_24a0()->GetAvatar();
     float dist = FUN_00d99ac0(avatar ? &avatar->mLoco : 0, self ? &self->mLoco : 0, true);
     Loco_s00d8_24a0* aloco = &avatar->mLoco;
@@ -11601,7 +11600,7 @@ void __cdecl EatFood(Citizen* c, float amount, unsigned id, bool flag)
     c->SetFood(c->GetFood() + amount);
     if (((unsigned char)(c->mFlagsB58 >> 9) & 1) == 0)
         return;
-    if (GetCurrentGameMode() != &gModeCreatureA) {
+    if (SP::GetCurrentGameMode() != 0x1654c10) {
         ((cCreatureModeStrategy*)FUN_00d38840())->SignalCreatureEvent(0xd35dd8c3);
     }
     if (flag == 0)
@@ -11642,8 +11641,8 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
     c->vf8c();
     c->mfB7c = kOne;
     c->mpB54->mf80 = kOne;
-    void* mode = GetCurrentGameMode();
-    if (GetCurrentGameMode() == &gModeCreatureC) {
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
         void* tribe = ((cGameNounManager_s00d8_5ad0*)NounManager())->GetPlayerTribe();
         if (tribe == 0)
             st->mf0 = kFifteen;
@@ -11651,9 +11650,9 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
             st->mf0 = SP::GetPropertyFloat(gPropertyList, 0x7c399e92, kSixty);
         else
             st->mf0 = SP::GetPropertyFloat(gPropertyList, 0xdef7dd75, kPropDefault);
-    } else if (mode == &gModeCreatureB) {
+    } else if (mode == SP::kCreatureMode) {
         st->mf0 = kSixty;
-    } else if (mode == &gModeCreatureA) {
+    } else if (mode == 0x1654c10) {
         char* data = (char*)c->GetGameData();
         if (data != 0 && data[2] != 0) {
             st->mf0 = kFloatMax;

@@ -16,6 +16,56 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+struct RefObj;
+struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
+    void SetStream(RefObj*);  // 0x00836480
+};
+struct S_0093c3e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int f();  // 0x0093c3e0
+};
+void operator delete[](void*);  // 0x00f47380
+namespace SP {
+struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetStarterWorldID() const;  // 0x00989360
+}; }
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
+struct IStream;
+struct ParticleSelectEntry;
+struct ResourceRequest;
+struct RetailHTTPRequest;
+namespace EA { namespace Internet {
+struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
+    bool RemoveCachedData(char const*);  // 0x00949530
+    bool CommitNewCachedDataStream(IStream*, char const*, unsigned int, bool, char const*, unsigned int);  // 0x00949620
+    bool GetCachedDataStream(char const*, IStream**, char const**);  // 0x009498c0
+}; } }
+struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
+    void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
+    void* FindRequest(unsigned int);  // 0x008ff320
+};
+struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    bool CancelJob(unsigned int);  // 0x00943910
+    unsigned int AddNewJob(RetailHTTPRequest*, void*, bool, int);  // 0x00946680
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    bool FindHeaderByField(int, void*, int);  // 0x009420e0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+unsigned char* StrIStr(unsigned char*, unsigned char*);  // 0x0092cc00
+namespace eastl { struct StrStub; }
+int TimeStringToSeconds(eastl::StrStub const*);  // 0x00947cd0
 namespace EA { namespace XHTML { namespace Resource { unsigned int EncodingFromName(char const*); } } }  // 0x008fd0a0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 #pragma function(memcpy)
@@ -49,7 +99,6 @@ struct AutoRef {
 struct EStr {
     char* mpBegin;      // +0
     char* mpEnd;        // +4
-    void assign(const char* first, const char* last);
 };
 struct HTTPy {
     char pad0[0x17c];
@@ -69,9 +118,6 @@ struct D290 : BaseA2, BaseB2 {
     __declspec(noinline) D290(int x);
 };
 struct LogFilter {
-    void AddRef();              // 0x93c3e0
-    void Release();             // 0x949d90
-    unsigned GetLevelMask();    // 0x989360
 };
 struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
     LogFilter* mp;
@@ -79,10 +125,10 @@ struct LogFilterPtr {        // eastl/EA AutoRefCount<LogFilter>
         if (p != mp) {
             LogFilter* old = mp;
             if (p)
-                p->AddRef();
+                ((S_0093c3e0*)p)->f();
             mp = p;
             if (old)
-                old->Release();
+                ((EA::Internet::INetFileCache*)old)->Release();
         }
         return *this;
     }
@@ -95,7 +141,6 @@ struct HTTPz {
     void SetFilter(LogFilter* p, unsigned mask);
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-void __cdecl operator_delete__(void*);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
 struct MsgServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
@@ -185,7 +230,7 @@ inline void RelNA(RCObj* p)
 inline void StrFree(EStr16& s)
 {
     if (s.c - s.b > 1 && s.b)
-        operator_delete__(s.b);
+        operator delete[](s.b);
 }
 void __fastcall CacheRelease(void* p);
 extern const float kDefLMRatio;     // 0x013ec480
@@ -216,16 +261,12 @@ struct ResourceRequest {
     bool mb2c;                  // +0x2c
     char pad2d[0x38 - 0x2d];
     unsigned mKey;              // +0x38
-    void SetEncoding(unsigned enc, int a);   // 0x9002f0
-    void SetStream(IStreamLike* s);     // 0x836480
+    bool SetEncoding(int, int);   // 0x9002f0
 };
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, const char* file, int line);
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, int c, int d);
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
-    return operator_new(size, name, a, b, c, d);
+    return operator new[](size, name, a, b, (char const*)c, d);
 }
-const char* __cdecl StrIStr(const char* hay, const char* needle);      // 0x92cc00
 struct IUnk {
     virtual void d0(int);
     virtual void AddRef();          // +4
@@ -237,7 +278,6 @@ struct UnkRef {                     // intrusive_ptr-style holder
     ~UnkRef() { if (p) p->Release(); }
 };
 struct HeaderSet {
-    bool FindHeader(int field, const char** out, int index);                // 0x9420e0
     void SetHeader(int field, const void* str);                            // 0x944d50
 };
 struct NStrBase { char* b; char* e; char* c; int al; };
@@ -252,8 +292,8 @@ struct NStrI : NStrBase {                       // fully inline
         unsigned cap = n + 1;
         char* d;
         if (cap > 1) {
-            d = (char*)operator_new(cap, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            d = (char*)operator new[](cap, "EASTL", 0, 0,
+                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
             d = gEmptyStr;
@@ -268,7 +308,7 @@ struct NStrI : NStrBase {                       // fully inline
     ~NStrI()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
@@ -282,8 +322,8 @@ struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
         unsigned cap = n + 1;
         char* d;
         if (cap > 1) {
-            d = (char*)operator_new(cap, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            d = (char*)operator new[](cap, "EASTL", 0, 0,
+                (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
             d = gEmptyStr;
@@ -302,14 +342,13 @@ struct NStrX : NStrBase {                       // ctor and dtor both out of lin
     NStrX(const char* p, const NStrAlloc& a);   // 0x57ed80
     ~NStrX();                                   // 0x530670
 };
-unsigned __cdecl ParseHttpDate(NStrBase* s);    // 0x947cd0
 struct CtorSprintf { char c; CtorSprintf() { c = 0; } };
 struct NStrS : NStrBase {                       // sprintf constructed
     NStrS(CtorSprintf, const char* fmt, ...);   // 0x472f50
     ~NStrS()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrE : NStrBase {                       // default constructed + member sprintf
@@ -323,7 +362,7 @@ struct NStrE : NStrBase {                       // default constructed + member 
     ~NStrE()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct WStrE {
@@ -335,15 +374,11 @@ struct WStrE {
         c = gEmptyWStr + 2;
     }
     void sprintf(const wchar_t* fmt, ...);      // 0x41e050
-    void DeallocateSelf();                      // 0x933960
-    ~WStrE() { DeallocateSelf(); }
+    ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct FileCache {
     bool Exists(const char* name);                                          // 0x948860
-    void RemoveCachedData(const char* name);                                // 0x949530
-    bool GetCachedDataStream(const char* name, IStreamLike** out, const char** mime);   // 0x9498c0
     bool CreateNewCachedDataStream(IUnk** out);                             // 0x9484e0
-    void CommitNewCachedDataStream(void* stream, unsigned size, unsigned loc, int flag, const void* extra, int timeout);  // 0x949620
 };
 struct JobPair { unsigned first; unsigned second; };
 JobPair* __cdecl LowerBoundJob(JobPair* first, JobPair* last, const unsigned* key, bool flag);   // 0x5701b0
@@ -373,7 +408,6 @@ struct JobMap {
         return e;
     }
     unsigned& operator[](const unsigned& key);      // 0x564a10
-    void EraseRange(JobPair* first, JobPair* last); // 0x530c80
 };
 struct HttpResp {
     char pad0[0x21c];
@@ -412,9 +446,6 @@ struct HClientV2 {
     virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); virtual void c4();
     virtual void c5();
     void SetNotificationTarget(void (__cdecl* cb)(unsigned, unsigned, int, void*), int a);     // 0x942150
-    void SetUserAgent(const char* s);                                       // 0x942fb0
-    int AddNewJob(void* req, void* job, int a, int b);                      // 0x946680
-    bool CancelJob(unsigned handle);                                        // 0x943910
 };
 struct HClient2 {
     unsigned raw[0x168 / 4];
@@ -434,8 +465,6 @@ struct MsgServer2 {
 MsgServer2* __cdecl GetServer2();                                    // 0x883860
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
 struct ReqProvider {
-    ResourceRequest* FindRequest(int id);                           // 0x8ff320
-    void Complete(ResourceRequest* r, int status);                  // 0x8ffb40
 };
 struct AuthSvc {
     virtual void a0();
@@ -454,7 +483,6 @@ struct MemStream {
     virtual void Open(int a, int b);                // +0x28
     char data[0x24 - 4];                            // sizeof 0x24 (operator new size)
     MemStream(const char* name);                    // 0x93bd50
-    void SetProperty(int id, float v);              // 0x93bb40
 };
 struct HttpRequestObj {
     char pad[0x2f4];
@@ -535,7 +563,7 @@ void HTTPz::SetFilter(LogFilter* p, unsigned mask)
 {
     m1d8 = p;
     if (p) {
-        unsigned u = p->GetLevelMask();
+        unsigned u = ((SP::cStarRecord*)p)->GetStarterWorldID();
         if ((u & mask) != 0) {
             m1cc = (int)(u & mask);
             return;
@@ -605,7 +633,7 @@ HttpHandler::~HttpHandler()
         }
     }
     if (m1e0)
-        operator_delete__(m1e0);
+        operator delete[](m1e0);
     RelNA(auth);
     if (cache)
         CacheRelease(cache);
@@ -636,7 +664,7 @@ HttpHandler::HttpHandler()
 void HTTPy::SetAcceptEncoding(const char* s)
 {
     if (s) {
-        mEnc.assign(s, s + strlen(s));
+        ((BasicString*)&mEnc)->assign(s, s + strlen(s));
     } else if (mEnc.mpBegin != mEnc.mpEnd) {
         *mEnc.mpBegin = 0;
         mEnc.mpEnd = mEnc.mpBegin;
@@ -647,7 +675,7 @@ void HTTPy::SetAcceptEncoding(const char* s)
 void HTTPlang::SetAcceptLanguage(const char* s)
 {
     if (s) {
-        mLang.assign(s, s + strlen(s));
+        ((BasicString*)&mLang)->assign(s, s + strlen(s));
     } else if (mLang.mpBegin != mLang.mpEnd) {
         *mLang.mpBegin = 0;
         mLang.mpEnd = mLang.mpBegin;
@@ -659,7 +687,7 @@ void SetRequestTypeInfo(ResourceRequest* r, const char* s)
 {
     char* semi = strstr(s, ";");
     if (semi != 0) {
-        r->mType.assign(s, semi);
+        ((BasicString*)&r->mType)->assign(s, semi);
         char* cs = strstr(s, "charset");
         if (cs != 0) {
             unsigned enc = EA::XHTML::Resource::EncodingFromName(cs + 8);
@@ -667,7 +695,7 @@ void SetRequestTypeInfo(ResourceRequest* r, const char* s)
                 r->SetEncoding(enc, 0);
         }
     } else {
-        r->mType.assign(s, s + strlen(s));
+        ((BasicString*)&r->mType)->assign(s, s + strlen(s));
     }
 }
 
@@ -678,55 +706,55 @@ long HttpHandler2::CalculateCacheTimeout(HeaderSet* hdrs)
     long maxAge = 0;
     bool found = false;
     const char* hdr;
-    if (hdrs->FindHeader(1, &hdr, 0)) {
+    if (((HeaderVector*)hdrs)->FindHeaderByField(1, &hdr, 0)) {
         do {
             ++idx;
-            if (hdr == StrIStr(hdr, "no-cache"))
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-cache")))
                 return 0;
-            if (hdr == StrIStr(hdr, "no-store"))
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("no-store")))
                 return 0;
-            if (hdr == StrIStr(hdr, "max-age")) {
+            if (hdr == (const char*)StrIStr((unsigned char*)hdr, (unsigned char*)("max-age"))) {
                 const char* p = strpbrk(hdr, "123456789");
                 if (p) {
                     maxAge = strtol(p, 0, 10);
-                    if (hdrs->FindHeader(0x19, &hdr, 0))
+                    if (((HeaderVector*)hdrs)->FindHeaderByField(0x19, &hdr, 0))
                         maxAge -= strtol(hdr, 0, 10);
                     found = true;
                 }
             }
-        } while (hdrs->FindHeader(1, &hdr, idx));
+        } while (((HeaderVector*)hdrs)->FindHeaderByField(1, &hdr, idx));
         if (found)
             return maxAge;
     }
-    if (hdrs->FindHeader(0x2c, &hdr, 0)) {
+    if (((HeaderVector*)hdrs)->FindHeaderByField(0x2c, &hdr, 0)) {
         unsigned t1;
         {
             NStrI s1(hdr);
-            t1 = ParseHttpDate(&s1);
+            t1 = TimeStringToSeconds((eastl::StrStub const*)&s1);
         }
-        if (hdrs->FindHeader(3, &hdr, 0)) {
+        if (((HeaderVector*)hdrs)->FindHeaderByField(3, &hdr, 0)) {
             unsigned t2;
             {
                 NStrD s2(hdr);
-                t2 = ParseHttpDate(&s2);
+                t2 = TimeStringToSeconds((eastl::StrStub const*)&s2);
             }
             if (t1 > t2)
                 return 0;
             return (long)(t1 - t2);
         }
     }
-    if (mbUseLM && hdrs->FindHeader(0x2d, &hdr, 0)) {
+    if (mbUseLM && ((HeaderVector*)hdrs)->FindHeaderByField(0x2d, &hdr, 0)) {
         NStrAlloc al;
         unsigned lastMod;
         {
             NStrX s(hdr, al);
-            lastMod = ParseHttpDate(&s);
+            lastMod = TimeStringToSeconds((eastl::StrStub const*)&s);
         }
-        if (hdrs->FindHeader(3, &hdr, 0)) {
+        if (((HeaderVector*)hdrs)->FindHeaderByField(3, &hdr, 0)) {
             unsigned date;
             {
                 NStrX s(hdr, al);
-                date = ParseHttpDate(&s);
+                date = TimeStringToSeconds((eastl::StrStub const*)&s);
             }
             unsigned d = date - lastMod;
             return (long)((float)d * mfLMRatio);
@@ -749,10 +777,10 @@ bool HttpHandler2::NotificationTargetTest(const char* name)
 bool HttpHandler2::CheckInit()
 {
     if (!inited) {
-        jobs.EraseRange(jobs.mpBegin, jobs.mpEnd);
+        ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
         client.v()->c4();
         client.v()->SetNotificationTarget(HandlerMsgCb, 0);
-        client.v()->SetUserAgent(ua.b);
+        ((EA::Internet::HTTPClient*)client.v())->SetUserAgent(ua.b);
         MsgServer2* srv = GetServer2();
         if (srv) {
             srv->Register(&vt1, 0x338cd0e);
@@ -773,7 +801,7 @@ bool HttpHandler2::RemoveJobFor(ResourceRequest* r)
         e = it;
     if (e == jobs.mpEnd)
         return false;
-    bool ok = client.v()->CancelJob(e->second);
+    bool ok = ((HTTPClientImpl*)client.v())->CancelJob(e->second);
     JobPair* last = jobs.mpEnd;
     if (e + 1 < last) {
         JobPair* src = e + 1;
@@ -815,8 +843,8 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         MemStream* ms = new("XHTML/Resource/HTTPHandler/MemoryStream", 0, 0, 0, 0)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
         ms->AddRef();
-        ms->SetProperty(1, 1.0f);
-        ms->SetProperty(2, 2.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, 2.0f);
         ms->Open(0, 0);
         if (ms != (MemStream*)stream.p) {
             ms->AddRef();
@@ -828,14 +856,14 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         ms->Release();
     } else {
         if (bForce)
-            cache->RemoveCachedData(url.b);
+            ((EA::Internet::INetFileCache_s0094_8de0*)cache)->RemoveCachedData(url.b);
         if (cache->Exists(url.b)) {
             IStreamLike* cached = 0;
             const char* mime = 0;
-            if (cache->GetCachedDataStream(url.b, &cached, &mime)) {
+            if (((EA::Internet::INetFileCache_s0094_8de0*)cache)->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
-                req->SetStream(cached);
-                mpProvider->Complete(req, 2);
+                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
+                ((ResourceProvider*)mpProvider)->FinishRequest(req, 2);
                 return true;
             }
         }
@@ -847,7 +875,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         if (!cache->CreateNewCachedDataStream(&stream.p)) {
             if (req->mpListener)
                 req->mpListener->Report(0x2420001, req->mUrl, -1, -1, L"Failed to create cache file.\n");
-            mpProvider->Complete(req, 3);
+            ((ResourceProvider*)mpProvider)->FinishRequest(req, 3);
             return false;
         }
     }
@@ -864,7 +892,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
             h->SetHeader(0xb, &lang);
         cJob* job = new("XHTML/Resource/HTTPHandler/cJob", 0, 0, 0, 0) cJob(req->mKey);
         ((IUnk*)job)->AddRef();
-        int handle = client.v()->AddNewJob(hreq, job, 0, 0);
+        int handle = ((HTTPClientImpl*)client.v())->AddNewJob((RetailHTTPRequest*)hreq, job, 0, 0);
         if (handle != 0) {
             unsigned key = req->mKey;
             jobs[key] = handle;
@@ -888,7 +916,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
     if (((HttpHandler2*)((char*)this - 0xc))->inited && id == 0x338cd0e) {
         if (msg)
             msg->AddRef();
-        ResourceRequest* req = ((HttpHandler2*)((char*)this - 0xc))->mpProvider->FindRequest(msg->reqId);
+        ResourceRequest* req = ((ResourceRequest*)((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FindRequest(msg->reqId));
         if (req == 0) {
             msg->Release();
             return true;
@@ -897,22 +925,22 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
         unsigned key;
         if (msg->event == 0) {
             const char* hdr;
-            if (resp->hdrs.FindHeader(0x2a, &hdr, 0))
+            if (((HeaderVector*)&resp->hdrs)->FindHeaderByField(0x2a, &hdr, 0))
                 SetRequestTypeInfo(req, hdr);
             IUnk* stream = resp->stream;
             if (((HttpHandler2*)((char*)this - 0xc))->cache) {
                 long timeout = ((HttpHandler2*)((char*)this - 0xc))->CalculateCacheTimeout(&resp->hdrs);
                 if (timeout > 0) {
-                    ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(stream, resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, hdr, (int)timeout);
+                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, (char const*)hdr, (int)timeout);
                 } else {
-                    ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(stream, resp->size, 0, 1, 0, -1);
+                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, 0, 1, 0, -1);
                     req->mb2c = false;
                 }
             } else {
                 ((MemStream*)stream)->Open(0, 0);
             }
-            req->SetStream((IStreamLike*)resp->stream);
-            ((HttpHandler2*)((char*)this - 0xc))->mpProvider->Complete(req, 2);
+            ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)((IStreamLike*)resp->stream));
+            ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 2);
             key = req->mKey;
         } else {
             if (msg->event == 10 && ((HttpHandler2*)((char*)this - 0xc))->auth && !msg->retried && ((HttpHandler2*)((char*)this - 0xc))->auth->Authenticate(resp, msg->job)) {
@@ -922,7 +950,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
                     ((MemStream*)msg->job->sub2)->Open(0, 0);
                     ((JobSub*)msg->job->sub2)->Reset(0, 0);
                 }
-                int handle = ((HttpHandler2*)((char*)this - 0xc))->client.v()->AddNewJob(msg->job, msg, 0, 0);
+                int handle = ((HTTPClientImpl*)((HttpHandler2*)((char*)this - 0xc))->client.v())->AddNewJob((RetailHTTPRequest*)msg->job, msg, 0, 0);
                 if (handle != 0) {
                     msg->AddRef();
                     msg->retried = true;
@@ -933,13 +961,13 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
                 }
             }
             if (((HttpHandler2*)((char*)this - 0xc))->cache)
-                ((HttpHandler2*)((char*)this - 0xc))->cache->CommitNewCachedDataStream(resp->stream, resp->size, 0, 0, 0, -1);
+                ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
             if (req->mpListener) {
                 WStrE ws;
                 ws.sprintf(L"Server Message: \"%hs\"", resp->message);
                 req->mpListener->Report(resp->code + 0x2420000, req->mUrl, -1, -1, ws.b);
             }
-            ((HttpHandler2*)((char*)this - 0xc))->mpProvider->Complete(req, 3);
+            ((ResourceProvider*)((HttpHandler2*)((char*)this - 0xc))->mpProvider)->FinishRequest(req, 3);
             key = req->mKey;
         }
         ((HttpHandler2*)((char*)this - 0xc))->jobs.erase(key);

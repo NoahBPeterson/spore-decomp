@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00427640.cpp  ?Assign@Variant@@QAEPAU1@PBU1@@Z  004279d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

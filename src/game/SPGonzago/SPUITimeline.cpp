@@ -41,6 +41,8 @@ using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 float FUN_00cdb8b0();  // 0x00cdb8b0
 unsigned int GetGameModeHash();  // 0x00e36c80
 unsigned int GetGameModeIndex(unsigned int);  // 0x00e36f50
@@ -190,7 +192,6 @@ public:
     uint8_t mPad000[0x284];                      // +0x000
     int32_t m_nState;                            // +0x284
 };
-uint32_t __cdecl SP_GetCurrentGameMode();        // 0x00b5b800
 void* __cdecl FUN_00b3d410();                    // 0x00b3d410
 uint32_t __cdecl GetGameModeHash();              // 0x00e36c80
 class cUITimedTooltip : public IBase {
@@ -726,7 +727,6 @@ struct AssetDir;
 struct Pool;
 cSPUILayout_s00e3_8ce0* __cdecl FUN_0067de90_s00e3_8ce0();          // 0x0067de90 - active layout
 void*        __cdecl FUN_0067cb30();          // 0x0067cb30
-void*        __cdecl SP_GetCurrentGameMode_s00e3_8ce0(); // 0x00b5b800
 void*        __cdecl SP_GameTimeManager();    // 0x00b3d380
 void*        __cdecl SPUIHelpers_GetMainWindowArea(void* out); // 0x00805ea0
 float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 d); // 0x00805080
@@ -917,7 +917,7 @@ struct Image {
     void BindA(void* pWindow, void* pVector, int index);            // 0x00677df0
     void BindB(void* pWindow, void* pVector, uint32_t key, int index); // 0x00677d90
 };
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 struct IEditorData {
     PV2 PV                         // slots 0..2
     virtual void* FindService(uint32_t id);         // slot 3  (+0x0c)
@@ -1155,7 +1155,6 @@ struct cSPHintMgr                                          // object returned by
 {
     void FUN_0067aaf0(U3 col, void* p, int a, V3 v, int b, int c);  // 0x0067aaf0 (__thiscall, ret 0x28)
 };
-int   SP_GetCurrentGameMode_s00e3_b9e0();                              // 0x00b5b800
 void* FUN_0067caf0();                                       // 0x0067caf0 (argless getter; args belong to FUN_0067aaf0)
 void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
@@ -1496,7 +1495,6 @@ public:
     float       m274;                               // +0x274
     float       m278;                               // +0x278
 };
-extern u8*  GetCurrentGameMode();       // 0x00b5b800
 extern u8   g_1654c05;                  // 0x01654c05  "no game mode" sentinel
 // ---- items of slice s00e42100 end
 
@@ -2044,7 +2042,7 @@ extern const float kTimelineF_8 = 8.0f;             // 0x013eeda0 = 8.0
 extern const float kTimelineF_0_25 = 0.25f;          // 0x013eb8a0 = 0.25
 extern const float kTimelineF_5 = 5.0f;             // 0x01481c9c = 5.0
 extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
-extern const float kTimelineF_1;             // 0x01485720 = 1.0
+static const float kTimelineF_1 = 1.0f;             // 0x01485720 = 1.0
 extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
 class Stopwatch_s00e4_3270 { public:
@@ -2456,7 +2454,7 @@ public:
     void FUN_00cc5bc0(KeyVector_s00e4_3270* keys);    // 0x00cc5bc0 (thiscall, pops 4)
 };
 extern cSimSingleton* gSimSingleton;       // 0x0169b054
-void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 const uint32_t gCreaturePropertyIDs[7] = {
     0x99e92f05, 0x4e3f7777, 0x47c10953, 0x72c49181, 0x2090a11b, 0xbc1041e6, 0xc15695da
 };
@@ -3049,7 +3047,7 @@ struct CStr16 { uint32_t mBlob[6]; };
 // @ 0x00e36c80
 uint32_t __cdecl GetGameModeHash()
 {
-    switch (SP_GetCurrentGameMode()) {
+    switch (SP::GetCurrentGameMode()) {
     case 0x1654c00:
         return 0xa426730b;
     case 0x1654c01:
@@ -3090,7 +3088,7 @@ bool cUITimedTooltip::UpdateE()
 int32_t __cdecl GetGameLevel(int32_t nGameMode)
 {    int32_t nMode = nGameMode;
     if (nMode == -1)
-        nMode = (int32_t)SP_GetCurrentGameMode();
+        nMode = (int32_t)SP::GetCurrentGameMode();
     switch (nMode) {
     case 0x1654c00:
         return 0;
@@ -4195,8 +4193,8 @@ void FUN_00e39450(void* node, void* key1, void* key2)
 IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 {
   IVec* first = 0;
-  u8 b1 = (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x01654c00) ||
-          (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
+  u8 b1 = (SP::GetCurrentGameMode() == SP::kCellMode) ||
+          (SP::GetCurrentGameMode() == SP::kEditorMode);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
   if (pool != 0) {
@@ -4243,8 +4241,8 @@ IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 {
   IVec* first = 0;
-  u8 b1 = (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x01654c01) ||
-          (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
+  u8 b1 = (SP::GetCurrentGameMode() == SP::kCreatureMode) ||
+          (SP::GetCurrentGameMode() == SP::kEditorMode);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
   if (pool != 0) {
@@ -4291,8 +4289,8 @@ IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
 IVec* FUN_00e398e0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, u32 v1, u32 v2, u32 v3)
 {
   IVec* first = 0;
-  u8 b1 = (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x01654c02) ||
-          (SP_GetCurrentGameMode_s00e3_8ce0() == (void*)0x00dbdba1);
+  u8 b1 = (SP::GetCurrentGameMode() == SP::kTribeMode) ||
+          (SP::GetCurrentGameMode() == SP::kEditorMode);
 
   Pool* pool = (Pool*)FUN_0067de90_s00e3_8ce0();
   if (pool != 0) {
@@ -4810,7 +4808,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
 
             U3 col;
             bool showHint = true;
-            switch (SP_GetCurrentGameMode_s00e3_b9e0())
+            switch (SP::GetCurrentGameMode())
             {
             case 0x1654c00: col.x = gModeHintKeys[0]; col.y = gModeHintKeys[1]; col.z = gModeHintKeys[2]; break;
             case 0x1654c01: col.x = gModeHintKeys[3]; col.y = gModeHintKeys[4]; col.z = gModeHintKeys[5]; break;
@@ -6087,7 +6085,7 @@ void cRangePanel::Update()
 
     float* sel = mpSource3c->r38();
     if (mpSlider58 != 0) {
-        bool flag = (msg[2] - msg[0]) > (sel[2] - sel[0]) && GetCurrentGameMode() != &g_1654c05;
+        bool flag = (msg[2] - msg[0]) > (sel[2] - sel[0]) && SP::GetCurrentGameMode() != SP::kSpaceMode;
         mpSlider58->r7C(1, flag);
         if (mpStepArg != 0) {
             u64 r = Step(mpStepArg);
@@ -6506,7 +6504,7 @@ void cSPUITimeline_s00e4_4200::Show(int show)
 
     if (show) {
         int level;
-        switch (SP_GetCurrentGameMode()) {
+        switch (SP::GetCurrentGameMode()) {
         case 0x1654c00: level = 0; break;
         case 0x1654c01: level = 1; break;
         case 0x1654c02: level = 2; break;
@@ -6524,7 +6522,7 @@ void cSPUITimeline_s00e4_4200::Show(int show)
 
         if (mpLayout->FindWindowByID(0x15503770 + level, 1)) {
             int shown;
-            switch (SP_GetCurrentGameMode()) {
+            switch (SP::GetCurrentGameMode()) {
             case 0x1654c00: shown = 0; break;
             case 0x1654c01: shown = 1; break;
             case 0x1654c02: shown = 2; break;

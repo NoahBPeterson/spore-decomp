@@ -1,9 +1,7 @@
-0109f930 0 havok-equivalent
-0109fa10 0 havok-equivalent
 0109fb70 0 havok-equivalent; internalAddEntity/construct are now member (thiscall) calls so ecx=island, matching the original; replay first difference None; equiv WEAK 30.2% coverage (0 mismatches).
 0109fd50 0 havok-equivalent
 0109fdd0 0 havok-equivalent
-0109ff50 0 havok-equivalent
+0109ff50 0 layout: hkMotion stub in this file puts m_motionState at +0x20, retail reads it at +0x10 (setTimeInformation gets [motion+0x58]+0x10, ours +0x20): cl gives the vfptr its own 16-byte block because hkMotionState is 16-aligned, so `char m_pad8[8]` pushes the state down; deleting m_pad8 fixes the offset and keeps every matched row in s0109f870 matching (gate 7/7). After that only schedule: retail stores m_active=1 before loading m_entitiesSize, cl 13.10 sinks the store past the load; tried volatile store, bool literal, statement reorders (before m_storageIndex, after the pad stores), count local, while loop, reference to the island; prove.py UNKNOWN (rename stops at the moved store, angr L1 times out at 1200 s).
 010a0020 0 havok-equivalent
 010a0130 0 havok-equivalent
 010a0190 0 havok-equivalent

@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/SPAudio/_at_00a4a500.cpp  _linetraverser_start  00a4a640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a4a500.cpp  ?glist_isvisible@Eapd@Audio@EA@@YAHPAUt_glist@123@@Z  00a4ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a4a500.cpp  ?glist_istoplevel@Eapd@Audio@EA@@YAHPAUt_glist@123@@Z  00a4ab70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a4a500.cpp  _canvas_gettext  00a4ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

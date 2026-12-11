@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_010cca60.cpp  ?registerContactMgrFactoryWithAll@hkCollisionDispatcher@@QAEXPAVhkpContactMgrFactory@@H@Z  010ccbd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

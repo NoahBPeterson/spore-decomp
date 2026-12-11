@@ -38,6 +38,8 @@ extern "C" char g_145c748[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
+#include "SP/GameMode.h"
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860
@@ -474,7 +476,6 @@ void  FUN_00b184c0(void);                                                // 0x00
 void* SP_cSpatialObjectView_ctor(void* p);                               // 0x00e92af0
 void* SP_cInteractionTarget_ctor(void* p);                               // 0x00ac03d0
 void* SP_EffectsManager(void);                                           // 0x0067ddd0
-void* SP_GetCurrentGameMode(void);                                       // 0x00b5b800
 void* SP_NounManager(void*);                                             // 0x00b3d300
 struct GameModeMgr {
     void* Fn1(int nKey, bool bFlag);  // 0x00b1daf0: this in ecx, ret 8
@@ -3368,7 +3369,6 @@ struct PtrVec_s00b0_a590 {
     SrcObj* buf[256];
 };
 AppSub* __cdecl App_s00b0_a590();                       // 0x0067dd10
-unsigned __cdecl GetCurrentGameMode();       // 0x00b5b800
 NounManager_s00b0_a590* __cdecl GetNounManager_s00b0_a590();       // 0x00b3d300
 SpaceGame* __cdecl SpaceGameGet();           // 0x01002bd0
 AimSource* __cdecl GetAimSource();           // 0x00b3d240
@@ -3537,7 +3537,7 @@ void BeamMgr2::UpdateBeams()
     Vector3* pSecond = 0;
     float radius = 20.0f;
     Vector3 scratch;
-    unsigned mode = GetCurrentGameMode();
+    unsigned mode = SP::GetCurrentGameMode();
     bool useCamera = false;
     if (mode == 0x1654c05) {
         radius = 25.0f;
@@ -5053,7 +5053,7 @@ void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
     u8* self = (u8*)this;
     u32 key = (u32)arg;
     if (key == 0x01654c06) {
-        key = (u32)SP_GetCurrentGameMode();
+        key = (u32)SP::GetCurrentGameMode();
     }
     void* inst = FUN_00b3d320()->Fn1((int)key, true);
     if (inst != 0) {
@@ -9942,7 +9942,6 @@ void* __cdecl FUN_00aeab40_c7(void* a, void* b);         // 0xaeab40  SpaceTool:
 void* __cdecl FUN_00b1fdb0_c7(void* a);                  // 0xb1fdb0  cGameNounManager::GetAvatar
 void* __cdecl FUN_00b3d2a0_c7(void* a);                  // 0xb3d2a0  SP::StarManager
 void* __cdecl FUN_00b3d4a0_c7(void* a);                  // 0xb3d4a0  CommManager
-void* __cdecl FUN_00b5b800_c7();                         // 0xb5b800  SP::GetCurrentGameMode
 void* __cdecl FUN_00b8de60_c7(void* a);                  // 0xb8de60
 void* __cdecl FUN_00b8df20_c7(void* a);                  // 0xb8df20
 void* __cdecl FUN_00ba9370_c7(void* a);                  // 0xba9370  cStarManager::GetEmpireByID
@@ -10126,7 +10125,7 @@ void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {
         ((void (__thiscall*)(void*))FUN_00b8df20_c7)(self);
     }
     if (pActive != 0) {
-        if ((int)FUN_00b5b800_c7() == 0x1654c05) {
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             void* pMsg = FUN_0067dcc0_c7();
             ((void (__thiscall*)(void*, int, int, int, int))vc_c7(pMsg, 0x18))(pMsg, 0x490d429, 0, 0, 0);
         }

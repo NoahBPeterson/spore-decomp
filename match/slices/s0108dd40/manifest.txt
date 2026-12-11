@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s0108dd40/s0108dd40.cpp  @FUN_0108dd40@16  0108dd40  /vc71 /O2 /MD /Gy /TP

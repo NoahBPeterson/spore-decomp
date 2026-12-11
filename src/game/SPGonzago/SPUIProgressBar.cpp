@@ -20,6 +20,7 @@ typedef cSPUIAnimator::cAnimationTimer cAnimationTimer;
 #include "EA/UTFWin/IWindow.h"
 using EA::UTFWin::IWindow;
 #include "EA/UTFWin/IShader.h"
+#include "SP/GameMode.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
@@ -261,7 +262,6 @@ struct WString_s00e2_9c80 {
     void assign(const wchar_t* first, const wchar_t* last);         // 0x00423650 (ret 8)
     const wchar_t* c_str() const { return mpBegin; }
 };
-uint32_t __cdecl GetCurrentGameMode();                             // 0x00b5b800 (SP::GetCurrentGameMode)
 struct cTribe_s00e2_9c80 {
     uint16_t GetCurrencySymbol();                                  // 0x00c8e9f0
 };
@@ -538,7 +538,7 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             wchar_t symbol[2];
             symbol[0] = 0x268a;
             symbol[1] = 0;
-            switch (GetCurrentGameMode()) {
+            switch (SP::GetCurrentGameMode()) {
             case 0x1654c00:
             case 0x1654c01:
                 symbol[0] = 0x268b;

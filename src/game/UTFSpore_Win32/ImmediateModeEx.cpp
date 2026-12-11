@@ -7,7 +7,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_011f5010(int*, int, int, int, int, int);  // 0x11f5010
-extern void* g_pfnIndexBuffer;                                         // 0x16f4ae4
+void* g_pfnIndexBuffer = 0;                                         // 0x16f4ae4
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
@@ -18,7 +18,7 @@ struct IBuf {
 };
 extern "C" void* __cdecl FUN_011f9a90(int* a, int b);              // 0x011f9a90
 extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
-extern void* g_pfnFree;              // 0x016f4aec
+void* g_pfnFree = 0;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
 extern char  g_166b1b6;              // 0x0166b1b6
 struct ResDesc { int a, b, c, d, e; };

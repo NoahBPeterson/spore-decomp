@@ -1,5 +1,4 @@
 00abc1a0 137 regalloc: behaves like retail (InsertN/Erase are thiscall members, frees the temp vector begin); retail keeps mpBegin in ebx and callee pops args, register choice differs
-00abc440 141 SetActive: near-miss schedule: int/SSE zero-store ordering and the refcount guard layout differ from retail; equiv WEAK
 00abc4e0 117 schedule: behaves like retail (flag18 set on every path past the res check); xmm register choice and the flags test differ
 00abc650 889 regalloc: behaves like retail (call args idx, vec3*, amt, fade; 2D distance branch; unsigned n conversions); frame uses ebp and register choice differs; sqrt is SSE not x87
 00abca30 281 EnumGroupOverrides: override-id enumeration reconstructed functionally; register/spill layout and inner loop differ from retail; equiv FAIL

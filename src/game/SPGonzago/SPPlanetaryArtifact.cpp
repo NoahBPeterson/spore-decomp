@@ -41,6 +41,15 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cPropertyManager.h"
 #include "SP/cEmpire.h"
 #include "SP/cStarManager.h"
+#include "SP/GameMode.h"
+#include "SP/Accessor.h"
+void operator delete[](void*);  // 0x00f47380
+struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
+    void F030();  // 0x00c69030
+};
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -53,16 +62,15 @@ extern "C" void __cdecl FUN_013c4150();
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
-void  GetPropertyAsKey(void* obj, int key, void* out);                     // 0x006a1250
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
-void* GetSpaceCombatTuning();                                              // 0x01029940
+extern "C" void* GetSpaceCombatTuning() throw(...);                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
-struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); void FUN_00c69030(); };
+struct MovableOrn { void cMovOrnCtor(); void cMovOrnDtor(); };
 struct Pod12 { void* a; void* b; void* c; };
 struct cToolObject {
     void* mVtbl0;                  // +0x000
@@ -213,10 +221,7 @@ virtual void s35();
     virtual void s36();
     virtual void SetModelKey(ArtifactKey const&);                  // slot 37, retail 0x94
 };
-extern u32 gItemPropertyListIDByType[];                        // 0x01578c1c
-ArtifactPropertyManager* __cdecl PropertyManager();            // 0x0067de30
-bool __cdecl GetPropertyAsKey(ArtifactPropertyList*, u32, ArtifactKey*); // 0x006a1250
-u32 __cdecl GetCurrentGameMode();                              // 0x00b5b800
+extern "C" u32 gItemPropertyListIDByType[];                        // 0x01578c1c
 struct cArtifact {
     u8  mPad0000[0x34];
     ArtifactModel mModel;                  // 0x034 (embedded, virtual)
@@ -334,7 +339,7 @@ void cPlanetaryArtifact::FUN_00c74ba0()
         m63c = 0;
         ((RefObj*)p)->v1();
     }
-    ((MovableOrn*)this)->FUN_00c69030();
+    ((COrn*)this)->F030();
 }
 
 // @ 0x00c74bd0
@@ -373,7 +378,7 @@ bool cPlanetaryArtifact::FUN_00c74ca0()
     local[0] = 0;
     local[1] = 0;
     local[2] = 0;
-    GetPropertyAsKey(m63c, 0x34f1a4f, local);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)m63c, 0x34f1a4f, (EA::ResourceMan::Key*)local);
     return local[0] == 0x7ecbe6f5u;
 }
 
@@ -388,7 +393,7 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     mItemType = itemType;
 
     u32 listID = gItemPropertyListIDByType[itemType];
-    ArtifactPropertyManager *pm = PropertyManager();
+    ArtifactPropertyManager *pm = (ArtifactPropertyManager*)SP::PropertyManager();
 
     ArtifactPropertyList *oldList = mPropertyList;
     if (oldList != 0) {
@@ -399,16 +404,23 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
 
     ArtifactVariant const *value;
     if (mPropertyList != 0 && mPropertyList->GetProperty(0xe5663079u, &value) && value->mTypeId == 0xd)
-        mNormalScale = *value->GetFloat();
+        mNormalScale = *((EA::Variant*)value)->GetFloat();
     if (mPropertyList != 0 && mPropertyList->GetProperty(0x49593334u, &value) && value->mTypeId == 0xd)
-        mPlumpScale = *value->GetFloat();
+        mPlumpScale = *((EA::Variant*)value)->GetFloat();
 
-    mAbductable = (GetCurrentGameMode() == 0x1654c05u);
+    mAbductable = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 
     ArtifactKey modelKey;
     modelKey.mType = 0;
     modelKey.mGroup = 0;
     modelKey.mInstance = 0;
-    GetPropertyAsKey(mPropertyList, 0xfadf5aadu, &modelKey);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mPropertyList, 0xfadf5aadu, (EA::ResourceMan::Key*)&modelKey);
     mModel.SetModelKey(modelKey);
 }
+
+// globals this file uses, with the values the game starts with
+int g_data1693dec[3];  // 0x01693dec
+int g_guard1693e00 = 0;  // 0x01693e00
+extern "C" { char g_1694514[4]; }  // 0x01694514
+extern "C" { char g_1694518[4]; }  // 0x01694518
+extern "C" { char g_169451c[1680]; }  // 0x0169451c

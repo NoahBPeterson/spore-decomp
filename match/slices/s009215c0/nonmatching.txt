@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00921880  555  2008 EASTL RBTreeErase differs structurally from the 2017 ModAPI source (behaviourally equivalent red-black erase); equiv: WEAK 77% coverage
 00921cc0  66   GetThreadId: reconstruction of the DuplicateHandle/TLS sequence does not match cl's scheduling
-00921e60  372  condition init: uses ConditionParameters + canonical SemaphoreParameters/Mutex init; equiv: PASS; not byte-exact (SemaphoreParameters ctor inlined, /GS cookie) flags: /O2 /MD /Gy /TP /GS-
 00922050  316  Condition::Signal: algorithm 8a broadcast/normal paths; equiv: PASS
 009221b0  122  Mutex::Lock: timeout/TryEnterCriticalSection loop shape differs

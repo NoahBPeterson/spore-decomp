@@ -9,6 +9,16 @@
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
+void operator delete[](void*);  // 0x00f47380
+struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
+    bool CloseB();  // 0x0087cff0
+    void DestroyB();  // 0x0087d260
+    char OpenByIdB(int, int);  // 0x0087d2a0
+    char AttachB(void*);  // 0x0087cf60
+    char AttachA(void*);  // 0x0087ce00
+    void DestroyA();  // 0x0087d070
+    int CallA(int);  // 0x0087ced0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];
@@ -34,7 +44,7 @@ extern "C" char g_1446a3c[];
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* g_16c8b44;
 struct Inner { void f11eff60(); };
-struct Mgr   { void f_009276c0(void* p); };
+struct Mgr   { };
 struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
     void f98140();                 // 0x998140
@@ -54,21 +64,14 @@ struct ImgInfo { int pad[4]; int w; int h; int bpp; };   // +0x10 w, +0x14 h, +0
 struct ImgReader {
     unsigned s[5];
     void   __thiscall ctor();                              // 0x87cde0
-    char   __thiscall Open(void* stream);                  // 0x87ce00
     char   __thiscall Init(unsigned base, void* info);     // 0x87d0b0
-    ImgInfo* __thiscall GetImage(int idx);                 // 0x87ced0
     char   __thiscall Copy(ImgInfo* img, void* buf, int n);// 0x87cf00
     void   __thiscall Free(ImgInfo* img);                  // 0x87cef0
-    void   __thiscall Close();                             // 0x87d070
 };
 struct ImgWriter {
     unsigned s[6];
     void   __thiscall ctor();                              // 0x87cf40
-    void   __thiscall Open(void* stream);                  // 0x87cf60
-    char   __thiscall Init(unsigned base, int a);          // 0x87d2a0
     char   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
-    void   __thiscall Finish();                            // 0x87cff0
-    void   __thiscall Close();                             // 0x87d260
 };
 struct RWTexResource {
     char pad0[4];
@@ -81,14 +84,14 @@ struct RWTexResource {
     unsigned short mH;   // +0x2c
     void InitTextureResources();   // 0x998250
 };
-struct MemPool { void* __thiscall LockedAligned(int a, int b, int c, int d, int e, int f, int g, int h); };  // 0x928a30
+struct MemPool { void* __thiscall LockedAligned(int a, int b, int c, int d, int e, int f, int g, int h); void Release(int); };  // 0x928a30
 extern "C" MemPool* g_memPool_16c8b44;
 struct RasterObj {
     void*  __thiscall Lock(int mode, int a, void* info);   // 0x11ef750 (Raster*)
     void   __thiscall Unlock(void* info);                  // 0x11ef880
     void   __thiscall Destroy();                           // 0x11eff60
 };
-struct PoolMgr { void __thiscall Free(void* p); };         // 0x9276c0
+struct PoolMgr { };         // 0x9276c0
 struct WriteHdr {
     unsigned a[4];
     unsigned w;        // +0x10
@@ -105,7 +108,7 @@ struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   /
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" unsigned g_rwTypes[6] = { 0x2f7d0001, 0x2f7d0002, 0x2f7d0004, 0x2f7d0005, 0x2f7d0006, 0x2f7d0007 };      // 0x14469c4
 extern "C" void* FUN_011e073e(void* dst, int v, unsigned n);   // memset
-extern "C" void  FUN_00957c20_(void* t, int v);
+extern "C" void  Fn00957c20(void* t, int v) throw(...);
 extern "C" MemPool* g_memPool_16c8b44;
 
 // @ 0x009980d0
@@ -141,7 +144,7 @@ void Misc34::f98140()
     void* p = *(void**)((char*)self + 4);
     if (p) {
         ((Inner*)p)->f11eff60();
-        ((Mgr*)g_16c8b44)->f_009276c0(p);
+        ((::MemPool*)g_16c8b44)->Release((int)(p));
         *(void**)((char*)self + 4) = 0;
     }
 }
@@ -176,13 +179,13 @@ void RWTexResource::InitTextureResources()
     rd.ctor();
     char ok = 0;
     unsigned base = ((unsigned)VF(mReader, 0x10, int*(__thiscall*)(void*))(mReader)[1]) - 0x2f7d0000;
-    if (!rd.Open(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
-        rd.Close();
+    if (!((Stream*)&rd)->AttachA(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
+        ((Stream*)&rd)->DestroyA();
         return;
     }
     int info;
     if (rd.Init(base, &info)) {
-        ImgInfo* img = rd.GetImage(0);
+        ImgInfo* img = ((ImgInfo*)((::Stream*)&rd)->CallA(0));
         if (img) {
             int desc[8];
             FUN_011f0220(desc, mW, mH, 1, 8, 0x15);
@@ -202,7 +205,7 @@ void RWTexResource::InitTextureResources()
                     }
                     if (!ok) {
                         r->Destroy();
-                        ((PoolMgr*)g_memPool_16c8b44)->Free(r);
+                        ((::MemPool*)g_memPool_16c8b44)->Release((int)(r));
                     }
                 }
             }
@@ -215,7 +218,7 @@ void RWTexResource::InitTextureResources()
         mReader = 0;
         VF(old, 8, void(__thiscall*)(void*))(old);
     }
-    rd.Close();}
+    ((Stream*)&rd)->DestroyA();}
 
 // @ 0x009983d0
 bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * reader, EA::ResourceMan::Resource * container, void * a3, unsigned int a4)
@@ -243,10 +246,10 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
     VF(reader, 0x20, void(__thiscall*)(void*))(reader);
     ImgReader rd;
     rd.ctor();
-    if (rd.Open(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
+    if (((Stream*)&rd)->AttachA(VF(reader, 0x18, void*(__thiscall*)(void*))(reader))) {
         int info[4];
         if (rd.Init(base, info)) {
-            ImgInfo* img = rd.GetImage(0);
+            ImgInfo* img = ((ImgInfo*)((::Stream*)&rd)->CallA(0));
             if (img) {
                 *(int*)(t + 0x20) = img->w;
                 *(int*)(t + 0x24) = img->h;
@@ -262,12 +265,12 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
                 *(unsigned*)(t + 0x2c) = hh;
                 rd.Free(img);
             }
-            FUN_00957c20_(t, 1);
-            rd.Close();
+            Fn00957c20(t, 1);
+            ((Stream*)&rd)->DestroyA();
             return true;
         }
     }
-    rd.Close();
+    ((Stream*)&rd)->DestroyA();
     (void)keep; (void)a3_v;
     return false;
 }
@@ -298,8 +301,8 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     hdr.bpp = d->bpp;
     if (d->fmt == 0x15)
         hdr.fmtFlag = 8;
-    wr.Open(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
-    if (wr.Init(b, 1)) {
+    ((Stream*)&wr)->AttachB(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
+    if (((Stream*)&wr)->OpenByIdB(b, 1)) {
         int bits = hdr.bpp * hdr.h * hdr.w;
         unsigned size = (unsigned)(bits + ((bits >> 31) & 7)) >> 3;
         void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
@@ -308,15 +311,15 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
         int rb = hdr.bpp * hdr.w;
         char r = wr.Write(&hdr, buf, (rb + ((rb >> 31) & 7)) >> 3);
         operator delete[](buf);
-        wr.Finish();
+        ((Stream*)&wr)->CloseB();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
-        wr.Close();
+        ((Stream*)&wr)->DestroyB();
         return r != 0;
     }
     if (closeIt)
         VF(c, 0x14, void(__thiscall*)(void*))(c);
-    wr.Close();
+    ((Stream*)&wr)->DestroyB();
     return false;
 }
 

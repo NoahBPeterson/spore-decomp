@@ -191,3 +191,7 @@ OSGlobalNode* GetOSGlobal(int id, void* (*ctor)())
     LeaveCriticalSection((char*)gpOSGlobalManager + 0xc);
     return it;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" void* gpOSGlobalManager = 0;  // 0x01669930
+extern "C" long gOSGlobalRefs = 0;  // 0x01669934

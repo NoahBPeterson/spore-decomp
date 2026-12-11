@@ -20,3 +20,4 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?translateTransform@@YAPAXPAX00@Z  006271a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateOffsets@cCreatureCameraDepends_s0062_4fb0@SP@@QAEXM@Z  00625750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?GetAudioAnchorPosition@cCreatureCameraBase_s0062_6db0@@QAE?AUcVec3Ret_00627000@@XZ  00627000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?UpdateCamera@cCreatureCameraBase_s0062_7d50@SP@@QAEXM@Z  00627d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

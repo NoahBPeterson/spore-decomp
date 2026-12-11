@@ -1,1 +1,2 @@
 slices/s00e0f050/s00e0f050.cpp  ?FUN_00e0f1a0@cIconTree@@QAEXPAPAUcIconNode@@PAU2@@Z  00e0f1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00e0f050/s00e0f050_lift.cpp  _FUN_00e0f050  00e0f050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

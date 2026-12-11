@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00cd7010/s00cd7010.cpp  ??0WString@@QAE@ABU0@@Z  00cd7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

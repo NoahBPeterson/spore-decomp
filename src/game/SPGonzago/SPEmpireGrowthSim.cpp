@@ -30,6 +30,60 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include <math.h>
+#include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int);  // 0x00ba9370
+};
+namespace SP { class cTerrainSphere; }
+struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
+    int Get();  // 0x00801920
+};
+struct S_0083c750 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void f();  // 0x0083c750
+};
+struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
+    void Run();  // 0x00ae6970
+};
+struct Noun_s00c8_7040 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetItemInstanceID();  // 0x00c87040
+};
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+void FormatUInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ee0
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692ff0
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadUint64(Simulator::ISerializerReadStream*, void*); }  // 0x00aff840
+namespace eastl { class allocator; }
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694ec0
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+    bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
+struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
+    bool ShouldGrow();  // 0x00fe8990
+};
+void operator delete[](void*);  // 0x00f47380
+struct IPropertyMap;
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
+int Func6fe00(int);  // 0x00c6fe00
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -53,12 +107,11 @@ struct RuleVector {
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
 };
-void FreeArray(void* p);                                                                          // 0x00f47380
 Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                                             // 0x00b3d890
 void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
 void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
 void CopyBackward(Rule* first, Rule* last, Rule* dst);                                            // 0x00fe8f20
-void DestroyRange(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
+extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value) throw(...);                                    // 0x00fe8d80
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct Property {
@@ -100,7 +153,6 @@ struct IPropertyManager {
     virtual void m28();
     virtual void m2c(uint32_t a, uint32_t b, cPropertyList** out); // +0x2c
 };
-bool TryGetUIntProperty(cPropertyList* pl, uint32_t key, void* out); // 0x00410370
 namespace EA {
 namespace ArgScript {
 struct cCommandBase_s00fe_a240 {
@@ -197,7 +249,6 @@ public:
     int mPropListModCount;            // +0x94
     RuleVector mRuleSet[3];           // +0x98 (0x990 bytes)
 };
-void* GetCurrentGameMode();                       // 0x00b5b800
 int GetUniverseContext();                         // 0x01021080
 void* GetPlayerEmpire();                          // 0x01021300
 void FUN_00d04080(void* rp);                       // 0x00d04080
@@ -205,7 +256,7 @@ void* RelationshipManager(Vec* set);               // 0x00b3d2c0
 void FUN_00555bc0(void* a, void* b, void* c);      // 0x00555bc0
 void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
-void* AllocateBehaviorRule(uint32_t size);         // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32_t size) throw(...);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
 struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
@@ -255,11 +306,11 @@ struct CArgCmd2 {
     void* FUN_00ad6f10(byte flags);
 };
 struct ArgSpecDtor { void dtor(); };                                  // 0x405050
-struct CmdBaseDtor { void dtor(); };                                  // 0x83c750
+struct CmdBaseDtor { };                                  // 0x83c750
 // ---- items of slice s00ad6960 end
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gTypeTable[];                         // 0x15b46d0
+extern "C" int gTypeTable_15b46d0[];                         // 0x15b46d0
 extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
@@ -267,13 +318,10 @@ struct StarRecord : RefObj {
     int __thiscall GetAvatar();                  // 0xb1fdb0
 };
 struct Noun {
-    int  __thiscall F801920();                   // 0x801920
     void* __thiscall GetCities();                // 0x5c65e0
     int  __thiscall GetAvatar();                 // 0xb1fdb0
     int  __thiscall GetType();                   // 0xbb9ae0
-    u32  __thiscall GetItemInstanceID();         // 0xc87040
 };
-int __cdecl F_c6fe00(int v);                     // 0xc6fe00
 struct Filter {                                  // argument of GetStarRecords
     u32 mask, kind, a, b;
     float two, minusOne;
@@ -282,7 +330,6 @@ struct Filter {                                  // argument of GetStarRecords
 struct PtrVec {
     StarRecord** b; StarRecord** e; StarRecord** cap;
     PtrVec() : b(0), e(0), cap(0) {}
-    void Destroy_00ae6970();                     // 0x00ae6970
 };
 struct StarSearchCriteria {                      // tStarSearchCriteria
     u32 mask, kind, a;
@@ -296,19 +343,14 @@ struct StarMgr {
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
 struct RelMgr {
-    bool  __thiscall Rel1(int a, int b);         // 0xd01f20
     bool  __thiscall Rel2(int a, int b);         // 0xd01fb0
-    float __thiscall Rel3(int a, int b, int c);  // 0xd00a10
 };
 RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
 };
 struct NounMgr {
-    int __thiscall GetPlayerEmpireOrMinus1();    // 0xb1f9d0
-    TerrainSphere* __thiscall GetCurrentTerrainSphere();   // 0xf67d90
 };
-NounMgr* __cdecl NounManager();                  // 0xb3d300
 struct SimUniverse {
     int __thiscall EmpireKind(int empire);       // 0x10107b0
 };
@@ -402,14 +444,66 @@ struct PropertyDesc {
 };
 // ---- items of slice s0138d560 end
 
+// @ 0x00ac9310
+struct Pos_00ac9310 { float x, y, z; };
+struct Sub_00ac9310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual const Pos_00ac9310* GetPos();
+};
+struct Obj_00ac9310 { char pad[0x120]; Sub_00ac9310 sub; };
+struct Vec_00ac9310 { Obj_00ac9310** b; Obj_00ac9310** e; };
+extern "C" Obj_00ac9310* FUN_00ac9310(Vec_00ac9310* v, const Pos_00ac9310* p)
+{
+    Obj_00ac9310* best = 0;
+    float bd = 3.402823466e+38f;
+    Obj_00ac9310** e = v->e;
+    for (Obj_00ac9310** it = v->b; it != e; ++it) {
+        Obj_00ac9310* o = *it;
+        const Pos_00ac9310* q = o->sub.GetPos();
+        float d = (q->z - p->z) * (q->z - p->z) + ((q->y - p->y) * (q->y - p->y) + (q->x - p->x) * (q->x - p->x));
+        if (d < bd) {
+            best = o;
+            bd = d;
+        }
+    }
+    return best;
+}
+
 // @ 0x00ad6f10
 void* CArgCmd2::FUN_00ad6f10(byte flags)
 {
     void* self = this;
     ((ArgSpecDtor*)((char*)self + 0x10))->dtor();
-    ((CmdBaseDtor*)self)->dtor();
+    ((S_0083c750*)self)->f();
     if (flags & 1) operator delete[](self);
     return self;
+}
+
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00ad7ad0
+struct V_00ad7ad0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void FUN_00ad7ad0(); };
+struct C_00ad7ad0 { char pad[44]; V_00ad7ad0* p; void FUN_00ad7ad0(); };
+void C_00ad7ad0::FUN_00ad7ad0()
+{
+    V_00ad7ad0* q = p;
+    if (q)
+        q->FUN_00ad7ad0();
+}
+
+// @ 0x00ad92d0
+struct V_00ad92d0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void f(); };
+struct E_00ad92d0 { V_00ad92d0* p; };
+struct C_00ad92d0 { E_00ad92d0* b; E_00ad92d0* e; void Run(); };
+void C_00ad92d0::Run()
+{
+    E_00ad92d0* last = e;
+    for (E_00ad92d0* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
 }
 
 // @ 0x00fe8aa0
@@ -532,8 +626,8 @@ cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
 float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4, int arg5)
 {
     *typeOut = 5;
-    int idx = gTypeTable[pl->typeIdx];
-    int m = F_c6fe00(item->F801920());
+    int idx = gTypeTable_15b46d0[pl->typeIdx];
+    int m = Func6fe00(((C_00801920*)item)->Get());
     int emp = pl->empire;
     void* cities = item->GetCities();
     float p4 = (float)arg4;
@@ -548,7 +642,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         StarRecord* r = recs.b[i];
         if (r->GetAvatar() == emp) {
             acc[0] += 0.5f;
-        } else if (RelationshipManager()->Rel1(emp, r->GetAvatar())) {
+        } else if (((RelBook*)RelationshipManager())->A1f20(emp, r->GetAvatar())) {
             acc[1] += 0.5f;
         } else if (RelationshipManager()->Rel2(emp, r->GetAvatar())) {
             acc[3] += 0.5f;
@@ -563,7 +657,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     one = 1.0f; f[2] = MinRef(acc[2], one);
     one = 1.0f; f[3] = MinRef(acc[3], one);
     int owner = item->GetAvatar();
-    int player = NounManager()->GetPlayerEmpireOrMinus1();
+    int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
     bool isPlayer = (owner == player);
     if (owner == -1 || owner == emp) {
         f[4] = 0.0f;
@@ -571,8 +665,8 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         f[7] = 0.0f;
     } else {
         f[4] = RelationshipManager()->Rel2(emp, owner) ? 1.0f : 0.0f;
-        f[5] = RelationshipManager()->Rel1(emp, owner) ? 1.0f : 0.0f;
-        f[7] = RelationshipManager()->Rel3(emp, owner, 0);
+        f[5] = ((RelBook*)RelationshipManager())->A1f20(emp, owner) ? 1.0f : 0.0f;
+        f[7] = ((RelBook*)RelationshipManager())->GetRel(emp, owner, 0);
     }
     f[6] = isPlayer ? 1.0f : 0.0f;
     f[8] = p4;
@@ -585,7 +679,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         if (s > 1.0f) { *typeOut = 0; result = s; }
     } else if (item->GetType() == 5) {
         if (owner == emp) {
-            if (item->GetItemInstanceID() & 0x100) {
+            if (((Noun_s00c8_7040*)item)->GetItemInstanceID() & 0x100) {
                 const Wt* w = ents()[idx].w + (m + 3);
                 float s = Score(w, f, p4, p5);
                 if (s > 1.0f) { *typeOut = 1; result = s; }
@@ -593,14 +687,14 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
         } else {
             bool go = true;
             if (isPlayer) {
-                if (!NounManager()->GetCurrentTerrainSphere()->Check()) go = false;
+                if (!((TerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Check()) go = false;
                 else {
                     int kind = gSimUniverse->EmpireKind(pl->empire);
                     if (kind < 2 || kind > 3) go = false;
                 }
             }
             if (go) {
-                u32 flags = item->GetItemInstanceID();
+                u32 flags = ((Noun_s00c8_7040*)item)->GetItemInstanceID();
                 if (!(flags & 0x200)) Contribute(idx, m, 2, f, &result, typeOut);
                 Contribute(idx, m, 3, f, &result, typeOut);
                 Contribute(idx, m, 4, f, &result, typeOut);
@@ -656,7 +750,7 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
         Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
         Rule* old = mpBegin;
         if (old != 0 && old != mpBuffer)
-            FreeArray(old);
+            operator delete[](old);
         mpBegin = buf;
         mpEnd = end;
         mpCapacity = (Rule*)((char*)buf + newCap * 0x2c);
@@ -670,13 +764,13 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
             mpEnd = (Rule*)((char*)mpEnd + extra * 0x2c);
             UninitCopy(pos, pos, oldEnd, mpEnd, pos);
             mpEnd = (Rule*)((char*)mpEnd + after * 0x2c);
-            DestroyRange(pos, oldEnd, &tmp);
+            FUN_00fe8d80(pos, oldEnd, &tmp);
         } else {
             Rule* split = (Rule*)((char*)oldEnd - n * 0x2c);
             UninitCopy(split, split, oldEnd, oldEnd, pos);
             mpEnd = (Rule*)((char*)mpEnd + n * 0x2c);
             CopyBackward(pos, split, oldEnd);
-            DestroyRange(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
+            FUN_00fe8d80(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
         }
     }
 }
@@ -706,19 +800,19 @@ void RuleVector::resize(uint32_t newSize)
 // @ 0x00fea510
 void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 {
-    if (GetCurrentGameMode() != &sGameModeSpace)
+    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
-    if (IsPlayerProtected() && mForcedTurnCount == 0)
+    if (((GrowthState*)this)->ShouldGrow() && mForcedTurnCount == 0)
         return;
 
     cPropertyList* pl = mpPropList;
-    int mod = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+    int mod = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
     int stamp = pl->mDescriptionCount + mod;
     if (stamp != mPropListModCount) {
-        int mod2 = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+        int mod2 = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
         mPropListModCount = pl->mDescriptionCount + mod2;
-        TryGetUIntProperty(pl, 0x429d68c, &mMinTimeMin);
-        TryGetUIntProperty(mpPropList, 0x429d69c, &mMaxTimeMin);
+        TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
+        TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
     }
 
     Vec* volatile stack = &mEmpireStack;   // retail keeps this pointer in a stack slot
@@ -741,7 +835,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
     int ctx = GetUniverseContext();
     uint32_t savedLo = 0;
     uint32_t savedHi = 0;
-    if (!IsPlayerProtected()) {
+    if (!((GrowthState*)this)->ShouldGrow()) {
         if ((mLastContext == 2) == (ctx == 2)) {
             mElapsedTimeSinceLastTick += ((uint64_t)dtHi << 32) | dtLo;
         } else {
@@ -771,11 +865,11 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         int count = (int)(recs.e - recs.b);
         for (int i = 0; i < count; ++i) {
             StarRecord* record = recs.b[i];
-            int avatar = record->GetAvatar();
-            void* empire = StarManager()->GetEmpireByID_00ba9370(avatar);
+            int avatar = ((int)((SP::cGameNounManager*)record)->GetAvatar());
+            void* empire = ((void*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar));
             void* playerEmpire = GetPlayerEmpire();
             if (avatar != *(int*)((char*)playerEmpire + 0x84) &&
-                (((Noun*)record)->GetItemInstanceID() & 0x100) == 0 &&
+                (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&
                 ((*(uint32_t*)((char*)empire + 0x50) >> 6) & 1) == 0) {
                 uint32_t out;
                 uint32_t value = avatar;
@@ -785,7 +879,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 
         if (stack->mpBegin != stack->mpEnd)
             ((IMessageServer*)SP::MessageServer())->s14(0x609f3d9, 0, 0);
-        recs.Destroy_00ae6970();
+        ((C_00ae6970*)&recs)->Run();
     }
 }
 
@@ -892,7 +986,7 @@ void BehaviorRule::Execute(void* args)
     mPlayer = 0.0f;
     mRelationship = 0.0f;
     mColorName = &sEmptyString;
-    mArgSpec.Parse(args, parser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)args, (EA::ArgScript::cIParser*)parser);
 }
 
 // @ 0x00feab10
@@ -903,7 +997,7 @@ uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list
         parser->Reset();
     parser->s08();
 
-    BehaviorRule* rule = (BehaviorRule*)AllocateBehaviorRule(0x10c);
+    BehaviorRule* rule = (BehaviorRule*)FUN_006abeb0(0x10c);
     if (rule) {
         rule = new (rule) BehaviorRule();
         rule->v0c();
@@ -963,16 +1057,16 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
-    int mod = (mpPropList->mModificationCount == 0) ? 0 : mpPropList->GetModificationCount();
+    int mod = (mpPropList->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)mpPropList)->GetModificationCount();
     mPropListModCount = mpPropList->mDescriptionCount + mod;
 
     Property* prop = 0;
     if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
-        mMinTimeMin = *prop->GetInt();
+        mMinTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
-        mMaxTimeMin = *prop->GetInt();
+        mMaxTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
-        mInitForcedTurnCount = *prop->GetInt();
+        mInitForcedTurnCount = *((EA::Variant*)prop)->GetInt();
 
     mStarColorWeights.Reserve(3);
     mStarRelationshipModifier.Reserve(9);
@@ -997,7 +1091,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
 
     if (buf)
-        FreeArray(buf);
+        operator delete[](buf);
 }
 
 extern "C" void FUN_00572810();   // 0x00572810
@@ -1025,6 +1119,41 @@ extern "C" void FUN_00aff870();   // 0x00aff870
 extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
 extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_00692ca0();
+void Row0_00aff840();
+void Row0_00aff870();
+extern "C" void ParseInt64_00692fd0() throw(...);
+void Row0_00694ec0();
+void Shared1_00b1fbf0();
+void Shared2_00595a70();
+void Row1_00aff840();
+void Row1_00aff870();
+extern "C" void ParseInt64_00692fd0() throw(...);
+void Row1_00694ec0();
+void Row2_00572810();
+void Row2_00572840();
+void Row2_00692ff0();
+void Row2_00694ee0();
+void Shared3_00b1fbf0();
+void Shared4_0057cde0();
+void Row3_00572810();
+void Row3_00572840();
+void Row3_00692ff0();
+void Row3_00694ee0();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+void Row4_00693090();
+void Row4_00694fa0();
+void Shared5_00b1fbf0();
+void Shared6_0057ce00();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+void Row5_00693090();
+void Row5_00694fa0();
+
 // @ 0x01396440
 void init_15b47b8()
 {
@@ -1033,78 +1162,82 @@ void init_15b47b8()
     d.hash = 0x42a2fbd;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
-    d.fn3 = (const void*)FUN_00aff840;
-    d.fn4 = (const void*)FUN_00aff870;
-    d.fn5 = (const void*)FUN_00692fd0;
-    d.fn6 = (const void*)FUN_00694ec0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_00595a70;
+    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn3 = (const void*)Row0_00aff840;
+    d.fn4 = (const void*)Row0_00aff870;
+    d.fn5 = (const void*)ParseInt64_00692fd0;
+    d.fn6 = (const void*)Row0_00694ec0;
+    d.fn7 = (const void*)Shared1_00b1fbf0;
+    d.fn8 = (const void*)Shared2_00595a70;
     d.size = 0x38;
     g_15b47b8[0] = d;
     d.name = g_149481c;
     d.hash = 0x5a5bc48;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
-    d.fn3 = (const void*)FUN_00aff840;
-    d.fn4 = (const void*)FUN_00aff870;
-    d.fn5 = (const void*)FUN_00692fd0;
-    d.fn6 = (const void*)FUN_00694ec0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_00595a70;
+    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn3 = (const void*)Row1_00aff840;
+    d.fn4 = (const void*)Row1_00aff870;
+    d.fn5 = (const void*)ParseInt64_00692fd0;
+    d.fn6 = (const void*)Row1_00694ec0;
+    d.fn7 = (const void*)Shared1_00b1fbf0;
+    d.fn8 = (const void*)Shared2_00595a70;
     d.size = 0x40;
     g_15b47b8[1] = d;
     d.name = g_1494808;
     d.hash = 0x54ffe6e;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
-    d.fn3 = (const void*)FUN_00572810;
-    d.fn4 = (const void*)FUN_00572840;
-    d.fn5 = (const void*)FUN_00692ff0;
-    d.fn6 = (const void*)FUN_00694ee0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_0057cde0;
+    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn3 = (const void*)Row2_00572810;
+    d.fn4 = (const void*)Row2_00572840;
+    d.fn5 = (const void*)Row2_00692ff0;
+    d.fn6 = (const void*)Row2_00694ee0;
+    d.fn7 = (const void*)Shared3_00b1fbf0;
+    d.fn8 = (const void*)Shared4_0057cde0;
     d.size = 0x58;
     g_15b47b8[2] = d;
     d.name = g_14947f8;
     d.hash = 0x54ffe6d;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
-    d.fn3 = (const void*)FUN_00572810;
-    d.fn4 = (const void*)FUN_00572840;
-    d.fn5 = (const void*)FUN_00692ff0;
-    d.fn6 = (const void*)FUN_00694ee0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_0057cde0;
+    d.fn2 = (const void*)Shared0_00692ca0;
+    d.fn3 = (const void*)Row3_00572810;
+    d.fn4 = (const void*)Row3_00572840;
+    d.fn5 = (const void*)Row3_00692ff0;
+    d.fn6 = (const void*)Row3_00694ee0;
+    d.fn7 = (const void*)Shared3_00b1fbf0;
+    d.fn8 = (const void*)Shared4_0057cde0;
     d.size = 0x5c;
     g_15b47b8[3] = d;
     d.name = g_14947ec;
     d.hash = 0x57e1d98;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)FUN_00693090;
-    d.fn6 = (const void*)FUN_00694fa0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_0057ce00;
+    d.fn5 = (const void*)Row4_00693090;
+    d.fn6 = (const void*)Row4_00694fa0;
+    d.fn7 = (const void*)Shared5_00b1fbf0;
+    d.fn8 = (const void*)Shared6_0057ce00;
     d.size = 0x48;
     g_15b47b8[4] = d;
     d.name = g_14947d8;
     d.hash = 0x66b6169;
     d.fn0 = 0;
     d.fn1 = 0;
-    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)FUN_00693090;
-    d.fn6 = (const void*)FUN_00694fa0;
-    d.fn7 = (const void*)FUN_00b1fbf0;
-    d.fn8 = (const void*)FUN_0057ce00;
+    d.fn5 = (const void*)Row5_00693090;
+    d.fn6 = (const void*)Row5_00694fa0;
+    d.fn7 = (const void*)Shared5_00b1fbf0;
+    d.fn8 = (const void*)Shared6_0057ce00;
     d.size = 0x49;
     g_15b47b8[5] = d;
 }
+
+// globals this file uses, with the values the game starts with
+char sEmptyString = 0;  // 0x013ec47c
+PropertyDesc g_15b47b8[6];  // 0x015b47b8

@@ -32,7 +32,20 @@ extern "C" char g_147f5f4[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
 #include "cRefObject.h"
-char FUN_00809db0(void*, void const*);  // 0x00809db0
+#include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire* GetPlayerEmpire(); }  // 0x01021300
+struct cSortTriple;
+struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
+    bool HasKey(cSortTriple const*);  // 0x00ba9f80
+};
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
+struct cSPUIAssetBrowserLaunch;
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
@@ -208,7 +221,6 @@ public:
     bool         Init(const tUiKey* pKey, int mode, uint32_t id);   // 0x008120d0
     void         SetVisibility(int visible);           // 0x0080...
     void         Shutdown(int force);                  // 0x00811ad0
-    IWinX*       FindWindowByID(uint32_t id, bool recursive);       // 0x008105b0
 };
 }
 namespace SP {
@@ -234,14 +246,13 @@ namespace SP {
 class cCursorTable {
 public:
     void AddCursor(uint32_t id, const wchar_t* pName, int a, int b, int c);   // 0x00802050
-    void SetCursor(uint32_t id);                                             // 0x00801bb0
 };
 }
 namespace SP {
 cCursorTable* __cdecl CursorManager();                 // 0x0067cab0
 }
 namespace SP {
-void* AllocLayoutObject(uint32_t size);                 // 0x006abeb0
+extern "C" void* FUN_006abeb0(uint32_t size) throw(...);                 // 0x006abeb0
 }
 namespace SP {
 void AutoSizeWindowForText(IWinX* pWindow, int a, int b);   // 0x00806600
@@ -288,13 +299,11 @@ class cSpeciesProfile_s00dd_1280 {
 public:
     uint8_t pad000[0x504];
     tUiKey  mBanKey;                                   // +0x504
-    void    GetUiName(WString* pOut);                  // 0x004da330
 };
 }
 namespace SP {
 class cSPCreatureBase_s00dd_1280 : public IQueryable {
 public:
-    cSpeciesProfile_s00dd_1280* GetSpeciesProfile();               // 0x00c0bbd0
 };
 }
 namespace SP {
@@ -330,7 +339,6 @@ namespace SP {
 namespace SP {
 class cDirectPropertyList_s00dd_1280 {
 public:
-    bool GetDescription(uint32_t id);                  // 0x006a25a0
 };
 }
 namespace SP {
@@ -350,7 +358,6 @@ namespace SP {
 void __fastcall FUN_00644b60(cUIPropertyList* pList);   // dtor
 }
 namespace SP {
-void __cdecl    FUN_0064a990(cUIPropertyList* pList);   // submit
 }
 namespace SP {
 bool              gbBanCursorsRegistered;               // 0x015a28f8
@@ -371,22 +378,22 @@ namespace SP {
 extern tUiKey     gBanDialogTitle;                      // 0x015a28e4
 }
 namespace SP {
-extern tUiKey     gBanSpaceOk;                          // 0x015a2914
+extern "C" tUiKey     gBanSpaceOk;                          // 0x015a2914
 }
 namespace SP {
-extern tUiKey     gBanSpaceBanned;                      // 0x015a2920
+extern "C" tUiKey     gBanSpaceBanned;                      // 0x015a2920
 }
 namespace SP {
-extern tUiKey     gBanGalaxyOk;                         // 0x015a292c
+extern "C" tUiKey     gBanGalaxyOk;                         // 0x015a292c
 }
 namespace SP {
-extern tUiKey     gBanGalaxyBanned;                     // 0x015a2938
+extern "C" tUiKey     gBanGalaxyBanned;                     // 0x015a2938
 }
 namespace SP {
-extern tUiKey     gBanNotAllowed;                       // 0x015a2944
+extern "C" tUiKey     gBanNotAllowed;                       // 0x015a2944
 }
 namespace SP {
-extern tUiKey     gBanMaxReached;                       // 0x015a2950
+extern "C" tUiKey     gBanMaxReached;                       // 0x015a2950
 }
 namespace SP {
 extern char       gSpaceGameMode;                       // 0x01654c10
@@ -405,20 +412,18 @@ AutoRefCount<IWinX> gBanDialogWindowRef;                // 0x015a2908
 void __fastcall FUN_00b5f950(AutoRefCount<IWinX>* pRef, int unused, IWinX* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
 }
 namespace SP {
-void* __cdecl GetCurrentGameMode();                     // 0x00b5b800
 }
 namespace SP {
 class cGameTimeManager {
 public:
-    void IncPauseGate(uint32_t reason);                 // 0x00b32220
-    void DecPauseGate(uint32_t reason);                 // 0x00b3...
+    int IncPauseGate(unsigned int);                 // 0x00b32220
+    int DecPauseGate(unsigned int);                 // 0x00b3...
 };
 }
 namespace SP {
 cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380
 }
 namespace SP {
-void* __cdecl GetPlayerEmpire();                        // 0x01021300
 }
 namespace SP {
 int  __cdecl FUN_00552300(int* pKey);                   // 0x00552300
@@ -436,8 +441,7 @@ namespace SP {
 struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
-struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
-void* __cdecl FUN_00b3d2a0();                           // 0x00b3d2a0
+struct cStarPickState_s00ba9f80 { };   // 0x00ba9f80
 }
 namespace SP {
 }
@@ -456,7 +460,7 @@ struct cObjectTemplateDB : VPad<30, IEmpty> {
 };
 }
 namespace SP {
-cObjectTemplateDB* __cdecl ObjectTemplateDB();          // 0x0067cb40
+extern "C" cObjectTemplateDB* __cdecl ObjectTemplateDB_0067cb40() throw(...);          // 0x0067cb40
 }
 namespace SP {
 struct cTextSetter {
@@ -490,7 +494,7 @@ virtual void s2c();
 };
 }
 namespace SP {
-cTextSetter* __cdecl FUN_0067de40();                    // 0x0067de40
+extern "C" cTextSetter* __cdecl StatusDisplay() throw(...);                    // 0x0067de40
 }
 namespace SP {
 struct IBanBase0 {
@@ -555,8 +559,8 @@ struct cBanUiObject {
 // ---- items of slice s00dd1280 end
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool         g_bSpyglassCursors;                      // 0x015a4bbc
-extern bool         g_bSpyglassActive;                       // 0x015a4bd5
+bool g_bSpyglassCursors = false;                      // 0x015a4bbc
+bool g_bSpyglassActive = false;                       // 0x015a4bd5
 extern uint32_t     g_SpyglassMode;                          // 0x015a4bd0
 extern uint32_t     g_SpyglassTextTarget;                    // 0x015a4bac
 #define PV(n) virtual void pv##n();
@@ -567,15 +571,14 @@ namespace SP {
     void* App();                                            // 0x0067dd10
 }
 void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
-void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  operator new
+extern "C" void* __cdecl FUN_006abeb0(uint32_t size) throw(...);                   // 0x006abeb0  operator new
 void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
-void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* window, int32_t a, int32_t b) throw(...); // 0x00806e40 AutoSizeWindowForText
 struct cAssetLaunchParams;
-void  __cdecl FUN_0064a990(cAssetLaunchParams* params);      // 0x0064a990
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
-extern ::cSPUILayout* g_pSpyglassLayout;                       // 0x015a4bc0
-extern EA::UTFWin::IWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
-extern EA::UTFWin::IWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
+::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
+EA::UTFWin::IWindow* g_pSpyglassTopWindow = 0;                    // 0x015a4bc4
+EA::UTFWin::IWindow* g_pSpyglassTextWindow = 0;                   // 0x015a4bc8
 struct cRefObject2 {                                         // refcounted object, addref +0x04/release +0x08
     PV(0)
     virtual void AddRef();                                   // +0x04
@@ -583,7 +586,6 @@ struct cRefObject2 {                                         // refcounted objec
 };
 struct CursorTable {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, int32_t a, int32_t b, int32_t c); // 0x00802050
-    bool FindLocal(uint32_t id);                             // 0x00801bb0
 };
 struct cAppObject {                                          // SP::App() result
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -599,15 +601,12 @@ struct MessageServer_s00e0_94f0 {
 };
 struct MessageServer_s00e0_94f0* GetMessageServer();                    // 0x0067dcc0
 struct cGameTimeManager_s00e0_94f0 {
-    void IncPauseGate(uint32_t gate);                         // 0x00b32220
-    void DecPauseGate(uint32_t gate);                         // 0x00b32250
 };
 struct cGameObject {                                          // the caller's object (slot +0x0c query)
     PV(0) PV(1) PV(2)
     virtual void* v3(uint32_t kind);                          // +0x0c
 };
 struct cSPCreatureBase_s00e0_94f0 {
-    void* GetSpeciesProfile();                                // 0x00c0bbd0
 };
 struct cCreatureOrWhatever {                                  // second kind queried by 0x00e09910
     void* FUN_00bcc330();                                     // 0x00bcc330 (thiscall, returns pointer)
@@ -714,7 +713,7 @@ void cUIBanningContent::Init()
     }
     if (!gBanLayout.get()) {
         cSPUILayout* pLayout;
-        void* pMemory = AllocLayoutObject(0x18);
+        void* pMemory = FUN_006abeb0(0x18);
         if (pMemory)
             pLayout = ((cSPUILayout*)pMemory)->CenterWindowInRect();
         else
@@ -731,17 +730,17 @@ void cUIBanningContent::Init()
     gBanLayout.get()->Init(&key, 1, 0x5f1bfc10);
     gBanLayout.get()->SetVisibility(0);
 
-    IWinX* pModeWindow = gBanLayout.get()->FindWindowByID(0x452bd20, true);
+    IWinX* pModeWindow = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x452bd20, true));
     gBanModeWindowRef = pModeWindow;
     if (gBanModeWindowRef.get())
         gBanModeWindowRef.get()->AddWinProc(&gBanModeWinProc);
 
-    IWinX* pContentWindow = gBanLayout.get()->FindWindowByID(0xffffffff, true);
+    IWinX* pContentWindow = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0xffffffff, true));
     gBanContentWindowRef = pContentWindow;
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(0x10, true);
 
-    IWinX* pText = gBanLayout.get()->FindWindowByID(0x452c168, true);
+    IWinX* pText = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x452c168, true));
     if (pText)
         AutoSizeWindowForText(pText, 1, 0);
 }
@@ -771,10 +770,10 @@ void cUIBanningContent::SetModeWindows(bool show)
     if (!gBanModeWindowRef.get())
         return;
     gBanModeWindowRef.get()->SetFlag(1, show);
-    if (GetCurrentGameMode() != &gSpaceGameMode)
+    if (SP::GetCurrentGameMode() != 0x1654c10)
         return;
-    IWinX* pPlanetName = gBanLayout.get()->FindWindowByID(0x7d8ccf0, true);
-    IWinX* pHint = gBanLayout.get()->FindWindowByID(0x7d8ccc8, true);
+    IWinX* pPlanetName = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x7d8ccf0, true));
+    IWinX* pHint = ((IWinX*)((::cSPUILayout*)gBanLayout.get())->FindWindowByID(0x7d8ccc8, true));
     if (!pPlanetName || !pHint)
         return;
     pPlanetName->SetFlag(1, !show);
@@ -804,7 +803,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         pKey[1] == (int)pProfile->mBanKey.mGroup && pKey[2] == (int)pProfile->mBanKey.mName)
         result = 3;
 
-    if (GetCurrentGameMode() == &gSpaceGameMode) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)FUN_00ffbe50();
         cPlayerInventory* pInventory = pSpaceGame->GetPlayerInventory();
         bool bSame = pInventory->mKey.mId == (uint32_t)pKey[0] &&
@@ -812,12 +811,12 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
                      pInventory->mKey.mName == (uint32_t)pKey[2];
         bool bBanned = bSame;
         if (!bSame) {
-            bBanned = ((cEmpire_s00c328c0*)GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
+            bBanned = ((cEmpire_s00c328c0*)SP::GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
         }
         if (bBanned)
             result = 3;
     }
-    if (((cStarPickState_s00ba9f80*)FUN_00b3d2a0())->FUN_00ba9f80(pKey))
+    if (((cStarPickState*)SP::StarManager())->HasKey((cSortTriple const*)pKey))
         return 3;
     return result;
 }
@@ -858,7 +857,7 @@ int* cUIBanningContent::GetKey(IQueryable* pObject)
     if (pObject) {
         cSPCreatureBase_s00dd_1280* pCreature = (cSPCreatureBase_s00dd_1280*)pObject->QueryInterface(0xce9f6639);
         if (pCreature) {
-            cSpeciesProfile_s00dd_1280* pProfile = pCreature->GetSpeciesProfile();
+            cSpeciesProfile_s00dd_1280* pProfile = ((cSpeciesProfile_s00dd_1280*)((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile());
             if (pProfile)
                 return (int*)&pProfile->mBanKey;
         }
@@ -883,7 +882,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
 {
     gbBanModeActive = true;
     if (playSound)
-        CursorManager()->SetCursor(0x5ecbdffd);
+        ((cSPUICursorManager*)CursorManager())->SetLocalCursor(0x5ecbdffd);
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
@@ -897,7 +896,7 @@ namespace SP {
 void cUIBanningContent::EndBanMode(bool playSound)
 {
     if (playSound)
-        CursorManager()->SetCursor(0x1002);
+        ((cSPUICursorManager*)CursorManager())->SetLocalCursor(0x1002);
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
@@ -937,7 +936,7 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
     key.mGroup = (uint32_t)pKey[1];
     key.mName = (uint32_t)pKey[2];
     if (key.mId) {
-        cObjectTemplateDB* pTemplateDB = ObjectTemplateDB();
+        cObjectTemplateDB* pTemplateDB = ObjectTemplateDB_0067cb40();
         pTemplateDB->AddKey(&key, 1);
         if (FUN_00b5ca70()) {
             MessageServer()->Send(0x4715068, 0, 0);
@@ -950,7 +949,7 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
 
 namespace SP {
 extern WString  sBanName;                            // 0x016a00bc, lazily constructed
-extern uint32_t sBanNameInit;                        // 0x016a00cc
+uint32_t sBanNameInit = 0;                        // 0x016a00cc
 extern "C" void DestroyBanName();                    // 0x013c5ab0 atexit dtor
 extern "C" int __cdecl atexit(void (__cdecl*)());    // 0x011e07ef
 }  // namespace SP
@@ -962,7 +961,7 @@ const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
     if (pObject) {
         cSPCreatureBase_s00dd_1280* pCreature = (cSPCreatureBase_s00dd_1280*)pObject->QueryInterface(0xce9f6639);
         if (pCreature) {
-            cSpeciesProfile_s00dd_1280* pProfile = pCreature->GetSpeciesProfile();
+            cSpeciesProfile_s00dd_1280* pProfile = ((cSpeciesProfile_s00dd_1280*)((SP::cSPCreatureBase*)pCreature)->GetSpeciesProfile());
             if (pProfile) {
                 if ((sBanNameInit & 1) == 0) {
                     sBanNameInit |= 1;
@@ -971,7 +970,7 @@ const wchar_t* cUIBanningContent::GetName(IQueryable* pObject)
                     sBanName.mpCapacity = gEmptyString16 + 1;
                     atexit(DestroyBanName);
                 }
-                pProfile->GetUiName(&sBanName);
+                ((SP::cSpeciesProfile*)pProfile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&sBanName)));
                 return sBanName.mpBegin;
             }
         }
@@ -998,25 +997,25 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
     if (!pName || pKey[0] == 0)
         return;
 
-    if (gAppProperties->GetDescription(0x9e076129)) {
+    if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x9e076129)) {
         cUIPropertyList list;
         FUN_00644b10(&list);
         list.mPropertyId = 0x578c04fa;
         list.mKey.mId = (uint32_t)pKey[0];
         list.mKey.mGroup = (uint32_t)pKey[1];
         list.mKey.mName = (uint32_t)pKey[2];
-        FUN_0064a990(&list);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&list);
         FUN_00644b60(&list);
         return;
     }
 
-    FUN_0067de40()->GetSomething()->AddText(pName, 0);
+    StatusDisplay()->GetSomething()->AddText(pName, 0);
     MessageServer()->SendTo(&gBanDialogTarget, 0x44dae7f);
 
     int state = GetBannabilityState(pKey);
     if (state == 0 || state == 2) {
         tUiKey* pMessage;
-        if (GetCurrentGameMode() == &gSpaceGameMode)
+        if (SP::GetCurrentGameMode() == 0x1654c10)
             pMessage = state ? &gBanSpaceBanned : &gBanSpaceOk;
         else
             pMessage = state ? &gBanGalaxyBanned : &gBanGalaxyOk;
@@ -1104,7 +1103,7 @@ void __cdecl FUN_00e09600()
 
     EA::UTFWin::IWindow* label = g_pSpyglassLayout->FindWindowByID(0x0452c168, true);
     if (label != 0) {
-        FUN_00806e40(label, 1, 0);
+        AutoSizeWindowForText_00806e40(label, 1, 0);
     }
 }
 
@@ -1166,7 +1165,7 @@ cStaticOwner* __cdecl FUN_00e09910(cGameObject* obj)
     if (obj != 0) {
         void* creature = obj->v3(0xce9f6639);
         if (creature != 0) {
-            void* profile = ((cSPCreatureBase_s00e0_94f0*)creature)->GetSpeciesProfile();
+            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
             if (profile != 0) {
                 return (cStaticOwner*)((char*)profile + 0x504);
             }
@@ -1189,11 +1188,11 @@ cStaticOwner* __cdecl FUN_00e09910(cGameObject* obj)
 }
 
 // @ 0x00e099d0
-void __cdecl FUN_00e099d0(int8_t refreshCursor)
+extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor) throw(...)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x5ecbdffd);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x5ecbdffd);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 1);
@@ -1202,15 +1201,15 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
         g_pSpyglassTextWindow->SetFlag(1, 1);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
-    timeManager->IncPauseGate(0x04bf38a7);
+    ((SP::cGameTimeManager*)timeManager)->IncPauseGate(0x04bf38a7);
     GetMessageServer()->v5(0x0691a1c3, 0, 0);
 }
 
 // @ 0x00e09a50
-void __cdecl FUN_00e09a50(int8_t refreshCursor)
+extern "C" void __cdecl FUN_00e09a50(int8_t refreshCursor) throw(...)
 {
     if (refreshCursor != 0) {
-        ((CursorTable*)FUN_0067cab0())->FindLocal(0x1002);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x1002);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 0);
@@ -1219,13 +1218,13 @@ void __cdecl FUN_00e09a50(int8_t refreshCursor)
         g_pSpyglassTextWindow->SetFlag(1, 0);
     }
     cGameTimeManager_s00e0_94f0* timeManager = (cGameTimeManager_s00e0_94f0*)SP::GameTimeManager_s00e0_94f0();
-    timeManager->DecPauseGate(0x04bf38a7);
+    ((SP::cGameTimeManager*)timeManager)->DecPauseGate(0x04bf38a7);
     g_bSpyglassActive = false;
     GetMessageServer()->v5(0x06202731, 0, 0);
 }
 
 // @ 0x00e09ad0
-bool __cdecl FUN_00e09ad0(cGameObject* obj)
+extern "C" bool __cdecl FUN_00e09ad0(cGameObject* obj) throw(...)
 {
     cStaticOwner* owner = FUN_00e09910(obj);
     return owner->mField00 != 0;
@@ -1247,7 +1246,11 @@ void __cdecl FUN_00e09bf0(cGameObject* obj)
         params.mOwner2 = owner->mField08;
         params.mFlag24 = 1;
         params.mFlag13 = 0;
-        FUN_0064a990(&params);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&params);
         params.Destroy();
     }
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_SpyglassMode = 0x1510d07u;  // 0x015a4bd0
+namespace SP { WString sBanName; }  // 0x016a00bc

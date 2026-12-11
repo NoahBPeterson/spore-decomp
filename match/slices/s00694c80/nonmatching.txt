@@ -1,1 +1,0 @@
-00694c80 8 other: same calls and stores; ours resets the EH state to -1 before the temporary's inlined destructor (mov [esp+0x18], -1) and retail does not; flags /O2 /MD /Gy /EHsc /GS- /TP

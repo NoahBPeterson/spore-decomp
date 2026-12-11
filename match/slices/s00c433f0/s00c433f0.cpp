@@ -29,8 +29,8 @@ struct cSteerState {
 // @ 0x00c433f0
 cSteerState* cSteerState::Reset()
 {
-    m0c = 0; m10 = 0; m14 = 0;
     float k6c = g_1470f1c;
+    m0c = 0; m10 = 0; m14 = 0;
     m20 = g_168e7e4;
     m24 = g_168e7e8;
     m28 = g_168e7ec;

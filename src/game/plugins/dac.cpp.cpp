@@ -56,7 +56,7 @@ uint8_t g_16e633c = 0;                  // 0x16e633c  number of devices
 float g_14c2f6c[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0.0f };                // 0x14c2f6c  allowed sample rates (22050...)
 int g_14c2f88[6] = { 0, 1, 2, 3, 0, 0 };                // 0x14c2f88  device ordinal table
 extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
-extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
+extern "C" uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern "C" __declspec(dllimport) void* __stdcall GetForegroundWindow();
 extern "C" __declspec(dllimport) void* __stdcall GetDesktopWindow();
 extern "C" int __stdcall FUN_0120ba6a(const void*, void*);        // 0x0120ba6a DSOUND ordinal 9 thunk
@@ -93,7 +93,6 @@ struct Ctx_s0113_cea0 {
     void M68c1b0(uint32_t, uint32_t);         // 0x68c1b0
     void M11547e0();                          // 0x11547e0
     void SysFree(void*, int);                 // 0x112c850
-    bool FUN_0113cd80(uint8_t*);              // 0x113cd80
     void FUN_0113ce00();                      // 0x113ce00  Dac::Mix
 
     // slice functions
@@ -190,7 +189,7 @@ bool Ctx_s0113_cea0::FUN_0113d930()
             if (hwnd == 0)
                 hwnd = GetDesktopWindow();
             if ((Slot<int(__stdcall*)(void*, void*, int)>(ds, 6))(ds, hwnd, 2) >= 0) {
-                if (((Ctx_s0113_cea0*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
+                if (((Ctx*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
                     ((Ctx_s0113_cea0*)this)->FUN_0113d7b0()) {
                     uint64_t v = FUN_0113ccf0(local_10 + 8);          // the GUID's last eight bytes
                     ((Ctx_s0113_cea0*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));
@@ -204,3 +203,6 @@ bool Ctx_s0113_cea0::FUN_0113d930()
     if (p) { Release(p); W(this, 0x48) = 0; }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_16e6308[1];  // 0x016e6308

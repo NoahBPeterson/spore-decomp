@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
+    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
+}; } } }
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
@@ -15,7 +20,6 @@ class System
 {
 public:
 	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
-	void  Free(void* p, int flags);                                  // 0x0112c850
 };
 extern "C" int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
 extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
@@ -99,8 +103,8 @@ void* __stdcall FUN_01133fc0(int* desc, int param_2, int param_3, System* param_
 		if (p[3] != 0)
 			((void (__cdecl*)(int*))p[3])(p);
 		if (p[4] != 0)
-			((System*)g_sys)->Free((void*)p[4], 0);
-		((System*)g_sys)->Free(p, 0);
+			((rw::audio::core::System*)g_sys)->Free((void*)p[4], 0);
+		((rw::audio::core::System*)g_sys)->Free(p, 0);
 	}
 	return 0;
 }

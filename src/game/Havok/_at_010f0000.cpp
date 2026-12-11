@@ -11,14 +11,17 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
-void FUN_0110fd70(unsigned char*, int);  // 0x0110fd70
+int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
+struct hkRemovePointSink;
+void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
+void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkThreadMemory
 {
 public:
-    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment);
+    void deallocateChunk(void*, int, int);
 };
 extern uint32_t g_hkThreadMemoryTls;                    // 0x016e4174
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
@@ -116,7 +119,7 @@ struct hkSolveOutput
     float    mField4;       // +0x04
     float    mField8;       // +0x08
 };
-extern "C" float f_01485720;                     // 0x01485720  1.0f
+extern "C" float DAT_01485720;                     // 0x01485720  1.0f
 extern "C" void hkSolveSingleContact(const hkContactPoint_s010e_f580* cp, float time, const hkSolveParams* params,
                                      void* bodyA, void* bodyB, void* contactMgr, hkSolveOutput* output);
 static void hkArrayAppend(hkArrayEntity& array, hkEntity_s010e_f580* entity)
@@ -394,7 +397,7 @@ struct ResultArray
     int mSize;             // +4
     int mCapacityAndFlags; // +8
 };
-int FUN_010b1d70(int a, int b, int c, int d, int e, void* out);
+extern "C" int hkPoweredChain_JacobiBuild(int a, int b, int c, int d, int e, void* out) throw(...);
 int FUN_010f0e90(int a, SimObjectRef* ref, const void* buf, int d, int e);
 struct FlagList
 {
@@ -997,7 +1000,7 @@ class hkClass;
 // ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned __int64 __rdtsc();
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
-extern const char g_hkTimerEndTag1[];               // 0x0149cc34
+extern "C" const char g_hkTimerEndTag1[];               // 0x0149cc34
 #pragma intrinsic(__rdtsc)
 typedef int   hkInt32;
 typedef unsigned short hkContactPointId;
@@ -1406,8 +1409,6 @@ namespace hkPredGskAgent3
 {
     void __cdecl sepNormal(const hkAgent3Input& input, void* agentData, hkVector4_s010f_df80& sepNormalOut);           // 0x010ff8c0
 }
-extern int      __cdecl hkGsk_closestPoints(hkGskInfo* info, void* cache, hkVector4_s010f_df80* sepNormal, hkVector4_s010f_df80* out);  // 0x0110fa20
-extern void     __cdecl hkGskManifold_cleanup(hkUchar* manifold, hkContactMgr_s010f_df80* mgr);                                    // 0x0110fdd0
 extern void     __cdecl hkGskManifold_update(hkUchar* manifold, hkVector4_s010f_df80* verts, int numRemoved,
                                              hkProcessCollisionOutput_s010f_df80* out, hkContactMgr_s010f_df80* mgr);                         // 0x0110fe20
 extern unsigned __cdecl hkGskManifold_numRemoved(hkUchar* manifold, void* cache);                                       // 0x01111330
@@ -1597,8 +1598,6 @@ struct hkGskInfo_s010f_f9e0
         c_[0] = (hkUint32_s010f_f9e0)(name); \
         c_[1] = (hkUint32_s010f_f9e0)__rdtsc(); \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3); } } while (0)
-extern int      __cdecl hkGsk_closestPoints(hkGskInfo_s010f_f9e0* info, void* agentData, hkVector4_s010f_f9e0* sepNormal, hkVector4_s010f_f9e0* out);   // 0x0110fa20
-extern void     __cdecl hkGskManifold_cleanup(hkUchar* manifold, hkContactMgr_s010f_f9e0* mgr);                                    // 0x0110fdd0
 extern void     __cdecl hkGskManifold_update(hkUchar* manifold, hkVector4_s010f_f9e0* verts, int numRemoved,
                                              hkProcessCollisionOutput_s010f_f9e0* out, hkContactMgr_s010f_f9e0* mgr);                         // 0x0110fe20
 extern int      __cdecl hkGsk_addPoint(hkUchar* manifold, const hkCdBody_s010f_f9e0* a, const hkCdBody_s010f_f9e0* b,
@@ -1747,7 +1746,7 @@ void hkLs_doSimpleCollisionResponse(hkWorld_s010e_f580* world, const hkToiEvent&
 }
 
 // @ 0x010f1350
-void FUN_010f1350(void* input, int priority, float time, hkArray<hkEntity_s010f_1350*>* toBeActivated, hkFixedArray<unsigned char>* flags, hkArray<hkEntity_s010f_1350*>* newEntities, hkArray<hkConstraintInstance_s010f_1350*>* newConstraints)
+void hkLs_toiActivateEntitiesAndCheckConstraints(void* input, int priority, float time, hkArray<hkEntity_s010f_1350*>* toBeActivated, hkFixedArray<unsigned char>* flags, hkArray<hkEntity_s010f_1350*>* newEntities, hkArray<hkConstraintInstance_s010f_1350*>* newConstraints)
 {
     if (toBeActivated->m_size <= 0)
         return;
@@ -1835,7 +1834,7 @@ void FUN_010f1350(void* input, int priority, float time, hkArray<hkEntity_s010f_
 }
 
 // @ 0x010f1690
-void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
+void hkLs_areConstraintsSatisfied(char* out, ConstraintContext* ctx, ConstraintArray* constraints, int param4, ResultArray* results)
 {
     char ok = 1;
     if (constraints->mSize > 0) {
@@ -1845,7 +1844,7 @@ void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraint
             EntityKind* obj = (EntityKind*)ref->mObject;
             if (obj->mKind == 4) {
                 char buf[0x400];
-                int u = FUN_010b1d70(ctx->mId, ref->mIndex, ctx->mFlags, ctx->mParam, 0x100, buf);
+                int u = hkPoweredChain_JacobiBuild(ctx->mId, ref->mIndex, ctx->mFlags, ctx->mParam, 0x100, buf);
                 int found = FUN_010f0e90(ctx->mSolver->mField8, ref, buf, u, param4);
                 if (found >= 0) {
                     if (results == 0) {
@@ -1879,7 +1878,7 @@ void FUN_010f1690(char* out, ConstraintContext* ctx, ConstraintArray* constraint
 }
 
 // @ 0x010f17f0
-void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
+void hkLs_backstepAndFreezeEntireIsland(int dtBits, Island* island, FlagList* flagList, ResultArray* out)
 {
     int i = 0;
     if (island->mBodyCount > 0) {
@@ -1904,13 +1903,13 @@ void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* o
             m->mPositionBits[3] = m->mStepPositionBits[3];
             m->mDerivedBits[3] = dtBits;
             i++;
-            m->mStepDerived[3] = f_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
+            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
         } while (i < island->mBodyCount);
     }
 }
 
 // @ 0x010f18d0
-void FUN_010f18d0(Island* island, FlagList* flagList)
+void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList* flagList)
 {
     int i = 0;
     if (island->mBodyCount > 0) {
@@ -3011,7 +3010,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
             {
                 capsuleMode[i] = 0;
                 entry->m_userData &= ~(CAPSULE_MODE_A << i);
-                hkGskManifold_cleanup(manifold, input.m_contactMgr);
+                FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 entry->m_numContactPoints = manifold[2];
                 *(hkUint32_s010f_df80*)manifold = 0;
             }
@@ -3020,7 +3019,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
         {
             capsuleMode[i] = 1;
             entry->m_userData |= (CAPSULE_MODE_A << i);
-            hkGskManifold_cleanup(manifold, input.m_contactMgr);
+            FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
             entry->m_numContactPoints = manifold[2];
             *(hkUint32_s010f_df80*)manifold = 0;
         }
@@ -3120,11 +3119,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                 info.m_shapeA     = input.m_bodyA->m_shape;
                 info.m_shapeB     = input.m_bodyB->m_shape;
                 info.m_tolerance  = input.m_input->m_tolerance;
-                int gsk = hkGsk_closestPoints(&info, cache, separatingNormal, &sepOut);
+                int gsk = FUN_0110fa20((int*)&info, (unsigned char*)cache, (float*)separatingNormal, (float*)&sepOut);
                 if (gsk == 1)
                 {
                     if (manifold[2])
-                        hkGskManifold_cleanup(manifold, input.m_contactMgr);
+                        FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                     break;
                 }
             }
@@ -3186,7 +3185,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                FUN_0110fd70(manifold, 0);
+                                hkGskManifold_removePoint(manifold, 0);
                                 cp = start;
                             }
                         }
@@ -3308,11 +3307,11 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
             info.m_shapeA     = input.m_bodyA->m_shape;
             info.m_shapeB     = input.m_bodyB->m_shape;
             info.m_tolerance  = input.m_input->m_tolerance;
-            int gsk = hkGsk_closestPoints(&info, agentData, separatingNormal, &sepOut);
+            int gsk = FUN_0110fa20((int*)&info, (unsigned char*)agentData, (float*)separatingNormal, (float*)&sepOut);
             if (gsk == 1)
             {
                 if (manifold[2])
-                    hkGskManifold_cleanup(manifold, input.m_contactMgr);
+                    FUN_0110fdd0(manifold, (hkRemovePointSink*)input.m_contactMgr);
                 break;
             }
         }
@@ -3376,7 +3375,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                FUN_0110fd70(manifold, 0);
+                                hkGskManifold_removePoint(manifold, 0);
                                 cp = start;
                             }
                         }

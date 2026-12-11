@@ -26,6 +26,7 @@ extern "C" char g_154edec[];
 #include "EA/UTFWin/IRenderer.h"
 #include "EA/Text/Typesetter.h"
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
 // ---- items of slice s0094fb80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -55,7 +56,6 @@ public:
 extern char g_154ecf0[];                                   // 0x154ecf0
 extern void*  g_pSerTypeTable[4096]; // 0x154eea0
 int g_166b134 = 0;
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 void* __cdecl FUN_00920090();
 void __cdecl FUN_009574f0();
 void __cdecl FUN_00951360();
@@ -108,7 +108,7 @@ typedef Float4 (__thiscall *GetFloat4Fn)(void* pObj);
 
 // ---- items of slice s009579f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchange)
-void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00F473A0
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00F473A0
 struct VTab {
     virtual void  v00();
     virtual void  v04();
@@ -347,12 +347,12 @@ struct RenderCtx {
     // @ 0x95bd60
     void __thiscall RenderList(Node* lst, const RectF* r);
 };
-extern IRenderMode* __cdecl GetDefaultMode();                        // 0x951d50
+extern "C" IRenderMode* __cdecl GetDefaultMode() throw(...);                        // 0x951d50
 extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095b310 end
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* kSerTypeTable[];                                                          // 0x154eea0
+extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
 extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
 extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
@@ -765,7 +765,7 @@ void* UIObj::VirtualDtor(unsigned char flags)
     }
     self[0] = (int)g_13eb938;
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -1340,3 +1340,8 @@ void CM::Multiply(const float* o)
             ((int*)m)[0x10] = ((const int*)o)[0x10];
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154ede4[4]; }  // 0x0154ede4
+extern "C" { char g_154ede8[4]; }  // 0x0154ede8
+extern "C" { char g_154edec[4]; }  // 0x0154edec

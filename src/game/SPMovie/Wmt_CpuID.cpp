@@ -286,3 +286,7 @@ int WillametteNewInstructionHWSupport()
     return result;
 }
 }  // namespace 
+
+// globals this file uses, with the values the game starts with
+extern "C" void* g_vp6ExpandFn = 0;  // 0x016d9414
+extern "C" { Vp6DispatchTable g_16d9580; }  // 0x016d9580

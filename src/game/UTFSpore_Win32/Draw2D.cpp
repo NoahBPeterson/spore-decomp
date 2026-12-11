@@ -25,6 +25,24 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include <math.h>
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Renderable2DBuilder.h"
+struct DecalCell;
+struct Rec12;
+struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
+    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+};
+struct Rec12Vector {  // defined in SPAudio/AudioSystem.cpp
+    void DoInsertValue(Rec12*, Rec12 const*);  // 0x00a27910
+};
+namespace EA { namespace Messaging { namespace Server { struct HandlerInfo; } } }
+struct HandlerStackVector {  // defined in UTFSpore_Win32/EAMessage.cpp
+    void insertAt(EA::Messaging::Server::HandlerInfo*, EA::Messaging::Server::HandlerInfo*);  // 0x00884d90
+};
+void operator delete[](void*);  // 0x00f47380
+struct Rec40;
+Rec40* uninitialized_copy_Rec40(Rec40 const*, Rec40 const*, Rec40*);  // 0x00951c30
+struct Rec20;
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
+void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
@@ -40,6 +58,7 @@ struct MemPool {
     int  cur1;      // +0x58
 
     void* Alloc(unsigned size);
+    void Release(int);  // 0x009276c0
 };
 struct IterCopy {
     int f0, f1, f2, f3, f4, f5, f6, f7;
@@ -322,12 +341,11 @@ struct SimpleVectorCell {
   int mPad1;             // +0x10
   int mCount;            // +0x14
 
-  void DoInsertValue(CellData_s0095_4a00** position, CellData_s0095_4a00* const& value);  // 0x00a80dd0
   void push_back(CellData_s0095_4a00* p) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_4a00*(p);
     else
-      DoInsertValue(mpEnd, p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
   }
 };
 }
@@ -347,13 +365,12 @@ struct CellPool {              // gCellPool @ 0x0166aac4
 }
 namespace EA {
 namespace SP {
-extern CellPool* gCellPool;    // 0x0166aac4
+CellPool* gCellPool = 0;    // 0x0166aac4
 }
 }
 namespace EA {
 namespace SP {
 struct CellReleaser {
-  void Release(CellData_s0095_4a00* p);   // 0x009276c0
 };
 }
 }
@@ -383,14 +400,13 @@ struct CellData_s0095_4a00 {
 // ---- items of slice s00954a00 end
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern long g_refCount2D;            // 0x166aac8
-extern int    g_154ecd4;             // 0x154ecd4
+long g_refCount2D = 0;            // 0x166aac8
+int g_154ecd4 = 0;             // 0x154ecd4
 extern char   g_uiImage[0x40];       // 0x166aacc
 extern char   g_154ecd0[];           // 0x154ecd0
 extern char g_defaultTextStyle[];          // 0x166ae78
-void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
+void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 void  __cdecl operator delete(void*) throw();                                      // 0xf47380
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 void __cdecl InitFontSystem();                            // 0x951c60
 void __cdecl FUN_00956870(void*);
 void __cdecl FUN_00952f30();
@@ -439,11 +455,11 @@ struct R2DPool {
     void Reserve(int n);                         // 0x9529d0
 };
 struct TwoDState { const void* pDefault; int f4; float f8, fc, f10, f14; int f18, f1c, f20; };
-extern I2DSystem* g_pI2DSystem;      // 0x166aab8
+I2DSystem* g_pI2DSystem = 0;      // 0x166aab8
 extern R2DMemoryManager* g_pR2DMemoryManager;   // 0x166aac4
 extern R2DPool* g_pR2DPool;          // 0x166aac0
-extern IFontMgr* g_pFontMgr;         // 0x166ae74
-extern TwoDState g_twoDState;        // 0x166aad0
+IFontMgr* g_pFontMgr = 0;         // 0x166ae74
+TwoDState g_twoDState;        // 0x166aad0
 typedef void (__thiscall *VFn1i)(void*, int);
 static inline void** Vt(void* p) { return *(void***)p; }
 struct GlyphDisplayEntry { char data[0x28]; };
@@ -464,7 +480,7 @@ struct GlyphFixedVec {                     // eastl::fixed_vector<GlyphDisplayEn
     }
     ~GlyphFixedVec() {
         if (mpBegin && mpBegin != mpPoolBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     void resize(unsigned int n);           // 0x955850
 };
@@ -517,26 +533,22 @@ struct UIRes { void* Dtor(unsigned char flags); };
 // ---- items of slice s009568c0 end
 
 // ---- items of slice s00952390 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool g_fontCacheActive;      // 0x0166aabc
-extern void* g_fontHead;            // 0x0166ab10
-extern void* g_fontTail;            // 0x0166ab14
-extern void* g_fontRoot;            // 0x0166ab18
-extern uint8_t g_fontFlag;          // 0x0166ab1c
-extern uint32_t g_fontCount;        // 0x0166ab20
+bool g_fontCacheActive = false;      // 0x0166aabc
+void* g_fontHead = 0;            // 0x0166ab10
+void* g_fontTail = 0;            // 0x0166ab14
+void* g_fontRoot = 0;            // 0x0166ab18
+uint8_t g_fontFlag = 0;          // 0x0166ab1c
+uint32_t g_fontCount = 0;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
-void* EANew(uint32_t size, int align, int p3, const char* name, int p5, int p6, int p7, int p8); // 0x00f473d0
-void* copy_vec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
-void* uninit_copy20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
-void* uninit_copy40(const void* first, const void* last, void* dest);    // 0x00951c30  (0x28)
-void* copy_rec40(const void* first, const void* last, void* dest);       // 0x00952790  (0x28)
-void* copy_vec40b(void** out, const void* first, const void* last, void* dest, const void* p5); // 0x009527c0
+extern "C" void* copy_Rec20(const void* first, const void* last, void* dest) throw(...);       // 0x00951bf0  (0x14)
+extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, void* dest) throw(...);    // 0x00951bb0  (0x14)
+extern "C" void* FUN_00952790(const void* first, const void* last, void* dest) throw(...);       // 0x00952790  (0x28)
+extern "C" void* FUN_009527c0(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
-void  memmove_0fb3210(void* dst, const void* src, uint32_t n);           // 0x00fb3210
-void* vec_copy5(void** out, const void* first, const void* last, void* dest, const void* p5);   // 0x008f05f0
-void* copy_backward20(const void* first, const void* last, void* destEnd);                      // 0x00c50ad0
+extern "C" void  FUN_00fb3210(void* dst, const void* src, uint32_t n) throw(...);           // 0x00fb3210
+extern "C" void* CopyTableColumns(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...);   // 0x008f05f0
 struct BindElem;
 struct BindPool {
-  void Free(BindElem* p);  // 0x009276c0 (thiscall, ret 4)
 };
 extern BindPool* g_pBindPool;  // 0x016c8b44
 struct Mutex_s0095_2390 {
@@ -544,7 +556,6 @@ struct Mutex_s0095_2390 {
   ~Mutex_s0095_2390();            // 0x00922130
 };
 struct MemPool_s0095_2390 {
-  void* Alloc(uint32_t size);  // 0x00951d60 (thiscall, ret 4)
 };
 extern MemPool_s0095_2390* g_pMemPool;  // 0x0166aac4
 namespace EA {
@@ -645,7 +656,7 @@ struct Vertex2DVector_s0095_2390 : FixedVector<Vertex2D, 600> {
                             int tag);  // 0x00952b30
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
-    copy_vec20(mpEnd, mpEnd, mpBegin);
+    copy_Rec20(mpEnd, mpEnd, mpBegin);
     mpEnd = (Vertex2D*)((char*)mpEnd + n * (ptrdiff_t)sizeof(Vertex2D));
   }
 };
@@ -654,7 +665,6 @@ struct Vertex2DVector_s0095_2390 : FixedVector<Vertex2D, 600> {
 namespace EA {
 namespace UTFWin {
 struct PartVector_s0095_2390 : FixedVector<Renderable2DPart_s0095_2390, 16> {
-  void DoInsertValue(Renderable2DPart_s0095_2390* position, const Renderable2DPart_s0095_2390* value);  // 0x00a27910
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
     for (ptrdiff_t i = 0; i < n; ++i)
@@ -666,7 +676,7 @@ struct PartVector_s0095_2390 : FixedVector<Renderable2DPart_s0095_2390, 16> {
     if (mpEnd < mpCapacity)
       ++mpEnd;
     else
-      DoInsertValue(mpEnd, &temp);
+      ((::Rec12Vector*)this)->DoInsertValue((Rec12*)mpEnd, (Rec12 const*)&temp);
     return *(mpEnd - 1);
   }
 };
@@ -676,7 +686,6 @@ namespace EA {
 namespace UTFWin {
 struct TextSpanVector : FixedVector<Renderable2DTextSpan_s0095_2390, 30> {
   void push_back(const Renderable2DTextSpan_s0095_2390& value);                                // 0x00952ee0
-  void DoInsertValue(Renderable2DTextSpan_s0095_2390* position, const Renderable2DTextSpan_s0095_2390* value); // 0x00884d90
   void clear() {
     const ptrdiff_t n = mpEnd - mpBegin;
     for (ptrdiff_t i = 0; i < n; ++i)
@@ -857,7 +866,7 @@ struct FontTree {
 };  // namespace Text
 }
 }
-extern EA::Text::FontTree g_fontTree;  // 0x0166ab0c
+EA::Text::FontTree g_fontTree;  // 0x0166ab0c
 struct TextLayoutObj {
   char pad[0x248];
   uint32_t mKind;  // +0x248
@@ -894,7 +903,7 @@ struct Draw2DWindowMgr {
 
 // ---- items of slice s00953430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_half;       // 0x01471064
-extern float g_one;        // 0x01485720
+static const float g_one = 1.0f;        // 0x01485720
 void FUN_011e0744(void* dst, const void* src, uint32_t bytes);                                  // 0x011e0744
 struct MemPool_s0095_3430 {
   void* LockedAlloc(uint32_t size, int, int, int, int, int);  // 0x009289f0
@@ -960,14 +969,13 @@ struct FixedVector_s0095_3430 {
 namespace EA {
 namespace UTFWin {
 struct Vertex2DVector_s0095_3430 : FixedVector_s0095_3430<Vertex2D, 600> {
-  void DoInsertValue(Vertex2D* position, const Vertex2D* value);  // 0x00884d90
   void push_back(const Vertex2D& value) {
     Vertex2D* p = mpEnd;
     if (p < mpCapacity) {
       mpEnd = p + 1;
       if (p) *p = value;
     } else {
-      DoInsertValue(p, &value);
+      ((HandlerStackVector*)this)->insertAt((EA::Messaging::Server::HandlerInfo*)p, (EA::Messaging::Server::HandlerInfo*)&value);
     }
   }
 };
@@ -976,13 +984,12 @@ struct Vertex2DVector_s0095_3430 : FixedVector_s0095_3430<Vertex2D, 600> {
 namespace EA {
 namespace UTFWin {
 struct PartVector_s0095_3430 : FixedVector_s0095_3430<Renderable2DPart_s0095_3430, 16> {
-  void DoInsertValue(Renderable2DPart_s0095_3430* position, const Renderable2DPart_s0095_3430* value);  // 0x00a27910
   Renderable2DPart_s0095_3430& push_back() {
     Renderable2DPart_s0095_3430 temp;
     if (mpEnd < mpCapacity)
       ++mpEnd;
     else
-      DoInsertValue(mpEnd, &temp);
+      ((::Rec12Vector*)this)->DoInsertValue((Rec12*)mpEnd, (Rec12 const*)&temp);
     return *(mpEnd - 1);
   }
 };
@@ -1083,7 +1090,6 @@ struct CellDataVector {
   CellData** mpCapacity;  // +0x8
 
   void reserve(uint32_t n);  // 0x009529d0
-  void DoInsertValue(CellData** position, CellData* const& value);  // 0x00a80dd0
 
   void push_back(CellData* const& value) {
     CellData** p = mpEnd;
@@ -1091,7 +1097,7 @@ struct CellDataVector {
       mpEnd = p + 1;
       if (p) *p = value;
     } else {
-      DoInsertValue(p, value);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)p, (DecalCell**)value);
     }
   }
 };
@@ -1322,19 +1328,18 @@ struct SimpleVectorCell_s0095_59a0 {
   int mPad0;              // +0xc
   int mPad1;              // +0x10
   int mCount;             // +0x14
-  void DoInsertValue(CellData_s0095_59a0** position, CellData_s0095_59a0* const& value);  // 0x00a80dd0
   void push_back(CellData_s0095_59a0* p) {
     if (mpEnd < mpCapacity)
       ::new (mpEnd++) CellData_s0095_59a0*(p);
     else
-      DoInsertValue(mpEnd, p);
+      ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)p);
   }
 };
 }
 }
 namespace EA {
 namespace SP {
-extern SimpleVectorCell_s0095_59a0* gCellList;  // 0x0166aac0
+SimpleVectorCell_s0095_59a0* gCellList = 0;  // 0x0166aac0
 }
 }
 // ---- items of slice s009559a0 end
@@ -1358,7 +1363,7 @@ Rec40* uninitialized_copy_Rec40(const Rec40* first, const Rec40* last, Rec40* de
 }
 
 // @ 0x00951d10
-void SetFontMgr(IFontMgr* pFontMgr)
+extern "C" void SetFontMgr(IFontMgr* pFontMgr) throw(...)
 {
     IFontMgr* pOld = g_pFontMgr;
     if (pFontMgr != pOld) {
@@ -1575,8 +1580,8 @@ Elem0C* FUN_00952750(const Elem0C* first, const Elem0C* last, Elem0C* dst)
 // @ 0x00952800
 void ResourceHolder::Destroy()
 {
-  g_pBindPool->Free(mpElem30);
-  g_pBindPool->Free(mpElem38);
+  ((::MemPool*)g_pBindPool)->Release((int)(mpElem30));
+  ((::MemPool*)g_pBindPool)->Release((int)(mpElem38));
   if (mpBuf54 && ((int*)mpBuf54)[-1]) operator delete[](mpBuf54);
   if (mpBuf40 && ((int*)mpBuf40)[-1]) operator delete[](mpBuf40);
   ((Mutex_s0095_2390*)this)->~Mutex_s0095_2390();
@@ -1650,7 +1655,7 @@ bool SkinBuilder::FUN_009528d0(SkinOut* out, int arg)
 // @ 0x00952a60
 void* FUN_00952a60()
 {
-  void* p = EANew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+  void* p = operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
   if (p) {
     ((uint32_t*)p)[1] = 0;
     ((uint32_t*)p)[0] = 0;
@@ -1685,9 +1690,9 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
                                "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                0xd1)
                          : 0;
-    Vertex2D* p1 = (Vertex2D*)uninit_copy20(mpBegin, position, pNew);
-    vec_copy5((void**)&p1, first, last, p1, position);
-    Vertex2D* p2 = (Vertex2D*)uninit_copy20(position, mpEnd, p1);
+    Vertex2D* p1 = (Vertex2D*)uninitialized_copy_Rec20(mpBegin, position, pNew);
+    CopyTableColumns((void**)&p1, first, last, p1, position);
+    Vertex2D* p2 = (Vertex2D*)uninitialized_copy_Rec20(position, mpEnd, p1);
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
@@ -1700,21 +1705,21 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     Vertex2D* pEnd = mpEnd;
     Vertex2D* pShifted = pEnd - n;
     void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
+    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
     mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
-    copy_backward20(pEnd, pEnd, pShifted);
-    vec_copy5((void**)&out, first, last, position, position);
+    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
+    FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
+    CopyTableColumns((void**)&out, first, last, position, position);
     return;
   }
 
   Vertex2D* pEnd = mpEnd;
   void* out = 0;
-  copy_vec40b(&out, pEnd, pEnd, pEnd, position);
+  FUN_009527c0(&out, pEnd, pEnd, pEnd, position);
   mpEnd += (uint32_t)(pEnd - position);
-  vec_copy5((void**)&out, first, last, pEnd, position);
+  CopyTableColumns((void**)&out, first, last, pEnd, position);
   mpEnd += n;
-  copy_backward20(first, last, position);
+  FUN_00c50ad0((Rec20*)first, (Rec20*)last, (Rec20*)position);
 }
 }}  // namespace EA::UTFWin
 
@@ -1733,9 +1738,9 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
                                  "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                  0xd1)
             : 0;
-    Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninit_copy40(mpBegin, position, pNew);
+    Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)mpBegin, (Rec40 const*)position, (Rec40*)pNew);
     fill_rec40(p1, n, &value);
-    Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninit_copy40(position, mpEnd, p1 + n);
+    Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)position, (Rec40 const*)mpEnd, (Rec40*)(p1 + n));
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
@@ -1745,23 +1750,23 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
   if (n == 0) return;
 
   Rec40_s0095_2390 local;
-  memmove_0fb3210(&local, &value, 0x28);
+  FUN_00fb3210(&local, &value, 0x28);
   uint32_t elemsAfter = (uint32_t)(mpEnd - position);
   if (n < elemsAfter) {
     Rec40_s0095_2390* pEnd = mpEnd;
     Rec40_s0095_2390* pShifted = pEnd - n;
     void* out = 0;
-    copy_vec40b(&out, pShifted, pEnd, pEnd, position);
+    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
     mpEnd += n;
-    memmove_0fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
-    copy_rec40(position, position, &local);
+    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
+    FUN_00952790(position, position, &local);
     return;
   }
   Rec40_s0095_2390* pEnd = mpEnd;
   fill_rec40(pEnd, n - elemsAfter, &local);
   mpEnd += n - elemsAfter;
   void* out = 0;
-  copy_vec40b(&out, position, pEnd, mpEnd, position);
+  FUN_009527c0(&out, position, pEnd, mpEnd, position);
   mpEnd += elemsAfter;
   fill_rec40(position, elemsAfter, &local);
 }
@@ -1774,7 +1779,7 @@ void TextSpanVector::push_back(const Renderable2DTextSpan_s0095_2390& value)
     Renderable2DTextSpan_s0095_2390* p = mpEnd++;
     if (p) *p = value;
   } else {
-    DoInsertValue(mpEnd, &value);
+    ((HandlerStackVector*)this)->insertAt((EA::Messaging::Server::HandlerInfo*)((EA::Messaging::Server::HandlerInfo*)mpEnd), (EA::Messaging::Server::HandlerInfo*)((EA::Messaging::Server::HandlerInfo*)&value));
   }
 }
 }}  // namespace EA::UTFWin
@@ -1821,7 +1826,7 @@ void Renderable2DBuilder_s0095_2390::BeginPart(int primType, Image_s0095_2390* p
       int mPrimType;
       uint32_t mCount;
     } raw;
-    mParts.DoInsertValue(mParts.mpEnd, (const Renderable2DPart_s0095_2390*)&raw);
+    ((::Rec12Vector*)&mParts)->DoInsertValue((Rec12*)mParts.mpEnd, (Rec12 const*)((const Renderable2DPart_s0095_2390*)&raw));
   }
   Renderable2DPart_s0095_2390* part = mParts.mpEnd - 1;
   part->mpImage = pImage;
@@ -1840,16 +1845,16 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
   uint32_t total = offGlyphs + (uint32_t)(mGlyphInfos.mpEnd - mGlyphInfos.mpBegin) * 0xc;
 
   Renderable2D* p = g_pRenderable2DPool->AcquireRenderable();
-  char* pBuf = (char*)g_pMemPool->Alloc(total);
+  char* pBuf = (char*)((MemPool*)g_pMemPool)->Alloc(total);
 
   p->mpPartsBegin = (Renderable2DPart_s0095_2390*)pBuf;
   p->mpPartsEnd = (Renderable2DPart_s0095_2390*)FUN_00952750((const Elem0C*)mParts.mpBegin,
                                                   (const Elem0C*)mParts.mpEnd, (Elem0C*)pBuf);
   p->mpVertsBegin = (Vertex2D*)(pBuf + offVerts);
-  p->mpVertsEnd = (Vertex2D*)uninit_copy20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
+  p->mpVertsEnd = (Vertex2D*)uninitialized_copy_Rec20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
   p->mpSpansBegin = (Renderable2DTextSpan_s0095_2390*)(pBuf + offSpans);
   p->mpSpansEnd =
-      (Renderable2DTextSpan_s0095_2390*)uninit_copy20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
+      (Renderable2DTextSpan_s0095_2390*)uninitialized_copy_Rec20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
   p->mpGlyphsBegin = (Renderable2DTextGlyphInfo_s0095_2390*)(pBuf + offGlyphs);
   p->mpGlyphsEnd = (Renderable2DTextGlyphInfo_s0095_2390*)FUN_00952750((const Elem0C*)mGlyphInfos.mpBegin,
                                                             (const Elem0C*)mGlyphInfos.mpEnd,
@@ -1861,7 +1866,7 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
   mVerts.clear();
   {
     const ptrdiff_t n = mTextSpans.mpEnd - mTextSpans.mpBegin;
-    copy_vec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
+    copy_Rec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
     mTextSpans.mpEnd = (Renderable2DTextSpan_s0095_2390*)((char*)mTextSpans.mpEnd + n * (ptrdiff_t)0x14);
   }
   ((Vec0C*)&mGlyphInfos)->erase((Elem0C*)mGlyphInfos.mpBegin, (Elem0C*)mGlyphInfos.mpEnd);
@@ -2210,7 +2215,7 @@ void CellData_s0095_4a00::FUN_009558c0()
     else if (c >= (CellData_s0095_4a00*)pool->mRange2Begin && c < (CellData_s0095_4a00*)pool->mRange2End)
       pool->mFree2.push_back(c);
     else
-      gCellReleaser->Release(c);
+      ((::MemPool*)gCellReleaser)->Release((int)(c));
 
     mpCell = 0;
     mPartsCount = 0;
@@ -2235,7 +2240,7 @@ void FUN_00956870(EA::SP::CellData_s0095_59a0* p)
 }
 
 // @ 0x009568c0
-bool __cdecl InternalInit2DSystem(I2DSystem* pSystem)
+extern "C" bool __cdecl InternalInit2DSystem(I2DSystem* pSystem) throw(...)
 {
     if (g_pI2DSystem == 0)
         g_pI2DSystem = pSystem;
@@ -2339,7 +2344,7 @@ void* UIRes::Dtor(unsigned char flags)
     FUN_009558c0();
     *(void**)self = (void*)g_13eb938;
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -2357,3 +2362,8 @@ E40* Vec40::erase(E40* first, E40* last)
     end = end + n;
     return first;
 }
+
+// globals this file uses, with the values the game starts with
+char g_uiImage[64];  // 0x0166aacc
+TextLayout g_defaultTextLayout;  // 0x0166aaf8
+char g_defaultTextStyle[640];  // 0x0166ae78

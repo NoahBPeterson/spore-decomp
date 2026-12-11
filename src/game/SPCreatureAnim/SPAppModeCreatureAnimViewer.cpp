@@ -5,6 +5,21 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+struct Rec_s00a0_bcf0;
+struct ItemVec_s00a0_bcf0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void DoInsertValues(Rec_s00a0_bcf0*, unsigned int, Rec_s00a0_bcf0 const&);  // 0x00a0be60
+};
+namespace EA {
+namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+    char const* const const* MainArguments(int) const;  // 0x00838320
+    char const* const const* OptionArguments(char const*, int);  // 0x00838330
+}; } }
+void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00a0d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -14,14 +29,12 @@ struct WideStr {                                                     // DynamicS
     uint16_t* end;                                                   // +0x04
     uint16_t* cap;                                                   // +0x08
     void*     a0c;                                                   // +0x0c
-    void AllocateSelf(int n);                                        // 0x00429760
     void Assign(const uint16_t* b, const uint16_t* e);               // 0x00423650
 };
 typedef WideStr WStr;
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void  __stdcall FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
 WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
-uint   __cdecl FNV1_String16(const uint16_t* s, uint basis, uint x); // 0x00932f30
 extern "C" __declspec(dllimport) uint16_t* __cdecl wcsrchr(const uint16_t* s, uint16_t c); // 0x013cc458
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
@@ -54,13 +67,10 @@ struct RecVec {                                                      // vector<R
     Rec* cap;                                                        // +0x08
     uint size() const { return (uint)(end - begin); }
     void erase(Rec* f, Rec* l);                                      // 0x00a0bc90
-    void insertN(Rec* where, uint count, const Rec& v);              // 0x00a0be60
     void resize(uint a);                                             // 0x00a0d660
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
 struct Parser {
-    const char** MainArguments(int n);                               // 0x00838320
-    const char** OptionArguments(const char* name, int n);           // 0x00838330
 };
 struct Host2 {
 virtual void v0();
@@ -143,7 +153,7 @@ void RecVec::resize(uint a)
         tmp.s.cap   = (uint16_t*)(gEmptyString16 + 1);
         tmp.f4 = -1.0f;
         tmp.f8 = 0;
-        insertN(end, a - size(), tmp);
+        ((::ItemVec_s00a0_bcf0*)this)->DoInsertValues((Rec_s00a0_bcf0*)(end), a - size(), (*(Rec_s00a0_bcf0 const*)&(tmp)));
         if ((int)(((char*)tmp.s.cap - (char*)tmp.s.begin) & 0xfffffffe) > 2 && tmp.s.begin != 0)
             operator delete[](tmp.s.begin);
     } else {
@@ -160,7 +170,7 @@ S::S(const S& o)
     s.cap = 0;
     const uint16_t* src = o.s.begin;
     int n = (int)(o.s.end - src);
-    s.AllocateSelf(n + 1);
+    ((WStr_s0042_92a0*)&s)->AllocateSelf(n + 1);
     uint16_t* dst = s.begin;
     WCopy(dst, src, (uint)n * 2);
     s.end = (uint16_t*)((char*)dst + n * 2);
@@ -188,7 +198,7 @@ void __cdecl FUN_00a0d850(KF* first, KF* last, const KF* value)
 // @ 0x00a0d880
 void Cheat::Execute_880(void* parser)
 {
-    const char** a = ((Parser*)parser)->MainArguments(1);
+    const char** a = ((const char**)((EA::ArgScript::cArguments*)parser)->MainArguments(1));
 
     RecVec* v = (RecVec*)(*(char**)((char*)f0c + 0x3c) - 0x18);
     v->resize((uint)(v->end - v->begin) + 1);
@@ -202,7 +212,7 @@ void Cheat::Execute_880(void* parser)
         operator delete[](tmp.begin);
 
     uint id;
-    const char** o = ((Parser*)parser)->OptionArguments("instanceId", 1);
+    const char** o = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("instanceId", 1));
     if (o != 0) {
         id = f04->v40(o[0]);
     } else {
@@ -212,15 +222,15 @@ void Cheat::Execute_880(void* parser)
             pw = pw + 1;
         else
             pw = str;
-        id = FNV1_String16(pw, 0x811c9dc5, 1);
+        id = EA::Hash::FNV1_String16((wchar_t const*)pw, 0x811c9dc5, 1);
     }
     last->f8 = id;
 
-    const char** ds = ((Parser*)parser)->OptionArguments("durationScale", 1);
+    const char** ds = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("durationScale", 1));
     if (ds != 0)
         last->f0 = f04->v38(ds[0]);
 
-    const char** du = ((Parser*)parser)->OptionArguments("duration", 1);
+    const char** du = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("duration", 1));
     if (du != 0)
         last->f4 = f04->v38(du[0]);
 }

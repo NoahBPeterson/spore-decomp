@@ -1,2 +1,0 @@
-00526b30 212 0x1c-byte vector operator=; complete but /Od frame/spill slots differ; equiv WEAK (442 valid, 45.5% coverage)
-00526e70 212 0x18-byte vector operator=; complete but /Od frame/spill slots differ; equiv WEAK (402 valid, 45.5% coverage)

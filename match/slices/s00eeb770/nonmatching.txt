@@ -1,6 +1,4 @@
-00eec3d0  6   complete; three-dword sret copy store order differs
 00eeb770  365  schedule: complete; refcounted-list removal. Body restructured to the original's shapes (if/else with the increment in the else, `int u = (a != 0) ? a->v20() : 0;`, search loop closed by `if (p != c->end)`): now the same instructions and 161 vs 161, 91% alike. Left: c2 lists `mov eax,[edi+0x3c]` after the v20 call and `mov [esp+0x10], esi` before the v24 push, keeps the search loop's exit `jmp` where the original falls into the following `cmp` and colours the iterator in eax for the first iteration (push ebx later) where the original has it in ebx from the prologue; c2force with the derived `reg t291 ebx` + `order r2 4<6<5<7` still leaves the first two (size 415 vs 417). equiv=WEAK (213 valid, 36.6% cov)
-00eeb920  338  complete; copies list into float/Vector3 vectors (truncating erase semantics); equiv=WEAK (165 valid, 53.3% cov)
 00eeba40  1311  complete; large message handler (switch 0/1/2/4/7 + special id); thiscall helper shapes modelled; equiv=WEAK (399 valid, 11.6% cov)
 00eec0f0  377  complete; surface position/radius (x87); x87/SSE scheduling differs; equiv=PASS (236 valid, 82.6% cov)
 00eec2b0   99  complete; scaled surface direction; float scheduling differs; equiv=PASS (217 valid, 100% cov)
