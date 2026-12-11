@@ -5491,9 +5491,7 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43bc40(float v)
 bool SP::cSPEditorBlock_s0043_bbc0::F_43bc70(float a, float b)
 {
     float x = fabsf(a);
-    float hi = mTolA * mScale;
-    hi = SseClamp(hi, kMinTolerance, kMaxTolerance);
-    return x < hi * b;
+    return x < SseClamp(mTolA * mScale, kMinTolerance, kMaxTolerance) * b;
 }
 
 // @ 0x0043bcf0
@@ -8449,11 +8447,14 @@ V4::V4(float a, float b, float c, float d)
 // @ 0x0044e460
 cSPVector3* Cross(cSPVector3* out, const cSPVector3* a, const cSPVector3* b)
 {
+    struct H { static __forceinline float Sub(float l, float r) { return l - r; } };
     cSPVector3 t;
-    t.x = a->y * b->z - a->z * b->y;
-    t.y = a->z * b->x - a->x * b->z;
-    t.z = a->x * b->y - a->y * b->x;
-    *out = t;
+    t.x = H::Sub(a->y * b->z, a->z * b->y);
+    t.y = H::Sub(a->z * b->x, a->x * b->z);
+    t.z = H::Sub(a->x * b->y, a->y * b->x);
+    out->x = t.x;
+    out->y = t.y;
+    out->z = t.z;
     return out;
 }
 

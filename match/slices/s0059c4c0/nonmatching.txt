@@ -1,2 +1,1 @@
 0059c830  322  AddCreature(skin, model): register allocation (this spilled, skinned kept in ebx) and frame size 0x48 vs 0x44
-0059cc40  199  IsAnimationPlaying: original packs count into the id param slot (frame 4 vs 8), shifts all offsets

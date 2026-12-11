@@ -661,11 +661,15 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
             brush->mInheritMask |= 0x100;
             brush->mInheritMask |= 0x200;
         } else {
-            for (int j = 0; j < 0x13; ++j) {
+            int j;
+            for (j = 0; j < 0x13; ++j) {
                 if (_stricmp(argv[i], kInheritNames[j]) == 0) {
                     brush->mInheritMask |= 1u << j;
                     break;
                 }
+            }
+            if (j == 0x13) {
+                do {} while (0);
             }
         }
     }

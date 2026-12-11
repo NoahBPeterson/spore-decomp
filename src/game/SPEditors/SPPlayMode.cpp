@@ -1143,15 +1143,12 @@ void cSPPlayMode::SetBabySocialCallState(uint32_t id, uint32_t anim, float f)
 // @ 0x006294e0
 float cSPPlayMode::SetBabyCelebrationAnim()
 {
-  Editor* e = mEditor;
-  Baby* b = e->babies.mpBegin;
-  int latest;
-  int n0 = (int)(e->babies.mpEnd - b);
-  if (n0 == 0) latest = -1; else latest = b[n0 - 1].id;
+  uint32_t latest = GetLatestBabyID();
   float result = 0.0f;
-  if (latest != -1) {
-    int n = (int)(e->babies.mpEnd - b);
+  if (latest != 0xffffffff) {
+    int n = mEditor->babies.ssize();
     float t = mAnimator.Play(latest, 0x43736c5, 0, 1, 0);
+    result = t;
     mBabyCelebratingChangeTime[n - 1] = t;
     mAnimator.Play(latest, 0x4330667, 1, 0, 0);
   }

@@ -1447,9 +1447,9 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::IsAnimationPlaying(uint32_
         if (count < 1 && !creature->IsAnimationDone(0)) {
             uint32_t currentID = 0;
             creature->GetCurrentAnimation(&currentID, 0, 0, 0);
-            if (currentID == animID)
-                return !((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04940(0);
-            return ((cAnimatingCreature_s00a0_27a0*)creature)->QueryA(animID) != 0;
+            if (currentID != animID)
+                return ((cAnimatingCreature_s00a0_27a0*)creature)->QueryA(animID) ? true : false;
+            return !((cAnimatingCreature_s00a0_3da0*)creature)->FUN_00a04940(0);
         }
     }
     return false;

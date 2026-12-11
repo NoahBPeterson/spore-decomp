@@ -830,8 +830,7 @@ void cSPPaletteUI::SetButtonPositions()
   const Rect& btnRect2 = firstBtn2->GetArea();
   float btnH = btnRect2.mBottom - btnRect2.mTop;
 
-  const unsigned int total = (unsigned int)(mVec48.mpEnd - mVec48.mpBegin);
-  unsigned int n = total;
+  unsigned int n = (unsigned int)(mVec48.mpEnd - mVec48.mpBegin);
   if (n > 9)
     n = 9;
   if (iconW < (float)n * btnW) {
@@ -846,11 +845,12 @@ void cSPPaletteUI::SetButtonPositions()
   }
   float step = (iconW - (float)n * btnW) / (float)(n + 1);
   float gap = (iconH - btnH) * 0.5f;
-  int count = (int)(mVec48.mpEnd - mVec48.mpBegin);
+  IWinButton** volatile* pEnd = (IWinButton** volatile*)&mVec48.mpEnd;
+  int count = (int)(*pEnd - mVec48.mpBegin);
   for (int i = 0; i < count; i++) {
     IWindow_s005c_a070* btnWin = mVec48.mpBegin[i]->ToWindow();
     Rect area = btnWin->GetArea();
-    area.mLeft = (float)(i % n + 1) * step + (float)(i % n) * btnW;
+    area.mLeft = (float)(int)(i % n + 1) * step + (float)(int)(i % n) * btnW;
     area.mTop = gap;
     area.mRight = area.mLeft + btnW;
     area.mBottom = area.mTop + btnH;

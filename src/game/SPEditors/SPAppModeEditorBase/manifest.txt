@@ -112,3 +112,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HasEffect@cAppModeEditorBase_s0057_3520@SP@@QAE_NI@Z  00574460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleSimulationUpdate@cAppModeEditorBase_s0058_be50@SP@@UAEXMM@Z  0058be50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  00576650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveMetadata@cEditorBase@@QAEXXZ  0057ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
