@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include <math.h>
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };

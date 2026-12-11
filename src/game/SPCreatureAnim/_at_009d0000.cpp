@@ -21,6 +21,23 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace nSPCreatureAnim { struct RetailGaitParams; }
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    void UpdateFootOffset(nSPCreatureAnim::RetailGaitParams*);  // 0x009d42b0
+    void UpdateOrbit(nSPCreatureAnim::RetailGaitParams*);  // 0x009d46d0
+    void UpdateSwingOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5600
+    void UpdateStanceOrient(nSPCreatureAnim::RetailGaitParams*, float);  // 0x009d5b50
+}; }
+namespace nSPCreatureAnim {
+struct Solver {  // defined in SPCreatureAnim/creature.cpp
+    int FindMinIndex(int*, int*);  // 0x009b57b0
+}; }
+namespace nSPCreatureAnim {
+struct GaitLocomotion {  // defined in SPCreatureAnim/gait_dynamics.cpp
+    float GetTurnFactor(rw::math::fpu::Vector3Template<float, 0>*);  // 0x009d3840
+}; }
 struct PhaseGroup;
 namespace nSPCreatureAnim { struct RetailDynamicsFoot; }
 struct PhaseGroupVec {  // defined in SPCreatureAnim/creature.cpp
