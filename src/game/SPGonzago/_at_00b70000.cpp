@@ -42,7 +42,6 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
-#include "SP/GameMode.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
@@ -1269,6 +1268,7 @@ void* FUN_00b3d320();                            // 0x00b3d320
 void* FUN_00b2b1e0(void* x);                     // 0x00b2b1e0
 int   FUN_00b8f860();                            // 0x00b8f860
 void* FUN_00b1de80();                            // 0x00b1de80
+u32   FUN_00b5b800();                            // 0x00b5b800  SP::GetCurrentGameMode (caller has gotos)
 void* FUN_00b3d300(u32 id);                      // 0x00b3d300  SP::NounManager
 void  FUN_00b225d0(void* mgr, u32 id);           // 0x00b225d0  cGameNounManager::RemoveNoun
 u8    SP_cPropertyList_GetDescription(void* self, u32 id);  // 0x006a25a0 thiscall ret 4
@@ -5764,14 +5764,14 @@ u8 Sim_s00b7_7db0::FUN_00b783b0(u32 param_2, float* param_3)
             float fVar1 = param_3[6];
             void* iVar5 = FUN_00b3d320();
             if (iVar5 != 0) {
-              u32 gm = SP::GetCurrentGameMode();
+              u32 gm = FUN_00b5b800();
               switch (gm) {
                 case 0x1654c01: case 0x1654c02: case 0x1654c04:
                 case 0x1654c05: case 0x1654c06: case 0x1654c08: {
                   FUN_00b3d320();
                   void* p = FUN_00b1de80();
                   if (p != 0 && PF_s00b7_7db0(p, 8) == fVar1 && PF_s00b7_7db0(p, 0x10) == fVar9) {
-                    u32 m = SP::GetCurrentGameMode();
+                    u32 m = FUN_00b5b800();
                     FUN_00b72640(m);
                     return 0;
                   }

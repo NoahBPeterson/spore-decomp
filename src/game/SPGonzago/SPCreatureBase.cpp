@@ -296,7 +296,7 @@ struct F_terrain { char __thiscall q(int, void*); };        // 0x00b1daf0 result
 struct F_d9030 {
     int* __thiscall f(void*);                              // 0x004d9030
 };
-void* __cdecl FUN_00b3d320(void*);                         // 0x00b3d320
+void* __cdecl FUN_00b3d320(SP::eGameMode);                         // 0x00b3d320
 float* __cdecl FUN_0099c1a0(void*, void*, void*);          // 0x0099c1a0
 struct F_timer {
     bool      __thiscall IsRunning();                     // 0x00feba90
@@ -4638,7 +4638,7 @@ struct M
 	int*  FUN_00c70110(void* src);            // 0xc70110 smartptr assign
 	char  FUN_00c13db0(int a, int b);         // 0xc13db0 swap two entries
 	void  FUN_00421cf0();                     // 0x421cf0 SlotMessage::Destruct
-	void* FUN_00b1daf0(void* gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
+	void* FUN_00b1daf0(SP::eGameMode gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
 	void  FUN_00c1b790(void* pSrc);           // 0xc1b790 cGoalVector::Assign
 	void  FUN_00b47520(void* p);              // 0xb47520 EraseWaypoint
 	void* FUN_00ac4570(void* first, void* last);   // 0xac4570 SpVec3c::erase
@@ -8474,7 +8474,7 @@ int __thiscall CCB_s00c0_ce80::db60()
 // @ 0x00c0db80
 float __cdecl FUN_00c0db80(float amount, int creature)
 {
-    void* a = FUN_00b3d320((void*)SP::GetCurrentGameMode());
+    void* a = FUN_00b3d320(SP::GetCurrentGameMode());
     void* t = ((F_b1daf0*)a)->f();
     float factorA = GF(0x13ec4d0);
     float factorB = GF(0x1486114);
@@ -8502,7 +8502,7 @@ float __cdecl FUN_00c0db80(float amount, int creature)
 }
 
 struct CreatureModePropertyManager {
-    const SP::cPropertyList* GetProperties(void* mode, bool usePlanet); // 0x00b1daf0
+    const SP::cPropertyList* GetProperties(SP::eGameMode mode, bool usePlanet); // 0x00b1daf0
 };
 CreatureModePropertyManager* __cdecl GetCreatureModePropertyManager(); // 0x00b3d320
 extern const float kCreatureSizeReduction; // 0x013eb8a0
@@ -8516,7 +8516,7 @@ struct CreatureSizeProperty {
 float __cdecl FUN_00c0dcb0(float size)
 {
     const SP::cPropertyList* properties =
-        GetCreatureModePropertyManager()->GetProperties((void*)SP::GetCurrentGameMode(), true);
+        GetCreatureModePropertyManager()->GetProperties(SP::GetCurrentGameMode(), true);
     CreatureSizeProperty value;
     value.mReduction = kCreatureSizeReduction;
     if (properties) {
@@ -11883,7 +11883,7 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
 {
   SP::eGameMode gm = SP::GetCurrentGameMode();
   void* mgr = FUN_00b3d320();
-  PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0((void*)gm, 1);
+  PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0(gm, 1);
 
   float f1 = 0.5f;   // local to [esp+4]
   float f2 = 0.5f;   // local to [esp+8]

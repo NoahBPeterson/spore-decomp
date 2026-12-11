@@ -25,7 +25,6 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
-#include "SP/GameMode.h"
 using SP::cString;
 using EA::UTFWin::IWinProc;
 
@@ -358,6 +357,7 @@ const int kCellUpgradeCreature = 0x1654c05;
 // ---- items of slice s00e45760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  __cdecl SP_WindowManager();                                       // 0x0067caa0
 extern "C" void*  __cdecl SP_MessageServer();                                       // 0x0067dcc0
+extern "C" void*  __cdecl SP_GetCurrentGameMode();                                  // 0x00b5b800
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
 extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
@@ -1507,6 +1507,7 @@ virtual void w6();
     virtual cImage* GetImage(Key12 key, int flags);     // +0x1c
 };
 cResourceManager* __cdecl FUN_0067dd60();               // 0x0067dd60
+int __cdecl GetCurrentGameMode();                       // 0x00b5b800
 struct cImageRef {
     cImage* p;
     void Set(cImage* img);                              // 0x00576650
@@ -2105,7 +2106,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 return false;
             case 5:
                 if (cmd == (int)(uintptr_t)mpWindow1) {
-                    uint8_t* gm = (uint8_t*)SP::GetCurrentGameMode();
+                    uint8_t* gm = (uint8_t*)SP_GetCurrentGameMode();
                     if (gm != (uint8_t*)0x01654c00)
                         return false;
                     base->FUN_00e423a0(0x14);
@@ -4086,7 +4087,7 @@ void cUnlockPanel::FUN_00e49a40(IRefCounted* mission)
 {
     mMission.Set(mission);
     mbNoMission = (mMission.mp == 0);
-    bool inSpace = (SP::GetCurrentGameMode() == SP::kCellMode);
+    bool inSpace = (GetCurrentGameMode() == 0x1654c00);
     if (mLayout.mp == 0) {
         cSPUILayout_s00e4_9a40* layout = (cSPUILayout_s00e4_9a40*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
         layout = layout != 0 ? layout->Construct() : 0;
@@ -4246,7 +4247,7 @@ void cMissionPanel::Update(float dt)
             }
             key = *mpTarget;
             key.b = 0x2f7d0004;
-            key.c = (SP::GetCurrentGameMode() != SP::kCellMode) ? 0x02231c8b : 0xb1b0f42e;
+            key.c = (GetCurrentGameMode() != 0x1654c00) ? 0x02231c8b : 0xb1b0f42e;
             mImage.Set(FUN_0067dd60()->GetImage(key, 0));
             if (mImage.p != 0) mState = 1;
             else               mSub.FUN_00e49db0();
@@ -4352,7 +4353,7 @@ void cMissionPanel::Update(float dt)
                 cModelPanel* panel = FUN_00e19cf0(model);
                 if (panel != 0) {
                     panel->Notify();
-                    if (SP::GetCurrentGameMode() == SP::kCreatureMode)
+                    if (GetCurrentGameMode() == 0x1654c01)
                         g_169e230->SetActive(0);
                 }
             }

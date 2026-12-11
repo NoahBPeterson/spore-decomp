@@ -298,6 +298,7 @@ public:
     int   FUN_00c9fee0();                    // 0x00c9fee0 (ret)
 };
 int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
+int GetCurrentGameMode();                                 // 0x00b5b800
 int FUN_00c9fee0(void* e);                                // 0x00c9fee0
 int   FUN_00c75420(void* sphere);                                 // 0x00c75420
 int   FUN_00ca71d0(void* self);                                   // 0x00ca71d0
@@ -349,6 +350,7 @@ void* __cdecl EA_ResourceMan_GetManager();                               // 0x00
 void* __cdecl SP_MessageServer();                                        // 0x0067dcc0
 void* __cdecl SP_PropertyManager();                                      // 0x0067de30
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
+int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
 int   __fastcall cSPSpaceEconomyTuning_GetVehicleCost(void* self);       // 0x0102fbb0
 int   __fastcall FUN_00bf0f40(void* self);                               // 0x00bf0f40
@@ -714,7 +716,10 @@ cSPUIEventLog* EventLog(int type, ...);
 cGameNounManager* NounManager_s00bf_4170();
 cGameNounManager* NounManager_s00bf_4170(int type);
 cBehaviorManager* BehaviorManager();
+void* GetCurrentGameMode_s00bf_4170();
 void* __fastcall GetTerrainEditorObject(void* self);
+extern uint8_t gGameModeCivilization;
+extern uint8_t gGameModeSpace;
 class cVector3Map {
 public:
     uint8_t mPad00[0x04];           // 0x00
@@ -1303,7 +1308,7 @@ __forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
 {
     int type = RadiusTableValue(2, index);
     Key* pKey = mReg.FUN_00bf9700(type);
-    bool inSpace = SP::GetCurrentGameMode() == SP::kSpaceMode;
+    bool inSpace = GetCurrentGameMode() == 0x1654c05;
     city->FUN_00bddda0(2, index, *pKey, inSpace);
     mBudget = mBudget - cost;
 }
@@ -1510,6 +1515,7 @@ struct RelMgr_s00bf_bbf0 {
 struct StrategyMgr {
     int Apply(Civ_s00bf_bbf0* civ, int tableEntry, unsigned key, Vec3* pos, Color4* color, int zero, int pid);   // 0xcf90a0, ret 0x1c
 };
+extern unsigned GetCurrentGameMode_s00bf_bbf0();          // 0xb5b800
 extern NounMgr_s00bf_bbf0* NounManager_s00bf_bbf0();                 // 0xb3d300
 extern RelMgr_s00bf_bbf0* RelationshipManager_s00bf_bbf0();          // 0xb3d2c0
 extern StrategyMgr* GetStrategyMgr();          // 0xcf74c0 (returns a singleton)
@@ -2297,7 +2303,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
     if (prop != 0)
         (*(void(__fastcall**)(void*))((char*)*(int*)prop + 4))(prop);
 
-    if (CivPoliticalID((void*)this) != SP_GetPlayerEmpireID() || SP::GetCurrentGameMode() != SP::kSpaceMode)
+    if (CivPoliticalID((void*)this) != SP_GetPlayerEmpireID() || SP_GetCurrentGameMode() != 0x1654c05)
         return value;
 
     int cost = cSPSpaceEconomyTuning_GetVehicleCost(FUN_0102f810());
@@ -3378,7 +3384,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity)
         SetCityDensity(4);
     }
 
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
+    if (GetCurrentGameMode_s00bf_4170() == &gGameModeCivilization) {
         void* pCityHall = pCity->GetCityHall();
         IRefCounted* pIcon = nullptr;
         if (pCityHall != nullptr)
@@ -3406,7 +3412,7 @@ void cCommunityEditor::ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity)
 
     mCitiesInitialized = 1;
 
-    if (SP::GetCurrentGameMode() != SP::kCivMode) {
+    if (GetCurrentGameMode_s00bf_4170() != &gGameModeCivilization) {
         if (GetActivePlanetTier() != 4)
             goto done;
     }
@@ -3444,7 +3450,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
         pOld->Release();
     }
 
-    if (SP::GetCurrentGameMode() == SP::kCivMode && bRemoving == 0 &&
+    if (GetCurrentGameMode_s00bf_4170() == &gGameModeCivilization && bRemoving == 0 &&
         (mpCitiesEnd - mpCitiesBegin) == 1) {
         static const int sEventIds[5] = {0, 0, 0, 0, 0};
         for (int i = 0; i < 5; ++i) {
@@ -3470,7 +3476,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
     (void)pKey;
     CityRelease(pCity);
 
-    if (mpCitiesBegin == mpCitiesEnd && SP::GetCurrentGameMode() != SP::kSpaceMode)
+    if (mpCitiesBegin == mpCitiesEnd && GetCurrentGameMode_s00bf_4170() != &gGameModeSpace)
         RefreshCityCount();
 
     if (mpCitiesBegin == mpCitiesEnd && mpTrackedRefC != nullptr)
@@ -3504,7 +3510,7 @@ void cCommunityEditor::DetachCity(cCity_s00bf_4170* pCity, int bRemoving)
             ShowCityLimitToast();
             UpdateCommunityCamera(this);
 
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+            if (GetCurrentGameMode_s00bf_4170() == &gGameModeSpace) {
                 int nCount = GetCityHallIcon();
                 for (int i = 0; i < nCount; ++i) {
                     void* pNode = GetCityHallEntry(i);
@@ -3533,7 +3539,7 @@ void cCommunityEditor::NotifySubEditor(cCommunityEditor* pSub)
     cCommunityEditor* pCity = (cCommunityEditor*)pSub->Query((void*)0xee9b2232);
     if (pCity != 0) {
         u8 bFlag = 0;
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+        if (GetCurrentGameMode_s00bf_4170() == &gGameModeSpace)
             bFlag = IsSpaceLevelReady(SpaceGameGet()) & 1;
         this->DetachCity((cCity_s00bf_4170*)pCity, bFlag);
         return;
@@ -5185,7 +5191,7 @@ void Civ_s00bf_b020::SubTick1()
 // @ 0x00bfbbf0
 void Civ_s00bf_bbf0::Update()
 {
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+    if (GetCurrentGameMode_s00bf_bbf0() == 0x1654c05)
         SubTick1();
     SubTick2();
     SubTick3();
@@ -5193,7 +5199,7 @@ void Civ_s00bf_bbf0::Update()
 
     if (this == NounManager_s00bf_bbf0()->GetPlayerCivilization()) {
         // The player's own civ: sometimes buy a vehicle for the first city.
-        if (SP::GetCurrentGameMode() != SP::kSpaceMode && sMathRandom_s00bf_bbf0.RandomUint32Uniform(10) == 0) {
+        if (GetCurrentGameMode_s00bf_bbf0() != 0x1654c05 && sMathRandom_s00bf_bbf0.RandomUint32Uniform(10) == 0) {
             if (NounManager_s00bf_bbf0()->GetCurrentTerrainSphere()->GetKind() <= 0
                 && ((int)mVehiclesEnd - (int)mVehiclesBegin & ~3) == 0
                 && GetMoney() < 1000.0f
@@ -5203,7 +5209,7 @@ void Civ_s00bf_bbf0::Update()
                     int spec = Lookup_c9e6d0(city->GetVehicleSpecialty(), 0);
                     Triple* color = mCultureSet.LookupColor(spec);
                     city->SetupVehicle(city->GetVehicleSpecialty(), 0, *color,
-                                       SP::GetCurrentGameMode() == SP::kSpaceMode);
+                                       GetCurrentGameMode_s00bf_bbf0() == 0x1654c05);
                 }
             }
         }
@@ -5245,7 +5251,7 @@ void Civ_s00bf_bbf0::Update()
         Step7390();
         Step1170();
 
-        if (SP::GetCurrentGameMode() == SP::kCivMode) {
+        if (GetCurrentGameMode_s00bf_bbf0() == 0x1654c04) {
             Step08b0();
             if (!mIsNeutral) {
                 int playerEmpire = NounManager_s00bf_bbf0()->GetPlayerEmpireOrMinus1();

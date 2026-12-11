@@ -204,7 +204,7 @@ struct cEditorSvcA_s00d1_cdf0 {
 };
 struct cEditorSvcB_s00d1_cdf0 {
     void Unload(bool bFlag);                      // 0x00b0c190 (ret 4)
-    void HandleGameCommandMessage(void* pMode);   // 0x00b01db0 (ret 4)
+    void HandleGameCommandMessage(SP::eGameMode pMode);   // 0x00b01db0 (ret 4)
     void Init();                                  // 0x00b0b150
 };
 struct cObstacleSvc_s00d1_cdf0 {
@@ -889,7 +889,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         void* m = FUN_00b5b820();
         FUN_00b3d3b0()->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
-        FUN_00b3d440()->HandleGameCommandMessage((void*)gm);
+        FUN_00b3d440()->HandleGameCommandMessage(gm);
         FUN_00b3d440()->Init();
         FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;
