@@ -5090,7 +5090,7 @@ bool cAppModeSpace_s00fd_cd40::Init(void* arg)
         ((cSelf_s00fd_cd40*)cmd)->FUN_0083c800();
         *(void**)cmd = vtbl_01493e54;
     }
-
+    SP::CheatManager();
 
     void* props = FUN_0067de30();
 
