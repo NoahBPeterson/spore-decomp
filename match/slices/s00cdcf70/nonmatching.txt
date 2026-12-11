@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00cdcf70 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
