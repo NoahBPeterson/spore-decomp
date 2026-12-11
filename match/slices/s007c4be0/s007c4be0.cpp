@@ -535,16 +535,27 @@ void RegFF0001() {
 }
 
 // @ 0x007c5760 (start not in the index; body lives in RegFF0001's range)
-int ResolveFF0002(void* obj, int unused, ResMgr1* mgr) {
+// claim: mauselol (OpenCode controller + subagent worktree wt-007c5760)
+int ResolveFF0002(void* obj, ResMgr1* mgr) {
     *(void**)((char*)obj + 4) = (void*)&SerializeArray;
     int a = *(int*)((char*)obj + 8);
-    *(int*)((char*)obj + 8) = (a == -1) ? 0 : mgr->m_inner->m_arena->IdToObject(a);
-    int b = *(int*)((char*)obj + 0x10);
-    if (b == -1) {
-        *(int*)((char*)obj + 0x10) = 0;
-        return 1;
+    int result;
+    if (a == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(a);
     }
-    *(int*)((char*)obj + 0x10) = mgr->m_inner->m_arena->IdToObject(b);
+    *(int*)((char*)obj + 8) = result;
+    int b = *(int*)((char*)obj + 0x10);
+    int result2;
+    if (b == -1) {
+        result2 = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result2 = inner->m_arena->IdToObject(b);
+    }
+    *(int*)((char*)obj + 0x10) = result2;
     return 1;
 }
 
