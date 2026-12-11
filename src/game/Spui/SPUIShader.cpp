@@ -13,6 +13,28 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+struct SkinOut;
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void EndUpdate() const;  // 0x007c3c10
+    bool BeginUpdate() const;  // 0x007c4fd0
+}; }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
+    RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0
+};
+struct SkinBuilder {  // defined in UTFSpore_Win32/Draw2D.cpp
+    bool FUN_009528d0(SkinOut*, int);  // 0x009528d0
+};
+struct S962d10 {  // defined in UTFSpore_Win32/_at_00960000.cpp
+    void f();  // 0x00962d10
+};
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void FUN_00956a30();  // 0x00956a30
 class cSPUIShaderProxy;
 bool LayerProcRelease(cSPUIShaderProxy*);  // 0x0082e6c0
@@ -55,23 +77,22 @@ extern char g_layerFlag0d;             // 0x164e90d
 LayerFrame* g_layerPool = 0;        // 0x164e910
 uint8_t g_bRender3D = 0;            // 0x164e90c
 extern uint8_t g_bShaderInited;        // 0x164e90d
-extern SPUIShader2D* g_pShader2D;      // 0x164e910
+SPUIShader2D* g_pShader2D = 0;      // 0x164e910
 cSPUIShaderProxy* g_pShaderProxy = 0; // 0x164ea4c
 extern FixedAllocatorBase* g_pAllocCore; // 0x15474a4
-extern void* g_pField154724c;          // 0x154724c
+extern "C" void* g_pField154724c;          // 0x154724c
 struct ViewerObj {
-    void Cleanup();                             // 0x7c3c10
 };
 ViewerObj* g_pField164e8fc = 0;              // 0x164e8fc
-extern int g_rectGlobal[4];            // 0x164e8fc
+int g_rectGlobal[4];            // 0x164e8fc
 extern SPUID3DDevice* g_d3dDevice;     // 0x16f89d0
 extern char g_ctrlBlob;                // 0xc2e4e0 (SetSerializer tag)
 extern char g_obj15474a0;              // 0x15474a0
 extern wchar_t* g_defaultMat;          // 0x1547250 (pointer to the default material name)
 extern const wchar_t* g_defaultMaterialName; // 0x1547250 (pointer to L"ui_material_default")
-extern char g_allocTag;                // 0x13f6b3c
-extern char g_allocFile[];             // 0x13ebb38
-extern FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
+extern "C" char g_allocName_13f6b3c;                // 0x13f6b3c
+extern "C" char kEastlAllocFile[];             // 0x13ebb38
+extern "C" FixedAllocatorBase g_fixedAlloc[]; // 0x164e990
 extern char g_vtblBase13fa72c;         // 0x13fa72c
 extern char g_vtblProxy141a668;        // 0x141a668
 extern char g_vtblMatWinProc;          // 0x141a5e8
@@ -82,29 +103,27 @@ extern char g_vtblLayerIdWinProcSec;   // 0x141a538
 extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
-extern float g_1485720;                // 0x01485720 (1.0f)
+extern "C" float DAT_01485720;                // 0x01485720 (1.0f)
 
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
 extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
-extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t basis, int lower);       // 0x932e80
-extern "C" uint32_t __cdecl FNV1_String16(const wchar_t*, uint32_t basis, int lower);   // 0x932f30
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
-extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
+extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
 extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
-extern "C" void __cdecl FUN_00951d10(void*);                                  // 0x951d10
-extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
+extern "C" void __cdecl SetFontMgr(void*) throw(...);                                  // 0x951d10
+extern "C" bool __cdecl InternalInit2DSystem(int) throw(...);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
 extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
-extern "C" void __cdecl CopyBackwardVec4(void* pos, void* last, void* end);             // 0xedba80
+extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end) throw(...);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
-extern "C" MapEntry* __cdecl RunInfoCopy(MapEntry* first, MapEntry* last, MapEntry* result); // 0x705250
+extern "C" MapEntry* __cdecl copy_705250(MapEntry* first, MapEntry* last, MapEntry* result) throw(...); // 0x705250
 PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
@@ -139,13 +158,11 @@ struct CallbackObj {
 struct SPRenderer2 {
     void Draw(void*, void*, unsigned);
     void DrawC(void*, void*, unsigned);
-    int FUN_00a1ad10();                        // 0xa1ad10
 };
-struct UpdObj { void Update(); };               // 0x7c4fd0
+struct UpdObj { };               // 0x7c4fd0
 struct BlobObj {
     void* mpData[9];
     unsigned Init();                            // 0x962da0
-    void Shutdown();                            // 0x962d10
     bool InitWithTag(void*, int);               // 0x9630e0
     void Reset();                               // 0xc2e4e0
 };
@@ -341,7 +358,6 @@ struct IterCopy {
     void* end;                           // +0x08
     void* f0c, *f10, *f14, *f18, *f1c;   // +0x0c..
     IterCopy* Set(int* src);             // 0x00951dc0
-    bool Next(IterData* out, uint8_t hasPrev); // 0x009528d0
 };
 
 static inline int ToInt(float f) { return (int)f; }
@@ -357,7 +373,6 @@ struct FixedStr16   // eastl::fixed string of 32 wchar_t (0x54 bytes)
 {
     wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; wchar_t* pool; wchar_t buf[32];
     void assign(const wchar_t* first, const wchar_t* last);   // 0x672750
-    FixedStr16* AssignCStr(const wchar_t* s);                  // 0x8369e0
 };
 struct MemberStr16  // the string at this+0x120 (other fixed allocator instance)
 {
@@ -518,7 +533,7 @@ Chunk* Pool5::Pop5(int, int, int, int, int)
 void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* param)
 {
     (void)dummy;
-    ((UpdObj*)g_pField164e8fc)->Update();
+    ((SP::cViewer*)g_pField164e8fc)->BeginUpdate();
     self->flag0 = (uint8_t)self->mBatchState.Init();
     self->countB = 0;
     self->count = 0;
@@ -596,10 +611,10 @@ void RenderLayer(void* p)
         unsigned u = o->mLayerParam;
         if (o->mUseDrawC) {
             void* v = o->mpVtx;
-            FUN_0067cad0()->DrawC(o->mpQuad, v, u);
+            Canvas_0067cad0()->DrawC(o->mpQuad, v, u);
         } else {
             void* v = o->mpVtx;
-            FUN_0067cad0()->Draw(o->mpQuad, v, u);
+            Canvas_0067cad0()->Draw(o->mpQuad, v, u);
         }
     }
 }
@@ -698,8 +713,8 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
         return;
 
     int saved = proxy->mLayerId;
-    SPRenderer2* r = FUN_0067cad0();
-    if (saved != r->FUN_00a1ad10())
+    SPRenderer2* r = Canvas_0067cad0();
+    if (saved != ((SP::cCityData*)r)->GetSize())
         return;
 
     int q[4];
@@ -728,7 +743,7 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
     bool changed = false;
     if (range.begin != range.end) {
         do {
-            if (!range.Next(&it, (uint8_t)(count > 0))) {
+            if (!((SkinBuilder*)&range)->FUN_009528d0((SkinOut*)&it, (uint8_t)(count > 0))) {
                 Flush();
                 changed = false;
                 continue;
@@ -822,7 +837,7 @@ void SPUIShader2D::Cleanup()
         ((DevFn3)g_d3dDevice->mpVtbl[0xe4 / 4])(g_d3dDevice, 0xae, (void*)mSavedScissorEnable);
         ((DevFn2)g_d3dDevice->mpVtbl[0x12c / 4])(g_d3dDevice, mSavedScissor);
     }
-    g_pField164e8fc->Cleanup();
+    ((SP::cViewer*)g_pField164e8fc)->EndUpdate();
 }
 
 // @ 0x0082f110
@@ -866,7 +881,7 @@ void u32vector::insert(uint32_t* pos, const uint32_t& val)
     size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
     uint32_t* nbuf = 0;
     if (newcap != 0)
-        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
     int prefix = (int)((char*)pos - (char*)mpBegin);
     uint32_t* p = (uint32_t*)msvc_memcpy(nbuf, mpBegin, (uint32_t)prefix);
     p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
@@ -892,7 +907,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
             v = (Vec4*)((char*)v + 0x10);
         if (end)
             end[0] = end[-1];
-        CopyBackwardVec4(pos, end - 1, end);
+        do_copy_00edba80(pos, end - 1, end);
         *pos = *v;
         mpEnd = end + 1;
         return;
@@ -902,7 +917,7 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     int newcap = (nelem == 0) ? 1 : (nelem * 2);
     Vec4* nbuf = 0;
     if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
     Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
     if (p)
         *p = val;
@@ -1007,7 +1022,7 @@ __declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self,
 }
 
 // @ 0x0082f630
-cSPUIShaderProxy* AcquireShaderProxy()
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...)
 {
     struct AllocHelper {
         static void* Pop(void* a) {
@@ -1055,7 +1070,7 @@ cSPUIShaderProxy* GetShaderProxy()
 }
 
 // @ 0x0082f760
-bool Init2DSystem()
+extern "C" bool Init2DSystem() throw(...)
 {
     if (g_bShaderInited)
         return true;
@@ -1074,7 +1089,7 @@ bool Init2DSystem()
 
     g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
 
-    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocTag, 0, 0, 0, 0);
+    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocName_13f6b3c, 0, 0, 0, 0);
     if (o) {
         o->flag0 = 0;
         o->mClipRect[0] = -1;
@@ -1095,10 +1110,10 @@ bool Init2DSystem()
         if (p->Init())
             ok = true;
     }
-    FUN_00951d10(GetShaderProxy());
+    SetFontMgr(GetShaderProxy());
     if (ok) {
         int x = FUN_0067de10();
-        if (Check2DSystemReady(x))
+        if (InternalInit2DSystem(x))
             return true;
     }
     return false;
@@ -1112,7 +1127,7 @@ void Shutdown2DSystem()
     FUN_00956a30();
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
-        ((BlobObj*)((char*)o + 0xc28))->Shutdown();
+        ((S962d10*)((char*)o + 0xc28))->f();
     GetShaderProxy()->Shutdown();
     cSPUIShaderProxy* q = g_pShaderProxy;
     if (q) {
@@ -1149,7 +1164,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
         MapEntry* f = (MapEntry*)pm->mpBegin;
         MapEntry* l = (MapEntry*)pm->mpEnd;
-        RunInfoCopy(l, l, f);
+        copy_705250(l, l, f);
         pm->mpEnd = (uint32_t*)(l - (l - f));
     }
     Str8 s8;
@@ -1171,20 +1186,20 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
         if (count > 0)
         {
             Str16 t;
-            fs.AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
+            ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
             if (t.c - t.b > 1 && t.b) operator_delete__(t.b);
             if (count > 1)
             {
                 PropertyListPtr list; list.p = 0;
                 PropertyManager* mgr = GetPropertyManager();
                 list.reset();
-                uint32_t h = FNV1_String8(argv[0], 0x811c9dc5, 1);
+                uint32_t h = EA::Hash::FNV1_String8(argv[0], 0x811c9dc5, 1);
                 mgr->GetPropertyList(h, &list.p);
                 if (!list.p)
                 {
                     mgr = GetPropertyManager();
                     list.reset();
-                    h = FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
+                    h = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
                     mgr->GetPropertyList(h, &list.p);
                 }
                 if (list.p)
@@ -1227,7 +1242,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             {
                                 uint32_t tmp = 0x10;
                                 off = 0x10;
-                                uint32_t h2 = FNV1_String8(arg + 1, 0x811c9dc5, 1);
+                                uint32_t h2 = EA::Hash::FNV1_String8(arg + 1, 0x811c9dc5, 1);
                                 if (GetShaderProxyParam(self, 0, h2, &tmp, 0, &type)) off = tmp;
                                 continue;
                             }
@@ -1237,7 +1252,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             switch (type)
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? g_1485720 : 0.0f; break;
+                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f; break;
                             case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
                                       float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
                             case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
@@ -1264,9 +1279,13 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
             nameStr->assign(g_defaultMaterialName, g_defaultMaterialName + (p - g_defaultMaterialName));
         }
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
-        else self->mMaterialID = FNV1_String16(nameStr->b, 0x811c9dc5, 1);
+        else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
     if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
     if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+uint8_t g_bShaderInited = 0;  // 0x0164e90d
+KeyVec g_keyVec;  // 0x0164e9f8

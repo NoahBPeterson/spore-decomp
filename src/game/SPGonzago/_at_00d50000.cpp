@@ -7,6 +7,16 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
+struct Stimulus;
+struct StimulusTarget;
+struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+};
+struct cCreatureCitizen_s00c2_78e0 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void SetSpecializedTool(int);  // 0x00c279a0
+};
+struct cGridQueue;
+extern "C" bool Grid_HasValidIndex(cGridQueue*) throw(...);  // 0x00bc8fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
@@ -15,7 +25,6 @@ extern bool g_bTribeQueueInit;                   // 0x0169ec24
 typedef unsigned int uint;
 namespace EA {
 struct RandomLinearCongruential {
-    uint   RandomUint32Uniform(uint nRange);     // 0x00a68fb0
     double RandomDouble();                       // 0x009360d0
 };
 }
@@ -145,7 +154,6 @@ struct CCitizen : CCitizenBase {
     char mPadFBD[0xff0 - 0xfbd];
     int  mnState;                                // +0xff0 (last state applied to the model)
 
-    void SetSpecializedTool(int nTool);          // 0x00c279a0
     void SetFlag(int nFlag);                     // 0x00c0d950
     void UpdateEntry(int nEntry);                // 0x00c227a0
     void ClearEntry();                           // 0x00c227c0
@@ -160,7 +168,6 @@ struct CTribe {
 };
 struct CGridRange {
     char mData[0x14];
-    void SetRange(uint nId, int nArg, float fMax, int nArg2);   // 0x00bc97f0
 };
 struct CGrid {
     char mPad00[8];
@@ -170,15 +177,14 @@ struct CGrid {
     void ResetQueue(CGridQueue* pQueue);         // 0x00bcb660
     void ResetQueue();                           // 0x00bcb3d0
 };
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
-void __cdecl GridInitQueue(CGridQueue* pQueue);                     // 0x00bc8fa0
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern EA::RandomLinearCongruential g_random;    // 0x01601760
-extern CGridQueue g_tribeQueue;                  // 0x01593270
+extern "C" CGridQueue g_tribeQueue;                  // 0x01593270
 
 // @ 0x00d576b0
 CEntry* CTribe::GetEntry(int nIndex)
@@ -190,11 +196,14 @@ CEntry* CTribe::GetEntry(int nIndex)
 void __cdecl SeedCitizenTool(CCitizen* pCitizen)
 {
     if (!g_bTribeQueueInit) {
-        GridInitQueue(&g_tribeQueue);
+        Grid_HasValidIndex((cGridQueue*)&g_tribeQueue);
         g_bTribeQueueInit = true;
     }
     UpdateTimeScaled(pCitizen);
     pCitizen->mpGrid->ResetQueue(&g_tribeQueue);
-    pCitizen->mpGrid->mRange.SetRange(0x1000, 0, 3.402823466e+38F, 0);
-    pCitizen->SetSpecializedTool((int)g_random.RandomUint32Uniform(3) + 1);
+    ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
+    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
 }
+
+// globals this file uses, with the values the game starts with
+bool g_bTribeQueueInit = false;  // 0x0169ec24

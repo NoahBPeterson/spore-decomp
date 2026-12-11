@@ -2,6 +2,16 @@
 // Object file: SPAudio/eapdtime.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct S_00a47f30;
+extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
+struct S_00a47f70;
+extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
+struct S_00a47f10;
+extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -120,7 +130,7 @@ struct t_pipe {           // 0x58 bytes
     t_clock*   x_clock;     // +0x50
 };
 
-extern int      gOutletCount;     // 0x0167545c
+extern "C" int      gOutletCount;     // 0x0167545c
 extern t_symbol gSymbolSymbol;    // 0x01675894
 extern t_symbol gBangSymbol;      // 0x016758b4
 extern t_symbol gFloatSymbol;     // 0x016758c4
@@ -135,13 +145,9 @@ t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2);                     // 0x00a48ea0
 t_class*  class_new8(t_symbol name, void* newmethod, void* freemethod,
                      int size, int flags, int a1, int a2, int a3);             // 0x00a48f00
-bool      class_doaddfloat(t_class* c, void* fn);                              // 0x00a47f30
-bool      class_addbang(t_class* c, void* fn);                                 // 0x00a47f10
-bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addcreator(void* fn, t_symbol name, int a1, int a2);           // 0x00a48e00
-void*     pd_new(t_class* c);                                                  // 0x00a49390
-void      pd_free(void* p);                                                    // 0x00a493d0
-void*     getbytes(int n, const char* tag);                                    // 0x00a49610
+extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
+extern "C" void*     getbytes(int n, const char* tag) throw(...);                                    // 0x00a49610
 t_clock*  clock_new(void* pd, void* fn);                                       // 0x00a49080
 void      clock_unset(t_clock* c);                                             // 0x00a490b0
 void      clock_pause(t_clock* c);                                             // 0x00a49170
@@ -151,16 +157,15 @@ void      clock_delay(t_clock* c, float f);                                    /
 double    clock_getlogicaltime();                                              // 0x00a49210
 double    clock_gettimesince(double t);                                        // 0x00a49220
 double    clock_getlogicaltimeafter(float t);                                  // 0x00a49240
-void      clock_free(t_clock* c);                                              // 0x00a49260
+extern "C" void      clock_free(t_clock* c) throw(...);                                              // 0x00a49260
 t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
-void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
-void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
-void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
-t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b);      // 0x00a49740
+extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
+extern "C" void      outlet_symbol(t_outlet* o, t_symbol s) throw(...);                              // 0x00a49df0
+extern "C" t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b) throw(...);      // 0x00a49740
 t_inlet*  floatinlet_new(t_object* owner, float* dest);                        // 0x00a49a00
-t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest);                    // 0x00a49ab0
+extern "C" t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest) throw(...);                    // 0x00a49ab0
 
-void      delay_tick(t_delay* x);                                              // 0x00a59db0 (ICF-folded bang outlet)
+extern "C" void      bang_bang(t_delay* x) throw(...);                                              // 0x00a59db0 (ICF-folded bang outlet)
 void*     metro_new(float f);                                                  // 0x00a5f480
 void      timer_start(t_timer* x);                                             // 0x00a5fbf0
 
@@ -219,7 +224,7 @@ void* delay_new(float f)
 {
     t_delay* x = (t_delay*)pd_new(spDelayClass);
     if (x) {
-        x->x_clock = clock_new(x, (void*)delay_tick);
+        x->x_clock = clock_new(x, (void*)bang_bang);
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "bang");
@@ -247,10 +252,10 @@ bool delay_setup()
     bool ok = spDelayClass != 0;
     ok &= 1;
     ok &= class_addcreator((void*)delay_new, *gensym(&sym, "del"), 5, 0);
-    ok &= class_addbang(spDelayClass, (void*)spin_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spDelayClass, (void*)spin_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)spin_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)spin_float, *gensym(&sym, "ft1"), 1, 0);
-    ok &= class_doaddfloat(spDelayClass, (void*)delay_doaddfloat);
+    ok &= FUN_00a47f30((S_00a47f30*)spDelayClass, (void*)delay_doaddfloat);
     ok &= EA::Audio::Eapd::class_addmethod(spDelayClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -318,10 +323,10 @@ bool metro_setup()
                               sizeof(t_metro), 0, 5, 0);
     bool ok = spMetroClass != 0;
     ok &= 1;
-    ok &= class_addbang(spMetroClass, (void*)metro_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spMetroClass, (void*)metro_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)metro_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)metro_ft1, *gensym(&sym, "ft1"), 1, 0);
-    ok &= class_doaddfloat(spMetroClass, (void*)metro_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spMetroClass, (void*)metro_float);
     ok &= EA::Audio::Eapd::class_addmethod(spMetroClass, (void*)delay_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -338,7 +343,7 @@ void line_tick(t_line* x)
         if (gOutletCount < 1000) {
             t_outconnect* oc = lst->o_connections;
             while (oc) {
-                outlet_float(oc->oc_to, val);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, val);
                 oc = oc->oc_next;
             }
         }
@@ -351,7 +356,7 @@ void line_tick(t_line* x)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
@@ -391,7 +396,7 @@ void line_float(t_line* x, float f)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
             oc = oc->oc_next;
         }
     }
@@ -484,7 +489,7 @@ bool line_setup()
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_ft1, *gensym(&sym, "ft1"), 1, 0);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_stop, *gensym(&sym, "stop"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_set, *gensym(&sym, "set"), 1, 0);
-    ok &= class_doaddfloat(spLineClass, (void*)line_float);
+    ok &= FUN_00a47f30((S_00a47f30*)spLineClass, (void*)line_float);
     ok &= EA::Audio::Eapd::class_addmethod(spLineClass, (void*)line_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
 }
@@ -500,7 +505,7 @@ void timer_bang(t_timer* x)
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {
-            outlet_float(oc->oc_to, elapsed);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, elapsed);
             oc = oc->oc_next;
         }
     }
@@ -549,7 +554,7 @@ bool timer_setup()
                               sizeof(t_timer), 0, 5, 0);
     bool ok = spTimerClass != 0;
     ok &= 1;
-    ok &= class_addbang(spTimerClass, (void*)timer_bang);
+    ok &= FUN_00a47f10((S_00a47f10*)spTimerClass, (void*)timer_bang);
     ok &= EA::Audio::Eapd::class_addmethod(spTimerClass, (void*)timer_start, *gensym(&sym, "bang2"), 0);
     ok &= EA::Audio::Eapd::class_addmethod(spTimerClass, (void*)timer_pause, *gensym(&sym, "pause"), 1, 0);
     return ok;
@@ -608,7 +613,7 @@ void pipe_tick(t_pipe* x)
                 t_outlet* o = x->x_vec[n].p_outlet;
                 t_outconnect* oc = o->o_connections;
                 while (oc) {
-                    outlet_float(oc->oc_to, v);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
                     oc = oc->oc_next;
                 }
             }
@@ -710,7 +715,7 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
 
     if (pipe) {
         if (out == 0 || hang == 0 || clock == 0) {
-            pd_free(pipe);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)pipe);
         } else {
             pipe->x_n        = argc;
             pipe->x_maxhang  = m;
@@ -769,7 +774,7 @@ bool pipe_setup()
     spPipeClass = class_new7(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
     bool ok = spPipeClass != 0;
     ok &= 1;
-    ok &= class_addlist(spPipeClass, (void*)pipe_list);
+    ok &= FUN_00a47f70((S_00a47f70*)spPipeClass, (void*)pipe_list);
     sym = gensym(&s, "flush");
     ok &= EA::Audio::Eapd::class_addmethod(spPipeClass, (void*)pipe_flush, *sym, 0);
     sym = gensym(&s, "clear");

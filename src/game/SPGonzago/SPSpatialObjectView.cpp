@@ -35,6 +35,10 @@ using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+struct cGameObject;
+struct VObj174;
+float FUN_00c88d90(VObj174*);  // 0x00c88d90
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cIModelWorld; }
@@ -48,7 +52,7 @@ using SP::cGonzagoTimer;
 struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
-struct cSim_s00b4_8110 { void Fn_00b48770(void* obj, bool b); };       // 0x00b48770
+struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
 void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
 void* FUN_00efe5a0();                                                    // 0x00efe5a0
@@ -215,7 +219,7 @@ public:
     cIVisualEffect* mDamageEffect;                       // +0x68
 };
 void*    b767760(void* a);                            // 0x00767760 (ecx = &local)
-cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
+inline cSpatialObjectView_s00e9_2ca0::~cSpatialObjectView_s00e9_2ca0()
 {
 }
 // ---- items of slice s00e92ca0 end
@@ -314,9 +318,7 @@ virtual VObj174* v0b8(uint32_t id, uint32_t arg);
 virtual bool     v0bc();
 virtual void v0c0();
 virtual void v0c4();
-    void GetCameraLocationInfo(void* pos, void* a, void* b, void* c);   // 0x007c3d30
 };
-VObj174* SP_App();                              // 0x0067dd10
 struct ToolSub {
     virtual void AddRef();      // 0x00
     virtual void Release();     // 0x04
@@ -373,7 +375,6 @@ extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
-extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -383,7 +384,6 @@ using Simulator::tEffectInfo;
 using Simulator::SpatialEffectVector;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
-    void Assign(const float* src);   // 0x0041cb40
     void CopyFrom(const Matrix33_s00c8_aa60& o) {
         m0 = o.m0; m1 = o.m1; m2 = o.m2;
         m3 = o.m3; m4 = o.m4; m5 = o.m5;
@@ -570,9 +570,9 @@ float FUN_00c88d90(VObj174* pObj)
     if (p != 0 && (unsigned char)((p->mFlags >> 15) & 1) != 0) {
         res = p->mDist;
     } else {
-        VObj174* pViewer = SP_App()->v050()->v01c();
+        VObj174* pViewer = ((VObj174*)SP::App())->v050()->v01c();
         SPVec3 pos;
-        pViewer->GetCameraLocationInfo(&pos, 0, 0, 0);
+        ((SP::cViewer*)pViewer)->GetCameraLocationInfo((cSPVector3*)&pos, 0, 0, 0);
         float* loc = pObj->v02c();
         float dx = loc[0] - pos.x;
         float dy = loc[1] - pos.y;
@@ -588,7 +588,7 @@ void Simulator::cSpatialObject::UpdateEffects()
     if (mEffects.pBegin == mEffects.pEnd)
         return;
 
-    float t = EffectTime(this);
+    float t = FUN_00c88d90((VObj174*)this);
 
     if (*(u8*)0x1695244 == 0) {
         for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
@@ -788,7 +788,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
             msg.mPosY  = *(float*)0x16952f8;
             msg.mPosZ  = *(float*)0x16952fc;
             msg.mScale = *(float*)0x1485720;
-            msg.mMatrix.Assign((const float*)0x16952d0);
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const float*)0x16952d0)));
 
             float* pos = ((ViewVirtuals*)this)->Transform();
             msg.mPosX = pos[0];
@@ -1017,7 +1017,7 @@ void cSpatialObjectView::SetModel_926d0(void* model)
     o->SetModel((char*)model + 0x70, o->GetScale());
     cSpatialObject* obj = mpObject;
     void* go = obj ? (void*)VC1(void*, obj, 0xb8, uint32_t, (uint32_t)g_17f243b) : 0;
-    FUN_00b3d310()->Fn_00b48770(go, true);
+    FUN_00b3d310()->Fn_00b48770((cGameObject*)go, true);
 }
 
 // @ 0x00e92740
@@ -1332,3 +1332,9 @@ cTribeToolView::~cTribeToolView()
     if (e)
         VC0_s00e9_2ca0(void, e, 4);
 }
+
+// globals this file uses, with the values the game starts with
+float g_defaultColorR = 1.0f;  // 0x015a89c0
+float g_defaultColorG = 1.0f;  // 0x015a89c4
+float g_defaultColorB = 1.0f;  // 0x015a89c8
+extern "C" { char g_1695244[4]; }  // 0x01695244

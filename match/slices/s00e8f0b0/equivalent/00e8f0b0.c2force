@@ -1,3 +1,0 @@
-# 0x00e8f0b0: c2's choices that make cl 15.00 build retail's bytes from s00e8f0b0.cpp (tools/c2force/c2force.py)
-reg ?MakeView@cMineralView@@QAEPAV1@PAX@Z g ecx
-reg ?MakeView@cMineralView@@QAEPAV1@PAX@Z fn edx

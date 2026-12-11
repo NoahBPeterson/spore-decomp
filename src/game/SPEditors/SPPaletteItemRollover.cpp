@@ -5,13 +5,15 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
+struct CPL {  // defined in Spui/_at_00820000.cpp
+    void SetKey(wchar_t const*, int);  // 0x00827fc0
+    void SetFlag(bool);  // 0x00828020
+};
 
 // Declaration-only base view. No object or vtable is emitted here.
 class cSPUIPropertyLayout {
  public:
   virtual bool Shutdown();  // 0x00828be0; ECX receiver, AL result, no stack arguments.
-  void SetFlag(int value);  // 0x00828020
-  void SetKey(const wchar_t* key, int tag);  // 0x00827fc0
   void SetRootWindowId(unsigned int id);     // 0x00c87bc0
   uint8_t Init();           // 0x00828250
   ~cSPUIPropertyLayout();   // 0x00828670
@@ -104,7 +106,7 @@ cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
   mFieldB8 = true;
   mFieldB9 = flag;
   mFieldBc = 0.0f;
-  ((cSPUIPropertyLayout*)this)->SetKey(L"EditorPaletteItemRollover", 0x40464100);
+  ((CPL*)this)->SetKey(L"EditorPaletteItemRollover", 0x40464100);
   ((cSPUIPropertyLayout*)this)->SetRootWindowId(0x5011ad2);
 }
 }  // namespace SP
@@ -123,7 +125,7 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
   mWinPrice = layout->FindWindowByID(0x5011ad2, 1);
   if (mWinPrice != 0) {
     vslot<void (__thiscall*)(void*, int)>(mWinPrice, 0x5c)(mWinPrice, -1);
-    ((cSPUIPropertyLayout*)this)->SetFlag(0);
+    ((CPL*)this)->SetFlag(0);
 
     mWinVerbIcons = layout->FindWindowByID(0x125f2c4f, 1);
     mWinAbilityLines = layout->FindWindowByID(0x325f2c75, 1);
@@ -197,7 +199,7 @@ namespace SP {
 void cSPPaletteItemRollover_s005e_cf80::ResetRollover()
 {
   if (!mFieldB8)
-    ((cSPUIPropertyLayout*)this)->SetFlag(0);
+    ((CPL*)this)->SetFlag(0);
   if (mFieldB4) {
     cRefObj3* pB4 = *(cRefObj3* volatile*)&mFieldB4;
     if (pB4) {

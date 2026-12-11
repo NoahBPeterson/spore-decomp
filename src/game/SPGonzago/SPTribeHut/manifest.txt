@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPTribeHut.cpp  ?Start3dSoundByName@@YAXIIMMM@Z  00571f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeHut.cpp  _Start3dSoundByName_00571f80  00571f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ?TribalEvent@cGameData@@QAEXH@Z  00c9be90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ?SetRefCountDelta@cTribeHut@@QAEXD@Z  00c9bef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeHut.cpp  ??0cTribeHut@@QAE@XZ  00c9bf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

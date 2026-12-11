@@ -12,6 +12,17 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+    int* GetInt() const;  // 0x0041e990
+}; }
+namespace SP { namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    __int64 GetAuthorServerID();  // 0x005508a0
+}; } }
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
 namespace SP {
@@ -41,7 +52,6 @@ extern char g_vtbl_ScalarDeleting[];    // 0x013f0958
 extern char g_vtbl_SummarizerFinal[];   // 0x013f4274
 class Property {
 public:
-    int* GetInt();                   // 0x0041e990
     uint16_t pad[9];
     uint16_t mnType;                 // +0x12 (9 = int32)
 };
@@ -106,12 +116,11 @@ public:
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** ppDst); // +0x2c
 };
 PropertyManager* PropertyManager_Get();                                  // 0x0067de30
-bool GetPropertyAsKey(PropertyList* p33, uint32_t id, ResourceKey* out); // 0x006a1250
 inline void ReadIntProperty(PropertyList* p33, uint32_t id, int& result)
 {
     Property* pProp;
     if (p33 && p33->GetProperty(id, pProp) && pProp->mnType == 9)
-        result = *pProp->GetInt();
+        result = *((EA::Variant*)pProp)->GetInt();
 }
 inline ResourceKey MakeSuffixKey(const int& count, uint32_t type, uint32_t kind, uint32_t sub)
 {
@@ -352,7 +361,6 @@ template<> struct IntrusivePtr<SP::ResourceObject> {
 };
 typedef IntrusivePtr<SP::ResourceObject> ResourceObjectPtr;
 struct cSummaryRecord {
-    int64_t GetTimestamp();
 };
 template<typename T> T* resource_cast(ResourceObjectPtr& p);
 namespace SP {
@@ -364,10 +372,10 @@ struct cCreationResource : public cResourceBase_s0055_80e0 {
 };
 }
 namespace SP {
-bool FUN_004f3d60(Hash128 a, Hash128 b);
+extern "C" bool FUN_004f3d60(Hash128 a, Hash128 b) throw(...);
 }
 namespace SP {
-bool GetPartIDs(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids);
+extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
 namespace SP {
 bool AddCellUpgradeParts(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
@@ -447,7 +455,7 @@ c557c90::c557c90()
     p33 = 0;
     PropertyManager_Get()->GetPropertyList(0xcdf8d12f, 0x2ae0c7e, p33.Out());
     const uint32_t elem = 0x195e035;
-    GetPropertyAsKey(p33.get(), elem, &mKeyA);
+    SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)(p33.get()), elem, (EA::ResourceMan::Key*)&mKeyA);
 }
 }}  // namespace SP::W1G2_57
 
@@ -527,7 +535,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         ResourceObjectPtr pSummaryResource(0);
         if (EA::ResourceMan::GetManager()->GetResource(summaryKey, pSummaryResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             cSummaryRecord* pRecord = resource_cast<cSummaryRecord>(pSummaryResource);
-            if (pRecord->GetTimestamp() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
+            if (((SP::Pollen::PollinatorAssetMetadata*)pRecord)->GetAuthorServerID() == -1 && pCreation->GetModelType() == 0xdfad9f51) {
                 creatureModel = false;
                 buildingType = false;
             }
@@ -553,7 +561,7 @@ bool cContentValidationSummarizer_s0055_80e0::ExtractParameters(const EA::Resour
         params.push_back(DeclareParam_s0055_80e0(0x52def3f, 0x2f01d6d3));
 
     eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0> idList;
-    if (GetPartIDs(pCreation, idList)) {
+    if (FUN_004f5720(pCreation, idList)) {
         for (uint32_t i = 0; i < idList.size(); i++)
             params.push_back(DeclareParam_s0055_80e0(0x17a1c72d, (int)idList[i]));
     }

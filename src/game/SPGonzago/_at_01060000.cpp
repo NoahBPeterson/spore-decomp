@@ -6,6 +6,34 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
+struct VecHolder {  // defined in SPGonzago/_at_00e30000.cpp
+    void remove_head(unsigned int);  // 0x00e30a60
+};
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+    unsigned int FUN_00fe4150(unsigned int) const;  // 0x00fe4150
+}; }
+struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00664600
+};
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Reserve(int, int);  // 0x00666630
+};
+struct FeedItem;
+struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
+    void FUN_00662920(bool);  // 0x00662920
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
+    void FUN_00662c10(void*);  // 0x00662c10
+};
+struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
+};
+struct CItem {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Refresh(unsigned short*);  // 0x006666c0
+};
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
@@ -14,12 +42,11 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_01002bd0();                          // 0x01002bd0 SP::SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
 struct GameDataS {
     void* FUN_00bfc5f0();                              // 0x00bfc5f0 cGameData::SetGameDataOwner2
 };
 struct BadgeMgrS {                                     // cSPBadgeManager
-    s32   FUN_00fe4150(void* noun);                    // 0x00fe4150 cSPBadgeManager::GetBadgeState
     void* FUN_00fe41c0(void* noun);                    // 0x00fe41c0 cSPBadgeManager::GetReplacement
     void* FUN_00fe5520(void* out, u32 id);             // 0x00fe5520 GetBadgeImageKey
     float FUN_00fe6690(void* noun);                    // 0x00fe6690
@@ -35,21 +62,17 @@ struct PanelBaseS {
     void* FUN_00e18600(void* tag, void* arg2);         // 0x00e18600
 };
 struct SimCardMgrS {
-    void  FUN_00e30a60(void* noun);                    // 0x00e30a60
     void  FUN_00e30e20(void* a, u32 b, void* c, void* d, void* e);   // 0x00e30e20
 };
 struct FeedListS {
     void* FUN_00662960(u32 key);                       // 0x00662960 FeedList::Find
 };
 struct FeedItemS {
-    void  FUN_00666630(s32* cnt, u32** base);          // 0x00666630 CFeed::Reserve
-    void  FUN_006666c0(void* text);                    // 0x006666c0 CItem::Refresh
 };
 struct UIntVecS {
-    void  FUN_004558a0(u32* pos, const u32* value);    // 0x004558a0 VectorInsertU32
 };
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
-void* __cdecl FUN_00f14120(void* self, void* fmt, ...); // 0x00f14120
+extern "C" void* __cdecl FUN_00f14120(void* self, void* fmt, ...) throw(...); // 0x00f14120
 void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
 void  __cdecl FUN_00807cb0(void* a, void* b, int c);   // 0x00807cb0
 // ---- items of slice s01063a10 end
@@ -68,7 +91,6 @@ public:
 class CFeedItem
 {
 public:
-    void  Reserve_666630(int a, int b);
     void  Refresh_6666c0(const wchar_t* text);
     void  FUN_00666660(int a);
     bool  CheckFlag_666680(int a);
@@ -78,12 +100,7 @@ class CFeedList
 {
 public:
     void  FUN_006628d0();
-    void  FUN_00662920(int on);
-    void* FUN_00662a20(int a);
-    void  FUN_00662c10(void* item);
     void  FUN_00663350(int a);
-    unsigned FUN_00664600();
-    void* FUN_00664610(unsigned idx);
 };
 class cString12
 {
@@ -170,7 +187,7 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
     char* p19c = *(char**)(p + 0x19c);
     void* noun = *(void**)(p19c + 0x17c);
     char* mgr = (char*)FUN_00b3d3f0();
-    ((SimCardMgrS*)*(void**)(mgr + 0x5c))->FUN_00e30a60(noun);
+    ((::VecHolder*)*(void**)(mgr + 0x5c))->remove_head((unsigned int)(noun));
     char* nd = *(char**)((char*)arg2 + 0x10);
     char* old = *(char**)(p + 0x19c);
     if (nd != old) {
@@ -193,7 +210,7 @@ u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 void __fastcall FUN_01064080(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  char* game = (char*)FUN_01002bd0();
+  char* game = (char*)SpaceGameGet();
   char* tribe = (char*)((GameDataS*)game)->FUN_00bfc5f0();
 
   char* feed = (char*)((FeedListS*)*(void**)(p + 0x1a4))->FUN_00662960(0x62146e6d);
@@ -202,7 +219,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
   // Feed source: count + begin pointer of the tribe's badge-noun list.
   s32 cnt;
   u32* base;
-  ((FeedItemS*)feed)->FUN_00666630(&cnt, &base);
+  ((::CFeed*)feed)->Reserve((int)(&cnt), (int)(&base));
 
   // Selected nouns accumulate into a local eastl-style vector.
   u32* sel = 0;        // begin                 [esp+0x3c]
@@ -214,7 +231,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
     s32 off = 0;
     do {
       u32 noun = *(u32*)((char*)base + off);
-      s32 st = ((BadgeMgrS*)tribe)->FUN_00fe4150((void*)noun);
+      s32 st = ((SP::cSPBadgeManager*)tribe)->FUN_00fe4150((unsigned int)((void*)noun));
       u32* cur = sel;
       switch (st) {
         case 0:
@@ -225,7 +242,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
             sel = cur + 1;
             if (cur != 0) *cur = noun;
           } else {
-            ((UIntVecS*)&sel)->FUN_004558a0(sel, &noun);
+            ((::SpUIntVector*)&sel)->DoInsertValue(sel, (*(unsigned int const*)(&noun)));
             sel = selEnd;
           }
           break;
@@ -235,7 +252,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
             sel = cur + 1;
             if (cur != 0) *cur = noun;
           } else {
-            ((UIntVecS*)&sel)->FUN_004558a0(sel, &noun);
+            ((::SpUIntVector*)&sel)->DoInsertValue(sel, (*(unsigned int const*)(&noun)));
             sel = selEnd;
           }
           break;
@@ -255,7 +272,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
       u32 noun = selEnd[k];
       void* repl = ((BadgeMgrS*)tribe)->FUN_00fe41c0((void*)noun);
       u8 isDefault = (noun == defIcon) ? 1 : 0;
-      s32 st = ((BadgeMgrS*)tribe)->FUN_00fe4150((void*)noun);
+      s32 st = ((SP::cSPBadgeManager*)tribe)->FUN_00fe4150((unsigned int)((void*)noun));
       u8 isState3 = (st == 3) ? 1 : 0;
       float ratio;
       if (isState3) ratio = 0.0f;
@@ -345,7 +362,7 @@ void __fastcall FUN_01064080(void* self, void* /*edx*/)
     u16 buf[64];
     buf[0] = 0;
     FUN_00f14120(buf, (void*)0x146e428, kept, cnt);
-    ((FeedItemS*)feed)->FUN_006666c0(buf);
+    ((CItem*)feed)->Refresh(buf);
     if (anyInv) {
       char* icon = *(char**)(feed + 0xa0);
       (*(void(__thiscall**)(char*, u32))(*(void***)icon + 0x50 / 4))(
@@ -387,20 +404,20 @@ void cString12::Swap_01065510(cString12* other)
 // @ 0x010655a0
 void cEmpire::PopulateFeed_010655a0()
 {
-    mpFeedList->FUN_00662920(1);
-    void* list = mpFeedList->FUN_00662a20(0);
+    ((FeedList*)mpFeedList)->FUN_00662920(1);
+    void* list = ((FeedList*)mpFeedList)->FUN_00662a20(0);
     if (list == 0)
         return;
 
     SP::SpaceTrading();
-    unsigned count = mpFeedList->FUN_00664600();
+    unsigned count = ((S_00664600*)mpFeedList)->Count();
     for (unsigned i = 0; i < count; ++i)
     {
-        CFeedItem* item = (CFeedItem*)mpFeedList->FUN_00664610(i);
-        item->Reserve_666630(0, 0);
+        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);
+        ((CFeed*)item)->Reserve(0, 0);
     }
     if (mpSelected != 0)
-        mpFeedList->FUN_00662c10(mpSelected);
+        ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
 }
 
 // @ 0x01065860

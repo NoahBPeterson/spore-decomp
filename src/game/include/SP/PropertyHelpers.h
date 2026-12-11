@@ -14,6 +14,18 @@ bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& res
 // The float property key of list, or defaultValue when list is null or the property is missing.
 float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultValue);         // 0x004e1c70
 
+// Reads the uint32 property id of list into *result. False when list is null, the property is missing or it is not a uint32.
+bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t* result);          // 0x004af210
+
+// The float-array property id of list: its element count and first element. False when it is not a float array.
+bool GetPropertyAsFloatArray(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a08b0
+
+// The int32-array property id of list: its element count and first element.
+bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values); // 0x006a07d0
+
+// The Vector3-array property id of list (type id 0x31): its element count and first element.
+bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a0990
+
 }  // namespace SP
 
 #endif  // GAME_SP_PROPERTYHELPERS_H

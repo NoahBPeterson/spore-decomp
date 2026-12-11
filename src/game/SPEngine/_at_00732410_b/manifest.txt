@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00732410_b.cpp  ?Make4@ContV@@QAE?AUEltArrayRet@@XZ  00732ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

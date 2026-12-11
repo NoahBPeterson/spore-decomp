@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 006de020 377  image-quad draw (D3D9 state + vertex fill); register allocation and vtable call shape differ; equiv UNSUPPORTED (unresolved refs CompiledState_Dispatch, GlobalState_D3D9Sync)
-006de580 169  heap sift-up for 0x34-byte elements; 13-dword block copies scheduled differently; equiv PASS
 006de5e0 278  image best-fit packer (thiscall); control flow + register allocation differ; equiv WEAK (48.5% cov)
 006de710 226  image best-fit packer variant (thiscall); control flow + register allocation differ; equiv PASS
 006dea60 247  heap sift-down wrapper for 0x34-byte elements; takes the 0x34-byte record by value and forwards it to the sift-up helper; equiv: PASS 333/600 valid, 100% cov

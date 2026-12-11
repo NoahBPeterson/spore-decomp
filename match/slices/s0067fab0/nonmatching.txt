@@ -1,7 +1,6 @@
 0067fab0  103  App::CheatManager::CheatManager; complete multi-base/list-head initialiser, vtable-store scheduling and register choice differ; equiv PASS (400 valid, 100% cov)
 0067fe30  625  HSL->RGB conversion; complete, hue chain is x87 in the retail build while the tail is SSE scalar, so the tail is written with xmmintrin intrinsics and is longer; equiv PASS (400 valid, 98.6% cov)
 0067ff30  n/a  RGB->HSL conversion; complete, min/max pointer selection and colour branch codegen differ.
-00680130  n/a  Rec48 copy-assign; complete, same lea/mov reorder as 0x006800c0.
 00680270  n/a  copy-range over 0x48 records; complete, same one-instruction lea/mov reorder.
 00680300  n/a  schedule: backward copy-range over 0x48 records; complete, 131 vs 132 bytes (51 instructions): retail decrements the source, stores the first field through the old output pointer (`mov [edi-0x48],eax`) and only then does `sub edi,0x48`, and it issues `lea ecx,[esi+0x28]` after the +0x20 store; cl keeps `sub edi,0x48` before the store and hoists the lea. Tried --last/--out, Copy48(out,last), last-=1/out-=1 and do-while spellings, all 131 with the same hunk.
 006805c0  n/a  vector<0x48-record> serializer; complete, EH/temp-copy scheduling differs.

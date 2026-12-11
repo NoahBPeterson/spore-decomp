@@ -20,7 +20,6 @@
 #                loaded into edx/eax instead of the original's eax/ecx, and the trailing
 #                newEnd / newCapacity `lea`s land in ecx/edx instead of edx/eax.
 #                equiv PASS: 350/400 inputs valid, 93.8% coverage.
-00d671f0  336  SlotPool::insert_impl(Slot*, Slot*): the in-place vector insert -- aliasing
 #                fix for a value that lives inside the array, construct-last,
 #                move_backward the tail, assign the value and bump mpEnd; the full branch
 #                doubles the capacity, allocates, copies the head, constructs the slot,

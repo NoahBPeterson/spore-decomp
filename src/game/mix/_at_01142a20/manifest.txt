@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/mix/_at_01142a20.cpp  _FUN_01143430  01143430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

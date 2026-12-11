@@ -9,7 +9,7 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?GetStepScale2@Locomotion@@QAEMM@Z  009d3790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d3950@AnimDyn@@QAEMPAUObj2@@MH@Z  009d3950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?DoAllocate@Vec38@@QAEPAU1@IPAX@Z  009d6a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d6a70@@YAXPAD0@Z  009d6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  _FUN_009d6a70  009d6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d6bb0@@YAPAPAUSA_s009d_63e0@@PAPAU1@0000@Z  009d6bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d6c20@@YAPAPAUSA_s009d_63e0@@PAPAU1@0000@Z  009d6c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?FUN_009d6ca0@@YAPAPAUSA_s009d_63e0@@PAPAU1@0000@Z  009d6ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,8 +19,8 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??4Item@@QAEAAU0@ABU0@@Z  009d7e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?AllocCopyItems@@YGPAUItem@@IPAU1@0@Z  009d8660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??0Gait@@QAE@ABU0@@Z  009d8720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?select_median_subcount@@YAPAUGait@@PAU1@00UGaitCmp1@@@Z  009d8be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?select_median_key@@YAPAUGait@@PAU1@00UGaitCmp2@@@Z  009d8ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  _select_median_subcount  009d8be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  _select_median_key  009d8ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?erase@VectorStep@@QAEPAUStep@@PAU2@0@Z  009d8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??4S_s009d_9620@@QAEAAU0@ABU0@@Z  009d9620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?SortGroups@S_s009d_9620@@QAEXI@Z  009da5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -33,7 +33,7 @@
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?Cmd4@Self@?A0x70ee478a@@QAEXPAUcArguments@2@@Z  009ddcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ??0Item@@QAE@ABU0@@Z  009d7dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?ItemCount@Track2_s009d_d6a0@@QAEHXZ  009dd6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009d0000.cpp  ?SwapRecords@@YAXPAUS_s009d_9620@@0@Z  009d9f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009d0000.cpp  _SwapRecords  009d9f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?A640@Anim_s009d_a640@@QAEXPAX@Z  009da640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?merge_sort_subcount@@YAXPAUStep@@00UGaitCmp1@@@Z  009d9120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009d0000.cpp  ?merge_sort_key@@YAXPAUStep@@00UGaitCmp2@@@Z  009d92a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

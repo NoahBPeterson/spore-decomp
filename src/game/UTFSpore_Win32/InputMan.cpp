@@ -193,8 +193,6 @@ class InputMan { public:
     IDirectInputDevice8W_* mpDIEnumControllers[4];
 
     InputMan();
-    void GetControllerDeviceInfo(unsigned idx, DeviceInfo* info);          // 0x8d2330
-    bool UpdateControl(Controller* c, int idx, float v, char bNormalized, unsigned dt);  // 0x8d24e0
     void UpdateController(unsigned idx);
     void PollAll();
 };
@@ -747,7 +745,7 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
         js.lRy = 0xffff - js.lRy;
         unsigned i;
         for (i = 0; i < 4; ++i) {
-            if (UpdateControl(c, i, (float)(&js.lX)[c->mAxisMapping[i]], 0, dt)) {
+            if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i, (float)(&js.lX)[c->mAxisMapping[i]], 0, dt)) {
                 bChanged = true;
                 n++;
             }
@@ -762,8 +760,8 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
             s = sinf(a);
             co = cosf(a);
         }
-        if (UpdateControl(c, i++, s, 1, dt)) { bChanged = true; n++; }
-        if (UpdateControl(c, i++, co, 1, dt)) { bChanged = true; n++; }
+        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, s, 1, dt)) { bChanged = true; n++; }
+        if (((EA::Input::InputMan_s008d_1b30*)this)->UpdateControl((EA::Input::Controller_s008d_1b30*)c, i++, co, 1, dt)) { bChanged = true; n++; }
         c->mState[6] = 0.0f;
         c->mState[7] = 0.0f;
         for (unsigned j = 0; j < 16; ++j) {
@@ -798,7 +796,7 @@ void EA::Input::InputMan::UpdateController(unsigned idx)
 // @ 0x008d2b50
 void EA::Input::Controller::GetDeviceInfo(DeviceInfo* info)
 {
-    mpInputMan->GetControllerDeviceInfo(mnIndex, info);
+    ((EA::Input::InputMan_s008d_1b30*)mpInputMan)->GetControllerDeviceInfo(mnIndex, info);
 }
 
 // @ 0x008d2b80
@@ -936,7 +934,7 @@ bool EA::Input::Mouse::SetPosition(int x, int y, bool bRelative)
 }
 
 // @ 0x008d2fb0
-bool IsMouseButtonDown(unsigned code)
+extern "C" bool IsMouseButtonDown(unsigned code) throw(...)
 {
     if (code - 1000 <= 0x3ec) {
         int swapMap[5] = { 0x3ea, 0x3e9, 0x3e8, 0x3ec, 0x3eb };
@@ -1081,3 +1079,6 @@ IWin* __thiscall WM::UpdateCursorWindow(V2* out, bool flag)
     }
     return f;
 }
+
+// globals this file uses, with the values the game starts with
+float g_1440738 = -1000.0f;  // 0x01440738

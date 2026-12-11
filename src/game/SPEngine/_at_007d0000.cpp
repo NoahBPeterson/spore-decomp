@@ -24,6 +24,20 @@ using EA::Swarm::cEffectParams;
 #include "cSPUIAnimator.h"
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
+struct S_008d3ac0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int Count() const;  // 0x008d3ac0
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace ArgScript { class cArguments; } }
+namespace eastl { struct rbtree_node_base; }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 using EA::IO::IStream;
 typedef cSPUIAnimator::cAnimationInfo cAnimationInfo;
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
@@ -41,8 +55,7 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
-extern "C" void  __cdecl FUN_0053bd00(void*, void*);
+extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
 void WB(void*, const void*, int);          // 0x0093a9a0
@@ -58,7 +71,7 @@ struct RBTreeFind {
 // ---- items of slice s007d3930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s007d_3930 { public: double RandomDoubleUniform(); };
+class RandomLinearCongruential_s007d_3930 { };
 }
 }
 extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
@@ -66,11 +79,11 @@ extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
 
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_vecInit[3];                      // 0x16371dc
-extern const float g_vecInitB[3];                     // 0x1637118
-extern const float g_one;                             // 0x1485720
+extern "C" const float g_vecInitB[3];                     // 0x1637118
+extern "C" const float DAT_01485720;                             // 0x1485720
 void* operator new[](size_t size);
 void  operator delete[](void* p) throw();                // 0xf47380
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 void  operator delete(void* p) throw();                  // 0xf47380 (same EA allocator free)
 inline void* operator new(size_t, void* p) throw() { return p; }
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -80,8 +93,8 @@ struct Matrix33 {
     Matrix33(const Matrix33& o);                      // same routine, used for by-value copies
     Matrix33() {}
 };
-extern const Matrix33 g_matIdentityA;                 // 0x1637360 (effect-component rotation)
-extern const Matrix33 g_matIdentityB;                 // 0x163725c (split-manager rotation)
+extern "C" const Matrix33 g_matIdentityA;                 // 0x1637360 (effect-component rotation)
+extern "C" const Matrix33 g_matIdentityB;                 // 0x163725c (split-manager rotation)
 struct cTransform {                                   // size 0x38
     uint16_t mFlags;                                  // +0
     uint16_t mModificationCount;                      // +2
@@ -284,7 +297,7 @@ inline AnimIter AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, 
 cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest);   // 0xa11310
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
-void __cdecl AnimUninitFillN(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v);                      // 0x6e5760
+extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v) throw(...);                      // 0x6e5760
 struct AnimVec {                                      // eastl::vector<cAnimationInfo, sp_vector_allocator>
     cAnimationInfo* mpBegin;
     cAnimationInfo* mpEnd;
@@ -365,7 +378,7 @@ struct Elem78Iter {
     bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
 };
 struct Elem78False {};
-Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x7d5aa0
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x7d5aa0
 struct RBNodeBase { RBNodeBase* mpNodeRight; RBNodeBase* mpNodeLeft; RBNodeBase* mpNodeParent; int mColor; };
 struct RbMap {                                        // eastl::map copy-constructed from another map
     int pad0;
@@ -373,8 +386,7 @@ struct RbMap {                                        // eastl::map copy-constru
     unsigned mnSize;                                  // +0x14
     int mAllocator;                                   // +0x18
     RbMap(const RbMap& x);                            // 0x7d0ac0
-    ~RbMap() { DoNuke(mAnchor.mpNodeParent); }
-    void DoNuke(RBNodeBase* root);                    // 0x9a9600
+    ~RbMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent); }
 };
 struct cMapResABase : GmeRefCount {
     int mType;                                        // +8
@@ -396,7 +408,7 @@ struct cMapResB : GmeEditorResBase, GmeRefCount {                  // 0x7d6440 c
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define ALLOC_NAME "App"
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 struct cElement;
@@ -556,9 +568,8 @@ struct cSwarmThis {
     IUnknown32* mC4;          // +0xc4
 
     void Sub_7d6c10(int arg);
-    void FindGameModel();   // 0x007d5e60
 };
-    void* operator new[](unsigned int, char*, int, unsigned int, char*, int); // 0x00f473a0
+    void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007d67e0 end
 
 // ---- items of slice s007d76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -568,7 +579,7 @@ struct TransformHelper {
 struct Matrix3Helper {
     void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
 };
-void* Sub_67de00();                        // 0x0067de00
+extern "C" void* EffectsRenderer() throw(...);                        // 0x0067de00
 struct AbilityDesc {
     char           pad00[0x0c];
     unsigned char  mKind;      // +0x0c
@@ -611,7 +622,7 @@ struct cAbilityCmd {
 extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 extern char gEmptyString[];                  // 0x01667bac
-extern void* vtbl_MsgBase[];                // 0x013eb90c
+extern "C" void* vtbl_UI_BehaviorMessage[];                // 0x013eb90c
 extern void* vtbl_MsgDerived[];             // 0x01452a38
 #pragma intrinsic(expf, fabsf)
 #pragma intrinsic(__rdtsc)
@@ -744,15 +755,13 @@ virtual void v10();
 virtual void v11(int);
     virtual unsigned int v12(unsigned int);   // slot 12 (0x30), returns an id
 };
-void EDealloc(void* p);      // 0x00f47380
 struct Str {                 // EA::string8 (cString8)
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mAlloc;
-    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) EDealloc(mpBegin); }
+    ~Str() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete[](mpBegin); }
 };
-void Sprintf8(char*, const char*, ...);      // 0x00938470
 int g_1638280;
 int gAutomateInitFlags;
 struct ManifestSource2 {
@@ -778,7 +787,7 @@ struct SimVecU {             // SP::SimpleVector<unsigned int> (0x004cd3c0 = res
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
     void resize(unsigned int n);          // 0x004cd3c0
-    ~SimVecU() { if (mpBegin[-1] != 0) EDealloc(mpBegin); }
+    ~SimVecU() { if (mpBegin[-1] != 0) operator delete[](mpBegin); }
 };
 struct AutomateRunner {
     char pad0[0xc];
@@ -828,7 +837,6 @@ void AutomateRunner::ListCommands2()
 }
 struct CommandLine79 {
   int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
-  int Count();                                                 // 0x008d3ac0
   void* GetArg(int index);                                     // 0x0092b1b0
 };
 void  EA_ConvertToString8(void*, void*);               // 0x0093c570
@@ -847,7 +855,6 @@ struct CommandRunner {
     HMODULE mModule;                 // +0x2c
     bool Run(const char* args, char* flagOut);
 };
-void __cdecl EDealloc(void*);                 // 0x00f47380
 // ---- items of slice s007db1b0 end
 
 // ---- items of slice s007df780 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -857,8 +864,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
-    void   SetSeed(unsigned seed);        // 0x00936090
-    double RandomDoubleUniform();         // 0x009360d0
 };
 }
 }
@@ -870,14 +875,12 @@ bool WriteUint32(void* stream, const void* value, unsigned count, int endian);  
 namespace EA {
 namespace ArgScript {
 class cArguments_s007d_f780 { public:
-    const char** MainArguments(int* count, int lo, int hi);   // 0x00838020
 };
 }
 }
 namespace EA {
 namespace Swarm {
 class cEffectsParser { public:
-    void AddDescription(void* args, const char* name, int type, int flag);   // 0x00a6fc30
     void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
 };
 }
@@ -914,7 +917,7 @@ void cSafeDynamicKernelStorage::SetOrigin(const cSPVector3_s007d_f780& a, const 
     }
     throw cError_s007d_f780("Either type not specified or type does not support this parameter");
 }
-void cSafeDynamicKernelStorage::SetRadius(float a, float b)
+inline void cSafeDynamicKernelStorage::SetRadius(float a, float b)
 {
     if (mKernelType == 1) {
         *(float*)((char*)mKernelData + 0xc) = a;
@@ -1005,7 +1008,7 @@ void SerTree(void* stream, char* tree)
 {
     uint32_t v = *(uint32_t*)(tree + 0x14);
     WU32(stream, &v, 1, 0);
-    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement(n)) {
+    for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement((RBNode*)n)) {
         v = *(uint32_t*)(n + 0x10);
         WU32(stream, &v, 1, 0);
     }
@@ -1061,7 +1064,7 @@ void Ser6F0(void* stream, char* p)
     SerResp(stream, (int*)(p + 0x30));
     Ser2B0(stream, (int*)(p + 0x44));
     SerDlg(stream, (int*)(p + 0x58));
-    FUN_0053bd00(stream, p + 0x6c);
+    WriteUIntVec(stream, p + 0x6c);
     v = 0; WU32(stream, &v, 1, 0);
     uint8_t b = 0; WB(stream, &b, 1);
     b = 0; WB(stream, &b, 1);
@@ -1133,7 +1136,7 @@ uint32_t TestKey(void* unused, const uint32_t* p, uint32_t* out, int n)
 // @ 0x007d45d0
 double __cdecl RandomRange(float a, float b)
 {
-    double r = gRandom.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&gRandom)->RandomDoubleUniform();
     double lo = (double)a - (double)b;
     double hi = (double)a + (double)b;
     double v = r * (hi - lo) + lo;
@@ -1152,7 +1155,7 @@ CtrlVec::~CtrlVec()
 }
 
 // @ 0x007d5aa0
-Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False)
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...)
 {    struct LocalElem {
         uint32_t mNextFree;
         cSplitInstance mData;
@@ -1213,7 +1216,7 @@ cSplitManager::cSplitManager()
     mComponentTransform.mTranslation[0] = g_vecInitB[0];
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];
-    mComponentTransform.mScale = g_one;
+    mComponentTransform.mScale = DAT_01485720;
     mComponentTransform.mRotation.Assign(&g_matIdentityB);
     mSplitClientList.mpBegin = 0;
     mSplitClientList.mpEnd = 0;
@@ -1258,7 +1261,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
                 AnimFill(position, position + n, &temp);
             } else {
                 cAnimationInfo* pOldEnd = mpEnd;
-                AnimUninitFillN(pOldEnd, n - nExtra, &temp);
+                FillFloat3N(pOldEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
                 AnimUninitCopyWrap(position, pOldEnd, mpEnd);
                 mpEnd += nExtra;
@@ -1271,7 +1274,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
         unsigned nNewSize = nGrow > nPrevSize + n ? nGrow : nPrevSize + n;
         cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
         cAnimationInfo* pNewEnd = AnimUninitCopy(mpBegin, position, pNewData);
-        AnimUninitFillN(pNewEnd, n, value);
+        FillFloat3N(pNewEnd, n, value);
         pNewEnd = AnimUninitCopy(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNewData;
@@ -1290,7 +1293,7 @@ void* __stdcall AllocAndCopy78(unsigned n, char* first, char* last)
 }
 
 // @ 0x007d6250
-Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst)
+extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst) throw(...)
 {    struct LocalSplitInstance {
         uint8_t mFlags;
         cTransform mInstanceTransform;
@@ -1418,7 +1421,7 @@ void cSwarmThis::Sub_7d6c10(int arg)
         }
     }
     if ((params->mFlags >> 3) & 1)
-        FindGameModel();
+        ((cGameModelEffect*)this)->FindGameModel();
     if (mFlag14 == 0 && mRec.mp != 0) {
         mFlag14 = 1;
         int n = (int)(mB4 - mB0) >> 6;
@@ -1566,7 +1569,7 @@ cAbilityCmdObj::~cAbilityCmdObj()
 // @ 0x007d7d70
 void cAbilityCmd::SetIface(int, int, int)
 {
-    void* iface = Sub_67de00();                          // some manager
+    void* iface = EffectsRenderer();                          // some manager
     void** vt = *(void***)iface;
     void* result = ((void*(__thiscall*)(void*))vt[0x9c / 4])(iface);
     void* old = mIface;
@@ -1712,7 +1715,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
                      (double)totalMs / ((double)elapsed * 1000.0f));
         Msg2T msg;
         msg.mField10 = 0;
-        msg.vptr = vtbl_MsgBase;
+        msg.vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mField04, 0);
         msg.vptr = vtbl_MsgDerived;
         msg.mpText = (void*)text.c_str();
@@ -1766,7 +1769,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
     int idx = cmdLine->Find(L"-openautomate", 1, 0, 0, 0);
     if (idx == -1)
         return false;
-    if (idx + 1 >= cmdLine->Count())
+    if (idx + 1 >= ((S_008d3ac0*)cmdLine)->Count())
         return false;
     *flagOut = 1;
     WideStr* ws = (WideStr*)cmdLine->GetArg(idx + 1);
@@ -1811,7 +1814,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
 }
 
 // @ 0x007db570
-void SP_AutomateEntry(int a, int b)
+extern "C" void SP_AutomateEntry(int a, int b) throw(...)
 {
     if (!(gAutomateInitFlags & 1)) {
         gAutomateInitFlags |= 1;
@@ -1844,19 +1847,19 @@ bool cPackInfoVec::Clear()
 void* cSafeDynamicKernelStorage::CreateRandomKernel()
 {
     EA::Random::RandomLinearCongruential_s007d_f780 rng;
-    rng.SetSeed(0xffffffffu);
+    ((EA::Random::RandomLinearCongruential*)&rng)->SetSeed(0xffffffffu);
     int type = mKernelType;
     if (type == 0) {
         const float* a = (const float*)mKernelData;
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[2] + a[2]);
         float inv = 1.0f / sqrtf(x * x + y * y + z * z);
         out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
         return out;
     }
     if (type == 1) {
@@ -1864,10 +1867,10 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[3] + a[3]; out[3] = (float)(v * v);
         return out;
     }
     if (type == 2) {
@@ -1875,15 +1878,15 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
         const float* b = (const float*)mKernelDataVariation;
         float* out = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
         double r;
-        r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
-        r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
-        r = rng.RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
-        r = rng.RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
-        r = rng.RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
-        r = rng.RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); out[2] = (float)((r + r - 1.0) * b[2] + a[2]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[3] + a[3]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[4] + a[4]);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); float z = (float)((r + r - 1.0) * b[5] + a[5]);
         float inv = 1.0f / sqrtf(x * x + y * y + z * z);
         out[3] = x * inv; out[4] = y * inv; out[5] = z * inv;
-        r = rng.RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
+        r = ((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform(); double v = (r + r - 1.0) * b[6] + a[6]; out[6] = (float)(v * v);
         return out;
     }
     return 0;
@@ -1951,9 +1954,9 @@ struct SwarmAnonDesc : GmeRefCount {
 void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
 {
     int count;
-    const char** av = args->MainArguments(&count, 0, 1);
+    const char** av = ((const char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 0, 1));
     if (count == 1) {
-        ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
+        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
         return;
     }
     void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);
@@ -1961,3 +1964,6 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
     AutoRefAdd ref(obj);
     ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_1675ff0[96]; }  // 0x01675ff0

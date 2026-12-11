@@ -3,6 +3,16 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // ---- items of slice s0138d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyDesc {
@@ -24,9 +34,6 @@ struct PropertyDesc {
 };
 // ---- items of slice s0138d560 end
 
-extern "C" void FUN_00572810();   // 0x00572810
-extern "C" void FUN_0057ce00();   // 0x0057ce00
-extern "C" void FUN_00692ca0();   // 0x00692ca0
 extern "C" void FUN_00693090();   // 0x00693090
 extern "C" void FUN_006930b0();   // 0x006930b0
 extern "C" void FUN_006930f0();   // 0x006930f0
@@ -40,11 +47,7 @@ extern "C" char g_1494414[] = "mPlaneNormal";
 extern "C" char g_1494424[] = "mNullOrbit";
 extern "C" void FUN_00ac8750();   // 0x00ac8750
 extern "C" void FUN_00ac8780();   // 0x00ac8780
-extern "C" void FUN_00ac88c0();   // 0x00ac88c0
 extern "C" void FUN_00ac88f0();   // 0x00ac88f0
-extern "C" void FUN_00acbb80();   // 0x00acbb80
-extern "C" void FUN_00acbba0();   // 0x00acbba0
-extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
 extern "C" void FUN_00b6e3a0();   // 0x00b6e3a0
 extern PropertyDesc g_15b4568[5];   // 0x015b4568
 
@@ -153,3 +156,6 @@ void init_15b4568()
     d.size = 0x20;
     g_15b4568[4] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropertyDesc g_15b4568[5];  // 0x015b4568

@@ -5,6 +5,13 @@
 #include "game/types.h"
 #include <float.h>
 #include <stdlib.h>
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteTimer(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3490
+namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadTimer(Simulator::ISerializerReadStream*, void*); }  // 0x00ae3470
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s013329c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -45,7 +52,6 @@ namespace Simulator {
 typedef void  (*SetDefaultFunction_t)(Attribute*);
 }
 namespace Simulator {
-void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
 }
 namespace Simulator {
 void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (class statics)
@@ -64,7 +70,7 @@ struct Attribute
         id = nID;
         pCurrentObject = 0;
         setDefaultFunction = pSetDefault;
-        offsetFunction = DefaultOffset;
+        offsetFunction = (void* (__cdecl*)(Attribute*))&Info_AddOffset;
         readFunction = pRead;
         writeFunction = pWrite;
         readTextFunction = pReadText;
@@ -138,10 +144,9 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00bd0cb0(ISerializerReadStream* pStream, void* pData);
@@ -150,13 +155,12 @@ namespace Simulator {
 bool Read_00bfeca0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
@@ -171,13 +175,12 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-bool Validate_00ae3310();
+extern "C" bool FUN_00ae3310_00ae3310() throw(...);
 }
 namespace Simulator {
-bool Validate_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);
@@ -186,7 +189,7 @@ namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-void SetDefault_00bfe310(Attribute*);
+extern "C" void FUN_00bfe310(Attribute*) throw(...);
 }
 namespace Simulator {
 void SetDefault_00bfe330(Attribute*);
@@ -261,10 +264,10 @@ namespace Simulator {
 }
 namespace Simulator {
 #define INT_ATTR(S) Read_00572810_##S, Write_00572840_##S, ReadText_00692ff0_##S, WriteText_00694ee0, \
-    Validate_00b1fbf0_##S, ToXml_0057cde0
+    Validate_00b1fbf0_##S, Simulator::ToXmlInt32
 }
 namespace Simulator {
-#define BOOL_ATTR(S) Read_00ac8750, Write_00ac8780, ReadText_00693090_##S, WriteText_00694fa0, Validate_00b1fbf0_##S, ToXml_0057ce00
+#define BOOL_ATTR(S) FUN_00ac8750, FUN_00ac8780, ReadText_00693090_##S, WriteText_00694fa0, Validate_00b1fbf0_##S, ToXml_0057ce00
 }
 namespace Simulator {
 #define PTR_ATTR(R, W, V)  R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXml_00ac8050
@@ -281,11 +284,11 @@ void InitCommodityNodeAttributes()
 #undef DECL_FAMILY  // the declarations above are all the table below needs
     ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0, FLOAT_ATTR(r0, s, s, r0, r0, r0))
     ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4, FLOAT_ATTR(r1, s, s, r1, r1, r1))
-    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Read_00bd0cb0, Write_00bca960, Validate_00b6f550))
-    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), SetDefault_00bfe310)
+    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Read_00bd0cb0, FUN_00bca960, FUN_00b6f550))
+    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), FUN_00bfe310)
     cCommodityNode_sDefault_0168d181 = 0;
     ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR(r4), SetDefault_00bfe330)
-    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Read_00ae3470, Write_00ae3490, Validate_00ae3310))
+    ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, FUN_00ae3310_00ae3310))
     ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ATTR(r6, r6, r6, s, s), SetDefault_00bfe350)
     ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ATTR(r7, r7, r7, s, s), SetDefault_00bfe370)
     ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ATTR(r8, r8, r8, s, s), SetDefault_00bfe390)
@@ -302,7 +305,10 @@ void InitCommodityNodeAttributes()
     cCommodityNode_sDefault_0168d19c = 0.0f;
     cCommodityNode_sDefault_0168d1a0 = 0.0f;
     ADD(13, "mBuyPercent", 0x0521d448, 0x22c, FLOAT_ATTR(s, r13, r13, s, r13, r13), SetDefault_00bfe430)
-    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, Write_00bca960, Validate_00b6f550))
+    ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, FUN_00bca960, FUN_00b6f550))
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCommodityNode_sAttributes[15]; }  // 0x01570a60

@@ -15,6 +15,10 @@
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
+}; }
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using SP::cStringTokenTranslator;
@@ -56,7 +60,6 @@ struct cPlayModeTokenTranslator : cStringTokenTranslator {
     bool TranslateToken(const wchar_t* token, wstring16* out);
 };
 struct PropertyListG {
-    bool GetBool(uint32_t id);    // 0x006a25a0
 };
 extern PropertyListG* gPropList;  // 0x015fd918
 #define STR_CASE(h, field)                \
@@ -92,7 +95,7 @@ extern PropertyListG* gPropList;  // 0x015fd918
 // @ 0x00634640
 static void FixSlashes(wstring16* s)
 {
-    char c = gPropList->GetBool(0x61b67b6) ? '/' : '\\';
+    char c = ((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6) ? '/' : '\\';
     wchar_t sep = c;
     wchar_t* p = s->mpBegin;
     if (p != s->mpEnd) {

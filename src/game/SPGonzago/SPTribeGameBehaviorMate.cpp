@@ -3,15 +3,41 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00d773c0();
 
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
+struct ListEntry;
+struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int CurrentId();  // 0x00bc9b10
+};
+struct RawList {  // defined in SPGonzago/_at_00bc0000.cpp
+    ListEntry* Insert(char const*, unsigned int, int, int);  // 0x00bcb0b0
+};
+struct cSPCreatureCitizen_s00c0_b970 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetInteractionTarget(float);  // 0x00c0b970
+};
+bool FUN_00d773c0(void*, void*);  // 0x00d773c0
+class cVObj;
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+};
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void d0c0(unsigned int, char);  // 0x00c0d0c0
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    cVObj* FUN_00c1d460(unsigned int, unsigned int);  // 0x00c1d460
+};
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext*);  // 0x00d999d0
+struct cSPCreatureCitizen_s00da_5900;
+bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
-extern "C" void* __cdecl WatchMemoryBlock(void*); // 0x00d999d0
-extern "C" bool  __cdecl FUN_00da6270(void*, int); // 0x00da6270
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 
 // ---- items of slice s00d77360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -38,20 +64,14 @@ struct Creature {
     void* GetTribe();                // 0x00c22f50
     bool  Func_c0ba30();             // 0x00c0ba30
     void  Func_c17350(int, int);     // 0x00c17350
-    void  Func_c0b970(float);        // 0x00c0b970
-    void  Func_c0d0c0(int, int);     // 0x00c0d0c0
     void  SetCurrentToolEffect(int, int); // 0x00c24f40
-    void  Func_c1d460(int, int);     // 0x00c1d460
-    void  Func_c14750(int);          // 0x00c14750
 };
 struct OrderMgr {
     void* FirstPending();                        // 0x00bca2c0
     void* FindNode(int, void*, void*);           // 0x00bca620
-    void* Func_bcb0b0(int, int, int, const char*); // 0x00bcb0b0
     void  Func_bcb480(void*, void*, void*, void*); // 0x00bcb480
 };
 struct OrderMgrPlayApi {
-    void* Play(int, int);    // 0x00bc96a0
 };
 struct OrderMgrPlay {
     u8  mPad00[8];            // +0x00
@@ -60,16 +80,13 @@ struct OrderMgrPlay {
 struct Node {
     u8  mPad00[0x1a4];       // +0x00
     f32 m1A4;                // +0x1a4
-    void* Func_bc9b10();     // 0x00bc9b10
     bool  Func_bc9b50();     // 0x00bc9b50
 };
 struct Holder {
     u32 m0;                  // +0x00
     void* m4;                // +0x04
 };
-extern "C" void* __cdecl FUN_00bc9b00();          // 0x00bc9b00
-extern "C" void* __cdecl WatchMemoryBlock(void*); // 0x00d999d0
-extern "C" bool  __cdecl FUN_00da6270(void*, int); // 0x00da6270
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d77680 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -91,33 +108,33 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
             ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
     }
 
-    void* watched = WatchMemoryBlock(((OrderMgrPlay*)self->mOrderMgr)->mApi.Play(0x20000, 0));
+    void* watched = WatchMemoryBlock((cStimulusContext*)(((Stimuli*)&((OrderMgrPlay*)self->mOrderMgr)->mApi)->Find(0x20000, 0)));
 
-    void* node = ((OrderMgr*)FUN_00bc9b00())->FindNode(0x4e3feef, (void*)FUN_00d773c0, holder);
+    void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)&FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
-        void* n2 = ((OrderMgr*)FUN_00bc9b00())->Func_bcb0b0(0x4e3feef, 2, 0x18eb4b7, "Mate");
+        void* n2 = ((::RawList*)GetOrderManager())->Insert((char const*)(0x4e3feef), 2, 0x18eb4b7, (int)("Mate"));
         node = n2;
         ((Node*)node)->m1A4 = 0.0f;
         ebp = self;
     } else {
-        ebp = ((Node*)node)->Func_bc9b10();
+        ebp = ((void*)((::EntryState*)node)->CurrentId());
     }
 
     if (!((Node*)node)->Func_bc9b50()
         && (watched == 0 || ebp == self || ebp == watched || self == watched)) {
-        ((OrderMgr*)self->mOrderMgr)->Func_bcb480(node, self, holder, (void*)FUN_00d773c0);
+        ((OrderMgr*)self->mOrderMgr)->Func_bcb480(node, self, holder, (void*)&FUN_00d773c0);
         ((void (__thiscall*)(VtblObj*, int))self->mVec.mVtbl[0x54 / 4])(&self->mVec, 0);
         holder->m0 = 1;
-        self->Func_c0b970(0.0f);
-        self->Func_c0d0c0(6, 1);
+        ((cSPCreatureCitizen_s00c0_b970*)self)->SetInteractionTarget(0.0f);
+        ((CCB_s00c0_ce80*)self)->d0c0(6, 1);
         self->SetCurrentToolEffect(0, -1);
-        self->Func_c1d460(0x9005e011, 0x9005e011);
+        ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d460(0x9005e011, 0x9005e011);
         if (!((bool (__thiscall*)(VtblObj*))self->mVec.mVtbl[0xf8 / 4])(&self->mVec))
-            self->Func_c14750(1);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
         return true;
     }
-    return FUN_00da6270(self, 0xb);
+    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, 0xb);
 }
 }  // namespace SP
 

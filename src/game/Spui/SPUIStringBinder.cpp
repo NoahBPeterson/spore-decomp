@@ -8,9 +8,11 @@
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+void operator delete[](void*);  // 0x00f47380
+struct CursorResource;
+bool __stdcall LoadCursorFromFile(wchar_t const*, CursorResource*);  // 0x008026b0
 
 // ---- items of slice s008019f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __stdcall Sub_8026b0(const wchar_t* name, void* info);
 struct C_802870 { unsigned f(unsigned arg); };
 unsigned C_802870::f(unsigned arg) {
   if (arg != 0x2f009dd0)
@@ -26,7 +28,7 @@ struct C_801d80 { uint8_t f(void* param_2, int param_3, int param_4); };
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char sb_a[], sb_b[], sb_c[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-void* __cdecl EA_UTFWin_GetManager();
+extern "C" void* __cdecl GetManager_00957f30() throw(...);
 struct C_803020 {
   char data[0x50];
   C_803020* Ctor();
@@ -54,7 +56,7 @@ uint8_t C_801d80::f(void* param_2, int param_3, int param_4)
       ((void(__thiscall*)(void*, int, int))((*(void***)a)[0x30 / 4]))(a, n, n);
       fs.Write((void*)n, n);
       fs.Close();
-      result = (uint8_t)Sub_8026b0((wchar_t*)pathbuf, param_2);
+      result = (uint8_t)LoadCursorFromFile((wchar_t*)pathbuf, (CursorResource*)param_2);
       File_Remove((wchar_t*)pathbuf);
       if (n && *(int*)(n - 4))
         operator delete[]((void*)n);
@@ -93,7 +95,7 @@ void __cdecl f_803750(void* a, void* b)
   uint32_t buf[7];
   *(void**)((char*)buf + 8) = *(void**)b;
   *(void**)((char*)buf + 0x18) = b;
-  void* mgr = EA_UTFWin_GetManager();
+  void* mgr = GetManager_00957f30();
   ((void (__thiscall*)(void*, int, void*, void*, int))VFN(mgr, 0x10))(mgr, 0, a, buf, 0);
 }
 

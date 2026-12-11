@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Spui/_at_007f0000.cpp  ?FUN_007f9340@@YAPAXPAPAX0@Z  007f9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?SPUICreateAnimationSequence@@YAPAXPAPAX0@Z  007f9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

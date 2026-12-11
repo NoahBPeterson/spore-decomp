@@ -18,7 +18,18 @@
 using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
 #include "SP/GameMode.h"
-void* SP_GetGameTerrainCursor();  // 0x00b30d70
+#include "SP/GonzagoSystems.h"
+class cTool;
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP {
+struct cRoundedQueue {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
+    void Append(float);  // 0x00d2d560
+}; }
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -87,12 +98,11 @@ struct AbilityCreature {
     int            FUN_00c22dc0();             // 0x00c22dc0
 };
 struct cTribe {
-    int   GetToolOfType(int type);             // 0x00c8f6e0
+    cTool* GetToolOfType(int);             // 0x00c8f6e0
 };
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
 void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
-void*  NounManager();                        // 0x00b3d300
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -111,9 +121,7 @@ public:
 class cGameNounManager_s00d2_dd20 {
 public:
     cAvatar*        GetAvatar();                     // 0x00b1fdb0
-    cTerrainSphere* GetCurrentTerrainSphere();       // 0x00f67d90
 };
-cGameNounManager_s00d2_dd20* NounManager_s00d2_dd20();                     // 0x00b3d300
 class cAvatarMood {
 public:
     double FUN_00bfc490();                           // 0x00bfc490  st0 result
@@ -258,7 +266,6 @@ virtual void vD4();
 };
 class cSub128 {
 public:
-    void FUN_00d2d560(float value);              // 0x00d2d560
     void FUN_00d2d0b0(int tick);                 // 0x00d2d0b0
 };
 class cCreatureModeEventSink {
@@ -278,7 +285,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
     if (ability->mFieldC == 4)
         return 1;
 
-    cTribe* tribe = (cTribe*)((cGameNounManager*)NounManager())->GetPlayerTribe();
+    cTribe* tribe = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
     int tool;
     switch (ability->mType - 5) {
     case 0:  if (tribe->GetToolOfType(4) == 0) return 0; tool = 4; break;
@@ -322,13 +329,13 @@ unsigned char F_d201f0(AbilityInfo* ability)
 // @ 0x00d2e2e0
 void cCreatureModeEventSink::Update(float value)
 {
-    mSub.FUN_00d2d560(value);
+    ((SP::cRoundedQueue*)&mSub)->Append(value);
 }
 
 // @ 0x00d2e410
 double GetTierBaseHeight(int tier)
 {
-    float base = NounManager_s00d2_dd20()->GetCurrentTerrainSphere()->mHeight;
+    float base = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mHeight;
     switch (tier) {
     case 1:
         base = base - kTier0Height;

@@ -1,0 +1,276 @@
+// Accessors that retail code calls from many modules (singleton getters, one-field readers, cast helpers).
+// Added by the link pass; each is a few instructions in retail.
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cSPLivingUniverse.h"
+#include "SP/cStarManager.h"
+#include "SP/cTerrainEditor.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
+#include "EA/ResourceMan/Key.h"
+
+// The living-universe singleton (retail global 0x016dda8c; SPEmpire.cpp defines it).
+extern "C" SP::cSPLivingUniverse * DAT_016dda8c;
+
+namespace SP {
+unsigned int GetPlayerEmpireID();
+unsigned int GetActiveStarID();
+}
+
+// @ 0x00f67d90
+SP::cTerrainSphere * SP::cTerrainEditor::GetCurrentTerrainSphere()
+{
+    return mpTerrainSphere.mpObject;
+}
+
+// @ 0x01021090
+unsigned int SP::GetPlayerEmpireID()
+{
+    return DAT_016dda8c->mPlayerEmpireID;
+}
+
+// @ 0x01021230
+unsigned int SP::GetActiveStarID()
+{
+    return DAT_016dda8c->mActiveStarID;
+}
+
+// @ 0x01021300
+SP::cEmpire * SP::GetPlayerEmpire()
+{
+    unsigned int id = DAT_016dda8c->mPlayerEmpireID;
+    if (id != 0xffffffff) {
+        SP::cEmpire * current = DAT_016dda8c->mpPlayerEmpire.mpObject;
+        if (!(current && current->mPoliticalID == id))
+            DAT_016dda8c->mpPlayerEmpire = SP::StarManager()->GetEmpireByID(id);
+        return DAT_016dda8c->mpPlayerEmpire.mpObject;
+    }
+    return 0;
+}
+
+// The UTFWin default allocator (retail global 0x0166aab4).
+extern "C" void * g_166aab4;
+
+namespace EA { namespace UTFWin { extern "C" void * GetDefaultAllocator_009512c0() throw(...); } }
+
+// @ 0x009512c0
+void * EA::UTFWin::GetDefaultAllocator_009512c0()
+{
+    return g_166aab4;
+}
+
+// The drama manager singleton (retail global 0x0169e43c) and its constructor (SPDramaManager.cpp).
+class cSPDramaManagerObject;
+extern "C" cSPDramaManagerObject * g_169e43c;
+extern "C" char g_147b6d4[];   // allocation name string
+extern "C" cSPDramaManagerObject * __fastcall FUN_00d4ea90(void * self);   // the constructor (cDramaManagerCtor in SPDramaManager.cpp)
+
+namespace SP { extern "C" cSPDramaManagerObject * DramaManagerInstance() throw(...); }
+
+// @ 0x00d51660
+cSPDramaManagerObject * SP::DramaManagerInstance()
+{
+    cSPDramaManagerObject * instance = g_169e43c;
+    if (!instance) {
+        void * mem = operator new[](0x70, g_147b6d4, (int)instance, (unsigned)instance, (const char *)instance, (int)instance);
+        g_169e43c = mem ? FUN_00d4ea90(mem) : 0;
+    }
+    return g_169e43c;
+}
+
+
+// Singletons and constants the link pass reads (relocated addresses).
+extern "C" void * g_168b56c;           // the agent order manager
+extern "C" void * g_15f1f38;           // the import/export helper
+extern "C" cSPVector3 g_1606b50;       // the default zero vector
+extern "C" EA::ResourceMan::Key g_1531cdc;   // the default resource key
+
+namespace SP {
+extern "C" void * GetOrderManager() throw(...);
+extern "C" void * GetImportExport() throw(...);
+extern "C" cSPVector3 const & DefaultVector3() throw(...);
+}
+namespace EA { namespace ResourceMan { extern "C" Key const & DefaultKey() throw(...); } }
+
+// @ 0x00bc9b00
+void * SP::GetOrderManager()
+{
+    return g_168b56c;
+}
+
+// @ 0x005f7930
+void * SP::GetImportExport()
+{
+    return g_15f1f38;
+}
+
+// @ 0x006bb5e0
+cSPVector3 const & SP::DefaultVector3()
+{
+    return g_1606b50;
+}
+
+// @ 0x006bb640
+EA::ResourceMan::Key const & EA::ResourceMan::DefaultKey()
+{
+    return g_1531cdc;
+}
+
+// Singletons the link pass reads (relocated addresses; the types behind them are not recovered).
+extern "C" void * g_164cf5c;
+extern "C" void * g_167eb40;
+extern "C" void * g_16a15fc;
+extern "C" void * g_16c8eac;
+extern "C" void * g_16c8eb4;
+extern "C" void * g_15f5628;
+extern "C" void * g_15fd914;
+extern "C" void * g_166ae74;
+extern "C" void * g_166f118;
+extern "C" void * g_169dca8;
+extern "C" int g_169e394;      // HUD hidden flag
+extern "C" float g_1606d44[];  // default colour
+namespace SP {
+extern "C" void * SPUILayoutManager() throw(...);
+extern "C" void * GetUiCtl() throw(...);
+extern "C" void * PollenManager() throw(...);
+extern "C" void * CubemapState() throw(...);
+extern "C" void * PlanetGenerator() throw(...);
+extern "C" void * EditorModelCache() throw(...);
+extern "C" void * PackageManager() throw(...);
+extern "C" void * GetDefaultMode() throw(...);
+extern "C" void * SPGetSystem() throw(...);
+void * GetEditMode();
+extern "C" int IsHUDHidden() throw(...);
+extern "C" float const * DefaultColor() throw(...);
+}
+
+// @ 0x0080fee0
+void * SP::SPUILayoutManager()
+{
+    return g_164cf5c;
+}
+
+// @ 0x00b3d490
+void * SP::GetUiCtl()
+{
+    return g_167eb40;
+}
+
+// @ 0x00df5f40
+void * SP::PollenManager()
+{
+    return g_16a15fc;
+}
+
+// @ 0x00f48a60
+void * SP::CubemapState()
+{
+    return g_16c8eac;
+}
+
+// @ 0x00f48a80
+void * SP::PlanetGenerator()
+{
+    return g_16c8eb4;
+}
+
+// @ 0x0061df20
+void * SP::EditorModelCache()
+{
+    return g_15f5628;
+}
+
+// @ 0x0067dea0
+void * SP::PackageManager()
+{
+    return g_15fd914;
+}
+
+// @ 0x00951d50
+void * SP::GetDefaultMode()
+{
+    return g_166ae74;
+}
+
+// @ 0x00a421f0
+void * SP::SPGetSystem()
+{
+    return g_166f118;
+}
+
+// @ 0x00d1bf00
+void * SP::GetEditMode()
+{
+    return g_169dca8;
+}
+
+// @ 0x00d2e490
+int SP::IsHUDHidden()
+{
+    return g_169e394;
+}
+
+// @ 0x006bb610
+float const * SP::DefaultColor()
+{
+    return g_1606d44;
+}
+
+extern "C" void * g_16758d4;     // the EAPD audio system singleton
+extern "C" float g_169e398;      // the current DNA amount
+extern "C" char g_169e370[];     // creature mode flags
+extern "C" char g_169de30[];     // species archetype table
+
+namespace SP {
+extern "C" void * EapdGetSingletonPtr() throw(...);
+extern "C" float GetCurrentDNA() throw(...);
+extern "C" void * CreatureFlags() throw(...);
+extern "C" void * SpeciesArchetypes() throw(...);
+}
+
+// @ 0x00a67c60
+void * SP::EapdGetSingletonPtr()
+{
+    return g_16758d4;
+}
+
+// @ 0x00d2e350
+float SP::GetCurrentDNA()
+{
+    return g_169e398;
+}
+
+// @ 0x00d2e340
+void * SP::CreatureFlags()
+{
+    return g_169e370;
+}
+
+// @ 0x00d1e660
+void * SP::SpeciesArchetypes()
+{
+    return g_169de30;
+}
+
+namespace SP {
+// An id-keyed table entry (8 bytes, sorted by mId).
+struct IdOffset { unsigned int mId; unsigned int mOffset; };
+extern "C" IdOffset * LowerBoundId(IdOffset * first, IdOffset * last, unsigned int const * pId) throw(...);
+}
+
+// @ 0x00d01260
+SP::IdOffset * SP::LowerBoundId(SP::IdOffset * first, SP::IdOffset * last, unsigned int const * pId)
+{
+    int count = last - first;
+    while (count > 0) {
+        int half = count >> 1;
+        SP::IdOffset * mid = first + half;
+        if (mid->mId < *pId) {
+            first = mid + 1;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}

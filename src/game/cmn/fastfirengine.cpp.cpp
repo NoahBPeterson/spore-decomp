@@ -33,8 +33,6 @@ namespace audio {
 namespace core {
 struct System_s0114_da70 {
     char pad0[0x14];
-    void* Alloc(u32 size, const char* tag, int flags, int align);  // 0x0112c820 (rw::audio::core::System::Alloc)
-    void  Free(void* p, int flags);  // 0x0112c850 (rw::audio::core::System::Free)
 };
 }
 }
@@ -123,7 +121,7 @@ void FFT_Init(void* handle);
 namespace rw {
 namespace audio {
 namespace core {
-void* FFT_Free(void** handle); // 0x0115e3c0
+extern "C" void* FFT_Free(void** handle) throw(...); // 0x0115e3c0
 }
 }
 }
@@ -193,7 +191,7 @@ namespace rw { namespace audio { namespace core {
 void FastFirEngine::Reset()
 {
     if (mpBuffer) {
-        g_pSystem->Free(mpBuffer, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
         mpBuffer = 0;
     }
     if (mpFft) {
@@ -262,7 +260,7 @@ int FastFirEngine::Configure(s32 channels, s32 blockSize, s32 a4, s32 a5, s32 a6
     const u32 totalBytes = (u32)(2 * (6 * numPasses + inFreqBytes) + convBytes) + outPartBytes +
                            (u32)impFreqBytes;
 
-    void* buffer = g_pSystem->Alloc(totalBytes, "Reverb IR Buffer", 0x10, 0);
+    void* buffer = ((rw::audio::core::System*)g_pSystem)->Alloc(totalBytes, "Reverb IR Buffer", 0x10, 0);
     mpBuffer = buffer;
 
     char* cursor = (char*)buffer;

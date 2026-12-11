@@ -16,6 +16,10 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/COM/AutoRefCount.h"
+void operator delete[](void*);  // 0x00f47380
+struct HeaderVector {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    bool FindHeaderByField(int, void*, int);  // 0x009420e0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -29,7 +33,7 @@ extern char gEmptyString[];  // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s0060a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
@@ -184,7 +188,6 @@ namespace Internet {
 class HTTPHeaders_s0060_a720 { public:
   void RemoveHeaderEntry(int fieldID, int index);                        // 0x00944ac0
   bool SetHeaderEntry(int fieldID, const char* pValue);                  // 0x00944db0
-  bool GetHeaderEntry(int fieldID, const char** ppValue, int index);     // 0x009420e0
 };  // namespace Internet
 }
 }
@@ -197,7 +200,7 @@ struct FixedString512 {
   char mBuffer[512];
   FixedString512& append(const char* pBegin, const char* pEnd);  // 0x0060a150
 };
-void AppendFormat(FixedString512* pString, const char* pFormat, ...);  // 0x00619510 (sprintf_append)
+extern "C" void FUN_00619510(FixedString512* pString, const char* pFormat, ...) throw(...);  // 0x00619510 (sprintf_append)
 struct FixedCookieVector {
   SP::Pollen::cCookie_s0060_a720** mpBegin;
   SP::Pollen::cCookie_s0060_a720** mpEnd;
@@ -537,7 +540,7 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
       header.mpBegin = header.mpEnd = header.mBuffer;
       header.mpPoolBegin = header.mBuffer;
       header.mpCapacity = header.mBuffer + 512;
-      if (version > 0) AppendFormat(&header, "$Version=%d; ", version);
+      if (version > 0) FUN_00619510(&header, "$Version=%d; ", version);
       for (cCookie_s0060_a720** pp = matches.mpBegin; pp != matches.mpEnd; ++pp) {
         const char* const pName = (*pp)->mName.mpBegin;
         const char* const pValue = (*pp)->mValue.mpBegin;
@@ -634,8 +637,8 @@ bool CookieHandler_s0060_a720::Filter(HTTPResponse* pResponse)
 {
   EA::Thread::AutoFutex lock(&mFutex);
   const char* pHeader;
-  for (int i = 0; pResponse->mHeaders.GetHeaderEntry(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
-  for (int i = 0; pResponse->mHeaders.GetHeaderEntry(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
+  for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x34, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
+  for (int i = 0; ((HeaderVector*)&pResponse->mHeaders)->FindHeaderByField(0x35, &pHeader, i); ++i) AddCookie(pHeader, pResponse->mpURL);
   return true;
 }
 }}  // namespace SP::Pollen

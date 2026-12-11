@@ -1,1 +1,0 @@
-00673b00 21 frame: retail spills nNewSize and the new buffer pointer to two stack slots (sub esp,8); mine needs one (push ecx)

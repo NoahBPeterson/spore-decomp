@@ -61,6 +61,9 @@ void __cdecl FUN_00ae33d0_0();
 void __cdecl FUN_00ae3400_0();
 void __cdecl FUN_00ae5700_0();
 void __cdecl FUN_00b1fbf0();
+void __cdecl FUN_00b1fbf0_v6();
+void __cdecl FUN_00b1fbf0_v7();
+void __cdecl FUN_00b1fbf0_v8();
 void __cdecl FUN_00b6e3a0_0();
 void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00b6f550_1();
@@ -130,7 +133,7 @@ void FUN_01339640()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
       a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_v6; a.toXmlFunction = (void*)FUN_00acbba0_0;
       a.offset = 0x1a8;
       g_1573ad8[6] = a; }
     { Simulator::Attribute a;
@@ -138,7 +141,7 @@ void FUN_01339640()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00ae33d0_0; a.writeFunction = (void*)FUN_00ae3400_0;
       a.readTextFunction = (void*)FUN_00693120_0; a.writeTextFunction = (void*)FUN_00695040_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00ae5700_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_v7; a.toXmlFunction = (void*)FUN_00ae5700_0;
       a.offset = 0x1b4;
       g_1573ad8[7] = a; }
     { Simulator::Attribute a;
@@ -146,7 +149,7 @@ void FUN_01339640()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
       a.readTextFunction = (void*)FUN_00693090_3; a.writeTextFunction = (void*)FUN_00694fa0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_v8; a.toXmlFunction = (void*)FUN_0057ce00_0;
       a.offset = 0x1c4;
       g_1573ad8[8] = a; }
 }

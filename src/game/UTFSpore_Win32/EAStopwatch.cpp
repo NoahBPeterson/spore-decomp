@@ -157,3 +157,6 @@ unsigned __int64 EA::Stopwatch::GetElapsedTime() const
 {
     return (int64_t)(GetElapsedTimeCycles() * mfStopwatchCyclesToUnitsCoefficient + kfStopwatchRoundConstant);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { uint64_t mnStopwatchCycleReadingOverhead; }  // 0x016699a0

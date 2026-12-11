@@ -6,3 +6,4 @@ slices/s008da140/s008da140.cpp  ?FUN_008dace0@@YAXPAPAUSortNode@@0@Z  008dace0  
 slices/s008da140/s008da140.cpp  ?FUN_008dadd0@@YAXPAPAUSortNode@@HHHPAU1@H@Z  008dadd0  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s008da140/s008da140.cpp  ?GetTotalSize@HoleSet@@QAEHXZ  008dae40  /O2 /MD /Gy /TP /GS- /arch:SSE
 slices/s008da140/s008da140.cpp  ?Erase@HoleSet@@QAEXPAPAXPAX@Z  008dae70  /O2 /MD /Gy /TP /GS- /arch:SSE
+slices/s008da140/s008da140_lift.cpp  @FUN_008da140@8  008da140  /O2 /MD /Gy /TP /GS- /arch:SSE

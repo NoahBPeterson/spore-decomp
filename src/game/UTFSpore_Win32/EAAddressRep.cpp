@@ -7,7 +7,20 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
-namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+void operator delete[](void*);  // 0x00f47380
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
+namespace EA { namespace Text { char const* GetTextLine(char const*, char const*, char const**); } }  // 0x0093d0b0
+namespace EA { namespace IO { void FUN_00930dd0(wchar_t const*, wchar_t const**, wchar_t const**, wchar_t const**); } }  // 0x00930dd0
+struct Range;
+Range* NormalizeSeparators(Range*);  // 0x00920f00
+wchar_t* SkipComponent(wchar_t*, wchar_t*);  // 0x00920c60
+namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int) throw(...); } }  // 0x0093cf60
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
 // unnamed retail callees and globals (address in the comment)
@@ -38,7 +51,6 @@ struct cWString {
     uint16_t* mpCapacityEnd;            // +0x04
     uint16_t* mpEnd;                    // +0x08
     uint16_t* mpSSOBuffer;              // +0x0c
-    void Assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
 };
 struct cLookupNode {
     cLookupNode* mpNext;                // +0x00
@@ -129,22 +141,16 @@ struct cAddressRepCache {
                            int* pLine, char bBuild);                    // 0x0091b0f0
 };
 struct cStrStub {
-    void AssignRange(const char* pBegin, const char* pEnd);   // 0x00942e50
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
 };
-void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
+extern "C" void* FUN_006abeb0(int nSize) throw(...);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
-void* __fastcall FUN_0091c210(void* pMem);                            // 0x0091c210
+extern "C" void* __fastcall MapCtorBig(void* pMem) throw(...);                            // 0x0091c210
 void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
 void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
-void  FUN_00930dd0(wchar_t* pPath, wchar_t** ppA, wchar_t** ppB,
-                   wchar_t** ppC);                                    // 0x00930dd0
 void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
-void  FUN_00920f00(wchar_t* pText);                                   // 0x00920f00
-void* FUN_00920c60(const wchar_t* pText, const void* pTable);         // 0x00920c60
-char* FUN_0093d0b0(char* pBegin, char* pEnd, char** ppNext);          // 0x0093d0b0
 void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
 void  __stdcall FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
@@ -229,7 +235,7 @@ bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void
         }
         case 1: {
             void* pMem = FUN_006abeb0(0x58);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091c210(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)MapCtorBig(pMem) : 0;
             p0 = pTmp;
             break;
         }
@@ -274,7 +280,7 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     wchar_t* pName = 0;
 
     GetApplicationPath(aPath);
-    FUN_00930dd0(aPath, (wchar_t**)&pB, (wchar_t**)&pA, &pName);
+    EA::IO::FUN_00930dd0((wchar_t const*)aPath, (wchar_t const**)((wchar_t**)&pB), (wchar_t const**)((wchar_t**)&pA), (wchar_t const**)&pName);
     wcscpy(pName, L".map");
     if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
     wcscpy(pName, L".pdb");
@@ -306,14 +312,14 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
             while (pCur != pEnd) {
                 aTemp[0] = 0;
                 FUN_00921150(aTemp, pCur, gWideTokenTable);
-                FUN_00920f00(aTemp);
+                NormalizeSeparators((Range*)aTemp);
                 if (EA::IO::File::Exists(aTemp)) {
                     bFound = true;
                     wcscpy(aPath, aTemp);
                     aPath[0x103] = 0;
                     break;
                 }
-                pCur = (const wchar_t*)FUN_00920c60(pCur, gWideTokenTable);
+                pCur = (const wchar_t*)SkipComponent((wchar_t*)pCur, (wchar_t*)gWideTokenTable);
             }
             pDir = pDir->mpNext;
         } while (!bFound);
@@ -343,15 +349,15 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         char* pCur = pText;
         for (int nIndex = 1; pCur < pTextEnd && nIndex <= nLast; nIndex++) {
             char* pNext;
-            char* pLineStart = FUN_0093d0b0(pCur, pTextEnd, &pNext);
+            char* pLineStart = (char*)EA::Text::GetTextLine((char const*)pCur, (char const*)pTextEnd, (char const**)&pNext);
             if (nIndex >= nFirst) {
                 *pLineStart = 0;
                 if (nIndex == nLine)
-                    pOut->AssignRange("> => ", "> => " + 5);
+                    ((eastl::String8*)pOut)->assignRange("> => ", "> => " + 5);
                 else
-                    pOut->AssignRange(">    ", ">    " + 5);
-                pOut->AssignRange(pCur, pNext);
-                pOut->AssignRange("\r\n", "\r\n" + 2);
+                    ((eastl::String8*)pOut)->assignRange(">    ", ">    " + 5);
+                ((eastl::String8*)pOut)->assignRange(pCur, pNext);
+                ((eastl::String8*)pOut)->assignRange("\r\n", "\r\n" + 2);
                 nResult = 4;
                 nFirst = nLine - nHalf;
             }
@@ -485,7 +491,7 @@ void cAddressRepCache::SetAddressRep(int nIndex, const void* const& pKey, const 
         while (*pEnd) ++pEnd;
         nLen = (int)(pEnd - pText);
     }
-    ((cWString*)((char*)pEntry + (nIndex << 4)))->Assign(pText, pText + nLen);
+    ((BasicString*)((char*)pEntry + (nIndex << 4)))->assign(pText, pText + nLen);
 }
 
 // @ 0x0091b090

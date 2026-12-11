@@ -1,0 +1,2 @@
+016777f0 gDecalSinCosStep
+01677768 gDecalSinCosInvStep

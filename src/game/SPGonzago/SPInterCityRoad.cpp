@@ -19,6 +19,28 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
+void operator delete[](void*);  // 0x00f47380
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cPlanetModel_s00b8_bb70 {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+    void AddResourceNodes();  // 0x00b8bba0
+};
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 using SP::cVarListSerializer;
@@ -35,9 +57,8 @@ extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
-struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
+struct cObjectCastBase { };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
-bool  __cdecl   EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags);          // 0x0093a780
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
@@ -46,7 +67,6 @@ struct SpVec3 {
     Vector3* mBegin;                                          // +0x00
     Vector3* mEnd;                                            // +0x04
     Vector3* mCap;                                            // +0x08
-    Vector3* Erase(Vector3* first, Vector3* last);            // 0x0050f740
     void Reserve(i32 count);                                  // 0x00473890
     void DoInsertValue(Vector3* pos, const Vector3* v);       // 0x004b5ad0
 };
@@ -55,7 +75,6 @@ struct cSpatialObject {
     u8    pad_04[0x50 - 0x04];
     void  Ctor_00c89630();                                    // 0x00c89630
     void  Dtor_00c8a420();                                    // 0x00c8a420
-    void  Dtor_00c8b2e0();                                    // 0x00c8b2e0
     bool  Write(void* stream);                                // 0x00c88a90
     bool  Read(void* stream);                                 // 0x00c88b00
     void* Cast_00c884f0(i32 typeID);                          // 0x00c884f0
@@ -181,7 +200,6 @@ struct cInterCityRoad : cGameData {
     void  RemoveOwner_00c412f0();                             // 0x00c412f0
 };
 struct cCityDisplayStrategy {
-    void AddResourceNodes();                                  // 0x00b8bba0
 };
 struct StreamSub {
     void* GetIO() { return (**(void* (__thiscall**)(void*))(*(void***)this + 6))(this); }
@@ -342,7 +360,6 @@ public:
     Vec3Vector mPathData;         // +0x128
     float mWidth;                 // +0x13c
     void BuildPath();             // 0x00c41360
-    void RegisterCity(void* city);                             // 0x00b18550
     void SetupCities(void* city1, void* city2, int roadType);  // 0x00c41c60
 };
 struct RefCounted
@@ -358,7 +375,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
     void* self = this;
     if (typeID == 0x2bca14b)
         return self;
-    void* obj = ((cObjectCastBase*)self)->FUN_00b18460(typeID);
+    void* obj = ((cGameData_s00b1_8460*)self)->AsInterface(typeID);
     if (obj == 0)
         obj = ((cSpatialObject*)((u8*)self + 0x34))->Cast_00c884f0(typeID);
     return obj;
@@ -368,7 +385,7 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
 bool __stdcall FUN_00c40d20(void* unused)
 {
     if (SP::PlanetModel() != 0)
-        ((cCityDisplayStrategy*)SP::PlanetModel())->AddResourceNodes();
+        ((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->AddResourceNodes();
     return true;
 }
 
@@ -409,7 +426,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     u32 tag;
     void* io = sub->GetIO();
-    EA_IO_ReadInt32(io, &tag, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tag, 1, 0);
     bool ok;
     if (cGameData::Read(stream) && mSpatial.Read(stream))
         ok = true;
@@ -424,7 +441,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
 }
 
 // @ 0x00c40e80
-void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec)
+extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec) throw(...)
 {    i32 n = (i32)(vec->mEnd - vec->mBegin);
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     i32 count = n;
@@ -489,13 +506,13 @@ void cInterCityRoad::RemoveOwner_00c412f0()
         mpRef_120 = 0;
         r2->Release();
     }
-    mVec_128.Erase(mVec_128.mBegin, mVec_128.mEnd);
+    ((Vec12*)&mVec_128)->erase((T12*)mVec_128.mBegin, (T12*)mVec_128.mEnd);
     RelObj* r3 = mpOwner_2c;
     if (r3 != 0) {
         mpOwner_2c = 0;
         r3->Release();
     }
-    mSpatial.Dtor_00c8b2e0();
+    ((Simulator::cSpatialObject*)&mSpatial)->sub_b2e0();
 }
 
 // @ 0x00c41360
@@ -583,7 +600,7 @@ void cInterCityRoad_s00c4_1360::BuildPath()
 // @ 0x00c41c60
 void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadType)
 {
-    RegisterCity(city1);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)city1);
 
     cCity* old1 = mpCity1;
     if ((cCity*)city1 != old1)
@@ -611,3 +628,6 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
     mWidth = scale;
     BuildPath();
 }
+
+// globals this file uses, with the values the game starts with
+PodVec3 g_DefaultPosition;  // 0x0168e690

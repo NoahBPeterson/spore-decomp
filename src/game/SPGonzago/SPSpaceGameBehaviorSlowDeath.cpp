@@ -15,6 +15,31 @@ extern "C" char g_1499800[];
 extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+struct V3_;
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+struct cMoverTarget_s00c4_1d90 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetAngularDir(V3_ const&);  // 0x00c41d90
+};
+struct cInteractionAgent_s00ab_f0b0;
+struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
+    bool AddAgent(cInteractionAgent_s00ab_f0b0*);  // 0x00abf640
+};
+void operator delete[](void*);  // 0x00f47380
+struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    float FUN_00a049f0(int);  // 0x00a049f0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    char e420();  // 0x00c0e420
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
 // ---- items of slice s01033de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f09b4[];
@@ -27,12 +52,9 @@ struct Vec3 { float x, y, z; };
 #define G_STR_SIMULATOR  ((void*)g_13f09b4)
 #define G_VT_BEHAVIOUR_A ((uint32_t)g_1499810)
 #define G_VT_BEHAVIOUR_B ((uint32_t)g_1499800)
-void* operator_new(uint32_t size, void* name, int a, int b, int c, int d);   // 0x00f473a0
-void  operator_delete_array(void* p);                                        // 0x00f47380
 struct PlanetModel {
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);            // 0x00b815a0
 };
-PlanetModel* GetPlanetModel();                                               // 0x00b3d350
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
     PV(0)
     virtual void pv1();                         // +0x04  Release
@@ -57,8 +79,6 @@ struct Loco {                                   // locomotion sub-object
     virtual Vec3* pv11();                       // +0x2c  GetPosition
     PV(12) PV(13)
     virtual void pv14(const Vec3* pos);         // +0x38
-    void FUN_c41d60(void* str);                 // 0x00c41d60
-    void FUN_c41d90(void* str);                 // 0x00c41d90
 };
 struct Queryable {                              // object returned by the behaviour's vt+0x58 slot
     PV(0) PV(1)
@@ -79,7 +99,6 @@ struct SlowDeathTimer {                         // SP::cGonzagoTimer (0x20 bytes
     uint8_t mPad00[0x20];
     void ctor();                                // 0x00b63890
     void dtor();                                // 0x00b638b0
-    void Restart();                             // 0x00bc3130  (this == &mTimer, cSPTimer::Restart)
 };
 struct SlowDeathCore {                          // 0xa0-byte cInteraction-derived behaviour object
     uint32_t mVt0;                              // +0x00
@@ -138,13 +157,10 @@ struct Creature {                               // SP::cSPCreatureBase (partial 
     uint8_t    mPad5AC[0xb54 - 0x5ac];
     void*      mB54;                            // +0xb54
 
-    char     CCM_Check();                       // 0x00c0e420
     int      GetCurrentAnimationGUID();
-    uint32_t InterruptAnim(uint32_t anim, int32_t a, int32_t b);   // 0x00c12310
     uint32_t PlayAnim(uint32_t anim, int32_t a, int32_t b);
 };
 struct B54 {                                    // object stored at creature+0xb54
-    float FUN_a049f0(int32_t value);            // 0x00a049f0
 };
 struct DeathView {                              // SP::cSpaceGameBehaviorSlowDeath (behaviour side)
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -158,7 +174,6 @@ struct DeathView {                              // SP::cSpaceGameBehaviorSlowDea
     uint8_t  mPad9C[0xa0 - 0x9c];
     ObjA0*   mObjA0;                            // +0xa0
 };
-Vec3* Vector3_Normalize(Vec3* out, const Vec3* in);   // 0x00436ce0
 struct Behavior {                               // large behaviour/editor subject
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -183,11 +198,10 @@ struct Behavior {                               // large behaviour/editor subjec
     uint8_t  mPad131[0x13c - 0x131];
     TuningSource* mTuning13C;                   // +0x13c
 
-    bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
     int  FUN_01033f50();
-    void FUN_01034260(int deathType);
+    void SetDeathType(int deathType);
     void FUN_01034950(int mode, int unused);
     void FUN_01034b90(void* star);
 
@@ -204,7 +218,7 @@ struct Behavior {                               // large behaviour/editor subjec
 // @ 0x01033de0
 void* FUN_01033de0()
 {
-    SlowDeathCore* p = (SlowDeathCore*)operator_new(0xa0, G_STR_SIMULATOR, 0, 0, 0, 0);
+    SlowDeathCore* p = (SlowDeathCore*)operator new[](0xa0, (char const*)G_STR_SIMULATOR, 0, 0, 0, 0);
     if (p != 0) {
         p->baseCtor();
         p->mVt0 = G_VT_BEHAVIOUR_A;
@@ -225,7 +239,7 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
     mTimer.dtor();
     baseDtor();
     if ((del & 1) != 0) {
-        operator_delete_array(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -233,7 +247,7 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
 // @ 0x01033ea0
 bool Behavior::FUN_01033ea0(int value)
 {
-    bool result = FUN_00abf640(value);
+    bool result = ((cInteraction_s00ab_f0b0*)this)->AddAgent((cInteractionAgent_s00ab_f0b0*)value);
     Queryable* owner = pv22();
     if (owner != 0) {
         Queryable* agent = owner->pv2(0xce9f6639);
@@ -241,10 +255,10 @@ bool Behavior::FUN_01033ea0(int value)
             agent->pv21();
             Loco* loco = &agent->mLoco;
             Vec3 point;
-            loco->pv14(GetPlanetModel()->DirectionToSurfacePosition(&point, loco->pv11()));
+            loco->pv14(((PlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&point, loco->pv11()));
             agent->mFlag130 = 0;
-            loco->FUN_c41d60(G_STR_16DF2F8);
-            loco->FUN_c41d90(G_STR_16DF2F8);
+            ((::cCreaturePart_s00c4_1d60*)loco)->SetStimulusTarget((*(V3_ const*)(G_STR_16DF2F8)));
+            ((::cMoverTarget_s00c4_1d90*)loco)->SetAngularDir((*(V3_ const*)(G_STR_16DF2F8)));
         }
     }
     return result;
@@ -265,31 +279,31 @@ int Behavior::FUN_01033f50()
     if (c->GetCurrentAnimationGUID() == 0x3cc7f55) {
         return 1;
     }
-    if (!c->CCM_Check() && ((B54*)c->mB54)->FUN_a049f0(self->m98) < 1.0f) {
+    if (!((CCM_s00c0_ddb0*)c)->e420() && ((cAnimatingCreature_s00a0_3da0*)c->mB54)->FUN_00a049f0(self->m98) < 1.0f) {
         return 1;
     }
     Vec3 buf;
     switch (self->m74) {
     case 1:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 2:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 3:
         // partial: retail normalises into the 0x4c frame slot and breaks out to the code after the
         // switch (shared with mode 6's alternate path); the exact animation index is not recovered.
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 4:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 5:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
         return 0;
     case 6:
         if (c->GetCurrentAnimationGUID() != 0x3cc80e8) {
-            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize(&buf, c->mLoco.pv11(0))));
+            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
             return 0;
         }
         // partial: retail compares the cSPTimer elapsed time against 0x2711 and, while it is below,
@@ -304,11 +318,11 @@ int Behavior::FUN_01033f50()
 }
 
 // @ 0x01034260
-void Behavior::FUN_01034260(int deathType)
+void Behavior::SetDeathType(int deathType)
 {
     DeathView* self = (DeathView*)this;
     self->m74 = deathType;
-    self->mTimer.Restart();
+    ((SP::cSPTimer*)&self->mTimer)->Restart();
     Queryable* q = self->pv22();
     if (q == 0) {
         return;
@@ -321,36 +335,36 @@ void Behavior::FUN_01034260(int deathType)
     self->m98 = 0;
     switch (self->m74) {
     case 1:
-        self->m98 = c->InterruptAnim(0x3cc7f35, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f35, 0xffffffff, 0);
         break;
     case 2:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc83ce, 1, 0xffffffff);
         break;
     case 3:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x5c01ade, 1, 0xffffffff);
         retry = true;
         break;
     case 4:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc7fd0, 1, 0xffffffff);
         break;
     case 5:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc8401, 1, 0xffffffff);
         break;
     case 6:
-        c->InterruptAnim(0x3cc7f55, 0xffffffff, 0);
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x3cc7f55, 0xffffffff, 0);
         self->m98 = c->PlayAnim(0x3cc80e8, 1, 0xffffffff);
         retry = true;
         break;
     case 7:
-        self->m98 = c->InterruptAnim(0x4286319, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x4286319, 0xffffffff, 0);
         c->m2B0 = 6;
         break;
     case 8:
-        self->m98 = c->InterruptAnim(0x428631a, 0xffffffff, 0);
+        self->m98 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x428631a, 0xffffffff, 0);
         c->m2B0 = 6;
         break;
     default:
@@ -383,3 +397,6 @@ void Behavior::RemoveAgent(AgentRef* ref, uint32_t index, int a2, int a3, int a4
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_16df2f8[48]; }  // 0x016df2f8

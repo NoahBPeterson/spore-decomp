@@ -41,7 +41,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?GetCenter@BoundingBox@@QBEAAUVector3@@AAU2@@Z  00409b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Reset@BoundingBox@@QAEXXZ  00409c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?SetCenterRadius@BoundingBox@@QAEXABUVector3@@M@Z  00409ce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?VectorLength@@YAMPBUVector3_s0040_a9c0@@@Z  0040ae50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  _VectorLength  0040ae50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0ColorKey_s0040_ccb0@@QAE@XZ  0040cf60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0CreatureAbility_s0040_ccb0@@QAE@GGPAX@Z  0040cfd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0SlotAbility_s0040_ccb0@@QAE@XZ  0040d010  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -54,8 +54,8 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??0PartHolder@@QAE@PBU0@@Z  0040f070  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Rescan@EditorPartList@@QAE_NXZ  0040f110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1BakeJobDtor@@QAE@XZ  00410d70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?ComputeVector@@YAPAUVector3_s0041_3cc0@@PAU1@PBX1U1@@Z  00413cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?MinComponent@@YAMPAUVector3_s0041_3cc0@@@Z  00413d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  _ComputeVector  00413cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  _MinComponent  00413d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Advance@ClipPlayer@@QAE_NPAUClip@@M_N@Z  004142e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Rewind@ClipPlayer@@QAEXH@Z  004143e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Step@ClipPlayer@@QAE_NPAUClip@@M@Z  00414420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
@@ -104,7 +104,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??_EDelObj@@W3AEPAXI@Z  0042fbe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_EEditorResourceD@@W3AEPAXI@Z  0042fc20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?BakeSpritesLoadAndBuild@@YA_NPAXIII0000@Z  0042fc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?BakeSpritesCreateThunk@@YAXPAURefVector@@III0PAUVector8@@PAUElem24Vec@@PAUTransformVec@@@Z  0042ff00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  _BakeSpritesCreateThunk  0042ff00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Run@BakeSpritesResource@@QAEXH@Z  0042ff30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?BakeSpritesCreate@@YA_NPAURefVector@@III0PAUVector8@@PAUElem24Vec@@PAUTransformVec@@@Z  0042ffb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0BakeSpritesResource@@QAE@XZ  004301e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

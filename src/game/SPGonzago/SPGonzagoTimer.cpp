@@ -6,7 +6,7 @@ using SP::cVarListSerializer;
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned __int64 __cdecl FUN_00b63880();  // the game clock's millisecond time
-extern SP::cDataSerializerGeneric gGonzagoTimerSerializer; // 0x0156ad88
+extern "C" SP::cDataSerializerGeneric gSig2; // 0x0156ad88
 
 namespace SP {
 
@@ -37,7 +37,7 @@ bool SP::cGonzagoTimer::Write(SP::cIObjectDatabaseOStream& stream) const
         timer->mElapsedTime = GetElapsedTime();
         timer->mBaseTime = mGetMillisecondTime();
     }
-    SP::cVarListSerializer serializer(this, &gGonzagoTimerSerializer,
+    SP::cVarListSerializer serializer(this, &gSig2,
         SP::cVarListSerializer::kSignature);
     return serializer.Serialize(stream);
 }

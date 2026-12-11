@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00edbfc0 164  EntryVec::DoInsertValue grown-insert path: the full-buffer branch allocates through EASTL's debug operator_new (six args: size, file string, 0, 0, allocator.h:0xd1) which our plain ::operator new does not reproduce, and the aliasing test/append scheduling differs, size 256 vs 277. flags /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv: WEAK 71 valid inputs (need 200), 39.6% coverage (need 60%)
 00edc0e0 2017  complete tab-strip layout; fp/scheduling and block layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv: UNSUPPORTED only 0/400 inputs valid (354 fault(read), 42 fault(write))

@@ -10,6 +10,12 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <stdarg.h>
 #include <math.h>
 #include <new>
+void operator delete[](void*);  // 0x00f47380
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
+struct IRefCounted;
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 #pragma intrinsic(strlen)
 
@@ -169,7 +175,6 @@ struct AutoRefCount_s0047_3e40 {
     static void operator delete(void* p) { operator delete[](p); }
 };
 template<> struct ResizeHoles_s0047_3e40<AutoRefCount_s0047_3e40> { enum { N = 15 }; };
-AutoRefCount_s0047_3e40* CopyRange_Ref(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);              // @ 0x0042f530
 AutoRefCount_s0047_3e40* uninitialized_copy_ptr_s0047_3e40(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);     // @ 0x004e8c80
 inline void destruct_s0047_3e40(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last)
 {
@@ -181,7 +186,7 @@ inline AutoRefCount_s0047_3e40* CopyRef_s0047_3e40(AutoRefCount_s0047_3e40* firs
     // eastl::copy's type-trait flags; the names only fix their /Od slot order.
     const bool from = false, left = false, pos = false;
     { uint32_t unused[2]; }
-    return CopyRange_Ref(first, last, dest);
+    return (AutoRefCount_s0047_3e40*)CopyPtrs_0042f530((IRefCounted**)first, (IRefCounted**)last, (IRefCounted**)dest);
 }
 template<class T, int A>
 struct vector_s0047_3e40 {
@@ -294,7 +299,6 @@ struct RefVec {
 void CopyNode(DefaultRefCounted** p);                     // 0x4e4350 (ref-counted pointer copy)
 void UninitCopy(void* out, DefaultRefCounted** first, DefaultRefCounted** last, DefaultRefCounted** dst, uchar t); // 0x42e860
 struct ElemRange {
-    void Destroy();   // 0x4c0b80 (thiscall, range member in ecx)
 };
 struct Vec48 {
     char* mpBegin; char* mpEnd;
@@ -484,7 +488,7 @@ Vec48::~Vec48()
     char* end = mpEnd;
     for (char* e = mpBegin; e < end; e += 0x48) {
         for (char* q = *(char**)(e + 0xc); q < *(char**)(e + 0x10); q += 4) {}
-        ((ElemRange*)(e + 0xc))->Destroy();
+        ((StrWriter*)(e + 0xc))->Free();
     }
     Free();
 }
@@ -495,7 +499,7 @@ VecD8::~VecD8()
     char* end = mpEnd;
     for (char* e = mpBegin; e < end; e += 0xd8) {
         for (char* q = *(char**)(e + 0x10); q < *(char**)(e + 0x14); q += 4) {}
-        ((ElemRange*)(e + 0x10))->Destroy();
+        ((StrWriter*)(e + 0x10))->Free();
     }
     Free();
 }

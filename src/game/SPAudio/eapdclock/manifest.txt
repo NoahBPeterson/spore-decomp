@@ -8,4 +8,4 @@
 ../src/game/SPAudio/eapdclock.cpp  ?clock_getlogicaltime@Eapd@Audio@EA@@YANXZ  00a49210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdclock.cpp  ?clock_gettimesince@Eapd@Audio@EA@@YANN@Z  00a49220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdclock.cpp  ?clock_getlogicaltimeafter@Eapd@Audio@EA@@YANM@Z  00a49240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdclock.cpp  ?clock_free@Eapd@Audio@EA@@YAXPAUt_clock@123@@Z  00a49260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdclock.cpp  _clock_free  00a49260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

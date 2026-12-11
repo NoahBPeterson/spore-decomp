@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetParams@ShaderHost@@QAEXHHDDD@Z  006e6b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mebf50@S7@@QAEPAU1@XZ  006ebf50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7ed0@Host3@@QAEXHPAIM@Z  006e7ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ReleaseAndDrawModelBuffer@EffectsRenderer@@QAEHXZ  006eae40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

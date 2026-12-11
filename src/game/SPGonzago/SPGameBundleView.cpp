@@ -13,6 +13,9 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
+struct SpatialA {  // defined in SPGonzago/_at_00c80000.cpp
+    void SetValue(float);  // 0x00c88530
+};
 namespace SP { class cBundleManager; }
 namespace SP { ::SP::cBundleManager* BundleManager(); }  // 0x00b3d2b0
 namespace SP { class cGameNounManager; }
@@ -23,7 +26,7 @@ using EA::UTFWin::Transform;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
-void* operator new(u32 size, const char* tag, int a, int b, int c, int d);
+void* operator new(u32 size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 {
     float x, y, z;
     Vec3() {}
@@ -46,7 +49,7 @@ u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
-bool  __fastcall FUN_00c0b780(int p);         // 0x00c0b780
+extern "C" bool  __fastcall FUN_00c0b780(int p) throw(...);         // 0x00c0b780
 bool  __fastcall FUN_00c8e870(int p);         // 0x00c8e870
 void  FUN_00e92af0();              // 0x00e92af0
 void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
@@ -68,7 +71,6 @@ struct cIVisualEffect {
     int  GetLevel();                  // 0x00a02bd0
     bool  IsInView();                 // 0x00c35d10
     u32   FUN_00c35b60();             // 0x00c35b60
-    void  FUN_00c88530(float d);      // 0x00c88530
 };
 struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit14, bit18
 struct cEffectParam {
@@ -377,7 +379,7 @@ void SP::cEffectView::HandleMessage(int a, int b)
                 p->FUN_00c22870();
         }
         if (kEffectNearDist > (float)fx->m130)
-            fx->FUN_00c88530(kEffectNearDist);
+            ((SpatialA*)fx)->SetValue(kEffectNearDist);
         else
             c->mp34->SetDist(kEffectNearDist);
 
@@ -396,3 +398,8 @@ void SP::cEffectView::HandleMessage(int a, int b)
     if (fx)
         fx->Release();
 }
+
+// globals this file uses, with the values the game starts with
+u32 kFadeTableA = 0;  // 0x01486408
+u32 kFadeTableB = 0xebe8b74bu;  // 0x01486498
+float kEffectNearDist = 0.0f;  // 0x01581338

@@ -9,6 +9,11 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+int BehaviorLookup(unsigned int*);  // 0x009fc310
+void FUN_009cd930(char*, float*);  // 0x009cd930
+namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }
+namespace nSPCreatureAnim { unsigned long ComputeAnimationStaticDataSizeBytesForVersion(nSPCreatureAnim::latest_version::animation_static_data*); }  // 0x009a8670
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset(void*, int, unsigned int);
@@ -194,7 +199,6 @@ void __cdecl EvaluateBoneTransform(AnimHeader* header, Vector3* parentPos, AnimC
 Quaternion __cdecl QuatAccumulate(const Quaternion* a, const Quaternion* b);   // @ 0x0099cba0
 Vector3 __cdecl AdjustFrame(CreatureInstance* creature, uint32_t bone, Vector3* pos, int zero);   // @ 0x009b77a0
 Vector3 __cdecl QuatRotate(const Quaternion* q, const Vector3* v);             // @ 0x0099c1a0
-void __cdecl SetRootPosition(CreatureInstance* creature, Vector3* pos);        // @ 0x009cd930
 int __cdecl FindHitBody(int* out, int mask, CreatureStatic* data, void* rec, int a, int b);   // @ 0x009b2340
 extern int g_adjustFrames;          // 0x01550a74
 extern float g_hitBodyScale;        // 0x01550ac4
@@ -202,7 +206,7 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 end
 
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int FUN_00a088e0(int);
+extern "C" int FUN_00a088e0(int) throw(...);
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
 extern void FUN_0099cf50();
@@ -218,7 +222,6 @@ struct S99ece0 {
 };
 void operator delete(void* p);                                                        // 0xf47380
 void EA_Log(const char* fmt, ...);                                                    // 0xc2e4e0
-unsigned int ComputeAnimationStaticDataSizeBytesForVersion(void* data);                // 0x9a8670
 char UpdateAnimationStaticDataVersion(void* data, unsigned int size);                   // 0x9a86b0
 void DisableUnusedDeforms(void* data);                                                  // 0x99d2e0
 void VecBoolInsert(void* dst, const void* src, unsigned int n);                         // 0x11e0744
@@ -234,10 +237,10 @@ struct S99f090 { S99f090* f(); };
 // ---- items of slice s0099e110 end
 
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
-extern int g_animSerial;                        // 0x0166b260
-extern const float g_one;                       // 0x01485720
-extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
+extern "C" const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
+int g_animSerial = 0;                        // 0x0166b260
+extern "C" const float DAT_01485720;                       // 0x01485720
+extern const float g_13f11c8;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
 static inline int Strlen(const char* s)
 {
@@ -337,7 +340,7 @@ struct AnimPaintDest {
 // ---- items of slice s0099f0b0 end
 
 // ---- items of slice s0099f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_quatBlendFlag;              // 0x015504f8
+int g_quatBlendFlag = 1;              // 0x015504f8
 typedef uint32_t u32;
 typedef uint8_t u8;
 struct TrackDesc {
@@ -364,7 +367,7 @@ struct Track {
     Channel* channels;              // +0xe0
 };
 struct SlotEntry { int offset; int pad[7]; };
-extern SlotEntry g_channelSlotTable[];   // 0x01446cc0
+extern "C" SlotEntry g_channelSlotTable[];   // 0x01446cc0
 void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next);        // 0x99c9f0
 float* QuatBlend(float* out, const float* a, const float* b, float t);               // 0x99cc70
 float* QuatMul(float* out, const float* a, const float* b);                          // 0x99cba0
@@ -428,10 +431,10 @@ static inline float Clamp01(float f)
 // ---- items of slice s0099bf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern "C" double acos(double);
-extern const float g_eps;    // 0x013ebca0  0.0001f
+static const float g_eps = 0.0001f;    // 0x013ebca0  0.0001f
 extern const float g_zero;   // 0x01485378  0.0f
-extern const float g_two;    // 0x01470f1c  2.0f
-extern const float g_negone; // 0x013eb1bc
+static const float g_two = 2.0f;    // 0x01470f1c  2.0f
+static const float g_negone = -1.0f; // 0x013eb1bc
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 #pragma intrinsic(sqrt)
 #pragma intrinsic(acos, sin)
@@ -448,7 +451,6 @@ static inline int WrapIndex99(int v, int n) {
 // ---- items of slice s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uintptr_t;
 #define F_s0099_cf50(o, off)  (*(uint32_t*)((uint8_t*)(o) + (off)))
-extern "C" void*  __cdecl FUN_009fc310(void*);                        // 0x9fc310 (BehaviorLookup)
 // ---- items of slice s0099cf50 end
 
 // ---- items of slice s009a1ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -675,8 +677,8 @@ void AnimWarning(const char* fmt, ...);                                         
 // ---- items of slice s009a1ee0 end
 
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int  FUN_009a1c20(int, int, int);
-extern int g_15504e0;
+extern "C" int  FUN_009a1c20(int, int, int) throw(...);
+int g_15504e0 = -704643072;
 #pragma inline_depth(0)
 struct S9a1b00 {
   int f(int, int);                                               // 0x9a1b00
@@ -727,7 +729,7 @@ cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3&
 }
 
 // @ 0x0099c310
-void FUN_0099c310(float* out, const float* q, const float* v)
+extern "C" void FUN_0099c310(float* out, const float* q, const float* v) throw(...)
 {
   float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
   float vx = v[0], vy = v[1], vz = v[2];
@@ -802,7 +804,7 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
 }
 
 // @ 0x0099c9f0
-void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther)
+extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
 {
   int v = *cur;
   int n = *(int*)(self + 0xd4);
@@ -857,7 +859,7 @@ void FUN_0099cae0(float* out, const float* src, float* lenOut)
 }
 
 // @ 0x0099cba0
-void FUN_0099cba0(float* out, float* a, float* b)
+extern "C" void FUN_0099cba0(float* out, float* a, float* b) throw(...)
 {
   float a0 = *a;
   float b0 = *b;
@@ -881,7 +883,7 @@ void FUN_0099cba0(float* out, float* a, float* b)
 }
 
 // @ 0x0099cc70
-void FUN_0099cc70(float* out, float* a, float* b, float t)
+extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 {
   float b1 = b[1];
   float a0 = *a;
@@ -892,10 +894,10 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
   float a3 = a[3];
   float b0 = *b;
   float d = ((b0 * a0 + b1 * a1) + b2 * a2) + b3 * a3;
-  float sign = g_one;
+  float sign = DAT_01485720;
   if (g_negone < d) {
-    if (g_one < d) {
-      d = g_one;
+    if (DAT_01485720 < d) {
+      d = DAT_01485720;
     } else if (d < g_zero) {
       d = -d;
       sign = g_negone;
@@ -908,8 +910,8 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
     }
   }
   float s0;
-  if (g_one - d <= g_eps) {
-    s0 = g_one - t;
+  if (DAT_01485720 - d <= g_eps) {
+    s0 = DAT_01485720 - t;
   } else {
     double theta = acos((double)d);
     double inv = 1.0 / sin(theta);
@@ -993,7 +995,7 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
     uint32_t numAnim = F_s0099_cf50(self_v, 0x144);
     for (uint32_t i = 0; i < numAnim; ++i) {
         uint32_t obj = *(uint32_t*)(*(uint32_t*)(uintptr_t)(self_v + 0x148) + i * 4);
-        uint32_t* found = (uint32_t*)FUN_009fc310((void*)(uintptr_t)(obj + 0x8c));
+        uint32_t* found = (uint32_t*)BehaviorLookup((unsigned int*)((uintptr_t)(obj + 0x8c)));
 
         uint32_t nfound = (found[1] - found[0]) >> 4;
         if (nfound != 0) {
@@ -1191,7 +1193,7 @@ void __cdecl nSPCreatureAnim::EvaluateAnimationBodyState(float weight, CreatureI
                             Vector3 r = QuatRotate(&creature->mOrientation, &pos);
                             Vector3 p(r.x + creature->mPosition.x, creature->mPosition.y + r.y,
                                       creature->mPosition.z + r.z);
-                            SetRootPosition(creature, &p);
+                            FUN_009cd930((char*)creature, (float*)&p);
                         }
                     }
                     applied = true;
@@ -1357,7 +1359,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     }
 
     data = src;
-    unsigned int need = ComputeAnimationStaticDataSizeBytesForVersion(src);
+    unsigned int need = nSPCreatureAnim::ComputeAnimationStaticDataSizeBytesForVersion((nSPCreatureAnim::latest_version::animation_static_data*)src);
     if ((unsigned int)size != need) {
         data = operator new[](need, "Anim/Anim", 0, 0, 0, 0);
         VecBoolInsert(data, src, (unsigned int)size);
@@ -1404,7 +1406,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
 
 // @ 0x0099efa0
 struct Pair8 { int a, b; };
-char* FUN_0099efa0(char* first, char* last, char* dst)
+extern "C" char* FUN_0099efa0(char* first, char* last, char* dst) throw(...)
 {
   Pair8* f = (Pair8*)first; Pair8* d = (Pair8*)dst;
   for (; f != (Pair8*)last; ++f, ++d)
@@ -1657,11 +1659,11 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
                 memcpy(data, sg->frameData + sc->stride * f + sc->offset, sz);
                 if ((sc->flags & 0xf) == 2) {
                     float* q = (float*)data;
-                    if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < kQuatEpsilon) {
+                    if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < g_13f11c8) {
                         q[0] = 0.0f;
                         q[1] = 0.0f;
                         q[2] = 0.0f;
-                        q[3] = g_one;
+                        q[3] = DAT_01485720;
                     }
                 }
                 char* elem = data;
@@ -1726,7 +1728,7 @@ inline nSPCreatureAnim::variant_helper::variant_helper(nSPCreatureAnim::bind_rec
 }
 
 // @ 0x0099f900
-void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset)
+extern "C" void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset) throw(...)
 {
     char* base = (char*)arg2;
     for (uint32_t i = 0; i < count; i++) {
@@ -2451,3 +2453,7 @@ __declspec(noinline) void S9a3c40::f(void* node_)
     node = next;
   }
 }
+
+// globals this file uses, with the values the game starts with
+int g_adjustFrames = 1;  // 0x01550a74
+float g_hitBodyScale = 1.5f;  // 0x01550ac4

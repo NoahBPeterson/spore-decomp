@@ -19,6 +19,28 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
+    void Build(float*);  // 0x006b9440
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void SetB(int, int);  // 0x006bac90
+};
+namespace SP { void* TerrainEditor(); }  // 0x00f48a70
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cTerrainSphere_s00fa_3860 {  // defined in SPTerrain/SPTerrainSphere.cpp
+    void Relevel(void*, char);  // 0x00fa43e0
+};
+struct cSPVector4;
+namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
+struct cSPVector3;
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*) throw(...); }  // 0x006a10c0
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**) throw(...); }  // 0x006a0920
 float TerraStrengthPick(float, float, float);  // 0x00fc2300
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -43,7 +65,6 @@ struct Vec4Init : public Vec4 {
 
 struct Matrix3 {
     float m[3][3];
-    void Assign(const Matrix3& other);  // 0x0041cb40
 };
 
 struct Matrix4 {
@@ -61,18 +82,18 @@ struct Matrix4 {
 };
 
 extern const Vec3 kVector3Zero;         // 0x016d6710
-extern const Matrix3 kMatrix3Identity;  // 0x016d6db0
-extern uint32_t gTerrainVector3ArrayIDs[4];  // 0x014911c0
-extern float gTerraformColor[4];        // 0x016d671c
-extern const float kBaseSamplePointX;   // 0x016d6710
+extern "C" const Matrix3 kMatrix3Identity_16d6db0;  // 0x016d6db0
+uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
+float gTerraformColor[4];        // 0x016d671c
+extern "C" const float kVector3Zero_16d6710;   // 0x016d6710
 extern const float kBaseSamplePointY;   // 0x016d6714
 extern const float kBaseSamplePointZ;   // 0x016d6718
 extern const float kInvThirtyOne;       // 0x01432214 (1/31)
-extern const float kFloatHalf;          // 0x01471064 (0.5f)
-extern const float kFloatOne;           // 0x01485720 (1.0f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
+extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 extern const float kFloatZero;          // 0x013eb1bc (0.0f)
 extern const float kFloatHundredth;     // 0x013eb960 (0.01f)
-extern void* gRenderDevice;             // 0x015b1600
+extern "C" void* gRenderDevice;             // 0x015b1600
 
 extern "C" void* MemCopyThunk(void* dst, const void* src, unsigned n);  // 0x011e0744
 void __cdecl operator delete[](void* p);  // 0x00f47380
@@ -97,10 +118,8 @@ struct TerrainTransform {
         mOffset.y = kVector3Zero.y;
         mOffset.z = kVector3Zero.z;
         mfScale = 1.0f;
-        mRotation.Assign(kMatrix3Identity);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMatrix3Identity_16d6db0)));
     }
-    void SetRotationFromDirs(const Vec3& dir, const Vec3& up);  // 0x006bac90
-    void ToMatrix4(Matrix4& out) const;                         // 0x006b9440
 };
 typedef char sizeof_check_TerrainTransform[(sizeof(TerrainTransform) == sizeof(cSPTransform)) ? 1 : -1];
 
@@ -287,7 +306,6 @@ struct ITerrainSphereRetail {
     virtual void DirtyFlag(int arg);          // +0x48 (slot 18)
 
     void DirtyEx();                           // 0x00fb8a10
-    void RelevelEx(int a, int b);             // 0x00fa43e0
 
     uint8_t mPad04[0x494 - 4];
     struct FaceRect { float x0, y0, x1, y1; } mFaceRects[6];  // +0x494
@@ -308,24 +326,19 @@ IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
 IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
-cTerrainEditor* TerrainEditor();                              // 0x00f48a70
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
-IEffectsRenderer* EffectsRenderer();                          // 0x0067de00
+extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
 bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
-bool GetPropertyAsVector2(SP::cPropertyList* list, uint32_t id, Vec2* out);                 // 0x006a10c0
-bool GetPropertyAsVector3(SP::cPropertyList* list, uint32_t id, Vec3* out);                 // 0x006a1110
-bool GetPropertyAsVector4(SP::cPropertyList* list, uint32_t id, Vec4* out);                 // 0x006a1160
-bool GetPropertyArrayVector2(SP::cPropertyList* list, uint32_t id, int* count, Vec2** data);// 0x006a0920
-bool GetPropertyArrayVector3(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data);// 0x006a0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data) throw(...);// 0x006a0990
 
 struct TerrainStateMgrLayout;
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
 Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
 Vec3* InverseTransformRampColor(Vec3* out, float x, float y, float z, float a, float b);        // 0x00fb90b0
-float10 ComputeTerraScatter(void* scatter);                                                     // 0x00fc2ab0
+extern "C" float10 TerraScatter(void* scatter) throw(...);                                                     // 0x00fc2ab0
 
 inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
@@ -485,8 +498,7 @@ struct Vector3Vector {
     uint32_t mAllocator[2];    // +0x0c
     void DoInsertValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
     __declspec(noinline) void InsertRampValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
-    Vec3* erase(Vec3* first, Vec3* last);              // 0x0050f740
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
     void push_back(const Vec3& val)
     {
         if (mpEnd < mpCapacity) {
@@ -763,7 +775,7 @@ extern IRefCountedObj* gTerrainRefA;                    // 0x016d6990
 extern IRefCountedObj* gTerrainRefB;                    // 0x016d6994
 extern IRefCountedObj* gTerrainRefC;                    // 0x016d6998
 extern IRefCountedObj* gTerrainRefD;                    // 0x016d6974
-extern TerrainStateParms gCoreState;                    // 0x016d6788
+TerrainStateParms gCoreState;                    // 0x016d6788
 extern RenderState gTerrainPreset;                      // 0x016d6a78
 extern SP::cPCATextureResource* gDefaultWaterPCA;       // 0x016d6acc
 
@@ -1063,7 +1075,7 @@ void TerrainStateMgrLayout::ApplyHeightRatio(float ratio)
         mStateParms.mPlanetaryParms.mWaterHeight = hf;
         mpMapSet->SetWaterHeight(hf * 2.0f - 1.0f);
         mpTerrainSphere->DirtyFlag(10);
-        mpTerrainSphere->RelevelEx(0, 1);
+        ((cTerrainSphere_s00fa_3860*)mpTerrainSphere)->Relevel(0, 1);
     }
 }
 
@@ -1114,7 +1126,7 @@ void TerrainStateMgrLayout::UpdateEffects()
     }
     fx->SetFlag(0xf, level);
 
-    float10 scatter = ComputeTerraScatter(&mRenderState.w168);
+    float10 scatter = TerraScatter(&mRenderState.w168);
     int on = (scatter < 21600.0f || ratio > 64800.0f) ? 1 : 0;
     fx->SetFlag(0x15, on);
 }
@@ -1230,7 +1242,7 @@ TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
     mSurfaceColorPhase2[2] = gTerraformColor[2]; mSurfaceColorPhase2[3] = gTerraformColor[3];
 
     const float red = gTerraformColor[0];
-    const float one = kFloatOne;
+    const float one = DAT_01485720;
     mSurfaceColorPhase3[0] = red; mSurfaceColorPhase3[1] = gTerraformColor[1];
     mSurfaceColorPhase3[2] = gTerraformColor[2]; mSurfaceColorPhase3[3] = gTerraformColor[3];
 
@@ -1238,7 +1250,7 @@ TerrainStateMgrLayout::TerrainStateMgrLayout(ITerrainSphereRetail* sphere)
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpShadowEffectsWorld.mpObject) = 0;
     static_cast<EA::Swarm::cIVisualEffect* volatile&>(mpIceLavaEffect.mpObject) = 0;
     static_cast<float volatile&>(mInitialWaterScore) = minimum;
-    mInitialWaterHeight = kFloatHalf;
+    mInitialWaterHeight = DAT_01471064;
     m608 = 0.0f;
     m60c = one;
     m610 = one;
@@ -1358,30 +1370,30 @@ void TerrainStateMgrLayout::Initialize()
     ReadFloat(mpPlanetProps.mpObject, 0x257039b, mStateParms.mScatterParms.m204);
     ReadFloat(mpPlanetProps.mpObject, 0x25703a4, mStateParms.mScatterParms.m208);
 
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703ad, &mStateParms.mScatterParms.m21c);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703b9, &mStateParms.mScatterParms.m228);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703c1, &mStateParms.mScatterParms.m234);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703cc, &mStateParms.mScatterParms.m240);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703d6, &mStateParms.mScatterParms.m24c);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703e1, &mStateParms.mScatterParms.m258);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703ad, (cSPVector3*)&mStateParms.mScatterParms.m21c);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703b9, (cSPVector3*)&mStateParms.mScatterParms.m228);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703c1, (cSPVector3*)&mStateParms.mScatterParms.m234);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703cc, (cSPVector3*)&mStateParms.mScatterParms.m240);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703d6, (cSPVector3*)&mStateParms.mScatterParms.m24c);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703e1, (cSPVector3*)&mStateParms.mScatterParms.m258);
 
     ReadFloat(mpPlanetProps.mpObject, 0x23227bd, mStateParms.m1ec);
     ReadFloat(mpPlanetProps.mpObject, 0x60ae1385, mStateParms.m1f0);
     ReadFloat(mpPlanetProps.mpObject, 0x1c387e7, mStateParms.m120);
     ReadFloat(mpPlanetProps.mpObject, 0x1c387f2, mStateParms.m124);
 
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x87c2473f, &mStateParms.mPlanetaryParms.mDayLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x7cb9e01a, &mStateParms.mPlanetaryParms.mDuskLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0xdafa9ed3, &mStateParms.mPlanetaryParms.mNightLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x1331b443, &mStateParms.mPlanetaryParms.mDayShadowColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0xe5ac96bc, &mStateParms.mPlanetaryParms.mDuskShadowColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x1ce679bf, &mStateParms.mPlanetaryParms.mNightShadowColor);
-    GetPropertyAsVector4(mpPlanetProps.mpObject, 0x54b6d2b6, &mStateParms.mPlanetaryParms.mDuskDawnStartEnd);
-    GetPropertyAsVector4(mpPlanetProps.mpObject, 0x31e1d79, &mStateParms.mPlanetaryParms.mNightLightingTint);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x87c2473f, (cSPVector3*)&mStateParms.mPlanetaryParms.mDayLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x7cb9e01a, (cSPVector3*)&mStateParms.mPlanetaryParms.mDuskLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0xdafa9ed3, (cSPVector3*)&mStateParms.mPlanetaryParms.mNightLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x1331b443, (cSPVector3*)&mStateParms.mPlanetaryParms.mDayShadowColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0xe5ac96bc, (cSPVector3*)&mStateParms.mPlanetaryParms.mDuskShadowColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x1ce679bf, (cSPVector3*)&mStateParms.mPlanetaryParms.mNightShadowColor);
+    SP::GetPropertyAsVector4((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x54b6d2b6, (cSPVector4*)&mStateParms.mPlanetaryParms.mDuskDawnStartEnd);
+    SP::GetPropertyAsVector4((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x31e1d79, (cSPVector4*)&mStateParms.mPlanetaryParms.mNightLightingTint);
 
     ReadFloat(mpPlanetProps.mpObject, 0xa14ad299, mStateParms.mPlanetaryParms.mNightLightingTint.w);
 
-    if (GetPropertyAsVector2(mpPlanetProps, 0x10ebd9e, &range)) {
+    if (SP::GetPropertyAsVector2((SP::cPropertyList const*)mpPlanetProps, 0x10ebd9e, (cSPVector2*)&range)) {
         mStateParms.mTexturingParms.mRange.x = range.x;
         mStateParms.mTexturingParms.mRange.y = range.y;
     }
@@ -1397,17 +1409,17 @@ void TerrainStateMgrLayout::Initialize()
     Vec3* pVec3;
     Vec2* pVec2;
     for (int i = 0; i < 4; ++i) {
-        if (GetPropertyArrayVector3(mpPlanetProps, gTerrainVector3ArrayIDs[i], &count, &pVec3))
+        if (GetPropertyAsVector3Array_006a0990(mpPlanetProps, gTerrainVector3ArrayIDs[i], &count, &pVec3))
             mStateParms.mTerrainParms.mFogElev[i].assign(pVec3, pVec3 + count);
     }
 
-    if (GetPropertyArrayVector2(mpPlanetProps, 0xecdf0df2, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0xecdf0df2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogTime.assign(pVec2, pVec2 + count);
-    if (GetPropertyArrayVector3(mpPlanetProps, 0x8e35c36e, &count, &pVec3))
+    if (GetPropertyAsVector3Array_006a0990(mpPlanetProps, 0x8e35c36e, &count, &pVec3))
         mStateParms.mTerrainParms.mFogAtmo.assign(pVec3, pVec3 + count);
-    if (GetPropertyArrayVector2(mpPlanetProps, 0x57a0c0c2, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0x57a0c0c2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogBias.assign(pVec2, pVec2 + count);
-    if (GetPropertyArrayVector2(mpPlanetProps, 0x7578caba, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array_006a0920((SP::cPropertyList const*)mpPlanetProps, 0x7578caba, &count, (cSPVector2**)&pVec2))
         mStateParms.mTexturingParms.mTable.assign(pVec2, pVec2 + count);
 }
 
@@ -1534,8 +1546,8 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     mStateParms.mPlanetaryParms.mLightRange[5] = Vec2Init(0.7f, 1.0f);
 
     TerrainTransform xform;
-    xform.SetRotationFromDirs(mStateParms.mPlanetaryParms.mSunDir, Vec3Init(0.0f, 0.0f, 1.0f));
-    xform.ToMatrix4(mStateParms.mPlanetaryParms.mSunMatrix);
+    ((::XForm2*)&xform)->SetB((int)(&(mStateParms.mPlanetaryParms.mSunDir)), (int)(&(Vec3Init(0.0f, 0.0f, 1.0f))));
+    ((::BasisM*)&xform)->Build((float*)&(mStateParms.mPlanetaryParms.mSunMatrix));
 
     mRenderState.m4fc = Vec4Init(0.5f, 0.5f, 0.5f, 0.5f);
     mStateParms.mTexturingParms.mRange.x = -1.0f;
@@ -1575,15 +1587,15 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (mRenderState.mpWaterPCA.mpObject)
         mRenderState.mpWaterPCA.mpObject->mShaderDataPCATexture.mFramesPerSecond = mStateParms.m1ec;
 
-    SP::cPropertyList* list = SP::TerrainEditor()->mpLightingProps;
+    SP::cPropertyList* list = ((cTerrainEditor*)SP::TerrainEditor())->mpLightingProps;
     if (list)
         list->AddRef();
-    GetPropertyAsVector2(list, 0x328a103, &mStateParms.mPlanetaryParms.mLightRange[0]);
-    GetPropertyAsVector2(list, 0x328a10c, &mStateParms.mPlanetaryParms.mLightRange[1]);
-    GetPropertyAsVector2(list, 0x328a115, &mStateParms.mPlanetaryParms.mLightRange[2]);
-    GetPropertyAsVector2(list, 0x328a11d, &mStateParms.mPlanetaryParms.mLightRange[3]);
-    GetPropertyAsVector2(list, 0x328a125, &mStateParms.mPlanetaryParms.mLightRange[4]);
-    GetPropertyAsVector2(list, 0x328a12f, &mStateParms.mPlanetaryParms.mLightRange[5]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a103, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[0]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a10c, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[1]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a115, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[2]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a11d, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[3]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a125, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[4]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a12f, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[5]);
 
     if (list) {
         const EA::Variant* prop;
@@ -1721,7 +1733,7 @@ void TerrainStateMgrLayout::RebuildColorRamp()
     mStateParms.mOutputParms.mColor280.x = mRenderState.f138;
     mStateParms.mOutputParms.mColor280.y = mRenderState.f13c;
     mStateParms.mOutputParms.mColor280.z = mRenderState.f140;
-    UpdateLightColors(kFloatHalf, true);
+    UpdateLightColors(DAT_01471064, true);
     mStateParms.mOutputParms.mColor28c.x = mRenderState.f0d8;
     mStateParms.mOutputParms.mColor28c.y = mRenderState.f0dc;
     mStateParms.mOutputParms.mColor28c.z = mRenderState.f0e0;
@@ -1731,7 +1743,7 @@ void TerrainStateMgrLayout::RebuildColorRamp()
 
     {
         Vec3 base;
-        base.x = kBaseSamplePointX;
+        base.x = kVector3Zero_16d6710;
         base.y = kBaseSamplePointY;
         base.z = kBaseSamplePointZ;
 
@@ -1775,3 +1787,26 @@ void TerrainStateMgrLayout::RebuildColorRamp()
     mStateParms.mOutputParms.mRampScalars = scalars;
     mStateParms.mOutputParms.mRampColors.AssignRampColors(points);
 }
+
+// globals this file uses, with the values the game starts with
+AutoRef g16d6974;  // 0x016d6974
+AutoRef g16d698c;  // 0x016d698c
+AutoRef g16d6990;  // 0x016d6990
+AutoRef g16d6994;  // 0x016d6994
+AutoRef g16d6998;  // 0x016d6998
+ImageRef g16d6a78;  // 0x016d6a78
+ImageRef g16d6a7c;  // 0x016d6a7c
+ImageRef g16d6a80;  // 0x016d6a80
+ImageRef g16d6a8c;  // 0x016d6a8c
+ImageRef g16d6a90;  // 0x016d6a90
+ImageRef g16d6a94;  // 0x016d6a94
+ImageRef g16d6aa0;  // 0x016d6aa0
+ImageRef g16d6aa8;  // 0x016d6aa8
+AutoRef g16d6ab0;  // 0x016d6ab0
+AutoRef g16d6ab4;  // 0x016d6ab4
+AutoRef g16d6ab8;  // 0x016d6ab8
+AutoRef g16d6abc;  // 0x016d6abc
+AutoRef g16d6ac0;  // 0x016d6ac0
+AutoRef g16d6ac4;  // 0x016d6ac4
+AutoRef g16d6ac8;  // 0x016d6ac8
+AutoRef g16d6acc;  // 0x016d6acc

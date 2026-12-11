@@ -13,6 +13,11 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct V_0066aec0 {  // defined in SPEditors/SmallFunctions.cpp
+    V_0066aec0* init(unsigned int, int);  // 0x0066aec0
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
@@ -23,7 +28,7 @@ extern "C" double __cdecl fabs(double);
 
 // ---- items of slice s005d87a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
-void* operator new[](unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00F473A0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
 void operator delete(void* p) throw();     // 0x00F47380
 void operator delete[](void* p) throw();   // 0x00F47380
 inline float fabsf_(float x) { return (float)fabs((double)x); }
@@ -39,10 +44,9 @@ struct cSPVector3_s005d_87a0 {
 };
 struct cSPMatrix3_s005d_87a0 {
     float m[9];
-    cSPMatrix3_s005d_87a0& Assign(const cSPMatrix3_s005d_87a0& other);   // 0x0041CB40
     static const cSPMatrix3_s005d_87a0 IDENTITY;              // 0x015EF16C
 };
-extern const cSPVector3_s005d_87a0 kZeroVector3;              // 0x015EF03C
+extern "C" const cSPVector3_s005d_87a0 kZeroVector3_15ef03c;              // 0x015EF03C
 struct cSPQuaternion_s005d_87a0 {
     float x, y, z, w;
     cSPQuaternion_s005d_87a0() {}
@@ -56,7 +60,7 @@ cSPQuaternion_s005d_87a0 QuaternionFromMatrix33(const cSPMatrix3_s005d_87a0& m, 
 }
 }
 }
-cSPQuaternion_s005d_87a0 Slerp(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t);    // 0x005B2500
+extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t) throw(...);    // 0x005B2500
 namespace SP {
 cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }
@@ -66,8 +70,8 @@ struct cSPTransform_s005d_87a0 {
     cSPVector3_s005d_87a0 mTranslation;       // +0x4
     float mScale;                  // +0x10
     cSPMatrix3_s005d_87a0 mRotation;          // +0x14
-    cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3), mScale(1.0f) {
-        mRotation.Assign(cSPMatrix3_s005d_87a0::IDENTITY);
+    cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_87a0::IDENTITY)));
     }
     cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_87a0& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
@@ -235,7 +239,6 @@ template <class V> struct rbtree_node_s005d_87a0 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-rbtree_node_base_s005d_87a0* RBTreeIncrement(const rbtree_node_base_s005d_87a0* pNode);   // 0x00921580
 }
 namespace eastl {
 void RBTreeInsert(rbtree_node_base_s005d_87a0* pNode, rbtree_node_base_s005d_87a0* pNodeParent, rbtree_node_base_s005d_87a0* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
@@ -248,7 +251,7 @@ template <class V> struct rbtree_iterator_s005d_87a0 {
     rbtree_iterator_s005d_87a0(const rbtree_iterator_s005d_87a0& x) : mpNode(x.mpNode) {}
     V* operator->() const { return &mpNode->mValue; }
     rbtree_iterator_s005d_87a0& operator++() {
-        mpNode = (rbtree_node_s005d_87a0<V>*)RBTreeIncrement(mpNode);
+        mpNode = (rbtree_node_s005d_87a0<V>*)RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
     bool operator==(const rbtree_iterator_s005d_87a0& x) const { return mpNode == x.mpNode; }
@@ -446,7 +449,7 @@ struct Vec3 : Vec3Base {
 };
 struct FalseTag_0066af20 { int dummy; };
 struct RetPtr_0066af20 { int* p; RetPtr_0066af20() {} };
-RetPtr_0066af20 FUN_01022c60(void*, void*, void*, int); // 0x01022c60
+extern "C" RetPtr_0066af20 FUN_01022c60(void*, void*, void*, int) throw(...); // 0x01022c60
 inline Vec3::Vec3(const Vec3& o) : Vec3Base((int)(o.end - o.begin), (void*)((char*)&o + 0xc)) {
   int* d = begin;
   int* e = o.end;
@@ -475,7 +478,7 @@ struct CtorAf : CtorAfBase {
 
 // ---- items of slice s005dae60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char kEditorAllocName[] = "Editor";             // 0x013EB430
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct cSPVector3_s005d_ae60 {
     float x, y, z;
     cSPVector3_s005d_ae60() {}
@@ -487,7 +490,6 @@ struct cSPVector3_s005d_ae60 {
 };
 struct cSPMatrix3_s005d_ae60 {
     float m[9];
-    cSPMatrix3_s005d_ae60& Assign(const cSPMatrix3_s005d_ae60& other);   // 0x0041CB40
     static const cSPMatrix3_s005d_ae60 IDENTITY;              // 0x015EF16C
 };
 extern const cSPVector3_s005d_ae60 kZeroVector3_s005d_ae60;              // 0x015EF03C
@@ -498,7 +500,7 @@ struct cSPTransform_s005d_ae60 {
     float mScale;                  // +0x10
     cSPMatrix3_s005d_ae60 mRotation;          // +0x14
     cSPTransform_s005d_ae60() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_s005d_ae60), mScale(1.0f) {
-        mRotation.Assign(cSPMatrix3_s005d_ae60::IDENTITY);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(cSPMatrix3_s005d_ae60::IDENTITY)));
     }
     cSPTransform_s005d_ae60& operator=(const cSPTransform_s005d_ae60& x);   // 0x00537DC0
     void SetRotation(const cSPMatrix3_s005d_ae60& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
@@ -694,7 +696,6 @@ template <class V> struct rbtree_node_s005d_ae60 : public rbtree_node_base_s005d
 };
 }
 namespace eastl {
-rbtree_node_base_s005d_ae60* RBTreeIncrement(const rbtree_node_base_s005d_ae60* pNode);   // 0x00921580
 }
 namespace eastl {
 void RBTreeInsert(rbtree_node_base_s005d_ae60* pNode, rbtree_node_base_s005d_ae60* pNodeParent, rbtree_node_base_s005d_ae60* pNodeAnchor, RBTreeSide insertionSide);   // 0x009216A0
@@ -710,7 +711,7 @@ template <class V> struct rbtree_iterator_s005d_ae60 {
     rbtree_iterator_s005d_ae60(const rbtree_iterator_s005d_ae60& x) : mpNode(x.mpNode) {}
     V* operator->() const { return &mpNode->mValue; }
     rbtree_iterator_s005d_ae60& operator++() {
-        mpNode = (rbtree_node_s005d_ae60<V>*)RBTreeIncrement(mpNode);
+        mpNode = (rbtree_node_s005d_ae60<V>*)RBTreeIncrement((RBNode*)mpNode);
         return *this;
     }
     bool operator==(const rbtree_iterator_s005d_ae60& x) const { return mpNode == x.mpNode; }
@@ -944,7 +945,6 @@ struct TactileVector {
     TactileComponent** mpEnd;                      // +0x04
     TactileComponent** mpCapacity;                 // +0x08
     unsigned int mAllocator;                       // +0x0c
-    void Construct(int count, void* allocator_s005d_ae60);    // 0x0066aec0
     void Grow(TactileComponent** end, TactileComponent** value);  // 0x00630b30
 };
 struct TactileMap {
@@ -1118,7 +1118,7 @@ bool __stdcall SP::cSPEditorTactilityManager::UpdateComponent(SP::cSPEditorTacti
     qTo = rw::math::fpu::QuaternionFromMatrix33(pComponent->mFinalValue.mRotation, 0.0f);
     cSPVector3_s005d_87a0 pos = pComponent->mHistoryValue.mTranslation;
     const cSPVector3_s005d_87a0 to = pComponent->mFinalValue.mTranslation;
-    q = Slerp(q, qTo, t);
+    q = Slerp_005b2500(q, qTo, t);
     pos = (to - pos) * t + pos;
     pValue->SetRotation(SP::Matrix3FromQuaternion(q));
     pValue->SetTranslation(pos);
@@ -1277,7 +1277,7 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
     TactileVector* vec = mMap.Find(&source);
     int count = (int)(vec->mpEnd - vec->mpBegin);
     TactileVector temp;
-    temp.Construct(count, &vec->mAllocator);
+    ((::V_0066aec0*)&temp)->init(count, (int)(&vec->mAllocator));
     memcpy(temp.mpBegin, vec->mpBegin,
            (unsigned int)((char*)vec->mpEnd - (char*)vec->mpBegin));
 

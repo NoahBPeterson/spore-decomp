@@ -1,4 +1,3 @@
-00c45860 191 GetRewardRelation: byte-diff vs retail (equivalent)
 00c45a10 157 CalculateDuration: byte-diff vs retail (equivalent)
 00c45e10 200 UpdateStarMapEffects: byte-diff vs retail (equivalent)
 00c461d0 94 RemoveToolVector1bc: byte-diff vs retail; equiv WEAK (332 valid, 40.8% coverage)

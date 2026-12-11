@@ -19,6 +19,12 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
+namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
+namespace civroll {
+struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void Index(unsigned int);  // 0x00e2ca70
+}; }
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -206,7 +212,7 @@ namespace SP {
 void* __cdecl GetUFOSimulator();                           // 0x00ffbe50
 }
 namespace SP {
-void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag); // 0x00ac9310
+extern "C" void* __cdecl FUN_00ac9310(GameDataVec* vec, void* key, char flag) throw(...); // 0x00ac9310
 }
 namespace SP {
 Quaternion* __cdecl QuaternionFromFacingAndUp(Quaternion* out, const Vector3* facing,
@@ -216,11 +222,9 @@ namespace SP {
 cTriggerMgr* __cdecl GetTriggerMgr();                      // 0x00b3d4d0
 }
 namespace SP {
-cApp* __cdecl App();                                       // 0x0067dd10
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
-CommScreen_1044920* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 }
 namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
@@ -229,7 +233,7 @@ namespace SP {
 void* __cdecl GameTimeManager();                           // 0x00b3d3d0
 }
 namespace SP {
-void* __cdecl SpaceGameGet();                              // 0x00b1e500
+extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
 struct cSPSimulatorSpaceGame {
@@ -411,14 +415,13 @@ struct cStringVector
 			operator delete(mpBegin);
 	}
 	int Size() const { return (int)(mpEnd - mpBegin); }
-	void Index(uint32_t count);                                 // 0x00e2ca70
 };
-extern const uint32_t kTechLevelStringIds[];                    // 0x015b86d4, 7 entries
-extern const uint32_t kTerraformingLevelStringIds[];            // 0x015b86f0, 4 entries
-extern const uint32_t kAnimalTypeStringIds[];                   // 0x015b8700, 4 entries
-extern const uint32_t kPlantTypeStringIds[];                    // 0x015b8710, 3 entries
-extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
-extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
+extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b, 0x3eac03c, 0x3eac03c, 0x3eac03e, 0 };                    // 0x015b86d4, 7 entries
+extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
+extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
+extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
+extern "C" const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
+extern "C" const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
 namespace Simulator {
 class cCivTokenTranslator
 {
@@ -752,11 +755,11 @@ struct ISubsystem_1044920 {
 namespace SP {
 bool __cdecl FUN_01044920()
 {
-    cApp* app = App();
+    cApp* app = (cApp*)SP::App();
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!((CommScreen_1044920*)SP::GetCommManager())->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();
@@ -796,19 +799,19 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	  mpSpeciesProfile(0), mpBuilding(0), mpVehicle(0), mpUFO(0), mpGenericName(0),
 	  mField3C(0), mField40(0.0f), mField48(0)
 {
-	mTechLevelString.Index(7);
+	((civroll::cStringVec*)&mTechLevelString)->Index(7);
 	for (int i = 0; i < 7; ++i)
 		mTechLevelString.mpBegin[i].Load(0x2db6dad3, kTechLevelStringIds[i], 0);
 
-	mTerraformingLevelString.Index(4);
+	((civroll::cStringVec*)&mTerraformingLevelString)->Index(4);
 	for (int i = 0; i < mTerraformingLevelString.Size(); ++i)
 		mTerraformingLevelString.mpBegin[i].Load(0x2db6dad3, kTerraformingLevelStringIds[i], 0);
 
-	mAnimalTypeString.Index(4);
+	((civroll::cStringVec*)&mAnimalTypeString)->Index(4);
 	for (uint32_t i = 0; i < 4; ++i)
 		mAnimalTypeString.mpBegin[i].Load(0x2db6dad3, kAnimalTypeStringIds[i], 0);
 
-	mPlantTypeString.Index(3);
+	((civroll::cStringVec*)&mPlantTypeString)->Index(3);
 	for (uint32_t i = 0; i < 3; ++i)
 		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
 
@@ -816,3 +819,16 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
 	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }
+
+extern char gTerraformTuning[];
+namespace SP { extern "C" void* GetTerraformTuning() throw(...); }
+
+// @ 0x01049a10
+void* SP::GetTerraformTuning()
+{
+    return gTerraformTuning;
+}
+
+// globals this file uses, with the values the game starts with
+float DAT_014853bc = 30.0f;  // 0x014853bc
+float _HK_REAL_ONE = 1.0f;  // 0x01485720

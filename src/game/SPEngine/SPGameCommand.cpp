@@ -11,6 +11,16 @@
 #include "SP/cCommandServer.h"
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
+void operator delete[](void*);  // 0x00f47380
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
+struct cStrCmp;
+void __fastcall cStrCmp_Destroy(cStrCmp*);  // 0x00d167e0
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 using SP::cMessageCommandDispatcher;
 
@@ -34,7 +44,6 @@ void* MemcpyT(void* dst, const void* src, unsigned n);
 void EASTL_dealloc(void* p);
 void* EASTL_alloc6(unsigned sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void RBTreeErase(void* node, void* anchor);
-unsigned ParseCmd(void* s, int n, int ch, void* out, unsigned f);
 int MakeLocaleAvailable(void* a, void* b);
 void VecDestroyValues(void* first, void* last);
 void Sub689dc0(void* a, int b, void* c);
@@ -56,8 +65,8 @@ extern wch gLiteral1403384[];
 
 extern wch gEmptyWStr16[];    // 0x01667bac
 extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern char gAllocTag[];      // 0x013ebc58 "App"
-extern char gEASTLFile[];     // 0x013ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];      // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];     // 0x013ebb38 allocator.h path
 extern wchar_t gEmptyW;
 extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
@@ -70,11 +79,8 @@ extern void* gDefaultWStr[3];
 
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
-void EAFree(void* p);
-void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);   // 0x00f473a0
-void __fastcall FUN_00D167E0(void* pair);   // 0x00d167e0 destroys the (id, CommandInfo) pair
 void* FUN_0068A2E0();
-void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
+void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, void*);
 
 // ============================================================================
@@ -149,7 +155,6 @@ struct WStr {
 
     void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
-    void Append(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
     void MakeLower();
@@ -192,7 +197,7 @@ struct WStr {
         unsigned cap = n + 1;
         if (cap > 1) {
             unsigned bytes = cap * 2;
-            mpBegin = (wch*)EAAllocate(bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpBegin = (wch*)operator new[](bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
             mpBegin = (wch*)&gEmptyW;
@@ -492,7 +497,6 @@ struct RbNode {
     RbNode* mpParent;
     uint8 mColor;
 };
-void* RbTreeIncrement(RbNode* n);
 void RbTreeErase(RbNode* n, RbNode* anchor);
 struct RbTreeBase {
     uint32 mReserved0;
@@ -535,7 +539,7 @@ public:
     uint16 m38;
     uint16 m3A;
 
-    void* operator new(unsigned s) { return EAAllocate(s, "App/cCommandParameterSet", 0, 0, 0, 0); }
+    void* operator new(unsigned s) { return operator new[](s, "App/cCommandParameterSet", 0, 0, 0, 0); }
     CommandParamSetData() {
         mVt4 = &gVtCpsBase2;
         m08 = 0;
@@ -566,7 +570,7 @@ class StringCmdGeneratorData : public IRefCounted {
 public:
     uint32_t mBase[8];
     StringCmdGeneratorData();                   // 0x0068af10
-    void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
+    void* operator new(unsigned s) { return operator new[](s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
     void ProcessToken(WStr* a, WStr* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr* out);
     bool ConvertCommandOutputToString(IParamSet* pSet, WStr* out);   // 0x0068b370
@@ -940,7 +944,7 @@ u32 CommandServerView::FindCommandInfoByName(const wch* name)
 // @ 0x0068a250
 VMapNode* __stdcall FUN_0068a250(const PairUV* src)
 {
-    VMapNode* n = (VMapNode*)operator new(0x28, gAllocTag, 0u, 0u, gEASTLFile, 0xd1u);
+    VMapNode* n = (VMapNode*)operator new(0x28, DAT_013ebc58, 0u, 0u, kEastlAllocFile, 0xd1u);
     new (&n->mKey) PairUVCopy(*src);
     return n;
 }
@@ -972,7 +976,7 @@ extern "C" void __stdcall ConvertStringToArgumentString(WStr* src, WStr* dst)
     if (src->find(1) != 0 || src->find(9) != 0xffffffffu) {
         const wch* lit = gLiteral1403308;
         dst->Insert(dst->mpBegin, lit, lit + QuoteLength(lit));
-        dst->Append(lit, lit + QuoteLength(lit));
+        ((WStr_s0042_92a0*)dst)->Append((unsigned short const*)lit, (unsigned short const*)(lit + QuoteLength(lit)));
     }
 }
 
@@ -1084,7 +1088,7 @@ unsigned int SP::cCommandServer::GetCommandIDFromCommandString(eastl::basic_stri
             len = (int)(str->mpEnd - str->mpBegin);
         const wch* b = str->mpBegin;
         WVec16L vec(1, *(const EmptyAlloc*)&str);
-        if (ParseCmd((void*)b, len, 0x20, &vec, 0xffffffffu)) {
+        if (VariantToString((unsigned short const*)b, len, 0x20, (void**)&vec, 0xffffffffu)) {
             const wch* first = vec.mpBegin->mpBegin;
             return ((ICmdSrv*)this)->GetCommandIDFromTokens(first);
         }
@@ -1306,7 +1310,7 @@ bool StringCmdGenerator::SetParameterCount(WStr* str, u32* outId, CommandParamSe
     if (srv) {
         const wch* b = str->mpBegin;
         int len = (int)(str->mpEnd - b);
-        u32 n = ParseCmd((void*)b, len, 0x20, &mArrBegin, 0xffffffffu);
+        u32 n = VariantToString((unsigned short const*)b, len, 0x20, (void**)&mArrBegin, 0xffffffffu);
         if (n >= 1) {
             const wch* first = mArrBegin->mpBegin;
             u32 id = srv->GetCommandIDFromTokens(first);
@@ -1337,7 +1341,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
         WStr local;
         if (gpCommandServer->ProcessCommand(pCmd, &local, 0)) {
             ProcessToken(&local, &local);
-            out->Append(local.mpBegin, local.mpEnd);
+            ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
 
             if (pSet) {
                 for (int idx = pSet->First(); idx != -1; idx = pSet->Next(idx)) {
@@ -1360,7 +1364,7 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
                     local = WStr(s);
                     ProcessToken(&local, &local);
                     out->push_back(' ');
-                    out->Append(local.mpBegin, local.mpEnd);
+                    ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
                 }
             }
             return true;
@@ -1407,7 +1411,7 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr*
         ProcessToken(&local, &local);
         if (idx != first)
             out->push_back(' ');
-        out->Append(local.mpBegin, local.mpEnd);
+        ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
         if (temp.mFlags & 4)
             temp.Destruct(0);
     }
@@ -1468,7 +1472,7 @@ void CommandServerImpl::EnumerateCommands(UintVec& out)
         do {
             unsigned v = ((CmdInfoNode*)it)->mKey;
             out.push_back(v);
-            it = (RbNode*)RbTreeIncrement(it);
+            it = (RbNode*)RBTreeIncrement(it);
         } while (it != end);
     }
 }
@@ -1478,11 +1482,11 @@ CommandServerImpl::CmdMap::CmdIter CommandServerImpl::CmdMap::erase(CmdIter posi
 {
     RbNode* node = position.mpNode;
     --mnSize;
-    position.mpNode = (RbNode*)RbTreeIncrement(position.mpNode);
+    position.mpNode = (RbNode*)RBTreeIncrement(position.mpNode);
     RbTreeErase(node, &mAnchor);
     ((CmdInfoNode*)node)->msTypeInfo.~WStr();
     ((CmdInfoNode*)node)->msName.~WStr();
-    EAFree(node);
+    operator delete[](node);
     return position;
 }
 
@@ -1494,7 +1498,7 @@ void CommandServerImpl::CmdMap::DestroyNodes(RbNode* node)
         RbNode* parent = node->mpLeft;
         ((CmdInfoNode*)node)->msTypeInfo.~WStr();
         ((CmdInfoNode*)node)->msName.~WStr();
-        EAFree(node);
+        operator delete[](node);
         node = parent;
     }
 }
@@ -1527,7 +1531,7 @@ bool CommandServerImpl::Shutdown()
         }
     }
     for (RbNode* it = mCommandGeneratorSet.mAnchor.mpLeft;
-         it != &mCommandGeneratorSet.mAnchor; it = (RbNode*)RbTreeIncrement(it)) {
+         it != &mCommandGeneratorSet.mAnchor; it = (RbNode*)RBTreeIncrement(it)) {
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {
@@ -1548,7 +1552,7 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
         if (*(RbNode**)it == &mCommandInfoMap.mAnchor) {
             struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
                 u32 first; char second[sizeof(CommandInfo)];
-                ~PairStore() { FUN_00D167E0(this); }
+                ~PairStore() { cStrCmp_Destroy((cStrCmp*)this); }
             } pair;
             {
                 CommandInfo blank;
@@ -1688,4 +1692,12 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
   mCommandGeneratorSet(),
   mbAutoBasic(false)
 {
+}
+
+namespace SP { extern "C" void* GetCommandServer() throw(...); }
+
+// @ 0x006895b0
+void* SP::GetCommandServer()
+{
+    return gpCommandServer;
 }

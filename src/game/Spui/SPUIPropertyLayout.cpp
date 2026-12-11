@@ -10,8 +10,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
-extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
-extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt); // 0x00881ea0
+extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -19,6 +18,11 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
+#include "SP/Accessor.h"
+namespace SP { class cString; }
+namespace SP { struct ResourceKey; }
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -209,11 +213,10 @@ struct WinProcBase {
   virtual void func20h();  // +0x20
   virtual bool func24h();  // +0x24
 };
-WinMgr* WindowManager();                         // 0x0067caa0
 typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
-extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
+extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
 struct Stopwatch {
   unsigned mStartLo;          // +0x0
   unsigned mStartHi;          // +0x4
@@ -247,10 +250,8 @@ struct EString {
   ~EString();                      // 0x006b5240
   const char* c_str();             // 0x006b55c0
 };
-extern void StringAssign(const EStringView* src, EString* dst);  // 0x006b56d0
-extern const EStringView* GetEmptyStringView();                  // 0x006bb660
-extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
-extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt); // 0x00881ea0
+extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
+extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
@@ -310,7 +311,7 @@ struct CPL : WinProcBase, RefCountBase {
   void SetPositionAndOffset(float x, float y, float offX, float offY);
   void ForceVisibleLocation();
 };
-Elem& Elem::operator=(const Elem& o) {
+inline Elem& Elem::operator=(const Elem& o) {
   first = o.first;
   void* old = mpObject;
   void* nw = o.mpObject;
@@ -324,7 +325,7 @@ Elem& Elem::operator=(const Elem& o) {
   return *this;
 }
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst);  // 0x00828560 (defined below; used by a stub's inline body)
-void ElemVec::clear() {
+inline void ElemVec::clear() {
   Elem* first = mpBegin;
   Elem* last = mpEnd;
   Elem* newEnd = ElemCopy(last, last, first);
@@ -334,8 +335,7 @@ void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern void StringAssign(const EStringView* src, EString* dst);  // 0x006b56d0
-extern const EStringView* GetEmptyStringView();                  // 0x006bb660
+extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst);  // 0x00828350 (stays in the slice: not this object's)
@@ -367,9 +367,8 @@ struct Variant_s0082_8c30 {
   unsigned short mFlags;
   unsigned short mTypeId;
   Variant_s0082_8c30() : mFlags(0) {}               // the original leaves mTypeId unset
-  ~Variant_s0082_8c30() { if (mFlags & 4) Destruct(0); }
+  ~Variant_s0082_8c30() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
   Variant_s0082_8c30& operator=(const Variant_s0082_8c30& o);   // 0x00542b80
-  void Destruct(int);                     // 0x0093db80
 };
 struct VarSlot {
   IRefPtr<IRef> p;
@@ -403,7 +402,7 @@ class cEntryMap {
   bool mFlag;         // +0x40
   bool Set(unsigned key, const Variant_s0082_8c30* value, unsigned flags, IRef* ref);
 };
-MapNode* LowerBound(MapNode* first, MapNode* last, unsigned* key, bool flag);   // 0x00d01210
+extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag) throw(...);   // 0x00d01210
 // ---- items of slice s00828c30 end
 
 // ---- items of slice s008284a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -485,8 +484,8 @@ void cSPUIPropertyLayout::ForceVisibleLocation()
 {  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
     if (w->Get10()) {
-      if (WindowManager()->GetMain()) {
-        QObj* q = WindowManager()->GetMain();
+      if (((WinMgr*)SP::WindowManager())->GetMain()) {
+        QObj* q = ((WinMgr*)SP::WindowManager())->GetMain();
         UIRectangleF* r = q->GetRect();
         Rect2 R;
         ComputeWindowBounds(&R.a.x, (UIWindowInterface*)w, 1);
@@ -653,7 +652,7 @@ void CPL::func20h()
       conv = *src;
       const void* pv = (conv.mTypeId == 0xd || conv.mTypeId == 0x10)
                            ? VarData(&conv)
-                           : (const void*)&g_PropDefaultValue;
+                           : (const void*)&kDefaultFloatValue;
       float val = *(const float*)pv;
       if (conv.mFlags & 4) conv.Destruct(0);
       IWindow* bar = (IWindow*)w->Cast(0x10edf11);
@@ -664,21 +663,21 @@ void CPL::func20h()
         ((void(__thiscall*)(IWindow*, float))((*(void***)bar)[1]))(bar, c);
       } else {
         char buf[0x20];
-        FormatFloat((double)val, buf, 0x20, L"%-F%-p");
+        EA::Locale::SetNumberString((double)val, (wchar_t*)buf, 0x20, L"%-F%-p");
         w->Set80((unsigned)(size_t)buf);
       }
     } else if (src->mTypeId == 0x22) {
       EString s;
       const void* pv = (src->mTypeId == 0x22 || src->mTypeId == 0x10)
                            ? VarData(src)
-                           : (const void*)GetEmptyStringView();
-      StringAssign((const EStringView*)pv, &s);
+                           : (const void*)FUN_006bb660();
+      FUN_006b56d0((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
       w->Set80((unsigned)(size_t)s.c_str());
       s.~EString();
     } else {
       const void* pv = (src->mTypeId == 0x13 || src->mTypeId == 0x10)
                            ? VarData(src)
-                           : (const void*)GetDefaultPropValue();
+                           : (const void*)FUN_0068a2e0();
       w->Set80(*(const unsigned*)pv);
     }
   }
@@ -741,7 +740,7 @@ bool cEntryMap::Set(unsigned key, const Variant_s0082_8c30* value, unsigned flag
     b.s.extra = a.extra;
     MapVec& vec = mVec;
     MapNode* end = vec.mEnd;
-    it = LowerBound(vec.mBegin, end, &b.key, mFlag);
+    it = Fd01210(vec.mBegin, end, &b.key, mFlag);
     if (it == end || b.key < it->key)
       it = vec.Insert(it, &b);
   }

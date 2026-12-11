@@ -16,6 +16,15 @@
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include <string.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+struct TripleFloat {  // defined in UTFSpore_Win32/_at_00890000.cpp
+    void Set(float, float, float);  // 0x00897640
+};
 
 inline void operator delete(void*, void*) {}
 #pragma intrinsic(_InterlockedExchange)
@@ -23,7 +32,7 @@ inline void operator delete(void*, void*) {}
 #pragma intrinsic(wcscmp)
 
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
+void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EASTL allocate)
 
 // ---- Throttle helper (0x00615c70) ----
 template <typename T>
@@ -61,12 +70,12 @@ struct cThrottleOwner {
 };
 
 // ---- Retail constants & helpers ----
-extern const wchar_t kStr_None[];                                   // 0x01437ce8
-extern const wchar_t kStr_Disc[];                                   // 0x01437ce4
-extern const wchar_t kStr_Circle[];                                 // 0x01437ce0
-extern const wchar_t kStr_DecimalFmt[];                             // 0x01437cd8
-extern const wchar_t kStr_list[];                                   // 0x013f58ac (L"list")
-extern const unsigned short kRomanSizes[];                          // 0x0154cf5c
+extern "C" const wchar_t kStr_None[];                                   // 0x01437ce8
+extern "C" const wchar_t kStr_Disc[];                                   // 0x01437ce4
+extern "C" const wchar_t kStr_Circle[];                                 // 0x01437ce0
+extern const wchar_t kStr_DecimalFmt[] = L"%d.";                             // 0x01437cd8
+extern const wchar_t kStr_list[] = L"list";                                   // 0x013f58ac (L"list")
+extern const unsigned short kRomanSizes[26] = { 1000, 0, 900, 0, 500, 0, 400, 0, 100, 0, 90, 0, 50, 0, 40, 0, 10, 0, 9, 0, 5, 0, 4, 0, 1, 0 };                          // 0x0154cf5c
 extern const wchar_t* const kRomanUpperStr[];                       // 0x0154cfc4
 extern const wchar_t* const kRomanLowerStr[];                       // 0x0154cf90
 
@@ -78,8 +87,6 @@ static const float kEight = 8.0f;                                   // 0x013eeda
 extern wchar_t gEmptyString_008eb250[];                             // 0x01667bac
 struct MarkerWString : eastl::basic_string<wchar_t, eastl::allocator> {
     MarkerWString* Assign(const wchar_t* pSrc);                         // 0x005c3d90
-    void PushBack(wchar_t c);                                           // 0x004f6510
-    void Append(const wchar_t* pFirst, const wchar_t* pLast);           // 0x00429580
 };
 struct MarkerWString_008eb250 : MarkerWString {
     MarkerWString_008eb250() {
@@ -193,13 +200,12 @@ struct IntrusiveListMember : IntrusiveListNode {
 
 class TypesetterHelper : public EA::Text::Typesetter {
 public:
-    void SetWidth(float fWidth, float fX, float fY);                // 0x00897640
 };
 
 class RenderingContext {
 public:
     void SetScrollColor(unsigned int color);                        // 0x008ee7a0
-    void DrawQuadGradient(float x, float y, float w, float h, void* pImage); // 0x008eec80
+    void DrawImage2(float, float, float, float, void*); // 0x008eec80
 
     Item* mpContextRoot;                                            // +0x000
     TypesetterHelper mTypesetter;                                   // +0x004
@@ -371,7 +377,7 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
                     }
                     float y = static_cast<float>(floor(static_cast<double>((mLineHeight - markerH) * kHalf)));
                     ctx.SetScrollColor(0xffffffff);
-                    ctx.DrawQuadGradient(mContentRect.mLeft + (kNegEight - markerW),
+                    ctx.DrawImage2(mContentRect.mLeft + (kNegEight - markerW),
                                          mContentRect.mTop + y, markerW, markerH, pImage);
                     EA::XHTML::Layout::Block::DrawContent(ctx);
                     return;
@@ -380,7 +386,7 @@ void EA::XHTML::Layout::ListItem::DrawContent(EA::XHTML::Layout::RenderingContex
         }
     } else if (mListStyleType != 0) {
         ctx.mTypesetter.Reset(true);
-        ctx.mTypesetter.SetWidth(ctx.mMarginRight - ctx.mMarginLeft - mMarkerWidth,
+        ((TripleFloat*)&ctx.mTypesetter)->Set(ctx.mMarginRight - ctx.mMarginLeft - mMarkerWidth,
                                  ctx.mMarginLeft, ctx.mContextRect.mTop);
         const float x = ctx.mContextRect.mLeft + mContentRect.mLeft - mMarkerWidth - kEight;
         const float yy = mContentRect.mTop + ctx.mContextRect.mTop;
@@ -453,12 +459,12 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
                 const wchar_t* pCurEnd = pCur;
                 while (*pCurEnd)
                     pCurEnd++;
-                pStr->Append(pCur, pCurEnd);
+                ((WStr_s0042_92a0*)pStr)->Append((unsigned short const*)pCur, (unsigned short const*)pCurEnd);
                 index -= pSizes[i];
             }
             pTable++;
         }
-        pStr->PushBack(L'.');
+        ((wstring*)pStr)->push_back(L'.');
         return;
     }
     case 7:
@@ -470,8 +476,8 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
             mMarkerText.mpEnd = pBegin;
         }
         wchar_t baseChar = (mListStyleType == 7) ? 0x60 : 0x40;
-        pStr->PushBack((index - 1 < 0x1a) ? static_cast<wchar_t>(index + baseChar) : L'?');
-        pStr->PushBack(L'.');
+        ((wstring*)pStr)->push_back((index - 1 < 0x1a) ? static_cast<wchar_t>(index + baseChar) : L'?');
+        ((wstring*)pStr)->push_back(L'.');
         return;
     }
     default:
@@ -515,7 +521,7 @@ void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingConte
         FormatMarkerText(static_cast<unsigned int>(counter));
 
         ctx.mTypesetter.Reset(true);
-        ctx.mTypesetter.SetWidth(ctx.mMarginRight - ctx.mMarginLeft,
+        ((TripleFloat*)&ctx.mTypesetter)->Set(ctx.mMarginRight - ctx.mMarginLeft,
                                  ctx.mMarginLeft, ctx.mContextRect.mTop);
         ctx.mTypesetter.LayoutLine(*(const wchar_t* volatile*)&mMarkerText.mpBegin, static_cast<unsigned int>(mMarkerText.mpEnd - mMarkerText.mpBegin),
                                    0.0f, 0.0f, mpTextStyle);

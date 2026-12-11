@@ -21,6 +21,18 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
+    int m_0079ff40(void*);  // 0x0079ff40
+};
+struct EffectParamsRetail {  // defined in Swarm/VisualEffect.cpp
+    bool GetIntParam(int, int**, unsigned int*);  // 0x00a826c0
+};
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct cSplitControllerElem;
+cSplitControllerElem* CopyBackwardsTransforms(cSplitControllerElem const*, cSplitControllerElem const*, cSplitControllerElem*);  // 0x007d5520
+struct cSplitController;
+cSplitController* CopyElemRange40(cSplitController const*, cSplitController const*, cSplitController*);  // 0x007d53a0
 
 using EA::AutoRefCount;
 using EA::COM::IUnknown32;
@@ -33,8 +45,8 @@ struct cAnimationInfo { float mPhase, mRate, mScale; };
 #define ALLOC_NAME "App"
 
 void* operator new[](size_t size);
-void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0x00f473a0
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 inline void* operator new(size_t, void* p) throw() { return p; }
 void  operator delete[](void* p) throw();
 void  operator delete(void* p) throw();
@@ -60,7 +72,7 @@ struct cMessageServer {
     virtual void Send(uint32_t id, void* data, int z);  // +0x14
 };
 cMessageServer* __cdecl GetServer();  // 0x00883860
-double cConfigManagerUnnamedB90(float* p);  // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float* p) throw(...);  // 0x007cdb90
 
 struct Obj {
     virtual void s0();
@@ -130,7 +142,6 @@ struct VecOut {
 
 struct Matrix33 {
     float m[9];
-    void Assign(const Matrix33* src) throw();  // 0x0041cb40
     Matrix33(const Matrix33& o);   // 0x0041cb40
     Matrix33() {}
 };
@@ -238,11 +249,9 @@ struct cSplitController {
     }
     ~cSplitController() { GmeIComponent* c = mComponent; if (c) c->Release(); }
 };
-cSplitController* __cdecl CtrlMoveRange(cSplitController* first, cSplitController* last, cSplitController* dest);      // 0x007d53a0
-cSplitController* __cdecl CtrlCopyBackward(cSplitController* first, cSplitController* last, cSplitController* dest);   // 0x007d5520
 void __cdecl CtrlDestroyRange(cSplitController* first, cSplitController* last, cSplitController* dest);                // 0x007d48a0
 inline cSplitController* CtrlRelocate(cSplitController* f, cSplitController* l, cSplitController* d) {
-    cSplitController* r = CtrlMoveRange(f, l, d);
+    cSplitController* r = CopyElemRange40(f, l, d);
     CtrlDestroyRange(f, l, d);
     return r;
 }
@@ -290,7 +299,6 @@ struct cSplitInstanceList {
         mDataArray.mpBegin = 0; mDataArray.mpEnd = 0; mDataArray.mpCapacity = 0;
     }
     __forceinline cSplitInstanceList(const cSplitInstanceList& x);
-    int insert(const cSplitInstance& value);  // 0x0079ff40
     ~cSplitInstanceList();
 };
 __forceinline cSplitInstanceList::cSplitInstanceList(const cSplitInstanceList& x) {
@@ -479,7 +487,7 @@ struct Elem78Iter {
     Elem78Iter(char* p) : mIterator(p) {}
 };
 struct Elem78False {};
-Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False);  // 0x007d5aa0
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x007d5aa0
 struct Vec78 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
     Vec78(const Vec78& x);
@@ -501,12 +509,10 @@ struct GmeRefVec {
     void push_back(GmeRefCount* const& ref);                       // 0x004e0e80
     void DoInsertValue(void** pos, GmeRefCount* const& ref);       // 0x004e3260
 };
-struct cSafeDynamicKernelStorage { void* FUN_007df780(); };  // 0x007df780
+struct cSafeDynamicKernelStorage { void* CreateRandomKernel(); };  // 0x007df780
 int   Sub_79ab90(int a, void* b, void* c, int d);
 extern Obj* (__cdecl* g_01675ef8)(int a, int b);                   // creates a split component object
-void* RBTreeIncrement(void* node);  // 0x00921580
 struct EffectParamsHelper {
-    bool __thiscall GetIntParam(int n, void** outPtr, int* outCount);  // 0x00a826c0
 };
 
 // @ 0x007d4620
@@ -632,8 +638,8 @@ void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
     }
 }
 
-extern const float g_splitZeroVec[3];       // 0x01637118
-extern const Matrix33 g_splitIdentityMat;   // 0x0163725c
+extern "C" const float g_vecInitB[3];       // 0x01637118
+extern "C" const Matrix33 g_matIdentityB;   // 0x0163725c
 
 // @ 0x007d4a40
 cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
@@ -646,14 +652,14 @@ cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
     mInstanceTransform.mTranslation[1] = src->mTranslation[1];
     mInstanceTransform.mTranslation[2] = src->mTranslation[2];
     mInstanceTransform.mScale = src->mScale;
-    mInstanceTransform.mRotation.Assign(&src->mRotation);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mInstanceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&src->mRotation)));
     mFinalTransform.mFlags = 0;
     mFinalTransform.mModificationCount = 0;
-    mFinalTransform.mTranslation[0] = g_splitZeroVec[0];
-    mFinalTransform.mTranslation[1] = g_splitZeroVec[1];
-    mFinalTransform.mTranslation[2] = g_splitZeroVec[2];
+    mFinalTransform.mTranslation[0] = g_vecInitB[0];
+    mFinalTransform.mTranslation[1] = g_vecInitB[1];
+    mFinalTransform.mTranslation[2] = g_vecInitB[2];
     mFinalTransform.mScale = 1.0f;
-    mFinalTransform.mRotation.Assign(&g_splitIdentityMat);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mFinalTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_matIdentityB)));
     ((cLabelOps*)this)->Propagate(&x);
 }
 
@@ -906,7 +912,7 @@ struct XfInit {
         x.mTranslation[1] = f2;
         x.mTranslation[2] = f3;
         x.mScale = f4;
-        x.mRotation.Assign(&m);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&x.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&m)));
     }
 };
 // a cSwarmTransform passed by value: retail copies it into the argument slot with the out-of-line copy constructor
@@ -930,7 +936,7 @@ Elem40::Elem40(const Elem40& o)
 {
     a = o.a; b = o.b;
     f4 = o.f4; f8 = o.f8; fc = o.fc; f10 = o.f10;
-    mat.Assign(&o.mat);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&o.mat)));
     f38 = o.f38;
     Obj* p = o.ref.mpObject;
     ref.mpObject = p;
@@ -972,7 +978,7 @@ cSplitControllerElem* CopyBackwardsTransforms(const cSplitControllerElem* first,
 }
 
 // @ 0x007d5590
-void* CopyElem38(void* self, void* a, const void* src)
+extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...)
 {
     char* s = (char*)self; const char* o = (const char*)src;
     *(uint16_t*)(s) = *(const uint16_t*)(o);
@@ -981,7 +987,7 @@ void* CopyElem38(void* self, void* a, const void* src)
     *(float*)(s + 8) = *(const float*)(o + 8);
     *(float*)(s + 0xc) = *(const float*)(o + 0xc);
     *(float*)(s + 0x10) = *(const float*)(o + 0x10);
-    ((Matrix33*)(s + 0x14))->Assign((const Matrix33*)(o + 0x14));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(s + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const Matrix33*)(o + 0x14))));
     ((ElemPart*)s)->Init(a);
     return self;
 }
@@ -998,7 +1004,7 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
     if (mSplitManager.mpObject) {
         const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        xf.mRotation.Assign(srot);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(srot)));
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
@@ -1062,7 +1068,7 @@ void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& 
         cSplitController* p = position;
         if (p <= pValue && pValue < mpEnd) ++pValue;
         new (mpEnd) cSplitController(*(mpEnd - 1));
-        CtrlCopyBackward(p, mpEnd - 1, mpEnd);
+        CopyBackwardsTransforms((cSplitControllerElem const*)p, (cSplitControllerElem const*)(mpEnd - 1), (cSplitControllerElem*)mpEnd);
         *p = *pValue;
         ++mpEnd;
     } else {
@@ -1128,7 +1134,7 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     if ((int)(list.mpEnd - list.mpBegin) <= index)
         list.resize((size_type)index + 1);
     cSplitInstanceList* pList = list.mpBegin + index;
-    int key = pList->insert(cSplitInstance(a, mComponentTransform, b));
+    int key = ((::Tc*)pList)->m_0079ff40((void*)&(cSplitInstance(a, mComponentTransform, b)));
     out->mSplitID = index;
     out->mKey = key;
     return out;
@@ -1185,7 +1191,7 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
             do {
                 cSplitInstanceRef ref;
                 mSplitManager.mpObject->AddSplitInstance(&ref, *(int*)((char*)node + 0x10), (int)(rec + 8), 2);
-                node = RBTreeIncrement(node);
+                node = RBTreeIncrement((RBNode*)node);
             } while (node != rec + 0x50);
             return true;
         }
@@ -1223,7 +1229,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
             char* entry = mDesc->mCmdBegin + cmd * 8;
             void* comp = ((void* (__thiscall*)(void*, int, void*, int))
                           (*(void***)desc)[0x74 / 4])(desc, 0x10, *(void**)entry, mPackageID);
-            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->FUN_007df780();
+            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->CreateRandomKernel();
             GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, *(void**)((char*)comp + 8), (int)entry[5]);
             if (ref != 0)
                 ref->mnRefCount += 1;
@@ -1247,7 +1253,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
     if (value != 0) {
         void* outPtr;
         int outCount;
-        if (((EffectParamsHelper*)(void*)value)->GetIntParam(6, &outPtr, &outCount)) {
+        if (((EffectParamsRetail*)(void*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
             mGameModelInstanceID = *(unsigned*)outPtr;
             if (outCount > 1)
                 mGameModelGroupID = *(unsigned*)((char*)outPtr + 4);

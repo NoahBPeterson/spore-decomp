@@ -10,7 +10,7 @@
 ../src/game/SPGonzago/_at_00c70000.cpp  ?IsTargetable@@YA_NPAX@Z  00c7d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ??1cTargetList@@QAE@XZ  00c7d650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FindTargetThunk@cTargetList@@QAEPAXXZ  00c7d930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c70000.cpp  ?SortVec@@YAXPAPAX0UVec3_s00c7_d120@@@Z  00c7dc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  _SortVec  00c7dc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?Get@cTargetList@@QAEPAXPAH@Z  00c7e1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7e280@CS@@QAEXPAX@Z  00c7e280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7e2f0@CS@@QAEXD@Z  00c7e2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

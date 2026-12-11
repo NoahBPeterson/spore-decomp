@@ -47,11 +47,11 @@ char * PSProfileFromVersion(unsigned int version)
 }  // namespace SP
 
 // @ 0x00777720
-void FUN_00777720(int* a, int b, int c)
+extern "C" void FUN_00777720(int* a, int b, int c) throw(...)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x00777740
-int FUN_00777740(int* a)
+extern "C" int FUN_00777740(int* a) throw(...)
 { (void)a; return 0; }
 
 // @ 0x00777760
@@ -73,3 +73,6 @@ bool cShaderBase::Write(EA::IO::IStream* io)
     return true;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+char g_vsProfile[8] = { 118, 115, 95, 120, 95, 120, 0, 0 };  // 0x01539eb8

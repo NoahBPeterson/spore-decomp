@@ -1,0 +1,30 @@
+# source  symbol  va  flags
+../src/game/Spui/SmallFunctions.cpp  _FUN_0067ca90  0067ca90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_007f3190@@YAIXZ  007f3190  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_007f93a0@@YAIXZ  007f93a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?get@S_007f93b0@@QBEIH@Z  007f93b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?get@S_007f93c0@@QBEIH@Z  007f93c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?get@S_007f93d0@@QBEIH@Z  007f93d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?HandleMessageBase@BehaviorActionBase_s007f_9b80@@QAE_NHH@Z  007f9b80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_007fa750@@YAPAXPAUIObj@@@Z  007fa750  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  _FUN_007fe950  007fe950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_007fe970@@YAPAXPAUVObj@@@Z  007fe970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?GetCursor@cCursorMgr_s0080_13c0@@QAEHXZ  008013c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?SmoothTickToggle@ISimTicker_s0080_1400@@QAE_NXZ  00801400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?init@Obj008014a0@@QAEPAU1@XZ  008014a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?f@S_008014b0@@QAEXXZ  008014b0  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?SetFlag@CursorTable_s0080_1930@@QAEXH@Z  00801930  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?Set@C_00804820@@QAEXH@Z  00804820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?f@S_00804910@@QAEHXZ  00804910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  _FUN_008055a0  008055a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?Cast@C_008087a0@@QBEPAXI@Z  008087a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?SetVisible@cUILayeredObject_s0080_d7c0@@QAEX_N@Z  0080d7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_0080d7d0@cSPUILayeredObject_s0080_d7d0@@QAEX_N@Z  0080d7d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?GetObjects@cSPUILayout_s0081_00c0@@QAEPADXZ  008100c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?GetWin@XLayout_s0081_0570@@QAEHXZ  00810570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_00812d80@cModalWin_7f60_s0081_2d80@@QAEX_N@Z  00812d80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?FUN_00812d90@cUIElement_s0081_2d90@@QAE_NXZ  00812d90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?Hb0@Helper_s0081_30b0@@QAE_NXZ  008130b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?SetCargoKey@cSPUIPropertyLayout_s0082_7fa0@@QAEXHH@Z  00827fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?GetVehicles@cCivData_s0083_0a50@@QAEPAHXZ  00830a50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SmallFunctions.cpp  ?SetStream@ResourceRequest_s0083_6480@@QAEXPAURefObj@@@Z  00836480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

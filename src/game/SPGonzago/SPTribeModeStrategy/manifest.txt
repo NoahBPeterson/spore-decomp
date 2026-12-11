@@ -72,3 +72,4 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cde5b0@cMode@@QAEXXZ  00cde5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?DestroyRange@Vec16@SP@@QAEPAUElem16_s00cd_8e70@2@PAU32@0@Z  00cd9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd5200@@YAXXZ  00cd5200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?TribeModeStrategy@SP@@YAPAXXZ  00cd40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

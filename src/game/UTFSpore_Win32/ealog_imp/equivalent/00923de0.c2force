@@ -1,4 +1,0 @@
-# 0x00923de0: c2's choices that make cl 15.00 build retail's bytes from ealog_imp.cpp (tools/c2force/c2force.py)
-scratch ?DoInsertValueImpl@RBTreeMap@Trace@EA@@QAEPAPAURBNode@23@PAPAU423@PAU423@PBXD@Z t205 eax
-scratch ?DoInsertValueImpl@RBTreeMap@Trace@EA@@QAEPAPAURBNode@23@PAPAU423@PAU423@PBXD@Z t206 ecx
-order ?DoInsertValueImpl@RBTreeMap@Trace@EA@@QAEPAPAURBNode@23@PAPAU423@PAU423@PBXD@Z 5 9 < 8

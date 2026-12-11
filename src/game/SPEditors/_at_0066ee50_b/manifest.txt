@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_0066ee50_b.cpp  ??0AssetWindowAnimator@@QAE@XZ  0066f200  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

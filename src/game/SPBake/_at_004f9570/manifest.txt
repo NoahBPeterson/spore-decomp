@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_004f9570.cpp  ?Apply@ForceGrid@@QAEXABUVector3@@PAUFieldAccumulator@@@Z  004f9570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

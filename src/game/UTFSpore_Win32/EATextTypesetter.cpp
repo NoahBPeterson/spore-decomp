@@ -17,6 +17,7 @@
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 #include "rw/core/arena/Arena.h"
+void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedExchange)
 
 using EA::Allocator::ICoreAllocator;
@@ -36,10 +37,9 @@ extern wchar_t gEmptyWStr[2];           // 0x01667bac
 extern const wchar_t kWhitespaceChars[] = L" \r\n\t"; // 0x0142ef80 (L" \r\n\t")
 void operator delete(void* p) throw();
 inline void operator delete(void*, void*) throw() {}
-void operator_delete__(void*);            // 0x00f47380
 
 namespace EA { namespace Text {
-ICoreAllocator* GetAllocator(); // 0x008859d0
+extern "C" ICoreAllocator* FUN_008859d0() throw(...); // 0x008859d0
 
 struct Rectangle { float mLeft, mTop, mRight, mBottom; };
 struct Span { float mfBegin, mfEnd; };
@@ -207,7 +207,7 @@ struct SpanList {
 };
 
 // @ 0x00705250
-Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result)
+extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...)
 {
     for (; first != last; ++first, ++result)
         *result = *first;
@@ -520,7 +520,7 @@ EA::Text::LineLayout::LineLayout(const EA::Text::LineLayout& x)
         InitVec(&mCharIndexArray, d);
     }
 
-    ICoreAllocator* a = EA::Text::GetAllocator();
+    ICoreAllocator* a = EA::Text::FUN_008859d0();
     mpCoreAllocator = a;
     mCharArray.mAllocator.mpCoreAllocator = a;
     mAnalysisInfoArray.mAllocatorSlot.mAllocator.mpCoreAllocator = a;
@@ -802,7 +802,7 @@ void Typesetter::ReorderBidiRunInfoArray(eastl::fixed_vector<RunInfo, 4, 1>& out
         }
     }
     if (idx.mpBegin && idx.mpBegin != idx.mBuffer)
-        operator_delete__(idx.mpBegin);
+        operator delete[](idx.mpBegin);
 }
 }} // namespace EA::Text
 
@@ -858,7 +858,7 @@ void Typesetter::OrderGlyphs()
         }
     }
     if (ordered.mpBegin && ordered.mpBegin != ordered.mBuffer)
-        operator_delete__(ordered.mpBegin);
+        operator delete[](ordered.mpBegin);
 }
 }} // namespace EA::Text
 

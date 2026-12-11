@@ -9,7 +9,11 @@ class cSPUIAssetBrowser;
 class cSPEditorEffects;
 class cISPEditorTactilityManager;
 class cSPEditorTuning;
+class cSPSwatchManager;
+class cSPEditorSpeciesManager;
 
+cSPSwatchManager* SwatchManager();                     // 0x00401020
+cSPEditorSpeciesManager* GetSpeciesManagerInstance();  // 0x00401090
 cSPUIAssetBrowser* AssetBrowser();                     // 0x00401030
 cSPUIAssetBrowser* SporeGuide();                       // 0x00401040 (the dev build also returns cSPUIAssetBrowser*)
 cSPEditorEffects* EditorEffects();                     // 0x00401050

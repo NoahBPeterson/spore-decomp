@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00ed2600  571  palette vtable/update entry: this in EBX vs ESI, 1 byte short, frame 0x14 vs 0x1c [equiv: FAIL Object::Release arg-count ABI artifact, deep path]
 00ed3120  474  palette category update: vector/local frame and loop scheduling differ [equiv: FAIL FUN_00ed2b30 stack arg high bytes (reused slot) vs 0]
-00ed35d0  300  vector grow-and-insert: 0x27e8-element copy loop schedule differs [equiv: UNSUPPORTED no valid inputs (fault write/read)]

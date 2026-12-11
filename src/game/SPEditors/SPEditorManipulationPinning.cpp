@@ -12,11 +12,17 @@
 #include "SP/cViewer.h"
 #include <math.h>
 #include <new>
+struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
+    int GetA();  // 0x004511f0
+};
+struct Y9c0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Set(char);  // 0x0049c0f0
+};
 void KillSeti(int);  // 0x004a88d0
 
 // ---- items of slice s005b1e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gSlerpEpsilonAngle = 0.08726647f;   // 0x01512690 (about 5 degrees in radians)
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace rw {
 namespace math {
 namespace fpu {
@@ -65,7 +71,6 @@ struct cSPMatrix3_s005b_1e30 {
 namespace SP {
 class cViewer_s005b_1e30 {
  public:
-  bool GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_1e30& origin, cSPVector3_s005b_1e30& direction);  // 0x007c4730
 };
 }
 namespace SP {
@@ -220,9 +225,9 @@ T* remove(T* first, T* last, const T& value) {
   return first;
 }
 }
-extern cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
+cSPVector3_s005b_1e30 gPinMouseOffset2D;   // 0x015e9974 (runtime-initialised)
 void WorldToScreen(const cSPVector3_s005b_1e30* world, float* outX, float* outY);                      // FUN_004a3760
-cSPMatrix3_s005b_1e30* InvertRot(cSPMatrix3_s005b_1e30* out, const float* rot);                                   // FUN_0041ded0
+extern "C" cSPMatrix3_s005b_1e30* Matrix3_Transposed(cSPMatrix3_s005b_1e30* out, const float* rot) throw(...);                                   // FUN_0041ded0
 cSPVector3_s005b_1e30 GetBlockVecC(SP::cSPEditorBlock_s005b_1e30* block);                                         // FUN_0049a0c0
 void RemoveSymmetricPartners(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                    // FUN_004961d0
 void ClearSymmetry(SP::cSPEditorBlock_s005b_1e30* block, void* pileList);                              // FUN_004a8860
@@ -335,9 +340,9 @@ cSPQuaternion_s005b_2d90 QuaternionFromMatrix33(const cSPMatrix3_s005b_2d90& m, 
 }
 }
 }
-extern const cSPVector3_s005b_2d90 kEditorUpAxis;       // 0x015e9a70
-extern const cSPVector3_s005b_2d90 kZeroVector;         // 0x015e9a24
-extern const cSPMatrix3_s005b_2d90 kIdentityMatrix3;    // 0x015e9ba0
+extern "C" const cSPVector3_s005b_2d90 kEditorUpAxis;       // 0x015e9a70
+extern "C" const cSPVector3_s005b_2d90 kZeroVector_15e9a24;         // 0x015e9a24
+extern "C" const cSPMatrix3_s005b_2d90 kIdentityMatrix3_15e9ba0;    // 0x015e9ba0
 namespace EA {
 namespace Swarm {
 struct cTransform_s005b_2d90 {
@@ -347,7 +352,7 @@ struct cTransform_s005b_2d90 {
   float mScale;           // +0x10
   cSPMatrix3_s005b_2d90 mRotation;   // +0x14
   cTransform_s005b_2d90()
-      : mFlags(0), mChangeCount(0), mOffset(kZeroVector), mScale(1.0f), mRotation(kIdentityMatrix3) {}
+      : mFlags(0), mChangeCount(0), mOffset(kZeroVector_15e9a24), mScale(1.0f), mRotation(kIdentityMatrix3_15e9ba0) {}
   void SetOffset(const cSPVector3_s005b_2d90& v) {
     mOffset = v;
     mChangeCount++;
@@ -459,14 +464,12 @@ class cSPEditorBlock_s005b_2d90 {
   void SetSnapType(int type);                                      // 0x0044e7c0
   void GetPhysicsAABB(hkAabb_s005b_2d90& box, bool b);                        // 0x0044aaa0
   void SetParentTriangle(int triangleIndex, bool hitHull);         // 0x00451240
-  void SetIsOnGround(bool onGround);                               // 0x0049c0f0
   void SetUserOrientation(cSPMatrix3_s005b_2d90 orientation);                 // 0x0043ffa0
   int GetSymmetrySign();                                           // 0x0044f220
   int CalculateSymmetrySign();                                     // 0x0044f240
   void RemoveChild(cSPEditorBlock_s005b_2d90* child);                         // 0x00438a40
   void AddChild(cSPEditorBlock_s005b_2d90* child);                            // 0x00438700
   cSPVector3_s005b_2d90 GetTrianglePickDirection(bool b);                     // 0x00438120
-  int GetParentTriangle();                                         // 0x004511f0
   void RecordPosition(int triangle, cSPVector3_s005b_2d90 position, cSPVector3_s005b_2d90 direction, bool b);  // 0x004370a0
   void UpdateAfterMove();                                          // 0x0044ede0 (name guessed)
   void SetModelBasedOnSymmetrySign(int sign, bool a, bool b, bool c, bool d);  // 0x00439110
@@ -483,7 +486,7 @@ namespace SP {
 cSPQuaternion_s005b_2d90 QuaternionFromMatrix3(const cSPMatrix3_s005b_2d90& m);          // 0x0046d660
 }
 namespace SP {
-cSPQuaternion_s005b_2d90 normalized(const cSPQuaternion_s005b_2d90& q);                  // 0x00799320
+extern "C" cSPQuaternion_s005b_2d90 FUN_00799320(const cSPQuaternion_s005b_2d90& q) throw(...);                  // 0x00799320
 }
 namespace SP {
 class cSPEditorEffects {
@@ -521,7 +524,6 @@ cCursorManager* CursorManager();                                   // 0x0067cab0
 namespace SP {
 class cViewer_s005b_2d90 {
  public:
-  void GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_2d90& origin, cSPVector3_s005b_2d90& direction);  // 0x007c4730
 };
 }
 namespace SP {
@@ -730,11 +732,11 @@ class cSPEditorManipulationPinning_s005b_2d90 {
 // ---- items of slice s005b2d90 end
 
 // @ 0x005b1c80
-void Stub_005b1c80()
+extern "C" void Stub_005b1c80() throw(...)
 {}
 
 // @ 0x005b1cd0
-void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
+extern "C" void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t) throw(...)
 {
   struct Quat { float x, y, z, w; };
   Quat a = *(const Quat*)pa;
@@ -828,7 +830,7 @@ void cSPEditorManipulationPinning::Init(const EA::AutoRefCount<cSPEditorBlock_s0
     const float ny = -mouseOffset.y;
     const float nz = -mouseOffset.z;
     cSPMatrix3_s005b_1e30 invTmp;
-    cSPMatrix3_s005b_1e30* inv = InvertRot(&invTmp, block->mRot);
+    cSPMatrix3_s005b_1e30* inv = Matrix3_Transposed(&invTmp, block->mRot);
     const float* m = inv->m;
     mMouseOffset3D.x = (m[6] * nz + m[3] * ny) + m[0] * nx;
     mMouseOffset3D.y = (m[7] * nz + m[4] * ny) + m[1] * nx;
@@ -866,7 +868,7 @@ cSPEditorManipulationPinning::~cSPEditorManipulationPinning()
 }  // namespace SP
 
 // @ 0x005b2500
-cSPQuaternion_s005b_1e30 Slerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternion_s005b_1e30 q0(a);
   cSPQuaternion_s005b_1e30 q1(b);
@@ -885,10 +887,10 @@ cSPQuaternion_s005b_1e30 Slerp(const cSPQuaternion_s005b_1e30& a, const cSPQuate
 }
 
 // @ 0x005b26f0
-cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
+extern "C" cSPQuaternionW SlerpWrap(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternionW r;
-  r = Slerp(a, b, t);
+  r = Slerp_005b2500(a, b, t);
   return r;
 }
 
@@ -897,7 +899,7 @@ namespace SP {
 void cSPEditorManipulationPinning::Update(float dt)
 {
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, origin, dir);
+  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX + mMouseOffset2D.x, (float)mY + mMouseOffset2D.y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPEditorBlock_s005b_1e30* b = mBlock.mpObject;
   cSPVector3_s005b_1e30 pos(b->mPosition.x, b->mPosition.y, b->mPosition.z);
@@ -916,7 +918,7 @@ void cSPEditorManipulationPinning::Update(float dt)
   }
   if (q.x != mTargetOrientation.x || q.y != mTargetOrientation.y || q.z != mTargetOrientation.z ||
       q.w != mTargetOrientation.w) {
-    q = Slerp(q, mTargetOrientation, dts * 12.0f);
+    q = Slerp_005b2500(q, mTargetOrientation, dts * 12.0f);
   }
 
   cSPMatrix3_s005b_1e30 rot;
@@ -965,7 +967,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
   }
 
   cSPVector3_s005b_1e30 origin, dir;
-  App()->GetViewer()->GetWorldRayFromScreenCoords((float)mX, (float)mY, origin, dir);
+  ((SP::cViewer*)App()->GetViewer())->GetWorldRayFromScreenCoords((float)mX, (float)mY, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
   GetMissPlane(mBlock.mpObject, dir, &mMissPlanePosition, &mMissPlaneNormal);
   mTargetPosition = mBlock->mPosition;
   mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mTransform, 0.0f);
@@ -1018,7 +1020,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   cSPVector3_s005b_2d90 origin;
   cSPVector3_s005b_2d90 dir;
-  App_s005b_2d90()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+  ((SP::cViewer*)App_s005b_2d90()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&(origin), (cSPVector3*)&(dir));
 
   cSPVector3_s005b_2d90 originalPosition = mBlock->mPosition;
   cSPEditorBlock_s005b_2d90* originalParent = mBlock->mpParent;
@@ -1130,7 +1132,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
           if (mBlock->mpSymmetricBlock)
             mBlock->mpSymmetricBlock->mIsOnGround = false;
         } else {
-          mBlock->SetIsOnGround(setOnGround);
+          ((Y9c0*)mBlock)->Set(setOnGround);
         }
         if (!mAlignFeedbackOn) {
           KillSeti(kPinningAlignOnFeedback);
@@ -1206,7 +1208,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
     recordPosition = needToRePin;
   }
   if (recordPosition)
-    mBlock->RecordPosition(mBlock->GetParentTriangle(), mBlock->mPosition,
+    mBlock->RecordPosition(((Block2*)mBlock)->GetA(), mBlock->mPosition,
                            mBlock->GetTrianglePickDirection(true), true);
 
   mBlock->UpdateAfterMove();
@@ -1245,7 +1247,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   if (!shouldSnap && !mBlock->mpParent && originalParent) {
     cSPMatrix3_s005b_2d90 badPositionOrientation = mBlock->GetNeutralOrientation(dir);
-    mTargetOrientation = normalized(QuaternionFromMatrix3(badPositionOrientation));
+    mTargetOrientation = FUN_00799320(QuaternionFromMatrix3(badPositionOrientation));
   } else {
     mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mBaseOrientation, 0.0f).Normalized();
   }

@@ -11,6 +11,16 @@
 #include <new>
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
+struct GmeBatchItem;
+struct GmeModelPtrVec;
+void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 
@@ -48,7 +58,7 @@ struct FixedBoolVector : FixedBoolVectorBase_0072c1e0 {
 #pragma pack(pop)
 typedef unsigned int u32;
 typedef unsigned short u16;
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void operator delete[](void* p);  // 0x00f47380
 struct IRC {
     virtual int AddRef() = 0;
@@ -232,11 +242,8 @@ virtual void v34();
     virtual void v3c();
     virtual void* MakeEntry(void* obj, void* a5);                    // +0x40 vtable slot 16 (ret 8)
 };
-MaterialManagerStub* __cdecl SP_MaterialManager();                            // 0x0067dd70
-void __cdecl FUN_0072d6a0(unsigned count, void* first, void* array, void* a4, void* a5); // 0x0072d6a0
 void __cdecl FUN_0072f9b0(void* resource, void* outMeshes);                   // 0x0072f9b0
-void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
-                   const char* file, int line);                                 // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                 // 0x00f473a0
 namespace palette {
 typedef unsigned int u32_s0072_f830;
 }
@@ -320,13 +327,12 @@ struct PtrVector {
     int size() const { return (int)(mpEnd - mpBegin); }
     PtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~PtrVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(void** pos, void* const& value);      // 0x006ec4a0, thiscall ret 8
     void push_back(void* const& value)
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) (void*)(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((S8*)this)->m4a0((int*)mpEnd, (int*)value);
     }
     void clear()
     {
@@ -495,17 +501,15 @@ virtual void r10();
 };
 }
 namespace resfac {
-ResourceManager* __cdecl GetManager();       // 0x0067dcd0
 }
 namespace resfac {
-bool __cdecl FUN_006acfe0(void* key, void* desc);   // 0x006acfe0
 }
 namespace resfac {
 }
 // ---- items of slice s0072f830 end
 
 // @ 0x00720200
-Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
+extern "C" Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest) throw(...)
 {    while (first != last) {
         if (dest)
             *dest = *first;
@@ -542,17 +546,17 @@ extern "C" int __cdecl FUN_0072d5a0(GmeModel* obj, void* extent, void* arr, void
 // @ 0x0072f830
 void __cdecl FUN_0072f830(unsigned count, void* first, void* aux, void* a3, void* a4)
 {
-    MaterialManagerStub* mgr = SP_MaterialManager();
+    MaterialManagerStub* mgr = (MaterialManagerStub*)SP::MaterialManager();
     SmallVec local(count);
     mgr->MakeMesh(count, aux, local.mpBegin);
-    FUN_0072d6a0(count, first, local.mpBegin, a3, a4);
+    MergeMeshesIntoModels(count, (GmeBatchItem**)first, (unsigned int*)local.mpBegin, (GmeModelPtrVec*)a3, a4);
 }
 
 // @ 0x0072f8d0
 namespace palette {
 void __cdecl Fn0072f8d0_impl(PtrVector* modelVec, PtrVector* srcVec, void* meshes, void* resource)
 {
-    MaterialManagerStub* mgr = SP_MaterialManager();
+    MaterialManagerStub* mgr = (MaterialManagerStub*)SP::MaterialManager();
 
     SmallVec local((unsigned)srcVec->size());
     int n = srcVec->size();
@@ -560,8 +564,8 @@ void __cdecl Fn0072f8d0_impl(PtrVector* modelVec, PtrVector* srcVec, void* meshe
     for (int i = 0; i < n; ++i)
         ((void**)local.mpBegin)[i] = mgr->MakeEntry(srcVec->mpBegin[i], resource);
 
-    FUN_0072d6a0(modelVec->size(), modelVec->mpBegin,
-                 local.mpBegin, meshes, resource);
+    MergeMeshesIntoModels(modelVec->size(), (GmeBatchItem**)modelVec->mpBegin,
+                 (unsigned int*)local.mpBegin, (GmeModelPtrVec*)meshes, resource);
 }
 }  // namespace palette
 
@@ -622,20 +626,20 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
 }
 
 // @ 0x0072fff0
-void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out)
+extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out) throw(...)
 {
     using namespace resfac;
 
     Key key(desc->mInstance, 0x1c135da, desc->mGroup);
     RefPtr<CEditorRes> resource;
 
-    if (!GetManager()->GetResource(key, &resource)) {
+    if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, &resource)) {
         resource = new("Graphics", 0, 0, 0, 0) CEditorRes();
         FUN_0072f9b0(desc, &resource->mParts);
         desc->mInstance = key.mInstance;
         desc->mType     = key.mType;
         desc->mGroup    = key.mGroup;
-        FUN_006acfe0(&key, desc);
+        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)desc);
         SetCachingType(4, desc);
     }
 

@@ -16,6 +16,63 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+struct Any;
+struct V3;
+struct V3_;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
+    float FUN_00c709d0();  // 0x00c709d0
+    float FUN_00c70a20();  // 0x00c70a20
+};
+struct cCreaturePart_s00c4_1d60 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetStimulusTarget(V3_ const&);  // 0x00c41d60
+};
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
+}; }
+struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
+    void* GetFirstAgent();  // 0x00abf0b0
+};
+struct V3Map {  // defined in SPGonzago/SPCommunityEditor.cpp
+    V3* FindOrAdd(Any* const const&);  // 0x00d0fee0
+};
+struct RefObj3;
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* FUN_00c04590();  // 0x00c04590
+};
+struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool IsValidTarget_c232c0();  // 0x00c232c0
+};
+struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetLocomotion(RefObj3*);  // 0x00c421b0
+};
+struct S {  // defined in SPGonzago/_at_00b90000.cpp
+    void* FUN_00b90410(void*);  // 0x00b90410
+    int FUN_00b8f860();  // 0x00b8f860
+};
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+struct cSPPlayerInventory;
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+void operator delete[](void*);  // 0x00f47380
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
@@ -32,15 +89,12 @@ struct Tuning {
     float GetLavaThreshold();                                // 0x01049bf0 (x87 return)
     float GetIceThreshold();                                 // 0x01049c40
 };
-Tuning* GetTuning();                                         // 0x01049a10
+extern "C" Tuning* GetTerraformTuning() throw(...);                                         // 0x01049a10
 struct Terrain {
     bool IsInside(Species* s, const Vec3* pos);              // 0x00c7f430 ret 8
     bool IsNear(void* a, Vec3 pos);                          // 0x00c7f300 ret 0x10
 };
 struct Planet {
-    Terrain* GetTerrain();                                   // 0x008414c0
-    float    GetValueA();                                    // 0x00c70a20 (x87 return)
-    float    GetValueB();                                    // 0x00c709d0
 };
 Planet* GetActivePlanet();                                   // 0x01021260
 struct PlanetRecord { char pad[0x2c]; uint mFlags; };        // +0x2c: bit 0x800
@@ -137,7 +191,6 @@ struct Blob { void Flush(); };                               // 0x00bcb3d0
 struct FlagBlock { char pad[0x192]; uchar mFlag; };
 struct Controller {                                          // id 0xd0036e08
     Species*   GetSpecies();                                 // 0x00c0bc00
-    FlagBlock* GetFlags();                                   // 0x00c04590
 virtual void v0();
 virtual void v1();
 virtual void v2();
@@ -207,10 +260,9 @@ virtual void v38();
     char    pad1[0xb4c - 0x58 - 4];
     Blob*   mBlob;                                           // +0xb4c
     bool    IsFlagged();                                     // 0x00c0b780
-    void    SetPending(int v);                               // 0x00c14750 ret 4
 };
 void FUN_00c0d3a0(Creature* c);                              // cdecl
-struct Trigger { bool IsSet(); };                            // id 0x4f176642: 0x00c232c0
+struct Trigger { };                            // id 0x4f176642: 0x00c232c0
 struct Sense   { void* GetObject(Vec3* out); };              // id 0xaeb336b4: 0x00c3e1e0 ret 4
 struct Agent {
 virtual void a0();
@@ -218,14 +270,12 @@ virtual void a1();
     virtual void* GetInterface(uint id);                     // 0x08
 };
 struct Profile { char pad[0x608]; uint mA; uint mB; };       // +0x608 / +0x60c
-struct SettingsMgr { Profile* GetProfile(Species* s); };     // 0x004df550 ret 4
-SettingsMgr* Settings();                                     // 0x00401090
+struct SettingsMgr { };     // 0x004df550 ret 4
 struct TerraMgr {
     int  GetScore(int planet);                               // 0x00bbc670 ret 4
     bool CheckA(Species* s, bool a, bool b, int c, bool* out);   // 0x00bbee30 ret 0x14
     bool CheckB(void* a, void* b, int c, bool* out);             // 0x00bbecc0 ret 0x10
 };
-TerraMgr* TerraformingManager();                             // 0x00b3d430
 struct Spec {
 virtual void s0();
 virtual void s1();
@@ -234,10 +284,8 @@ virtual void s3();
 virtual void s4();
     virtual void s5();
     virtual void* GetKey();                                  // 0x18
-    void* GetClass();                                        // 0x00b8f860
 };
-struct SpeciesMgr { Spec* GetSpeciesFromID(void* id); };     // 0x00b90410 ret 4
-SpeciesMgr* FUN_00b3d420();
+struct SpeciesMgr { };     // 0x00b90410 ret 4
 struct Mgr60 {
 virtual void m0();
 virtual void m1();
@@ -271,7 +319,7 @@ Mgr2*  FUN_00b3d480();
 struct EventLogT { void PostFeedbackEvent(uint id, uint a, int b, int c, int d, int e); };  // ret 0x18
 EventLogT* EventLog();                                       // 0x00b3d3e0
 struct Inventory;
-struct Sim { Inventory* GetPlayerInventory(); };             // 0x00a1ad60
+struct Sim { };             // 0x00a1ad60
 Sim*   GetUFOSimulator();                                    // 0x00ffbe50
 extern uint DAT_016df328;
 extern char DAT_016ded38[];
@@ -284,7 +332,6 @@ struct Abducted {
     char  pad80[0x1c];
     void* mInventory;                                        // +0x9c
     bool  OnAgentHitsGround(Agent* agent, bool beam, bool flag);
-    Agent* GetAgent();                                       // 0x00abf0b0
     void  SetState(int state);                               // 0x01030dd0
     int   CanJoin(int a, int b);                             // 0x01030df0
     void  AdjustRelationship();                              // 0x01030ef0
@@ -351,14 +398,12 @@ struct NounVector {
 };
 typedef bool (*NounFilter)(PropertyObject*);
 struct TerrainSphere {
-    bool Check();                                           // 0x00c75650
 };
 struct GameNounManager {
     NounVector* GetGameDataVector(NounFilter f1, NounFilter f2, NounFilter f3,
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-GameNounManager* NounManager();                              // 0x00b3d300
 namespace Simulator {
 struct IRefCounted {
     virtual void AddRef();                                  // +0x00
@@ -416,14 +461,12 @@ virtual void c18();
     Centered mCenter;                                       // +0x120
 };
 struct Citizen {
-    City* GetCity();                                        // 0x00c23e40
 };
 struct RelationshipMgr {
     float RecordEvent(unsigned empire, unsigned eventID, float amount);   // 0x00d06240
 };
 RelationshipMgr* __stdcall RelationshipManager(unsigned empire);          // 0x00b3d2c0
-unsigned GetPlayerEmpireID();                               // 0x01021090
-void DoCommunityReaction(City* city, float amount, const Vec3* center);   // 0x00ff5270
+extern "C" void SP_DoCommunityReaction(City* city, float amount, const Vec3* center) throw(...);   // 0x00ff5270
 // ---- items of slice s01030b10 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -444,10 +487,7 @@ struct cVec3 {
     float y;
     float z;
 };
-extern "C" Vp   FUN_00b3d350();              // 0x00b3d350  PlanetModel accessor
 struct cBehaviorHost {
-    void F421B0(int flag);                   // 0x00c421b0
-    void F41D60(void* value);                // 0x00c41d60
 };
 struct cPlanetModel {
     cVec3* DirectionToSurfacePosition(cVec3* out, void* value);   // 0x00b815a0
@@ -509,7 +549,6 @@ struct cAgentEvent {
     void* mpField70;             // +0x70  cleared
 };
 struct cInteractionOwner {
-    cVec3* F0FEE0(void** source);            // 0x00d0fee0
 };
 struct cAgentFilterRange {
     void* mpNoun;            // +0x00  noun owning the bit-pool agent table
@@ -617,22 +656,22 @@ cAbductionBeamLocomotion::cAbductionBeamLocomotion(IRefCounted* target, bool fla
 // @ 0x01030ef0
 void Abducted::AdjustRelationship()
 {
-    Agent* agent = GetAgent();
+    Agent* agent = ((Agent*)((::cInteraction_s00ab_f0b0*)this)->GetFirstAgent());
     if (!agent)
         return;
     Citizen* citizen = (Citizen*)agent->GetInterface(0x4f176642);
     if (!citizen)
         return;
-    if (NounManager()->GetCurrentTerrainSphere()->Check())
+    if (((cPlayer*)((GameNounManager*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive())
         return;
-    City* city = citizen->GetCity();
+    City* city = ((City*)((SP::cSPCreatureCitizen*)citizen)->GetCity());
     if (!city)
         return;
-    if (city->GetEmpireID() == GetPlayerEmpireID())
+    if (city->GetEmpireID() == SP::GetPlayerEmpireID())
         return;
     float amount = RelationshipManager(city->GetEmpireID())->RecordEvent(
-        GetPlayerEmpireID(), 0x526e5d4, 1.0f);
-    DoCommunityReaction(city, amount, city->mCenter.GetCenter());
+        SP::GetPlayerEmpireID(), 0x526e5d4, 1.0f);
+    SP_DoCommunityReaction(city, amount, city->mCenter.GetCenter());
     EventLog()->PostFeedbackEvent(0x9ad9306e, 0x131a9f54, 0, 0, 1, 0);
 }
 
@@ -650,26 +689,26 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (!sense && !creature) return true;
 
     Planet*  planet  = GetActivePlanet();
-    Terrain* terrain = planet->GetTerrain();
+    Terrain* terrain = ((Terrain*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem());
     if (ctl) ctl->Refresh();
 
     Vec3 pos;
     PlanetModel()->GetPos(&pos, body->GetModelKey());
     body->GetPosition(&pos);
 
-    int  score = TerraformingManager()->GetScore(0);
+    int  score = ((TerraMgr*)SP::TerraformingManager())->GetScore(0);
     bool noScore = (score == 0);
     bool out13 = noScore;
     bool scored = !noScore;
 
     float height = PlanetModel()->GetHeight(&pos, 1);
     bool lava;
-    if (height > 0.0f && planet->GetValueA() > GetTuning()->GetLavaThreshold())
+    if (height > 0.0f && ((::VPlanet*)planet)->FUN_00c70a20() > GetTerraformTuning()->GetLavaThreshold())
         lava = true;
     else
         lava = false;
     bool ice;
-    if (height > 0.0f && planet->GetValueA() < GetTuning()->GetIceThreshold())
+    if (height > 0.0f && ((::VPlanet*)planet)->FUN_00c70a20() < GetTerraformTuning()->GetIceThreshold())
         ice = true;
     else
         ice = false;
@@ -692,17 +731,17 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (!noScore) {
         if (ctl) {
             Species* sp = ctl->GetSpecies();
-            Profile* prof = Settings()->GetProfile(sp);
+            Profile* prof = ((Profile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(sp))));
             if (prof) {
-                if (hasHeight && TerraformingManager()->CheckA(sp, prof->mB > 0, prof->mA > 0, 0, &out13))
+                if (hasHeight && ((TerraMgr*)SP::TerraformingManager())->CheckA(sp, prof->mB > 0, prof->mA > 0, 0, &out13))
                     scored = true;
                 else
                     scored = false;
             }
         } else if (sense) {
             Vec3 tmp;
-            Spec* sp = FUN_00b3d420()->GetSpeciesFromID(sense->GetObject(&tmp));
-            scored = TerraformingManager()->CheckB(sp->GetKey(), sp->GetClass(), 0, &out13);
+            Spec* sp = ((Spec*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(sense->GetObject(&tmp)));
+            scored = ((TerraMgr*)SP::TerraformingManager())->CheckB(sp->GetKey(), ((void*)((::S*)sp)->FUN_00b8f860()), 0, &out13);
         }
     }
     hitTarget = false;
@@ -714,8 +753,8 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
             hitTarget = true;
     }
 
-    if (ctl && ctl->GetFlags())
-        ctl->GetFlags()->mFlag = !scored;
+    if (ctl && ((FlagBlock*)((COps_s00c0_4590*)ctl)->FUN_00c04590()))
+        ((FlagBlock*)((COps_s00c0_4590*)ctl)->FUN_00c04590())->mFlag = !scored;
 
     if (!hitTarget && !noScore && scored && !lava && hasHeight) {
         if (!flag) return true;
@@ -739,12 +778,12 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
         if (sense) {
             evA = 0x33ce359;
             if (noScore) {
-                float da = (float)fabs(planet->GetValueA() - 0.5f);
-                float db = (float)fabs(planet->GetValueB() - 0.5f);
+                float da = (float)fabs(((::VPlanet*)planet)->FUN_00c70a20() - 0.5f);
+                float db = (float)fabs(((::VPlanet*)planet)->FUN_00c709d0() - 0.5f);
                 if (da >= db)
-                    evA = (0.5f > planet->GetValueA()) ? 0x4fd21bbc : 0xd3520187;
+                    evA = (0.5f > ((::VPlanet*)planet)->FUN_00c70a20()) ? 0x4fd21bbc : 0xd3520187;
                 else
-                    evA = (0.5f > planet->GetValueB()) ? 0xf7129557 : 0xed8c1210;
+                    evA = (0.5f > ((::VPlanet*)planet)->FUN_00c709d0()) ? 0xf7129557 : 0xed8c1210;
             }
         }
         if (!trigger) {
@@ -776,7 +815,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (evB) {
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             void* inv = this->mInventory;
-            if (inv == GetUFOSimulator()->GetPlayerInventory())
+            if (inv == ((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())
                 EventLog()->PostFeedbackEvent(evB, 0x131a9f54, 0, 0, 1, 0);
         }
     }
@@ -784,7 +823,7 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     if (!creature) return hitTarget;
     creature->Stop(0);
     if (trigger) {
-        if (trigger->IsSet()) {
+        if (((Citizen_s00c2_32c0*)trigger)->IsValidTarget_c232c0()) {
             FUN_00c0d3a0(creature);
             if (creature->mBlob) creature->mBlob->Flush();
         }
@@ -799,18 +838,18 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
     } else if (flag) {
         code = 1;
     } else if (noScore) {
-        float da = (float)fabs(planet->GetValueA() - 0.5f);
-        float db = (float)fabs(planet->GetValueB() - 0.5f);
+        float da = (float)fabs(((::VPlanet*)planet)->FUN_00c70a20() - 0.5f);
+        float db = (float)fabs(((::VPlanet*)planet)->FUN_00c709d0() - 0.5f);
         if (da >= db)
-            code = (0.5f > planet->GetValueA()) ? 2 : 3;
+            code = (0.5f > ((::VPlanet*)planet)->FUN_00c70a20()) ? 2 : 3;
         else
-            code = (0.5f > planet->GetValueB()) ? 4 : 5;
+            code = (0.5f > ((::VPlanet*)planet)->FUN_00c709d0()) ? 4 : 5;
     } else if ((!trigger && !scored) || out13) {
         code = 6;
     }
 
     if (hasHeight && near && !flag) {
-        creature->SetPending(1);
+        ((CreatureBase_s00c1_4350*)creature)->UpdateLocomotion(1);
         body->GetPosition(&pos);
         FUN_00b3d240()->Fire(0x2818ee0, &pos, DAT_016ded38);
         FUN_00b3d480()->Done(creature);
@@ -864,10 +903,10 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         Vp mgr = SP::BehaviorManager();    // BehaviorManager
         VC1P(mgr, 0x3c, &target->mField5E8);
 
-        target->mHost.F421B0(0);
+        ((LocoPart_s00c4_21b0*)&target->mHost)->SetLocomotion(0);
 
         Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
+        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
         cVec3* dir = planet->DirectionToSurfacePosition(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
@@ -878,10 +917,10 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         VC1P(&target->mHost, 0xdc, &event);
         ReleaseAgentEvent(event);
 
-        target->mHost.F41D60(&g_016ded38);
+        ((::cCreaturePart_s00c4_1d60*)&target->mHost)->SetStimulusTarget((*(V3_ const*)(&g_016ded38)));
 
         Vp source = VC0(&target->mHost, 0x2c);
-        cVec3* slot = mOwner.F0FEE0(&obj2);
+        cVec3* slot = ((cVec3*)((::V3Map*)&mOwner)->FindOrAdd((*(Any* const const*)(&obj2))));
         *slot = *(const cVec3*)source;
 
         target->mbField528 = 0;
@@ -897,15 +936,15 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         Vp mgr = SP::BehaviorManager();    // BehaviorManager
         VC1P(mgr, 0x3c, &target->mField5D0);
 
-        target->mHost.F421B0(0);
+        ((LocoPart_s00c4_21b0*)&target->mHost)->SetLocomotion(0);
 
         Vp value = VC0(&target->mHost, 0x2c);
-        cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
+        cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
         cVec3* dir = planet->F81630(&surfaceDir, value);
         VC1P(&target->mHost, 0x38, dir);
 
         Vp probe = VC0(&target->mHost, 0x2c);
-        float distance = ((cPlanetModel*)FUN_00b3d350())->F7E430(probe, 1);
+        float distance = ((cPlanetModel*)SP::PlanetModel())->F7E430(probe, 1);
         target->mField224 = (distance > 0.0f) ? 6 : 0;
 
         cAgentEvent event;
@@ -913,7 +952,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
         VC1P(&target->mHost, 0xdc, &event);
         ReleaseAgentEvent(event);
 
-        target->mHost.F41D60(&g_016ded38);
+        ((::cCreaturePart_s00c4_1d60*)&target->mHost)->SetStimulusTarget((*(V3_ const*)(&g_016ded38)));
 
         Vp extra = VC1U(obj3, 0x0c, 0x2dd8c33u);
         if (extra != 0)
@@ -927,3 +966,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
     if (obj1 != 0)
         VC0(obj1, 0x04);            // Release
 }
+
+// globals this file uses, with the values the game starts with
+char DAT_016ded38[1472];  // 0x016ded38
+uint DAT_016df328 = 0;  // 0x016df328

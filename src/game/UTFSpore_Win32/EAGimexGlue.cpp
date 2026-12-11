@@ -9,6 +9,7 @@ namespace EA { namespace Gimex { class Importer; } }
 #include <string.h>
 #include <wchar.h>
 #include <stdlib.h>
+void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s0087bdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) bool __stdcall gfree(void* p);
@@ -100,7 +101,7 @@ void __stdcall gseek(void* f, int offset, int origin)
 }
 
 // @ 0x0087d560
-unsigned long long __stdcall glen(void* f)
+extern "C" unsigned long long __stdcall glen_0087d560(void* f) throw(...)
 {
     unsigned int r = ((unsigned int(__thiscall*)(void*))((void**)*(void**)f)[7])(f);
     return r;

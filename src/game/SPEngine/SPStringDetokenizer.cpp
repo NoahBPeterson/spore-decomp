@@ -5,6 +5,17 @@
 #include "game/types.h"
 #include "SP/cEditorsTokenTranslator.h"
 #include "SP/cString.h"
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
+struct WString_s0042_f160 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void SetCapacity(unsigned int);  // 0x0042f360
+};
+struct FillVec {  // defined in SPEditors/SPUISporeGuide.cpp
+    unsigned int* FillInsert(unsigned int, unsigned int);  // 0x00674230
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
@@ -30,11 +41,8 @@ struct string16_s006b_5770 {
     void append(const wchar16* first, const wchar16* last);     // 0x00429580
     void append(const wchar16* s);                              // 0x005c3d90
     void push_back(wchar16 c);                                  // 0x004f6510
-    void set_capacity(unsigned n);                              // 0x0042f360
-    void reserve(unsigned n);                                   // 0x0042e610
     string16_s006b_5770& operator=(const string16_s006b_5770& o);                     // 0x0057cb60
     string16_s006b_5770& operator+=(const wchar16* s);                     // 0x00599bb0
-    wchar16* FillInsert(unsigned n, unsigned ch);               // 0x00674230
 
     void clear() {
         if (mpBegin != mpEnd) {
@@ -61,7 +69,7 @@ struct HeapString16 : string16_s006b_5770 {
         mpEnd = gEmptyStringRep;
         mpCapacity = gEmptyStringRep + 1;
     }
-    static void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
 };
 }
 namespace eastl {
@@ -225,21 +233,19 @@ struct cStringDetokenizer : ITokenTranslator {
 };
 }
 namespace App {
-int  ITokenTranslator::AddRef() { return 1; }
+inline int  ITokenTranslator::AddRef() { return 1; }
 }
 namespace App {
-int  ITokenTranslator::Release() { return 0; }
+inline int  ITokenTranslator::Release() { return 0; }
 }
 namespace App {
-void* ITokenTranslator::Cast(uint32_t) { return 0; }
+inline void* ITokenTranslator::Cast(uint32_t) { return 0; }
 }
 namespace App {
-bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
+inline bool ITokenTranslator::TranslateToken(const wchar16*, eastl::string16_s006b_5770&) { return false; }
 }
-void* __cdecl SporeAlloc(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);                          // 0x011e0744
-void __cdecl copy_backward_ool(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd); // 0x005c1dc0
-uint32_t __cdecl FNV1_String16(const wchar16* s, uint32_t basis, int a);                              // 0x00932f30
+extern "C" void __cdecl FUN_005c1dc0(App::intrusive_ptr* first, App::intrusive_ptr* last, App::intrusive_ptr* destEnd) throw(...); // 0x005c1dc0
 static inline unsigned CharStrlen16(const wchar16* p)
 {
     return wcslen((const wchar_t*)p);
@@ -314,7 +320,7 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
         if (pValue >= pos && pValue < mpEnd)
             ++v;
         ::new (mpEnd) intrusive_ptr(mpEnd[-1]);
-        copy_backward_ool(pos, mpEnd - 1, mpEnd);
+        FUN_005c1dc0(pos, mpEnd - 1, mpEnd);
         *pos = *v;
         ++mpEnd;
     } else {
@@ -322,7 +328,7 @@ void App::TranslatorVector::DoInsertValue(App::intrusive_ptr* pos, const App::in
         unsigned len = prev > 0 ? prev * 2 : 1;
         intrusive_ptr* newData;
         if (len)
-            newData = (intrusive_ptr*)SporeAlloc((len + len) * 2, "App", 0, 0,
+            newData = (intrusive_ptr*)operator new[]((len + len) * 2, "App", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         else
             newData = 0;
@@ -377,7 +383,7 @@ bool App::cStringDetokenizer::ProcessString(const wchar16* pStr, eastl::string16
     const unsigned* m = len < size ? &size : &len;
     unsigned n = *m + 1;
     if (n > (unsigned)(dst.mpCapacity - dst.mpBegin))
-        dst.set_capacity(n);
+        ((WString_s0042_f160*)&dst)->SetCapacity(n);
     return ProcessStringEx(pStr, dst, 0, 0);
 }
 
@@ -389,7 +395,7 @@ bool App::cStringDetokenizer::func30h(App::SPCString* s, App::TokenEntry* table,
             s->mpOut = new ("UI/SP::cString", 0, 0, 0, 0) eastl::HeapString16;
         s->mbDirty = true;
         s->mpOut->clear();
-        s->mpOut->reserve(CharStrlen16(s->mpSrc));
+        ((WString_s0042_dee0*)s->mpOut)->reserve(CharStrlen16(s->mpSrc));
         return ProcessStringEx(s->mpSrc, *s->mpOut, table, count);
     }
     return false;
@@ -418,7 +424,7 @@ bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string
                     bool found = false;
                     bool inTable = false;
                     if (table) {
-                        uint32_t h = FNV1_String16(name.mpBegin, 0x811c9dc5, 1);
+                        uint32_t h = EA::Hash::FNV1_String16((wchar_t const*)name.mpBegin, 0x811c9dc5, 1);
                         App::TokenEntry* e = table;
                         for (uint32_t i = 0; i < count; ++i, ++e) {
                             if (h == e->hash) {
@@ -526,14 +532,14 @@ bool App::cStringDetokenizer::TranslateToken(const wchar16* tok, eastl::string16
     }
     wchar16 hs[] = { 'h', 's', 0 };
     if (wcscmp((const wchar_t*)tok, (const wchar_t*)hs) == 0) {
-        dst.FillInsert(1, 0xa0);
+        ((FillVec*)&dst)->FillInsert(1, 0xa0);
         return true;
     }
     if (wcscmp((const wchar_t*)tok, L"blank text") == 0) {
         dst.clear();
         return true;
     }
-    switch (FNV1_String16(tok, 0x811c9dc5, 1)) {
+    switch (EA::Hash::FNV1_String16((wchar_t const*)tok, 0x811c9dc5, 1)) {
     case 0x52194810:
         dst = mGenericTokens[0];
         return true;

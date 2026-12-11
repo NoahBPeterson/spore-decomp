@@ -25,6 +25,32 @@ extern "C" char g_1499a30[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
+struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
+};
+namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
+namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
+void FormatFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fc0
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+void FormatInt32(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694f00
+namespace eastl { class allocator; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+namespace SP { struct cDataSerializerGeneric; }
+void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
+void operator delete[](void*);  // 0x00f47380
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -82,29 +108,22 @@ public:
     void* mpVtable;                                             // 0x000
     uint8_t mPad004[0xa10];                                     // 0x004
 };
-uint32_t cSPLivingUniverse_GetPlayerEmpireID();                 // 0x01021090
-cStarManager* StarManager();                                    // 0x00b3d2a0
 void EA_IO_WriteUint32(void* pStream, const uint32_t* pValue,
                        int nCount, int nFlags);                 // 0x0093aa70
-void EA_IO_ReadInt32(void* pStream, uint32_t* pValue,
-                     int nCount, int nFlags);                   // 0x0093a780
 struct cSerializerList {
     uint32_t mnVersion;                                         // 0x00
 };
 class cSerializerContext {
 public:
-    void Serialize(cTradeRouteData* pData, const cSerializerList* pList,
-                   const wchar_t* pName);                       // 0x00695b40
 };
 void* cRouteNode_Alloc(size_t nSize, const char* pName, int nA, int nB,
                        const char* pFile, int nLine);           // 0x00f473a0
-void cRouteNode_Free(void* pMemory);                            // 0x00f47380
 void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor,
                       uint8_t bSide);                           // 0x009216a0
 void RBTreeEraseNode(void* pNode, void* pAnchor);               // 0x00921880
 extern float gCityRadius;               // 0x015b7d08
 extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
+extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 class cTradeRouteData {
 public:
     bool Write(cStreamHandle* pStream);                         // 0x01037ae0
@@ -140,8 +159,6 @@ struct cRBNodeBase {
 };
 struct cRouteNode : cRBNodeBase, cTradeRoutePair {
 };
-cRBNodeBase* eastl_RBTreeIncrement(cRBNodeBase* pNode);         // 0x00921580
-cRBNodeBase* eastl_RBTreeDecrement(cRBNodeBase* pNode);         // 0x009215c0
 class cTradeRouteTree {
 public:
     void erase(cRBNodeBase* pNode);                             // 0x010380b0
@@ -187,7 +204,7 @@ public:
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cSerializerList gTradeRouteSerializerList;       // 0x015b7dc0
-extern cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
+extern "C" cSerializerList gRouteManagerSerializerList;     // 0x015b7fe0
 
 // ---- items of slice s010393a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
@@ -336,7 +353,7 @@ bool cTradeRouteData::Read(cStreamHandle* pStream)
 {
     void* pRaw = ((cStreamInterface*)pStream->GetStreamInterface())->GetRawStream();
     uint32_t nVersion;
-    EA_IO_ReadInt32(pRaw, &nVersion, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
     cVarListSerializer serializer(this, &gTradeRouteSerializerList, 0x1a80d26);
     bool ok = serializer.SerializeIn(pStream) != 0;
     return ok;
@@ -360,7 +377,7 @@ bool cSpaceTradeRouteManager::Write(cStreamHandle* pStream)
 #pragma float_control(precise, off, push)
 bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, float fY, float fZ)
 {
-    cCivData* pCiv = StarManager()->GetCivData(pRoute->mnSystemA);
+    cCivData* pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemA);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
@@ -373,7 +390,7 @@ bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, flo
         }
     }
 
-    pCiv = StarManager()->GetCivData(pRoute->mnSystemB);
+    pCiv = ((cStarManager*)SP::StarManager())->GetCivData(pRoute->mnSystemB);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
@@ -399,10 +416,10 @@ bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
     while (pNode != pEnd) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (&pRoute->mData != 0)
-            ((cSerializerContext*)pSerializer)->Serialize(&pRoute->mData,
-                                                           &gTradeRouteSerializerList,
+            ((::ProfileParent*)pSerializer)->AddChild((unsigned int)(&pRoute->mData),
+                                                           (void const*)(&gTradeRouteSerializerList),
                                                            L"cTradeRouteData");
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return 1;
 }
@@ -410,10 +427,10 @@ bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)
 // @ 0x01037d30
 bool cSpaceTradeRouteManager::IsTradeRouteBetween(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = eastl_RBTreeIncrement(pNode)) {
+         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
@@ -432,7 +449,7 @@ bool cSpaceTradeRouteManager::HasTradeRouteWithPlayer(uint32_t nSystem)
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             return true;
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return false;
 }
@@ -440,10 +457,10 @@ bool cSpaceTradeRouteManager::HasTradeRouteWithPlayer(uint32_t nSystem)
 // @ 0x01037dd0
 float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     for (cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = eastl_RBTreeIncrement(pNode)) {
+         pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode)) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if ((pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem)
             && ((pRoute->mData.mnEmpireA == nEmpire && pRoute->mData.mnEmpireB == nPlayer)
@@ -456,7 +473,7 @@ float cSpaceTradeRouteManager::SystemHasTradeRouteWithPlayer(uint32_t nSystem, u
 // @ 0x01037e40
 void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     if (pNode == pEnd)
@@ -469,14 +486,14 @@ void cSpaceTradeRouteManager::GetPlayerProgressOnTradeRoute(uint32_t nSystem, ui
             pRoute->mData.mfProgress = 0.0f;
             return;
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     } while (pNode != pEnd);
 }
 
 // @ 0x01037eb0
 void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, uint32_t nEmpire, float fProgress)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     if (pNode == pEnd)
@@ -489,14 +506,14 @@ void cSpaceTradeRouteManager::ResetPlayerProgressOnTradeRoute(uint32_t nSystem, 
             pRoute->mData.mfProgress = fProgress;
             return;
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     } while (pNode != pEnd);
 }
 
 // @ 0x01037f20
 int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     int nCount = 0;
@@ -504,7 +521,7 @@ int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnEmpireA == nPlayer || pRoute->mData.mnEmpireB == nPlayer)
             ++nCount;
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return nCount;
 }
@@ -512,23 +529,22 @@ int cSpaceTradeRouteManager::GetNumberOfPlayerTradeRoutes()
 struct cStarManager_01037f60 {
     cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
 };
-cStarManager_01037f60* StarManager_01037f60();                  // 0x00b3d2a0
 
 // @ 0x01037f60
 cCivData* cSpaceTradeRouteManager::GetPlayerTradeRouteTarget()
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
     cRBNodeBase* pEnd = &mRoutes.mAnchor;
     while (pNode != pEnd) {
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mfProgress >= gFullProgress) {
             if (pRoute->mData.mnEmpireA == nPlayer)
-                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemB);
+                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemB);
             if (pRoute->mData.mnEmpireB == nPlayer)
-                return StarManager_01037f60()->GetCivData(pRoute->mData.mnSystemA);
+                return ((cStarManager_01037f60*)SP::StarManager())->GetCivData(pRoute->mData.mnSystemA);
         }
-        pNode = eastl_RBTreeIncrement(pNode);
+        pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
     }
     return 0;
 }
@@ -540,7 +556,7 @@ void cTradeRouteTree::erase(cRBNodeBase* pNode)
         erase(pNode->mpNodeRight);
         cRBNodeBase* pNext = pNode->mpNodeLeft;
         ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
-        cRouteNode_Free(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -597,7 +613,7 @@ cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** ppOut, const cTradeRout
             InsertNode(ppOut, pParent, pValue, 0);
             return ppOut;
         }
-        pInsert = eastl_RBTreeDecrement(pParent);
+        pInsert = (cRBNodeBase*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
     }
 
     if (((cRouteNode*)pInsert)->mnKeyA <= pValue->mnKeyA
@@ -628,7 +644,7 @@ bool cSpaceTradeRouteManager::Read(cStreamHandle* pStream)
     cStreamInterface* __restrict pInterface = pStream->GetStreamInterface();
     uint32_t nVersion;
     void* pRaw = pInterface->GetRawStream();
-    EA_IO_ReadInt32(pRaw, &nVersion, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)pRaw, (int*)&nVersion, 1, 0);
     SP::cVarListSerializer serializer(this,
         reinterpret_cast<SP::cDataSerializerGeneric*>(&gRouteManagerSerializerList),
         SP::cVarListSerializer::kSignature);
@@ -639,7 +655,7 @@ bool cSpaceTradeRouteManager::Read(cStreamHandle* pStream)
 // @ 0x01038300
 int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
 {
-    uint32_t nPlayer = cSPLivingUniverse_GetPlayerEmpireID();
+    uint32_t nPlayer = SP::GetPlayerEmpireID();
     uint32_t nSystem = *(uint32_t*)((char*)pSystem + 0x70);
     int nRemoved = 0;
     cRBNodeBase* pNode = mRoutes.mAnchor.mpNodeLeft;
@@ -648,14 +664,14 @@ int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
         if ((pRoute->mData.mnSystemA == nSystem && pRoute->mData.mnEmpireB == nPlayer)
             || (pRoute->mData.mnSystemB == nSystem && pRoute->mData.mnEmpireA == nPlayer)) {
             --mRoutes.mnSize;
-            cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
+            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             ++nRemoved;
         } else {
-            pNode = eastl_RBTreeIncrement(pNode);
+            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
         }
     }
     return nRemoved;
@@ -671,14 +687,14 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
         cRouteNode* pRoute = (cRouteNode*)pNode;
         if (pRoute->mData.mnSystemA == nSystem || pRoute->mData.mnSystemB == nSystem) {
             --mRoutes.mnSize;
-            cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
+            cRBNodeBase* pNext = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             bRemoved = true;
         } else {
-            pNode = eastl_RBTreeIncrement(pNode);
+            pNode = (cRBNodeBase*)RBTreeIncrement((RBNode*)pNode);
         }
     }
     return bRemoved;
@@ -750,6 +766,46 @@ void FUN_00694fc0();
 void FUN_00ac88f0();
 void FUN_00acbb80();
 void FUN_00b1fbf0();
+// Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
+// folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
+// (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
+void Shared0_00675ca0();
+void Shared1_00b1fbf0();
+void Row0_00694f00();
+void Row0_00693090();
+void Row0_00572840();
+void Row0_00572810();
+void Row1_00694f00();
+void Row1_00693090();
+void Row1_00572840();
+void Row1_00572810();
+void Row2_00694f00();
+void Row2_00693090();
+void Row2_00572840();
+void Row2_00572810();
+void Row3_00694f00();
+void Row3_00693090();
+void Row3_00572840();
+void Row3_00572810();
+void Row4_00694f00();
+void Row4_00693090();
+void Row4_00572840();
+void Row4_00572810();
+void Row5_00694f00();
+void Row5_00693090();
+void Row5_00572840();
+void Row5_00572810();
+void Shared2_00acbb80();
+void Shared3_00b1fbf0();
+void Row6_00694fc0();
+void Row6_006930b0();
+void Row6_00ac88f0();
+void Row6_00572810();
+void Row7_00694fc0();
+void Row7_006930b0();
+void Row7_00ac88f0();
+void Row7_00572810();
+
 // @ 0x013a5c20
 void FUN_013a5c20(void)
 {
@@ -760,12 +816,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row0_00572810;
+    rec.mpFn28     = (void*)&Row0_00572840;
+    rec.mpFn2c     = (void*)&Row0_00693090;
+    rec.mpFn30     = (void*)&Row0_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 4;
     g_t15b7dc0[0] = rec;
 
@@ -774,12 +830,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row1_00572810;
+    rec.mpFn28     = (void*)&Row1_00572840;
+    rec.mpFn2c     = (void*)&Row1_00693090;
+    rec.mpFn30     = (void*)&Row1_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 8;
     g_t15b7dc0[1] = rec;
 
@@ -788,12 +844,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row2_00572810;
+    rec.mpFn28     = (void*)&Row2_00572840;
+    rec.mpFn2c     = (void*)&Row2_00693090;
+    rec.mpFn30     = (void*)&Row2_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0xc;
     g_t15b7dc0[2] = rec;
 
@@ -802,12 +858,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row3_00572810;
+    rec.mpFn28     = (void*)&Row3_00572840;
+    rec.mpFn2c     = (void*)&Row3_00693090;
+    rec.mpFn30     = (void*)&Row3_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x10;
     g_t15b7dc0[3] = rec;
 
@@ -816,12 +872,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row4_00572810;
+    rec.mpFn28     = (void*)&Row4_00572840;
+    rec.mpFn2c     = (void*)&Row4_00693090;
+    rec.mpFn30     = (void*)&Row4_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x1c;
     g_t15b7dc0[4] = rec;
 
@@ -830,12 +886,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00572840;
-    rec.mpFn2c     = (void*)&FUN_00693090;
-    rec.mpFn30     = (void*)&FUN_00694f00;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00675ca0;
+    rec.mpFn24     = (void*)&Row5_00572810;
+    rec.mpFn28     = (void*)&Row5_00572840;
+    rec.mpFn2c     = (void*)&Row5_00693090;
+    rec.mpFn30     = (void*)&Row5_00694f00;
+    rec.mpFn34     = (void*)&Shared1_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared0_00675ca0;
     rec.mFieldOfs  = 0x20;
     g_t15b7dc0[5] = rec;
 
@@ -844,12 +900,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00ac88f0;
-    rec.mpFn2c     = (void*)&FUN_006930b0;
-    rec.mpFn30     = (void*)&FUN_00694fc0;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00acbb80;
+    rec.mpFn24     = (void*)&Row6_00572810;
+    rec.mpFn28     = (void*)&Row6_00ac88f0;
+    rec.mpFn2c     = (void*)&Row6_006930b0;
+    rec.mpFn30     = (void*)&Row6_00694fc0;
+    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared2_00acbb80;
     rec.mFieldOfs  = 0x14;
     g_t15b7dc0[6] = rec;
 
@@ -858,12 +914,16 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&FUN_00692ca0;
-    rec.mpFn24     = (void*)&FUN_00572810;
-    rec.mpFn28     = (void*)&FUN_00ac88f0;
-    rec.mpFn2c     = (void*)&FUN_006930b0;
-    rec.mpFn30     = (void*)&FUN_00694fc0;
-    rec.mpFn34     = (void*)&FUN_00b1fbf0;
-    rec.mpFn38     = (void*)&FUN_00acbb80;
+    rec.mpFn24     = (void*)&Row7_00572810;
+    rec.mpFn28     = (void*)&Row7_00ac88f0;
+    rec.mpFn2c     = (void*)&Row7_006930b0;
+    rec.mpFn30     = (void*)&Row7_00694fc0;
+    rec.mpFn34     = (void*)&Shared3_00b1fbf0;
+    rec.mpFn38     = (void*)&Shared2_00acbb80;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }
+
+// globals this file uses, with the values the game starts with
+float gCityRadius = 30.0f;  // 0x015b7d08
+cSerializerList gTradeRouteSerializerList;  // 0x015b7dc0

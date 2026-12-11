@@ -11,6 +11,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 #include <math.h>
+#include "SP/Accessor.h"
 using EA::Audio::ResponseCurve;
 using SP::cViewer;
 using EA::Audio::IConfiguration;
@@ -21,7 +22,7 @@ struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
     V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; } };
 struct M33 { float m[9]; };
-extern const V3 kZeroVec;                          // 0x0166eae0..e8
+extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
 class IConfiguration;
 class IHandler;
 struct MessageServer {
@@ -31,7 +32,6 @@ struct MessageServer {
     virtual void pad6() {} virtual void pad7() {} virtual void pad8() {}
     virtual void AddHandler(IHandler* pHandler, uint32_t id);    // slot 9 (+0x24)
 };
-MessageServer* GetMessageServer();                 // 0x0067dcc0
 class cRefCountBase {
 public:
     virtual void Release();
@@ -90,12 +90,12 @@ struct cMicrophoneMessage {
 // ---- items of slice s00a3bc70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const V3 kZeroVec;                          // 0x0166eae0..e8
+extern "C" const V3 kZeroVec_166eae0;                          // 0x0166eae0..e8
 
 // @ 0x00a3c710
 bool cListener::Init()
 {
-    MessageServer* pServer = GetMessageServer();
+    MessageServer* pServer = (MessageServer*)SP::MessageServer();
     if (pServer) {
         pServer->AddHandler(this, 0x02b0c259);
         pServer->AddHandler(this, 0x022d1adc);
@@ -178,6 +178,6 @@ bool IHandler::HandleMessage(uint32_t id, void* pMsg)
 // @ 0x00a3c970
 cListener::cListener()
 : mTuningId(0), mPendingId(0), mbStaticMic(false), mbEnableBoom(false),
-      mCellMicrophonePos(kZeroVec), mAnchorPos(kZeroVec)
+      mCellMicrophonePos(kZeroVec_166eae0), mAnchorPos(kZeroVec_166eae0)
 {
 }

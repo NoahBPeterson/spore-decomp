@@ -17,6 +17,40 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+class cGameData_s00b2_5c30;
+class cISPUICursorAttachment;
+class cSPUIRolloverCivCityHall;
+struct IGameObject;
+struct cCommunity_s00fe_2ec0;
+struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
+    bool SetCursorAttachment(cISPUICursorAttachment*);  // 0x008017f0
+    bool SetLocalCursor(unsigned int);  // 0x00801bb0
+};
+struct ISimTicker_s0080_1400 {  // defined in Spui/SmallFunctions.cpp
+    bool SmoothTickToggle();  // 0x00801400
+};
+struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
+    int Get();  // 0x00801920
+};
+struct cCreatureLike_s00bc_e5c0 {  // defined in SPGonzago/SmallFunctions.cpp
+    cCommunity_s00fe_2ec0* GetCommunity();  // 0x00bce5c0
+};
+namespace SP {
+struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
+    unsigned int GetWebpageID() const;  // 0x00cf74f0
+}; }
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
+};
+struct cCity_s00bd_de70 {  // defined in SPGonzago/SPCity.cpp
+    void UpdateCityHallRollover(cSPUIRolloverCivCityHall*);  // 0x00bdde70
+};
+struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
+    bool CanOccupyTerrain(int);  // 0x00c9e960
+};
+struct Meter_s00e0_77d0 {  // defined in SPGonzago/SPUIHealthBar.cpp
+    void SetObject(IGameObject*);  // 0x00e077d0
+};
 namespace SP { class cGameNounManager; }
 namespace SP {
 cGameNounManager* NounManager();  // 0x00b3d300

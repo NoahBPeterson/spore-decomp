@@ -55,7 +55,7 @@ unsigned int __declspec(noinline) Sockets_LookupName(const char* name, unsigned 
 }
 
 // @ 0x0094c1d0
-bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index)
+extern "C" bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index) throw(...)
 {
     unsigned char outBuf[0x5f0];
     unsigned long bytes;

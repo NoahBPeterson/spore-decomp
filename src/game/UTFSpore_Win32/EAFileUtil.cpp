@@ -9,12 +9,12 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include <wchar.h>
+extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
 // Cached temp path, empty until GetTempDirectoryPath first fills it.
-extern wchar_t gTempPath[];   // 0x01668f28
+extern "C" wchar_t gTempPath[];   // 0x01668f28
 
 // Appends a path separator when missing. Defined at 0x0092fe00 (EAFilePath.cpp).
-bool EnsureTrailingPathSeparator(wchar_t* path, int len);
 
 // Win32 constants the bodies below name. Values are the ones the retail code uses.
 namespace {
@@ -150,7 +150,7 @@ int GetTempDirectoryPath(wchar_t* out)
     DWORD n = GetTempPathW(kTempBufferChars, out);
     if (n != 0) {
         n = GetLongPathNameW(out, out, kTempBufferChars);
-        if (EnsureTrailingPathSeparator(out, -1))
+        if (EnsureTrailingPathSeparator((unsigned short*)out, -1))
             n = n + 1;
         return n;
     }
@@ -183,7 +183,7 @@ namespace Directory {
 int GetCurrentWorkingDirectory(wchar_t * out)
 {
     if (_wgetcwd(out, kCwdBufferChars)) {
-        EnsureTrailingPathSeparator(out, -1);
+        EnsureTrailingPathSeparator((unsigned short*)out, -1);
         return (int)wcslen(out);
     }
     return -1;

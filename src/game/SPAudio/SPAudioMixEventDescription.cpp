@@ -10,8 +10,8 @@ extern char  PTR_FUN_01453930[];            // ICommand vtable for the mixevent 
 extern char  PTR_FUN_01453918[];            // NotifyAttack command vtable
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int, const char*, int, int, int, int);
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char  PTR_FUN_01453930[];            // ICommand vtable for the mixevent inline command
 extern char  PTR_FUN_01453918[];            // NotifyAttack command vtable
@@ -23,7 +23,7 @@ void cCommandBase_ctor(void* p);
 inline char* VT(int obj) { return *(char**)obj; }
 // ---- items of slice s00a3cbb0 end
 
-void operator delete(void*, const char*, int, int, int, int);
+void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 const char* gMixEventKeyword = "mixevent";  // keyword the inline mix-event command registers under
 struct CommandBase_a3cce0 {
     const void* mpVTable;                   // +0x00

@@ -29,8 +29,8 @@ struct cBitLength {
 // ---- items of slice s007c6750 end
 
 // ---- items of slice s007c77e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint8_t g_randomData[];  // 0x01410708
-extern const uint32_t g_BitLengthTable[];   // 0x01410e24
+extern "C" const uint8_t g_randomData[];  // 0x01410708
+extern "C" const uint32_t g_BitLengthTable[];   // 0x01410e24
 struct cRandom {
     char pad0[4];
     const uint8_t* mData;   // +0x04

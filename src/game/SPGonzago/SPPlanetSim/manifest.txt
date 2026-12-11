@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPPlanetSim.cpp  ?fn26fd0@@YA_NPAUMgr695b40@@PAH@Z  00f26fd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _fn26fd0  00f26fd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn278b0@StrObj@@QAE_NXZ  00f278b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn27fc0@@YAHHHPAI@Z  00f27fc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn280b0@Zeroed@@QAEPAU1@XZ  00f280b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -12,7 +12,7 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?SetKey@cCityData_s00fe_ff80@SP@@QAEXPBUcInt3@2@@Z  00ff0430  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?Write@cCityData_s00fe_ff80@SP@@QAEXPAVcOutStream@2@@Z  00ff0450  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?WriteRaw@cCityData_s00fe_ff80@SP@@QAEXPAVcOutStream@2@@Z  00ff04d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPPlanetSim.cpp  ?sWriteUint16@SP@@YA_NPAVcOutStream@1@PBG@Z  00ff05d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _sWriteUint16  00ff05d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ??0cTribeData_s00fe_ff80@SP@@QAE@PAVcTribe_s00fe_ff80@1@@Z  00ff0610  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ??0cTribeData_s00fe_ff80@SP@@QAE@HH@Z  00ff06a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ??0cTribeData_s00fe_ff80@SP@@QAE@XZ  00ff0700  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -44,6 +44,7 @@
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?init@Obj8c@@QAEPAU1@XZ  00f28b30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?SetThreatLevel@cCityData_s00fe_ff80@SP@@QAEXMPAV12@@Z  00ff08b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?AddRecord@cCitySummary@@QAEXPAUcCityData_s00ff_21d0@@@Z  00ff2c70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPPlanetSim.cpp  ?FUN_00ff21d0@@YAXPAUSerHost@@PAUVecOrn@@@Z  00ff21d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPPlanetSim.cpp  ?WriteSTLSequenceT@SP@@YA_NPAVcOutStream@1@PBVcBuildingList@1@@Z  00ff0f30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _FUN_00ff21d0  00ff21d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  _WriteSTLSequenceT_00ff0f30  00ff0f30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetSim.cpp  ?fn28b80@BigObj@@QAE_NPAUWStr@@@Z  00f28b80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPPlanetSim.cpp  ?GetColorID@cCivData@SP@@QBEIXZ  006c0200  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

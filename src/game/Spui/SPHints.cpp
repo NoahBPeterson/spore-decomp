@@ -11,6 +11,20 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();  // 0x00a16f40
+};
+void operator delete[](void*);  // 0x00f47380
+struct WString {  // defined in SPGonzago/_at_00420000.cpp
+    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 using EA::ResourceMan::Key;
@@ -18,7 +32,6 @@ using SP::cString;
 
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int); // 0x00f473a0
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
 }
@@ -32,8 +45,7 @@ extern char kKillAllHintsCmdVtbl[];  // 0x014014b4
 char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 
-void* operator new(size_t, const char*, int, int, int, int); // 0x00f473a0
-void __cdecl FreeArray(void* p);                             // 0x00f47380
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
 struct VTableObj {
   void** vt;
@@ -65,7 +77,7 @@ struct HintConditionVector {
   }
   ~HintConditionVector() {
     if (mpBegin) {
-      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) FreeArray(mpBegin);
+      if (reinterpret_cast<int*>(mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
   }
 };
@@ -78,12 +90,11 @@ struct WStr {
   WStr() { mpBegin = kEmptyWideRep; mpEnd = kEmptyWideRep; mpCapacity = kEmptyWideRep + 1; }
   ~WStr() {
     int n = static_cast<int>(reinterpret_cast<char*>(mpCapacity) - reinterpret_cast<char*>(mpBegin)) & ~1;
-    if (n > 2 && mpBegin) FreeArray(mpBegin);
+    if (n > 2 && mpBegin) operator delete[](mpBegin);
   }
   void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
   void AppendSz(const wchar_t* s);                     // 0x005c3d90
   unsigned Find(const wchar_t* s, unsigned pos) const; // 0x00608340
-  void Erase(unsigned pos, unsigned n);                // 0x004228e0
   int Insert(int a, int b);                            // 0x0067bbf0
   int Forward(int a, int b);                           // 0x0067b030
 };
@@ -155,7 +166,6 @@ struct IHintImage {
 struct ImageRef {
   IHintImage* p;
   ImageRef() : p(0) {}
-  void** AsPPTypeParam(); // 0x00a16f40
   ~ImageRef() { if (p) p->Release(); }
 };
 
@@ -290,12 +300,10 @@ extern "C" IConfigManagerOps* GetConfigManager();     // 0x0067dd30
 extern "C" IMessageServerOps* GetMessageServer();     // 0x0067dcc0
 extern "C" class cUIHints* GetUIHints();              // 0x0067cac0
 
-extern bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out);          // 0x006a1360
+extern "C" bool __cdecl GetPropertyAsText(IPropertyListOps* pl, unsigned int id, void* out) throw(...);          // 0x006a1360
 extern void __cdecl GetPropertyAsKeyInstance(IPropertyListOps* pl, unsigned int id, unsigned int* out); // 0x006a12a0
-extern bool __cdecl GetPropertyAsKey(IPropertyListOps* pl, unsigned int id, void* out);           // 0x006a1250
 extern void __cdecl GetPropertyArray(IPropertyListOps* pl, unsigned int id, unsigned* count, Key** data); // 0x006a0ae0
-extern void __cdecl GetMainWindowArea(Rect4* out);                                               // 0x00805ea0
-extern void __cdecl CreateImageFromResource(Key* key, void** ppOut, int a, int b, int c);        // 0x00806230
+extern "C" void __cdecl FUN_00806230(Key* key, void** ppOut, int a, int b, int c) throw(...);        // 0x00806230
 
 template <class T>
 inline void ReadProp(PropertyListRef& plr, unsigned int id, unsigned short type, T* out) {
@@ -358,11 +366,9 @@ struct HintRef {
 };
 
 
-cHint** __cdecl MoveHintRefs(
-    cHint** last, cHint** end, cHint** first); // 0x00d3b3c0
 
 cHint** HintVec::erase(cHint** first, cHint** last) {
-  cHint** r = MoveHintRefs(last, mpEnd, first);
+  cHint** r = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)mpEnd, (void**)first);
   DestroyRange(r, mpEnd);
   *reinterpret_cast<int*>(&mpEnd) += (last - first) * -4;
   return first;
@@ -501,7 +507,7 @@ char* Vec16::insert(char* pos, unsigned short v) {
   unsigned used = static_cast<unsigned>((end - begin) >> 1) + 1;
   unsigned want = cnt > 8 ? cnt * 2 : 8;
   unsigned capNew = (want > used ? want : used) + 1;
-  char* mem = reinterpret_cast<char*>(EASTL_alloc16(
+  char* mem = reinterpret_cast<char*>((int*)operator new[](
       capNew * 2, "Editor", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1));
@@ -618,7 +624,7 @@ void VecRef::insert(int* pos, int** value) {
   }
   unsigned n = static_cast<unsigned>(end - begin);
   unsigned capNew = n ? n * 2 : 1;
-  int* mem = capNew ? EASTL_alloc16(
+  int* mem = capNew ? (int*)operator new[](
       capNew * 4, "Editor", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1) : 0;
@@ -643,7 +649,7 @@ char cUIHints::ParseHints() {
   HintVec* vec = &mHintList;
   cHint** first = vec->mpBegin;
   cHint** last = vec->mpEnd;
-  cHint** pos = MoveHintRefs(last, last, first);
+  cHint** pos = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)last, (void**)first);
   vec->DestroyRange(pos, vec->mpEnd);
   vec->mpEnd -= (last - first);
 
@@ -697,7 +703,7 @@ char cUIHints::ParseHints() {
     h->mbHasText = GetPropertyAsText(pl.p, 0x522de0e, &h->mText);
     GetPropertyAsKeyInstance(pl.p, 0x522de11, &h->mFlashInstance);
     GetPropertyAsKeyInstance(pl.p, 0x5234ce1, &h->mTypeInstance);
-    if (GetPropertyAsKey(pl.p, 0x522de10, &h->mIcon)) h->mIcon.mType = 0x2f7d0004;
+    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)pl.p, 0x522de10, (EA::ResourceMan::Key*)&h->mIcon)) h->mIcon.mType = 0x2f7d0004;
     ReadProp(pl, 0x522de12, 0xa, &h->mTextColor);
     h->mState = (h->mTypeInstance != 0x1f9e21e8);
 
@@ -816,8 +822,8 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
     if (pos != static_cast<unsigned>(-1)) {
       s2.Assign(s1.mpBegin, s1.mpEnd);
       bSplit = (s2.mpBegin[0] == 0xffff);
-      s1.Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
-      s2.Erase(0, pos + 10);
+      ((WString*)&s1)->Erase(pos, static_cast<unsigned>(s1.mpEnd - s1.mpBegin));
+      ((WString*)&s2)->Erase(0, pos + 10);
       if (bSplit) s2.Insert(reinterpret_cast<int>(s2.mpBegin), 0xffff);
       bSplit = true;
     }
@@ -827,7 +833,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
   }
   w1->SetShadeColor(h->mTextColor);
   Rect4 area;
-  GetMainWindowArea(&area);
+  SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
   w1->Find(0xf15f4bd)->SetVisibleFlag(0);
   float f2c = 0.0f;
   float* r = w1->GetArea();
@@ -849,7 +855,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
       IWindowOps* p = w5->GetChildImage();
       IWindowOps* y = p ? p->Find(0xef3c47cf) : 0;
       if (h->mIcon.mInstance != 0) {
-        CreateImageFromResource(&h->mIcon, img.AsPPTypeParam(), 0, -1, -1);
+        FUN_00806230(&h->mIcon, ((void**)((AutoRefCount*)&img)->AsPPTypeParam()), 0, -1, -1);
         y->SetImage(img.p);
       }
       w5->InvalidateLayout();

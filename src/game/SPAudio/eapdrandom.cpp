@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floatinlet_new(EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
 
 // ---- items of slice s00a5e0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -71,7 +76,7 @@ struct t_outlet {             // 0x1c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gOutletCount;                    // 0x167545c
+extern "C" int gOutletCount;                    // 0x167545c
 }
 }
 }
@@ -92,21 +97,19 @@ t_class* spFloatRandomClass = 0;         // 0x16756c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* pd_new(t_class* c);                                                // 0xa49390
+extern "C" void* pd_new(t_class* c) throw(...);                                                // 0xa49390
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  outlet_float(void* to, float f);                                   // 0xa49570
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* floatinlet_new(void* owner, void* dest);                           // 0xa49a00
 }
 }
 }
@@ -122,9 +125,7 @@ namespace Audio {
 namespace Eapd {
 struct RandomLinearCongruential_s00a5_e0f0 {
     unsigned mnSeed;
-    unsigned RandomUint32Uniform();            // 0x9360b0
     unsigned RandomUint32UniformN(unsigned n); // 0xa68fb0
-    void     SetSeed(unsigned seed);           // 0x936090
     float    NextFloat();                      // 0xa69020 (thiscall)
 };
 }
@@ -140,7 +141,7 @@ typedef char RandomSeedWordSizeCheck[sizeof(RandomLinearCongruential_s00a5_e0f0)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern RandomLinearCongruential_s00a5_e0f0 sSystemRandom;   // 0x16756fc
+RandomLinearCongruential_s00a5_e0f0 sSystemRandom;   // 0x16756fc
 }
 }
 }
@@ -150,7 +151,6 @@ namespace Eapd {
 struct RandomLinearCongruential {
     char pad[0x2c];
     unsigned RandomUint32Uniform();            // 0x9360b0
-    unsigned RandomUint32UniformN(unsigned n); // 0xa68fb0
     void     SetSeed(unsigned seed);           // 0x936090
     float    NextFloat();                      // 0xa69020 (thiscall)
 };
@@ -165,7 +165,7 @@ __forceinline void outlet_cnt(t_outlet* lst, float v)
     if (++gOutletCount < 1000) {
         t_outconnect* oc;
         for (oc = lst->o_connections; oc; oc = oc->oc_next)
-            outlet_float(oc->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
     }
     gOutletCount--;
 }
@@ -186,8 +186,8 @@ void* frandom_new(float f)
     char* x = (char*)pd_new(spFloatRandomClass);
     if (x) {
         *(float*)(x + 0x28) = f;
-        (*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)).SetSeed(sSystemRandom.RandomUint32Uniform());
-        floatinlet_new(x, x + 0x28);
+        ((EA::Random::RandomLinearCongruential*)&(*(RandomLinearCongruential_s00a5_e0f0*)(x + 0x2c)))->SetSeed(((EA::Random::RandomLinearCongruential*)&sSystemRandom)->RandomUint32Uniform());
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)(x + 0x28));
         outlet_new(x, gFloatSymbol);
     }
     return x;
@@ -201,7 +201,7 @@ void random_bang(char* x)
     if (*(float*)(x + 0x28) < 0.0f)
         *(float*)(x + 0x28) = 0.0f;
     int      n = SseTruncToInt(*(float*)(x + 0x28));
-    unsigned r = (*(RandomLinearCongruential*)(x + 0x2c)).RandomUint32UniformN(n);
+    unsigned r = ((EA::Random::RandomLinearCongruential*)&(*(RandomLinearCongruential*)(x + 0x2c)))->RandomUint32Uniform(n);
     float    v = (float)r;
     t_outlet* o = *(t_outlet**)(x + 0xc);
     outlet_cnt(o, v);

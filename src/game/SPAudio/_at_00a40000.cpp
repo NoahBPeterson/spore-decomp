@@ -9,6 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+void NoOp();  // 0x00c2e4e0
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { extern "C" void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*) throw(...); } } }  // 0x00a49b40
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00
@@ -20,14 +25,14 @@ namespace EA { namespace Audio { namespace Eapd { bool obj_init(); } } }  // 0x0
 extern char PTR_AddRef_01453c30[];
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int, const char*, int, int, int, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int);
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define VP virtual void CAT(pad_, __COUNTER__)();
 namespace EA {
 namespace Audio {
-int* GetSystemAT();                                              // 0x00a206f0
+extern "C" int* GetSystemAT() throw(...);                                              // 0x00a206f0
 }
 }
 namespace EA {
@@ -49,7 +54,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 namespace ISystem {
-int* GetSingletonPtr();                          // 0x00a67c60
+extern "C" int* EapdGetSingletonPtr() throw(...);                          // 0x00a67c60
 }
 }
 }
@@ -79,7 +84,7 @@ struct FactoryObj {
 
 // ---- items of slice s00a41c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gEmptyString16[];   // 0x01667bac
-void* operator new(unsigned int, const char*, int, int, const char*, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
 void operator delete[](void*);
 namespace EA {
@@ -100,7 +105,7 @@ public:
 }
 namespace EA {
 namespace Audio {
-ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
+inline ResponseCurve_s00a4_1c40::~ResponseCurve_s00a4_1c40() throw()
 {
     if (mpData && mpData != mpAllocation)
         operator delete(mpData);
@@ -132,7 +137,7 @@ struct TeString
     }
     ~TeString() throw();
 };
-TeString::~TeString() throw()
+inline TeString::~TeString() throw()
 {
     if ((const char*)mpCapacity - (const char*)mpBegin > 1 && mpBegin)
         operator delete((void*)mpBegin);
@@ -212,8 +217,8 @@ public:
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int* __cdecl    Eapd_Debug_ObjectError();                   // 0x008de1a0
-void* operator new(unsigned, const char*, int, int, int, int);         // 0x00f473a0
-void  operator delete(void*, const char*, int, int, int, int);         // 0x00f47410
+void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f473a0
+void  operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);         // 0x00f47410
 struct ErrHost {
 virtual void v00();
 virtual void v01();
@@ -236,8 +241,8 @@ virtual void v17(int, void*, int);
 };
 struct ErrBase { ErrBase(); virtual void v0(); };                // 0x00a19d60
 struct ErrObj : ErrBase {
-    static void* operator new(unsigned, const char*, int, int, int, int);   // 0x00926020
-    static void  operator delete(void*, const char*, int, int, int, int);   // 0x00926060
+    static void* operator new(unsigned, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
+    static void  operator delete(void*, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926060
     char m_pad[0x70 - 4];
 };
 // ---- items of slice s00a459d0 end
@@ -384,28 +389,26 @@ extern t_symbol s_symbol;      // 0x1675894
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  obj_list(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);              // 0x00a49b40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_gui(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);               // 0x00c2e4e0 (empty stub)
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  class_addfloat(t_pd* x, float f);                                   // 0x00a48910
+extern "C" void  class_addfloat(t_pd* x, float f) throw(...);                                   // 0x00a48910
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);   // 0x00a47d70
+extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv) throw(...);   // 0x00a47d70
 }
 }
 }
@@ -435,7 +438,7 @@ extern t_clock*    s_clocklist;     // 0x1675410
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern double      s_systime;       // 0x1675418
+double s_systime = 0.0;       // 0x1675418
 }
 }
 }
@@ -449,7 +452,7 @@ extern double      s_time;          // 0x1675420
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern double      s_realtime;      // 0x1675428
+double s_realtime = 0.0;      // 0x1675428
 }
 }
 }
@@ -734,7 +737,7 @@ struct t_glist {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_rtext* glist_findrtext(t_glist* x, t_text* y);
+extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y) throw(...);
 }
 }
 }
@@ -788,7 +791,7 @@ AddRefObjView_a41710::~AddRefObjView_a41710()
 {
     if (mVoice != 0) {
         SysLock_a41710 lock;
-        int* e = EA::Audio::Eapd::ISystem::GetSingletonPtr();
+        int* e = EA::Audio::Eapd::ISystem::EapdGetSingletonPtr();
         if (e) ((void (__thiscall*)(int*, int))(*(void***)e)[0x50 / 4])(e, mVoice);
     }
 }
@@ -840,7 +843,7 @@ unsigned char __stdcall FUN_00a418b0(int a, int self, int c, int d)
     if (ok) {
         int* s = EA::Audio::GetSystemAT();
         if (s) ((void(__thiscall*)(int*))(*((int**)s))[0xC0 / 4])((int*)s);
-        int* e = EA::Audio::Eapd::ISystem::GetSingletonPtr();
+        int* e = EA::Audio::Eapd::ISystem::EapdGetSingletonPtr();
         result = 0;
         if (e)
             result = (unsigned char)((int(__thiscall*)(int*, int, int, int))(*((int**)e))[0x4C / 4])((int*)e, *(int*)(self + 0x14), *(int*)(self + 0x18), self + 0x1c);
@@ -859,13 +862,13 @@ cSound::~cSound()
 }}  // namespace SP::Audio
 
 // @ 0x00a420d0
-SP::Audio::cEmitterSndPlayer* ConstructcEmitterSndPlayer()
+extern "C" SP::Audio::cEmitterSndPlayer* ConstructcEmitterSndPlayer() throw(...)
 {
     return new SP::Audio::cEmitterSndPlayer();
 }
 
 // @ 0x00a42130
-SP::Audio::cEmitterEAPD* ConstructcEmitterEAPD()
+extern "C" SP::Audio::cEmitterEAPD* ConstructcEmitterEAPD() throw(...)
 {
     SP::Audio::cEmitterEAPD* p = new SP::Audio::cEmitterEAPD();
     return p ? (SP::Audio::cEmitterEAPD*)((char*)p + 4) : 0;
@@ -932,7 +935,7 @@ void pd_defaultsymbol(t_pd* x, t_symbol s)
 
 // @ 0x00a47d70
 namespace EA { namespace Audio { namespace Eapd {
-void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv)
+extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv) throw(...)
 {
     if (argc == 0) {
         if ((*x)->c_bangmethod != pd_defaultbang) {
@@ -950,12 +953,12 @@ void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv)
             return;
         }
     }
-    if ((*x)->c_anymethod != sys_gui) {
+    if ((*x)->c_anymethod != (void (__cdecl*)(t_pd*, t_symbol, int, t_atom_s00a4_78b0*))&NoOp) {
         (*x)->c_anymethod(x, s_list, argc, argv);
         return;
     }
     if ((*x)->c_gobj)
-        obj_list(x, s, argc, argv);
+        EA::Audio::Eapd::obj_list((EA::Audio::Eapd::t_object*)x, s, argc, (EA::Audio::Eapd::t_atom*)argv);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1010,7 +1013,7 @@ bool conf_init()
 
 // @ 0x00a49720
 namespace EA { namespace Audio { namespace Eapd {
-void FUN_00a49720(t_inlet* x, t_symbol s)
+extern "C" void inlet_setempty(t_inlet* x, t_symbol s) throw(...)
 {
     if (x) {
         x->i_symempty.mHash = s.mHash;
@@ -1042,7 +1045,7 @@ void FUN_00a4a1e0(t_object* x, t_inlet* i)
 
 // @ 0x00a4a220
 namespace EA { namespace Audio { namespace Eapd {
-void FUN_00a4a220(t_object* x, t_outlet* o)
+extern "C" void FUN_00a4a220(t_object* x, t_outlet* o) throw(...)
 {
     t_outlet* o2 = x->te_outlet;
 
@@ -1066,7 +1069,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void glist_retext(t_glist* x, t_text* y)
 {
     if (x->gl_editor && x->gl_editor->e_textedfor) {
-        t_rtext* rt = glist_findrtext(x, y);
+        t_rtext* rt = glist_findrtext_00a4efb0(x, y);
         if (rt)
             EA::Audio::Eapd::rtext_retext(rt);
     }

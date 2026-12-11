@@ -48,8 +48,42 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+void operator delete[](void*);  // 0x00f47380
+struct MsgIn;
+struct EditorMessage;
+struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
+    void setSlotU0(int, char);  // 0x00777a60
+    void setSlotU1(int, char);  // 0x00777a80
+};
+struct SelectCommand {  // defined in SPGonzago/SPFruitManager.cpp
+    bool Execute(int);  // 0x0040f3f0
+};
+struct EditorHandler {  // defined in SPGonzago/SPFruitManager.cpp
+    bool HandleMessage(EditorMessage*);  // 0x0040fe00
+};
+struct TripleVec {  // defined in SPGonzago/_at_00410000.cpp
+    void PushBackDefault();  // 0x0041ffc0
+};
+namespace SP {
+struct cSkinObject_s004c_a6e0 {  // defined in SPBake/SPEditorSkinPart.cpp
+    bool BuildSkeleton();  // 0x004ca6e0
+}; }
+namespace SP {
+struct cSkinObject_s004c_b340 {  // defined in SPBake/SPEditorSkinPart.cpp
+    int BuildBones();  // 0x004cb820
+}; }
+struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
+    void FreeNodes(void*);  // 0x004e8a30
+};
+struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void PreRotateY(float);  // 0x006baa70
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
 void Obj15_20070(void*);  // 0x00720070
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 unsigned char GetGlobalExportFlag();  // 0x00461510
 unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
 bool FUN_006b2090(void*, char);  // 0x006b2090
@@ -63,7 +97,7 @@ namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } 
 namespace EA { namespace IO { namespace File { bool Copy(wchar_t const*, wchar_t const*, bool); } } }  // 0x00932030
 void FUN_006b4840();  // 0x006b4840
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 using EA::ResourceMan::Resource;
 using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
@@ -1006,10 +1040,8 @@ bool __cdecl BakeSpritesCreate(RefVector* vecA, uint32_t f24, uint32_t f28, uint
 // ---- items of slice s00403af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned int kMessageIDs[13] = { 0x29d57f4, 0x2458018, 0x67b65f1, 0x67b65f2, 0x245801e, 0x29d252f, 0x29d3c4c, 0x3f32d78, 0x522264d, 0x52deb99, 0x5302b02, 0x530781e, 0x52deb9e };  // 0x0150C008
 int kSortTableCount = 91;      // 0x013EC430
-void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                     const char* pFile, int line);
-void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
-                   const char* pFile, int line);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline unsigned int HashString(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 template <class T> struct intrusive_ptr_s0040_3af0 {
     T* mpObject;
@@ -1494,7 +1526,7 @@ public:
     uint32_t mField38;
     uint32_t mField3C;
 };
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline uint32_t MakeGroupSubtype(uint32_t groupID, uint32_t subtype) { return (groupID & 0xffff00ff) | ((subtype & 0xff) << 8); }
 inline uint32_t SetGroupSubtype(uint32_t groupID, uint32_t subtype) { groupID = MakeGroupSubtype(groupID, subtype); return groupID; }
 IResourceManager_s0040_4660* ResourceManager_s0040_4660();     // 0x0067dcd0
@@ -1512,7 +1544,7 @@ namespace ArgScript {
     };
 }
 namespace ArgScript {
-    void PrintF(void* pOutput, const char* fmt, ...);  // 0x00841000
+    extern "C" void Output_00841000(void* pOutput, const char* fmt, ...) throw(...);  // 0x00841000
 }
 namespace ArgScript {
     class ICommand_s0040_4660 {
@@ -2308,9 +2340,9 @@ extern void  __fastcall FUN_00420120(void* self, int, Iter28_s0040_a170* out, ui
 extern void  __fastcall FUN_004204f0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx); // push front (ret 8)
 extern void  __fastcall FUN_004204d0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx); // replace (ret 8)
 extern void  __fastcall FUN_00420390(void* self, int, Iter28_s0040_a170 it, void* out);                 // assign (ret 0x20)
-extern Iter28_s0040_a170* FUN_00422140(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
+extern "C" Iter28_s0040_a170* FindIf(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
                                        Iter28_s0040_a170 last, const KeyFlags* info,
-                                       const ResourceKey* key);                          // find_if
+                                       const ResourceKey* key) throw(...);                          // find_if
 struct EditorList {
     char pad[0xc4];          // vptr + 0xc4 == slots at +0xc8
     SlotMap slots;
@@ -2383,7 +2415,7 @@ virtual void v9();
     void Init(uint32_t extra);                       // 0x6A1710
     void Load(PropertyHolder* props) { LoadImpl(props); }
 };
-inline void* operator new(size_t size, const char* tag, int a, int b, int c, int d);
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ResourceManager_s0040_a9c0 {
 virtual void v0();
 virtual void v1();
@@ -2428,7 +2460,7 @@ void GetWorldCenter(Vector3_s0040_a9c0* out, World* w);         // 0x46BFD0
 void SetWorldCenter(World* w, Vector3_s0040_a9c0 v, int flag);  // 0x4934D0
 void UpdateWorld(World* w);                          // 0x4B7660
 Vector3_s0040_a9c0 VectorSub(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b);  // 0x41DB10
-float VectorLength(const Vector3_s0040_a9c0* v);
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...);
 struct NearbyObjectList {
     char pad0[0x228]; uint32_t m_unk228;
     char pad1[4];     uint32_t m_unk230;
@@ -2511,7 +2543,7 @@ struct Provider {
 };
 App* GetApp();                    // FUN_0067dd10
 Sink* GetSink();                  // FUN_0067de30
-bool __cdecl QueryInterfaceRaw(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
+extern "C" bool __cdecl GetPropertyAsKeyGroup(Releasable* obj, uint32_t id, void** out) throw(...);   // FUN_006a12e0
 Dir* __cdecl GetDir(void* p);                                               // FUN_006b1f90
 void __cdecl FormatPath(wchar_t* dst, const wchar_t* fmt, ...);             // FUN_0041e050
 void __cdecl ProcessLayout(void*, uint32_t, uint32_t, uint32_t, void*, void*, void*, void*); // FUN_0042ff00
@@ -2531,7 +2563,7 @@ struct RefPtr_s0040_e5b0 {
 inline bool Query(Releasable* obj, void** out) {
     uint32_t scratch[24];
     const uint32_t id = 0x70104290;      // interface id
-    return QueryInterfaceRaw(obj, id, out);
+    return GetPropertyAsKeyGroup(obj, id, out);
 }
 struct Str {                                    // FUN_00406ac0 target
     char pad[4];
@@ -2584,11 +2616,9 @@ struct Obj {
     bool OnA(int arg);          // 0x40e5b0
     bool Fn40eb70();
     bool Fn40f110();
-    bool Fn40f3f0(int);
     bool Fn40f4a0(int);
-    bool Fn40f820(int);
-    bool Fn40fc00(int);
-    bool Fn40fe00(int);
+    bool Fn40f820(MsgIn*);
+    bool Fn40fc00(MsgIn*);
     bool Fn4103c0(int);
     bool Fn410dd0(int);
     bool Fn410f90(int);
@@ -2601,7 +2631,7 @@ struct Dispatcher {   // this = Obj + 4 (second base)
 // ---- items of slice s0040e5b0 end
 
 // ---- items of slice s0040eb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;                                      // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                                      // 0x01485720 (1.0f)
 #define VS1(p) virtual void p##_a();
 #define VS2(p) VS1(p##0) VS1(p##1)
 #define VS4(p) VS2(p##0) VS2(p##1)
@@ -2764,7 +2794,7 @@ inline void* operator new(unsigned size, const char* name) {
     uint32_t dead[1];
     return EASTL_allocator_allocate(size, name, 0, 0, 0, 0);
 }
-void __cdecl ApplyPart(Key* key, PartXform38* xf, int mode);     // 0x006DBED0
+extern "C" void __cdecl BakeMeshTexCoords(Key* key, PartXform38* xf, int mode) throw(...);     // 0x006DBED0
 void __cdecl FitPart(PartXform38* xf, Key* key);                 // 0x00734D00
 void __cdecl TouchPart(Key* key, int a, int mode);               // 0x007541B0
 int __cdecl QueryPart(Key* key, int a, int b, int c, int d);     // 0x0071DDC0
@@ -2878,7 +2908,7 @@ struct EditorPartList {
 // ---- items of slice s0040eb70 end
 
 // ---- items of slice s004124b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_ResourceGroup;   // 0x015d1258
+uint32_t g_ResourceGroup = 0;   // 0x015d1258
 struct Tag { Tag() {} };
 struct Entry { uint32_t key; int count; int offset; };
 struct IRefCounted_s0041_24b0;
@@ -2910,7 +2940,6 @@ struct EntryVector {
     Entry* end;
     void Destroy(Entry* b, Entry* e);   // 0x0050f740
     void clear() { Destroy(begin, end); }
-    void GrowEntries();                 // 0x0041ffc0
 };
 struct IntVector {
     int* begin; int* end;
@@ -2934,7 +2963,7 @@ void SortEntriesImpl(Entry* b, Entry* e, void* cmp, Tag tag);   // 0x0042bee0
 inline void SortEntries_s0041_24b0(Entry* b, Entry* e) { SortEntriesImpl(b, e, GetCompareFn(), Tag()); }
 bool GetArrayProp(IRefCounted_s0041_24b0* o, uint32_t id, int* count, Entry** data);    // 0x006a0ae0
 bool GetArrayPropB(IRefCounted_s0041_24b0* o, uint32_t id, int* count, int** data);     // 0x006a08b0
-bool GetArrayPropC(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data);    // 0x006a0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(IRefCounted_s0041_24b0* o, uint32_t id, int* count, void** data) throw(...);    // 0x006a0990
 // ---- items of slice s004124b0 end
 
 // ---- items of slice s00413cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3533,7 +3562,7 @@ struct EditorMessage_s0041_6990 : Message {
     virtual void vf0();
     inline void SetField(unsigned i, int v) { *(int*)((char*)this + i * 8 + 8) = v; }
 };
-void* __cdecl operator new(unsigned sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+void* __cdecl operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Dispatcher_s0041_6990 {
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual void v3(); virtual void v4(); virtual void v5();
@@ -3676,7 +3705,7 @@ struct IWindow {
     virtual bool Contains(ResourceKey_s0041_7600* key, int a, int b, int c, int d, int e);   // +0x34
 };
 void* LookupName(uint32_t nameAddr);                         // 0x006b1f90
-IWindow* FindWindow(void* name);                             // 0x00422950
+extern "C" IWindow* QueryByHolder(void* name) throw(...);                             // 0x00422950
 struct HitEntry { uint32_t a, b, c; };
 template <class T> struct vector_s0041_7600 {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -3943,7 +3972,7 @@ struct PropList_s0041_7d60 {
     uint32_t pad[2];
     PropEntry* mpEntries;                            // +0x08
 };
-uint32_t* FindProp(PropList_s0041_7d60* list, int id, int a, int b, int c);   // FUN_0071de40
+extern "C" uint32_t* FindStream_0071de40(PropList_s0041_7d60* list, int id, int a, int b, int c) throw(...);   // FUN_0071de40
 int FindPropIndex(PropList_s0041_7d60* list, int id, int a, int b, int c);    // FUN_0071ddc0
 struct PropKey { uint32_t a, b, c; };
 class Manager1 {
@@ -3974,7 +4003,7 @@ struct Loader {
 // ---- items of slice s00417d60 end
 
 // ---- items of slice s004186c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_PropListGroup;  // 0x015D13E8
+uint32_t g_PropListGroup = 0;  // 0x015D13E8
 extern const float kDefaultScale = 0.035f;  // 0x013EBA80
 extern const float kDefaultItemScale = 0.01f;  // 0x013EB2B0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
@@ -4022,9 +4051,7 @@ struct ThreadedObject_s0041_86c0 {  // 0xBC bytes
     intrusive_ptr_s0041_86c0<DefaultRefCounted_s0041_86c0> mpItemB;  // +0x38
     uint32_t pad3C[(0xbc - 0x3c) / 4];
     ThreadedObject_s0041_86c0(EditorSource* pOwner);  // 0x004C6DF0
-    void Method1();  // 0x004CA6E0
     void Method2();  // 0x004CB340
-    void Method3();  // 0x004CB820
     void Release();  // 0x00404F90
 };
 template <>
@@ -4408,7 +4435,6 @@ struct KeySet {
     KeySet(const uint8_t* tag);              // 0x004b5980
     void Insert(void* outPair, ResKey3* key, bool b);   // 0x004290c0 DoInsertValue_unique
     void Find(void* outIter, ResKey3* key);              // 0x00422b00
-    void DoNuke(void* root);                             // 0x004e8a30
 };
 struct KeyIter {
     void* mpNode;
@@ -4526,7 +4552,6 @@ struct MemoryStream {
     uint32_t pad[9];
     MemoryStream(void* a, void* b, const char* name);       // 0x0093c270
     void AddRef();                                          // 0x0083f5d0
-    void SetOption(int opt, float v);                       // 0x0093bb40
     void SetSize(int n);                                    // 0x0093c370
     bool SetPosition(int off, int type);                    // 0x0093c0c0
     uint32_t GetSize();                                     // 0x00fc7e50
@@ -5171,7 +5196,6 @@ struct Modifier {
     void AssignCopy(const Modifier& o);   // 0x0040ce80  (copy constructor)
     void Accumulate(const Modifier& o);   // 0x0040ccb0  (pos/rot/scale accumulate)
     void AccumulateScaled(const Modifier& o); // 0x0040cd80
-    void PreRotateY(float angle);         // 0x006baa70
     void AssignFrom(const Modifier& o);   // 0x00537dc0  (cSPTransform::operator=)
 };
 struct EditorRefSlot {               // { object pointer, released via its vtable or 0x453540 }
@@ -5323,8 +5347,6 @@ struct SlotAbility {                           // 0x70-byte shader/ability wrapp
     uint32_t mPad[0x1c];
     void Ctor();                               // 0x0040d010
     void SetResource(int a, void* b);          // 0x0077cb10
-    void SetSlot0(int a, int b);               // 0x00777a60
-    void SetSlot1(int a, int b);               // 0x00777a80
 };
 class ResourceManager_s0040_aeb0 {
 public:
@@ -5449,7 +5471,7 @@ struct Editor_s0040_aeb0 {
 };
 int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
-bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
+extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
@@ -5462,7 +5484,7 @@ void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041c
 bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
 bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
-bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out);  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
 }
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
 void  __cdecl FUN_00732270(void* src, void* out);                     // 0x00732270
@@ -5589,7 +5611,7 @@ public:
 extern const float g_13eb2ac;  // 0x13eb2ac
 int g_KeyA = -382626818;  // 0x13eb2cc
 int g_KeyB = -462660974;  // 0x13eb2d0
-extern int g_KeyC;  // 0x13eb2d4
+extern "C" int g_KeyC;  // 0x13eb2d4
 int g_KeyD = 555744430;  // 0x13eb2c4
 int g_KeyE = -1247775306;  // 0x13eb2c8
 struct RefreshWStr_s0040_d2d0 {                                            // eastl wstring built from a C string
@@ -5726,7 +5748,7 @@ virtual void p4();
 virtual void p5();
     virtual SlotInfo* Lookup(uint32_t lo, uint32_t hi);
 };
-SlotTable_s0041_0d70* __cdecl GetSlotTable();                      // 0x0067dda0
+extern "C" SlotTable_s0041_0d70* __cdecl GraphicsSystem_0067dda0() throw(...);                      // 0x0067dda0
 struct Callback {
     uint32_t d[5];
     Callback(const Callback& o);                        // 0x0041eae0
@@ -6093,7 +6115,7 @@ namespace A {
 Vec3* __cdecl Vec3Transform(Vec3* out, const Vec3* v, const Vec3* m);                 // unchecked helper
 }
 namespace A {
-Vec3* __cdecl Vec3Curve(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t); // 4224b0
+extern "C" Vec3* __cdecl CatmullRom(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t) throw(...); // 4224b0
 }
 namespace A {
 Vec3* __cdecl Vec3Blend(Vec3* out, const Vec3* a, const Vec3* b, float t, const float* w, const Vec3* c); // 413cc0
@@ -7339,8 +7361,8 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
 {
     mKeyFilter = 0;
     mLimit = 0;
-    if (line.GetArgumentsCount() == 1) {
-        ArgScript::PrintF(mpOutput, mOptions.GetUsage(line.GetArgumentAt(0), 1));
+    if (((EA::ArgScript::cArguments*)&line)->NumArguments() == 1) {
+        ArgScript::Output_00841000(mpOutput, mOptions.GetUsage(line.GetArgumentAt(0), 1));
         return;
     } else {
         mOptions.Parse(line, mpOutput);
@@ -7367,7 +7389,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
         if (pEditorModel) {
             ResourceKey_s0040_4660 modelKey = pEditorModel->mKey;
             if (modelKey == ResourceKey_s0040_4660(0, 0, 0)) {
-                ArgScript::PrintF(mpOutput, "No key -- you need to save the model first.\n");
+                ArgScript::Output_00841000(mpOutput, "No key -- you need to save the model first.\n");
                 return;
             }
             resourceKeys.push_back(pEditorModel->mKey);
@@ -7389,7 +7411,7 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
             numBakes++;
             resourceManager->GetFileName(key, displayName);
             GetDisplayName(key, displayName, 0);
-            ArgScript::PrintF(mpOutput, "queuing %ls for bake\n", displayName.c_str());
+            ArgScript::Output_00841000(mpOutput, "queuing %ls for bake\n", displayName.c_str());
             BakeRequest request;
             request.mID = 0x2ea8fb98;
             request.mFlags = 0;
@@ -7848,7 +7870,7 @@ void EditorList::ApplyEntry(const ResourceKey* key, const KeyFlags* info)
 
     FUN_00420270(sm, 0, &last, info->index);        // upper_bound(idx)
     FUN_00420120(sm, 0, &first, info->index);       // lower_bound(idx)
-    FUN_00422140(&cur, first, last, info, key);     // find_if over [first,last)
+    FindIf(&cur, first, last, info, key);     // find_if over [first,last)
     FUN_00420270(sm, 0, &endIter, info->index);     // upper_bound(idx) again (the "end")
 
     bool exists = (cur.v[0] == endIter.v[0]) &&
@@ -8033,7 +8055,7 @@ void NearbyObjectList::Refresh(void* listener)
 }
 
 // @ 0x0040ae50
-float VectorLength(const Vector3_s0040_a9c0* v)
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...)
 {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
@@ -8073,7 +8095,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
     // ------------------------------------------------------------------
     Modifier savedXf;
     savedXf.AssignCopy(model->mTransform);
-    model->mTransform.PreRotateY(kPartYaw);
+    ((XForm2*)&model->mTransform)->PreRotateY(kPartYaw);
 
     void* instance = mgr->CreateInstance(model, -1);
 
@@ -8375,8 +8397,8 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                             if (sa != 0) {
                                 sa->Ctor();               // 0x0040d010
                                 sa->SetResource(0, res);  // 0x0077cb10
-                                sa->SetSlot0(0, 1);       // 0x00777a60
-                                sa->SetSlot1(0, 2);       // 0x00777a80
+                                ((ShaderState*)sa)->setSlotU0(0, 1);       // 0x00777a60
+                                ((ShaderState*)sa)->setSlotU1(0, 2);       // 0x00777a80
                                 slot->Push((int)sa);
                             }
                         }
@@ -8463,7 +8485,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
         }
 
         EA::ResourceMan::Key keyPos;
-        if (SP::GetPropertyAsKey(props, 0xf1fae962, &keyPos)) {
+        if (SP::GetPropertyAsKey_006a1250(props, 0xf1fae962, &keyPos)) {
             const int kPartTag = (int)0xc045a9a3;
             int partCount = mgr->GetPartCount(model);        // vtable +0x84
             PartKeyVec keyVec;
@@ -8544,7 +8566,7 @@ ColorKey_s0040_ccb0::ColorKey_s0040_ccb0()
     type = 2;
     a = g_1485378;
     b2 = g_1485378;
-    c = kOne;
+    c = DAT_01485720;
     d = g_1485378;
     r = 0x5c;
     g = 0x44;
@@ -8831,11 +8853,11 @@ bool Dispatcher::Handle(uint32_t id, int arg)
     case 0x2458018: return OBJ->OnReset(arg);
     case 0x67B65F1: return OBJ->Fn40eb70();
     case 0x67B65F2: return OBJ->Fn40f110();
-    case 0x245801E: return OBJ->Fn40f3f0(arg);
+    case 0x245801E: return ((SelectCommand*)OBJ)->Execute(arg);
     case 0x522264D: return OBJ->Fn40f4a0(arg);
-    case 0x52DEB99: return OBJ->Fn40f820(arg);
-    case 0x5302B02: return OBJ->Fn40fc00(arg);
-    case 0x530781E: return OBJ->Fn40fe00(arg);
+    case 0x52DEB99: return OBJ->Fn40f820((MsgIn*)arg);
+    case 0x5302B02: return OBJ->Fn40fc00((MsgIn*)arg);
+    case 0x530781E: return ((EditorHandler*)OBJ)->HandleMessage((EditorMessage*)arg);
     case 0x52DEB9E: return OBJ->Fn4103c0(arg);
     case 0x29D3C4C: return OBJ->Fn410dd0(arg);
     case 0x29D57F4:
@@ -8900,7 +8922,7 @@ bool EditorPartList::ProcessBatch()
         PartXform38* xf = &mpXf38[i];
         int b;
         if (pro)
-            ApplyPart(key, xf, 2);
+            BakeMeshTexCoords(key, xf, 2);
         FitPart(&mpXf38[i], mKeys.At(i));
         if (pro) {
             HolderPtr<PartHolder> hold(new ("Editor") PartHolder((const PartHolder*)key));
@@ -8940,7 +8962,7 @@ bool EditorPartList::ProcessBatch()
 // @ 0x0040efa0
 void PartTransform::Invert()
 {
-    mScale = kOne / mScale;
+    mScale = DAT_01485720 / mScale;
     Matrix3_s0040_eb70 tmp;
     mRotation = *Matrix3Inverse(&tmp, &mRotation);
     mPosition *= -mScale;
@@ -9018,7 +9040,7 @@ bool EditorHost::OnUpdate(int)
         key[0] = 0xffffffff;
         key[1] = 0xffffffff;
         GetCursorSource()->GetCurrent(key);
-        info = GetSlotTable()->Lookup(key[0], key[1]);
+        info = GraphicsSystem_0067dda0()->Lookup(key[0], key[1]);
         y = info->mY;
         x = info->mX;
         req = CreateRequest(x, y, 1, 0x208, 0x15);
@@ -9298,12 +9320,12 @@ void Owner::Rebuild()
                     RefSlot sub = {0};
                     int* dataB; int cntA; void* dataA; int cntC; int* dataC; int cntB;
                     if (mgr->GetResource(subs[j].key, g_ResourceGroup, sub.Out())) {
-                        if (GetArrayPropC(sub.p, 0x105f5303, &cntA, &dataA) &&
+                        if (GetPropertyAsVector3Array_006a0990(sub.p, 0x105f5303, &cntA, &dataA) &&
                             GetArrayPropB(sub.p, 0x105f5302, &cntB, &dataB) &&
                             GetArrayPropB(sub.p, 0x105f5304, &cntC, &dataC) &&
                             cntA >= 3 && cntA == cntB && cntA == cntC)
                         {
-                            entries.GrowEntries();
+                            ((TripleVec*)&entries)->PushBackDefault();
                             Entry* e = entries.end - 1;
                             e->key = keys[i];
                             e->count = cntA;
@@ -9441,7 +9463,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
             int last = prev;
             for (float f = 1.0f; f < 15.0f; f += 1.0f) {
                 float t = f / 15.0f;
-                Vec3 t4; Vec3 p = *Vec3Curve(&t4, &pC, &pA, &pB, &pD, t);
+                Vec3 t4; Vec3 p = *CatmullRom(&t4, &pC, &pA, &pB, &pD, t);
                 int cur = path->AddPoint(&p, kOne_s0041_2900, a + (b - a) * t, colMid);
                 path->Link(last, cur, kLinkW, colMid);
                 last = cur;
@@ -9456,7 +9478,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
 }  // namespace A
 
 // @ 0x00413cc0
-Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c)
+extern "C" Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c) throw(...)
 {
     Vector3_s0041_3cc0 tmp;
     Vector3_s0041_3cc0 v = *CrossLike(&tmp, b, a);
@@ -9467,7 +9489,7 @@ Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const 
 }
 
 // @ 0x00413d60
-float MinComponent(Vector3_s0041_3cc0* v)
+extern "C" float MinComponent(Vector3_s0041_3cc0* v) throw(...)
 {
     return min_ref(min_ref((*v)[0], (*v)[1]), (*v)[2]);
 }
@@ -10261,8 +10283,8 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
     }
 
     FUN_006b4840();
-    IWindow* winA = FindWindow(LookupName(0x11ac1ac));
-    IWindow* winB = FindWindow(LookupName(0x11ac19c));
+    IWindow* winA = QueryByHolder(LookupName(0x11ac1ac));
+    IWindow* winB = QueryByHolder(LookupName(0x11ac19c));
     ResourceKey_s0041_7600 key2 = *key;
     key2.type = 0x1a99b06b;
     IEditorServices* services = GetServices();
@@ -10336,7 +10358,7 @@ SubState::~SubState()
 // @ 0x00418440
 bool CheckMatchingProps(PropList_s0041_7d60* list)
 {
-    uint32_t* pValue = FindProp(list, 1, -1, 0, 14);
+    uint32_t* pValue = FindStream_0071de40(list, 1, -1, 0, 14);
     int firstIndex = FindPropIndex(list, 9, -1, 0, 14);
     if (firstIndex < 0)
         return false;
@@ -10473,7 +10495,7 @@ bool EditorResource::Setup(LoadHandle_s0041_86c0* pParent)
 // @ 0x00418f90
 void EditorResource::NotifyA(LoadHandle_s0041_86c0* pParent)
 {
-    mpThreaded.get()->Method1();
+    ((SP::cSkinObject_s004c_a6e0*)mpThreaded.get())->BuildSkeleton();
     mpThreaded.get()->Method2();
     pParent->ProcessB(this);
 }
@@ -10481,7 +10503,7 @@ void EditorResource::NotifyA(LoadHandle_s0041_86c0* pParent)
 // @ 0x00418fd0
 bool EditorResource::NotifyB(LoadHandle_s0041_86c0* pParent)
 {
-    mpThreaded.get()->Method3();
+    ((SP::cSkinObject_s004c_b340*)mpThreaded.get())->BuildBones();
     return true;
 }
 
@@ -11032,8 +11054,8 @@ void DumpBlockDescriptions(int group, int instance)
 
     MemoryStream ms(0, 0, "UTF/MemoryStream");
     ms.AddRef();
-    ms.SetOption(1, 1.0f);
-    ms.SetOption(2, 2.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&ms)->SetProperty(2, 2.0f);
 
     for (unsigned t = 0; t < 6; ++t) {
         ids.erase(ids.mpBegin, ids.mpEnd);
@@ -11101,7 +11123,7 @@ void DumpBlockDescriptions(int group, int instance)
     for (uint32_t* p = ids.mpBegin; p < ids.mpEnd; ++p) {
     }
     ids.FreeAll();
-    seen.DoNuke(seen.mpRoot);
+    ((FreeCtx*)&seen)->FreeNodes(seen.mpRoot);
 }
 
 // @ 0x0042f720
@@ -11230,7 +11252,7 @@ bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uin
 }
 
 // @ 0x0042ff00
-void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf)
+extern "C" void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf) throw(...)
 {
     BakeSpritesCreate(vecA, f24, f28, f20, vecB, v8, elems, xf);
 }
@@ -11336,3 +11358,7 @@ int CEditorResourceThunk::f(void* p)
     return 0;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+uint32_t g_ResType5 = 0;  // 0x015d13b8
+extern "C" int g_KeyC = -1359649903;  // 0x013eb2d4

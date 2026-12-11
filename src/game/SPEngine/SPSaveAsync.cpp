@@ -8,6 +8,20 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
+struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
+    int Get();  // 0x007f54d0
+};
+struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+    int GetData();  // 0x0093ba70
+};
+struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+};
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+    bool Attach(void*, unsigned int);  // 0x0093bf70
+}; } }
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -23,7 +37,7 @@ struct SecBase6 {
 };
 struct ObjSec6 { uint32_t pad0; SecBase6 sec; };
 struct Mutex6 { Mutex6(int, int); ~Mutex6(); };
-struct Job6 { void GetStatus(); };
+struct Job6 { };
 struct JobPtr6 { void* p; JobPtr6() : p(0) {} ~JobPtr6(); };
 struct JobHolder6 {
   JobPtr6 job;      // +0x00
@@ -49,12 +63,11 @@ struct SvcA6 : SvcBase6 {
 };
 struct SvcB6 : SvcBase6 {
   bool Check(void* key, uint32_t size);   // 0x006bc3e0
-  bool Pack(void* data, uint32_t size, uint32_t* pOut, uint32_t* pLen, uint16_t* pFlag);   // 0x006bd580
   bool Unpack(void* key, uint32_t a, uint32_t b, uint32_t size, uint32_t flag);
 };
 struct Alloc6 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
   virtual void Free(void* p, uint32_t n); };
-struct AllocHolder6 { Alloc6* GetAllocator(); };
+struct AllocHolder6 { };
 struct Provider6 {   // object at +4 of a SvcProvider
 virtual void v0();
 virtual void Release();
@@ -68,8 +81,6 @@ struct ProvPtr6 {
 };
 struct Stream6 {
   ~Stream6();   // 0x0093bde0
-  void* GetData();   // 0x0093ba70
-  void Attach(int a, int b);   // 0x0093bf70
   void SetData(uint32_t p, uint32_t n, int a, int b, uint32_t c);   // 0x0093be30
 virtual void v0();
 virtual void v1();
@@ -128,7 +139,7 @@ struct Job6B : ERInterface6, BGInterface6 {
 };
 JobPtr6::~JobPtr6() {
   if (p != 0) {
-    ((Job6*)p)->GetStatus();
+    ((SP::cJob*)p)->Release();
   }
 }
 // ---- items of slice s006b37d0 end
@@ -137,14 +148,12 @@ JobPtr6::~JobPtr6() {
 extern JobHolder6 g_jobHolder6;   // 0x01604b48
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned          g_lockTimeout;    // 0x014099b8
+extern "C" unsigned          g_lockTimeout;    // 0x014099b8
 namespace EA {
 namespace Thread {
 class Mutex_s006b_47a0 {
 public:
     char mData[0x30];
-    int Lock(unsigned* pTimeout);   // 0x009221b0
-    int Unlock();                   // 0x00922270
 };  // namespace EA::Thread
 }
 }
@@ -161,23 +170,19 @@ struct cJob {
     void*    mpReturnValue;     // +0x20
     void*    mpCleanupValue;    // +0x24
 
-    int  AddRef();                          // 0x0068f950
-    int  Release();                         // 0x00690120
     void Wait();                            // 0x006926b0
-    void AddWeakDependency(cJob* pOther);   // 0x006913c0
-    void AddDependency(cJob* pOther);       // 0x00691380
     int  GetStatus();                       // 0x006909b0
     void SetResult(void* pValue);           // 0x0068f9b0
 };
-extern cJob* g_saveJob;   // 0x01604b48
+extern "C" cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
-    MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { m->Lock(&g_lockTimeout); }
-    ~MutexScopedLock() { mpMutex->Unlock(); }
+    MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(&g_lockTimeout))); }
+    ~MutexScopedLock() { ((EA::Thread::Mutex*)mpMutex)->Unlock(); }
 };
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
-int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
+extern "C" int   __cdecl FUN_00695cf0(void* p) throw(...);   // 0x00695cf0
 int   __cdecl FUN_006b4390(void** p);  // 0x006b4390
 void  __cdecl FUN_006b4710();      // 0x006b4710
 void  __cdecl FUN_006b4720();      // 0x006b4720
@@ -299,8 +304,6 @@ virtual void s5();
     virtual int  Size();       // slot 7 / +0x1c
     GfarStream(void* pData, void* pUnused, const char* pName);  // 0x0093c270
     ~GfarStream();                                              // 0x0093bde0
-    void* GetData();                                            // 0x0093ba70
-    void  SetProperty(int index, float value);                  // 0x0093bb40
     char mData[0x20];
 };
 struct JobBaseA {              // primary base (cILayer)
@@ -358,8 +361,8 @@ struct AsyncSave : JobBaseA, JobBaseB {
 };
 struct AutoRef {
     cJob* mpObject;
-    AutoRef(cJob* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRef() { if (mpObject) mpObject->Release(); }
+    AutoRef(cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
+    ~AutoRef() { if (mpObject) ((SP::cJob*)mpObject)->Release(); }
 };
 // ---- items of slice s006b47a0 end
 
@@ -388,7 +391,7 @@ Job6B::~Job6B()
 // @ 0x006b4490
 bool Job6B::Prepare(JobCtx6* c)
 {
-  void* data = strm.GetData();
+  void* data = ((void*)((::MemoryStream_s0093_ba70*)&strm)->GetData());
   m50 = strm.Size();
   m54 = 0;
   m48 = 0;
@@ -414,13 +417,13 @@ bool Job6B::Prepare(JobCtx6* c)
       if (b) {
         svc = b;
         if (b->Check(&m10, m50))
-          ok = b->Pack(data, m50, &m48, &m4c, &m54) != 0;
+          ok = ((::DatabasePackedFile_s006b_d150*)b)->FUN_006bd580((unsigned int)(data), m50, (void**)(&m48), &m4c, (unsigned int)(&m54)) != 0;
       }
     }
     if (svc) {
       uint32_t d = svc->Detach();
       if (ok) {
-        strm.Attach(0, 0);
+        ((EA::IO::GraphicsFactoryAsyncRequest*)&strm)->Attach(0, 0);
         strm.SetData(m48, m4c, 1, 1, d);
         c->Done(0);
         return true;
@@ -449,7 +452,7 @@ bool Job6B::Finish(JobCtx6* c)
   }
   if (ok && m1c.p) {
     AllocHolder6* h = (AllocHolder6*)m1c.p->sec.Query(0x498d9c1);
-    if (h) h->GetAllocator()->Free(&m10, m4c);
+    if (h) ((Alloc6*)((::C_007f54d0*)h)->Get())->Free(&m10, m4c);
   }
   m48 = 0;
   strm.Flush();
@@ -460,7 +463,7 @@ bool Job6B::Finish(JobCtx6* c)
 }
 
 // @ 0x006b4730
-void FUN_006b4730()
+extern "C" void FUN_006b4730() throw(...)
 {
   gSaveJobReady = 1;
   JobHolder6* p = &g_jobHolder6;
@@ -476,18 +479,18 @@ void FUN_006b4780()
 }
 
 // @ 0x006b47a0
-void __cdecl FUN_006b47a0(cJob* p)
+extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
-        p->AddWeakDependency(g_saveJob);
+        ((SP::cJob*)p)->AddWeakDependency((SP::cJob*)g_saveJob);
         if (p != g_saveJob) {
             cJob* old = g_saveJob;
             if (p)
-                p->AddRef();
+                ((SP::cJob*)p)->AddRef();
             g_saveJob = p;
             if (old)
-                old->Release();
+                ((SP::cJob*)old)->Release();
         }
     }
 }
@@ -496,9 +499,9 @@ void __cdecl FUN_006b47a0(cJob* p)
 void __cdecl FUN_006b4840()
 {
     if (gSaveJobReady == 1) {
-        g_saveMutex.Lock(&g_lockTimeout);
+        ((EA::Thread::Mutex*)&g_saveMutex)->Lock((*(unsigned int const*)(&g_lockTimeout)));
         AutoRef ref(g_saveJob);
-        g_saveMutex.Unlock();
+        ((EA::Thread::Mutex*)&g_saveMutex)->Unlock();
         if (ref.mpObject)
             ref.mpObject->Wait();
     }
@@ -514,9 +517,9 @@ AsyncSave::AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey)
     m4c = 0;
     m50 = 0;
     mStrm.s1();
-    mStrm.SetProperty(1, 1.0f);
-    mStrm.SetProperty(2, 2.0f);
-    mStrm.SetProperty(3, 15000.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(2, 2.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)&mStrm)->SetProperty(3, 15000.0f);
 }
 
 struct LocalHold {
@@ -528,7 +531,7 @@ struct LocalHold {
 // @ 0x006b4a10
 bool AsyncSave::Finish(cJob* c)
 {
-    void* data = mStrm.GetData();
+    void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
     int   size = mStrm.Size();
     LocalHold obj;
     if (!m1c.p->Make(&m10, (void**)&obj.p, 3, 2, 1, 0)) {
@@ -559,7 +562,7 @@ bool AsyncSave::Finish(cJob* c)
 }
 
 // @ 0x006b4b60
-char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3)
+extern "C" char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3) throw(...)
 {
     char result = 0;
     ResMgr* mgr = (ResMgr*)SP::ResourceManager();
@@ -612,7 +615,7 @@ bool JobBaseB::Complete()
     cJob* job1 = 0;
     if (!mgr->BeginJob(&job1)) {
         if (job1)
-            job1->Release();
+            ((SP::cJob*)job1)->Release();
         mgr->Unlock();
         return false;
     }
@@ -628,9 +631,9 @@ bool JobBaseB::Complete()
         cJob* job2 = 0;
         if (!mgr->BeginJob(&job2)) {
             if (job2)
-                job2->Release();
+                ((SP::cJob*)job2)->Release();
             if (job1)
-                job1->Release();
+                ((SP::cJob*)job1)->Release();
             mgr->Unlock();
             return false;
         }
@@ -638,14 +641,14 @@ bool JobBaseB::Complete()
         job2->mpCallback = (void*)&FUN_006b4710;
         job2->mpCallbackData = self;
         job2->SetResult(self);
-        job1->AddDependency(job2);
+        ((SP::cJob*)job1)->AddDependency((SP::cJob*)job2);
         job1->mThreadAffinity = 4;
         job1->mpCallback = (void*)&FUN_006b4720;
         job1->mpCallbackData = self;
         job1->SetResult(self);
         job2->GetStatus();
         if (job2)
-            job2->Release();
+            ((SP::cJob*)job2)->Release();
     } else {
         job1->mThreadAffinity = 4;
         job1->mpCallback = (void*)&FUN_006b4b50;
@@ -655,7 +658,12 @@ bool JobBaseB::Complete()
     FUN_006b47a0(job1);
     job1->GetStatus();
     if (job1)
-        job1->Release();
+        ((SP::cJob*)job1)->Release();
     mgr->Unlock();
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
+extern "C" cJob* g_saveJob = 0;  // 0x01604b48
+extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8

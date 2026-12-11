@@ -16,6 +16,7 @@
 #include "SP/cString.h"
 #include <new>
 #include <string.h>
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s005cb060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -30,14 +31,13 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);         // 0x00435ed0
 }
 namespace SP {
-void GetDirectory(uint32_t id, void* out, int flags);  // 0x00688830
+extern "C" void GetDirString(uint32_t id, void* out, int flags) throw(...);  // 0x00688830
 }
 namespace SP {
 inline int GetAudioSystem() {
@@ -49,19 +49,19 @@ inline int GetAudioSystem() {
 
 // @ 0x005cbb70
 namespace SP {
-bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results)
+extern "C" bool EditorCommandHandler(const char* command, void* context, uint32_t* args, int* results) throw(...)
 {
   if (strcmp(command, "EditorTest") == 0)
     return true;
   if (strcmp(command, "PlayAudio") == 0) {
     if (*results == 0)
-      PlayAudio(*args, GetAudioSystem());
+      RecordEvent2(*args, GetAudioSystem());
     else
-      PlayAudio(*args, *results);
+      RecordEvent2(*args, *results);
     return true;
   }
   if (strcmp(command, "GetDirectory") == 0) {
-    GetDirectory(*args, results, 0);
+    GetDirString(*args, results, 0);
     return true;
   }
   return false;

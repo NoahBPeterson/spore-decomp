@@ -14,6 +14,40 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include <math.h>
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
+    unsigned int GetColorID() const;  // 0x006c0200
+}; }
+struct cSPVector3_s0049_cfd0;
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
+    void F00(int, float);  // 0x00c88a00
+    void DestroyEffect(int, int);  // 0x00c8ad30
+    void sub_b2e0();  // 0x00c8b2e0
+}; }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+struct cSPTransform_s0049_cfd0 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void TransformVector(cSPVector3_s0049_cfd0*);  // 0x0049d640
+};
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void DtorBody();  // 0x00b184c0
+}; }
+struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
+    void Set3(float*);  // 0x00c88670
+    void Set4(float*);  // 0x00c886d0
+};
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 float CeilToFloat(float);  // 0x0083ce70
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -35,7 +69,7 @@ class cMixMode_s00ea_a9a0 { public:
     virtual void Release();                             // +4
     uint32_t pad[0x1c];
     cMixMode_s00ea_a9a0(ResourceKey key, void* mgr);               // 0x00ea9320 (ret 0x10: key by value + manager)
-    static void* operator new(size_t sz, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+    static void* operator new(size_t sz, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
 };
 }
 }
@@ -89,9 +123,7 @@ namespace SP {
 namespace Audio {
 struct GonzagoController {
     void Activate(uint32_t subsystem, int a, int b);   // 0x00c8b130
-    void SetFade(int a, float value);                  // 0x00c88a00
     void SetVolume(int a, float value);                // 0x00c8a020
-    void Deactivate(int a, int b);                     // 0x00c8ad30
     char mData[0x64];
 };
 }
@@ -156,9 +188,8 @@ extern void* gScenarioState;        // 0x016c7aa4
 extern "C" void* FUN_006c0200();                              // 0x006c0200
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
 extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
-extern "C" void* SP_ModelManager();                           // 0x0067dd80
-extern "C" void* ScenarioTutorials_GetObject0();              // 0x00efc910
-extern "C" void* ScenarioTutorials_GetObject1();              // 0x00efc8f0
+extern "C" void* FUN_00efc910() throw(...);              // 0x00efc910
+extern "C" void* FUN_00efc8f0() throw(...);              // 0x00efc8f0
 extern "C" void AudioSetListener3(void* s, float x, float y, float z);  // 0x009fbc50
 extern "C" float __cdecl sqrtf(float);
 struct Vec3 { float x, y, z; };
@@ -232,8 +263,6 @@ virtual void m24();
 struct SpatialView {
     void ctor();
     bool LoadModel(int name);
-    void f00c8ad30(int a, int b);
-    void f00c8b2e0();
     void f00c8a420();
     bool Write(void* stream);                               // 0x00c88a90
 };
@@ -249,15 +278,13 @@ struct cSpatialObject {
 
     bool f00c8a550(int name);   // 0x00c8a550
     bool LoadModel(int name);};
-struct CommunityView { void func54h(const Vec3* p); };
+struct CommunityView { };
 struct GameDataView {
     void ctor();
-    void dtor();
     bool Write(void* stream);                               // 0x00b18590
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
-extern "C" void FUN_00657240(int a, int handle, const Vec3* pos);  // 0x00657240
-extern "C" cGameNounManager* SP_NounManager();                // 0x00b3d300
+extern "C" void LogEvent_3475331(int a, int handle, const Vec3* pos) throw(...);  // 0x00657240
 void operator delete(void* p);
 namespace EA {
 namespace IO {
@@ -351,7 +378,6 @@ struct cPlaceableSound {
 
     void ctorGameData();
     void f00c8a020(int a, float v);     // cSpatialObject helper on this
-    void f00eab860(int v);              // 0x00eab860
 
     cPlaceableSound* Construct();
     void CommitAllProperties();
@@ -385,8 +411,6 @@ struct cProperty {
     uint32_t  pad0[4];                           // +0x00
     uint16_t  pad10;                             // +0x10
     uint16_t  mnType;                            // +0x12
-    float*    GetValueFloat();                   // 0x0041ea70
-    uint32_t* GetValueUInt32();                  // 0x0041ea00
     bool*     GetValueBool();                    // 0x0041e920
 };
 struct cPropertyList_s00ea_c530 {
@@ -424,13 +448,12 @@ struct IPropertyMgr {
 };
 void* GetEapdObjectError();                      // 0x008de1a0 (cdecl)
 void  PropertyPairRead(void* a, void* b, void* c);       // 0x00eed0b0 (cdecl)
-bool  SP_GetPropertyAsVector3(void* list, uint32_t id, void* out);  // 0x006a1110
 bool  SP_GetPropertyAsFloat(void* list, uint32_t id, void* out);    // 0x0040cf10
 inline bool ReadFloat(cPropertyList_s00ea_c530* list, uint32_t id, float& value)
 {
     cProperty* prop;
     if (list && list->Query(id, &prop) && prop->mnType == 0xd) {
-        value = *prop->GetValueFloat();
+        value = *((EA::Variant*)prop)->GetFloat();
         return true;
     }
     return false;
@@ -439,7 +462,7 @@ inline bool ReadUInt(cPropertyList_s00ea_c530* list, uint32_t id, uint32_t& valu
 {
     cProperty* prop;
     if (list && list->Query(id, &prop) && prop->mnType == 0xa) {
-        value = *prop->GetValueUInt32();
+        value = *((EA::Variant*)prop)->GetUint32();
         return true;
     }
     return false;
@@ -453,7 +476,7 @@ inline bool ReadBool(cPropertyList_s00ea_c530* list, uint32_t id, uint8_t& value
     }
     return false;
 }
-SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 struct Stopwatch160 {
     uint32_t m0;                                 // +0x00  (abs +0x160)
     uint32_t m4;                                 // +0x04  (abs +0x164)
@@ -518,8 +541,6 @@ struct cPlayerCityMusic {
     char         pad1cc[0x1e0 - 0x1cc];
     float*       mp1e0;                          // +0x1e0  note-duration array
 
-    cCreatureBase* GetCreature();                // 0x006c0200
-    void        CommitAllProperties();           // 0x00eab900
 
     void        FUN_00eac530();                  // 0x00eac530
     void        SetPosition(float*);             // 0x00eacd50
@@ -540,10 +561,8 @@ struct cSPTransform_s00ea_c530 {
     float m[12];                                     // opaque 0x30-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
     void SetA(const cSPVector3_s00ea_c530* v);                  // 0x006ba800
-    void TransformVector(const cSPVector3_s00ea_c530* v);       // 0x0049d640
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
-cSPVector3_s00ea_c530* normalized_safe(cSPVector3_s00ea_c530* out, const cSPVector3_s00ea_c530* in);    // 0x00449c20
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
 extern g16c7aa4_t* g_16c7aa4;                                          // 0x016c7aa4
 struct CityMusicVoice {
@@ -574,7 +593,6 @@ struct CityMusicVoice {
     virtual cSPVector3_s00ea_c530*  V5c(cSPVector3_s00ea_c530* out);       // +0x5c
 
     // --- data -------------------------------------------------------------
-    void        func58h(uint32_t id);                // 0x00c886d0
     void        FUN_00eaca50(uint32_t id);           // 0x00eaca50
     char        pad04[0xe0 - 0x04];
     void*       mpE0;                                // +0xe0  pending event object
@@ -607,13 +625,13 @@ void cNPCCityMusic::SetGonzagoEnabled(bool enabled)
             return;
         mGonzagoActive = 1;
         mGonzago.Activate(mGonzagoSubsystem, 0, 1);
-        mGonzago.SetFade(1, kGonzagoOne);
+        ((Simulator::cSpatialObject*)&mGonzago)->F00(1, kGonzagoOne);
         mGonzago.SetVolume(1, mGonzagoScale * mGonzagoVolume);
     } else {
         if (!mGonzagoActive)
             return;
         mGonzagoActive = 0;
-        mGonzago.Deactivate(1, 0);
+        ((Simulator::cSpatialObject*)&mGonzago)->DestroyEffect(1, 0);
     }
 }
 }}  // namespace SP::Audio
@@ -631,7 +649,7 @@ void cPlaceableSound::CommitAllProperties()
     AudioSysAT* at = Audio_GetSystemAT();
     int handle = at ? at->v20() : 0;
     m114 = handle;
-    FUN_00657240(m118, handle, (const Vec3*)&mSpatX);
+    LogEvent_3475331(m118, handle, (const Vec3*)&mSpatX);
     RecordEvent4((uint32_t)m114, 0xc57f4567, m98, 0);
     RecordEvent4((uint32_t)m114, 0x25df0108, level1, 0);
     if (m121 != 0) {
@@ -756,14 +774,14 @@ void cPlaceableSound::Shutdown()
     }
     if (m126 != 0) {
         m126 = 0;
-        ((SpatialView*)((char*)this + 0x34))->f00c8ad30(1, 0);
+        ((Simulator::cSpatialObject*)((char*)this + 0x34))->DestroyEffect(1, 0);
     }
     if (m2c != 0) {
         void* p = m2c;
         m2c = 0;
         ((RefObj*)p)->v1();
     }
-    ((SpatialView*)((char*)this + 0x34))->f00c8b2e0();
+    ((Simulator::cSpatialObject*)((char*)this + 0x34))->sub_b2e0();
 }
 
 // @ 0x00eabe90
@@ -772,7 +790,7 @@ bool cSpatialObject::LoadModel(int name)
     flags |= 8;
     bool ok = f00c8a550(name);
     if (model != 0) {
-        ModelMgr* mgr = (ModelMgr*)SP_ModelManager();
+        ModelMgr* mgr = (ModelMgr*)SP::ModelManager();
         int m = (int)model;
         uint32_t id = mgr->m28(0x6669387, 0);
         if (id < 0x40) {
@@ -826,8 +844,8 @@ void cPlaceableSound::Update()
     uint8_t isTutorial = 0;
     uint8_t isScenario = 0;
     if (state == 1) {
-        isTutorial = (uint8_t)(ScenarioTutorials_GetObject0() == obj);
-        isScenario = (uint8_t)(ScenarioTutorials_GetObject1() == obj);
+        isTutorial = (uint8_t)(FUN_00efc910() == obj);
+        isScenario = (uint8_t)(FUN_00efc8f0() == obj);
     }
     uint8_t wasSelected = m125;
 
@@ -849,7 +867,7 @@ void cPlaceableSound::Update()
     }
     if (!skip && m120 != 0) {
         if (state == 2) {
-            cGameNounManager* mgr = SP_NounManager();
+            cGameNounManager* mgr = SP::NounManager();
             void* avatar = mgr->GetAvatar();
             if (avatar) {
                 Vec3* pos = (Vec3*)((VObj*)((char*)avatar + 0xc0))->v2c();
@@ -890,7 +908,7 @@ void cPlaceableSound::Update()
         }
     }
 
-    f00eab860((isScenario || isTutorial) ? 1 : 0);
+    ((SP::Audio::cNPCCityMusic*)this)->SetGonzagoEnabled((isScenario || isTutorial) ? 1 : 0);
     if (m114 != 0 && wasSelected == 0) {
         PostSoundMessage((uint32_t)m114, 0);
         m114 = 0;
@@ -901,7 +919,7 @@ void cPlaceableSound::Update()
 // @ 0x00eac310
 void cPlaceableSound::SetPosition(const Vec3* p)
 {
-    ((CommunityView*)this)->func54h(p);
+    ((VecThing*)this)->Set3((float*)p);
     uint8_t wasActive = m74;
     mF0 = 1;
     if (wasActive != 0 && mE0 != 0)
@@ -942,7 +960,7 @@ cPlaceableSound* cPlaceableSound::Destroy(uint8_t flags)
         q->v1();
     }
     ((SpatialView*)((char*)this + 0x34))->f00c8a420();
-    ((GameDataView*)this)->dtor();
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if (flags & 1)
         operator delete(this);
     return this;
@@ -964,8 +982,8 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
     if (mp11c != 0) {
         ReadUInt (mp11c, 0x6dba9e07, m1a4);
         ReadFloat(mp11c, 0xcce9e754, m160.m28);
-        SP_GetPropertyAsVector3(mp11c, 0xb14ca983, &m160.m2c);
-        SP_GetPropertyAsVector3(mp11c, 0x4888547a, &mp198);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0xb14ca983, (cSPVector3*)&m160.m2c);
+        SP::GetPropertyAsVector3((SP::cPropertyList const*)mp11c, 0x4888547a, (cSPVector3*)&mp198);
         ReadFloat(mp11c, 0x8d3ef5d0, m160.m18);
         ReadFloat(mp11c, 0x4102db36, m160.m1c);
         ReadFloat(mp11c, 0x0eb4af2d, m160.m20);
@@ -1019,7 +1037,7 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
 // @ 0x00eaca50
 void CityMusicVoice::FUN_00eaca50(uint32_t id)
 {
-    func58h(id);                                     // 0x00c886d0
+    ((VecThing*)this)->Set4((float*)id);                                     // 0x00c886d0
 
     if (mF7 == 0)
         return;
@@ -1027,7 +1045,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         return;
 
     SP::Audio::cPlayerCityMusic* owner = (SP::Audio::cPlayerCityMusic*)((char*)this - 0x34);
-    cCreatureBase* creature = owner->GetCreature();  // 0x006c0200
+    cCreatureBase* creature = ((cCreatureBase*)((SP::cCivData*)owner)->GetColorID());  // 0x006c0200
     if (creature == 0)
         return;
 
@@ -1061,10 +1079,10 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
             lo = m11c;
             hi = m120;
         }
-        cSPVector3_s00ea_c530* n = normalized_safe(&v,
-            V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo)));   // 0x00449c20
+        cSPVector3_s00ea_c530* n = (cSPVector3_s00ea_c530*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&v,
+            (rw::math::fpu::Vector3Template<float, 0> const*)(V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo))));   // 0x00449c20
         xf.SetA(n);                                  // 0x006ba800
-        xf.TransformVector(&mV124);                  // 0x0049d640
+        ((cSPTransform_s0049_cfd0*)&xf)->TransformVector((cSPVector3_s0049_cfd0*)&mV124);                  // 0x0049d640
         mF4 = 1;
     }
 
@@ -1097,6 +1115,9 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         if (m118 == c)
             return;
         m118 = (float)c;
-        owner->CommitAllProperties();                // 0x00eab900
+        ((cPlaceableSound*)owner)->CommitAllProperties();                // 0x00eab900
     }
 }
+
+// globals this file uses, with the values the game starts with
+char g_16c71e8[1176];  // 0x016c71e8

@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_DropFruitTarget@@YAXPAXPAUFruitState@@@Z  00d75700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_BindFruitNode@@YAXPAVcGameObject@@PAUFruitState@@0@Z  00d754b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_PickFruitTarget@@YADPAVcGameObject@@PAUFruitState@@@Z  00d75f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  _SP_BindFruitNode  00d754b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  _SP_PickFruitTarget  00d75f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_PickFruitAndMove@@YAXPAVcGameObject@@PAX111PAUFruitState@@@Z  00d755b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_GetClosestGroundFruit@@YAPAVcGameObject@@PAV1@M@Z  00d75e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_NearestFruitIndex@@YAIPAVcGameObject@@0@Z  00d75740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

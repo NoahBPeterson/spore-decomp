@@ -1,2 +1,0 @@
-# 0x00c5bd40: c2's choices that make cl 15.00 build retail's bytes from _at_00c50000.cpp (tools/c2force/c2force.py)
-order ?FUN_00c5bd40@@YIPAUcRaidEvent@@PAU1@PAX@Z 0 5 < 6 < 8 < 10 < 11 < 12 < 13 < 14 < 15 < 16 < 18 < 19 < 20 < 21 < 22 < 23 < 24 < 7 < 25

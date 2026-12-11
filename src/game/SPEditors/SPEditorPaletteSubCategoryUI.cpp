@@ -10,11 +10,15 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+struct cSPPaletteUI_s005c_ae30 {  // defined in SPEditors/SmallFunctions.cpp
+    int GetCategory(int);  // 0x005cae30
+};
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
 using EA::ResourceMan::Key;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 #define PV(n) virtual void pv##n();
 namespace EA {
 namespace UTFWin {
@@ -158,9 +162,8 @@ struct Vector2 {
   Vector2(float x_, float y_) : x(x_), y(y_) {}
   Vector2(const Vector2& v) : x(v.x), y(v.y) {}
 };
-IWinButton* CreateButtonFromKeys(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent);  // 0x00808930
+extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent) throw(...);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
-IWindow_s005c_a070* CreateTextWindow(IWindow_s005c_a070* parent);                               // 0x008064c0
 IWindow_s005c_a070* CreateImageWindow(Key* key, Vector2 offset, IWindow_s005c_a070* parent);    // 0x00807880
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
@@ -185,7 +188,6 @@ class cSPPaletteCategory {  // retail layout (RefCountVTemplate + IUnknown32 bas
   cString mCategoryName;                              // +0x5c
   char pad6c[0x7c - 0x5c - 0x14];
   Key mButtonImageKey;                                // +0x7c
-  cSPPaletteCategory* GetSubCategory(int index);      // 0x005cae30
 };
 class cSPPaletteSubCategoryUI : public IWinProc_s005c_a070 {
  public:
@@ -229,7 +231,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
   mRootArea = mWinRoot->GetRealArea();
   int count = (int)data->mSubCategories.size();
   for (int i = 0; i < count; i++) {
-    IWinButton* btn = CreateButtonFromKeys(keys, 3, i, Vector2(0.0f, 0.0f), mWinRoot);
+    IWinButton* btn = SPUIHelpers_SetButtonImages(keys, 3, i, Vector2(0.0f, 0.0f), mWinRoot);
     if (!btn)
       continue;
     IWindow_s005c_a070* btnWin = btn->ToWindow();
@@ -271,14 +273,14 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     mTargetAlphas.push_back(alpha);
 
     ARC<cSPPaletteCategoryUI> cat(new ("Editor", 0, 0, 0, 0) cSPPaletteCategoryUI());
-    cat->Init(data->GetSubCategory(i), subWin, arg3);
+    cat->Init(((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i)), subWin, arg3);
     cat->SetVisibility(true);
     mCategoryUIs.push_back(cat);
 
-    IWindow_s005c_a070* label = CreateTextWindow(btnWin);
+    IWindow_s005c_a070* label = (IWindow_s005c_a070*)CreateDefaultTextWindow((UIWindowInterface*)btnWin);
     if (label) {
       label->SetTextFontID(0x535e94ca);
-      const wchar_t* caption = data->GetSubCategory(i)->mCategoryName.GetText();
+      const wchar_t* caption = ((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mCategoryName.GetText();
       label->SetCaption(caption);
       label->SetFlag(2, false);
       label->SetFlag(0x10, true);
@@ -306,8 +308,8 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       arrow->SetArea(c);
     }
 
-    if (data->GetSubCategory(i)->mButtonImageKey.mInstance != 0) {
-      IWindow_s005c_a070* icon = CreateImageWindow(&data->GetSubCategory(i)->mButtonImageKey, Vector2(0.0f, 0.0f), btnWin);
+    if (((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey.mInstance != 0) {
+      IWindow_s005c_a070* icon = CreateImageWindow(&((cSPPaletteCategory*)((::cSPPaletteUI_s005c_ae30*)data)->GetCategory(i))->mButtonImageKey, Vector2(0.0f, 0.0f), btnWin);
       if (icon) {
         const Rect& ir = icon->GetArea();
         float h = ir.mBottom - ir.mTop;

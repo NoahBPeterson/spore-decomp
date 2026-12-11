@@ -10,9 +10,16 @@
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+struct PredState {  // defined in Spui/_at_007f0000.cpp
+    int Refresh();  // 0x007ffa50
+};
+namespace SP {
+struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
+    int Contains(float const*);  // 0x005f2350
+}; }
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t, const char* name, int a, int b, int c, int d);
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 // ---- items of slice s007f8540 end
 
 // ---- items of slice s007fc880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -27,11 +34,10 @@ void* operator new(size_t, const char* name, int a, int b, int c, int d);
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 bool __cdecl PredCheck(void* self, char* p);                                      // 0x007ff8f0
-bool __cdecl FUN_00809700(void* root, bool (__cdecl* pred)(void*, char*), void* ctx);  // 0x00809700
+extern "C" bool __cdecl VisitWindowTreeBreadthFirst(void* root, bool (__cdecl* pred)(void*, char*), void* ctx) throw(...);  // 0x00809700
 struct Vec2 { float x, y; };
 struct Rect4 {
   float l, t, r, b;
-  int Contains(const float* pt);                      // 0x005f2350
 };
 struct PredVisitCtx { char flag; int arg; };
 class cSPUIBehaviorPredicateWinState { public:
@@ -41,7 +47,6 @@ class cSPUIBehaviorPredicateWinState { public:
   char pad1c[0x8];
   uint32_t mQueryHexParam;    // +0x24
   char pad28[4];
-  void* Refresh();                                    // 0x007ffa50
   uint8_t Evaluate();
 };
 // ---- items of slice s007ffc70 end
@@ -49,7 +54,7 @@ class cSPUIBehaviorPredicateWinState { public:
 // @ 0x007ffc70
 uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
 {
-  void* p = Refresh();
+  void* p = ((void*)((::PredState*)this)->Refresh());
   if (!p)
     return 0;
   void* p3 = (void*)((void* (__thiscall*)(void*))VFN(p, 0x14))(p);
@@ -99,7 +104,7 @@ uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
       ((void (__thiscall*)(void*, Vec2*))VFN(p3, 0x3c))(p3, &pos);
       Vec2 pt = ((Vec2 (__thiscall*)(void*, Vec2))VFN(p, 0xc4))(p, pos);
       Rect4 rect = *((Rect4* (__thiscall*)(void*))VFN(p, 0x38))(p);
-      r = (uint8_t)rect.Contains(&pt.x);
+      r = (uint8_t)((SP::cSPSwatchPlanner*)&rect)->Contains(&pt.x);
       break;
     }
     case 0xb:
@@ -160,7 +165,7 @@ uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
       PredVisitCtx ctx;
       ctx.flag = 0;
       ctx.arg = 1;
-      FUN_00809700(p, PredCheck, &ctx);
+      VisitWindowTreeBreadthFirst(p, PredCheck, &ctx);
       r = (uint8_t)ctx.flag;
       break;
     }

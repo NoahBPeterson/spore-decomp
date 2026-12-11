@@ -3,7 +3,6 @@
 007f62c0 121 complete; keeps `this` in ecx (original re-reads mBegin/mEnd each iteration); _ReadWriteBarrier() stops the loop bound being hoisted into ecx; flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; equiv PASS (249 valid, 100% cov)
 007f6340 89 complete; loop register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 007f6a60 37 complete; Color::Lerp/vcall register schedule differs
-007f6ee0 114 complete; range copy loop layout differs
 007f7290 131 complete; reference-slot setup register/frame differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 esi, ret#2 ebp]
 007f7c00 162 complete copy_backward of cAnimationInfo; register schedule differs
 007f7ce0 143 complete fill/copy of cAnimInfo from one source; register schedule differs

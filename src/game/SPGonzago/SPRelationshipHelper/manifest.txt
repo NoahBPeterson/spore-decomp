@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPRelationshipHelper.cpp  ?SP_DoCommunityReaction@@YAXPAHMABUVector3@@@Z  00ff5270  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipHelper.cpp  _SP_DoCommunityReaction  00ff5270  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

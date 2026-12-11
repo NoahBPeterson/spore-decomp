@@ -13,6 +13,10 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+void operator delete[](void*);  // 0x00f47380
+int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
+namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
@@ -31,7 +35,7 @@ extern void* gpEmptyBucketArray[2];   // 0x0154DF28
 extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
 extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
-extern "C" const char g_eastlAllocatorFile_13ebb38[];   // ".../EASTL/allocator.h"
+extern "C" const char kEastlAllocFile[];   // ".../EASTL/allocator.h"  // 0x013ebb38
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -118,8 +122,6 @@ virtual void v34();
     virtual bool ReadProp(void* pData, int nSize);             // +0x38
 };
 struct Elem16;
-Elem16*   __cdecl UninitialisedCopy16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);             // 0x00C7EA30
-void      __cdecl CopyBackward16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);                  // 0x00EDBA80
 struct Elem16 {
     uint32_t m0;   // +0x00
     uint32_t m4;   // +0x04
@@ -150,8 +152,8 @@ struct TWString {
 TWString* __cdecl ConvertToString16W(TWString* pOut, const char* pSrc, int nLen);          // 0x0093C5A0
 TWString* __cdecl ConvertToString16FromW(TWString* pOut, const TWString* pSrc);             // 0x0093C6D0
 void      __cdecl TypedValueToString16(TWString* pOut, const void* pValue);                 // 0x00694F00
-bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
-                          const wchar_t* pType);
+extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
+                          const wchar_t* pType) throw(...);
 // ---- items of slice s006755c0 end
 
 // @ 0x00571e80
@@ -187,7 +189,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     RehashResult rehashResult;
     ((PrimeRehashPolicy*)(void*)((char*)this + 0x10))->GetNextBucketCount(&rehashResult, nBucketCount, mnElementCount, 1);
 
-    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, g_eastlAllocatorFile_13ebb38, 0xd1);
+    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, kEastlAllocFile, 0xd1);
     if (pNew != 0)
         pNew[0] = *pKey;     // read again after the call
     pNew[1] = 0;
@@ -210,7 +212,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
 }
 
 // @ 0x00675990
-bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue, const wchar_t* pType)
+extern "C" bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue, const wchar_t* pType) throw(...)
 {
     TWString strValue;                                  // formatted value
     strValue.mpBegin = gEmptyString16;                  // the retail empty-string triple: the capacity
@@ -270,7 +272,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
             ++pSrc;
         if (pLast != 0)
             *pLast = *(mpEnd - 1);
-        CopyBackward16(pPos, mpEnd - 1, mpEnd);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *pPos = *pSrc;
         ++mpEnd;
         return;
@@ -281,12 +283,12 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     Elem16*  pNewBegin = 0;
     if (nNewSize != 0)
         pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
-                                        g_eastlAllocatorFile_13ebb38, 0xd1);
+                                        kEastlAllocFile, 0xd1);
 
-    Elem16* pMid = UninitialisedCopy16(mpBegin, pPos, pNewBegin);
+    Elem16* pMid = (Elem16*)FUN_00c7ea30((int*)mpBegin, (int*)pPos, (int*)pNewBegin);
     if (pMid != 0)
         *pMid = *pValue;
-    Elem16* pNewEnd = UninitialisedCopy16(pPos, mpEnd, pMid + 1);
+    Elem16* pNewEnd = (Elem16*)FUN_00c7ea30((int*)pPos, (int*)mpEnd, (int*)(pMid + 1));
 
     if (mpBegin != 0)
         operator delete[](mpBegin);
@@ -294,3 +296,6 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     mpCap   = pNewBegin + nNewSize;
     mpBegin = pNewBegin;
 }
+
+// globals this file uses, with the values the game starts with
+char g_bWriteTypeAttribute = 0;  // 0x015d8b51

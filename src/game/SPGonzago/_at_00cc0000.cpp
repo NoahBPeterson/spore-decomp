@@ -12,8 +12,39 @@
 #include "SP/cPlanet.h"
 #include "SP/cSPSwatch.h"
 #include "EA/Messaging/Server.h"
-void FUN_00e099d0(signed char);  // 0x00e099d0
-void FUN_00e09a50(signed char);  // 0x00e09a50
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+struct cCursorMgr_s0080_13c0 {  // defined in Spui/SmallFunctions.cpp
+    int GetCursor();  // 0x008013c0
+};
+struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
+    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
+};
+struct IObj;
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
+struct TerrainCursor_s00b2_fba0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void SetMode(int);  // 0x00b2fba0
+};
+namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
+void operator delete[](void*);  // 0x00f47380
+struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GiveOrder(void*, void*, void*);  // 0x00c275b0
+};
+struct Class12 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void FUN_00d12fc0();  // 0x00d12fc0
+};
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct Vector3_s00cc_efb0;
+struct cGameData;
+extern "C" int GetTribeCursorID(cGameData*, Vector3_s00cc_efb0 const*) throw(...);  // 0x00ccefb0
+struct IV_s00b6_94a0;
+extern "C" void FUN_00b69990(IV_s00b6_94a0*) throw(...);  // 0x00b69990
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
+extern "C" void FUN_00e099d0(signed char) throw(...);  // 0x00e099d0
+extern "C" void FUN_00e09a50(signed char) throw(...);  // 0x00e09a50
 using EA::Messaging::Server;
 
 // ---- items of slice s00cc22c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,12 +98,9 @@ public:
     bool mbLoadingModel;            // 0x44
     bool mbAnimationsStarted;       // 0x45
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a);
-void* operator_new(size_t nSize, const char* pName, int a, int b);
 inline void* operator new(size_t nSize, const char* pName, int a, int b, int c, int d)
 {
-    return operator_new(nSize, pName, a, b, c, d);
+    return operator new[](nSize, pName, a, b, (char const*)c, d);
 }
 uint32_t GetTrailEffectId();
 struct FlakData {
@@ -88,30 +116,24 @@ template <class R> inline R V0(void* o, int off) { return ((R (__thiscall *)(voi
 template <class R, class A> inline R V1(void* o, int off, A a) { return ((R (__thiscall *)(void*, A))(*(void***)o)[off / 4])(o, a); }
 template <class R, class A, class B> inline R V2(void* o, int off, A a, B b) { return ((R (__thiscall *)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 template <class R, class A, class B, class C> inline R V3(void* o, int off, A a, B b, C c) { return ((R (__thiscall *)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
-Server* GetServer();                                                 // 0x883860
 int  __stdcall GetPauseGateCount(u32 gate);                          // 0x00b320d0 (ret 4)
 void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
-void __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);     // 0x00571db0 (ret 0x14)
 struct TerrainCursor                                                 // the hovered terrain cursor
 {
-    void SetMode(int mode);                                          // 0x00b2fba0 (ret 4)
 };
-TerrainCursor* __cdecl GetGameTerrainCursor();                       // 0x00b30d70
 struct CameraCtl                                                     // SP::cTerrainCameraController
 {
     char pad00[0x390];
     u8   mMode390;                                                   // +0x390
     void SetToggle(bool on);                                         // 0x00b0f950 (ret 4)
 };
-CameraCtl* __cdecl GetCameraCtl();                                   // 0x00b3d280
 struct TcRefObj                                                      // refcounted helper (+0x5c, +0xc0)
 {
     virtual void AddRef();                                           // +0x00
     virtual void Release();                                          // +0x04
     virtual void Slot8();                                            // +0x08
     virtual void Release3();                                         // +0x0c
-    void Reset();                                                    // 0x00d12fc0
 };
 struct Stopwatch                                                     // EA::Stopwatch at +0xa8
 {
@@ -119,7 +141,6 @@ struct Stopwatch                                                     // EA::Stop
     u32 mStop;                                                       // +0x04
     u32 mDelta;                                                      // +0x08
     u32 mPad;                                                        // +0x0c
-    void Restart();                                                  // 0x00571e80
 };
 struct TcTerrain                                                     // the planet view at +0x40
 {
@@ -127,7 +148,6 @@ struct TcTerrain                                                     // the plan
 };
 struct Citizen                                                       // SP::cSPCreatureCitizen
 {
-    void* GiveOrder(void* a, void* b, void* c);                      // 0x00c275b0 (ret 0xc)
 };
 u32 g_msgToken169b1c4;                                               // 0x0169b1c4
 class cSPUITCCCursorStrategy
@@ -203,10 +223,8 @@ VSLOT(9);
 VSLOT(10);
     virtual char CreateCursor(u32 id, int z, SelCursor** out);    // +0x2c
 };
-IEffectsManager* EffectsManager();                                // 0x0067ddd0
 struct IPlanetModel {
     void  F_00b81630(Vec3* out, void* a);                         // 0x00b81630
-    Vec3* F_00b7e3b0(Vec3* out, const Vec3* in);                  // 0x00b7e3b0
 };
 IPlanetModel* PlanetModel();                                      // 0x00b3d350
 void F_006985b0(Vec3* up, const Vec3* facing);                    // 0x006985b0
@@ -214,23 +232,14 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 // ---- items of slice s00ccece0 end
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
-void*  GetGameTerrainCursor_s00cc_fc20();                 // 0x00b30d70
-void*  FUN_00b3d240();                         // 0x00b3d240
-void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
-uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
 void*  FUN_0067cab0();                         // 0x0067cab0
-void   FUN_00b69990(void*);                    // 0x00b69990
-void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
 struct CurMgrT {
-    void*  GetCursor();                      // 0x008013c0, thiscall
     unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
 };
 struct NounOwnerT {
-    void*  GetOwner();                       // 0x00bfc5f0, thiscall
 };
 struct StackVec {
     void**  mpBegin;    // +0x00
@@ -328,7 +337,7 @@ void cSPUITCCCursorStrategy::FUN_00cce5e0()
 void cSPUITCCCursorStrategy::FUN_00cce940()
 {
     if (mpRef5c) {
-        mpRef5c->Reset();
+        ((Class12*)mpRef5c)->FUN_00d12fc0();
         if (mpRef5c) {
             TcRefObj* old = mpRef5c;
             mpRef5c = 0;
@@ -338,14 +347,14 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
     if (mpHandler) {
         void* h = mpHandler;
         mpHandler = 0;
-        RemoveHandler(h, mH48, mH4c, mH50, mH54);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH48, (unsigned int const*)mH4c, mH50, mH54);
     }
     g_msgToken169b1c4 = 0;
-    V3<void>(GetServer(), 0x14, 0x706bf688, 0, 0);
+    V3<void>(EA::Messaging::GetServer(), 0x14, 0x706bf688, 0, 0);
 }
 
 // @ 0x00cce9b0
-u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
+extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c) throw(...)
 {
     void** it = (void**)vec[0];
     void** end = (void**)vec[1];
@@ -354,7 +363,7 @@ u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
     do {
         void* o = *it;
         Citizen* cit = o ? (Citizen*)V1<void*>(o, 0xb8, (void*)0x4f176642) : 0;
-        cit->GiveOrder(a, b, c);
+        ((cCreatureCitizen*)cit)->GiveOrder(a, b, c);
         ++it;
     } while (it != end);
     return 0;
@@ -363,7 +372,7 @@ u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c)
 // @ 0x00ccea10
 void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 {
-    if ((GetCameraCtl() != 0 && GetCameraCtl()->mMode390 != 0) || flag) {
+    if (((CameraCtl*)SP::ActiveGameCamera() != 0 && ((CameraCtl*)SP::ActiveGameCamera())->mMode390 != 0) || flag) {
         mStop.mStart = 0;
         mStop.mStop = 0;
         mStop.mDelta = 0;
@@ -374,7 +383,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
             old->Release();
         }
     } else {
-        mStop.Restart();
+        ((EA::Stopwatch*)&mStop)->Restart();
         if (obj != 0) {
             TcRefObj* old = mpRefC0;
             if (obj != old) {
@@ -398,18 +407,18 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 {
     if (flag == 0)
-        GetGameTerrainCursor()->SetMode(0);
-    TerrainCursor* cur = GetGameTerrainCursor();
+        ((TerrainCursor_s00b2_fba0*)SP_GetGameTerrainCursor())->SetMode(0);
+    TerrainCursor* cur = (TerrainCursor*)SP_GetGameTerrainCursor();
     void* v = obj ? V1<void*>(obj, 0xc, (void*)0x1186577) : 0;
     V2<void>(cur, 0x9c, 0, v);
     return 0;
 }
 
 // @ 0x00ccece0
-void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
+extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag) throw(...)
 {
     SelCursor* L = 0;
-    IEffectsManager* em = EffectsManager();
+    IEffectsManager* em = (IEffectsManager*)SP::EffectsManager();
     if (L)
     {
         SelCursor* old = L;
@@ -447,7 +456,7 @@ void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag)
         else
         {
             Vec3 tmp;
-            Vec3* r = PlanetModel()->F_00b7e3b0(&tmp, &vec);
+            Vec3* r = ((Vec3*)((::cPlanetModel*)PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
             facing.x = r->x;
             facing.y = r->y;
             facing.z = r->z;
@@ -478,7 +487,7 @@ void CInput::F_ccfc20(void* arg)
     StackVec vec;
     vec.init();
 
-    void* tc = GetGameTerrainCursor_s00cc_fc20();
+    void* tc = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*)) (*(void***)tc)[0x5c / 4])(tc, &vec);
 
     for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
@@ -494,7 +503,7 @@ void CInput::F_ccfc20(void* arg)
     }
 
     if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-        rt_del_array(vec.mpBegin);
+        operator delete[](vec.mpBegin);
 }
 
 // 0x00ccfcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ccfcf0/s00ccfcf0.cpp
@@ -532,37 +541,37 @@ void FUN_00ccff40()
     if (g_ccff40Gate != 0)
         return;
 
-    void* o  = FUN_00b3d240();
+    void* o  = SP::GameViewManager();
     void* ob = ((void*(__thiscall*)(void*)) (*(void***)o)[0x30 / 4])(o);
     uint32_t di = 0;
     if (ob != 0)
         di = (uint32_t)((void*(__thiscall*)(void*, uint32_t)) (*(void***)ob)[0xc / 4])(ob, 0x17f243b);
 
     uint32_t esi = 0x1002;
-    switch (FUN_00ccefb0(ob, 0)) {
+    switch (GetTribeCursorID((cGameData*)ob, 0)) {
     case 0: case 1: break;
-    case 2: esi = (uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor(); break;
+    case 2: esi = ((::cCursorMgr_s0080_13c0*)(uint32_t)((CurMgrT*)FUN_0067cab0()))->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
     case 6: esi = 0xf6879190; break;
     case 7: esi = 0x03a204b0; break;
     case 8: esi = 0x0600cd69; break;
-    case 9:  FUN_00b69990((void*)di); esi = 0x0525ff0f; break;
-    case 10: case 11: case 12: FUN_00b69990((void*)di); esi = 0x03570021; break;
-    case 13: FUN_00b69990((void*)di); esi = 0xf59ce677; break;
-    case 14: FUN_00b69990(FUN_00ac80d0((void*)di, 0x1e4daae)); esi = 0x8b875bdc; break;
-    case 15: FUN_00b69990(FUN_00ac80d0((void*)di, 0x1e4daae)); break;
-    case 16: FUN_00b69990((void*)di); esi = 0x8b875bdc; break;
-    case 17: FUN_00b69990((void*)di); esi = 0x03febe37; break;
-    case 18: FUN_00b69990((void*)di); esi = 0x03febe38; break;
-    case 19: FUN_00b69990((void*)di); esi = 0x063fe8d9; break;
-    case 20: FUN_00b69990((void*)di); esi = 0x063fe8d7; break;
-    case 21: FUN_00b69990((void*)di); esi = 0x063fe8d8; break;
-    case 22: FUN_00b69990((void*)di); esi = 0x063fe8d5; break;
-    case 23: FUN_00b69990((void*)di); esi = 0x063fe8d4; break;
-    case 24: FUN_00b69990((void*)di); esi = 0x063fe8d6; break;
-    case 25: FUN_00b69990((void*)di); esi = 0x03febe3b; break;
-    case 26: FUN_00b69990((void*)di); esi = 0x03febe3d; break;
+    case 9:  FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff0f; break;
+    case 10: case 11: case 12: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03570021; break;
+    case 13: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xf59ce677; break;
+    case 14: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); esi = 0x8b875bdc; break;
+    case 15: FUN_00b69990((IV_s00b6_94a0*)(FUN_00ac80d0_00ac80d0((IObj*)di, 0x1e4daae))); break;
+    case 16: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x8b875bdc; break;
+    case 17: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe37; break;
+    case 18: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe38; break;
+    case 19: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d9; break;
+    case 20: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d7; break;
+    case 21: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d8; break;
+    case 22: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d5; break;
+    case 23: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d4; break;
+    case 24: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x063fe8d6; break;
+    case 25: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe3b; break;
+    case 26: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe3d; break;
     case 27: case 28: case 29: case 35: case 36: case 37:
         esi = 0x03febe40; break;
     case 30: esi = 0x03febe51; break;
@@ -571,17 +580,23 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((NounOwnerT*)FUN_00b3d300())->GetOwner();
-        FUN_00b69990(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2));
+        void* o2 = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+        FUN_00b69990((IV_s00b6_94a0*)(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2)));
         break;
     }
-    case 39: case 43: case 45: FUN_00b69990((void*)di); esi = 0x0525ff7d; break;
-    case 40: FUN_00b69990((void*)di); esi = 0x03febe33; break;
-    case 41: FUN_00b69990((void*)di); esi = 0xe382f00e; break;
-    case 42: case 44: case 46: FUN_00b69990((void*)di); break;
-    case 47: FUN_00b69990((void*)di); esi = 0x0648fbf1; break;
+    case 39: case 43: case 45: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0525ff7d; break;
+    case 40: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x03febe33; break;
+    case 41: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0xe382f00e; break;
+    case 42: case 44: case 46: FUN_00b69990((IV_s00b6_94a0*)di); break;
+    case 47: FUN_00b69990((IV_s00b6_94a0*)di); esi = 0x0648fbf1; break;
     }
 
-    if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)
+    if (((::cCursorMgr_s0080_13c0*)(uint32_t)((CurMgrT*)FUN_0067cab0()))->GetCursor() != esi)
         ((CurMgrT*)FUN_0067cab0())->FindLocal(esi);
 }
+
+// globals this file uses, with the values the game starts with
+char g_169b240[36];  // 0x0169b240
+float g_169b264 = 0.0f;  // 0x0169b264
+float g_169b268 = 0.0f;  // 0x0169b268
+float g_169b26c = 0.0f;  // 0x0169b26c

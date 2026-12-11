@@ -11,6 +11,14 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cTransform.h"
 #include <stdio.h>
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetNearClip(float);  // 0x007c4ba0
+    void SetFarClip(float);  // 0x007c4bc0
+}; }
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetBasisPtr(void*);  // 0x007c4d00
+};
 using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -36,7 +44,7 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 // ---- items of slice s007d85b0 end
 
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* Sub_6a3430(void* out, const float* m);          // matrix assignment
+extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 void  Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
 struct Vec3 { float x, y, z; };
@@ -133,7 +141,6 @@ namespace math {
 namespace fpu {
 class Matrix33Template_s007d_a2d0 { public:
     float m[9];
-    void Assign(const Matrix33Template_s007d_a2d0&);   // 0x0041cb40
 };
 }
 }
@@ -225,9 +232,6 @@ public:
 }
 struct cViewerArg {
     void SetNearFarClipPlane(float);          // 0x007c5350
-    void SetClipPlane1(float);                // 0x007c4ba0
-    void SetClipPlane2(float);                // 0x007c4bc0
-    void ApplyTransformToScene(cTransform*);  // 0x007c4d00
 };
 static const float kPi      = 3.1415927410125732f;
 static const float kNegFour = -4.0f;
@@ -235,10 +239,8 @@ static const float k0025    = 0.0024999999441206455f;
 static const float k01      = 0.10000000149011612f;
 static const float kRadToDeg = 57.295780181884766f;
 extern const cSPMatrix3_s007d_a2d0 g_identity3;      // 0x01637eb8
-void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                   const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
-void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
-                     const char* pFile, int line);
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ControllerCtor {
     char mStorage[0x124];
     ControllerCtor(void* arg);   // 0x007d9fb0
@@ -352,7 +354,7 @@ void* QuatToMatrix(void* out, const float* q)
     m[6] = (w * y + z * x) * 2.0f;
     m[7] = (z * y - w * x) * 2.0f;
     m[8] = 1.0f - (y * y + x * x) * 2.0f;
-    Sub_6a3430(out, m);
+    EulerFromMatrix(out, m);
     return out;
 }
 
@@ -530,7 +532,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 }
 
 // @ 0x007da790
-void* SP_CreateMouseCameraController(void* arg)
+extern "C" void* SP_CreateMouseCameraController(void* arg) throw(...)
 {
     return new ("App", 0, 0, 0, 0) ControllerCtor(arg);
 }
@@ -564,9 +566,9 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     if (mFieldOfView.mCurrent > 0.0f)
         ((cViewerArg*)ed)->SetNearFarClipPlane(mFieldOfView.mCurrent * kRadToDeg);
     if (mNearClip > 0.0f)
-        ((cViewerArg*)ed)->SetClipPlane1(mNearClip);
+        ((SP::cViewer*)ed)->SetNearClip(mNearClip);
     if (mFarClip > 0.0f)
-        ((cViewerArg*)ed)->SetClipPlane2(mFarClip);
+        ((SP::cViewer*)ed)->SetFarClip(mFarClip);
 
     cTransform t;
     t.mFlags = 0;
@@ -575,10 +577,10 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    t.mRotation.Assign(g_identity3);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_identity3)));
 
     BuildTransform(&t);
-    ((cViewerArg*)ed)->ApplyTransformToScene(&t);
+    ((cViewerOps*)ed)->SetBasisPtr(&t);
 
     float lo = -kPi;
     float range = kPi - lo;

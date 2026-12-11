@@ -11,12 +11,13 @@
 #include "cSPVector3.h"
 #include <new>
 #include <math.h>
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint8_t kNibbleScatter[16];                               // 0x01491464  nibble-expansion table
-void* __cdecl operator new[](unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-extern cSPVector3 gDefaultNormal;                                      // 0x016c9c08
-extern cSPVector3 gNormalBias;                                         // 0x015b0fa4
+extern "C" const uint8_t g_swizzle[16];                               // 0x01491464  nibble-expansion table
+cSPVector3 gDefaultNormal;                                      // 0x016c9c08
+extern "C" cSPVector3 gNormalBias;                                         // 0x015b0fa4
 
 static __forceinline void AddRefMap(SP::cTerrainMapBase* p)
 {
@@ -96,11 +97,11 @@ int cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
             return y0;
         for (int y = y0; y < y1; ++y) {
             if (x0 < x1) {
-                const uint8_t* pYHi = &kNibbleScatter[y >> 4];
-                const uint8_t* pYLo = &kNibbleScatter[y & 0xf];
+                const uint8_t* pYHi = &g_swizzle[y >> 4];
+                const uint8_t* pYLo = &g_swizzle[y & 0xf];
                 for (int x = x0; x < x1; ++x) {
-                    unsigned xHi = kNibbleScatter[x >> 4];
-                    unsigned xLo = kNibbleScatter[x & 0xf];
+                    unsigned xHi = g_swizzle[x >> 4];
+                    unsigned xLo = g_swizzle[x & 0xf];
                     unsigned idx = ((xHi | (*pYHi << 1)) << 7 | *pYLo) * 2 | xLo;
                     HRSource* src = pB + idx;
                     HRCell* dst = pA + idx;
@@ -328,8 +329,8 @@ void cHeightRanges::Build(cTerrainMapU16* map, int faceIdx, int x0, int y0, int 
                 unsigned short* src = rowp + g * x0;
                 int i = x0;
                 do {
-                    int idx = ((((kNibbleScatter[(i >> 4) & 0xf] | kNibbleScatter[(j >> 4) & 0xf] * 2) << 7)
-                                | kNibbleScatter[j & 0xf]) * 2) | kNibbleScatter[i & 0xf];
+                    int idx = ((((g_swizzle[(i >> 4) & 0xf] | g_swizzle[(j >> 4) & 0xf] * 2) << 7)
+                                | g_swizzle[j & 0xf]) * 2) | g_swizzle[i & 0xf];
                     HRCell* cell = outBase + (r0 * faceIdx + r5) + idx;
                     unsigned short v = src[0];
                     cell->mLo = v;

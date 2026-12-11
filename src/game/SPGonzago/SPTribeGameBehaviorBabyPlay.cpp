@@ -13,7 +13,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern float kZeroA;               // 0x0157206c
+extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
@@ -21,6 +21,53 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
+    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
+};
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
+};
+namespace sl_s00c1_e460 {
+namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
+}; } }
+struct cSPCreatureBase_s00c0_bb10 {  // defined in SPGonzago/SmallFunctions.cpp
+    float SomeValue();  // 0x00c0bb10
+};
+namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct Stimulus;
+struct StimulusTarget;
+struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
+    unsigned int CurrentId();  // 0x00bc9b10
+};
+struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void cff0(int);  // 0x00c0cff0
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e070(int);  // 0x00c0e070
+};
+struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
+    bool e0c0(int);  // 0x00c0e0c0
+};
+struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* GetTargetAsCreature();  // 0x00c0ee70
+};
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+class cSPCreatureBase;
+struct cStimulusContext;
+cSPCreatureBase* GetAnimalFromStimulus(cStimulusContext*);  // 0x00d99980
+namespace SP { class cSPCreatureBase_s00d7_0080; }
+namespace SP { struct EatCtx; }
+void FUN_00d70b10(float, SP::cSPCreatureBase_s00d7_0080*, SP::EatCtx*);  // 0x00d70b10
 void* PosseSim_Instance();  // 0x00d539d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -50,7 +97,6 @@ namespace SP {
 cPlanetModel_s00d7_1f80* PlanetModel();                                                  // 0x00b3d350
 }
 namespace SP {
-cSPVector3* normalized_safe(cSPVector3* out, const cSPVector3* in);          // 0x00449c20
 }
 namespace SP {
 cSPVector3* SomeRotate(cSPVector3* out, const cSPVector3* a, const cSPVector3* b);   // 0x0059aed0
@@ -168,10 +214,7 @@ virtual void v04();
     void PlayAnimation(unsigned animID, int a, int b);                 // 0x00c12190
     void MoveToPointAndFacingAtSpeed(int speed, const cSPVector3* pt,
                                      const cSPVector3* facing, float f1, float f2); // 0x00c1c5c0
-    void MoveToPointAtSpeed(int speed, const cSPVector3* pt, float f1, float f2);  // 0x00c1c1d0
     bool  QueryFlagB770();                                             // 0x00c0b770
-    void  FuncC0CFF0(int a);                                           // 0x00c0cff0
-    bool  FuncC0E0C0(int a);                                           // 0x00c0e0c0
 
     char pad00[0xc0];
     cLocomotiveObject_s00d7_1f80 mLoco;            // +0xc0
@@ -187,7 +230,7 @@ public:
 };
 }
 namespace SP {
-void* AgentMapLookup(int a, void* fn, void** key);          // 0x00bc9b00
+extern "C" void* GetOrderManager(int a, void* fn, void** key) throw(...);          // 0x00bc9b00
 }
 namespace SP {
 void* AgentOrderFindNode(void* a, int b, int c);            // 0x00bca620
@@ -208,7 +251,7 @@ struct SteerParams {
 }
 extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kSqEps;         // 0x013ec4b8  1e-8f
-extern float kZeroA;               // 0x0157206c
+extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
 extern const float kSinHalfF;      // 0x01584190
@@ -229,7 +272,7 @@ typedef unsigned short u16;
 extern Vector3 g_v0169ee40;          // 0x0169ee40, unit Z
 extern float   g_f01582e30;          // 0x01582e30
 extern float   g_f01687a00;          // 0x01687a00
-extern float   g_f01687a48;          // 0x01687a48
+extern "C" float   g_f01687a48;          // 0x01687a48
 extern float   g_f0169e278;          // 0x0169e278
 extern float   g_f0156c194f;         // 0x0156c194
 extern int     g_i0156c194;          // 0x0156c194
@@ -239,7 +282,6 @@ extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
-void  normalized_safe(Vector3* out, const Vector3* in);        // 0x00449c20
 
 class cPlanetModel {
 public:
@@ -253,22 +295,20 @@ cPlanetModel* PlanetModel();                                   // 0x00b3d350
 // ---------------------------------------------------------------------------
 class Stimuli {
 public:
-    void ClearAll(int mask, int flags);    // 0x00bc98f0
-    void* Play(int flags, int a);          // 0x00bc96a0
-    void* Make(int a, int b, float c, int d);  // 0x00bc97f0
+    void ClearAll(unsigned int, unsigned int);    // 0x00bc98f0
+    void* Find(unsigned int, unsigned int);          // 0x00bc96a0
+    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
     void ClearStimulus(int a);             // 0x00bc9770
 };
 
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 
 class cNotificationMgr {
 public:
     void Send(int a, void* b, int c);      // 0x00ba48b0
 };
-cNotificationMgr* NotificationMgr();       // 0x00b3d4c0
 
 // ---------------------------------------------------------------------------
 // locomotion object, embedded at creature+0xc0
@@ -326,23 +366,12 @@ public:
     virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4();
     virtual void ve8(int a); virtual void vec(); virtual void vf0();
 
-    void* GetTargetAsCreature();                         // 0x00c0ee70
-    void  UpdateLocomotion(int a);                       // 0x00c14750
     bool  AnimationFinished(int anim);                   // 0x00c12400
-    int   PlayAnimation(int id, int a, int b);           // 0x00c12190
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
-    void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
-    void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
                                                          // 0x00c1c5c0
-    void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    bool  AnimValid(int anim);                           // 0x00c0e070
-    bool  SomeBool();                                    // 0x00c0b770
-    float SomeRatio();                                   // 0x00c0b9c0
-    float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
-    bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
 
     char pad004[0x34 - 0x004];
@@ -377,7 +406,6 @@ public:
 
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
-    cTribe* GetTribe();                                  // 0x00c22f50
 };
 
 class cTribeMember;
@@ -389,7 +417,6 @@ public:
 
 class cAgentOrderNode {
 public:
-    int CurrentId();                                     // 0x00bc9b10
 };
 
 class cAgentOrderManager {
@@ -451,19 +478,17 @@ public:
 };
 
 // ---- external helpers used by the two large behaviour ticks -----------------
-cSPCreatureBase* GetAnimalFromStimulus(void* stim);      // 0x00d99980
 int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 void   FUN_00ba48b0(int a, void* b, int c);              // 0x00ba48b0
 int    RandomUint32Uniform(int range);                   // 0x00a68fb0
 void   FUN_00f924e0(float f);                            // 0x00f924e0
 void   EatFood(cSPCreatureBase* self, float fAmount, int a, int b);  // 0x00d85ad0
 void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
-void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  Achievements();                                   // 0x00675250
-void*  AchievementsAccessor(void* c);                    // 0x00675370
+extern "C" void*  GetController_00675250() throw(...);                                   // 0x00675250
+extern "C" void*  FUN_00675370(void* c) throw(...);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
 void   AchievementsClear(void* c);                       // 0x00675770
 void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90
@@ -497,7 +522,7 @@ bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int,
         diff.z = buf.z - pos->z;
         float inv = 1.0f / sqrtf(diff.x * diff.x + diff.z * diff.z + diff.y * diff.y + kSqEps);
         SP::cSPVector3 facing(inv * diff.x, inv * diff.y, inv * diff.z);
-        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, kZeroA, kZeroB);
+        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, gGroupMaxSpeed, kZeroB);
         *state = 1;
         break;
     }
@@ -521,7 +546,7 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
     void* p = 0;
     if (citizen != 0)
         p = (char*)citizen + 0x5a8;
-    void* mgr = SP::AgentMapLookup(0x060995fc, (void*)0x00d995c0, &p);
+    void* mgr = SP::GetOrderManager(0x060995fc, (void*)0x00d995c0, &p);
     void* order = SP::AgentOrderFindNode(mgr, 0, 0);
     if (order != 0) {
         SP::SteerParams s;
@@ -530,8 +555,8 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
         ((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->GetSteerParams(&s);
         if (s.mpVec != 0 && *(int*)((char*)s.mpVec - 4) != 0)
             operator delete[](s.mpVec);
-        citizen->FuncC0CFF0(0);
-        if (!citizen->FuncC0E0C0(0x2fc3667))
+        ((CCB_s00c0_ce80*)citizen)->cff0(0);
+        if (!((CCM*)citizen)->e0c0(0x2fc3667))
             citizen->PlayAnimation(0x2fc3667, 1, 0xffffffff);
         return true;
     }
@@ -545,8 +570,8 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
             SP::cSPVector3* cpos = loco->GetPosition();
             SP::cSPVector3 diff(cpos->x - tpos->x, cpos->y - tpos->y, cpos->z - tpos->z);
             SP::cSPVector3 n1, n2;
-            SP::normalized_safe(&n1, &diff);
-            SP::normalized_safe(&n2, (SP::cSPVector3*)tpos);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n1, (rw::math::fpu::Vector3Template<float, 0> const*)&diff);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n2, (rw::math::fpu::Vector3Template<float, 0> const*)((SP::cSPVector3*)tpos));
             float sh = sinf(kSinHalfF * kRotConstF);
             float ch = cosf(kSinHalfF * kRotConstF);
             SP::cSPVector3 quat(n2.x * sh, n2.y * sh, n2.z * sh);
@@ -559,9 +584,9 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
                               rot.z * scale + tpos2->z);
             SP::cSPVector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &pt);
-            ((SP::cTribeMember*)citizen)->MoveToPointAtSpeed(3, &surf, kOneF, kOneF);
+            ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)(3), (Vec3f*)(&surf), kOneF, kOneF);
         }
-        if (!citizen->FuncC0E0C0(0x2c38d92))
+        if (!((CCM*)citizen)->e0c0(0x2c38d92))
             citizen->PlayAnimation(0x2c38d92, 1, 0xffffffff);
         return true;
     }
@@ -573,7 +598,7 @@ void FUN_00d71f50(cSPCreatureBase* self)
 {
     Stimuli* stimuli = (Stimuli*)((char*)self->mpStimuliMgr + 8);
     stimuli->ClearAll(0, 0x100);
-    self->UpdateLocomotion(0);
+    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
 }
 
 // @ 0x00d71eb0
@@ -588,9 +613,9 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
     cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)RingNodeMatches, self);
     if (node)
     {
-        int id = node->CurrentId();
+        int id = ((EntryState*)node)->CurrentId();
         if (id)
-            self->GetTribe()->SetStimuli(0, 0x4000, 25.0f, (void*)id);
+            ((cTribe*)((SP::cSPCreatureCitizen*)self)->GetTribe())->SetStimuli(0, 0x4000, 25.0f, (void*)id);
     }
     return true;
 }
@@ -598,217 +623,6 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
 // ---------------------------------------------------------------------------
 // 00d71060 : SP::EAT_CARCASS_Tick
 // ---------------------------------------------------------------------------
-// @ 0x00d71060
-bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx, int, float dt)
-{
-    if (!ctx->mTarget.mp || !ctx->mTarget.mp->mbB5e || !ctx->mTarget.mp->mb135)
-        return false;
-
-    cSPCreatureBase* found = (cSPCreatureBase*)self->GetTargetAsCreature();
-    if (found && found->mbB5e && found->mb135 && found != ctx->mTarget.mp)
-    {
-        ctx->mState = 0;
-        cSPCreatureBase* old = ctx->mTarget.mp;
-        if (old && old->mpTarget)
-        {
-            cSPCreatureBase* held = old->mpTarget;
-            old->mpTarget = 0;
-            held->v04();
-        }
-        ctx->mTarget = found;
-    }
-
-    if (ctx->mTarget.mp->mpTarget != self)
-    {
-        if (((self->mFlagsB58 >> 9) & 1) == 0 && ctx->mTarget.mp->mpTarget != 0)
-            return false;
-        ctx->mTarget = self;
-    }
-
-    cLocomotiveObject* loco = (cLocomotiveObject*)((char*)self + 0xc0);
-
-    switch (ctx->mState)
-    {
-    case 0:
-    {
-        float startAngle;
-        if ((ctx->mTarget.mp->mFlags110 & 0x1000) == 0)
-            startAngle = loco->v74();
-        else
-            startAngle = *(float*)((char*)self->mpFieldB20 + 0x55c);
-
-        cSPCreatureBase* target = ctx->mTarget.mp;
-        if (target->mpFieldB54)
-        {
-            Vector3 spot;
-            Vector3* p = (Vector3*)loco->v2c();
-            if (!target->CanSee(p, &spot))
-                spot = *(Vector3*)loco->v2c();
-
-            Vector3 surface;
-            PlanetModel()->ToSurface(&surface, &spot);
-
-            Vector3 dir;
-            Vector3* here = (Vector3*)loco->v2c();
-            dir.x = surface.x - here->x;
-            dir.y = surface.y - here->y;
-            dir.z = surface.z - here->z;
-
-            Vector3 dirN;
-            normalized_safe(&dirN, &dir);
-
-            Vector3 facing;
-            if (Vector3Equal(&dirN, &g_v0169ee40))
-            {
-                Vector3 tmp;
-                facing = *(Vector3*)loco->v5c(&tmp);
-            }
-            else
-            {
-                Vector3 surfN;
-                normalized_safe(&surfN, &surface);
-                float d = dirN.x * surfN.x + dirN.y * surfN.y + dirN.z * surfN.z;
-                Vector3 perp;
-                perp.x = dirN.x - surfN.x * d;
-                perp.y = dirN.y - surfN.y * d;
-                perp.z = dirN.z - surfN.z * d;
-                if (Vector3_NotEqual(&perp, &g_v0169ee40))
-                    facing = perp;
-                else
-                    facing = dirN;
-            }
-
-            float angle = loco->v74() + startAngle;
-            self->MoveToPointAndFacingAtSpeed(2, &spot, &facing, angle, angle);
-            ctx->mState = 1;
-            return true;
-        }
-
-        float angle = loco->v74() + startAngle;
-        cLocomotiveObject* tloco = (cLocomotiveObject*)((char*)target + 0xc0);
-        Vector3* spot = (Vector3*)tloco->v2c();
-        self->MoveToPointAtSpeed(2, spot, angle, angle);
-        ctx->mState = 1;
-        return true;
-    }
-
-    case 1:
-        if (!loco->IsNearGoal())
-            return true;
-
-        loco->vec();
-        ctx->mState = 2;
-        FUN_00d85540(self);
-        {
-            void* animTarget = ctx->mTarget.mp ? (void*)((char*)ctx->mTarget.mp + 0xc0) : 0;
-            ctx->mAnimId = self->PlayAnimationWithTargetObj(ctx->mAnimArgA, animTarget,
-                                                            ctx->mAnimArgB, -1);
-        }
-        if (((self->mFlagsB58 >> 9) & 1) == 0)
-            return true;
-        if (ctx->mTarget.mp->mbB5f)
-            return true;
-        if (!self->BehaviourFlag())
-            return true;
-        ctx->mTarget.mp->mbB5f = 1;
-        ctx->mbField08 = 1;
-        NotifyEvent(g_f01582e30);
-        {
-            AchievementCtx ac;
-            ac.mpSelf = self;
-            ac.mpTarget = ctx->mTarget.mp;
-            ac.mField08 = 0;
-            FUN_00d39360(0xd335362d, &ac);
-
-            void* ctrl = Achievements();
-            void* acc = AchievementsAccessor(ctrl);
-            if (AchievementsHas(acc, 0xe25acf0e))
-            {
-                AchievementsClear(acc);
-                return true;
-            }
-            AchievementsAutoTest(ctrl, 0xe25acf0e, 1);
-        }
-        return true;
-
-    case 2:
-        if (self->BehaviourFlag() && self->AnimValid(ctx->mAnimId))
-            FUN_00d70b10(dt, self, ctx);
-        if (self->AnimationFinished(ctx->mAnimId))
-            ctx->mState = 3;
-        return true;
-
-    case 3:
-    {
-        Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Play(0x400, 0);
-        if (stim)
-        {
-            cStimulusPayload* payload = ((cStimulus*)stim)->mpPayload;
-            if (payload)
-            {
-                cSPCreatureBase* animal = payload->Lookup(0xd0036e08);
-                if (animal && animal->mb135)
-                {
-                    int anim = self->PlayAnimationWithTargetObj(0xb20c5df2,
-                                                               (char*)animal + 0xc0, -1, -1);
-                    ctx->mAnimId = anim;
-                    ctx->mState = 5;
-                    s->ClearAll(0, 1);
-                }
-            }
-        }
-
-        if (!self->BehaviourFlag())
-        {
-            void* s2 = s->Make(0, 0x20000000, 0x40a00000, 0);
-            ((cStimulus*)s2)->mField0c = -1;
-            ctx->mState = 4;
-            return true;
-        }
-
-        if (ctx->mState != 5)
-            FUN_00d70b10(dt, self, ctx);
-        ctx->mbField08 = 0;
-
-        float v = self->SomeRatio();
-        bool ready = v >= g_f01687a00 &&
-                     (ctx->mbField09 == 0 || self->mObj5a8.NodeRatio() >= 1.0f);
-        if (ready)
-        {
-            if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
-            {
-                self->ve8(1);
-                if (PosseSim_Instance())
-                    FUN_00d52e40(1);
-            }
-            ctx->mState = 4;
-            return true;
-        }
-
-        float w = self->SomeValue();
-        if (w < g_f0148fddc)
-        {
-            ctx->mState = 4;
-            return true;
-        }
-        ctx->mState = 1;
-        return true;
-    }
-
-    case 4:
-        return false;
-
-    case 5:
-        if (self->AnimationFinished(ctx->mAnimId))
-            ctx->mState = 3;
-        return true;
-
-    default:
-        return true;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 00d71780 : SP::EAT_EGG_Tick
 // ---------------------------------------------------------------------------
@@ -828,10 +642,10 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     if (((self->mFlagsB58 >> 9) & 1) == 0)
     {
         Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Play(0x400, 0);
+        void* stim = s->Find(0x400, 0);
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
-            cSPCreatureBase* animal = GetAnimalFromStimulus(stim);
+            cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
             if (animal && animal->mb135 && FUN_00c0b8e0(animal) >= g_i0156c194)
             {
                 s->ClearAll(0x400, 0);
@@ -845,7 +659,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dir.y = selfPos->y - foodPos->y;
                 dir.z = selfPos->z - foodPos->z;
                 Vector3 dirN;
-                normalized_safe(&dirN, &dir);
+                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
                 dirN.x = -dirN.x;
                 dirN.y = -dirN.y;
                 dirN.z = -dirN.z;
@@ -855,7 +669,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dest.z = selfPos->z + dirN.z * 10.0f;
                 Vector3 surf;
                 PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
-                self->MoveToPointAndFacingAtSpeed(2, &surf, &dirN, 1.0f, 2.0f);
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
         }
@@ -868,7 +682,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 0:
         if (food->mField1e8 == 4 || food->mField1e8 == 5 || food->mField1e8 == 3)
             return false;
-        self->UpdateLocomotion(0);
+        ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         {
             Vector3* selfPos = (Vector3*)loco->v2c();
             cLocomotiveObject* foodLoco = (cLocomotiveObject*)food->mpField34;
@@ -878,20 +692,20 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             dir.y = foodPos->y - selfPos->y;
             dir.z = foodPos->z - selfPos->z;
             Vector3 dirN;
-            normalized_safe(&dirN, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
             float myAngle = loco->v74();
             float foodAngle = foodLoco->v74();
             Vector3 dest;
             dest.x = foodPos->x - dirN.x * myAngle;
             dest.y = foodPos->y - dirN.y * myAngle;
             dest.z = foodPos->z - dirN.z * myAngle;
-            self->MoveToPointAndFacingAtSpeed(2, &dest, &dirN,
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&dest), (Vec3f*)(&dirN),
                                               foodAngle + myAngle, foodAngle + myAngle + 1.0f);
         }
         if (loco->IsNearGoal())
         {
             if (loco->v58())
-                NotificationMgr()->Send(6, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, (char*)food->mpField1f4 + 0x98, 0);
             ctx->mTimer = 1.0f;
             ctx->mState = 1;
             return true;
@@ -907,24 +721,24 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 int r = RandomUint32Uniform(3000);
                 ctx->mTimer = (float)r * 0.001f + 4.0f;
-                self->PlayAnimation(0xf14faa42, 1, -1);
+                ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
             }
             else
             {
                 void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
                 ctx->mTimer = 1.0f;
-                self->Attack((cSPCreatureBase*)target, 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((unsigned int)((cSPCreatureBase*)target), 0);
             }
         }
         FUN_00d85540(self);
         if (food->mField1e8 == 4)
         {
-            ctx->mAnimId = self->PlayAnimation(0x282d205, 1, -1);
+            ctx->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x282d205, 1, -1);
             ctx->mState = 2;
             ctx->mTimer = 0.0f;
 
             float base = self->mField5e0;
-            float maxv = self->mObj5a8.NodeRatio();
+            float maxv = ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent();
             float v = maxv * g_f01582e68 + base;
             if (v <= 0.0f)
                 v = 0.0f;
@@ -935,7 +749,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             if (loco->v58())
                 NotifyEvent(g_f0169e278);
             if (loco->v58())
-                NotificationMgr()->Send(7, (char*)food->mpField1f4 + 0x98, 0);
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, (char*)food->mpField1f4 + 0x98, 0);
 
             EatFood(self, g_f01687a48, 0x133b8599, 1);
             AchievementCtx ac;
@@ -950,7 +764,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
     case 2:
         if (self->AnimationFinished(ctx->mAnimId))
         {
-            self->UpdateLocomotion(0);
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
             return false;
         }
         break;
@@ -968,3 +782,6 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
 
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 g_v0169ee40;  // 0x0169ee40
