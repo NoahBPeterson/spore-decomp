@@ -10670,7 +10670,7 @@ int __cdecl FUN_00a30790(void)
 }
 
 // @ 0x00a30940
-__declspec(noinline) void EA::Audio::System::PreloadConfigurations()
+void EA::Audio::System::PreloadConfigurations()
 {
     // fixed_map<Key,AutoRefCount<ResourceConfiguration>,20000,1,...> local at
     // the base of the frame; enumerates every ResourceMan record that exposes
@@ -10874,7 +10874,7 @@ bool cSystem::InitAT()
     sysKey.instance = HashName(g_systemName);
     IResourceType* rt = GetResourceManager()->GetResourceType(&sysKey);
     if (rt && rt->GetTypeID() != 0x34728492)
-        ((EA::Audio::System*)this)->PreloadConfigurations();
+        PreloadConfigurations();
     SetTuning(0x6df5822d, (float)mPerformanceLevel);
 
     IResourceManager* mgr2 = GetResourceManager();
