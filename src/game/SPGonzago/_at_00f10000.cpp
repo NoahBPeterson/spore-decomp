@@ -172,6 +172,8 @@ struct cCreatureModeInputStrategy {
 };
 class cSPUILayout_s00f1_14a0 : public CObj { public:
     void* ctor();                                              // 0x00810000
+    bool Init(const Key& key, bool b, u32 id);                 // 0x008120d0
+    bool SetParentWin(IWin* parent, bool b, u32 id);           // 0x008121b0
     IWin* FindWindowByID(u32 id, bool recursive);              // 0x008105b0
     char pad[0x18 - 0x0c];
 };
@@ -402,6 +404,7 @@ struct EVeh {
   void* Init(ResourceKey key, unsigned x, unsigned y, unsigned z, bool w);  // 0x59f030
 };
 unsigned long long f_00593980_(int a, int b);                                      // 0x593980
+void EAAllocate_free(void* p);                                                     // 0xf47380
 struct Host {
   char pad00[0x04];
   void* mWnd;                    // +0x04
@@ -656,6 +659,7 @@ struct ScreenListener {
 // ---- items of slice s00f13330 end
 
 // ---- items of slice s00f145a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  EADelete(void* p);                                                        // 0x00f47380
 extern "C" void* memcpy_(void* dst, const void* src, uint32_t n);                          // 0x011e0744
 extern "C" void* do_copy(void* first, void* last, void* result);                           // 0x0062ffd0
 extern "C" void* uninit_copy(void* out, void* first, void* last, void* dst, void* extra);  // 0x01022c60
@@ -706,6 +710,7 @@ struct Rec70 {
     Rec70* operator=(const Rec70& src);  // 0x00f147e0
 };
 struct Layout {
+    void* FindWindowByID(int id, int flag);  // 0x008105b0
 };
 struct Sub8 {
     void  Clear();      // 0x00e0a640
@@ -755,6 +760,7 @@ typedef long long int64;
 struct PartHolder {
     char pad00[8];
     struct Part { void Destroy(); } mPart;                  // +0x08, 0x00e0a5c0
+    void ReleaseParts();                                    // 0x00f14980
     void Cleanup();                                         // 0x00f16260
 };
 struct ListNode {
@@ -799,6 +805,7 @@ Element** CopyConstructSaved(Element** result, Element* first, Element* last,
                              Element* dst);                                  // 0x00f147a0
 void     FillUninitialized(Element* dst, unsigned int n, const Element* value); // 0x00f16230
 void     FillAssigned(Element* first, Element* last, const Element* value);  // 0x00f16300
+void     FreeRawBlock(void* block);                                          // 0x00f47380
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* AllocElementBlock(unsigned int size, int line)
 {
@@ -956,6 +963,7 @@ cString_s00f1_5890* __cdecl FormatString(cString_s00f1_5890* out, const wchar_t*
 // ---- items of slice s00f15890 end
 
 // ---- items of slice s00f16580 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void operator_delete_array(void* p);       // 0x00f47380 (operator delete[])
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace eastl {
 class allocator_s00f1_6580 { public: allocator_s00f1_6580() {} };
@@ -1348,6 +1356,7 @@ struct PaletteElementVector {               // the vector at +0x24
     void*    mpCapacity;                    // +0x2c
     uint32_t mAllocator;                    // +0x30
     uint32_t mPad34;                        // +0x34
+    void EraseRange(void* first, void* last);   // 0x00f16330
 };
 struct cScenarioPaletteOwnerBase_s00f1_6fd0 {               // primary bases, +0x00..+0x0b
     virtual void v00();
@@ -1443,6 +1452,10 @@ struct LayoutObj {
 	virtual void v0();                                       // +0x00
 	virtual void v1();                                       // +0x04
 	virtual void Release();                                  // +0x08
+	void SetVisibility(int visible);                         // 0x00810590
+	IWin_s00f1_70c0* FindWindowByID(uint id, int recurse);              // 0x008105b0
+	bool IsVisible();                                        // 0x00810070
+	void Shutdown(uint flags);                               // 0x00811ad0
 };
 struct IObj20 {
 	virtual void v0();                                       // +0x00
@@ -1452,6 +1465,8 @@ struct IObj20 {
 struct IObjB4 {
 	virtual void v0();                                       // +0x00
 	virtual void Release();                                  // +0x04
+	void Teardown();                                         // 0x00f128f0
+	void FUN_00f12970();                                     // 0x00f12970
 };
 struct IHandler_s00f1_70c0 { PV8 };
 struct IServer {
@@ -1628,6 +1643,7 @@ public:
 
 	bool DoMessage(uint32_t msg, int* data);                 // 0x00f170c0
 	bool FUN_00f135b0(int a);                                // 0x00f135b0
+	void FUN_00f16580(int a);                                // 0x00f16580
 };
 struct SimMessage {
 	void* m_vtbl;                                            // +0x00
@@ -1765,6 +1781,7 @@ struct IWinContainer_s00f1_7f70 {
 struct Layout_s00f1_7f70 {
     IWin_s00f1_7f70* FindWindowByID(uint id, int recurse);      // 0x008105b0
     void  SetVisibility(int visible);                // 0x00810590
+    bool  IsVisible();                               // 0x00810070
 };
 struct PaletteHolder_s00f1_7f70 {
     void Update(uint deltaMS);                       // 0x005c28b0 (cSPPaletteCategoryUI::Update)
@@ -1849,8 +1866,10 @@ public:
     int   mPrio;                                     // +0xf0
     int   mFlags;                                    // +0xf4
 
+    void StartNextAnimation();                       // 0x00f17870
     bool CheckFlag(int a);                           // 0x00f135b0
     void Show(PanelIface_s00f1_7f70* window);                   // 0x00f18660
+    void FUN_00f17ea0();                             // 0x00f17ea0
     int  FUN_00f13b10();                             // 0x00f13b10
     void FUN_00f15890();                             // 0x00f15890
 
@@ -2130,7 +2149,9 @@ struct PBEl {
 struct PB_s00f1_ae10;
 Vec3    gOriginPos;                         // 0x016c826c all zero
 struct AvMgr {
+    Ctr* GetAvatar();               // 0x00b1fdb0
 };
+extern "C" AvMgr* SPNounManager();  // 0x00b3d300
 extern "C" uint  ResourceKeyToIcon(void*);                    // 0x00eece20
 extern "C" void  FUN_00c8ad30(void*, uint, int);              // 0x00c8ad30
 extern "C" void* AchievementsController(uint, int);           // 0x00675250
@@ -2185,6 +2206,7 @@ public:
     void  GetNameD(int i, WString* out);             // 0x00f1bcd0
     void  Setup(VP a, VP b, PBEl* e);                // 0x00f19940
     void  Remove(PBEl* e, void* p);                  // 0x00f19ac0
+    void  Apply(int a, int b);                       // 0x00f198f0
     int   ByIndex(void* p);                          // 0x00f19840
     char  FUN_00f1a070(void* p);                     // 0x00f1a070
     void  FUN_00f1a120(PBEl* e, void* p);            // 0x00f1a120

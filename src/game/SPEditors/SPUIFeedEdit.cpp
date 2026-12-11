@@ -597,7 +597,7 @@ struct AssetVec {
 };
 extern "C" AssetInfo_s0065_df30* UninitMove(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65ce10
 extern "C" void  AssignRange(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
-struct cSPUILayout_s0065_df30 { };
+struct cSPUILayout_s0065_df30 { void* FindWindowByID(uint32_t id, int recursive); };
 struct cXHTMLFrameSet_s0065_df30 {
     void* GetFrame(const wchar_t* name);  // 0x00996d40 (cXHTMLFrameSet::GetFrame)
     bool  FUN_009979f0(void* win, uint32_t id);
@@ -1165,7 +1165,6 @@ struct cSim {                                        // *(g + 0x74)
     void   f3bcc0(int n);                            // 0x00f3bcc0
     void   f45a80();                                 // 0x00f45a80
     void   f427c0();                                 // 0x00f427c0
-    void FUN_00f3bd90(int, char);  // 0x00f3bd90
 };
 struct cTutorials {
     void MarkDirty();                                // 0x00ef72c0
@@ -2188,6 +2187,9 @@ struct cPage {
     cInventory*  GetPlayerInventory();               // 0x00a1ad60
 };
 struct cSPUILayout_s00ed_6720 {
+    bool     SetVisibility(bool visible);            // 0x00810590
+    bool     IsVisible();                            // 0x00810070
+    IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
 extern "C" void* __cdecl GetManager_00957f30() throw(...);                    // 0x00957f30
 extern "C" void __cdecl RemoveWindowCallback(void* p) throw(...);   // 0x00807590
@@ -3062,7 +3064,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
         }
         AssetInfo_s0065_df30* p2 = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)position, (AssetInfo*)end, (AssetInfo*)(p + 1));
         AssignRange(position, end, p + 1);
-        if (begin && (begin[-1].mnAssetID != 0)) operator delete[](begin);
+        if (begin && (begin[-1].mnAssetID != 0)) EASTL_allocator_deallocate(begin);
         begin = buf;
         end = p2;
         cap = buf + nc;
@@ -4696,7 +4698,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mPosY = pos.y;
         local.mPosZ = pos.z;
         local.mW = F1485720;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(MAT_DEFAULT)));
+        ((ObjV*)&local.mRot)->FUN_0041cb40(MAT_DEFAULT);
         local.mRot = *(const XMat33*)MAT_DEFAULT;
         local.mFlags = 4;
         local.mCount = 1;
@@ -4735,7 +4737,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mPosY = pos.y;
         local.mPosZ = pos.z;
         local.mW = F1485720;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(MAT_DEFAULT)));
+        ((ObjV*)&local.mRot)->FUN_0041cb40(MAT_DEFAULT);
         local.mRot = *(const XMat33*)MAT_DEFAULT;
         local.mFlags = 4;
         local.mCount = 1;

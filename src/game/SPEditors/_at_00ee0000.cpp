@@ -453,6 +453,9 @@ public:
     EA::ResourceMan::Key GetImageA();                                              // 0x00f25160
     EA::ResourceMan::Key GetImageB();                                              // 0x00f251f0
     EA::ResourceMan::Key GetImageC(bool* pDimmed);                                 // 0x00f25240
+    int  GetStateA();                                                     // 0x00f252c0
+    int  GetStateB();                                                     // 0x00f252f0
+    bool HasValue330();                                                   // 0x00f25330
     bool HasValue420();                                                   // 0x00f25420
     bool HasValue430();                                                   // 0x00f25430
     bool HasValue470();                                                   // 0x00f25470
@@ -474,6 +477,7 @@ extern GameGlobals* g_16c7aa4_s00ee_16f0;
 inline TutorialManager* GetTutorials() { return g_16c7aa4_s00ee_16f0->mpTutorials; }
 class cSPUILayout_s00ee_16f0 {
 public:
+    bool IsVisible();                                                     // 0x00810070
 };
 struct StateSync {
     void Set(int v);                                                      // 0x00ed9990
@@ -585,6 +589,7 @@ struct Mgrs {
 #define VC3(p,off,a,b,c)(((int (__thiscall*)(void*,int,int,int))VTP(p)[(off)/4])((void*)(p),(int)(a),(int)(b),(int)(c)))
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 };
 struct TipObj {
     char    pad00[0x24];       // +0x00
@@ -602,6 +607,8 @@ extern const u32 kTutorialTypeTable[12] = { 0, 0xdd134ab3, 0xbfc52512, 0xfdf16af
 extern const u32 kTooltipIds[26] = { 0x7d91076, 0x7d91073, 0x7d910c0, 0x7d910c4, 0x7d910c6, 0x7d910cb, 0x7d910cd, 0x7d910cf, 0x7d910d3, 0x7d910d5, 0x7d910d8, 0x7d910da, 0x7d910dd, 0x7d910e1, 0x7d910e4, 0x7d910e6, 0x7d910e8, 0x7d91122, 0x7d91125, 0x7d91128, 0x7d9112b, 0x7ec7659, 0x7d9112e, 0x7d91130, 0x7d91132, 0x7d91134 };          // 0x0148a6a0
 struct Lay {
     char pad[4];
+    bool IsVisible();
+    void SetVisibility(int);
     void* FindWindowByID(int, int);
     void* At(int);                         // 0x00e09c90 (ret 4)
 };
@@ -612,9 +619,10 @@ struct Sub48 {
 };
 struct Pie {
     char pad[4];
+    void Hide();
 };
-struct Win16 { char pad[4]; };
-struct Tut { };                              // 0x00f254d0 IsLocked
+struct Win16 { char pad[4]; void F16F0(); };
+struct Tut { bool F254D0(); };                              // 0x00f254d0 IsLocked
 struct ChecklistUI {
     bool HasIndex();                       // 0x00ef72a0
     void ToggleHint(int, int);             // 0x00efbbe0
@@ -673,6 +681,7 @@ struct Beh {
     void FEDF410();
     void FEDF4C0();
     void FEDF510();
+    void FEE16F0();
     void FEDFBF0(int*);
     void FEDF2C0(int, int);
 };
@@ -742,6 +751,8 @@ struct Mgrs_s00ee_3800 {
     bool F3e6d0(int, void*, int, int);                                  // 0x00f3e6d0 (ret 0x10)
 };
 struct SelObj {
+    bool F25490();                                                      // 0x00f25490
+    bool F25670();                                                      // 0x00f25670
 };
 struct SelCtx {
     uint32_t pad[0x188 / 4];                                            // uint32_t pad: no /GS cookie
@@ -815,6 +826,7 @@ struct Bee {
     bool F3940();
     void F40F0();
     void F12C0();                                                       // 0x00ee12c0
+    void F31D0();                                                       // 0x00ee31d0
     void RebuildLists();                                                // 0x00edda20
     void ApplyPick(void*);                                              // 0x00eddc50
 };
@@ -906,6 +918,7 @@ virtual void v34();
 };
 IResourceManager* GetManager();                                        // 0x0067dcd0
 struct Rng {
+    u32 RandomUint32Uniform(u32 n);                                    // 0x00a68fb0 (ret 4)
 };
 extern Rng sMathRandom;                                                // 0x01601760
 static inline void SpFree(void* p)
@@ -1004,6 +1017,7 @@ struct HideOnMoveRef {
 };
 class cSPUILayout_s00ee_4390 {
 public:
+    IWindow_s00ee_4390* FindWindowByID(uint32_t id, bool recursive);                 // 0x008105b0
 };
 class cLayoutRoot {
 public:
@@ -1120,6 +1134,7 @@ public:
 extern cScenarioTutorials g_15ad328;
 class cPanelPart {
 public:
+    void Update();                                                        // 0x00ee30d0
 };
 void  __cdecl ScenarioTutorials_SetActive(int act);                       // 0x00efc8c0
 int*  __cdecl GetSelectedBehavior();                                      // 0x00efc8f0
@@ -1140,13 +1155,16 @@ void  __cdecl MoveWindowTo(IWindow_s00ee_4390* w, Point p);                     
 bool  __cdecl CanPlace(ScenarioItem* item, int selected, uint32_t controlID, int index, bool commit); // 0x00ee41e0
 bool  __cdecl IsTextFieldActive(IWindow_s00ee_4390* w, int a, int b);                // 0x00ec7490
 bool  __cdecl IsEditing();                                                // 0x008053b0
+void  __cdecl SetWindowVisible(IWindow_s00ee_4390* w, bool visible);                 // 0x00e12f80
 void  __cdecl SetPageLabel(IWindow_s00ee_4390* w, int page);                         // 0x00ed1350
 bool  __cdecl EndModal(IWindow_s00ee_4390* w, int ok, bool b);                      // 0x00809c50
 bool  __cdecl BeginModal(IWindow_s00ee_4390* w, void* proc, bool b);                 // 0x008099a0
 int   __cdecl GetRecorderState();                                         // 0x00435e90
+void* __cdecl GetObjectByID(int id);                                      // 0x00b18e00
 void  __cdecl ClearBehaviorSelection();                                   // 0x00ecb730
 void  __cdecl ShowItemPanel(ScenarioItem* item);                          // 0x00f0bc80
 void  __cdecl OnPieMenuChoice(void* context, int choice);                 // 0x00ee3430
+void  __cdecl OnPieMenuMoved(void* context);                              // 0x00ee3400
 class IPanelBase {
 public:
     virtual void Destroy();
@@ -1192,6 +1210,7 @@ public:
     void OnNameBlur();                                                    // 0x00edcb10
     void OnButtonDefault();                                               // 0x00edcb40
     void ToggleGridButton();                                              // 0x00eddbe0
+    void OnShare();                                                       // 0x00ee40f0
     cSPUIPieMenu* GetPieMenu() { return mpPieMenu; }
 
     virtual bool HandleUIMessage(IWindow_s00ee_4390* window, const Message& msg);
@@ -1409,9 +1428,12 @@ virtual void m10();
 struct XLayout                  // cSPUILayout
 {
     bool  Init(const void* key, bool a, u32 flags);              // 0x8120d0
+    void  Shutdown(u32 flags);                                   // 0x811ad0
     void* FindWindowByID(u32 id);                                // 0x8105b0
     void* FindWindowByID(u32 id, bool a);                        // 0x8105b0
     void* FindWindowByID(u32 id, bool a, void* out);             // 0x8105b0
+    bool  SetParentWin(void* parent, bool a, u32 flags);         // 0x8121b0
+    bool  IsVisible();                                           // 0x810070
     void* GetWin();                                              // 0x810570
 };
 struct XPaletteUI               // cSPPaletteUI
@@ -1625,9 +1647,11 @@ struct AutoRefCount_s00ee_8860 {
     T* operator->() const { return mpObject; }
 };
 struct cSPUILayout_s00ee_8860 {
+    IWindow_s00ee_8860* FindWindowByID(uint32_t id, bool recurse);      // 0x8105b0
     uint8_t  SetVisibility(bool visible);                    // 0x810590
 };
 struct cSPUILayoutManager_s00ee_8860 {
+    IWindow_s00ee_8860* GetWorldMainWindow(uint32_t id);                // 0x810620
 };
 namespace SPUIHelpers {
 cSPUILayoutManager_s00ee_8860* GetLayoutManager();                      // 0x805070
@@ -1831,6 +1855,7 @@ struct OBJ174 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
     void Update();                                           // 0xee8d80
     void AddEntry(LayoutRecord* e);                          // 0xee95a0
     void SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg);  // 0xee9690
+    void Fn8460(IWindow_s00ee_8860* w);                                 // 0xee8460
     void Fn7910(u32 e, int* pIdx, uint8_t* pFlag); // 0xee7910
 };
 struct Space {
