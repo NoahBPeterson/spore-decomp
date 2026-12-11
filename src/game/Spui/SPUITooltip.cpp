@@ -11,6 +11,9 @@
 #include "EA/ResourceMan/Key.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
 struct WindowAreaVec4;
@@ -90,10 +93,9 @@ struct WString {
     wchar_t* mpCapacity;
     uint32_t mAllocator;
     WString() : mpBegin(&g_emptyStr), mpEnd(&g_emptyStr), mpCapacity(&g_emptyCap) {}
-    WString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(s); }
+    WString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WString() { DeallocateSelf(); }
     void DeallocateSelf();
-    void RangeInitialize(const wchar_t* s);
     void assign(const wchar_t* first, const wchar_t* last);
 };
 void WString::DeallocateSelf() {

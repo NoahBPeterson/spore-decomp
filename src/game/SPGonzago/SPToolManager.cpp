@@ -44,6 +44,22 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPPlayerInventory;
+namespace SP { class cSPPaletteItem; }
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
+}; }
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+    cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
+}; }
+struct cFetchSampleVector {  // defined in SPGonzago/SPMissionFetch.cpp
+    void clear();  // 0x00c53a90
+};
+struct cSPSimPlanetHighLOD_s00ff_b180 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
+    void FUN_00ffb180();  // 0x00ffb180
+};
 void operator delete[](void*);  // 0x00f47380
 struct cInvItem;
 class cPropertyList;
@@ -383,9 +399,6 @@ struct Property_s0104_cf20 {
     char pad[0x12];
     short type;   // 1 bool, 9 int, 0xa uint, 0xd float
     bool* GetBool();
-    int* GetInt();  // 0x0041e990 (Property::GetInt)
-    uint32_t* GetUInt();   // 0x0041ea00 (Property::GetUInt)
-    float* GetFloat();
 };
 struct PropertyList {
 virtual void v0();
@@ -494,17 +507,17 @@ struct cSPSpaceToolData {
     __forceinline void ReadInt(uint32_t id, int* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *p->GetInt();
+        if (pl && pl->Get(id, &p) && p->type == 9) *dst = *((EA::Variant*)p)->GetInt();
     }
     __forceinline void ReadFloat(uint32_t id, float* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 13) *dst = *p->GetFloat();
+        if (pl && pl->Get(id, &p) && p->type == 13) *dst = *((EA::Variant*)p)->GetFloat();
     }
     __forceinline void ReadUInt(uint32_t id, uint32_t* dst) {
         Property_s0104_cf20* p;
         PropertyList* pl = mName.mpLocalString;
-        if (pl && pl->Get(id, &p) && p->type == 10) *dst = *p->GetUInt();
+        if (pl && pl->Get(id, &p) && p->type == 10) *dst = *((EA::Variant*)p)->GetUint32();
     }
 };
 // ---- items of slice s0104cf20 end
@@ -561,7 +574,6 @@ public:
 };
 class cSPSimulatorSpaceGame {
 public:
-    void* GetPlayerInventory();
 };
 class cSPTimer {
 public:
@@ -943,10 +955,6 @@ struct cInventorySlot { char pad00[0x34]; int m34; };            // same view, i
 void* __cdecl GetPlayerEmpire();                                 // 0x01021300 cSPLivingUniverse::GetPlayerEmpire
 struct cSPTimer_s0105_0070 {
   char   pad[0x20];              // +0x00..0x1f
-  void   Restart();              // 0x00bc3130
-  void   Stop();                 // 0x00bc3170
-  uint64 GetElapsedTime();       // 0x00bc3190
-  bool   IsRunning();            // 0x00feba90
 };
 struct cSPToolManager_s0105_0070;
 struct cProperty {
@@ -991,7 +999,6 @@ struct cSPToolManager_s0105_0070 {
 
   bool  FUN_0104fe50();          // 0x0104fe50
   bool  FUN_0104feb0();          // 0x0104feb0
-  void* Lookup(uint key);        // 0x0104f850
   void  UseToolStop(cSPToolManager_s0105_0070* self);                                   // 0x0104fa90
   char  UseToolStart(cSPToolManager_s0105_0070* self, int a2, int a3, int a4, int a5,
                      int a6, int a7);                                        // 0x01050070
@@ -1027,7 +1034,6 @@ public:
     void*    __thiscall FUN_00a1ad60();                            // 0x00a1ad60  cSPSimulatorSpaceGame::GetPlayerInventory
     uint32_t __thiscall FUN_00c30cb0();                            // 0x00c30cb0  [ecx+0xd0]
     uint32_t __thiscall FUN_00ffc2d0();                            // 0x00ffc2d0  [ecx+0xd8]
-    void*    __thiscall FUN_0104f850(uint32_t key);                // 0x0104f850
     uint32_t __thiscall FUN_0104bff0();                            // 0x0104bff0  tool flag query
     uint32_t __thiscall GetUseCost();                            // 0x01050020  cSPSpaceToolData::GetUseCost
     int      __thiscall FUN_0104cb70();                            // 0x0104cb70  cSPSpaceToolData::IsInContext
@@ -1036,7 +1042,6 @@ public:
     void     __thiscall FUN_0083f660();                            // 0x0083f660  byte[ecx+0x28] = 1
     void     __thiscall FUN_00ffc0a0();                            // 0x00ffc0a0  ++dword[ecx+0x24]
     void*    __thiscall FUN_00f67d90();                            // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
-    void*    __thiscall FUN_008414c0();                            // 0x008414c0  [ecx+0x154]
     void     __thiscall FUN_00c7e2f0(uint8_t b);                   // 0x00c7e2f0
     void     __thiscall FUN_00c75640();                            // 0x00c75640  cSPTimer::Stop(ecx+0x1258)
     void*    __thiscall FUN_01050070(void* pTool, void* pSub, Vec3_s0105_0bb0* pPos, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x01050070 UseToolStart
@@ -1365,7 +1370,6 @@ struct cTerraformingManager {
 };
 cTerraformingManager* TerraformingManager();    // 0x00b3d430
 struct cTerrainObjectList {
-    void Clear();                                           // 0x00c53a90
 };
 struct cTerrainObjectEntry {
     uint32_t pad[2];
@@ -1471,7 +1475,6 @@ void AddPlantItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, 
 void AddAnimalItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count);  // 0x0104e570
 struct cAvatar {
     void Abduct();                                          // 0x00ffb030
-    void Release();                                         // 0x00ffb180
 };
 struct cSpaceGame_s0105_1850 {
     cSpaceInventory* GetPlayerInventory();                  // 0x00a1ad60
@@ -2001,7 +2004,7 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
         result = (u8)b;
         if (s != 0) {
             result = (u8)FUN_0102aa50(
-                (Planet*)s, (Planet*)(((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()), b);
+                (Planet*)s, (Planet*)(((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()), b);
         }
     }
     return result;}
@@ -2063,7 +2066,7 @@ void cSPSpaceToolData::UpdateTuning()
     ReadInt(0x4ed2f4f, &mMeaningOfLifeRewardCount);
     bool hasLob = false;
     { Property_s0104_cf20* p; PropertyList* pl = mName.mpLocalString;
-      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *p->GetFloat(); hasLob = true; } }
+      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *((EA::Variant*)p)->GetFloat(); hasLob = true; } }
     if (hasLob) mStrategyClassID |= 0x800; else mStrategyClassID &= ~0x800u;
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x47f7359, &mLobAngle);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
@@ -2155,7 +2158,7 @@ void cSPToolManager::TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool)
         return;
 
     cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)SpaceGameGet();
-    cSPPlayerInventory* pInventory = (cSPPlayerInventory*)pSpaceGame->GetPlayerInventory();
+    cSPPlayerInventory* pInventory = (cSPPlayerInventory*)((SP::cSPSimulatorSpaceGame*)pSpaceGame)->GetPlayerInventory();
     if (pInventory != nullptr)
         pInventory->FUN_00ff4540((cInvItem*)pTool);
 }
@@ -2218,7 +2221,7 @@ static inline bool GetInt32Prop_0104e470(PropertyList* pl, uint32_t id, int& out
 {
     Property_s0104_cf20* p;
     if (pl && pl->Get(id, &p) && p->type == 9) {
-        out = *p->GetInt();
+        out = *((EA::Variant*)p)->GetInt();
         return true;
     }
     return false;
@@ -2266,9 +2269,9 @@ bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_
 
     Property_s0104_cf20* pProperty;
     if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
-        pTool->mnField18 = *pProperty->GetUInt();
+        pTool->mnField18 = *((EA::Variant*)pProperty)->GetUint32();
     if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
-        pTool->mnCharges = *pProperty->GetInt();
+        pTool->mnCharges = *((EA::Variant*)pProperty)->GetInt();
 
     *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
     pTool->AddRef();
@@ -3058,18 +3061,18 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
   void* tool = 0;
   if (self->m178)
-    tool = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
+    tool = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
   if (!tool)
-    tool = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
+    tool = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   void* toolObj = ((void*(__thiscall*)(void*, int))VT(tool, 0x44))(tool, self->m1a4);
   float saved1a8 = self->m1a8;
 
   self->m13c = 0;
   void* p6 = 0;
   if (self->m178)
-    p6 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
+    p6 = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
   if (!p6)
-    p6 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
+    p6 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   if (p6)
     ((void(__thiscall*)(void*))VT(p6, 0))(p6);
 
@@ -3105,9 +3108,9 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
     int f = (int)(self->m1d4 * 1000.0f);
     if (0 < f) {
       cSPTimer_s0105_0070* tC8 = &self->mTimerC8;
-      uint64 el = tC8->GetElapsedTime();
+      uint64 el = ((SP::cSPTimer*)tC8)->GetElapsedTime();
       if (el < (uint64)(int64)f) {
-        if (!tC8->IsRunning()) {
+        if (!((SP::cSPTimer*)tC8)->IsRunning()) {
           if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
             cSPSimulatorSpaceGame_s0105_0070* sim = (cSPSimulatorSpaceGame_s0105_0070*)GetUFOSimulator();
             cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
@@ -3115,7 +3118,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
             if ((int*)self->m114 == ip)
               ((SPUISpace*)FUN_010666a0())->ShowToolChargeBar();
           }
-          tC8->Restart();
+          ((SP::cSPTimer*)tC8)->Restart();
         }
         bCharging = true;
       }
@@ -3148,10 +3151,10 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
         if (iv < 0)
           iv = -1;
         if (0.0f <= (float)iv)
-          self->mTimer88.Stop();
+          ((SP::cSPTimer*)&self->mTimer88)->Reset();
         else
-          self->mTimer88.Restart();
-        self->mTimerA8.Restart();
+          ((SP::cSPTimer*)&self->mTimer88)->Restart();
+        ((SP::cSPTimer*)&self->mTimerA8)->Restart();
         self->m80 = 1;
 
         if ((((uint)self->m174 >> 5) & 1) != 0) {
@@ -3206,11 +3209,11 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
 {
   void* piVar4;
   if (self->m178) {
-    piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
+    piVar4 = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
     if (!piVar4)
-      piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
+      piVar4 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   } else {
-    piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
+    piVar4 = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
   }
   if (piVar4)
     ((void(__thiscall*)(void*))VT(piVar4, 0))(piVar4);
@@ -3232,13 +3235,13 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
   ((void(__thiscall*)(void*, void*, void*))VT(piVar4, 0x28))(piVar4, self, (void*)a2);
   DoChargeEffects(self);
   int f = (int)(self->m1d4 * 1000.0f);
-  uint64 el = self->mTimerC8.GetElapsedTime();
+  uint64 el = ((SP::cSPTimer*)&self->mTimerC8)->GetElapsedTime();
   if (el >= (uint64)(int64)f || f <= 0) {
     int g = (int)(self->m1c4 * 1000.0f);
     if (g < 0)
       g = -1;
     cSPTimer_s0105_0070& t = self->mTimerA8;
-    if (!t.IsRunning() || (g >= 0 && t.GetElapsedTime() >= (uint64)(int64)g)) {
+    if (!((SP::cSPTimer*)&t)->IsRunning() || (g >= 0 && ((SP::cSPTimer*)&t)->GetElapsedTime() >= (uint64)(int64)g)) {
       flag = UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
       if (!flag)
         UseToolStop(self);
@@ -3376,14 +3379,14 @@ float __fastcall FUN_01050a60(cSPToolManager_s0105_0070* self)
       b = -1;
     float fb = (float)b;
     if (fb > 0.0f) {
-      if (self->mTimerA8.IsRunning()) {
-        uint64 t = self->mTimerA8.GetElapsedTime();
+      if (((SP::cSPTimer*)&self->mTimerA8)->IsRunning()) {
+        uint64 t = ((SP::cSPTimer*)&self->mTimerA8)->GetElapsedTime();
         r = (float)((double)t / fb);
       }
     }
     if (fa > 0.0f) {
-      if (self->mTimer88.IsRunning()) {
-        uint64 t = self->mTimer88.GetElapsedTime();
+      if (((SP::cSPTimer*)&self->mTimer88)->IsRunning()) {
+        uint64 t = ((SP::cSPTimer*)&self->mTimer88)->GetElapsedTime();
         r = (float)((double)t / fa);
       }
     }
@@ -3403,10 +3406,10 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     uint32_t toolType = pTool->m178;
     void* pr;
     if (toolType == 0) {
-        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
+        pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
     } else {
-        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(toolType);
-        if (pr == 0) pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
+        pr = ((CStrategyMap*)SP::ToolManager())->Find(toolType);
+        if (pr == 0) pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
     }
 
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
@@ -3507,7 +3510,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
         if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
             void* pPlanet = FUN_01021260();
             if (pPlanet != 0) {
-                void* p154 = ((tHost*)pPlanet)->FUN_008414c0();
+                void* p154 = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
                 if (p154 != 0) ((tHost*)p154)->FUN_00c7e2f0(1);
             }
         }
@@ -3756,7 +3759,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
+        ((cFetchSampleVector*)&NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList)->clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
@@ -3934,7 +3937,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         cAvatar* avatar = SpaceGame()->GetAvatar();
         if (avatar) {
-            avatar->Release();
+            ((cSPSimPlanetHighLOD_s00ff_b180*)avatar)->FUN_00ffb180();
             UFOSimulator()->mb18 = false;
             UFOSimulator()->PopState();
             UFOSimulator()->ClearPending();

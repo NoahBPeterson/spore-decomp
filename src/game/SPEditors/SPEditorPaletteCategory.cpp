@@ -125,7 +125,6 @@ struct Property {
   char pad[0x12];
   unsigned short mType;  // +0x12
   bool* GetBool();       // 0x0041e920
-  uint32_t* GetUInt();   // 0x0041ea00
 };
 namespace SP {
 class cString_s005c_1d70 {
@@ -229,7 +228,7 @@ namespace SP {
 inline bool GetPropUInt(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mType == 10) {
-    value = *prop->GetUInt();
+    value = *((EA::Variant*)prop)->GetUint32();
     return true;
   }
   return false;

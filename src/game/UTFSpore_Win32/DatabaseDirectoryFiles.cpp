@@ -14,6 +14,9 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetDirectory(wchar_t*, unsigned int);  // 0x00930c30
@@ -845,12 +848,11 @@ namespace EA { namespace ResourceMan {
 struct TrueType_008d6c40 {};
 struct ExtInsertResult_008d6c40 { RBNode* first; bool second; };
 struct String16_008d6c40 : public eastl::string16 {
-    void RangeInitialize(const wchar_t* pStr); // 0x00579a90
     String16_008d6c40(const wchar_t* pStr) {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        RangeInitialize(pStr);
+        ((cWString*)this)->RangeInitialize(pStr);
     }
     ~String16_008d6c40() {
         FreeString16(this);

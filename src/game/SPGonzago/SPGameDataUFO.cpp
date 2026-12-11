@@ -307,7 +307,7 @@ struct UFOThing {
     void  FUN_00c38b90();                  // 0x00c38b90
 };
 struct UFOObj     { void FUN_00ffc020(); };                 // 0x00ffc020
-struct MissionMgr { bool IsRunning(); };                    // 0x00feba90
+struct MissionMgr { };                    // 0x00feba90
 struct TerrainSphere {
 };
 struct cTerrainEditor {
@@ -945,7 +945,7 @@ class cCombatant_s00c3_cd60 { public:
 };
 }
 namespace SP {
-class cGonzagoTimer_s00c3_cd60 { public: void Stop(); };   // 0xbc3110
+class cGonzagoTimer_s00c3_cd60 { };   // 0xbc3110
 }
 namespace SP {
 struct cMission { uint8_t pad[0x21c]; bool mbIgnoreAwareness; };   // +0x21c
@@ -1043,10 +1043,10 @@ namespace SP {
 class cTerrainEditor_s00c3_cd60 { public: cPlanet_s00c3_cd60* GetCurrentTerrainSphere(); };   // 0xf67d90
 }
 namespace SP {
-struct cMissionManager { bool IsRunning(); };               // 0xfeba90
+struct cMissionManager { };               // 0xfeba90
 }
 namespace SP {
-struct cTutorial { void Trigger(uint32_t id); };            // 0x106dcd0
+struct cTutorial { };            // 0x106dcd0
 }
 namespace SP {
 class cSpaceTokenTranslator { public: uint32_t pad[0x30 / 4]; cGameData_s00c3_cd60* mpDestroyedUFO; };   // +0x30
@@ -1264,7 +1264,7 @@ struct UFO {
     void func3e0b0(float a, void* b); // 0x00c3e0b0
     void func3e010(void* s);       // 0x00c3e010
 };
-struct Str { void __thiscall assign(void*, void*); };
+struct Str { };
 float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
 float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
 float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
@@ -2328,7 +2328,7 @@ void __fastcall FUN_00c37270(Ufo* self, void* dummy)
   void* o = operator new[](0x1c, "Simulator", 0, 0, 0, 0);
   void* u = (o != 0) ? ((Big28*)o)->Init() : 0;
   self->loco.Set(u);
-  self->timer.Restart();
+  ((SP::cSPTimer*)&self->timer)->Restart();
 }
 
 // @ 0x00c372c0
@@ -2379,7 +2379,7 @@ float __fastcall FUN_00c37570(LocoF* self, void* dummy, s32 which)
 float __cdecl FUN_00c375d0(float* pos)
 {
   float radius = PlanetModel()->GetRadiusAt(pos);
-  float water = PlanetModel()->GetWaterHeight();
+  float water = ((SP::cPlanetModel*)PlanetModel())->GetWaterHeight();
   float base = (water > radius) ? water : radius;
   float h = FUN_00b7e4d0(PlanetModel());
   PlanetGlob* pg = g_planetGlob;
@@ -2516,7 +2516,7 @@ float UFOThing::FUN_00c389f0(float d)
             GetUFOSimulator_s00c3_89f0()->FUN_00ffc020();
     }
     if (m714 == 0 && d < 0.0f) {
-        if (!GetMissionManager()->IsRunning())
+        if (!((SP::cSPTimer*)GetMissionManager())->IsRunning())
             return m7f4;
     }
 
@@ -2728,7 +2728,7 @@ void cUFOKinestheticsTuning::ReadProps()
 char cUFOKinestheticsTuning_s00c3_a180::HandleMessage(int messageID, int arg)
 {
     if (messageID == 0xf62def && *(int*)(arg + 0x18) == (int)0x99fb6f5b)
-        this->ReadProps();
+        ((cUFOKinestheticsTuning*)this)->ReadProps();
     return 0;
 }
 
@@ -2918,7 +2918,7 @@ void cUFOKinestheticsTuning_s00c3_ae70::Init()
     pProp->Reset();
     typedef void (__thiscall* Vf)(void*, U32, int, void*);
     ((Vf)(*(void**)(*(char**)pManager + 0x2c)))(pManager, 0x99fb6f5b, 0x2ae0c7e, pProp);
-    ReadProps();
+    ((cUFOKinestheticsTuning*)this)->ReadProps();
     struct LocalAutoHandler {
         void* mpServer;
         void* mpHandler;
@@ -3304,7 +3304,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             float scale2 = gpUFOTuning->mImpulseScale2;
             float base = gpUFOTuning->mImpulseBase;
             mbAtDestination = false;
-            mHoverTimer.Stop();
+            ((SP::cSPTimer*)&mHoverTimer)->Stop();
             float length = sqrtf(lengthSq);
             float k1 = length * scale1 + base;
             float k2 = length * scale2 + base;
@@ -3434,11 +3434,11 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         AchievementsController()->AutoTest(0x2a7c313d, 1);
 
     if (mUFOType == 0 && IsOnMission()) {
-        if (GetMissionManager_s00c3_cd60()->IsRunning()) {
+        if (((SP::cSPTimer*)GetMissionManager_s00c3_cd60())->IsRunning()) {
             cPlanet_s00c3_cd60* planet = NounManager_s00c3_cd60()->GetCurrentTerrainSphere();
             if (planet && !((cHashTableD*)planet)->Contains(0x6627799)) {
                 ((SP::cPlayer_s00c7_7380*)planet)->HasFlagOrInsert(0x6627799);
-                TutorialManager()->Trigger(0xe8aec881);
+                ((cSPUISpace_s0106_da70*)TutorialManager())->PushToolWindowId(0xe8aec881);
             }
         }
     }
@@ -3461,7 +3461,7 @@ void UFO::func3dac0(void* p)
     char* dst = self + 0x7e0;
     if ((char*)p != dst) {
         void** v = (void**)p;
-        ((Str*)dst)->assign(v[0], v[1]);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)dst)->assign((wchar_t const*)v[0], (wchar_t const*)v[1]);
     }
 }
 
@@ -3787,7 +3787,7 @@ void __stdcall FUN_0105c7e0(cSpaceShip* ship, const Vector3_s0105_b960& position
 void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
 {    Vector3_s0105_c8d0& pos = o->mPos;
     float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
-    float cap = SteerConfig()->GetKinestheticBlend() + PlanetModel_s0105_c8d0()->FUN_b7e4d0();
+    float cap = SteerConfig()->GetKinestheticBlend() + ((SP::cPlanetModel*)PlanetModel_s0105_c8d0())->GetMinAltitude();
     bool scaled = false;
     float ratio = 0.0f;
     if (o->mMode == 0) {
@@ -3948,7 +3948,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
         ufo->mWarpState = 0;
 
     if (ufo->mWarpState == 4) {
-        float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
+        float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
         float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (ms > warpTime * 2.0f)
@@ -3961,21 +3961,21 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             ufo->mWarpDaemon.StartWarp();
             float dist = Distance(ufo->mPos, *dest);
             float plump = cfg->mGalaxyMaxPlumpDistance;
-            float m1 = cfg->GetGalaxyWarpMultiplier(1, ufo->mMode) * plump;
-            float m3 = cfg->GetGalaxyWarpMultiplier(3, ufo->mMode) * plump;
+            float m1 = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(1, ufo->mMode) * plump;
+            float m3 = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(3, ufo->mMode) * plump;
             float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
             float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
             if ((dist / m3) * kMsToSeconds + warpTime < (dist / m1) * kMsToSeconds) {
                 ufo->mWarpState = 2;
-                ufo->mWarpClock.Restart();
+                ((SP::cSPTimer*)&ufo->mWarpClock)->Restart();
             }
         }
     }
 
     if (ufo->mWarpState == 2) {
-        if (!ufo->mWarpClock.IsRunning())
-            ufo->mWarpClock.Restart();
-        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * kMsToSeconds;
+        if (!((SP::cSPTimer*)&ufo->mWarpClock)->IsRunning())
+            ((SP::cSPTimer*)&ufo->mWarpClock)->Restart();
+        float elapsed = (float)((SP::cSPTimer*)&ufo->mWarpClock)->GetElapsedTime() * kMsToSeconds;
         float dist = Distance(ufo->mPos, *dest);
         float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
         float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
@@ -3986,7 +3986,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             Vector3_s0105_c8d0 dir = normalized_safe(toDest);
             if (kWarpFacingThreshold < dir.x * axis->x + dir.y * axis->y + dir.z * axis->z) {
                 ufo->mWarpState = 3;
-                float reach = cfg->GetGalaxyWarpMultiplier(3, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
+                float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(3, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
                 float len = Length_s0105_c8d0(ufo->mVel);
                 if (len > kMinWarpExtent) {
                     float s = reach / len;
@@ -4000,7 +4000,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     }
 
     if (ufo->mWarpState == 3) {
-        float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
+        float reach = ((cUFOKinestheticsTuning_s00c3_ae70*)cfg)->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
         float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (!(ms < warpTime))
@@ -4013,7 +4013,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             ufo->mVel.y = ufo->mVel.y * s;
             ufo->mVel.z = ufo->mVel.z * s;
         }
-        ufo->mWarpClock.Clear();
+        ((SP::cSPTimer*)&ufo->mWarpClock)->Reset();
     }
 }
 

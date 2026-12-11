@@ -61,9 +61,8 @@ struct SerializedVariant {
     unsigned short mFlags;  // +0x10
     unsigned short mTypeId; // +0x12
     SerializedVariant() : mFlags(0), mTypeId(0) {}
-    ~SerializedVariant() { if (mFlags & 4) Destruct(false); }
+    ~SerializedVariant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(false); }
     SerializedVariant& operator=(const SerializedVariant&); // 0x542b80
-    void Destruct(bool);                                    // 0x93db80
 };
 struct C2a { void* mVtbl; unsigned char flag; bool f(int, int); };
 struct C2b { void* mVtbl[3]; unsigned char flag; bool g(int, int); };
@@ -353,8 +352,7 @@ struct CComSerTree {
     unsigned int mColor;    // +0x10
     unsigned int mnSize;    // +0x14
     int mAllocator;         // +0x18
-    void Nuke(RBNode* node);   // 0x0069ee60
-    ~CComSerTree() { Nuke(mpNodeParent); }
+    ~CComSerTree() { ((Tree*)this)->Nuke(mpNodeParent); }
 };
 struct CComSerObj : CComSerBase0, CComSerBase8 {
     CComSerTree mTree1;     // +0x10
@@ -569,7 +567,6 @@ struct SerCOMSerializer {
     SerICOMSerializer mI;               // +8
 
     SerCOMSerializer(struct ObjectDatabaseImpl* owner);                // 0x0069f840
-    bool ComputeCRC(RawStream* io, uint32_t len, uint32_t* crcOut);    // 0x0069ec20
     bool onGetSPSerializable(ISerObject** out, uint32_t id, uint32_t classID); // 0x0069e9e0
     bool onSetSPSerializable(ISerObject* obj, uint32_t id, uint32_t classID);  // 0x006a0110
     bool loadSingleObject(ISerObject* obj, uint32_t id, uint32_t classID);     // 0x006a0360
@@ -1452,7 +1449,7 @@ bool SerICOMSerializer::SaveClassObjects()
                                 uint32_t len = size - 8;
                                 uint32_t n = MinRef(len, kMaxCRCDataLength);
                                 uint32_t crc = 0;
-                                FULL(this)->ComputeCRC(io->GetRaw(), n, &crc);
+                                ((F_ec20*)FULL(this))->f((StreamIO*)(io->GetRaw()), n, &crc);
                                 io->GetRaw()->SetPosition(start + 4, 0);
                                 EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &crc, 1, 0);
                                 io->GetRaw()->SetPosition(end, 0);
@@ -1569,7 +1566,7 @@ bool SerCOMSerializer::loadSingleObject(ISerObject* obj, uint32_t id, uint32_t c
                 uint32_t len = size - 8;
                 uint32_t n = MinRef(len, kMaxCRCDataLength);
                 uint32_t crc = 0;
-                if (ComputeCRC(io->GetRaw(), n, &crc)) {
+                if (((F_ec20*)this)->f((StreamIO*)(io->GetRaw()), n, &crc)) {
                     ok = ((uint32_t)storedCRC == crc);
                 } else {
                     ok = false;

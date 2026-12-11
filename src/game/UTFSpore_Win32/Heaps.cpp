@@ -23,7 +23,6 @@ extern char   g_mutexHeaps[0x18];    // 0x166b100
 extern "C" const char g_scopeHeaps[];    // 0x1440548
 struct Mutex {
     void Lock(const char*);   // 0x9221b0
-    void Unlock();            // 0x922270
 };
 struct RLChunk { RLChunk* p0; void* p4; };
 struct DLNode { DLNode* mpNext; DLNode* mpPrev; };
@@ -54,7 +53,7 @@ void __cdecl FreeRenderableListChunks(RLChunk* p, RLChunk* q)
     m->Lock(g_scopeHeaps);
     q->p0 = (RLChunk*)g_pFreeRLChunk;
     g_pFreeRLChunk = p;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956e90
@@ -66,7 +65,7 @@ void __cdecl FreeDisplayListEntry(int* e)
     e[1] = (int)&g_pFreeDLHead;
     g_pFreeDLHead = e;
     *(int**)(e[0] + 4) = e;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956ed0
@@ -77,7 +76,7 @@ RLChunk* __cdecl AllocRenderableListChunk()
     RLChunk* p = (RLChunk*)g_pFreeRLChunk;
     if (p != 0)
         g_pFreeRLChunk = p->p0;
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
     if (p == 0)
         p = (RLChunk*)operator new[](0x30, "UTFWin/RenderableListChunk", 0, 0, 0, 0);
     p->p4 = 0;
@@ -135,7 +134,7 @@ void __cdecl FreeDisplayListEntries(DLNode* pList)
         pList->mpNext = pList;
         pList->mpPrev = pList;
     }
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
 }
 
 // @ 0x00956ff0
@@ -154,7 +153,7 @@ DisplayList* __cdecl AllocDisplayListEntry()
             p->mpNext = 0;
         }
     }
-    m->Unlock();
+    ((EA::Thread::Mutex*)m)->Unlock();
     if (p == 0)
         p = new("UTFWin/DisplayList", 0, 0, 0, 0) DisplayList;
     p->f1c = 0;

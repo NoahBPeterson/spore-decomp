@@ -40,6 +40,9 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+struct EditorResource {  // defined in UTFSpore_Win32/_at_008d0000.cpp
+    void dtor();  // 0x008dde10
+};
 void operator delete[](void*);  // 0x00f47380
 struct NukeNode;
 struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
@@ -50,6 +53,8 @@ struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
 };
 struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     void* Next(int*);  // 0x00b72230
+    void* Get(unsigned int);  // 0x00b721d0
+    void Destroy();  // 0x00b720e0
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -511,8 +516,6 @@ struct EaStringW {                     // eastl::basic_string<wchar_t>
 struct MapBase {                        // rbtree map initialised at +4
     uint mData_00[7];               // +0x00 .. +0x1b
     void  init(uint a, uint b);         // 0x00b72080
-    void* find(uint key);               // 0x00b721d0
-    void  Destroy();                    // 0x00b720e0
     void  SetSerializer();              // 0x00c2e4e0
 };
 struct MapStrInt {                      // eastl::map<eastl::string,int>
@@ -572,7 +575,6 @@ struct CtxVec {
 };
 struct cResourceWriteLock_s00e4_ba40 {
     void* mpHandle_00;                  // +0x00
-    void  Release(void);                // 0x00e4b170
 };
 struct cMyMagicCommand_s00e4_ba40 {
     void*  mpVptr_00;                   // +0x00
@@ -665,7 +667,7 @@ struct cTypeDef_s00e4_9a40 {
 namespace SP {
 cTypeDef_s00e4_9a40* g_pTypeList;                                  // 0x016ad064
 }
-struct cRefBase { void FUN_008dde10(); };               // 0x008dde10 base destructor (thiscall)
+struct cRefBase { };               // 0x008dde10 base destructor (thiscall)
 struct cCallbackTable {                                 // object pointed to by cRefHolder::mpCallbacks
     uint32_t mpad00[9];                                 // +0x00..0x23
     void (*mpfn24)(void* arg);                          // +0x24
@@ -796,7 +798,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
     mpVtbl = g_vtbl_014824ec;                           // the vtable store of the deleting destructor
     if (mpCallbacks != 0 && mpCallbacks->mpfn24 != 0)
         mpCallbacks->mpfn24(mpArg);
-    FUN_008dde10();
+    ((EditorResource*)this)->dtor();
     if (deleteFlag & 1)
         operator delete[](this);
     return this;
@@ -1291,7 +1293,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
 void* cMyMagicCommand_s00e4_ba40::Destroy(uint flags)
 {
     this->mpVptr_00 = (void*)g_148256c;
-    this->mLock_1c.Release();
+    ((cResourceWriteLock*)&this->mLock_1c)->Release();
     void* buf = this->mpVecBegin_04;
     if (buf != 0 && *(int*)((char*)buf - 4) != 0)
         operator delete[](buf);
@@ -1561,7 +1563,7 @@ char FUN_00e4c330(int, void* obj)
     FUN_00e82280();
     uint id = *(uint*)((char*)obj + 0x60c);
     MapBase* m = &gspAppDataGlobals_s00e4_ba40->mMap_04;
-    void* node = m->find(id);
+    void* node = ((cObjectPool*)m)->Get(id);
     if (node) {
         SP_sAppDataCompile(*(void**)((char*)node + 0xc), (char*)obj + 8);
     }
@@ -1804,7 +1806,7 @@ void FUN_00e4c9e0()
         ++it;
         g2 = (cCellAppData*)g_pCellAppData;
     }
-    gspAppDataGlobals_s00e4_ba40->mMap_04.Destroy();
+    ((cObjectPool*)&gspAppDataGlobals_s00e4_ba40->mMap_04)->Destroy();
     cCellAppData* g3 = (cCellAppData*)g_pCellAppData;
     if (g3) {
         void* v = g3->mpBegin44;

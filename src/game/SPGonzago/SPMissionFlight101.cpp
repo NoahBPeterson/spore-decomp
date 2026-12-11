@@ -6,6 +6,24 @@
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
+struct cMissionMultiStep {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void FUN_00c59dc0();  // 0x00c59dc0
+    void FUN_00c59e20();  // 0x00c59e20
+};
+struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
+    void PostLoad();  // 0x00c466d0
+    void OnReject();  // 0x00c468b0
+};
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPMission.cpp
+    unsigned int ReadTargetPlanetType() const;  // 0x00c45b40
+}; }
+struct cMissionMultiStep_dtor {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void Destroy();  // 0x00c5a7d0
+};
+struct cMissionMultiStep_s00c5_a580 {  // defined in SPGonzago/SPMissionMultiStep.cpp
+    void Shutdown();  // 0x00c5ab80
+};
 void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory {  // defined in SPGonzago/SPPlayerInventory.cpp
     void FUN_00ff4310();  // 0x00ff4310
@@ -171,15 +189,9 @@ public:
     void DestroyObjects();
     void CollectMissionHerds();
     void SetupEradicateObjects();
-    void BaseShutdown();
     char BaseInit();
-    void BasePostLoad();
-    void BaseOnReject();
-    void BaseOnAccept();
     void Fulfill();                              // 0x00c558f0
-    void BaseFulfill();                          // 0x00c59dc0
     bool BindTarget();                           // 0x00c557c0
-    void BaseDestroy();
     void* GetText(uint32_t nPropertyId, void* pParam);
     void* GetSubMissionMediumText(void* pParam);
     void* GetSubMissionLongText(void* pParam);
@@ -295,7 +307,6 @@ public:
 };
 extern cRandom gMathRandom;                      // 0x01601760
 struct MissionTargetBinding {
-    uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
     SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
     void SetTargetPlanet(SP::cPlanetRecord* record); // 0x00c47180
 };
@@ -322,7 +333,7 @@ MissionManager* GetMissionManager();             // 0x00feb9f0
 bool cSPMissionFlight101::BindTarget()
 {
     MissionTargetBinding* mission = (MissionTargetBinding*)this;
-    uint32_t type = mission->ReadTargetPlanetType();
+    uint32_t type = ((SP::cSPMission*)mission)->ReadTargetPlanetType();
     SP::cPlanetRecord* record = mission->GetPlanetRecordFromTargetType(type);
     if (record == nullptr)
         return false;
@@ -334,7 +345,7 @@ bool cSPMissionFlight101::BindTarget()
 // @ 0x00c557f0
 void cSPMissionFlight101::Shutdown()
 {
-    BaseShutdown();
+    ((cMissionMultiStep_s00c5_a580*)this)->Shutdown();
     mpEradicateMission = nullptr;
 }
 
@@ -374,7 +385,7 @@ void cSPMissionFlight101::SetupEradicateObjects()
 // @ 0x00c558f0
 void cSPMissionFlight101::Fulfill()
 {
-    BaseFulfill();
+    ((cMissionMultiStep*)this)->FUN_00c59dc0();
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr)
         ((cSPPlayerInventory*)inventory)->FUN_00ff46e0();
@@ -384,7 +395,7 @@ void cSPMissionFlight101::Fulfill()
 // @ 0x00c55920
 void cSPMissionFlight101::OnReject()
 {
-    BaseOnReject();
+    ((cMissionMultiStep*)this)->FUN_00c59e20();
     ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
@@ -397,7 +408,7 @@ void cSPMissionFlight101::OnReject()
 // @ 0x00c55970
 void cSPMissionFlight101::OnAccept()
 {
-    BaseOnAccept();
+    ((cSPMission_s00c4_5860*)this)->OnReject();
     ((cSPMissionManager_s00fe_d430*)Flight101Native::GetMissionManager())->SetTutorialMissionState2((uint32_t)mMissionId);
     Flight101Native::Inventory* inventory = Flight101Native::SpaceGameGet()->GetPlayerInventory();
     if (inventory != nullptr) {
@@ -601,7 +612,7 @@ bool cSPMissionFlight101::Init()
 // @ 0x00c55ef0
 void cSPMissionFlight101::PostLoad()
 {
-    BasePostLoad();
+    ((cSPMission_s00c4_5860*)this)->PostLoad();
     mpEradicateMission = GetEradicateSubMission();
 }
 
@@ -629,7 +640,7 @@ void* cSPMissionFlight101::Destroy(char bDelete)
     mpVftable2 = &gVtableFlight101Unk;
     mpVftable3 = &gVtableFlight101Extra;
     mHerds.Clear();
-    BaseDestroy();
+    ((cMissionMultiStep_dtor*)this)->Destroy();
     if ((bDelete & 1) != 0)
         operator delete[](this);
     return this;

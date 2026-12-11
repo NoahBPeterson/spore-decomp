@@ -39,6 +39,9 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    int Release();  // 0x00a05270
+};
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Attach(int);  // 0x00a02ab0
     bool QueryA(int);  // 0x00a02b40
@@ -1140,7 +1143,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
             p->AddRef();
         destination = p;
         if (old)
-            old->Release();
+            ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
 }
 
@@ -1160,7 +1163,7 @@ void Simulator::cAnimatedData::FUN_0059ae60()
     if (mpCreature) {
         Simulator::cAnimatingCreature* p = mpCreature;
         mpCreature = 0;
-        p->Release();
+        ((cAnimatingCreature_s00a0_4d20*)p)->Release();
     }
 }
 
@@ -1622,7 +1625,7 @@ bool SP::cSPEditorAnimatedCreatureManager_s0059_d300::HandleAnimatedEvent(void* 
 
     bool hasAnim = cr->HasAnyAnimation();
     if (!hasAnim && !bForced) {
-        if (IsPlayingAnimation(creatureID)) return false;
+        if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)this)->IsPlayingAnimation(creatureID)) return false;
     }
 
     SP::cSPEditorAnimationManager_s0059_d300* mgr =

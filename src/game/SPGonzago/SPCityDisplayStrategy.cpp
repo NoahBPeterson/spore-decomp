@@ -28,6 +28,12 @@ extern const float kNodeRatioThreshold;
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct GameData {  // defined in SPGonzago/_at_00c80000.cpp
+    float GetValue();  // 0x00c887c0
+};
+struct MinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp
+    void Update();  // 0x00e0e1a0
+};
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
@@ -507,6 +513,8 @@ struct FloatVec {
     float m_buf[64];
     void push_back(const float& v);                // FUN_00a1a4d0
     void grow_push_back(float* pos, const float& v);   // FUN_00a1a1e0
+    void pushBack(float const&);                // FUN_00a1a4d0
+    void insert(float*, float const&);   // FUN_00a1a1e0
 };
 struct ITerrainCursor {
 virtual void t0();
@@ -1441,7 +1449,7 @@ void Simulator::cCityDisplayStrategy::AccumulatePosseArea(Vec4* out)
 void __fastcall FUN_00ce8d00(void* self, void* /*edx*/, void* cmd, void* owner)
 {
   char* o = (char*)owner;
-  float r = ((CityDisplayRatioCalls*)(o + 0x508))->NodeRatio();
+  float r = ((SP::cCombatant*)(o + 0x508))->GetHealthPointPercent();
   CityDisplayCommandCalls* command = (CityDisplayCommandCalls*)cmd;
   if (r < kNodeRatioThreshold) {
     command->Slot84(0, 2);
@@ -1702,7 +1710,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
     void* layout = ((CSPUILayout*)civUI)->GetLayout();
     if (layout == 0) return;
 
-    void* w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab570, 1);
+    void* w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab570, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1710,7 +1718,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag14 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab571, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab571, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1718,7 +1726,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag15 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab56f, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1726,7 +1734,7 @@ void Simulator::cCityDisplayStrategy::UpdateUI(int dummy)
             cam->mbFlag17 = (u8)(v >> 1) & 1;
         }
     }
-    w = ((CSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1);
+    w = ((cSPUILayout*)layout)->FindWindowByID(0x4cab56e, 1);
     if (w != 0) {
         void* c = ((void*(__thiscall*)(void*, u32))(*(void**)(*(char**)w + 0xc)))(w, 0x8ed27e7a);
         if (c != 0) {
@@ -1783,7 +1791,7 @@ void Simulator::cCityDisplayStrategy::SetReticlesVisible(u8 visible)
 void Simulator::cCityDisplayStrategy::ShutdownAll()
 {
     int i;
-    ((CSPUILayout*)mpPosseIconLayout)->Shutdown(1);
+    ((cSPUILayout*)mpPosseIconLayout)->Shutdown(1);
     void* layout = mpPosseIconLayout;
     if (layout != 0) {
         mpPosseIconLayout = 0;
@@ -3117,7 +3125,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
         cLookAt* pLookAt;
         if (*g_pSimSingleton->mpPlayerTribeId == -1)
         {
-            cTribeObject* pTribe = (cTribeObject*)NounManager()->SetGameDataOwner2();
+            cTribeObject* pTribe = (cTribeObject*)((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
             if (pTribe != 0)
                 pLookAt = &pTribe->mLookAt;
             else
@@ -3143,7 +3151,7 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
         pMap->mfAngles[1] = 0.0f;
         pMap->mfAngles[2] = g_fRealOne;
         pMap->SetViewMode(4);
-        pMap->Refresh();
+        ((MinimapWin*)pMap)->Update();
 
         // refresh every city object and vehicle the new map covers
         for (void** pp = pCityObjects->mVector.mpBegin; pp != pCityObjects->mVector.mpEnd; ++pp)

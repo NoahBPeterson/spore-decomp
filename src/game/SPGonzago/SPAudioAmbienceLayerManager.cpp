@@ -17,6 +17,13 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace eastl { struct rbtree_node_base; }
+struct WString {  // defined in SPGonzago/SPCinematicManager.cpp
+    void FreeBuffer();  // 0x004237d0
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 struct AmbienceTagList;
 struct ObstaclePoint;
 struct PointerVec;
@@ -100,8 +107,7 @@ struct TagMap {
     uint8_t  pad11[3];
     uint32_t mUnk14;     // +0x14
     void find(void* result, void* key);              // 0x00e5c780
-    void DoNukeSubtree(void* node);                  // 0x009a9600
-    void Destroy() { DoNukeSubtree(mRootNode); }     // the inlined eastl::rbtree destructor body
+    void Destroy() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mRootNode); }     // the inlined eastl::rbtree destructor body
 };
 struct Config {
     virtual void s0();
@@ -272,8 +278,6 @@ void*       __cdecl EA_ConvertToString8(void*, const int*);   // 0x0093c570
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
     void  FUN_00e9e220();                        // 0x00e9e220
-    void  FUN_00e9faa0(void* s);                 // 0x00e9faa0
-    void  FUN_00e9fbc0();                        // 0x00e9fbc0
     void  FUN_00e9fca0();                        // 0x00e9fca0 (SetupLayers)
     void  SetWindow(IWnd* w);                    // 0x00e9fe90 (cWindowPulse::SetWindow)
     void  SetMusicNote(void* m);                 // 0x00ea2d50 (cCityMusicNoteEditor::SetMusic)
@@ -311,8 +315,7 @@ struct String16 {                    // eastl::basic_string<wchar_t>: 0x0c bytes
     wchar_t* mpEnd;                  // +0x04
     wchar_t* mpCapacity;             // +0x08
     String16(const wchar_t* p, const Alloc& a = Alloc());  // 0x0041df50 (by value: sret)
-    void FreeBuffer();                                     // 0x004237d0
-    ~String16() { FreeBuffer(); }
+    ~String16() { ((WString*)this)->FreeBuffer(); }
 };
 struct LinkStringMap {               // vector_map<unsigned int, String8, less<unsigned int>>
     String8* mpBegin;                // +0x00
@@ -456,7 +459,6 @@ struct TagTree
 struct ResponseCurve
 {
     uint8_t pad[0x364];                                  // +0x000 (fixed data array)
-    float GetOutputValue(float x) const;                 // 0x00a1a110 (ret 4)
 };
 struct cAmbienceLayerManager_s00e9_ed80;
 struct IHandler
@@ -526,11 +528,9 @@ public:
     bool  InsertTag(uint32_t key, float x, float y, float z, uint32_t id);              // @ 0x00e9f9c0
     bool  FUN_00e9faa0(const char* name);                                               // @ 0x00e9faa0
     void  ResetCubeMap();                                                               // @ 0x00e9fbc0
-    void  DestroyCubeMap();                                                             // 0x00e9e350
     void  GenerateDynamicAmbienceTagsBegin();                                           // 0x00e9dd80
     void  RemoveDynamicTags();                                                          // 0x00e9ea40
     bool  FUN_00e9dd20(uint32_t hash);                                                  // 0x00e9dd20
-    bool  FUN_00e9ed00(cAmbienceTag_s00e9_ed80* tag);                                              // 0x00e9ed00
     void  SamplePointsRebuild();                                                        // 0x00e9ed80
     void  FUN_00e9e8f0(cAmbienceLayer** pos, cAmbienceLayer** pValue);                  // 0x00e9e8f0
 };
@@ -1213,8 +1213,8 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
             {
             case 0:
             {
-                float a = mCurveSampleRadius.GetOutputValue(mfSampleRadius);
-                float b = mCurveDistanceBetween.GetOutputValue(mfSampleRadius);
+                float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
+                float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
                 if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;
@@ -1278,7 +1278,7 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
     tag->mPosition = pos;
     tag->mType = id;
     tag->mInstanceId = key;
-    return FUN_00e9ed00(tag);
+    return ((cAmbLayer*)this)->FUN_00e9ed00((cAmbienceTag*)tag);
 }
 
 // @ 0x00e9faa0
@@ -1328,7 +1328,7 @@ bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 // @ 0x00e9fbc0
 void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
 {
-    DestroyCubeMap();
+    ((cAmbLayer*)this)->DestroyCubeMap();
     int nFaces = mnCubeMapSize * mnCubeMapSize * 6;
     mCubeMapFaces.resize(nFaces);
     for (int i = 0; i < nFaces; ++i)
@@ -1368,7 +1368,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
     for (int i = 0; i < count; ++i) {
         void* tmp = 0;
         void* s = EA_ConvertToString8(&tmp, (const int*)iter);
-        ((Thiscall*)self)->FUN_00e9faa0(*(void**)s);
+        ((cAmbienceLayerManager_s00e9_ed80*)self)->FUN_00e9faa0((char const*)(*(void**)s));
         if (tmp)
             operator delete[](tmp);
         iter = (char*)iter + 0x10;
@@ -1394,7 +1394,7 @@ char __fastcall FUN_00e9fd70(cAmbienceLayerManager* self, void* edx)
     self->mpConfiguration->Slot30(0xf5a18499, (void**)&self->mItSamplePts);
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveA)->InitFromConfiguration(self->mpConfiguration, 0xdc079eb6);
     ((ResponseCurve_s00a1_a590*)(void*)self->mCurveB)->InitFromConfiguration(self->mpConfiguration, 0x2f826725);
-    ((Thiscall*)self)->FUN_00e9fbc0();
+    ((cAmbienceLayerManager_s00e9_ed80*)self)->ResetCubeMap();
     ((Thiscall*)self)->FUN_00e9fca0();
     return 1;
 }

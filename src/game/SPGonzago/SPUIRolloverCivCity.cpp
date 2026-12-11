@@ -21,6 +21,33 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+class IRef;
+struct Variant_s0082_8c30;
+namespace eastl { struct rbtree_node_base; }
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+struct C_801280 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
+    void* Ctor();  // 0x00801280
+};
+struct CPL {  // defined in Spui/_at_00820000.cpp
+    void SetKey(wchar_t const*, int);  // 0x00827fc0
+};
+struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
+    bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
+};
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct IntMap {  // defined in SPGonzago/SPCity.cpp
+    int* GetOrInsert(int const*);  // 0x00be0790
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
+};
+struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    int FUN_00bf0f40();  // 0x00bf0f40
+};
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     bool IsSoothingSongActive();  // 0x00c75650
 };
@@ -132,7 +159,6 @@ struct cEventVector {
 class cRelationshipValues {
 public:
     // the value slot for an event, inserted as 0.0f when it is new
-    float* GetValue(uint32_t nEvent);            // 0x00be0790
 
     // rebuild the whole map from the relationship events
     cRelationshipValues& Read(uint32_t nFrom, uint32_t nTo);   // 0x00e2cce0
@@ -160,7 +186,7 @@ cRelationshipManager_s00e2_cb00* __stdcall RelationshipManager_s00e2_cb00();    
 struct cAbsValueLess {
     float Abs(uint32_t nEvent) const
     {
-        float fValue = *m_pValues->GetValue(nEvent);
+        float fValue = *((IntMap*)m_pValues)->GetOrInsert((int const*)nEvent);
         return (float)fabs(fValue);
     }
 
@@ -234,14 +260,12 @@ extern char kGameModeA;   // 0x01654c02
 extern wchar_t gEmptyW[2];   // 0x01667bac
 struct WStr {  // eastl::basic_string<wchar_t> (begin, end, capacity-end)
     wchar_t *b, *e, *cap;
-    void RangeInitialize(const wchar_t* s);   // 0x00579a90
 };
 struct Variant {  // EA::Variant
     char data[0x10];
     unsigned short mFlags;
     unsigned short mTypeId;
     void Set(int type, int kind, void* p, int size, int copy);   // 0x0093dd80
-    void Destruct(int);   // 0x0093db80
 };
 struct cString {
     char d[0x14];
@@ -311,7 +335,6 @@ virtual void vec();
     virtual IWindow* FindWindow(unsigned id, int recurse);    // 0xf0
 };
 struct Civ {
-    int Index();   // 0x00bf0f40
 };
 struct Sphere {
 };
@@ -343,7 +366,6 @@ struct cRelationshipManager {
     float Relation2(Civ* a, Civ* b);       // FUN_00d007f0
     float CalculateRelationshipCityProximity(Civ* a, Civ* b);
     float Relation4(Civ* a, Civ* b);       // FUN_00d00b40
-    int   GetLevel(int a, int b, int c);   // FUN_00d00a70
     void  GetThresholds(float* a, float* b, float* c, float* d);  // FUN_00d00750
 };
 cRelationshipManager* RelationshipManager();
@@ -361,11 +383,10 @@ struct RelMap {   // 28-byte scored-event map / comparator
     unsigned d, e, f;
     RelMap() {}
     RelMap(const RelMap& o) { CopyFrom(&o); }
-    ~RelMap() { DoNukeSubtree(root); }
+    ~RelMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)root)); }
     void Build(int emp, int myEmp);     // FUN_00e2cce0
     void CopyFrom(const RelMap* o);     // FUN_00d01a40
     float* Find(unsigned* key);         // FUN_00be0790
-    void DoNukeSubtree(void* n);        // 0x009a9600
 };
 void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
     int32_t top, uint32_t value, RelMap less); // 0x00e2d220
@@ -397,7 +418,6 @@ class cSPUIRolloverCivRelationship_s00e2_d6a0 : public cSPUIPropertyLayout_s00e2
     int mMaxRows;                 // +0xf8
 
     cString* LookupString(unsigned* key);   // FUN_00e2cb00 on +0xdc
-    void SetProp(unsigned id, Variant* v, int a, int b);   // FUN_00828c30
     void ShowRelationshipRollover(IWindow* anchor, int empireId, int anchorMode);  // 0x00e2d6a0 (cSPUIRolloverCivRelationship::ShowRelationshipRollover)
 };
 void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_d6a0* t, unsigned id, float v);   // 0x00e2c590
@@ -425,14 +445,14 @@ static __forceinline void SendText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, i
     Variant v;
     v.mFlags = 0; v.mTypeId = 0;
     v.Set(0x13, 9, &s, 0x10, 1);
-    t->SetProp(row + 0x4d186b0, &v, 1, 0);
-    if (v.mFlags & 4) v.Destruct(0);
+    ((cEntryMap*)t)->Set(row + 0x4d186b0, (Variant_s0082_8c30 const*)&v, 1, 0);
+    if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
     SetValueTextForRollover(t, row + 0x4d18700, value);
 }
 static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int row, const wchar_t* text, float value) {
     WStr s; s.b = s.e = s.cap = 0;
-    s.RangeInitialize(text);
+    ((cWString*)&s)->RangeInitialize(text);
     SendText(t, row, s, value);
 }
 // ---- items of slice s00e2d6a0 end
@@ -533,7 +553,6 @@ virtual void  M24();
 struct cProperty {
     uint8_t  mPad00[0x12];                                             // +0x00
     uint16_t mType;                                                    // +0x12
-    int* GetInt();                                                     // 0x41e990
 };
 struct cPropertyList : IRefCount {
 virtual void  L08();
@@ -660,8 +679,6 @@ struct cSPUIRolloverCivCityVehicleCtor {
     uint8_t mPad08[0x70];                                              // +0x08
     void* mpVftable78;                                                 // +0x78
 
-    void BaseConstruct();                                              // 0x801280 (cSPUICursorAttachmentLayout ctor)
-    void  SetKey(const wchar_t* key, uint32_t id);            // 0x827fc0
     void  SetRootWindowId(uint32_t id);                       // 0xc87bc0
     cSPUIRolloverCivCityVehicleCtor* Initialize();                     // 0x00e2a640
 };
@@ -793,7 +810,6 @@ public:
     int             mField9c;    // +0x9c
     int             mPerRowA0;   // +0xa0
     bool  FUN_00e2c840(uint32_t key, int a, int b);   // 0x00e2c840
-    void  FUN_00e2ab10(uint32_t key);                 // 0x00e2ab10
 };
 }
 namespace civroll {
@@ -860,8 +876,6 @@ struct WStr_s00e2_b9d0
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
-    void RangeInitialize(const wchar_t* s);                  // 0x00579a90 (this = string)
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
 };
 }
 namespace civroll {
@@ -871,7 +885,6 @@ struct Variant_s00e2_b9d0
     uint16_t mFlags;        // +0x10
     uint16_t mTypeId;       // +0x12
     void Set(uint32_t type, uint32_t kind, void* p, uint32_t size, uint32_t copy);  // 0x0093dd80
-    void Destruct(int a);                                                          // 0x0093db80
 };
 }
 namespace civroll {
@@ -941,11 +954,11 @@ void cSPUICursorLayoutWidget::SetShown(bool shown)
 // @ 0x00e2a640
 cSPUIRolloverCivCityVehicleCtor* cSPUIRolloverCivCityVehicleCtor::Initialize()
 {
-    BaseConstruct();
+    ((C_801280*)this)->Ctor();
     mpVftable00 = gVftblCursorAttachment00;
     mpVftable04 = gVftblCursorAttachment04;
     mpVftable78 = gVftblCursorAttachment78;
-    SetKey(L"RolloverCivCityVehicle", 0x40464100);
+    ((CPL*)this)->SetKey(L"RolloverCivCityVehicle", 0x40464100);
     SetRootWindowId(0x199a7de);
     return this;
 }
@@ -1097,7 +1110,7 @@ void cSPUIRolloverCivCityHall::read_properties()
             cPropertyList* list = (cPropertyList*)props.mpObject;
             cProperty* prop;
             if (list->GetProperty(0x1b53f12, &prop) && prop->mType == 9)
-                mValueA0 = (uint32_t)*prop->GetInt();
+                mValueA0 = (uint32_t)*((EA::Variant*)prop)->GetInt();
         }
     }
 }
@@ -1222,7 +1235,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     text.mpBegin = 0;
     text.mpEnd = 0;
     text.mpCapacity = 0;
-    text.RangeInitialize(number);
+    ((cWString*)&text)->RangeInitialize(number);
 
     if (value > 0.0f)
     {
@@ -1230,7 +1243,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
             WStr_s00e2_b9d0 tmp;
             WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gwPlus, (WStr const*)&text);
             if (r != &text)
-                text.assign(r->mpBegin, r->mpEnd);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);
         }
         child->SetColor(0xff00ff00);
@@ -1241,7 +1254,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
             WStr_s00e2_b9d0 tmp;
             WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gLineBreakSeq, (WStr const*)&text);
             if (r != &text)
-                text.assign(r->mpBegin, r->mpEnd);
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);
         }
         child->SetColor(0xffff0000);
@@ -1252,7 +1265,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     var.Set(0x13, 9, &text, 0x10, 1);
     layout->SetProp(id, &var, 1, 0);
     if (var.mFlags & 4)
-        var.Destruct(0);
+        ((EA::Variant*)&var)->Destruct(0);
     WStr_Free(text);
 }
 }  // namespace civroll
@@ -1289,7 +1302,7 @@ bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
 
     if (key == (uint32_t)mField9c &&
         (node->mValue.mField08 > 0 || mField98 != b))
-        FUN_00e2ab10(key);
+        ((cSPUIRolloverCivCityHall*)this)->SetPrimaryPopulationGroupId(key);
     return true;
 }
 }  // namespace civroll
@@ -1426,7 +1439,7 @@ cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
             fValue = 0.0f;
         else
             fValue = RelationshipManager_s00e2_cb00()->CalculateRelationshipEvent(nFrom, nTo, nEvent);
-        *GetValue(nEvent) = fValue;
+        *((IntMap*)this)->GetOrInsert((int const*)nEvent) = fValue;
     }
     return *this;
 }
@@ -1570,14 +1583,13 @@ struct RelMap_00e2d360 {
     ~RelMap_00e2d360() {
         RelMapNode_00e2d360* n = root;
         while (n) {
-            DoNukeSubtree(n->left);
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)n->left);
             RelMapNode_00e2d360* r = n->right;
             op_delete(n);
             n = r;
         }
     }
     void CopyFrom(const RelMap_00e2d360* o);      // 0x00d01a40
-    void DoNukeSubtree(RelMapNode_00e2d360* n);   // 0x009a9600
 };
 
 void RelationshipAdjustHeap_00e2d360(uint32_t* first, int32_t hole, int32_t length, int32_t top, uint32_t value, RelMap_00e2d360 less); // 0x00e2d220
@@ -1722,7 +1734,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         if (mode == SP::kCivMode && otherCiv && otherCiv != playerCiv) {
             float f = RelationshipManager()->CalculateRelationshipPersonality(otherCiv, playerCiv);
             if (pass == 0 ? (f >= 0.1f) : (f <= -0.1f)) {
-                AddRow(this, rows, mPersonality[playerCiv->Index()].GetText(), f);
+                AddRow(this, rows, mPersonality[((cCivilization*)playerCiv)->FUN_00bf0f40()].GetText(), f);
                 rows++;
             }
             f = RelationshipManager()->Relation2(otherCiv, playerCiv);
@@ -1771,8 +1783,8 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         Variant v;
         v.mFlags = 0; v.mTypeId = 0;
         v.Set(0x13, 9, &s, 0x10, 1);
-        SetProp(0x4d3f26b, &v, 1, 0);
-        if (v.mFlags & 4) v.Destruct(0);
+        ((cEntryMap*)this)->Set(0x4d3f26b, (Variant_s0082_8c30 const*)&v, 1, 0);
+        if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
         if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
     }
 
@@ -1782,7 +1794,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
 
     int level;
     if (empireId == myEmpire) level = 4;
-    else level = RelationshipManager()->GetLevel(empireId, myEmpire, 1);
+    else level = ((RelBook*)RelationshipManager())->GetRelLevel(empireId, myEmpire, 1);
 
     float t0 = 0, t1 = 0, t2 = 0, t3 = 0;
     float lo = 0, range = 0, base = 0;

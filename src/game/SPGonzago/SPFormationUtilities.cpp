@@ -120,7 +120,6 @@ class cActionCircle_s00af_ab70 {
   void ProjectSlotsOntoPlanet();                        // 0xafaec0
   void ClearSlots();                                    // 0xafafd0
   void RemoveSlotsByReservingId(unsigned int id);       // 0xafb020
-  int FindClosestFreeSlot(const cSPVector3_s00af_ab70* p);         // 0xafa5d0
 };
 }
 namespace SP {
@@ -175,7 +174,6 @@ void HeapSiftUp(int* heap, int start, int pos, int value, DistCtx ctx); // 0xafb
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
 void HeapSiftDown(int* heap, int start, int size, int hole, int value, DistCtx ctx); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
-  u32 RandomUint32Uniform(u32 n);                                 // 0xa68fb0
 };
 // ---- items of slice s00afab70 end
 
@@ -1015,7 +1013,7 @@ int SP::cActionCircle_s00af_ab70::FindSlotByAgent(cGameData_s00af_ab70* agent)
 // @ 0x00afad70
 SP::cActionCircle_s00af_ab70::tSlot* SP::cActionCircle_s00af_ab70::FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* p)
 {
-  int index = FindClosestFreeSlot(p);
+  int index = ((SP::cActionCircle_s00af_9aa0*)this)->FindClosestFreeSlot((SP::cSPVector3_s00af_9aa0 const*)p);
   if ((unsigned int)index >= (unsigned int)mSlots.GetSize()) return 0;
   return &mSlots.mpBegin[index];
 }
@@ -1264,7 +1262,7 @@ void ShuffleSlots(int* begin, int* end, void* rng)
 {
   RandomLinearCongruential_s00af_ab70* random = (RandomLinearCongruential_s00af_ab70*)rng;
   for (int* it = begin + 1; it < end; ++it) {
-    u32 idx = random->RandomUint32Uniform((u32)(it - begin) + 1);
+    u32 idx = ((EA::Random::RandomLinearCongruential*)random)->RandomUint32Uniform((u32)(it - begin) + 1);
     int* p = &begin[idx];
     int tmp = *it;
     *it = *p;

@@ -12,6 +12,9 @@
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 struct GmeBatchItem;
 struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
@@ -324,13 +327,12 @@ struct PtrVector {
     int size() const { return (int)(mpEnd - mpBegin); }
     PtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~PtrVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
-    void DoInsertValue(void** pos, void* const& value);      // 0x006ec4a0, thiscall ret 8
     void push_back(void* const& value)
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) (void*)(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((S8*)this)->m4a0((int*)mpEnd, (int*)value);
     }
     void clear()
     {

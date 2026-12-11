@@ -22,6 +22,9 @@
 #include "eastl/map.h"
 #include "eastl/string.h"
 #include "SP/Accessor.h"
+struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
+    int* Init(unsigned int, void*);  // 0x00686430
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -314,7 +317,6 @@ struct CursorByteBuffer {
   int* mpEnd;
   int* mpCapacity;
   int mAlloc[2];
-  int* Init(unsigned n, EmptyCursorTag* tag);  // 0x00686430 (ret 8)
 };
 
 // External callees and vtables (retail addresses in comments)
@@ -642,7 +644,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       unsigned size = stream->GetSize();
       EmptyCursorTag tag;
       CursorByteBuffer vec;
-      vec.Init(size, &tag);
+      ((VecBuf*)&vec)->Init(size, &tag);
       int* data = vec.mpBegin;
       stream->Read(data, size);
       fs.Write(data, size);

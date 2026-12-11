@@ -87,8 +87,6 @@ class Property {
   uint16_t mnFlags;   // +0x10
   uint16_t mnType;    // +0x12
   bool* GetBool();    // 0x0041e920
-  int* GetInt();      // 0x0041e990
-  float* GetFloat();  // 0x0041ea70
 };
 
 class PropertyList {
@@ -250,7 +248,7 @@ static inline bool GetPropFloat(App::PropertyList* pList, uint32_t id, float& ds
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropFloat) {
-    dst = *p->GetFloat();
+    dst = *((EA::Variant*)p)->GetFloat();
     return true;
   }
   return false;
@@ -260,7 +258,7 @@ static inline bool GetPropInt(App::PropertyList* pList, uint32_t id, int& dst)
 {
   App::Property* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropInt32) {
-    dst = *p->GetInt();
+    dst = *((EA::Variant*)p)->GetInt();
     return true;
   }
   return false;

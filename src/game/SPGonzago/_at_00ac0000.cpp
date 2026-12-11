@@ -31,6 +31,12 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    int Release();  // 0x00a05270
+};
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 void operator delete[](void*);  // 0x00f47380
 struct City_s00d6_0ce0;
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
@@ -445,7 +451,6 @@ struct CargoItem {
     SpeciesProfile* mpSpeciesProfile;               // +0x7c
 };
 struct tStringAssign_s00ac {
-    void assign(const char* pBegin, const char* pEnd);      // 0x00454cb0
 };
 struct PtrVec_ac0570 {
     void DoInsertValue(int* pos, int** value);      // 0x00aea5d0
@@ -552,7 +557,6 @@ struct RCObj {                       // refcounted, vtable slot0 AddRef, slot1 R
 };
 struct NRef {                        // refcounted with *non-virtual* AddRef/Release (direct calls)
     void AddRef();                   // 0x00a02c30
-    void Release();                  // 0x00a05270
 };
 struct Pair {                        // 0xc-byte element (vtable, byte, refcounted ptr)
     void* mpVtbl;                    // +0x00  (0x145a158)
@@ -909,10 +913,8 @@ struct XC_s00ac_c140 {
     void  FUN_00ac97f0(void*, void*);
     void  FUN_00ac89a0(void*, void*);
     void* FUN_00ac95a0(void*);
-    void  FUN_00acb680(void*, void*);
     void  FUN_00acb810(void*);
     void  FUN_00acb930(void*, int, void*);
-    void  FUN_00acb7c0(void*, void*);
     void  FUN_00c232b0();
     void  FUN_00c232c0();
     int   FUN_00c0c0e0();
@@ -1066,7 +1068,7 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
 // @ 0x00ac0270
 void __fastcall FUN_00ac0270(int self, void* str)
 {
-    ((tStringAssign_s00ac*)str)->assign(g_1459be5, g_1459bd0);
+    ((BasicString*)str)->assign(g_1459be5, g_1459bd0);
     int cur    = *(int*)(self + 0x20);
     int last   = *(int*)(self + 0x24);
     int capEnd = *(int*)(self + 0x2c);
@@ -1745,7 +1747,7 @@ void FUN_00ac9630(NRef** p, NRef** end, NRef*** src)
         if (s != old) {
             if (s) s->AddRef();
             *p = s;
-            if (old) old->Release();
+            if (old) ((cAnimatingCreature_s00a0_4d20*)old)->Release();
         }
     }
 }
@@ -3174,7 +3176,7 @@ void VO_s00ac_c140::FUN_00acc700(void* p, float a, float b)
         v->mpEnd = (uchar*)(cur + 1);
     } else {
         Elem_s00acc700 local;
-        ((XC_s00ac_c140*)v)->FUN_00acb680((uchar*)cur, &local);
+        ((VO*)v)->FUN_00acb680((unsigned char*)((uchar*)cur), (unsigned char*)&local);
     }
     Elem_s00acc700* e = (Elem_s00acc700*)mVec.mpEnd - 1;
     int* src = (int*)p;
@@ -3246,7 +3248,7 @@ void VO_s00ac_c140::FUN_00acc9b0(uint n)
         ((XC_s00ac_c140*)v)->FUN_00acb930(e, add, &z);
         return;
     }
-    ((XC_s00ac_c140*)v)->FUN_00acb7c0(b + n, e);
+    ((VO*)v)->FUN_00acb7c0(b + n, e);
 }
 
 // 0x00accd70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00accd70/s00accd70.cpp

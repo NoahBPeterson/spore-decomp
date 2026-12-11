@@ -68,10 +68,7 @@ struct UFOInv {
     u8    mFlag_74c;                         // +0x74c
 };
 struct SimTimer {                            // cSPTimer, at +0x20
-    void  Stop();                            // 0x00bc3110
-    void  Restart();                         // 0x00bc3130
     u8    IsRunning();                       // 0x00feba90
-    u64   GetElapsed();                      // 0x00bc3190
 };
 struct cSPSimulatorWalkAround {
     u32   mFlags_0x0;                        // +0x00 (base vptr, unused here)
@@ -113,7 +110,6 @@ struct cSPSimulatorWalkAround {
     void  ShowCameraControls(int a);                   // 0x01065c30 ret 4
 };
 struct cGameNounManager {
-    void RemoveNoun(void* noun);                       // 0x00b225d0 ret 4
 };
 struct ObstacleData_s0101_6540 {
     void* mpVtbl_00;                                   // +0x00
@@ -138,7 +134,6 @@ struct Plant {
     u8  pad_55[0x27];
     void* mpKey_7c;                                    // +0x7c
     void* GetDesc();                                   // 0x00b73e70 ret 4 (thiscall)
-    void FUN_00b73de0(int a);                          // 0x00b73de0 ret 4
 };
 struct AvatarFields {
     u8    pad_00[0xb54];
@@ -203,7 +198,7 @@ void cSPSimulatorWalkAround::RemoveHighLODPlant(void* plant, char flag)
     void** p = mHighLODPlantsBegin;
     if (plant)
         ((WalkRef_01016540*)plant)->AddRef();
-    ((cGameNounManager*)SP_NounManager())->RemoveNoun(plant);
+    ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)plant);
     for (; p != end; ++p, ++o) {
         if (*p == plant) {
             void** next = p + 1;
@@ -239,7 +234,7 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
     if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
         mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
         void* plant = *mHighLODPlantsBegin;
-        ((cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun(plant);
+        ((SP::cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun((SP::cGameData*)plant);
         void** p5 = mHighLODPlantsBegin;
         void** p6 = mHighLODPlantsEnd;
         if ((char*)p5 + 4 < (char*)p6)
@@ -286,7 +281,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
         desc.w = desc.w / sp->mField_90;
         desc.b = (u16)(desc.b + 1);
     }
-    pa->FUN_00b73de0(1);
+    ((cObstacle*)pa)->SetFlag(1);
 
     SpeciesProfile* profile =
         ((EditorSpeciesManager*)FUN_00401090_p())->GetPlantProfile(&pa->mpKey_7c);
@@ -396,7 +391,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
         (**(void(__thiscall**)(void*))(*(void***)x + 0))(x);
     }
     mBeamingState = 0;
-    mBeamingTimer.Stop();
+    ((SP::cSPTimer*)&mBeamingTimer)->Stop();
     (**(void(__thiscall**)(void*))(*(void***)((char*)FUN_00b3d3c0())))(FUN_00b3d3c0());
     void* em = SP::EffectsManager();
     (**(void(__thiscall**)(void*, int, int))(*(void***)em + 0x26))(em, 0x11, 0);
@@ -419,13 +414,13 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
     SimTimer* tm = &mBeamingTimer;
     if (state == 1) {
         if (!tm->IsRunning()) {
-            tm->Restart();
+            ((SP::cSPTimer*)tm)->Restart();
             return;
         }
-        long long e = (long long)tm->GetElapsed();
+        long long e = (long long)((SP::cSPTimer*)tm)->GetElapsedTime();
         if (e < 0) e = -e;
         if ((float)e > mRescueDelay * 1000.0f) {
-            tm->Stop();
+            ((SP::cSPTimer*)tm)->Stop();
             mBeamingState = 2;
             if (mpAvatar != 0 && SP_GetUFOSimulator() != 0) {
                 void* o = (char*)mpAvatar + 0xc0;
@@ -447,7 +442,7 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                         inv->SetPlanetDestination(res);
                     }
                 } else {
-                    tm->Restart();
+                    ((SP::cSPTimer*)tm)->Restart();
                     if (mpAvatar != 0) {
                         void* o = (char*)mpAvatar + 0xc0;
                         (**(void(__thiscall**)(void*, int))(*(void***)o + 0x27))(o, 3);
@@ -458,11 +453,11 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
             if (mpAvatar != 0) {
                 void* o = (char*)mpAvatar + 0xc0;
                 if ((**(u8(__thiscall**)(void*))(*(void***)o + 0x2b))(o)) {
-                    long long e = (long long)tm->GetElapsed();
+                    long long e = (long long)((SP::cSPTimer*)tm)->GetElapsedTime();
                     if (e < 0) e = -e;
                     if ((float)e < 2000.0f) {
                         void* m = ((AvatarFields*)mpAvatar)->mpHandle_b54;
-                        long long e2 = (long long)tm->GetElapsed();
+                        long long e2 = (long long)((SP::cSPTimer*)tm)->GetElapsedTime();
                         if (e2 < 0) e2 = -e2;
                         ((AvatarHandle*)m)->mFloat_80 = (float)((2.0 - (double)e2 * 0.001) * 0.5);
                     } else {
@@ -491,7 +486,7 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                     }
                 }
             }
-            long long e = (long long)tm->GetElapsed();
+            long long e = (long long)((SP::cSPTimer*)tm)->GetElapsedTime();
             if (e < 0) e = -e;
             if ((float)e >= 4000.0f) {
                 FUN_01016950();
@@ -500,16 +495,16 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
         }
     } else if (state == 3) {
         if (!tm->IsRunning()) {
-            tm->Restart();
+            ((SP::cSPTimer*)tm)->Restart();
             void* o = (char*)mpAvatar + 0xc0;
             (**(void(__thiscall**)(void*, int))(*(void***)o + 0x27))(o, 2);
             return;
         }
-        long long e = (long long)tm->GetElapsed();
+        long long e = (long long)((SP::cSPTimer*)tm)->GetElapsedTime();
         if (e < 0) e = -e;
         if ((float)e >= 4000.0f) {
             mBeamingState = 0;
-            tm->Stop();
+            ((SP::cSPTimer*)tm)->Stop();
             void* o = (char*)mpAvatar + 0xc0;
             (**(void(__thiscall**)(void*, int))(*(void***)o + 0x27))(o, 0);
             return;

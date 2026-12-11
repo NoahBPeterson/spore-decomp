@@ -182,7 +182,6 @@ struct WString
 	wchar_t* mpBegin;
 	wchar_t* mpEnd;
 	wchar_t* mpCapacity;
-	WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
 	WString& operator=(const WString& other);                     // 0x0057cb60
 };
 struct cString_s0104_9040
@@ -298,7 +297,7 @@ public:
 // @ 0x01049f90
 void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 {
-	out->Assign(kEmptyString16, kEmptyString16);
+	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
 		if (((cPlanetRecord_s0104_9040*)mpPlanet)->GetCategory() > 1)

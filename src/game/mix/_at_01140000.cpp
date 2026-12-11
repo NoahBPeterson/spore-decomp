@@ -71,8 +71,6 @@ struct Codec {               // decoder instance (this = Dec19::codec)
 class System {
 public:
     uint8_t pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
 };
 struct MixVoice {            // 0x5c bytes
     uint8_t state;           // +0x00
@@ -169,10 +167,10 @@ extern "C" void FUN_01141f20(SndFilter* f)
             }
             void* p = (void*)f->decoder->f04;
             if (p != 0) {
-                g_system->Free(p, 0);
+                ((rw::audio::core::System*)g_system)->Free(p, 0);
                 f->decoder->f04 = 0;
             }
-            g_system->Free(f->decoder, 0);
+            ((rw::audio::core::System*)g_system)->Free(f->decoder, 0);
             f->decoder = 0;
         }
     }
@@ -266,13 +264,13 @@ extern "C" int FUN_01142470(MixVoice* v)
 // @ 0x01142650
 extern "C" void* FUN_01142650(int size)
 {
-    return g_system->Alloc(size, "New Dummy ID", 0x10, 0);
+    return ((rw::audio::core::System*)g_system)->Alloc(size, "New Dummy ID", 0x10, 0);
 }
 
 // @ 0x01142670
 extern "C" void FUN_01142670(void* p)
 {
-    g_system->Free(p, 0);
+    ((rw::audio::core::System*)g_system)->Free(p, 0);
 }
 
 // @ 0x01142690
@@ -281,20 +279,20 @@ extern "C" void FUN_01142690(void)
     FUN_01133450();
     FUN_01156780();
     if (g_mixvoices != 0) {
-        g_system->Free(g_mixvoices, 0);
+        ((rw::audio::core::System*)g_system)->Free(g_mixvoices, 0);
         g_mixvoices = 0;
     }
     void** p = &g_16e8118;
     do {
         if (*p != 0) {
-            g_system->Free(*p, 0);
+            ((rw::audio::core::System*)g_system)->Free(*p, 0);
             *p = 0;
         }
         p++;
     } while ((int)p < (int)&g_16e8120);
     for (int i = 0; i < (int)g_numOutputs; i++) {
         if (g_16e8128[i] != 0) {
-            g_system->Free(g_16e8128[i], 0);
+            ((rw::audio::core::System*)g_system)->Free(g_16e8128[i], 0);
             g_16e8128[i] = 0;
         }
     }

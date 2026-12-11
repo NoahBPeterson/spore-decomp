@@ -221,7 +221,6 @@ virtual void v17();
     bool     mbDeadB5e;                                       // +0xb5e dead / despawned
     uint8_t  padb5f[4];
     // ---- predicates / lookups (plain members, direct calls in the original) ----
-    bool          IsBaby();                                   // 0x00c0b770
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
@@ -422,7 +421,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* members = tribe->GetMembers();
             for (EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* it = members->mpBegin; it != members->mpEnd; ++it) {
                 cSpatialObject_s00dc_2720* candidate = it->Get();
-                if (!candidate->IsBaby())
+                if (!((SP::cSPCreatureBase*)candidate)->IsAdult())
                     continue;
                 if (candidate == leader)
                     continue;

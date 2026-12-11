@@ -83,7 +83,6 @@ extern "C" const wchar_t g_13f01bc[];                             // 0x13f01bc
 struct WinBase { void ctor962a10(); void dtor962740(); };
 struct Sw {                                     // EA::Stopwatch
     void ctor(unsigned a, unsigned b);          // 0x0093a560
-    void SetUnits(int u);                       // 0x0093a1a0
 };
 struct IWinSub {
     void SetFlag(unsigned flag, unsigned char on);  // 0x00961760 EA::UTFWin::Window::SetFlag
@@ -546,7 +545,7 @@ void* WinSpinner::Ctor()
     sw->ctor(0, 0);
     *(void**)((char*)self + 0x248) = 0;
     FUN_011e073e((char*)self + 0x24c, 0, 0x30);
-    sw->SetUnits(4);
+    ((EA::Stopwatch*)sw)->SetUnits(4);
     sub->SetFlag(8, 1);
     return self;
 }

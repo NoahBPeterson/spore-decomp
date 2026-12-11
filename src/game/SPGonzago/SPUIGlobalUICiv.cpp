@@ -154,6 +154,10 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
 void operator delete[](void*);  // 0x00f47380
 struct Batch2D;
 struct IRenderMode;
@@ -196,21 +200,20 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
     Key* mBegin;                                        // +0x00
     Key* mEnd;                                          // +0x04
     Key* mCap;                                          // +0x08
-    Key* erase(Key* first, Key* last);                  // 0x50f740
     void DoInsertValue(Key* pos, const Key& v);         // 0x4e3e10
     void push_back(const Key& v) {
         if (mEnd < mCap) { Key* p = mEnd; mEnd = p + 1; if (p) *p = v; }
         else DoInsertValue(mEnd, v);
     }
-    void clear() { erase(mBegin, mEnd); }
+    void clear() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }
     ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
 };
 struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
 SpeciesManager* FUN_00b3d420();                         // 0xb3d420
-struct Random { uint32_t FUN_00a68fb0(uint32_t max); }; // 0xa68fb0
+struct Random { }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
-static inline uint32_t Rnd(uint32_t max) { return g_mathRandom.FUN_00a68fb0(max); }
+static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential*)&g_mathRandom)->RandomUint32Uniform(max); }
 SP::cSPEditorSpeciesManager_s004d_f2d0* FUN_00401090();  // 0x401090
 struct Obj10a0 { char pad[0x504]; Key mKey; };          // key at +0x504
 struct Obj3d450 { Obj10a0* FUN_00ac10a0(); };           // 0xac10a0 (this = b3d450 result)
@@ -900,8 +903,6 @@ public:
     void SetButtonTooltip(uint32_t nWindowId, uint32_t nTextA, uint32_t nTextB, int32_t nCount);
                                                                  // 0x00e05ab0
     void SyncSuperweaponButton(uint32_t nWindowId, int32_t* pnState, int32_t nIndex);
-    void DeactivateCommRelPanel(int32_t nIndex);                 // 0x00e04960
-    void SetMinimapStateFromButton(int32_t nState);              // 0x00e04560
     void SetStanceButtonsState(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e);
                                                                  // 0x00e046b0
     uint32_t mnPad74;               // +0x74
@@ -1064,11 +1065,7 @@ public:
     void InitCommRelPanels();                                          // 0x00e065c0
     void AssignFreeCommRelPanel(cCivilization_s00e0_6220* pCiv);                  // 0x00e06630
 
-    void SetMinimapStateFromButton(int32_t nState);                    // 0x00e04560
     void UpdateCommRelPanel(int32_t nDelta, int32_t nIndex);           // 0x00e04d10
-    void ActivateCommRelPanel(int32_t nIndex);                         // 0x00e04770
-    void BindCommRelData(uint32_t nKey, void** ppData, int32_t nIndex);   // 0x00e060c0
-    void RefreshCommRelPanels();                                       // 0x00e04aa0
     void SetCommRelProgress(uint32_t a, uint32_t b, uint32_t c, int32_t nValue);  // 0x00e05ab0
 
     bool m_bFlag88;                              // +0x88
@@ -2741,7 +2738,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
     sCivIndexNode* pAnchor = (sCivIndexNode*)&mCivToIndex.mpAnchorLeft;
     if (pNode != pAnchor) {
         uint32_t nIndex = pNode->mnValue;
-        DeactivateCommRelPanel((int32_t)nIndex);
+        ((cSPUIGlobalUICiv_s00e0_43c0*)this)->UpdateButtonState((int32_t)nIndex);
         cIWinProc** ppObject = &mButtons[nIndex].mpObject;
         cIWinProc* pObject = *ppObject;
         if (pObject) {
@@ -2765,7 +2762,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
         ++it;
     }
     mbMinimapVisible = mbMinimapVisible && bHasOther;
-    SetMinimapStateFromButton(0);
+    ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
 }
 
 // @ 0x00e053c0
@@ -3014,7 +3011,7 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
             SelectStance(bStance0 ? 1 : 0);
             break;
         case 0x562a141:
-            SetMinimapStateFromButton(0);
+            ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
             bResult = true;
             break;
         case 0x6453746:
@@ -3078,7 +3075,7 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
     }
 
     if (bCommActive != m_bCommScreenActive)
-        SetMinimapStateFromButton(bCommActive);
+        ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(bCommActive);
     m_bCommScreenActive = bCommActive;
 
     for (int32_t i = 0; i < 4; ++i) {
@@ -3086,12 +3083,12 @@ void cSPUIGlobalUICiv_s00e0_6220::Update(int32_t nDelta)
             UpdateCommRelPanel(nDelta, i);
     }
 
-    BindCommRelData(kCommRelDataKeys[0], &m_apCommRelData[0], 0);
-    BindCommRelData(kCommRelDataKeys[1], &m_apCommRelData[1], 1);
-    BindCommRelData(kCommRelDataKeys[2], &m_apCommRelData[2], 2);
-    BindCommRelData(kCommRelDataKeys[3], &m_apCommRelData[3], 3);
+    ((cSPUIGlobalUICiv*)this)->SyncSuperweaponButton(kCommRelDataKeys[0], (int*)&m_apCommRelData[0], 0);
+    ((cSPUIGlobalUICiv*)this)->SyncSuperweaponButton(kCommRelDataKeys[1], (int*)&m_apCommRelData[1], 1);
+    ((cSPUIGlobalUICiv*)this)->SyncSuperweaponButton(kCommRelDataKeys[2], (int*)&m_apCommRelData[2], 2);
+    ((cSPUIGlobalUICiv*)this)->SyncSuperweaponButton(kCommRelDataKeys[3], (int*)&m_apCommRelData[3], 3);
 
-    RefreshCommRelPanels();
+    ((cSPUIGlobalUICiv_s00e0_43c0*)this)->OnPlayerCivChanged();
 
     cCivilization_s00e0_6220* pCiv = ((cGameNounManager_s00e0_6220*)SP::NounManager())->GetPlayerCivilization();
     if (pCiv != nullptr) {
@@ -3149,7 +3146,7 @@ void cSPUIGlobalUICiv_s00e0_6220::AssignCommRelPanel(int32_t nIndex, cCivilizati
             pOld->Release();
     }
 
-    ActivateCommRelPanel(nIndex);
+    ((cSPUIGlobalUICiv_s00e0_43c0*)this)->ActivateCommRelPanel(nIndex);
 }
 
 // @ 0x00e06560
@@ -3186,7 +3183,7 @@ void cSPUIGlobalUICiv_s00e0_6220::InitCommRelPanels()
 
         if (bAny) {
             m_bFlag88 = true;
-            SetMinimapStateFromButton(0);
+            ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
         }
     }
 }
@@ -3207,5 +3204,5 @@ void cSPUIGlobalUICiv_s00e0_6220::AssignFreeCommRelPanel(cCivilization_s00e0_622
     if (nIndex != 0)
         return;
     m_bFlag88 = true;
-    SetMinimapStateFromButton(0);
+    ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
 }

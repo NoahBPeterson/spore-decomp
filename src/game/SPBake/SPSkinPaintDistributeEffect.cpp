@@ -28,6 +28,9 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
+struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
+    bool empty() const;  // 0x00526430
+};
 
 using EA::Random::RandomLinearCongruential;
 using EA::Swarm::cComponentBase;
@@ -64,7 +67,6 @@ struct VectorAutoRef {
         ScratchSlots<7>(); // Reserved inline frame before the vector receiver.
         erase(mpBegin, mpEnd);
     }
-    bool empty() const;                                                     // 0x00526430
     uint32_t size() const { return mpEnd - mpBegin; }
     cIVisualEffect** at(uint32_t i) { return mpBegin + i; }
     cIVisualEffect** erase(cIVisualEffect** first, cIVisualEffect** last);  // 0x00533500
@@ -152,7 +154,6 @@ struct UIntVector : UIntVectorBase {
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
     }
-    bool empty() const;                                                     // 0x00526430
     void push_back(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
@@ -379,7 +380,6 @@ struct ParticleSelectVec {
     eastl::pair<int, float>* mpEnd;
     eastl::pair<int, float>* mpCapacity;
     uint32_t mAlloc[2];
-    bool empty() const;                                                     // 0x00526430
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     const eastl::pair<int, float>& operator[](uint32_t i) const { return mpBegin[i]; }
 };
@@ -608,7 +608,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
     (void)stats;
     if (mNeedsFirstTick) {
     mNeedsFirstTick = false;
-    if (!mEffectsList.empty())
+    if (!((VectorU32*)&mEffectsList)->empty())
         return;
 
     uint32_t p6 = mpDesc->mLimit;
@@ -757,7 +757,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         // Pick the particle effects for this spot.
         IdVector last;
         Dead36_AE v33;
-        if (!mpDesc->mParticleSelect.empty()) {
+        if (!((VectorU32*)&mpDesc->mParticleSelect)->empty()) {
             if (mpDesc->mParticleSelectIndependent) {
                 for (int n26 = 0, n = mpDesc->mParticleSelect.size(); n26 < n; n26++) {
                     if (mpDesc->mParticleSelect.mpBegin[n26].second >= RandFloat_AE())
@@ -811,7 +811,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         // Flood-fill the neighbourhood within mSpacing as p.
         t24.push_back(count);
         memset(p12.mpBegin, 0, p12.size());
-        while (!t24.empty()) {
+        while (!((VectorU32*)&t24)->empty()) {
             uint32_t t = t24.back();
             t24.pop_back();
             if (p12[t])

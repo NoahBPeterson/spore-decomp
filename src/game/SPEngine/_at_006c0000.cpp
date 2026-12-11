@@ -179,11 +179,10 @@ void SortHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                 
 struct Mat4_s006c_3b90 {
   float m[16];
   void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);
-  void Assign(const float* a, const float* b, const float* c, const float* d); // 0x006c2740
 };
 float* ScaleMatrixReversed(float* out, const float* m, float s); // 0x006c2cd0
 inline void Mat4_s006c_3b90::SetRows(const float* r0, const float* r1, const float* r2, const float* r3) {
-  Assign(r0, r1, r2, r3);
+  ((KeyPack*)this)->Assign((unsigned int const*)r0, (unsigned int const*)r1, (unsigned int const*)r2, (unsigned int const*)r3);
 }
 static void BakeWeighted(float* outA, float* outB, const float* base, const float* dir,
                          const float* s, const int* idx, int layout, int count) {

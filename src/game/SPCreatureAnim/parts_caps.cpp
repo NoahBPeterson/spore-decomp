@@ -8,6 +8,9 @@
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/Accessor.h"
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
@@ -75,7 +78,6 @@ struct Elem14 {
     void*  c;
     uint32 allocFlag;
     uint32 val;
-    void assign(void* begin, void* end);      // 0x00454cb0
     void RangeInitialize(int n);              // 0x00475ab0
     Elem14* ElemCopy(const Elem14* src);      // 0x009fc440
 };
@@ -103,8 +105,7 @@ struct Str16 {
     void*  c;
     uint32 allocFlag;
     Str16() : b(g_emptyStr), e(g_emptyStr), c(g_emptyStr + 1) {}
-    void assign(const char* first, const char* last);                  // 0x00454cb0
-    Str16& operator=(const char* s) { assign(s, s + strlen(s)); return *this; }
+    Str16& operator=(const char* s) { ((BasicString*)this)->assign(s, s + strlen(s)); return *this; }
 };
 
 struct CapName {
@@ -114,7 +115,7 @@ struct CapName {
     CapName(const CapName& o);                                         // 0x009fc440
     CapName& operator=(const CapName& o)
     {
-        if (&o != this) name.assign((const char*)o.name.b, (const char*)o.name.e);
+        if (&o != this) ((BasicString*)&name)->assign((const char*)o.name.b, (const char*)o.name.e);
         val = o.val;
         return *this;
     }
@@ -462,7 +463,7 @@ void ElemAssignFrom(Elem14* a, Elem14* b, Elem14* c)
 {
     for (Elem14* p = a; p != b; ++p) {
         if (c != p)
-            p->assign(c->b, c->e);
+            ((BasicString*)p)->assign((char const*)c->b, (char const*)c->e);
         p->val = c->val;
     }
 }
@@ -533,7 +534,7 @@ Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c)
 {
     for (; a != b; ++a, ++c) {
         if (a != c)
-            c->assign(a->b, a->e);
+            ((BasicString*)c)->assign((char const*)a->b, (char const*)a->e);
         c->val = a->val;
     }
     return c;
@@ -551,7 +552,7 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
                 break;
             Elem14* endE = &arr[end];
             if (pe != endE)
-                endE->assign(pe->b, pe->e);
+                ((BasicString*)endE)->assign((char const*)pe->b, (char const*)pe->e);
             endE->val = pe->val;
             end = parent;
             parent = (parent - 1) >> 1;
@@ -559,7 +560,7 @@ void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, E
     }
     Elem14* slot = &arr[end];
     if (&v != slot)
-        slot->assign(v.b, v.e);
+        ((BasicString*)slot)->assign((char const*)v.b, (char const*)v.e);
     slot->val = v.val;
     if ((int)((char*)v.c - (char*)v.b) > 1 && v.b)
         operator delete[](v.b);

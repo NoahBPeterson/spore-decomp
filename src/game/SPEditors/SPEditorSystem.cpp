@@ -15,6 +15,18 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_c660 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void Teardown();  // 0x004dcaa0
+}; }
+namespace SP {
+namespace Thumbnail {
+struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    bool Shutdown();  // 0x005fae40
+}; } }
+struct ResFinder {  // defined in Spui/SPUIXHTMLTools.cpp
+    unsigned int FindByExt(wchar_t*);  // 0x00836740
+};
 struct ResourceRequest;
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -345,7 +357,7 @@ namespace SP {
 void SetEditorRigblockDB(void*);         // 0x00401150
 }
 namespace SP {
-struct cEditorPartsDB { virtual ~cEditorPartsDB(); void Shutdown(); };   // 0x004DCAA0
+struct cEditorPartsDB { virtual ~cEditorPartsDB(); };   // 0x004DCAA0
 }
 namespace SP {
 cEditorPartsDB* EditorPartsDB();         // 0x00401090
@@ -392,7 +404,7 @@ void SetObjectTemplateDB(void*);         // 0x0067CC40
 }
 namespace SP {
 namespace Thumbnail {
-class cImportExport { public: virtual ~cImportExport(); void Shutdown(); };   // 0x005FAE40
+class cImportExport { public: virtual ~cImportExport(); };   // 0x005FAE40
 }
 }
 namespace SP {
@@ -720,6 +732,7 @@ class hkThreadMemory { public:
     void deallocateChunk(void* p, int nbytes, int cl);   // 0x0107DB10
     static unsigned long s_threadMemoryTls;   // 0x016E4174
     static hkThreadMemory& getInstance();
+    public: void removeReference();  // 0x0107d790
 };
 inline hkThreadMemory& hkThreadMemory::getInstance() { return *(hkThreadMemory*)TlsGetValue(s_threadMemoryTls); }
 struct hkBaseObject_s005d_61b0 {
@@ -869,7 +882,6 @@ virtual void v11();
 struct hkThreadMemoryImpl {
     hkThreadMemoryImpl(hkPoolMemory* mainMemoryManager, int maxNumElemsOnFreeList);   // 0x0107D7E0
     virtual void setStackArea(void* buf, int nbytes);
-    void removeReference();   // 0x0107D790
     uint32_t pad04[(0x330 - 4) / 4];
 };
 namespace hkBaseSystem {
@@ -1006,7 +1018,6 @@ public:
     virtual ~cSPUIXHTMLUTFResourceHandler() {}
     virtual const wchar_t* GetProtocolName(int index);
     HandleTable_s0083_6bd0 mTable;   // +0xc
-    int ResolveHandle(const wchar_t* key);   // 0x00836740
     bool ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused);   // 0x00836bd0
 };
 struct cXHTMLLocalizedStrings {
@@ -1090,7 +1101,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     if (SP::cEditorPartsDB* pParts = SP::EditorPartsDB()) {
         SP::SetEditorPartsDB(0);
-        pParts->Shutdown();
+        ((SP::cSPEditorSpeciesManager_s004d_c660*)pParts)->Teardown();
         delete pParts;
     }
     if (mCreatureAnimManager) {
@@ -1115,7 +1126,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         pTemplates->Release();
     }
     if (Thumbnail::cImportExport* pImportExport = SP::ThumbnailImportExport(false)) {
-        pImportExport->Shutdown();
+        ((SP::Thumbnail::cImportExport_s005f_a8d0*)pImportExport)->Shutdown();
         delete pImportExport;
     }
     if (SP::IsEditorGameDataInitialized())
@@ -1299,7 +1310,7 @@ void InitHavokBaseSystem()
     hkThreadMemoryImpl* threadMemory = new ("SP_Havok", 0, 0, 0, 0) hkThreadMemoryImpl(memoryManager, 16);
     hkBaseSystem::init(memoryManager, threadMemory, HavokErrorReport, 0);
     threadMemory->setStackArea(gHavokStackArea, 1500000);
-    threadMemory->removeReference();
+    ((hkThreadMemory*)threadMemory)->removeReference();
     memoryManager->removeReference();
     cSPHavokError* pError = new cSPHavokError(HavokErrorReport);
     pError->mbEnabled = false;
@@ -1410,7 +1421,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     bool ok = res->Lookup(&key, handleKey, 0, 0);
     if (!ok)
         ok = ReadKey(handleKey, &key);
-    int resolved = ResolveHandle(handleKey);
+    int resolved = ((ResFinder*)this)->FindByExt((wchar_t*)handleKey);
     if (resolved)
         key.mHandle = (uint32_t)resolved;
 

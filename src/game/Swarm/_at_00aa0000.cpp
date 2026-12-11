@@ -14,6 +14,15 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Particle_s00a9_ef80;
+namespace EA { namespace Swarm { class cVisualEffect; } }
+namespace EA { namespace Swarm { struct cEffectParams; } }
+struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
+    EA::Swarm::cVisualEffect* CreateInternalEffectByIndex(unsigned int, int, EA::Swarm::cEffectParams const*);  // 0x00a71410
+};
+struct Emitter {  // defined in Swarm/_at_00a90000.cpp
+    void FUN_00a9ef80(Particle_s00a9_ef80*);  // 0x00a9ef80
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -63,9 +72,9 @@ extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2); 
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
                                      void* p1fc, void* p214);              // 0x00a7fc10
-struct TextSvc { void* find(int a, int b, int c); };      // FUN_00a71410
+struct TextSvc { };      // FUN_00a71410
 struct TextRef { int* assign(void* p); };                 // FUN_00b5f950
-struct MsgSelf { void notify(void* m); };                 // FUN_00a9ef80
+struct MsgSelf { };                 // FUN_00a9ef80
 void* __cdecl QuaternionToMatrix(void* dst, const void* q);   // 0x004a9b40 (SP::QuaternionToMatrix)
 struct IntVec { void insert(void* pos, void* val); };     // FUN_004558a0
 struct XformMsg {                                         // ctor 0x434040, 0x40 bytes
@@ -435,7 +444,7 @@ void GObj::on_msg(void* msg)
         uint fl = *(uint*)(at<int>(this, 0xc) + 0xc);
         if ((fl >> 6 & 1) != 0 ||
             (uint)(fl >> 7 & 1) != (uint)(at<float>(m, 8) >= at<float>(m, 0xc))) {
-            ((MsgSelf*)this)->notify(m);
+            ((Emitter*)this)->FUN_00a9ef80((Particle_s00a9_ef80*)m);
             notified = true;
         }
     }
@@ -466,8 +475,8 @@ void GObj::on_msg(void* msg)
         int local = 0;
         int idx = *(int*)(at<int>(this, 0xc) + 0x130);
         if (idx >= 0 && at<int>(this, 0x128) == 0 && at<uchar>(this, 0x22) != 0) {
-            void* txt = ((TextSvc*)at<void*>(this, 0x14))->find(idx, at<int>(this, 0x10),
-                                                               at<int>(this, 0x1c));
+            void* txt = ((cEffectsWorld*)at<void*>(this, 0x14))->CreateInternalEffectByIndex(idx, at<int>(this, 0x10),
+                                                               (EA::Swarm::cEffectParams const*)(at<int>(this, 0x1c)));
             int* arc = ((TextRef*)&local)->assign(txt);
             if (arc[0] != 0) {
                 XformMsg xf;

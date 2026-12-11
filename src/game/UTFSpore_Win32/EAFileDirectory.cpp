@@ -16,6 +16,9 @@ extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <string.h>
 #include <new>
 #include <windows.h>
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*);  // 0x0092fe60
 namespace EA { namespace Text { bool WildcardMatch(wchar_t const*, wchar_t const*, bool); } }  // 0x0093d470
 
@@ -46,7 +49,6 @@ struct WString {
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
     int      mAlloc;       // +0x0c
-    void AllocateSelf(unsigned n);                              // 0x00429760
     void assign(const wchar_t* b, const wchar_t* e);            // 0x00423650
     void append(const wchar_t* s);                              // 0x005c3d90
     void insert(wchar_t* p, unsigned n, wchar_t c);
@@ -59,7 +61,7 @@ struct WString {
         mpCapacity = 0;
         const wchar_t* src = o.mpBegin;
         int n = (int)(o.mpEnd - src);
-        AllocateSelf(n + 1);
+        ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         wchar_t* dst = mpBegin;
         memcpy(dst, src, n * 2);
         mpEnd = dst + n;

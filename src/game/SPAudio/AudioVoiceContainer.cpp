@@ -19,6 +19,13 @@
 #include "EA/Audio/Allocator2.h"
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
+struct PHNode;
+struct PHTable {  // defined in SPAudio/AudioSystem.cpp
+    PHNode** EraseNode(PHNode**, PHNode*, PHNode**);  // 0x00a23db0
+};
+struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
+    void Insert_26be0(void*, unsigned int const*, unsigned int);  // 0x00a26be0
+};
 struct AudioObject {  // defined in cmn/system.cpp.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
 };
@@ -282,8 +289,6 @@ struct HashSetRaw {                          // eastl hash set of PlugIn*, reach
     uint32_t mnBucketCount;                  // +8
     uint32_t End() { uint32_t* p = mpBuckets + mnBucketCount; return *p; }
     void* Find(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key);                           // FUN_00a23ef0
-    void  Erase(uint32_t* outIter, uint32_t node, uint32_t bucket);        // FUN_00a23db0
-    void  Insert(uint32_t* outIter, rw::audio::core::PlugIn_s00a3_3ee0** key, uint32_t flag);          // FUN_00a26be0
 };
 }
 }
@@ -707,7 +712,7 @@ bool Submix_s00a3_3ee0::DisconnectSendFromSubmix(rw::audio::core::PlugIn_s00a3_3
     mSendPlugins.Find(it, &plugin);
     if (it[0] == mSendPlugins.End())
         return false;
-    mSendPlugins.Erase(it, it[0], it[1]);
+    ((PHTable*)&mSendPlugins)->EraseNode((PHNode**)it, (PHNode*)it[0], (PHNode**)it[1]);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[1])(this);
     {
@@ -844,7 +849,7 @@ bool Submix_s00a3_3ee0::ConnectSendToSubmix(rw::audio::core::PlugIn_s00a3_3ee0* 
     mSendPlugins.Find(it, &plugin);
     if (it[0] != mSendPlugins.End())
         return false;
-    mSendPlugins.Insert(it, &plugin, 0);
+    ((AudioSystem_s00a2_5c40*)&mSendPlugins)->Insert_26be0(it, (unsigned int const*)&plugin, 0);
     typedef void (__thiscall *Fn)(Submix_s00a3_3ee0*);
     ((Fn)vtbl[0])(this);
     rw::audio::core::PlugIn_s00a3_3ee0* target = 0;

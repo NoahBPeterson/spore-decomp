@@ -20,6 +20,9 @@ using SP::cMDBoneTransform;
 #include "SP/cMDFormatEntry.h"
 using SP::cMDFormatEntry;
 #include "SP/cMDPrimitive.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
 using SP::cMDPrimitive;
@@ -196,7 +199,6 @@ struct Vec3Erase {
 };
 struct UVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAlloc; uint32_t mAfter;
-    void DoInsertValue(uint32_t* position, const uint32_t& value);   // 0x004558a0 (ret 8)
     void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity) {
@@ -204,7 +206,7 @@ struct UVec {
             if (p)
                 *p = value;
         } else {
-            DoInsertValue(mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
         }
     }
     void clear()
@@ -529,7 +531,6 @@ struct cMorphTarget {
 class cMeshBuilder_s0071_ac50 {
 public:
     void CreateMeshData();
-    void ClearMeshInfo();                              // 0x0071a650
 
     void* mpVtbl;                                      // +0x000
     int mRefCount;                                     // +0x004
@@ -1109,5 +1110,5 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
         mMeshData->mPrimitives.push_back(mPrimitives[i]);
 
     MeshData_ResolveArrays(mMeshData.mp);
-    ClearMeshInfo();
+    ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
 }

@@ -6,6 +6,9 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cPlanetModel {  // defined in SPGonzago/_at_00b80000.cpp
+    void Shutdown();  // 0x00b8c0f0
+};
 struct cPlanetModel_s00b8_c330 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void UpdateMinimap(int, int, int);  // 0x00b8c330
 };
@@ -79,7 +82,7 @@ struct CTriggerImpl {                                       // object embedded a
 struct B0    { void FUN_00ad7df0(); };
 struct B1    { int FUN_00b26710(); };
 struct BStop { void FUN_00ad7dc0(); };
-struct B8    { void FUN_00b8c0f0(); };
+struct B8    { };
 namespace SP {
 class cGameCinematicsAppMode { public:
     char pad[0x100];
@@ -483,7 +486,7 @@ void cGameCinematicsAppMode::Deactivate()
     int d = FUN_0067de00();
     ((FV1)VT(d)[0x88 / 4])((void*)d, 0);
 
-    ((B8*)PLANETMODEL())->FUN_00b8c0f0();
+    ((cPlanetModel*)PLANETMODEL())->Shutdown();
 
     int em = FUN_0067ddd0();
     int e1 = (int)((FP0)VT(em)[0x5c / 4])((void*)em);

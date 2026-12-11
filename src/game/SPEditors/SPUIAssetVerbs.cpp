@@ -139,7 +139,6 @@ struct Panel {
   char pad28[4];
   IWindow* m2c;
   int m30;
-  void FUN_00656510(Params* p);
   void FUN_00656770(Params* p);
   void FUN_00656830(int i);
   __forceinline void ShowPair(uint32_t a, uint32_t b) {
@@ -451,7 +450,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     m1c->SetFlag(1, show);
     SetWindowAreaToParent((UIWindowInterface*)m30);
   }
-  FUN_00656510(&s);
+  ((cSPUIAssetVerbs*)this)->UpdatePos(&s);
   FUN_00656770(&s);
   if (m24 && m2c && s.f0) {
     m24->SetFlag(1, true);

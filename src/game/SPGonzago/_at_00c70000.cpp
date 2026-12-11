@@ -24,6 +24,13 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+struct cInteractiveOrnament {  // defined in SPGonzago/SPInteractableObject.cpp
+    void AttachEffect(void*);  // 0x00c3ff10
+};
+struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+    void SetLocalExtents(float*, float);  // 0x00c89160
+    bool func7Ch(char, float*);  // 0x00c899a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -126,7 +133,7 @@ struct PlanetCls {                 // SP::cPlanet / current terrain sphere
     int   FUN_00c73350(int* key);                  // defined in slice s00c72c60
     void* FUN_00c735e0(void* key);                 // defined in slice s00c72c60
 };
-struct SpatialObj { void func7Ch(int a, float* b); };
+struct SpatialObj { };
 struct SpatialDerived : SpatialObj { void FUN_00c74880(int a, float* b); };
 struct ArtifactResObj { void* GetKey(int mode); };
 // ---- items of slice s00c73cb0 end
@@ -141,7 +148,6 @@ class  cGameNounManager;
 class cGameNounManager {
 public:
     void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
-    void* GetAvatar();                                                  // 0x00b1fdb0
 };
 class cKeyObj {
 public:
@@ -218,7 +224,6 @@ virtual void s94();
     virtual int* GetTag();                                              // +0x98
     virtual void s9c();
     void SetLocalExtentsAndUpdateModel(int a, float b);                 // 0x00c7d020
-    void SetLocalExtents(int a, float b);                               // 0x00c89160
 };
 struct cSpatialRef { void* mpVtbl; };
 struct cSpatialObjectF {
@@ -280,7 +285,6 @@ public:
     // base-class routines reached through ecx=this
     void FUN_00c3f9b0();                                                 // 0x00c3f9b0
     void FUN_00c3f9a0(int a);                                            // 0x00c3f9a0
-    void FUN_00c3ff10(void* arg);                                        // 0x00c3ff10
     bool FUN_00c3fc80(int a, int b, int c);                              // 0x00c3fc80
     bool FUN_00b183f0(void* arg);                                        // 0x00b183f0
 };
@@ -615,7 +619,7 @@ void PlanetCls::FUN_00c74650()
 // @ 0x00c74880
 void SpatialDerived::FUN_00c74880(int a, float* b)
 {
-    func7Ch(a, b);
+    ((cSO*)this)->func7Ch(a, b);
     b[1] -= g_13f08c0;
 }
 
@@ -682,7 +686,7 @@ struct BitRef_c7cf50 {
 // @ 0x00c7cf50
 void cRock::FUN_00c7cf50(void* arg)
 {
-    FUN_00c3ff10(arg);
+    ((cInteractiveOrnament*)this)->AttachEffect(arg);
     if (mp13C == 0)
         return;
 
@@ -716,7 +720,7 @@ bool cRock::FUN_00c7cfc0(void* arg)
 // @ 0x00c7d020
 void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
 {
-    SetLocalExtents(a, b);
+    ((cSO*)this)->SetLocalExtents((float*)a, b);
     ((cRock*)((char*)this - 0x34))->UpdateModel();
 }
 
@@ -731,7 +735,7 @@ bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
     case 2:
         return ((int32_t*)p1)[7] == p2[1];
     case 8:
-        return p1 == ((cGameNounManager*)SP::NounManager())->GetAvatar();
+        return p1 == ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     default:
         return false;
     }

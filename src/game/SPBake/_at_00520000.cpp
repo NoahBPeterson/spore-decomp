@@ -6,6 +6,10 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+struct ParticleSelectEntry;
+struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescription.cpp
+    ParticleSelectEntry* erase(ParticleSelectEntry*, ParticleSelectEntry*);  // 0x00530c80
+};
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0040_a9c0;
 float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
@@ -396,7 +400,6 @@ struct PairVec {
     PairIF* mpCapacity;
     uint32_t mFlags[2];
     void DoInsertValues_004cef00(PairIF* position, uint32_t n, const PairIF& value);
-    PairIF* EraseRange_00530c80(PairIF* first, PairIF* last);
     void insert(PairIF* position, uint32_t n, const PairIF& value) { DoInsertValues_004cef00(position, n, value); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void resize(uint32_t n, const PairIF& value);
@@ -462,7 +465,6 @@ struct PairVec_s0052_b340 {                                                     
     PairIF  mBuffer[32];                                                            // +0x18
     void Construct(const char* n);                                                  // 00540470
     void Init();                                                                    // 004c5e70
-    void erase(PairIF* first, PairIF* last);                                        // 00530c80
     void resize(unsigned n, const PairIF* v);                                       // 0052c570 0x0052ae30
     void insert(PairIF* pos, const PairIF* v);                                      // 0052c2e0
     void Free();                                                                    // 0045daf0
@@ -1359,7 +1361,7 @@ void PairVec::resize(uint32_t n, const PairIF& value)
         insert(mpEnd, n - size(), value);
         ScratchSlots<6>();
     } else {
-        EraseRange_00530c80(mpBegin + n, mpEnd);
+        ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)((ParticleSelectEntry*)(mpBegin + n)), (ParticleSelectEntry*)((ParticleSelectEntry*)mpEnd));
     }
 }
 
@@ -1484,7 +1486,7 @@ void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, Re
     cand.Init();
 
     for (unsigned p = 0; p < nPoints; ++p) {
-        cand.erase(cand.mpBegin, cand.mpEnd);
+        ((ParticleSelectVector*)&cand)->erase((ParticleSelectEntry*)cand.mpBegin, (ParticleSelectEntry*)cand.mpEnd);
         Vec3* pt = &pts->ptBegin[p];
         src->Query(pt, &cand);
         float zero = 0.0f;

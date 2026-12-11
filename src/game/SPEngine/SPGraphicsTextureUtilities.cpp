@@ -51,6 +51,9 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
+struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
+    void DestroyRange(void**, void**);  // 0x0070f520
+};
 struct PageRecord;
 PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de80
 struct Endpoint;
@@ -306,8 +309,8 @@ struct CJob {
 struct AutoJob {
     CJob* p;
     AutoJob() : p(0) {}
-    ~AutoJob() { if (p) p->Release(); }
-    void Reset() { CJob* t = p; if (t) { p = 0; t->Release(); } }
+    ~AutoJob() { if (p) ((SP::cJob*)p)->Release(); }
+    void Reset() { CJob* t = p; if (t) { p = 0; ((SP::cJob*)t)->Release(); } }
 };
 
 struct Sched {
@@ -1870,7 +1873,7 @@ bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mod
     SP::cImageDataRaw* img = rec->mOutput.p;
     *out = img;
     img->AddRef();
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (msgId == 0) {
         job.p->Wait();
         return job.p->mpReturn == rec->mOutput.p;
@@ -2155,11 +2158,11 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
             job.p->mpCallbackData = o;
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
-            job.p->GetStatus();
+            ((SP::cJob*)job.p)->Resume();
             ok = true;
         }
     } else {
-        ok = o->Upload(0);
+        ok = ((DxtImage*)o)->WriteStream(0);
     }
     return ok;
 }
@@ -2225,7 +2228,7 @@ bool SP_DXTCompress(Img* image, VecDst* outImages, void* message, ICom* handler)
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;
@@ -2245,7 +2248,7 @@ bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handle
     d->mHandler = handler;
     MipVec* v = d->chain.p;
     outImages->Assign(v);
-    job.p->GetStatus();
+    ((SP::cJob*)job.p)->Resume();
     if (!message) {
         job.p->Wait();
         void* r = job.p->mpReturn;
@@ -2261,13 +2264,13 @@ void C20::clear()
     void** e1 = v0.e;
     PVec* p = &v0;
     void** r = CopyRefPtrRange(e1, e1, b1);
-    p->DestroyRange(r, p->e);
+    ((VecBase*)p)->DestroyRange(r, p->e);
     p->e -= (e1 - b1);
     void** e2 = v2.e;
     p = &v2;
     void** b2 = p->b;
     r = CopyRefPtrRange(e2, e2, b2);
-    p->DestroyRange(r, p->e);
+    ((VecBase*)p)->DestroyRange(r, p->e);
     p->e -= (e2 - b2);
 }
 

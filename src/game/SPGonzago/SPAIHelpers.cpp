@@ -13,7 +13,6 @@ struct Variant {
     uint32_t data[4];
     uint16_t flags;  // bit1: locked to type, bit2: needs reset
     uint16_t type;
-    void Reset(int);                                                            // 0x0093DB80
     void SetSlow(int type, int, const void* v, int size, int);                   // 0x0093DD80
     Variant* SetChar(const char* v);
     Variant* SetU32(const uint32_t* v);
@@ -59,7 +58,7 @@ struct SimAttr {
 Variant* Variant::SetVec12(const Vec12* v)
 {
     if (flags & 4)
-        Reset(1);
+        ((EA::Variant*)this)->Destruct(1);
     if (1 && (!(flags & 2) || type == 0x20)) {
         *(Vec12*)this = *v;
         type = 0x20;

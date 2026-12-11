@@ -7,6 +7,19 @@
 #include "SP/cTribe.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cVarListSerializer.h"
+struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void RefreshAll(int, int);  // 0x00b6f650
+    void RefreshCards();  // 0x00b6f760
+    void Shutdown();  // 0x00b70070
+    void Dtor();  // 0x00b705a0
+};
+struct MMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    void NotifyAll();  // 0x00b6f7d0
+    void ClearCard(void*);  // 0x00b6f820
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cpp
     bool RemoveMissionCard(void*);  // 0x00e17fb0
@@ -69,7 +82,6 @@ struct WString {                    // eastl::basic_string<wchar_t>, 12 bytes
     wchar_t* mEnd;
     wchar_t* mCap;
     void F_0056e2d0(const WString* src);   // copy ctor
-    void F_00579a90(const wchar_t* s);     // range_initialize
 };
 struct HashNode {
     uint32_t  mKey;     // +0x00
@@ -148,13 +160,7 @@ struct TM {
     char pad230[0x3a0 - 0x230];  // +0x230 .. +0x39f
     unsigned char mbCityHallRegistered; // +0x3a0
 
-    void M_b6f7d0();
-    void M_b6f650(int a, int b);
-    void M_b6f760();
-    void M_b70070();
-    void M_b6f820(void* a);
     void M_b6f4e0(void* a);
-    void M_b705a0();
     void M_b70820();
 
     void F_cd35c0(int a, int b);
@@ -252,13 +258,13 @@ unsigned char TM::ReadTribe(void* stream)
 // @ 0x00cd35c0
 void TM::F_cd35c0(int a, int b)
 {
-    M_b6f7d0();
+    ((MMgr*)this)->NotifyAll();
     if (mbMissionDataDirty != 0) {
         int p = (int)mpDisplayedSpeciesMission;
         if (p) ((void(__thiscall*)(void*))(*(void***)p)[0x80 / 4])((void*)p);
         int q = (int)mpTribeToTribeMission;
         if (q) ((void(__thiscall*)(void*))(*(void***)q)[0x80 / 4])((void*)q);
-        M_b6f650(a, b);
+        ((MissionMgr*)this)->RefreshAll(a, b);
         mbMissionDataDirty = 0;
     }
 }
@@ -266,7 +272,7 @@ void TM::F_cd35c0(int a, int b)
 // @ 0x00cd3610
 void TM::F_cd3610()
 {
-    M_b6f760();
+    ((MissionMgr*)this)->RefreshCards();
     void* panel = FUN_00b3d400();
     if (panel != 0 && mpTribeToTribeMission != 0) {
         if (!((CPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
@@ -282,13 +288,13 @@ void TM::F_cd3650()
         mpTribeToTribeMission = 0;
         ((CUnk*)p)->Release();
     }
-    M_b70070();
+    ((MissionMgr*)this)->Shutdown();
 }
 
 // @ 0x00cd3670
 void TM::F_cd3670(void* a)
 {
-    M_b6f820(a);
+    ((MMgr*)this)->ClearCard(a);
     if (a == mpTribeToTribeMission) {
         if (FUN_00b3d400() != 0) {
             ((cUIMissionCardPanel_s00e1_7c10*)FUN_00b3d400())->RemoveMissionCard(mpTribeToTribeMission);
@@ -417,7 +423,7 @@ bool WriteSTLMapT(void* stream, const char* name, HashTable* map)
         fb = 3;
     } else {
         wname.mBegin = 0; wname.mEnd = 0; wname.mCap = 0;
-        wname.F_00579a90(0);
+        ((cWString*)&wname)->RangeInitialize(0);
         fb = 2;
     }
     WString key;
@@ -488,7 +494,7 @@ TM::~TM()
     void* p = mpTribeToTribeMission;
     if (p != 0)
         ((void(__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);
-    M_b705a0();
+    ((MissionMgr*)this)->Dtor();
 }
 
 // @ 0x0135d720

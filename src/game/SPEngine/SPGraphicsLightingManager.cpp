@@ -32,6 +32,9 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void CalcConeZH(float, float*);  // 0x007831d0
 void CalcHemisphereZH(float*);  // 0x00783380
@@ -464,7 +467,6 @@ struct SlotVecC4 {
     char pad4[0x14];
     uint32_t mField18;
     uint32_t mField1c;
-    uint32_t Next(uint32_t idx);
     void DestroyEntry(uint32_t idx);
 };
 struct Allocator {
@@ -508,7 +510,6 @@ struct Deque38 {
 struct cLightingWorld {
     char pad[0x1000];
     void CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pPos, uint32_t celStrength);
-    void UpdateEnvLightSample(EnvEntry* pEntry);
     void GetLocalShaderData(void* e);
     void ReleaseLocalCache(void* e);
     void UpdateLightPosition(uint32_t id, const cSPVector3* pos);
@@ -579,7 +580,6 @@ struct Vec8b {
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
     void resize(uint32_t n);
-    void DoInsertValues(char* position, uint32_t n, const void* value);  // 0x707d10
     void Erase(char* first, char* last);                                 // 0xd018d0
 };
 struct LightElementVector {
@@ -602,7 +602,6 @@ struct IdVec_s0070_8100 {
     uint32_t* mpBegin;       // +0x00
     uint32_t* mpEnd;         // +0x04
     uint32_t* mpCapacity;    // +0x08
-    void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x4558a0
 };
 
 struct SampleVec {
@@ -617,7 +616,6 @@ struct SampleVec {
 };
 struct cLightingWorld_s0070_8100 {
     void RemoveLight(uint32_t id);  // 0x007085a0 (cLightingWorld::RemoveLight)
-    void RemoveLightFromList(uint32_t id, int index, int* list);  // 0x00707270 (cLightingWorld::RemoveLightFromList)
     void DestroyLightingInfo(void* e);  // 0x00708710 (cLightingWorld::DestroyLightingInfo)
     void ReleaseLocalCache(void* e);  // 0x00707790 (cLightingWorld::ReleaseLocalCache)
     void AddLocalSample(uint32_t id, int index, SampleVec* vec);  // 0x00708810 (cLightingWorld::AddLocalSample)
@@ -824,9 +822,6 @@ struct cLightingWorld_s0070_8f40 {
     char pad5b0[0x58];
     SlotDeque_s0070_8f40<0x1e0> mLocalCache;   // +0x608
 
-    void PreUpdate();                                           // 0x007087a0
-    void UpdateEnvLightSample(void* sample);                    // 0x00706170
-    void UpdateLocalLightSample(int handle);                    // 0x00707370
     void ApplyGlobalState(int* state);  // 0x00708f40 (cLightingWorld::ApplyGlobalState)
     void ApplyConfig();
 };
@@ -849,7 +844,6 @@ struct StateSource {
 };
 struct cLightingWorld_s0070_9cf0 {
     void SetLightingState(void* state);  // 0x0070a560 (cLightingWorld::SetLightingState)
-    void Update();                       // 0x7094c0
     void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
     void DestroySlotDequeEh();           // 0x70a070
     void ConstructSampleVec(int n);      // 0x70a0d0
@@ -864,7 +858,6 @@ struct Property {
     char pad00[0x10];
     unsigned short mFlags;   // +0x10
     unsigned short mType;    // +0x12
-    int* GetInt();           // Property::GetInt (0x0041e990)
 };
 static inline float PropertyFloat(Property* p)
 {
@@ -1020,8 +1013,6 @@ struct cLightingWorld_s0070_a5b0 {
 
     void Update(uint32_t param);  // 0x0070a5b0 (cLightingWorld::Update)
     void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
-    void UpdateEnvLightSample(void* sample);                    // 0x00706170
-    void UpdateLocalLightSample(int handle);                    // 0x00707370
 };
 struct RBTree {
     void Find(void* out, const void* key);   // 0xE5C780
@@ -1285,7 +1276,6 @@ struct SlotVecEnv : SlotDequeCore<0x1f0> {
 };
 struct cLightingWorld_s0070_c040 {
     void CreateLocalLightSample(int info);  // 0x0070c410 (cLightingWorld::CreateLocalLightSample)
-    void UpdateLocalLightSample(int info);     // 0x707370
     void UpdateLightingInfo(void* cfg);        // 0x70cab0
     void CreateEnvLightSampleEx(void* a, void* b, void* c);
 };
@@ -1311,7 +1301,7 @@ struct HList { void Dtor() throw(); };                                    // 0x0
 struct HDeque { void Dtor(); };                                   // 0x0070c040
 struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
-struct HShut { void Shutdown(); };                                // 0x0070a3f0
+struct HShut { };                                // 0x0070a3f0
 struct HNode { void Dtor(void* node); };                          // 0x00d0c930
 struct MServer {
 virtual void m0();
@@ -1636,7 +1626,6 @@ struct WorldNode {
 struct WorldObj {
     char _pad[0x10];
     void* mpConfig;         // +0x10  selected cLightingConfig
-    void ApplyConfig();     // 0x007094c0
 };
 struct WorldTree {           // the tree's anchor node; its address is the end sentinel
     WorldNode* mpRightmost; // +0x00
@@ -2777,7 +2766,7 @@ void cLightingWorld::CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pP
     pEntry->mShaderData = *reinterpret_cast<SP::cShaderDataLightingInfo*>(reinterpret_cast<char*>(this) + 0x260);
     pEntry->mRefCount = 0;
     pEntry->mCelStrength = celStrength;
-    UpdateEnvLightSample(pEntry);
+    ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)((EnvSample*)((EnvSample*)pEntry)));
 }
 
 // @ 0x00707540
@@ -3050,7 +3039,7 @@ void SlotVecC4::DestroyEntry(uint32_t idx)
     *slot = (old & 0xc0000000) | (bits & 0x3fffffff) | 0x80000000;
     mField1c = idx;
     if (mField18 == idx)
-        mField18 = Next(idx);
+        mField18 = ((W6920*)this)->next(idx);
 }
 
 // @ 0x00707f40
@@ -3188,7 +3177,7 @@ void cLightingWorld_s0070_8100::RemoveLight(uint32_t id)
     SP::cLocalLightInfo* entry = &blocks[id >> 7][id & 0x7f].mInfo;
     if (entry->mGlobal) {
         int* globalList = reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4);
-        RemoveLightFromList(id, 0, globalList);
+        ((cLightingWorld*)this)->RemoveLightFromList(id, 0, globalList);
         if (globalList[0] == globalList[1]) {
             void** head = reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x600);
             GlobalLightSampleNode* node = *head ? reinterpret_cast<GlobalLightSampleNode*>(static_cast<char*>(*head) - 4) : 0;
@@ -3310,7 +3299,7 @@ void cLightingWorld_s0070_8100::AddLocalSample(uint32_t id, int index, SampleVec
             *ip = id;
     } else {
         uint32_t local = id;
-        vec->mIds.DoInsertValue(ip, local);
+        ((SpUIntVector*)&vec->mIds)->DoInsertValue(ip, local);
     }
     ++vec->mCount;
 }
@@ -3341,7 +3330,7 @@ void Vec8b::resize(uint32_t n)
     const uint32_t size = (uint32_t)((mpEnd - mpBegin) >> 3);
     if (n > size) {
         uint64_t z = 0;
-        DoInsertValues(mpEnd, n - size, &z);
+        ((Vec8*)this)->DoInsertValues(mpEnd, n - size, &z);
     } else {
         Erase(mpBegin + n * 8, mpEnd);
     }
@@ -3382,7 +3371,7 @@ void LightElementVector::resize(uint32_t n)
 // @ 0x007094c0
 void cLightingWorld_s0070_8f40::ApplyConfig()
 {
-    PreUpdate();
+    ((ClearVec*)this)->clear();
     Config* cfg = mCfg;
     if (!cfg) {
         mAmbient[0] = g_defAmbient[0] * 0.1f;
@@ -3494,7 +3483,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
         for (int i = 0; i < limit; i++) {
             if ((unsigned)i < (unsigned)mEnvCache.Capacity()) {
                 if (!Bit(*(unsigned*)mEnvCache.Entry(i), 31))
-                    UpdateEnvLightSample(mEnvCache.Entry(i) + 0x10);
+                    ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)((EnvSample*)(mEnvCache.Entry(i) + 0x10)));
             }
         }
     }
@@ -3503,7 +3492,7 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
         for (int i = 0; i < limit; i++) {
             if ((unsigned)i < (unsigned)mLocalCache.Capacity()) {
                 if (!Bit(*(unsigned*)mLocalCache.Entry(i), 31))
-                    UpdateLocalLightSample(*(int*)(mLocalCache.Entry(i) + 0x1d0));
+                    ((cLightingWorld*)this)->UpdateLocalLightSample((int*)((int*)((int*)(*(int*)(mLocalCache.Entry(i) + 0x1d0)))));
             }
         }
     }
@@ -3651,11 +3640,11 @@ void cLightingWorld_s0070_9cf0::SetLightingState(void* state)
             *(void**)((char*)this + 0x10) = v;
             _ReadWriteBarrier();
             *(void**)((char*)this + 0x14) = state;
-            Update();
+            ((cLightingWorld_s0070_8f40*)this)->ApplyConfig();
         } else {
             *(void**)((char*)this + 0x10) = 0;
             *(void**)((char*)this + 0x14) = state;
-            Update();
+            ((cLightingWorld_s0070_8f40*)this)->ApplyConfig();
         }
     }
 }
@@ -3670,12 +3659,12 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
     if (props) {
         Property* prop;
         if (props->GetProperty(0x641a468, prop) && prop->mType == 9) {
-            int bands = *prop->GetInt();
+            int bands = *((EA::Variant*)prop)->GetInt();
             mNumBands = bands;
             mNumCoeffs = bands * bands;
         }
         if (props->GetProperty(0x641a467, prop) && prop->mType == 9)
-            mBudget = *prop->GetInt();
+            mBudget = *((EA::Variant*)prop)->GetInt();
     }
 
     Config_s0070_a5b0* cfg = mCfg;
@@ -3812,7 +3801,7 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
                 while (mEnvIdx < limit && budget > 0) {
                     if ((unsigned)mEnvIdx < (unsigned)mEnvCache.Capacity()) {
                         if (!Bit(*(unsigned*)mEnvCache.Entry(mEnvIdx), 31)) {
-                            UpdateEnvLightSample(mEnvCache.Entry(mEnvIdx) + 0x10);
+                            ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)(mEnvCache.Entry(mEnvIdx) + 0x10));
                             budget--;
                         }
                     }
@@ -3841,7 +3830,7 @@ void cLightingWorld_s0070_a5b0::Update(uint32_t param)
             while (mLocalIdx < limit && budget > 0) {
                 if ((unsigned)mLocalIdx < (unsigned)mLocalCache.Capacity()) {
                     if (!Bit(*(unsigned*)mLocalCache.Entry(mLocalIdx), 31)) {
-                        UpdateLocalLightSample(*(int*)(mLocalCache.Entry(mLocalIdx) + 0x1d0));
+                        ((cLightingWorld*)this)->UpdateLocalLightSample((int*)((int*)(*(int*)(mLocalCache.Entry(mLocalIdx) + 0x1d0))));
                         budget--;
                     }
                 }
@@ -4156,7 +4145,7 @@ void cLightingWorld_s0070_c040::CreateLocalLightSample(int info)
     *(uint32_t*)((char*)info + 0x24) = id;
     int base = *(int*)(*(int*)((char*)this + 0x608) + ((uint32_t)id >> 7) * 4);
     *(int*)(base + 0x1d0 + (id & 0x7f) * 0x1e0) = info;
-    UpdateLocalLightSample(info);
+    ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
 }
 
 // @ 0x0070c4b0
@@ -4508,7 +4497,7 @@ bool SP::cLightingManager::Shutdown()
     void* head = (void*)(p + 0x30);
     while (n != head)
     {
-        ((HShut*)*(void**)((char*)n + 0x14))->Shutdown();
+        ((cLightingWorld_s0070_9cf0*)*(void**)((char*)n + 0x14))->Shutdown();
         n = RBTreeIncrement(n);
     }
     ((HNode*)(p + 0x2c))->Dtor((void*)*(int*)(p + 0x38));
@@ -4585,7 +4574,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
             {
                 WorldObj* world = (WorldObj*)node->mpWorld;
                 if (world->mpConfig != 0 && world->mpConfig == (void*)found)
-                    world->ApplyConfig();
+                    ((cLightingWorld_s0070_8f40*)world)->ApplyConfig();
             }
         }
     }

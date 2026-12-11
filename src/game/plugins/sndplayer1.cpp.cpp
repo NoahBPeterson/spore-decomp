@@ -863,8 +863,6 @@ class System_s0113_7aa0 { public:
     char pad24[0x90];
     unsigned int mCommandIndex;  // +0xb4
 
-    void* Alloc(int size, const char* name, int align, int alloc); // 0x0112c820
-    void  Free(void* p, int alloc);                                // 0x0112c850
     void  RemoveTimer(TimerHandle_s0113_7aa0* t);                             // 0x0112dad0
     int   Lock();                                                  // 0x0112c600
     int   Unlock();                                                // 0x0112c620
@@ -1196,7 +1194,6 @@ namespace audio {
 namespace core {
 struct System_s0113_88f0 {
     char pad00[0x20]; char* mpCommandBuffer; char pad24[0x90]; unsigned int mCommandIndex; // +0xb4
-    void* Alloc(int size, const char* name, int align, int alloc);  // 0x0112c820
     void Free(void* p, int alloc);                                   // 0x0112c850
     void RemoveTimer(TimerHandle_s0113_88f0* t);                     // 0x0112dad0
     int Lock();                                                      // 0x0112c600
@@ -1525,8 +1522,8 @@ void SndPlayer1::FreeRequest(int index)
             cb(dec);
         void* buf = *(void**)((char*)dec + 0x10);
         if (buf)
-            g_pSystem->Free(buf, 0);
-        g_pSystem->Free(dec, 0);
+            ((rw::audio::core::System*)g_pSystem)->Free(buf, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(dec, 0);
         ri->pDecoder = 0;
     }
 
@@ -1549,7 +1546,7 @@ void SndPlayer1::FreeRequest(int index)
         sys->Unlock();
     }
     if (re->pStreamLoopFileName)
-        sys->Free(re->pStreamLoopFileName, 0);
+        ((rw::audio::core::System*)sys)->Free(re->pStreamLoopFileName, 0);
     ri->state = 0;
     if (re->expelMode == 1)
         mpVoice->FUN_0112e450();
@@ -1589,7 +1586,7 @@ void SndPlayer1::Shutdown()
     if (mTimerAdded == 1)
         mpSystem->RemoveTimer(&mTimerHandle);
     if (mpRequestHandle)
-        mpSystem->Free(mpRequestHandle, 0);
+        ((rw::audio::core::System*)mpSystem)->Free(mpRequestHandle, 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -1706,7 +1703,7 @@ unsigned int __cdecl FUN_01137de0(void* recv)
                     while (*e)
                         e++;
                     unsigned int len = (unsigned int)(e - nm) + 1;
-                    void* dst = sys->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
+                    void* dst = ((rw::audio::core::System*)sys)->Alloc((int)len, "SndPlayer1 StreamLoopFileName", 0x10, 0);
                     re->pStreamLoopFileName = (char*)dst;
                     if (!dst)
                         ok = false;
@@ -2188,7 +2185,7 @@ bool __cdecl FUN_01138af0(SndPlayer1_s0113_88f0* self, float* pReq)
     self->mDeclickBufferOffset = (u16)(b - a);
     A<int>(self, 0xc) = (int)((char*)self + 0x28);
     self->mTimerAdded = 0;
-    void* buf = self->mpSystem->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
+    void* buf = ((rw::audio::core::System*)self->mpSystem)->Alloc(count * 0x50 + 4, "SndPlayer1 RequestHandle and RequestExternal array", 0x10, 0);
     self->mpRequestHandle = (float*)buf;
     if (!buf) return false;
     self->mpRequestExternal = (RequestExternal_s0113_88f0*)((char*)buf + 4);

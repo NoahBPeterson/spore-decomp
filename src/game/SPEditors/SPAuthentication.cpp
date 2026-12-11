@@ -36,6 +36,20 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "SP/cPropertyList.h"
 #include "cSPVector4.h"
 #include "EA/Messaging/IHandler.h"
+struct Variant {  // defined in SPGonzago/SPObstacleManager.cpp
+    Variant* SetChar(char const*);  // 0x00422e20
+};
+namespace SP {
+struct cPollinator_s0060_c780 {  // defined in SPEditors/SPPollinator.cpp
+    void SetEnabledState(int);  // 0x0060cec0
+}; }
+namespace SP {
+struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
+    void ProcessTransactionTick();  // 0x00612270
+}; }
+struct URL {  // defined in UTFSpore_Win32/URL.cpp
+    int Fn94baa0();  // 0x0094baa0
+};
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace eastl { int CompareI(char const*, char const*, unsigned int); }  // 0x00606ea0
@@ -318,7 +332,7 @@ class cConnectingDialog : public EA::UTFWin::CustomWinProc_s0060_68c0 {
     SPUIHelpers::EndModal(mpWindow, 0, true);
     mpWindow->RemoveWinProc(this);
     mpWindow = 0;
-    mLayout.Shutdown(true);
+    ((cSPUILayout*)&mLayout)->Shutdown(true);
   }
   virtual int AddRef();
   virtual int Release();
@@ -1625,7 +1639,7 @@ namespace Pollen {
 struct Property {
   Property() : mnFlags(0), mnType(0) {}
   ~Property() {
-    if (mnFlags & 4) Destruct(false);
+    if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
   void Set(uint16_t type, uint32_t flags, const void* pData, unsigned int elementSize, unsigned int count);  // 0x0093dd80
   void SetValueBool(const bool& value);  // 0x00422e20
@@ -1795,7 +1809,7 @@ void cAuthManager_s0060_68c0::EndLoginDialog()
 {
   MessageServer()->PostMSG(0x4fd2bd3, 0, 0);
   SPUIHelpers::EndModal(mpLoginLayout->FindWindowByID(0x40cf9b0, true), 0, true);
-  mpLoginLayout->Shutdown(true);
+  ((cSPUILayout*)mpLoginLayout)->Shutdown(true);
   delete mpLoginLayout;
   mpLoginLayout = 0;
 }
@@ -1861,7 +1875,7 @@ void cConnectingDialog::end_dialog(bool connected)
   SPUIHelpers::EndModal(mpWindow, 0, true);
   mpWindow->RemoveWinProc(this);
   mpWindow = 0;
-  mLayout.Shutdown(true);
+  ((cSPUILayout*)&mLayout)->Shutdown(true);
   MessageServer()->PostMSG(0x44db12e, (void*)(connected != 0), 0);
 }
 }}  // namespace SP::Pollen
@@ -1888,7 +1902,7 @@ bool cOfflineConfirmationDialog::Init()
       root->AddWinProc(this);
       return true;
     }
-    mLayout.Shutdown(true);
+    ((cSPUILayout*)&mLayout)->Shutdown(true);
   }
   return false;
 }
@@ -1956,7 +1970,7 @@ void cAuthManager_s0060_68c0::InitialLogin()
     if (mbPlayOffline) {
       MessageServer()->PostMSG(0x5b85ff5, 0, 0);
       if (!sAppProperties->mpValues->mbGalacticAdventures) SPUIHelpers::ShowErrorDialog(0, &kAuthErrorDialogKeys[0]);
-      Pollinator()->SetEnabledState(0x4c4d2cd);
+      ((SP::cPollinator_s0060_c780*)Pollinator())->SetEnabledState(0x4c4d2cd);
       MessageServer()->PostMSG(0x44db12e, 0, 0);
       SetOfflineUserID();
     } else
@@ -1984,7 +1998,7 @@ void cAuthManager_s0060_68c0::OnModalWindowEnd(IWindow_s0060_68c0* window, uint3
 {
   if (window->GetControlID() == 0x50f92d8 && result == 0x50fad88) {
     CancelLogin();
-    Pollinator()->SetEnabledState(0x4c4d2cd);
+    ((SP::cPollinator_s0060_c780*)Pollinator())->SetEnabledState(0x4c4d2cd);
     MessageServer()->PostMSG(0x5b85ff5, 0, 0);
     MessageServer()->PostMSG(0x44db12e, 0, 0);
     EndLoginDialog();
@@ -2131,9 +2145,9 @@ void cAuthManager_s0060_7800::ProcessLoginResults(short result)
     if (mbRetryLogin) mbSavedPrefsFlag = true;
     mbLoggedIn = true;
     SavePrefs();
-    Pollinator_s0060_7800()->SetEnabledState(0x4c4d2c3);
-    Pollinator_s0060_7800()->FUN_00612270();
-    if (mpLoginLayout) EndLoginDialog();
+    ((SP::cPollinator_s0060_c780*)Pollinator_s0060_7800())->SetEnabledState(0x4c4d2c3);
+    ((SP::cPollinator_s0061_2270*)Pollinator_s0060_7800())->ProcessTransactionTick();
+    if (mpLoginLayout) ((SP::Pollen::cAuthManager_s0060_68c0*)this)->EndLoginDialog();
   }
 }
 }}  // namespace SP::Pollen
@@ -2150,7 +2164,7 @@ bool cOfflinePromptDialog::HandleUIMessage(EA::UTFWin::IWindow_s0060_7800* pWind
 {
   if (msg.mEventType == 0x287259f6 && FUN_00685520(2) && msg.mpSource->GetControlID() == 0x5d2bdf8 &&
       !mbClosed) {
-    Pollinator_s0060_7800()->FUN_00611540();
+    ((SP::cPollinator*)Pollinator_s0060_7800())->CancelAllTransactions();
     IAuthManager* pAuth = AuthManager();
     if (pAuth) pAuth->ProcessLoginResults(6);
     return true;
@@ -2286,7 +2300,7 @@ void cAuthManager_s0060_7800::GetUserPassword(string8& user, string8& password)
 namespace SP { namespace Pollen {
 bool cAuthManager_s0060_7800::AddAuthentication(void* pResource, EA::XHTML::Resource::Request* pRequest)
 {
-  if (pRequest && pRequest->mURL.GetScheme() == 3) {
+  if (pRequest && ((URL*)&pRequest->mURL)->Fn94baa0() == 3) {
     string8 value(GetUser());
     EA::Internet::URL::ConvertPathToEncodedForm(value.c_str(), value, 0);
     pRequest->mHeaders.Set("Spore-User", value.c_str());
@@ -2328,7 +2342,7 @@ void cConnectingDialog_s0060_7800::Show(const wchar_t* text)
 namespace SP { namespace Pollen {
 bool cAuthManager_s0060_87b0::Init()
 {
-  LoadSavedPrefs();
+  ((SP::Pollen::cAuthManager_s0060_7800*)this)->LoadSavedPrefs();
   string8_s0060_87b0 autoLogin(*sAppProperties_s0060_87b0->GetPropertyPtr(0x5e8af796)->GetValueString8());
   if (!autoLogin.empty()) {
     if (autoLogin.compare("OptOut") == 0) {
@@ -2475,7 +2489,7 @@ bool cAuthManager_s0060_87b0::HandleMessage(uint32_t messageID, void* pMessage)
     return true;
   }
   if (messageID == 0xce7afa41) {
-    Logout();
+    ((SP::Pollen::cAuthManager_s0060_68c0*)this)->InitialLogin();
     EA::IMessageServer_s0060_87b0* pServer = MessageServer_s0060_87b0();
     if (pServer) pServer->RemoveListener(static_cast<EA::Messaging::IHandler_s0060_87b0*>(this), 0xce7afa41, -9999);
     return false;

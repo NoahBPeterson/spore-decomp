@@ -392,7 +392,6 @@ class hkVector4_s010c_aa30 { public: float x, y, z, w; };
 struct hkConvexShapeVtbl;
 class hkConvexShape : public hkShape_s010c_aa30 { public:
     hkConvexShapeVtbl* vtbl() const { return (hkConvexShapeVtbl*)(*(void**)this); }
-    void getFirstVertex(hkVector4_s010c_aa30& out);
 };
 class hkTransform_s010c_aa30 { public:                                             // size 0x40
     float m_col[16];              // +0x00  (4 columns of hkVector4)
@@ -584,7 +583,6 @@ struct HkMemory {
 };
 #define HKMEM (*(HkMemory**)0x016e4178)
 struct HkThreadMemory {
-    void deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
 struct ContactMgr {
@@ -1380,7 +1378,7 @@ void hkConvexTransformShape::convertVertexIdsToVertices(const void* p1, int numI
 void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 {
     hkAabb_s010c_aa30 v;
-    m_childShape->getFirstVertex(v.m_min);
+    ((hkConvexTransformShape*)m_childShape)->getFirstVertex(v.m_min);
 
     const float* m = m_transform.m_col;
     out.x = m[0] * v.m_min.x + m[4] * v.m_min.y + m[8]  * v.m_min.z + m[12];
@@ -1654,7 +1652,7 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     if (((unsigned)cap >> 31) == 0)
     {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
+        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
     if (flags & 1)
@@ -1729,7 +1727,7 @@ void __fastcall FUN_010ceb90(BvStreamAgent* self, int)
     *(void* volatile*)&self->vtbl = hkBvTreeStreamAgent_vtbl;
     if ((*(volatile int*)&self->arrCap & 0x80000000) == 0) {
         void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        THREADMEM(tm)->deallocateChunk(self->arr,
+        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr,
             (self->arrCap & 0x3fffffff) * (int)sizeof(void*), 0x14);
     }
     self->vtbl = hkReferencedObject_vtbl;

@@ -10,6 +10,9 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
 void operator delete[](void*);  // 0x00f47380
 struct WStr;
 void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
@@ -269,8 +272,6 @@ struct WStr16 {
     wchar_t* mpEnd;      // +0x04
     wchar_t* mpEndCap;   // +0x08
     void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
-    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
-    void append(const wchar_t* first, const wchar_t* last);  // 0x00429580
 };
 extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
 extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
@@ -311,15 +312,15 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         while (*prefixScan)
             ++prefixScan;
         const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
-        result->assign(prefix, prefixEnd);
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(prefix, prefixEnd);
         WStr16 joined;
         WStr16* appended = (WStr16*)FUN_006309e0(&joined, (short const*)g_13fe614, (WStr const*)&text);
-        result->append(appended->mpBegin, appended->mpEnd);
+        ((WStr_s0042_92a0*)result)->Append((unsigned short const*)appended->mpBegin, (unsigned short const*)appended->mpEnd);
         if ((((char*)joined.mpEndCap - (char*)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
             operator delete[](joined.mpBegin);
     } else {
         if (&text != result)
-            result->assign(text.mpBegin, text.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)result)->assign(text.mpBegin, text.mpEnd);
     }
     if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
         operator delete[](text.mpBegin);

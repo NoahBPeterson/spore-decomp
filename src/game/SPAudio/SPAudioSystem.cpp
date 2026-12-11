@@ -16,6 +16,24 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+    unsigned int* GetUint32() const;  // 0x0041ea00
+    float* GetFloat() const;  // 0x0041ea70
+}; }
+namespace eastl {
+struct String8 {  // defined in UTFSpore_Win32/HTTPClient.cpp
+    eastl::String8& assignRange(char const*, char const*);  // 0x00942e50
+}; }
+struct Sys {  // defined in SPAudio/AudioSystem.cpp
+    bool Shutdown();  // 0x00a207d0
+};
+struct AudioSystem_00a21170 {  // defined in SPAudio/AudioSystem.cpp
+    void RegisterBuiltInModules();  // 0x00a21170
+};
+struct AudioSystem_s00a2_5c40 {  // defined in SPAudio/AudioSystem.cpp
+    void Map_26530();  // 0x00a26530
+};
 namespace EA { namespace Audio { struct Command_s00a3_1f20; } }
 namespace rw { namespace audio { namespace core { class DecoderRegistry_s0112_ce20; } } }
 namespace EA { namespace Audio {
@@ -23,6 +41,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool SetT1(int, int*, int*);  // 0x00a0fa50
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
+    bool GetFloat(int, float*);  // 0x00a0fa70
 }; } }
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -245,8 +264,6 @@ struct NodeObject {
 struct PropertyValue {
     uint8_t mHeader[0x12];
     uint16_t mType;
-    uint32_t* GetUInt();    // 0x0041ea00
-    float*    GetFloat();   // 0x0041ea70
     bool*     GetBool();    // 0x0041e920
 };
 
@@ -373,8 +390,7 @@ struct FixedStringBase {
     int   mAllocator;
     char* mpLocal;
     FixedStringBase(char* buf) : mpLocal(buf) {}
-    void assign(const char* first, const char* last); // 0x00942e50
-    ~FixedStringBase() { assign(0, 0); }
+    ~FixedStringBase() { ((eastl::String8*)this)->assignRange(0, 0); }
 };
 
 struct FixedString : FixedStringBase {
@@ -446,7 +462,6 @@ struct EAPDSystem {
 struct CommandHelper {
     int   Type();                                       // 0x00fc7e50
     char* GetString8(unsigned int id);                  // 0x00a0fb60
-    bool  GetBool(unsigned int id, void* out);          // 0x00a0fa70
 };
 
 struct cEapdMessage {
@@ -477,7 +492,6 @@ struct WStringBuf {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void*    mAlloc;
-    void assign(const wchar_t* first, const wchar_t* last); // 0x00423650
 };
 
 namespace EA {
@@ -1029,10 +1043,7 @@ public:
     bool ReadTuningValuesBase(const EA::ResourceMan::Key* key); // 0x00a29be0
     void AddSymbolList(uint32_t id);                            // 0x00a43580
     void ReadPolyphonyCounters();                               // 0x00a42cb0
-    bool ShutdownBase();                                        // 0x00a207d0
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
-    void Map_26530();                                           // 0x00a26530
-    void RegisterBuiltInModules();                              // 0x00a21170
 };
 
 } // namespace Audio
@@ -1187,7 +1198,7 @@ int SP::Audio::cAudioSystem::ResolveCurve(CurveDesc* d)
 // @ 0x00a424b0
 void SP::Audio::cAudioSystem::ResetCurveIds()
 {
-    Map_26530();
+    ((AudioSystem_s00a2_5c40*)this)->Map_26530();
     mSystem.mnPolyphonyMP3 = 0;
     mSystem.mnPolyphonyXAS = 0;
     mSystem.mnPolyphonyVox = 0;
@@ -1304,7 +1315,7 @@ void SP::Audio::cAudioSystem::GetListenerVectors(cSPVector3* a, cSPVector3* b, c
 // @ 0x00a427e0
 void SP::Audio::cAudioSystem::RegisterModules()
 {
-    RegisterBuiltInModules();
+    ((AudioSystem_00a21170*)this)->RegisterBuiltInModules();
     if (mpRwAudioSystem) {
         mpRwAudioSystem->GetVoiceList()->RegisterBuiltIn();
         ((rw::audio::core::PlugInRegistry_s0112_ce20*)((rw::audio::core::System_s0112_ce20*)mpRwAudioSystem)->GetDecoderRegistry())->RegisterBuiltInPlugIns();
@@ -1336,9 +1347,9 @@ void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
     if (!mSystem.mpGroupHandle)
         return;
     float a, b, c;
-    cmd->GetBool(0x3475391, &a);
-    cmd->GetBool(0x3475395, &b);
-    cmd->GetBool(0x3475398, &c);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x3475391, &a);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x3475395, &b);
+    ((EA::Audio::Command_s00a0_f350*)cmd)->GetFloat(0x3475398, &c);
     float tmp[3];
     tmp[0] = a;
     tmp[1] = b;
@@ -1432,7 +1443,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
     wchar_t* pEnd = appPath;
     while (*pEnd)
         ++pEnd;
-    mAppDir.assign(appPath, pEnd);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mAppDir)->assign(appPath, pEnd);
 
     if (pCommandLine->FindSwitch(L"nosamplecache", false, 0, 0) != -1)
         pAudioSystem->mbNoSampleCache = true;
@@ -1443,7 +1454,7 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
     PropertyValue* pProperty = 0;
     if (gpAppPreferences && gpAppPreferences->GetProperty(0x49d4c74d, &pProperty) &&
         pProperty->mType == 0x0a) {
-        unsigned int nChannelMode = *pProperty->GetUInt();
+        unsigned int nChannelMode = *((EA::Variant*)pProperty)->GetUint32();
         float fMode;
         if (nChannelMode == 4)
             fMode = 2.0f;
@@ -1726,7 +1737,7 @@ bool cAudioSystem::ShutdownSystem()
 
     mSystem.mPlaying.clear();
 
-    ShutdownBase();
+    ((Sys*)this)->Shutdown();
 
     if (gpAudioSystem)
         gpAudioSystem->mHandler.Release();
@@ -1956,7 +1967,7 @@ FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)
     mpCapEnd = mpLocal + 0x80;
     mpBegin  = mpEnd = mpLocal;
     *mpBegin = 0;
-    assign(p, p + len);
+    ((eastl::String8*)this)->assignRange(p, p + len);
 }
 
 // @ 0x00a45130
@@ -2111,17 +2122,17 @@ void cAudioSystem::UpdateCurve(int a, int b)
             if (node->mpObject &&
                 node->mpObject->GetProperty(0x332c289d, (void**)&prop) &&
                 prop->mType == 10)
-                n = *prop->GetUInt();
+                n = *((EA::Variant*)prop)->GetUint32();
             float f = (float)n;
             node->mRate = 1.0f / (f * 0.001f);
             if (node->mpObject &&
                 node->mpObject->GetProperty(0xf61ba344, (void**)&prop) &&
                 prop->mType == 0xd)
-                node->mPitch = *prop->GetFloat();
+                node->mPitch = *((EA::Variant*)prop)->GetFloat();
             if (node->mpObject &&
                 node->mpObject->GetProperty(0xce5935c5, (void**)&prop) &&
                 prop->mType == 0xd)
-                node->mVolume = *prop->GetFloat();
+                node->mVolume = *((EA::Variant*)prop)->GetFloat();
         }
     }
 }

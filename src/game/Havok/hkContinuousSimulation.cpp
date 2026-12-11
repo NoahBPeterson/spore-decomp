@@ -11,6 +11,9 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+struct hkWorld_s0108_2350 {  // defined in Havok/hkWorld.cpp
+    void executePendingOperations();  // 0x01082bf0
+};
 struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp
     void deallocateChunk(void*, int, int);  // 0x0107db10
 };
@@ -348,12 +351,11 @@ class hkWorld_s010f_3460 { public:
     hkSolverInfo_s010f_3460 m_dynamicsStepInfoSolverInfo;       // +0x180
 
     void queueOperation(const void* op);             // 0x010829D0
-    void executePendingOperations();                 // 0x01082BF0
     void lockCriticalOperations() { ++m_lockCount; }
     void unlockAndAttemptToExecutePendingOperations()
     {
         if (--m_lockCount == 0 && m_pendingOperationsCount != 0 && !m_blockExecutingPendingOperations)
-            executePendingOperations();
+            ((hkWorld_s0108_2350*)this)->executePendingOperations();
     }
 };
 struct hkQueuedReintegrateOperation {                // hkWorldOperation::ReintegrateAndRecollideEntities (0x14 bytes)

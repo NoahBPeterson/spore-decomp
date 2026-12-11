@@ -31,6 +31,10 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
 struct ValueFlagPair;
 namespace EA { namespace COM { class IUnknown32; } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
@@ -631,7 +635,6 @@ public:
     int LayoutLine(const wchar_t* pText, int nLength, float fX, float fY,
                    const TextStyle* pStyle);                                  // 0x0089db20
     LineLayout* GetLineLayout();                                              // 0x008976a0
-    uint GetState();                                                          // 0x00897690
 };
 }
 }
@@ -1308,7 +1311,6 @@ public:
     void FinalizeLine();                                 // 0x0089d9a0
     void NextLine(int a);                                // 0x0089c5d0
     void Reset(int a);                                   // 0x0089cdf0
-    void SetRunStyle(int a);                             // 0x0089b360
     void AddTextRun(const wchar_t* s, unsigned n);       // 0x0089b1e0
     void AddLineBreak(const wchar_t* s, unsigned n, int a, int b);   // 0x0089b250
 };
@@ -1805,14 +1807,14 @@ bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& c
 // @ 0x008ead40
 void EA::XHTML::Layout::Block::PlaceControls(EA::XHTML::Layout::RenderingContext& ctx)
 {
-    mPlaceStateA = ctx.mTypesetter.GetState();
+    mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
     mPlaceStateB = 0xffffffff;
     if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
         mpPlaceChain = ctx.mpPlaceChain;
         ctx.mpPlaceChain = this;
     }
     RenderContent(&ctx);
-    mPlaceStateB = ctx.mTypesetter.GetState();
+    mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
 }
 
 // @ 0x008eadb0
@@ -1962,14 +1964,14 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, flo
 // @ 0x008ef8d0
 void EA::XHTML::Layout::SizingContext_s008e_ebb0::AddRun(const wchar_t* s, unsigned n, int style)
 {
-    SetRunStyle(style);
+    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)style);
     AddTextRun(s, n);
 }
 
 // @ 0x008efa50
 void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s, unsigned n, int style)
 {
-    mTypesetter.SetRunStyle(style);
+    ((EA::Text::Typesetter*)&mTypesetter)->AddStyleChange((EA::Text::TextStyle const*)style);
     mTypesetter.AddTextRun(s, n);
     mFlag574 = 0;
     mfSelectionStart = 0.0f;

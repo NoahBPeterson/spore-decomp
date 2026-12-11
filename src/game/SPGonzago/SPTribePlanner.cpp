@@ -20,6 +20,20 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+class cTool;
+struct Variant;
+struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
+    Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
+};
+struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
+    unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
+};
+struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void ForceOrdersUpdate();  // 0x00c26450
+};
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+};
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cIPropertyManager; }
@@ -83,6 +97,7 @@ struct Variant {
     uint8_t  mFlags;        // +0x10
     uint8_t  mPad11;        // +0x11
     uint16_t mType;         // +0x12
+    Variant* SetInt(int const*);  // 0x00427fd0
 };
 enum { kVariantTypeBool = 1, kVariantTypeInt = 9, kVariantTypeUInt = 10,
        kVariantTypeFloat = 13, kVariantTypeNull = 16 };
@@ -339,11 +354,8 @@ struct Variant_s00ce_1390 {
         if (mType == 10 || mType == 0x10) { return (unsigned*)GetStorage(); }
         return &g_defaultUInt;
     }
-    Variant_s00ce_1390& SetInt(const int* v);          // 0x00427fd0
-    Variant_s00ce_1390& SetFloat(const float* v);      // 0x00428060
     Variant_s00ce_1390& SetVec3(const void* v);        // 0x006a3570
-    void Destruct(bool reset);              // 0x0093db80
-    ~Variant_s00ce_1390() { if (mFlags & 4) { Destruct(false); } }
+    ~Variant_s00ce_1390() { if (mFlags & 4) { ((EA::Variant*)this)->Destruct(false); } }
 };
 struct IInterface {
     VSLOT(0) VSLOT(1) VSLOT(2)
@@ -461,7 +473,6 @@ struct cCreature {
 
     cAgentOrder* GiveOrder(int orderType, void* pTarget, Variant_s00ce_1390* pParam);   // 0x00c275b0
     bool AnimationFinished(uint32_t id);                                     // 0x00c123f0
-    void InterruptAnimation(uint32_t id, int a, bool b);                     // 0x00c12310
     bool IsFlagB34() { return mFlagB34 == 1; }                               // 0x00c0b770
     bool HasSubFlag388() {                                                   // 0x00c0c0e0
         char* p = *(char**)((char*)this + 0xe84);
@@ -476,9 +487,10 @@ struct cTribe {
     float GetRadius() { return ((IGetRadius*)this)->GetRadius(); }
     Vector3* GetClosestWater();                     // 0x00c8fe20
     Vec3List* GetPoints();                          // 0x00c97020
+    int GetAdultPopulation();  // 0x00c8f370
+    cTool* GetToolOfType(int);  // 0x00c8f6e0
 };
 struct cRelationshipManager {
-    float d00a10(int a, int b, int c);              // 0x00d00a10 (ret 0xc)
     int   d00780(float f);                          // 0x00d00780 (ret 4)
 };
 cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
@@ -817,19 +829,15 @@ public:
 };
 class cSPCreatureCitizen : public cSPCreatureBase {
 public:
-    bool IsLeader();
     void GiveOrder(int nOrder, int nTool, Variant_s00ce_3eb0* pParam);
-    void ForceOrdersUpdate();
     Vec3_s00ce_3eb0* GetPosition();
     bool IsAvailable();
     uint32_t GetPopulation();
 };
 class cTribe_s00ce_3eb0 : public cGameData {
 public:
-    void* GetToolOfType(int nType);  // 0x00c8f6e0 (cTribe::GetToolOfType)
     cSPCreatureCitizen* GetChieftain();  // 0x00c8fd30 (cTribe::GetChieftain)
     uint32_t GetMaxPopulation();  // 0x00c8eae0 (cTribe::GetMaxPopulation)
-    uint32_t GetAdultPopulation();  // 0x00c8f370 (cTribe::GetAdultPopulation)
     uint32_t GetPopulation();
     void* GetCitizenList();
     void* GetPlanGroups();
@@ -1656,7 +1664,7 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                 if (target) {
                     plan->mState = 4;
                     int four = 4;
-                    order->mOption.SetInt(&four);
+                    ((Variant*)&order->mOption)->SetInt(&four);
                     st->mTimer = 0.0f;
                     st->mPhase = 0;
                     float radius = target->GetRadius() + g_f_01473c70;
@@ -1667,7 +1675,7 @@ bool PLANNER_STEAL_CONGREGATE_Activate(cTribePlannerContext* ctx, int, int, int,
                     while (it.mCur != it.mEnd) {
                         cCreature* c = *it.mCur;
                         Variant_s00ce_1390 v;
-                        v.SetFloat(&radius);
+                        ((Variant_s0042_7fd0*)&v)->SetFloat(&radius);
                         c->GiveOrder(4, target, &v);
                         it.Advance();
                     }
@@ -1713,7 +1721,7 @@ bool PLANNER_STEAL_CONGREGATE_Tick(cTribePlannerContext* ctx, int, int, int, int
             if (it2.mFilter.Pass(*it2.mCur)) break;
         }
         while (it2.mCur != it2.mEnd) {
-            (*it2.mCur)->InterruptAnimation(0x5dcc520, -1, false);
+            ((cSPCreatureBase_s00c1_2310*)(*it2.mCur))->InterruptAnimation(0x5dcc520, -1, false);
             it2.Advance();
         }
         return true;
@@ -1740,7 +1748,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = RelationshipManager()->d00a10(
+                        float score = ((RelBook*)RelationshipManager())->GetRel(
                             pTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
                         if (RelationshipManager()->d00780(score) >= 2) return false;
                     }
@@ -1748,7 +1756,7 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
                         WorkerFilter filter;
                         plan->mState = 4;
                         int four = 4;
-                        order->mOption.SetInt(&four);
+                        ((Variant*)&order->mOption)->SetInt(&four);
                         st->mTimer = 0.0f;
                         WorkerIter it;
                         it.Init(&plan->mWorkers, &filter);
@@ -1779,7 +1787,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
                 cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
                 if (target) {
                     if (g_bool_01581374) {
-                        float score = RelationshipManager()->d00a10(
+                        float score = ((RelBook*)RelationshipManager())->GetRel(
                             ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
                         if (RelationshipManager()->d00780(score) >= 2) return false;
                     }
@@ -1816,7 +1824,7 @@ bool PLANNER_GIFTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Gif
                 if (target) {
                     plan->mState = 4;
                     int four = 4;
-                    order->mOption.SetInt(&four);
+                    ((Variant*)&order->mOption)->SetInt(&four);
                     st->mTimer = 0.0f;
                     cCreature** pCur = (cCreature**)plan->mWorkers.mpBegin;
                     cCreature** pEnd = (cCreature**)plan->mWorkers.mpEnd;
@@ -2520,7 +2528,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
         if (nCount > pPlan->mMaxWorkers)
             nCount = pPlan->mMaxWorkers;
 
-        void* pTool = pTribe->GetToolOfType(10);
+        void* pTool = ((cTribe*)pTribe)->GetToolOfType(10);
         Vec3_s00ce_3eb0* pCenter = pTribe->GetPosition();
         float fRadius = GetTribeRadius(pTribe);
         float fLimit = fRadius * fRadius;
@@ -2536,7 +2544,7 @@ bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fSt
                 cSPCreatureCitizen* pCitizen = *ppCitizen;
                 if (!pCitizen->IsAvailable())
                     continue;
-                if (!pCitizen->IsLeader() && pPlan->mMaxWorkers == 0)
+                if (!((SP::cSPCreatureCitizen*)pCitizen)->IsLeader() && pPlan->mMaxWorkers == 0)
                     continue;
                 Vec3_s00ce_3eb0* pPosition = pCitizen->GetPosition();
                 float fDx = pPosition->mX - pCenter->mX;
@@ -2635,19 +2643,19 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
         float fDz = pPosition->mZ - pCenter->mZ;
         if (fDx * fDx + fDy * fDy + fDz * fDz >= fLimit)
             continue;
-        if (pCreature->IsLeader() && pPlan->mMaxWorkers != 0)
+        if (((SP::cSPCreatureCitizen*)pCreature)->IsLeader() && pPlan->mMaxWorkers != 0)
             continue;
 
         --nAvailable;
         pCreature->v10();
         ClearAllOrders(pCreature, 0x1d3fbffa, 0x8124080);
-        pCreature->ForceOrdersUpdate();
+        ((cSPCreatureCitizen_s00c2_5a50*)pCreature)->ForceOrdersUpdate();
 
-        if (!pCreature->IsLeader()) {
+        if (!((SP::cSPCreatureCitizen*)pCreature)->IsLeader()) {
             for (uint32_t nKind = 1; nKind < 9; ++nKind) {
                 if (counts.mCounts[nKind] == 0)
                     continue;
-                void* pTool = pTribe->GetToolOfType((int)nKind);
+                void* pTool = ((cTribe*)pTribe)->GetToolOfType((int)nKind);
                 if (pTool == nullptr)
                     pTool = FindToolByType(nKind);
                 if (pTool == nullptr)
@@ -2764,8 +2772,8 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
     cGameNounManager* pNouns = NounManager();
     cTribe_s00ce_3eb0* pPlayerTribe = pNouns->GetPlayerTribe();
     if (pPlayerTribe != nullptr) {
-        uint32_t nPlayer = pPlayerTribe->GetAdultPopulation();
-        uint32_t nLocal = mpTribe->GetAdultPopulation();
+        uint32_t nPlayer = ((cTribe*)pPlayerTribe)->GetAdultPopulation();
+        uint32_t nLocal = ((cTribe*)mpTribe)->GetAdultPopulation();
         pPlayerTribe->v10();
         (void)nPlayer;
         (void)nLocal;

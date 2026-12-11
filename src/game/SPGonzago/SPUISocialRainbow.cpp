@@ -88,11 +88,9 @@ struct RainbowInstance {
 };
 struct cSPUILayout_s00e3_1670 {
     char    mPad00[0x18];
-    void*   FindWindowByID(unsigned int id, int a);      // 0x008105b0
 };
 struct cSPUIAnimator_s00e3_1670 {
     char    mPad00[0x20];
-    bool    HasAnimation(void* anim, unsigned int id);    // 0x007f62c0
 };
 struct cSPUIWindow {
     virtual void v00();
@@ -213,7 +211,6 @@ struct cSPUISocialRainbow_s00e3_2580 {
     void* m1f8;             // 0x1f8
     void* m1fc;             // 0x1fc
 
-    void FUN_00e32160(s32); // 0x00e32160
     void FUN_00e32c80();
     u8   FUN_00e32de0();
     void FUN_00e32f00();
@@ -279,8 +276,6 @@ class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
     virtual int AddRef();                                        // vtable slot 4
     virtual int Release();                                       // vtable slot 8
     void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
-    IWindow* FindWindowByID(uint id, bool recursive) const;      // 0x008105b0
-    void Shutdown(uint destroy);                                 // 0x00811ad0
 
     unsigned char mResourceKey[12];                              // +0x08
     void** mpObjectCollection;                                   // +0x14
@@ -292,7 +287,6 @@ struct Vec2f {
 class cSPUIAnimator_s00e3_3270 {
  public:
     void ClearAll();                                             // 0x007f8f00
-    void Update();                                               // 0x007f63b0
 
     void** mpVftable;                                            // +0x00
     void*  mpAnimationInfosBegin;                                // +0x04
@@ -347,11 +341,7 @@ class cSPUISocialRainbow_s00e3_3270 : public IWinProc, public IViewBehavior, pub
     void StartFill(int nSide, int nSegments, float fMinRate, float fRate,
                    float fFraction, uint color, void* pParam); // 0x00e33ab0
 
-    void Init();                                               // 0x00e32de0
-    void set_full();                                           // 0x00e32f00
-    void UpdateSide(int nSide);                                // 0x00e324f0
     void UpdateSideDisplay(int nSide, int nShow, void* pParam);// 0x00e32250
-    void get_round_bounds(int nSide, int nRound, float* pFrom, float* pTo);  // 0x00e31bb0
 
     cSPUILayout_s00e3_3270 mLayout;                       // +0x0c
     bool  mbRebuild;                           // +0x24
@@ -479,9 +469,9 @@ bool cSPUISocialRainbow::HasAnim(int i, char flag)
         return false;
     if (mInstances[i].mActive != 0)
         return true;
-    bool r = mAnimator.HasAnimation(ref, (unsigned int)(i + 0x567c0de));
+    bool r = ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)ref, (unsigned int)(i + 0x567c0de));
     if (flag == 0)
-        return r || mAnimator.HasAnimation(mpAnimRef, (unsigned int)(i + 0x567c0c2));
+        return r || ((cSPUIAnimator*)&mAnimator)->HasAnimation((EA::COM::IRefCount*)mpAnimRef, (unsigned int)(i + 0x567c0c2));
     return r;}
 
 // @ 0x00e31bb0
@@ -615,9 +605,9 @@ void cSPUISocialRainbow::Stop(int i)
         return;
     void* w = 0;
     if (i == 1)
-        w = mLayout.FindWindowByID(0x562c170, i);
+        w = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, i);
     else if (i == 0)
-        w = mLayout.FindWindowByID(0x562c1b8, 1);
+        w = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c1b8, 1);
     typedef bool (__thiscall *FnBool)(void*);
     typedef void (__thiscall *FnVoid2)(void*, int, int);
     if (((FnBool)((void**)*(void**)w)[0x28 / 4])(w) & 1)
@@ -908,7 +898,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
 
     *(volatile u8*)&m24 = 1;
     *(volatile f32*)&mSide1.m98 = *(volatile f32*)&mSide1.m94;
-    FUN_00e32160(1);
+    ((cSPUISocialRainbow*)this)->Helper160(1);
     if (mSide1.m98 == 0.0f) {
         void* win = mLayout.FindWindowByID(0x562c170, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
@@ -917,7 +907,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
 
     *(volatile u8*)&m24 = 1;
     *(volatile f32*)&mSide0.m98 = *(volatile f32*)&mSide0.m94;
-    FUN_00e32160(0);
+    ((cSPUISocialRainbow*)this)->Helper160(0);
     if (mSide0.m98 == 0.0f) {
         void* win = mLayout.FindWindowByID(0x562c1b8, 1);
         if (((u8 (__thiscall*)(void*))VT(win)[0x28 / 4])(win) & 1)
@@ -1027,7 +1017,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
     Message* pMessage = (Message*)pMessageRaw;
 
     if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        mAnimator.Update();
+        ((cSPUIAnimator*)&mAnimator)->Update();
 
         bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
                          >= mArcAngleTo - mArcAngleFrom
@@ -1036,12 +1026,12 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
 
         if (!mbFull) {
             if (bFull)
-                set_full();
+                ((cSPUISocialRainbow_s00e3_2580*)this)->FUN_00e32f00();
             if (!mbFull) {
                 for (int nSide = 0; nSide < 2; ++nSide) {
                     if (mSideInfos[nSide].mbStopBarAnimation) {
                         mSideInfos[nSide].mbStopBarAnimation = false;
-                        UpdateSide(nSide);
+                        ((cSPUISocialRainbow*)this)->Stop(nSide);
                     }
                 }
             }
@@ -1052,7 +1042,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
             mSideInfos[0].mbBarDone = false;
 
         if (mbRebuild) {
-            IWindow* pBar = mLayout.FindWindowByID(0x562bd40, true);
+            IWindow* pBar = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562bd40, true);
             pBar->Invalidate();
         }
     } else if (pMessage->mMessageID == 0x0d) {              // kMsgRender
@@ -1259,7 +1249,7 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
         pOld->Release();
     }
     mLayout.SetReloadCallback(0, 0);
-    mLayout.Shutdown(1);
+    ((cSPUILayout*)&mLayout)->Shutdown(1);
     return true;
 }
 
@@ -1267,13 +1257,13 @@ bool cSPUISocialRainbow_s00e3_3270::ReleaseResources()
 void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fMinRate, float fRate, float fFraction, uint color, void* pParam)
 {
     mbRebuild = true;
-    UpdateSide(nSide);
+    ((cSPUISocialRainbow*)this)->Stop(nSide);
 
     cSideInfo& side = mSideInfos[nSide];
     float fRoundFrom = 0.0f;
     float fRoundTo = 0.0f;
     int nRounds = (int)(side.mRounds.mpEnd - side.mRounds.mpBegin) - 1;
-    get_round_bounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
+    ((cSPUISocialRainbow*)this)->GetRoundBounds(nSide, nRounds, &fRoundFrom, &fRoundTo);
 
     cRound round;
     round.mArcTo = 0.0f;
@@ -1306,9 +1296,9 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
 
     IWindow* pBarWindow = 0;
     if (nSide == 1)
-        pBarWindow = mLayout.FindWindowByID(0x562c170, true);
+        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c170, true);
     else if (nSide == 0)
-        pBarWindow = mLayout.FindWindowByID(0x562c1b8, true);
+        pBarWindow = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562c1b8, true);
     if (!pBarWindow->GetFlags())
         pBarWindow->SetFlag(1, true);
 
@@ -1324,5 +1314,5 @@ void cSPUISocialRainbow_s00e3_3270::Reset()
     mbRebuild = true;
     mbFull = false;
     ReleaseResources();
-    Init();
+    ((cSPUISocialRainbow_s00e3_2580*)this)->FUN_00e32de0();
 }

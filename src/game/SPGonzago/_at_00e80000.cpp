@@ -183,7 +183,6 @@ bool  IntersectRaySphere(const float* a, const float* b, const float* c,
                          float r, float* out);                                  // 0x005a9c40
 struct cEffectWindow {
     int   GetPriority();                                  // 0x00e31100
-    void* Remove(int* key);                               // 0x00b72230
 };
 extern cEffectWindow g_EffectWindow;                      // 0x016c45b4
 // ---- items of slice s00e86d40 end
@@ -755,7 +754,7 @@ void treeInsertPending()
 {
     int key = g_EffectWindow.GetPriority();
     EffRec* n;
-    while ((n = (EffRec*)g_EffectWindow.Remove(&key)) != 0)
+    while ((n = (EffRec*)((cObjectPool*)&g_EffectWindow)->Next(&key)) != 0)
         treeInsert((EffTree*)n);
 }
 

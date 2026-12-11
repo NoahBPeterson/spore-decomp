@@ -30,6 +30,10 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -38,6 +42,7 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void DestroyEffect(int, int);  // 0x00c8ad30
     void DestroyAllEffects(int);  // 0x00c8b0a0
     bool sub_b220(int, int, char, void**);  // 0x00c8b220
+    bool HasEffect(int);  // 0x00c88910
 }; }
 struct Transform {  // defined in SPBake/SPEditorBaker.cpp
     void RotateY(float);  // 0x004099b0
@@ -69,7 +74,6 @@ namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00e9_3c60 {
  public:
-    uint32_t RandomUint32Uniform(uint32_t range);            // 0x00a68fb0
 };
 }
 }
@@ -104,7 +108,6 @@ class cEffectsView;
 namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
-    void               Start();                              // 0x00bc30f0
     void               Restart();                            // 0x00bc3130
     unsigned long long GetElapsedTime();                     // 0x00bc3190
     void               FUN_00bc3170();                       // 0x00bc3170
@@ -265,7 +268,6 @@ class cSpatialObjectView {
     uint8_t  padA4[0x0c];
     uint8_t  mbZoomOutScale_b0;                              // +0xb0
 
-    void   MakeView_740(void* a, void* b, void* c, void* d); // 0x00e92740
     void   Init(void* a);                                    // 0x00e92910
     void   HandleSimulationUpdateBase(void* a, void* b);     // 0x00e92ca0
     cTribeView* CreateTribeView(cTribe_s00e9_3c60* iface);              // 0x00e93c60
@@ -482,10 +484,6 @@ void AttachRolloverEffect(class cSpatialObject_s00e9_56f0* obj, void* effect, in
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
     char mData[0x20];
-    void Stop();                          // 0x00BC3110
-    void Restart();                       // 0x00BC3130
-    uint64_t GetElapsedTime();            // 0x00BC3190
-    bool IsRunning();                     // 0x00FEBA90
 };
 }
 namespace SP {
@@ -609,7 +607,6 @@ virtual void _vb4();
 
     // effect list (non-virtual)
     IVisualEffect* GetEffectObject(uint32_t id);                             // 0x00C888E0
-    bool GetEffect(uint32_t id);                                             // 0x00C88910
     void SetEffectScale(uint32_t id, float scale);                           // 0x00C8A020
     void CreateEffect(uint32_t effectID, int group, uint32_t id);            // 0x00C8B130
     void CreateAttachedEffect(uint32_t effectID, int group, uint32_t id);    // 0x00C8B1B0
@@ -694,8 +691,6 @@ virtual void _v34();
 virtual void _v38();
     /* 3ch */ virtual bool IsStunned();
 
-    float GetHealthPercentage();          // 0x00BFC490
-    bool  IsUnderAttack();                // 0x00BFC5D0
     bool  IsStaticClingStunned();         // 0x00BFC600
 };
 }
@@ -825,7 +820,6 @@ namespace SP {
 struct Property {
     char _pad[0x12];
     int16_t mnType;
-    float* GetFloat();                                // 0x0041EA70
 };
 }
 namespace SP {
@@ -1007,10 +1001,10 @@ void cEffectToggle::FUN_00e94900(cEmitter* self, cEffectTarget* target)
 namespace SP {
 void cTribeView::Init(void* a, void* b, void* c, void* d)
 {
-    MakeView_740(a, b, c, d);
+    ((Simulator::cSpatialObjectView*)this)->MakeView_740(a, b, c, d);
     mbZoomOutScale_b0 = 0;
-    mTimer_78.Start();
-    mMovementSoundID_a0 = sMathRandom.RandomUint32Uniform(0x188b);
+    ((SP::cSPTimer*)&mTimer_78)->Start();
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1020,8 +1014,8 @@ void cVehicleView::Init(void* a)
 {
     cSpatialObjectView::Init(a);
     mbZoomOutScale_b0 = 0;
-    mTimer_78.Start();
-    mMovementSoundID_a0 = sMathRandom.RandomUint32Uniform(0x188b);
+    ((SP::cSPTimer*)&mTimer_78)->Start();
+    mMovementSoundID_a0 = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(0x188b);
 }
 }  // namespace SP
 
@@ -1401,7 +1395,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     mpObject->IsSelected();
     bool rolledOver = mpObject->IsRolledOver();
-    bool underAttack = vehicle->mCombatant.IsUnderAttack();
+    bool underAttack = ((SP::cCombatant*)&vehicle->mCombatant)->GetIsHighlighting();
     cModel* model = mpObject->GetModel();
     bool isSpace = gameMode == kGameSpace;
 
@@ -1436,10 +1430,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         AttachRolloverEffect(mpObject, mRolloverEffect, 0);
     }
 
-    if (gShowDebugVehicleEffect && !mpObject->GetEffect(0x2b255e5)) {
+    if (gShowDebugVehicleEffect && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b255e5)) {
         mpObject->CreateEffect(0x8568321f, 0, 0x2b255e5);
         ((Effects*)mpObject)->F30(0x2b255e5, (int*)&mPosition);
-    } else if (!gShowDebugVehicleEffect && mpObject->GetEffect(0x2b255e5)) {
+    } else if (!gShowDebugVehicleEffect && ((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b255e5)) {
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b255e5, 1);
     }
 
@@ -1457,7 +1451,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         Property* prop;
         if (propManager->GetPropertyList(0xb6a5c63d, propList.p) && propList.p &&
             propList.p->GetProperty(0x1c3818d, prop) && prop->mnType == 0xd)
-            mScaleOverride = *prop->GetFloat();
+            mScaleOverride = *((EA::Variant*)prop)->GetFloat();
         mTargetScale = mScaleOverride;
     } else {
         mTargetScale = 1.0f;
@@ -1503,7 +1497,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             roll = gWobbleAmplitude * 0.012f;
             amplitude = 0.15f;
         }
-        uint64_t t = mWobbleTimer.GetElapsedTime() + mWobbleOffset;
+        uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
         uint64_t half = t / 2;
         float angle = WobbleAngle(half + half / 4);
         float s = (float)sin(angle);
@@ -1515,7 +1509,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                       kWobbleAxisSin.z * s * amplitude };
         transform.PreTranslate(v);
     } else if (vehicle->mbUFOCarried) {
-        uint64_t t = mWobbleTimer.GetElapsedTime() + mWobbleOffset;
+        uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
         float angle = WobbleAngle(t * 16);
         float s = (float)sin(angle);
         ((MatX*)&transform)->Rotate((float)(cos(angle) * 0.025f));
@@ -1524,7 +1518,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
                       kWobbleAxisSin.z * s * 0.05f };
         transform.PreTranslate(v);
     } else if (locomotion == kVehicleAir) {
-        uint64_t t = mWobbleTimer.GetElapsedTime() + mWobbleOffset;
+        uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
         uint64_t half = t / 2;
         float angle = WobbleAngle(half + half / 4);
         float s = (float)sin(angle);
@@ -1576,7 +1570,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             mpObject->CreateEffect(0xd68766, 0, 0x4a34ef1);
             mpObject->CreateEffect(0x4ceb8dd6, 0, 0x4dbff4f);
             ((Effects*)mpObject)->F30(0x4dbff4f, (int*)&mPosition);
-            if (!mpObject->GetEffect(0x4ffb17f)) {
+            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4ffb17f)) {
                 mpObject->CreateEffect(0xda481c1f, 0, 0x4ffb17f);
                 SpawnCargoEffect(vehicle);
             } else {
@@ -1592,14 +1586,14 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4dbff4f, 1);
             break;
         case 15:
-            if (!mpObject->GetEffect(0x4288910)) {
+            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4288910)) {
                 mpObject->CreateEffect(0x540964f0, 0, 0x4288910);
                 ((Effects*)mpObject)->F30(0x4288910, (int*)&mPosition);
             }
             break;
         case 16:
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4288910, 1);
-            if (!mpObject->GetEffect(0x4dbff4e)) {
+            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4e)) {
                 mpObject->CreateEffect(0x2c6ea0c4, 0, 0x4dbff4e);
                 ((Effects*)mpObject)->F30(0x4dbff4e, (int*)&mPosition);
             } else {
@@ -1611,7 +1605,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4ffb17f, 1);
             break;
         case 18:
-            if (!mpObject->GetEffect(0x428890e))
+            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x428890e))
                 mpObject->CreateEffect(0x8caee048, 0, 0x428890e);
             break;
         case 19:
@@ -1658,7 +1652,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x41a447a, 1);
             break;
         case 26:
-            if (!mpObject->GetEffect(0x4b72043)) {
+            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4b72043)) {
                 uint32_t effectID = 0x70352681;
                 if (locomotion == kVehicleWater)
                     effectID = 0xd1f896dd;
@@ -1678,31 +1672,31 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     // damage effect
     if (vehicle->mFlags & 0x800) {
-        if (!mpObject->GetEffect(0x30e8895)) {
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8895)) {
             mpObject->CreateEffect(vehicle->mLocomotion != kVehicleAir ? 0x56191017 : 0x36150560, 0, 0x30e8895);
             mpObject->SetEffectScale(0x30e8895, vehicle->mLocomotive.GetFootprintRadius());
             ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8895, 512.0f);
         }
         vehicle->mFlags &= ~0x800;
-    } else if (mpObject->GetEffect(0x30e8895)) {
+    } else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x30e8895)) {
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x30e8895, 1);
     }
 
     // towed item / balloon
     IVisualEffect* balloon = mpObject->GetEffectObject(0x4ffb17f);
     if (balloon) {
-        if (mpObject->GetEffect(0x4dbff4f))
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4f))
             UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4dbff4f), deltaTime, false);
-        else if (mpObject->GetEffect(0x4288910))
+        else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4288910))
             UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4288910), deltaTime, true);
-        else if (mpObject->GetEffect(0x4dbff4e))
+        else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4e))
             UpdateTowedItem(vehicle, mpObject->GetEffectObject(0x4dbff4e), deltaTime, false);
         ConnectBalloonString(vehicle, balloon);
     }
 
     // cargo effect
     if (vehicle->mCargoFlags & 8) {
-        if (!mpObject->GetEffect(0x3572487))
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x3572487))
             mpObject->CreateEffect(0xe489024c, 0, 0x3572487);
     } else {
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x3572487, 1);
@@ -1795,8 +1789,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     // path effect (ground dust / boat wake / air contrails)
     if (speed > 0.1f) {
-        if (!mpObject->GetEffect(0x2b216c7)) {
-            mPathTimer.Stop();
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b216c7)) {
+            ((SP::cSPTimer*)&mPathTimer)->Stop();
             float speedStat = vehicle->mSpeedStat;
             const char* name = 0;
             switch (locomotion) {
@@ -1819,45 +1813,45 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
             mpObject->CreateEffect(EA::Hash::FNV1_String8(name, 0x811c9dc5, 1), 0, 0x2b216c7);
             ((Simulator::cSpatialObject*)mpObject)->F00(0x2b216c7, 3.402823466e+38f);
             ((Effects*)mpObject)->F30(0x2b216c7, (int*)&mPosition);
-        } else if (mPathTimer.IsRunning()) {
-            mPathTimer.Stop();
+        } else if (((SP::cSPTimer*)&mPathTimer)->IsRunning()) {
+            ((SP::cSPTimer*)&mPathTimer)->Stop();
             IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
             float intensity = 1.0f;
             effect->SetParams(4, &intensity, 1);
         }
     } else {
-        if (mpObject->GetEffect(0x2b216c7)) {
-            if (!mPathTimer.IsRunning())
-                mPathTimer.Restart();
-            if (mPathTimer.GetElapsedTime() > 1000) {
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b216c7)) {
+            if (!((SP::cSPTimer*)&mPathTimer)->IsRunning())
+                ((SP::cSPTimer*)&mPathTimer)->Restart();
+            if (((SP::cSPTimer*)&mPathTimer)->GetElapsedTime() > 1000) {
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b216c7, 1);
             } else {
                 IVisualEffect* effect = mpObject->GetEffectObject(0x2b216c7);
                 if (effect) {
-                    float intensity = (float)(1000 - mPathTimer.GetElapsedTime()) * 0.001f;
+                    float intensity = (float)(1000 - ((SP::cSPTimer*)&mPathTimer)->GetElapsedTime()) * 0.001f;
                     effect->SetParams(4, &intensity, 1);
                 }
             }
         }
-        if (mpObject->GetEffect(0x2def079))
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2def079))
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2def079, 1);
     }
 
     // damage smoke by health
     cCombatant_s00e9_56f0* combatant = &vehicle->mCombatant;
-    float health = combatant->GetHealthPercentage();
+    float health = ((SP::cCombatant*)combatant)->GetHealthPointPercent();
     // 0: healthy, 1: damaged (light smoke), 2: critical (heavy smoke)
     int damageLevel = health >= 0.66f ? 0 : health >= 0.33f ? 1 : health >= 0.0f ? 2 : -1;
     if (damageLevel >= 0) {
-        if (damageLevel != 1 && mpObject->GetEffect(0x49b925c))
+        if (damageLevel != 1 && ((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925c))
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925c, 0);
         if (damageLevel != 2) {
-            if (mpObject->GetEffect(0x49b925d))
+            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925d))
                 ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925d, 0);
-            if (damageLevel == 1 && !mpObject->GetEffect(0x49b925c))
+            if (damageLevel == 1 && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925c))
                 mpObject->CreateEffect(0xfb03011e, 0, 0x49b925c);
         }
-        if (damageLevel == 2 && !mpObject->GetEffect(0x49b925d))
+        if (damageLevel == 2 && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925d))
             mpObject->CreateEffect(0xb44e37a2, 0, 0x49b925d);
     }
 

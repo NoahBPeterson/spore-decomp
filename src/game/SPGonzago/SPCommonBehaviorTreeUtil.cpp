@@ -22,6 +22,16 @@ typedef cSPUIAnimator::cAnimation cAnimation;
 using SP::cActionCircle;
 
 #include "SP/StimulusUtil.h"
+struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
+    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
+    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
+};
+struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
+    int Resolve(void const*, void*, void*);  // 0x00ba3f90
+};
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    int e6a0();  // 0x00c0e6a0
+};
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
 };
@@ -98,8 +108,8 @@ cSPCreatureBase* ExtinguishTarget(cSPCreatureBase* pCreature);  // 0x00d99470 (s
 typedef unsigned int uint;
 void* FUN_00b3d4c0(void);                              // 0x00b3d4c0 (argless global getter)
 struct Query     { bool Run(); };                      // 0x00b35bf0
-struct Socialable { int GetSocialGoal(); };            // 0x00c0e6a0
-struct GoalBlob  { int Query(float* goal, void* cre, void* mem); }; // 0x00ba3f90 (__thiscall, ret 0xc)
+struct Socialable { };            // 0x00c0e6a0
+struct GoalBlob  { }; // 0x00ba3f90 (__thiscall, ret 0xc)
 int   FUN_00d999d0(void* p);                           // 0x00d999d0
 struct Vec3 { float x, y, z; };
 struct CreatureTail {
@@ -107,8 +117,6 @@ struct CreatureTail {
     Vec3    mCachedFlockGoal;      // +0xb28
 };
 struct Playable {
-    void* Play(int a, int b);              // 0x00bc96a0
-    void  ClearAll(int a, int b);          // 0x00bc98f0
 };
 struct Creature {
 virtual void d00();
@@ -403,16 +411,16 @@ cSPCreatureBase* WatchMemoryBlock(cStimulusContext* pContext)
 // @ 0x00d9aea0
 float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
 {
-    void* r = ((Playable*)(*(char**)(self + 0xb4c) + 8))->Play(0x10000, 0);
+    void* r = ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->Find(0x10000, 0);
     int   mem = FUN_00d999d0(r);
-    int   goal = ((Socialable*)self)->GetSocialGoal();
+    int   goal = ((CCM_s00c0_ddb0*)self)->e6a0();
     if (goal == 0) return 0.0f;
     if ((flags & 0x4000000) != 0) return 1.0f;
     Vec3* pcVar3 = &((CreatureTail*)self)->mCachedFlockGoal;
     char* pcVar4 = self;
-    int q = ((GoalBlob*)FUN_00b3d4c0())->Query((float*)pcVar3, pcVar4, (void*)mem);
+    int q = ((Goal*)FUN_00b3d4c0())->Resolve((float*)pcVar3, pcVar4, (void*)mem);
     if (q == 5) {
-        ((Playable*)(*(char**)(self + 0xb4c) + 8))->ClearAll(0x10000, 0);
+        ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->ClearAll(0x10000, 0);
         return 0.0f;
     }
     return 1.0f;
@@ -421,7 +429,7 @@ float FUN_00d9aea0(char* self, void* a2, void* a3, uint flags)
 // @ 0x00d9af20
 float FUN_00d9af20(char* self)
 {
-    void* r = ((Playable*)(*(char**)(self + 0xb4c) + 8))->Play(0x10000, 0);
+    void* r = ((Stimuli*)(*(char**)(self + 0xb4c) + 8))->Find(0x10000, 0);
     int   mem = FUN_00d999d0(r);
     if (mem == 0) return 0.0f;
     if (((Creature*)self)->SlotD4()) return 1.0f;

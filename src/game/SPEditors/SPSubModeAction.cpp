@@ -35,6 +35,7 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     void SetCreatureIdle(unsigned int);  // 0x0059cbd0
     bool IsAnimationPlaying(unsigned int, unsigned int);  // 0x0059cc40
     void SetCreatureIsTurning(unsigned int, bool);  // 0x0059d010
+    void SetCreatureSpeeds(unsigned int, float, float);  // 0x0059d0b0
 }; }
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -289,10 +290,10 @@ namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s0063_9bd0 {
     uint32_t mnSeed;
-    RandomLinearCongruential_s0063_9bd0(uint32_t seed = 0xffffffff) { SetSeed(seed); }
     void SetSeed(uint32_t seed);                               // 0x00936090
     uint32_t RandomUint32Uniform(uint32_t limit);              // 0x00A68FB0
     double RandomDoubleUniform();                              // 0x009360D0
+    RandomLinearCongruential_s0063_9bd0(uint32_t seed = 0xffffffff) { ((EA::Random::RandomLinearCongruential*)this)->SetSeed(seed); }
 };
 }
 }
@@ -437,6 +438,7 @@ struct cSPPlayMode {
     void ForceBabiesToIdle(int idx);                           // 0x006296E0
     void SetAllBabyPhotoModes(int on);                         // 0x006288A0
     bool SwitchToCrouchAnim();                                 // 0x00629590
+    void SetAllBabySitUp();  // 0x00629220
 };
 struct cCreatureStructure_s0063_9bd0 { char pad[0x4c]; float mRotateAccel; float mRotateSpeed; };  // +0x4C/+0x50
 struct cAnimatingCreature {
@@ -579,7 +581,7 @@ int GetRecorderState();                                                 // 0x004
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
 cAudioSys* GetSystemAT();                                               // 0x00A206F0
-struct cRandom { int RandomUint32Uniform(int n); };                     // 0x00A68FB0
+struct cRandom { };                     // 0x00A68FB0
 extern cRandom sMathRandom;                                             // 0x01601760
 class cEditorMode2 {
 public:
@@ -590,7 +592,7 @@ public:
     void FUN_00574110(uint32_t id, int a, float b, float c);            // 0x00574110
     void OnLayout(int a, int b);                                        // 0x00B267F0
 };
-class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
+class cPlayModeUI2 { };   // 0x00634EF0
 class cSPPlayMode_s0063_aa90 {
 public:
     void WakeupCreature();                                              // 0x0062A760
@@ -800,13 +802,13 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::OnMouseDown(int btn, float x, floa
         void* world = mEditorBaseMode->mpModelWorld;
         if (mClickTime > 0.0f && 400.0f > mClickTime) {
             if (world && mAnimCreatureMgr) {
-                mAnimCreatureMgr->SetCreatureSpeeds(mCreatureID, 4.0f, gDefaultSpeedB);
+                ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureSpeeds(mCreatureID, 4.0f, gDefaultSpeedB);
                 mCurrIdleAnimState = 2;
             }
         } else {
             mClickTime = 0.0f;
             if (world && mAnimCreatureMgr) {
-                mAnimCreatureMgr->SetCreatureSpeeds(mCreatureID, 2.5f, gDefaultSpeedB);
+                ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureSpeeds(mCreatureID, 2.5f, gDefaultSpeedB);
                 mCurrIdleAnimState = 1;
             }
         }
@@ -873,7 +875,7 @@ bool SP::cSPPlayModeSubModeAction_s0063_7f80::IsIdle()
     if (mIsThrowing) return false;
     if (mIsWalking) return false;
     if (AnyKeyDown()) return false;
-    if (((cAnimCreatureHelper*)mAnimCreature)->FUN_00a02b20(0) || IsLookAroundIdle(mAnim->mCurrAnimID)) return true;
+    if (((cAnimCreatureHelper*)mAnimCreature)->FUN_00a02b20(0) || ((SP::cSPPlayModeSubModeAction*)this)->IsLookAroundIdle(mAnim->mCurrAnimID)) return true;
     return false;
 }
 
@@ -911,13 +913,13 @@ void cSPPlayModeSubModeAction_s0063_9bd0::MarkKeyInputKeyDown(uint32_t idx)
         const float t = mKeyClickTime;
         if (t > 0.0f && t < 400.0f) {
             if (mEditorBase->mModelWorld && mAnimCreatureMgr) {
-                mAnimCreatureMgr->SetCreatureSpeeds(mCreatureID, 4.0f, gBabyRotateSpeed);
+                ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureSpeeds(mCreatureID, 4.0f, gBabyRotateSpeed);
                 mCurrIdleAnimState = 2;
             }
         } else {
             mKeyClickTime = 0.0f;
             if (mEditorBase->mModelWorld && mAnimCreatureMgr) {
-                mAnimCreatureMgr->SetCreatureSpeeds(mCreatureID, 2.5f, gBabyRotateSpeed);
+                ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mAnimCreatureMgr)->SetCreatureSpeeds(mCreatureID, 2.5f, gBabyRotateSpeed);
                 mCurrIdleAnimState = 1;
             }
         }
@@ -926,7 +928,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::MarkKeyInputKeyDown(uint32_t idx)
             mPlayMode->WakeupCreature();
             mPlayMode->ForceBabiesToIdle(-1);
             mPlayMode->SetAllBabyPhotoModes(0);
-            SetWalkAnimation(mAnimCreature, mCreatureID);
+            ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->SetWalkAnimation((cAnimatingCreature_s0063_7f80*)mAnimCreature, mCreatureID);
             mIsWalking = true;
         }
     }
@@ -956,7 +958,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
 {
     if (!EA::IO::Directory::Exists((wchar_t const*)(GetGIFFolder()))) {
         if (!CreateDirectoryPath(GetGIFFolder())) {
-            mPlayMode->mpUI->SetEnabled(0x58b74e8, true);
+            ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x58b74e8, true);
             return;
         }
     }
@@ -1321,7 +1323,7 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
     bool wasSleeping = false;
     if (pm->mB1d == 3) wasSleeping = true;
     pm->WakeupCreature();
-    mPlayMode->FUN_00628810();
+    ((SP::cSPPlayMode*)mPlayMode)->ClearMomStates();
     if (id <= 0x3fc431c) {
         if (id == 0x3fc431c) {
             mEditorBaseMode->OnLayout(3, 5);
@@ -1394,12 +1396,12 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         }
     } else if (id <= 0x4866b6d) {
         if (id >= 0x4866b68) {
-            HandleExpansionAnim(id);
+            ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
             return true;
         }
         if (id <= 0x48669cc) {
             if (id >= 0x48669c8) {
-                HandleExpansionAnim(id);
+                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
                 return true;
             }
             if (id == 0x44eec00) {
@@ -1414,14 +1416,14 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
                 return true;
             }
             if (id == 0x48669a8) {
-                HandleExpansionAnim(id);
+                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
                 return true;
             }
         } else {
             switch (id) {
             case 0x4866a98: case 0x4866a99: case 0x4866a9a: case 0x4866a9b: case 0x4866a9c: case 0x4866a9d:
             case 0x4866b10: case 0x4866b11: case 0x4866b12: case 0x4866b13: case 0x4866b14: case 0x4866b15:
-                HandleExpansionAnim(id);
+                ((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->HandleExpansionAnim(id);
                 return true;
             }
         }
@@ -1430,10 +1432,10 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
             KILL_SETI_AT();
             ev = mBabyEmotionEventIDs[2]; btn = 0x11;
         } else if (id == 0x58b74e8) {
-            mPlayMode->mpUI->SetEnabled(0x58b74e8, false);
-            CaptureGIF();
+            ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x58b74e8, false);
+            ((cSPPlayModeSubModeAction_s0063_9bd0*)this)->CaptureGIF();
         } else if (id == 0x5b02188) {
-            mPlayMode->mpUI->SetEnabled(0x5b02188, false);
+            ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x5b02188, false);
             char* info = mEditorBaseMode->GetSaveInfo();
             mEditorBaseMode->SaveModel(info + 0xc, true);
         }
@@ -1458,10 +1460,10 @@ bool cSPPlayModeSubModeAction_s0063_aa90::HandleButton(int id)
         mAnim->PlayAnimation(mCreatureID, 0x4079859, 0, 1, 0);
         mPlayMode->mF28 = 0.0f;
         mPlayMode->mB1d = 0;
-        mPlayMode->SetAllBabySitUp();
+        ((cSPPlayMode*)mPlayMode)->SetAllBabySitUp();
         return true;
     case 3: {
-        int r = sMathRandom.RandomUint32Uniform(3);
+        int r = ((EA::Random::RandomLinearCongruential*)&sMathRandom)->RandomUint32Uniform(3);
         if (r == 0) animID = 0x4330328;
         else if (r == 1) animID = 0x42dd0ee;
         else if (r == 2) animID = 0x4373686;

@@ -110,7 +110,6 @@ struct HXform {            // Transform: flags / offset / scale / rotation
     float off[3];          // +0x04
     float scale;           // +0x10
     float m[9];            // +0x14
-    void TransformDir(V3* v);    // 0xa797f0
 };
 struct HState {
     float time;            // +0x00
@@ -309,8 +308,6 @@ namespace EA {
 namespace ArgScript {
 class cArguments_s00a7_a580 {
  public:
-    char const* const* MainArguments(int) const; // 0x00838320
-    bool HasFlag(const char*);                   // 0x008380b0
 };
 }
 }
@@ -673,7 +670,7 @@ bool SnapParticleToPath(HState* s, float dt, HKeyVec* keys, V3* defPos, V3* defT
         s->vel.y = ((dn * ppy + dp * py) + d2 * pty) + d1 * ty;
         s->vel.z = ((dn * ppz + dp * pz) + d2 * ptz) + d1 * tz;
         ((GroundCoverTransform*)xf)->TransformVectorByMatrix((float*)&s->pos);
-        xf->TransformDir(&s->vel);
+        ((Xform*)xf)->TransformDir((Vec3*)&s->vel);
     }
     return true;
 }
@@ -915,7 +912,7 @@ void BuildPath(int count, Vector3* pts, float spdScale, cPathOpts* opts, SampleV
 namespace SwarmImpl {
 void cPathPointCommand::Execute(cArguments_s00a7_a580* args)
 {
-    mState->mPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
+    mState->mPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
@@ -923,7 +920,7 @@ void cPathPointCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
 {
-    Vector3 v = mParser->ParseVector3(args->MainArguments(1)[0]);
+    Vector3 v = mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     Vec<Vector3>& pos = mState->mPositions;
     if (pos.begin() == pos.end()) {
         pos.push_back(v);
@@ -942,7 +939,7 @@ void cPathDeltaPointCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathVelocityCommand::Execute(cArguments_s00a7_a580* args)
 {
-    mState->mDeltaPositions.push_back(mParser->ParseVector3(args->MainArguments(1)[0]));
+    mState->mDeltaPositions.push_back(mParser->ParseVector3(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]));
 }
 }  // namespace SwarmImpl
 
@@ -950,7 +947,7 @@ void cPathVelocityCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathSpeedCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     mState->mSpeeds.push_back(v);
 }
 }  // namespace SwarmImpl
@@ -959,7 +956,7 @@ void cPathSpeedCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathTimeCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     mState->mTimes.push_back(v);
 }
 }  // namespace SwarmImpl
@@ -968,7 +965,7 @@ void cPathTimeCommand::Execute(cArguments_s00a7_a580* args)
 namespace SwarmImpl {
 void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
 {
-    float v = mParser->ParseFloat(args->MainArguments(1)[0]);
+    float v = mParser->ParseFloat(((EA::ArgScript::cArguments*)args)->MainArguments(1)[0]);
     VecF& times = mState->mTimes;
     if (times.begin() == times.end()) {
         times.push_back(0.0f);
@@ -983,8 +980,8 @@ void cPathDeltaTimeCommand::Execute(cArguments_s00a7_a580* args)
 // @ 0x00a7b2d0
 void SwarmImpl::cPathCommand::Execute(cArguments_s00a7_a580* args)
 {
-    args->MainArguments(0);
-    *mChildState.mTractor = args->HasFlag("tractor");
+    ((EA::ArgScript::cArguments*)args)->MainArguments(0);
+    *mChildState.mTractor = ((EA::ArgScript::cArguments*)args)->HasFlag("tractor");
     mChildState.mPositions.erase(mChildState.mPositions.begin(), mChildState.mPositions.end());
     mChildState.mDeltaPositions.erase(mChildState.mDeltaPositions.begin(), mChildState.mDeltaPositions.end());
     mChildState.mSpeeds.erase(mChildState.mSpeeds.begin(), mChildState.mSpeeds.end());

@@ -85,9 +85,9 @@ struct IMECandidateList {
 struct IMECompositionInitHelper { void Init(void* msg); };
 struct IMECompositionCtorStub { IMECompositionCtorStub* Construct(); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
-struct IMEProxyMisc { void M1(); void M2(); };
+struct IMEProxyMisc { };
 struct AutoRefAssign { void* Assign(void* p); };
-struct IMEProxyShutdown { void Shutdown(); };
+struct IMEProxyShutdown { };
 
 struct SubObj {
     void* Get();
@@ -739,7 +739,7 @@ namespace UI {
 void IMEServiceShutdown()
 {
     if (g_pIMEProxy) {
-        ((IMEProxyShutdown*)g_pIMEProxy)->Shutdown();
+        ((IMEProxyS*)g_pIMEProxy)->ShutdownProxy();
         void* p = g_pIMEProxy;
         if (p) {
             g_pIMEProxy = 0;
@@ -880,10 +880,10 @@ bool IMEProxyS::HandleMessage(uint32_t msgId, void* param)
         return true;
     }
     case 0x2ac44c11:
-        ((IMEProxyMisc*)this)->M1();
+        ((IMEProxyS*)this)->Shutdown();
         return true;
     case 0x2ac44ed4:
-        ((IMEProxyMisc*)this)->M2();
+        ((IMEProxyS*)this)->ShutdownCandidateListImpl();
         return true;
     }
     return true;

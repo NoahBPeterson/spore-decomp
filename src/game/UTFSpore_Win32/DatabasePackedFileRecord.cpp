@@ -14,6 +14,7 @@
 #include "EA/ResourceMan/PFRecordWrite.h"
 struct PFRecordRead {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     char ReadSpan(void*, unsigned int, unsigned int);  // 0x008dc3f0
+    void EnsureLoaded();  // 0x008dc510
 };
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
@@ -59,7 +60,6 @@ struct PFRecordReadImpl {
     uint8_t  mStreamFlags;                         // +0x68
     long     mnStreamRefCount;                     // +0x6c
 
-    void  EnsureLoaded();                          // 0x008dc510
     void* GetBuffer();                             // 0x008dc5e0
     void  IStreamDestroy();                        // 0x008dca00
     bool  IStreamAddRef();                         // 0x008dca50
@@ -87,7 +87,7 @@ static inline PFRecordReadImpl* OuterFromIStream(void* pStream)
 
 void* PFRecordReadImpl::GetBuffer()
 {
-    EnsureLoaded();
+    ((PFRecordRead*)this)->EnsureLoaded();
     if (mStreamFlags == 3)
         return mStreamMemory.mpSharedPointer;
     return 0;
@@ -179,7 +179,7 @@ bool PFRecordReadIstream::SetPosition(int delta, int mode)
     PFRecordReadImpl* outer = OuterFromIStream(this);
     if (outer->mnAccessFlags == 0)
         return false;
-    outer->EnsureLoaded();
+    ((PFRecordRead*)outer)->EnsureLoaded();
     if (outer->mStreamFlags != 0)
         return outer->mStreamMemory.SetPosition(delta, static_cast<EA::IO::PositionType>(mode));
     switch (mode) {
@@ -218,7 +218,7 @@ int PFRecordReadIstream::Read(void* buf, int len)
     PFRecordReadImpl* outer = OuterFromIStream(this);
     if (outer->mnAccessFlags == 0)
         return -1;
-    outer->EnsureLoaded();
+    ((PFRecordRead*)outer)->EnsureLoaded();
     if (outer->mStreamFlags != 0)
         return static_cast<int>(outer->mStreamMemory.Read(buf, static_cast<unsigned int>(len)));
     int n = -1;

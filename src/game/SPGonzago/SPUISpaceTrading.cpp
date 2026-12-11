@@ -23,6 +23,29 @@ extern "C" char g_149c590[];
 #include "SP/cPlayerViews.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct cPlanetRef;
+struct cSpaceInventoryItem;
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+public:
+    int GetItemValue(cSpaceInventoryItem*);  // 0x01039b70
+    cSpaceInventoryItem* FindStoreItem(cSpaceInventoryItem*);  // 0x01039c00
+}; }
+namespace SP {
+struct cSPSpaceTrading_s0103_b3e0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+    int ModifyTrade(bool, bool, cSpaceInventoryItem*, bool);  // 0x0103b950
+}; }
+struct cPaletteHost {  // defined in SPGonzago/SPSpaceTrading.cpp
+    void FUN_0103dbd0(unsigned char);  // 0x0103dbd0
+};
+namespace SP {
+struct cSPSpaceTrading_s0103_e8e0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+    void CreateNPCInventory(cPlanetRef*, int);  // 0x0103e8e0
+}; }
+namespace SP {
+struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+    void PerformTrade();  // 0x0103eff0
+}; }
 void operator delete[](void*);  // 0x00f47380
 class tIWindow;
 void SetImageFromKey(tIWindow*, unsigned int*);  // 0x00e2f5c0
@@ -601,7 +624,7 @@ virtual void v9();
     virtual void Fn28(uint32_t key, uint32_t id, uint32_t* o1, uint32_t* o2);   // +0x28
 };
 ObjAED4D0* GetAED4D0();                                       // 0x00aed4d0
-class cSPUIAnimator_s0107_6540 { public: void Update(); };                      // 0x007f63b0
+class cSPUIAnimator_s0107_6540 { };                      // 0x007f63b0
 struct Sub50 {
     void Fn36540();                                           // 0x00e36540
     void Fn36620();                                           // 0x00e36620
@@ -701,7 +724,7 @@ static __forceinline void ItemLoop(cSPUISpaceTrading_s0107_6540* t, uint32_t fla
             item = GetSpaceTrading_s0107_6540()->GetUserItem(idx);
         else
             item = GetSpaceTrading_s0107_6540()->GetNPCItem(idx);
-        GetSpaceTrading_s0107_6540()->Fn103b950(flag, t->mIsUserItem, item, 1);
+        ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading_s0107_6540())->ModifyTrade(flag, t->mIsUserItem, (cSpaceInventoryItem*)item, 1);
     } while (--n);
 }
 // ---- items of slice s01076540 end
@@ -1018,7 +1041,7 @@ void cSPUISpaceTrading::Fn10759C0(IWindow* w, TradeItem* item, unsigned isUser)
         saved = t->mCount;
         t->mCount = 0;
     }
-    int kind = GetSpaceTrading()->Fn103B950(1, isUser, item, 0);
+    int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading())->ModifyTrade(1, isUser, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 0);
     if (t != 0) {
         t->mCount = saved;
     }
@@ -1164,10 +1187,10 @@ void cSPUISpaceTrading::Deactivate()
         RemoveHandler(h, mH10C, mH110, mH114, mH118);
     }
 
-    GetSpaceTrading()->Fn103DBD0(1);
+    ((cPaletteHost*)GetSpaceTrading())->FUN_0103dbd0(1);
 
     while (mItems.mpBegin != mItems.mpEnd) {
-        ((cSPUILayout_s0107_59c0**)mItems.mpEnd)[-1]->Shutdown(1);
+        ((cSPUILayout*)((cSPUILayout_s0107_59c0**)mItems.mpEnd)[-1])->Shutdown(1);
         mItems.mpEnd = (char*)mItems.mpEnd - 4;
         void* o = *(void**)mItems.mpEnd;
         if (o != 0) {
@@ -1182,9 +1205,9 @@ void cSPUISpaceTrading::Deactivate()
         mAnims.mpEnd = (char*)mAnims.mpEnd - 4;
     }
 
-    Fn1075510();
-    Fn1075570();
-    Fn1075760();
+    ((cTrading*)this)->F1075510();
+    ((cTrading*)this)->F1075570();
+    ((cTrading*)this)->F1075760();
     mTooltip.Shutdown();
 
     MessageServer()->Slot18(0x4c70ce5, 0, 0, 0);
@@ -1199,7 +1222,7 @@ void cSPUISpaceTrading::UpdateMidPanel()
         if (item != 0) {
             wchar_t money[0x18];
             wchar_t num[0x18];
-            int v = item->Fn6C0200() * item->mCount;
+            int v = ((SP::cCivData*)item)->GetColorID() * item->mCount;
             money[0] = 0;
             SetMoneyString((double)v, money, 0x10, (int)g_15b9448, (int)0x149c570);
 
@@ -1207,7 +1230,7 @@ void cSPUISpaceTrading::UpdateMidPanel()
             w1->SetFlag(1, 1);
             w1->Slot80(money);
 
-            Fn1075810(mField124, item);
+            ((cTrading*)this)->F1075810(mField124, item);
 
             SetNumberString(item->mCount, item->mCount >> 31, num, 0x10);
             num[0xf] = 0;
@@ -1215,11 +1238,11 @@ void cSPUISpaceTrading::UpdateMidPanel()
 
             int n;
             if (mField124) {
-                void* p = GetSpaceTrading()->Fn1039C00(item);
+                void* p = ((SP::cSPSpaceTrading*)GetSpaceTrading())->FindStoreItem((cSpaceInventoryItem*)item);
                 n = (p != 0) ? ((ItemInfo*)p)->mValue : 0;
             }
             else {
-                n = GetSpaceTrading()->Fn1039B70(item);
+                n = ((SP::cSPSpaceTrading*)GetSpaceTrading())->GetItemValue((cSpaceInventoryItem*)((cSpaceInventoryItem*)item));
             }
             wchar_t num2[0x18];
             SetNumberString(n, n >> 31, num2, 0x10);
@@ -1334,7 +1357,7 @@ void cSPUISpaceTrading::Fn10763C0()
             item->Slot28();
 
             bool flag = true;
-            int kind = GetSpaceTrading()->Fn103B950(1, mField124, item, 1);
+            int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading())->ModifyTrade(1, mField124, (cSpaceInventoryItem*)((cSpaceInventoryItem*)item), 1);
             if (kind - 1 == 0 || kind - 2 == 0 || kind - 3 == 0) {
                 flag = false;
             }
@@ -1372,7 +1395,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
         layout = layout->Ctor();
     if (layout)
         layout->AddRef();
-    layout->Init(L"tradingItem", 0x40464100, 1, 0x5b598fa);
+    ((cSPUILayout*)layout)->Init(L"tradingItem", 0x40464100, 1, 0x5b598fa);
 
     IWindow_s0107_6540* win = layout->FindWindowByID(0x5da5f30, 1);
     if (win->GetParent())
@@ -1401,7 +1424,7 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
 
     if (item) {
         itemName->SetFlag(1, 1);
-        SetMoneyString((double)item->Get18(), nameBuf, 0x10, *(int*)0x015b9448,
+        SetMoneyString((double)((SP::cCivData*)item)->GetColorID(), nameBuf, 0x10, *(int*)0x015b9448,
                      (int)0x0149c570);
     } else {
         itemName->SetFlag(1, 0);
@@ -1430,10 +1453,10 @@ void cSPUISpaceTrading_s0107_6540::AddItem(IWindow_s0107_6540* parent, uint32_t 
     itemPrice->Slot80(priceBuf);
 
     if (item) {
-        if (item->Get18() == 0 && type == 0x20000)
+        if (((SP::cCivData*)item)->GetColorID() == 0 && type == 0x20000)
             win->FindWindowByID(0x5dce858, 1)->SetFlag(1, 1);
 
-        uint32_t state = GetSpaceTrading_s0107_6540()->Fn103b950(1, (type == 0x10000), item, 0);
+        uint32_t state = ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading_s0107_6540())->ModifyTrade(1, (type == 0x10000), (cSpaceInventoryItem*)item, 0);
         label->SetFlag(2, state == 0);
         if (state == 2) {
             ITextWindow* text = itemName->Slot0C(0xf15f4bd);
@@ -1487,7 +1510,7 @@ void cSPUISpaceTrading_s0107_6540::AddUserItems()
     int i = 0;
     while (GetSpaceTrading_s0107_6540()->GetNPCItem(i) != 0) {
         TradeItem_s0107_6540* item = GetSpaceTrading_s0107_6540()->GetNPCItem(i);
-        uint32_t value = GetSpaceTrading_s0107_6540()->Fn1039b70(item);
+        uint32_t value = ((SP::cSPSpaceTrading*)GetSpaceTrading_s0107_6540())->GetItemValue((cSpaceInventoryItem*)item);
         AddItem(mWindow24, i, value, 0x20000, item);
         ++i;
     }
@@ -1506,7 +1529,7 @@ void cSPUISpaceTrading_s0107_6540::AddUserItems()
 void cSPUISpaceTrading_s0107_6540::Fn1076b00()
 {
     while (((uint32_t)((char*)mItemsEnd - (char*)mItemsBegin)) & 0xfffffffc) {
-        mItemsEnd[-1]->Shutdown(1);
+        ((cSPUILayout*)mItemsEnd[-1])->Shutdown(1);
         --mItemsEnd;
         cSPUILayout_s0107_6540* old = *mItemsEnd;
         if (old)
@@ -1515,7 +1538,7 @@ void cSPUISpaceTrading_s0107_6540::Fn1076b00()
     AddUserItems();
     AddNPCItems();
     if (mActiveItemIndex != -1)
-        UpdateMidPanel();
+        ((cSPUISpaceTrading*)this)->UpdateMidPanel();
     FUN_00807690(mClient14, 0);
     FUN_00807690(mClient20, 0);
 }
@@ -1526,8 +1549,8 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     if (msg->type == 0xc) {
         uint32_t n = mAnimEnd - mAnimBegin;
         for (uint32_t i = 0; i < n; i++)
-            mAnimBegin[i]->Update();
-        mSub50.Fn36540();
+            ((cSPUIAnimator*)mAnimBegin[i])->Update();
+        ((cUITimedTooltip*)&mSub50)->UpdateTimeoutA();
     }
 
     if (msg->type == 0x1b) {
@@ -1546,10 +1569,10 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
                 IWindow_s0107_6540* w = parent->FindWindowByID(0x64bb040, 1);
                 if (item) {
                     w->SetFlag(1, 1);
-                    Fn10759c0(parent, (TradeItem_s0107_6540*)item, isUser);
+                    ((cSPUISpaceTrading*)this)->Fn10759C0((IWindow*)parent, (TradeItem*)((TradeItem_s0107_6540*)item), isUser);
                 } else {
                     w->SetFlag(1, 0);
-                    mSub50.Fn36620();
+                    ((cUITimedTooltip*)&mSub50)->Hide();
                 }
             }
         }
@@ -1559,7 +1582,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         IWindow_s0107_6540* parent = win->GetParent();
         if (parent && win->GetControlID() >= 0x10000 && win->GetControlID() <= 0x21000) {
             parent->FindWindowByID(0x64bb040, 1)->SetFlag(1, 0);
-            mSub50.Fn36620();
+            ((cUITimedTooltip*)&mSub50)->Hide();
         }
     }
 
@@ -1570,9 +1593,9 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     case 0x4c1510a:
         RecordEvent2(0x23d6523e, GetRecorderState());
         mTrading = true;
-        GetSpaceTrading_s0107_6540()->PerformTrade();
+        ((SP::cSPSpaceTrading_s0103_eff0*)GetSpaceTrading_s0107_6540())->PerformTrade();
         mTrading = false;
-        SetMidPanel();
+        ((cTrading*)this)->SetMidPanel();
         mActiveItemIndex = -1;
         SetGlobalProperty(0x8952a239, 1.0f);
         {
@@ -1581,19 +1604,19 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
             GetAED4D0()->Fn28(0x55125425, e->f58, &b, &a);
             GetB490()->Fn(b, a, 0, 1);
         }
-        GetSpaceTrading_s0107_6540()->Fn103dbd0(0);
+        ((cPaletteHost*)GetSpaceTrading_s0107_6540())->FUN_0103dbd0(0);
         {
             uint32_t planet = GetActivePlanet()->f13c;
-            GetSpaceTrading_s0107_6540()->CreateNPCInventory(planet, 0);
+            ((SP::cSPSpaceTrading_s0103_e8e0*)GetSpaceTrading_s0107_6540())->CreateNPCInventory((cPlanetRef*)planet, 0);
         }
         Fn1076b00();
         return false;
     case 0x4c1510c:
         RecordEvent2(0x2fd72b7e, GetRecorderState());
         mTrading = true;
-        GetSpaceTrading_s0107_6540()->PerformTrade();
+        ((SP::cSPSpaceTrading_s0103_eff0*)GetSpaceTrading_s0107_6540())->PerformTrade();
         mTrading = false;
-        SetMidPanel();
+        ((cTrading*)this)->SetMidPanel();
         mActiveItemIndex = -1;
         SetGlobalProperty(0x3ec6f5f7, 1.0f);
         {
@@ -1602,23 +1625,23 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
             GetAED4D0()->Fn28(0x55125425, e->f58, &b, &a);
             GetB490()->Fn(b, a, 0, 1);
         }
-        GetSpaceTrading_s0107_6540()->Fn103dbd0(0);
+        ((cPaletteHost*)GetSpaceTrading_s0107_6540())->FUN_0103dbd0(0);
         {
             uint32_t planet = GetActivePlanet()->f13c;
-            GetSpaceTrading_s0107_6540()->CreateNPCInventory(planet, 0);
+            ((SP::cSPSpaceTrading_s0103_e8e0*)GetSpaceTrading_s0107_6540())->CreateNPCInventory((cPlanetRef*)planet, 0);
         }
         Fn1076b00();
         return false;
     case 0x4c1510d:
         RecordEvent2(0xc16d25b1, GetRecorderState());
-        GetSpaceTrading_s0107_6540()->Fn103b950(0, mIsUserItem, GetActiveItem(), 1);
-        UpdateMidPanel();
+        ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading_s0107_6540())->ModifyTrade(0, mIsUserItem, (cSpaceInventoryItem*)(GetActiveItem()), 1);
+        ((cSPUISpaceTrading*)this)->UpdateMidPanel();
         SetGlobalProperty(0xa63b066b, 1.0f);
         return false;
     case 0x4c1510f:
         RecordEvent2(0xc16d25b1, GetRecorderState());
-        GetSpaceTrading_s0107_6540()->Fn103b950(1, mIsUserItem, GetActiveItem(), 1);
-        UpdateMidPanel();
+        ((SP::cSPSpaceTrading_s0103_b3e0*)GetSpaceTrading_s0107_6540())->ModifyTrade(1, mIsUserItem, (cSpaceInventoryItem*)(GetActiveItem()), 1);
+        ((cSPUISpaceTrading*)this)->UpdateMidPanel();
         SetGlobalProperty(0xa84a842c, 1.0f);
         return false;
     case 0x5db90d0: {
@@ -1627,7 +1650,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
             RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 1);
-        UpdateMidPanel();
+        ((cSPUISpaceTrading*)this)->UpdateMidPanel();
         AudioSystem_s0107_6540* at = GetSystemAT_s0107_6540();
         if (at) {
             at->Slot38(0x3cdd1a9);
@@ -1643,7 +1666,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
             RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 0);
-        UpdateMidPanel();
+        ((cSPUISpaceTrading*)this)->UpdateMidPanel();
         AudioSystem_s0107_6540* at = GetSystemAT_s0107_6540();
         if (at) {
             at->Slot38(0x3cdd1a9);
@@ -1672,15 +1695,15 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         TradeItem_s0107_6540* item = GetSpaceTrading_s0107_6540()->GetNPCItem(rel);
         if (bad || !item)
             return false;
-        if (!item->Get18())
+        if (!((SP::cCivData*)item)->GetColorID())
             return false;
-        RemoveExistingItem();
+        ((cTrading*)this)->RemoveExistingItem();
         mIsUserItem = false;
         mActiveItemIndex = rel;
         RecordEvent2(0x7cd49637, GetRecorderState());
         IWindow_s0107_6540* c = w->GetParent()->FindWindowByID(0x4c6f028, 1);
         if (c) c->SetFlag(1, 1);
-        Fn10763c0();
+        ((cSPUISpaceTrading*)this)->Fn10763C0();
         SetGlobalProperty(0xfd1bd4f, 1.0f);
     }
     if (id - 0x10000 <= 0x1000) {
@@ -1695,13 +1718,13 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         GetSpaceTrading_s0107_6540()->GetUserItem(id - 0x10000);
         if (bad)
             return false;
-        RemoveExistingItem();
+        ((cTrading*)this)->RemoveExistingItem();
         mIsUserItem = true;
         mActiveItemIndex = id - 0x10000;
         RecordEvent2(0x7cd49637, GetRecorderState());
         IWindow_s0107_6540* c = w->GetParent()->FindWindowByID(0x4c6f028, 1);
         if (c) c->SetFlag(1, 1);
-        Fn10763c0();
+        ((cSPUISpaceTrading*)this)->Fn10763C0();
         SetGlobalProperty(0xfd1bd4f, 1.0f);
     }
     return false;
@@ -1732,7 +1755,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077470()
     Obj* child = ((Fn_p_p)VTSLOT(mpField10, 0x38))(mpField10);
     ((Fn_v_pp)VTSLOT(mpScroll14, 0x60))(mpScroll14, child);
     ((Fn_v_pff)VTSLOT(mpScroll14, 0x64))(mpScroll14, 0.0f, 0.0f);
-    FUN_01076a00();
+    ((cSPUISpaceTrading_s0107_6540*)this)->AddNPCItems();
     FUN_00807690_s0107_7470(mpScroll14, 0);
 }
 
@@ -1763,7 +1786,7 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077550()
     Obj* child = ((Fn_p_p)VTSLOT(mpField1C, 0x38))(mpField1C);
     (((ObjSlot60*)cur)->*(*(Slot60Fn*)slot))(child);
     ((Fn_v_pff)VTSLOT(mpField20, 0x64))(mpField20, 0.0f, 0.0f);
-    FUN_01076a60();
+    ((cSPUISpaceTrading_s0107_6540*)this)->AddUserItems();
     FUN_00807690_s0107_7470(mpField20, 0);
 }
 
@@ -1778,15 +1801,15 @@ void SP::cSPUISpaceTrading_s0107_7470::FUN_01077630()
     Obj* w = ((cUITimedTooltip_s0107_7470*)&mTooltip)->FindWindow(0x51a37b8, true);
     float* r = (float*)((Fn_p_p)VTSLOT(w, 0x38))(w);
     mFieldB0 = r[2] - r[0];
-    Init();
+    ((cSPUISpaceTrading*)this)->Init();
     mByte11C = 1;
     mField120 = -1;
     mByte11D = 0;
     cSPSpaceTrading_s0107_7470* inv = (cSPSpaceTrading_s0107_7470*)SP::SpaceTrading();
-    inv->CreateNPCInventory(*(void**)((char*)planet + 0x13c), &local);
+    inv->CreateNPCInventory((cPlanetRef*)(*(void**)((char*)planet + 0x13c)), &local);
     FUN_01077550();
     FUN_01077470();
-    SetMidPanel();
+    ((cTrading*)this)->SetMidPanel();
     Obj* ms = (Obj*)SP::MessageServer();
     ((Fn_v_piii)VTSLOT(ms, 0x14))(ms, 0x4c70cc0, 0, 0);
     void* target = &mpField0C;

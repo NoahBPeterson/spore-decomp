@@ -47,6 +47,13 @@ extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/GameMode.h"
+namespace SP {
+struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
+    unsigned int GetColorID() const;  // 0x006c0200
+}; }
+struct behavior_stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
+    behavior_stimuli& GetAny();  // 0x00d997e0
+};
 void operator delete[](void*);  // 0x00f47380
 struct Stimulus;
 struct StimulusTarget;
@@ -54,6 +61,7 @@ struct VarSource;
 struct Vector3;
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
+    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
 };
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void SetListObject(VarSource*);  // 0x00bcb660
@@ -63,6 +71,7 @@ struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
 };
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
+    void func3dae0(float*);  // 0x00c3dae0
 };
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
     void ConsumeTimer();  // 0x00c9ee50
@@ -111,8 +120,6 @@ struct Sub {                             // view on the outer object (this in ec
 struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
 struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
-    unsigned RandomUint32Uniform(unsigned n);  // 0x00a68fb0
-    double   RandomDoubleUniform();            // 0x009360d0
 };
 struct Sim { void* GetPlayerInventory(); };    // 0x00a1ad60 (this = UFO simulator)
 // ---- items of slice s00dc0040 end
@@ -203,8 +210,6 @@ class cSpace {
 
   void* Fun_c38b00();                                          // 0x00c38b00: thiscall, returns [this+0x7a8]
   void* Fun_c38b80();                                          // 0x00c38b80: thiscall, returns [this+0x7ac]
-  void  Fun_c3dae0(const void* arg);                           // 0x00c3dae0: thiscall, ret 4
-  void  Fun_c3daa0(float arg);                                 // 0x00c3daa0: thiscall float, ret 4
   void  Fun_c3be70(const void* arg);                           // 0x00c3be70: thiscall, ret 4
 
   char        pad0[0x34];                     // +0x00
@@ -607,13 +612,11 @@ struct cGameNounManager {
 };
 cGameNounManager* NounManager_s00dc_3940();                  // 0x00b3d300
 struct BehaviorStimuli {
-    void ClearAll(int a, int b);                  // 0x00bc98f0
     int PlayIdleAnimation(int a, int b);          // 0x00bc96a0
 };
 struct Stim {
     char pad[8];
     void* p8;                                     // +0x08
-    void GetAny();                                // 0x00d997e0
 };
 struct PFIndex { int GetFileCount(); };           // 0x008e7f80
 struct Damage508 { char IsReady(); };             // 0x00bfc600
@@ -654,10 +657,8 @@ struct PlanetModel_s00dc_3940 {
 };
 PlanetModel_s00dc_3940* SP_PlanetModel();                                     // 0x00b3d350
 struct RandLCG {
-    double RandomDoubleUniform();                 // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
 };
-struct SpaceGame { void* GetAvatar(); };                           // 0x00b1fdb0
+struct SpaceGame { };                           // 0x00b1fdb0
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
 struct Empire { char IsHostileToPlayer(); };                       // 0x00c309e0
 struct StarManager { Empire* GetEmpireByID(int id); };             // 0x00ba9370
@@ -696,9 +697,7 @@ struct Sub_s00dc_48e0 {
     void* Cc421f0();              // 0xc421f0
 };
 struct BehaviorTreeStim {
-    void  ClearAll(int a, int b); // 0xbc98f0
     int   Play(int a, int b);     // 0xbc96a0
-    void* GetAny();               // 0xd997e0
 };
 struct BehaviorTree {
     uint8_t         mPad00[8];                                    // +0x000
@@ -746,7 +745,6 @@ struct Obj {
 
     void*  Ca71d0();                        // 0xca71d0
     void   Caa900();                        // 0xcaa900
-    void   C6c0200();                       // 0x6c0200
     char   C9e960(float* p);                // 0xc9e960  SP::cVehicle::CanOccupyTerrain
     void*  C9fee0();                        // 0xc9fee0
     float* C9e880();                        // 0xc9e880
@@ -875,8 +873,8 @@ bool FUN_00dc0410(char* self)
         *(void**)(self + 0x68c) = inv;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
-    double f = g_rng.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)((EA::Random::RandomLinearCongruential*)&g_rng)->RandomUint32Uniform(2);
+    double f = ((EA::Random::RandomLinearCongruential*)&g_rng)->RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -901,8 +899,8 @@ bool FUN_00dc0550(char* self)
         *(void**)(self + 0x68c) = info;
         if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    *(int*)(self + 0x6b0) = (int)g_rng.RandomUint32Uniform(2);
-    double f = g_rng.RandomDoubleUniform() * 50.0;
+    *(int*)(self + 0x6b0) = (int)((EA::Random::RandomLinearCongruential*)&g_rng)->RandomUint32Uniform(2);
+    double f = ((EA::Random::RandomLinearCongruential*)&g_rng)->RandomDoubleUniform() * 50.0;
     if (f > 50.0) f = 50.0;
     else if (f < 0.0) f = 0.0;
     float v = (float)f - 25.0f;
@@ -1115,7 +1113,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
     if (distance > *reinterpret_cast<const float*>(0x01486110)) {
       const float blend = Fun_c37120();
       Fun_c3be70(candidate);
-      Fun_c3daa0(blend);
+      ((UFO*)this)->func3daa0(blend);
       flag624 = 1;
       return true;
     }
@@ -1168,7 +1166,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
 
   float facing[3];
   Fun_b0fd00(facing, pos, combined, *reinterpret_cast<const float*>(0x013ec4b4));
-  Fun_c3dae0(facing);
+  ((UFO*)this)->func3dae0(facing);
 
   float orientRate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p8;
   if (orientRate > kOne)
@@ -1333,7 +1331,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     float N2[3] = {V3x + p6[0], V3y + p6[1], V3z + p6[2]};
     float buf28[4];
     Fun_b0fd00(buf28, pos, N2, rate2);
-    Fun_c3dae0(buf28);
+    ((UFO*)this)->func3dae0(buf28);
 
     float k3 = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p7;
     float rate3 = (k3 <= 1.0f) ? k3 : 1.0f;
@@ -1372,7 +1370,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     W[2] = V3z + W[2];
     W[1] = V3y + W[1];
     W[0] = V3x + W[0];
-    Fun_c3daa0((float)sqrt((double)(W[0] * W[0] + (W[1] * W[1] + W[2] * W[2]))));
+    ((UFO*)this)->func3daa0((float)sqrt((double)(W[0] * W[0] + (W[1] * W[1] + W[2] * W[2]))));
     Fun_c3be70(W);
     flag624 = 1;
   }
@@ -1533,7 +1531,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[0] = k3940_out0;
     out[1] = k3940_out1;
     out[2] = k3940_out2;
-    double r = ((RandLCG*)&g_1601760)->RandomDoubleUniform() * k3940_randmul;
+    double r = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() * k3940_randmul;
     r -= k3940_randhi;
     if (k3940_randhi <= r)
         r = k3940_randhi;
@@ -1564,7 +1562,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
     if (((char(__thiscall*)(void*, void*, int))VFN(o, 0x1c))(
             o, (void*)((char*)self + 0x780), 0) == 0)
         return 1;
-    void* av = ((SpaceGame*)SP_SpaceGameGet())->GetAvatar();
+    void* av = ((SP::cGameNounManager*)SP_SpaceGameGet())->GetAvatar();
     ((Avatar*)av)->Notify(0x638207a);
     IntVec* vec = NounManager_s00dc_3940()->GetSomething();
     int** p = vec->mData.mpBegin;
@@ -1578,7 +1576,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
             continue;
         if (VC0(e, 0x4c) != VC0(self, 0x4c))
             continue;
-        bs->ClearAll(8, 0);
+        ((Stimuli*)bs)->ClearAll(8, 0);
         FUN_00c37130(e, 1);
     }
     return 1;
@@ -1653,7 +1651,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
         if (D(o, 0x224) < k3eb0_lim_a &&
             (((FilterObj*)o)->Accept(0) || F(o, 0x220) > k3e10_lim_b)) {
             if (stim != 0)
-                stim->GetAny();
+                ((behavior_stimuli*)stim)->GetAny();
             stim->p8 = o;
             *out = 1;
             return 1.0;
@@ -1720,7 +1718,7 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
     }
     if (found != 0) {
         if (stim != 0)
-            stim->GetAny();
+            ((behavior_stimuli*)stim)->GetAny();
         stim->p8 = found;
         *out = 1;
         return 1.0;
@@ -1790,7 +1788,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
     }
     if (nearest != 0) {
         if (stim != 0)
-            stim->GetAny();
+            ((behavior_stimuli*)stim)->GetAny();
         stim->p8 = (void*)VC1(nearest, 0xb8, 0x17f243b);
         *out = 1;
     }
@@ -1813,7 +1811,7 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
             if (D(o, 0x64c) != k43a0_tool || D(o, 0x638) >= k43a0_lim_d)
                 continue;
             if (stim != 0)
-                stim->GetAny();
+                ((behavior_stimuli*)stim)->GetAny();
             stim->p8 = (void*)VC1(o, 0xc, 0x17f243b);
             *out = 1;
             return 1.0;
@@ -1835,7 +1833,7 @@ char __cdecl FUN_00dc4460(void* self)
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;
             if (v.mpBegin != v.mpEnd) {
-                uint32_t idx = ((RandLCG*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());
+                uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());
                 void* o = v[idx];
                 Vec3f tmp;
                 Vec3f* r = pm->MakeRandomWorldPosition(&tmp, (const Vec3f*)VC0((char*)o + 0x120, 0x2c), 0.0f, k4460_r);
@@ -1870,7 +1868,7 @@ double __cdecl FUN_00dc46b0(void* self)
 // @ 0x00dc46d0
 char __cdecl FUN_00dc46d0(void* self)
 {
-    ((BehaviorStimuli*)((char*)D(self, 0xaf0) + 8))->ClearAll(1, 0);
+    ((Stimuli*)((char*)D(self, 0xaf0) + 8))->ClearAll(1, 0);
     VC0V((char*)self + 0x34, 0xec);
     VCV((char*)self + 0x508, 0x50, 0);
     return 0;
@@ -2007,7 +2005,7 @@ void FUN_00dc49d0(Obj* self)
 // @ 0x00dc49f0
 char FUN_00dc49f0(Obj* self)
 {
-    self->C6c0200();
+    ((SP::cCivData*)self)->GetColorID();
     ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
     return 1;
 }
@@ -2024,7 +2022,7 @@ char FUN_00dc4a10(void* a0, void* a1, void* a2, void* a3, void* a4, float* pOut)
 void FUN_00dc4a30(Obj* self)
 {
     BehaviorTree* bt = (BehaviorTree*)self->mpBehaviorTree;
-    bt->mStimA.ClearAll(0x10000, 0);
+    ((Stimuli*)&bt->mStimA)->ClearAll(0x10000, 0);
     ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
 }
 
@@ -2035,7 +2033,7 @@ struct OrderInfo2Packed { uint8_t mPad00[0x2d]; int mValue; };
 float FUN_00dc4a60(Obj* self, void* a1, void* a2, void* a3, BehaviorTreeStim* a4, uint8_t* a5, void* a6, OrderInfo2* a7)
 {
     if (a4)
-        a4->GetAny();
+        ((behavior_stimuli*)a4)->GetAny();
     *a5 = 1;
     void* r = FUN_00d99420(&((BehaviorTree*)self->mpBehaviorTree)->mStimB, ((OrderInfo2Packed*)a7)->mValue);
     CopyStimulusFlat((sStimulusFlat const*)r, (sStimulusRotated*)a4);

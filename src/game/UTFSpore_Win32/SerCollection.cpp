@@ -4,6 +4,9 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
 void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -21,7 +24,6 @@ extern const wchar_t g_emptyWString[] = L"***";        // 0x13fe144
 
 struct WString16b {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void FUN_00579a90(const wchar_t* s);      // basic_string<wchar_t>::RangeInitialize, thiscall
 };
 struct SerRehashPolicy {                       // eastl::prime_rehash_policy
     float    mfMaxLoadFactor;
@@ -49,7 +51,7 @@ struct SerPtrVector {                         // eastl::vector<T*> (0x10 bytes)
     SerPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
 };
 struct SerWString : WString16b {
-    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; FUN_00579a90(g_emptyWString); }
+    SerWString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(g_emptyWString); }
 };
 struct SerKey {
     unsigned mInstance, mType, mGroup;

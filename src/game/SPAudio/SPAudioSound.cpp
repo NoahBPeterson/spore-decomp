@@ -10,6 +10,9 @@
 #include <math.h>
 struct RetailAudioSound {  // defined in SPAudio/AudioSound.cpp
     unsigned char Is3DFlag();  // 0x00a1af50
+    void SetPropertyInternalImpl(unsigned int, float, bool);  // 0x00a1d9c0
+    int TickInternalImpl(int, float, bool);  // 0x00a1c710
+    void CommitAllPropertiesImpl();  // 0x00a1d080
 };
 struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
     bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
@@ -243,7 +246,7 @@ void SP::Audio::cSound::SetPropertyInternal(int key, float value, int arg)
 // @ 0x00a41a70
 void SP::Audio::cSound::TickInternal(int a, float b, int c)
 {
-    ((EA::Audio::Sound_s00a4_0cd0*)this)->TickInternal(a, b, c);
+    ((RetailAudioSound*)this)->TickInternalImpl(a, b, c);
     if (((RetailAudioSound*)this)->Is3DFlag()) {
         int* s = SP::Audio::SPGetSystem();
         int id = ((int(__thiscall*)(int*))(*((int**)s))[0x210 / 4])(s);
@@ -302,28 +305,28 @@ float SP::Audio::cSound_s00a4_1c40::ComputeGainAttenuation(float a, float b, flo
         return 1.0f;
     if (t > d)
         return 0.0f;
-    return mCurve2174.GetOutputValue((t - c) / (d - c));
+    return ((EA::Audio::ResponseCurve*)&mCurve2174)->GetOutputValue((t - c) / (d - c));
 }
 
 // @ 0x00a41d30
 void SP::Audio::cSound_s00a4_1c40::CommitAllProperties()
 {
-    ((EA::Audio::Sound_s00a4_1c40*)this)->CommitAllProperties();
+    ((RetailAudioSound*)this)->CommitAllPropertiesImpl();
     if (mFlags & 0x80000) {
         float v;
         if (((CurveSource*)this)->Slot10(0x39f9e0f, &v)) {
-            float out = mCurve1e10.GetOutputValue(v);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve1e10)->GetOutputValue(v);
             ((Obj44*)mpObj44)->Slot2c(0x82beafe0, out, 1);
         }
     }
     float v2;
     if (((CurveSource*)this)->Slot10(0x39fb000, &v2)) {
         if (mFlags & 0x100000) {
-            float out = mCurve24d8.GetOutputValue(v2);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve24d8)->GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x71bc3009, out, 1);
         }
         if (mFlags & 0x200000) {
-            float out = mCurve283c.GetOutputValue(v2);
+            float out = ((EA::Audio::ResponseCurve*)&mCurve283c)->GetOutputValue(v2);
             ((CurveSource*)this)->Slot0c(0x25df0108, out, 1);
         }
     }

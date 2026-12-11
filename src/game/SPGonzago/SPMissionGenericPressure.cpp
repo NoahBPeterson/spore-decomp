@@ -17,6 +17,9 @@
 #include "SP/cSPMissionHappinessEvent.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
+struct cSPMission_s00c4_98e0 {  // defined in SPGonzago/SPMission.cpp
+    void FUN_00c49f90();  // 0x00c49f90
+};
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8e040(unsigned int);  // 0x00b8e040
 };
@@ -79,7 +82,6 @@ public:
     void OnSubMissionAccept();
     void OnSubMissionComplete();
     void OnAbort();
-    void DestroyObjects();
     void CollectMissionHerds();
     void SetupEradicateObjects();
     void BaseShutdown();
@@ -193,7 +195,6 @@ struct cProperty {
     uint8_t  pad0c[4];
     uint16_t mFlags;                                   // +0x10 storage kind bits (0x30 = vector)
     uint16_t mType;                                    // +0x12 value type: 9 int, 10 uint32
-    int32_t* GetInt();                                 // 0x0041e990
 };
 }
 namespace SP {
@@ -400,7 +401,6 @@ public:
 
     void   ConstructBase();                            // 0x00c48e90
     bool   Init();                                     // 0x00c4ad50
-    void   Accept();                                   // 0x00c485b0
     void   OnAccept();                                 // 0x00c47a10
     bool   Validate();                                 // 0x00c484e0
     int32_t Update(uint32_t delta);                    // 0x00c478b0
@@ -436,7 +436,7 @@ void cSPMissionFlight101::OnAbort()
     }
     if (mSubMissions.mpEnd != nullptr)
         ((cEventLog*)GetObjectFromKey(mSubMissions.mpEnd, 1))->RemoveEvent();
-    DestroyObjects();
+    ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 
 // @ 0x00c562b0
@@ -463,11 +463,11 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
     if (mpMissionPropList) {
         cProperty* pProperty;
         if (mpMissionPropList->GetProperty(0x319296b, &pProperty) && pProperty->mType == 9)
-            mPressureTarget = *pProperty->GetInt();
+            mPressureTarget = *((EA::Variant*)pProperty)->GetInt();
     }
 
     bool ok = cSPMission_s00c5_62b0::Init();
-    Accept();
+    ((SP::cSPMission*)this)->Accept();
     FUN_00c45cf0(mpActivePlanet);
 
     WString text;

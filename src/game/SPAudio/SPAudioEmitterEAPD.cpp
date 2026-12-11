@@ -135,7 +135,7 @@ char* __cdecl FUN_00a37ae0();             // 0xa37ae0
 void* __cdecl FUN_005727e0();             // 0x5727e0
 void* __cdecl SPGetSystem_s00a3_7dd0();              // 0xa421f0 SP::Audio::SPGetSystem
 void* __cdecl GetSystemAT_s00a3_7dd0();              // 0xa206f0 EA::Audio::GetSystemAT
-struct EAPDLoad { bool Load(); };                          // 0xa37cc0 cEmitterEAPD::Load
+struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
 struct SysA { void Do439b0(); };                           // 0xa439b0
 struct SysB { void Do466b0(void* c, void* p); };           // 0xa466b0
 // ---- items of slice s00a37dd0 end
@@ -343,7 +343,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     if (*(u8*)(esi + 0x28) & 1) return false;
 
     char* ebx4 = esi - 4;
-    if (!((EAPDLoad*)ebx4)->Load()) return false;
+    if (!((cEmitterEAPD*)ebx4)->Load()) return false;
 
     void* s2 = GetSingletonPtr();
     if (s2) {

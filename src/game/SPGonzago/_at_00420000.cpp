@@ -10,6 +10,15 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    wchar_t* erase(wchar_t*, wchar_t*);  // 0x0042e2f0
+};
+struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
+    void Free();  // 0x004c0b80
+};
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -124,7 +133,6 @@ struct RangeFreeVector {
 struct ThreadedRefVector {
     ThreadedObject** mpBegin;
     ThreadedObject** mpEnd;
-    void Destroy();   // 0x004c0b80
     ~ThreadedRefVector();
     void DestroyNoRelease();
 };
@@ -137,7 +145,6 @@ struct RangeOpVector {
 struct TrivialVector {
     unsigned int* mpBegin;
     unsigned int* mpEnd;
-    void Destroy();   // 0x004c0b80
     ~TrivialVector();
 };
 struct BufferParams {
@@ -542,7 +549,6 @@ inline bool KeyLess(uint32_t a, uint32_t b) { return a < b; }
 struct WString {
     wchar_t* mpBegin; wchar_t* mpEnd;
     void DoAssign(wchar_t* dst, const wchar_t* b, const wchar_t* e);   // 0x00428b90
-    void DoErase(wchar_t* b, wchar_t* e);                              // 0x0042e2f0
     WString& Replace(uint32_t pos, const wchar_t* s);
     WString& Erase(uint32_t pos, uint32_t n);
 };
@@ -755,7 +761,6 @@ struct RecordEntry {
     RecordEntry(const RecordEntry& o);
 };
 struct Deletable {
-    void DestroyBody();  // 0x00421CF0
     Deletable* Destroy(uint32_t flags);
 };
 // ---- items of slice s00422950 end
@@ -1028,7 +1033,7 @@ ThreadedRefVector::~ThreadedRefVector()
     range.current = (Ref*)mpBegin;
     for (; range.current < range.last; ++range.current)
         range.current->~Ref();
-    Destroy();
+    ((StrWriter*)this)->Free();
 }
 
 // @ 0x00420980
@@ -1045,7 +1050,7 @@ TrivialVector::~TrivialVector()
     int unusedTemp[3];   // reproduces the original frame size
     for (p = mpBegin; p < mpEnd; ++p) {
     }
-    Destroy();
+    ((StrWriter*)this)->Free();
 }
 
 // @ 0x004209f0
@@ -1473,7 +1478,7 @@ WString& WString::Erase(uint32_t pos, uint32_t n)
 {
     uint32_t rem = (uint32_t)(mpEnd - mpBegin) - pos;
     const uint32_t* m = (rem < n) ? &rem : &n;
-    DoErase(mpBegin + pos, mpBegin + pos + *m);
+    ((WString_s0042_dee0*)this)->erase(mpBegin + pos, mpBegin + pos + *m);
     return *this;
 }
 
@@ -1636,7 +1641,7 @@ RecordEntry::RecordEntry(const RecordEntry& o)
 Deletable* Deletable::Destroy(uint32_t flags)
 {
     uint32_t dead;
-    DestroyBody();
+    ((SlotMessage*)this)->Destruct();
     if (flags & 1)
         operator delete[](this);
     return this;

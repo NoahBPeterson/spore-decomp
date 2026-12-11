@@ -32,6 +32,16 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float GetRel(unsigned int, unsigned int, int);  // 0x00d00a10
+    bool A1f20(unsigned int, unsigned int);  // 0x00d01f20
+};
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    bool IsSoothingSongActive();  // 0x00c75650
+};
+struct GrowthState {  // defined in SPGonzago/_at_00fe0000.cpp
+    bool ShouldGrow();  // 0x00fe8990
+};
 void operator delete[](void*);  // 0x00f47380
 struct IPropertyMap;
 bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
@@ -762,14 +772,14 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
 {
     if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
-    if (IsPlayerProtected() && mForcedTurnCount == 0)
+    if (((GrowthState*)this)->ShouldGrow() && mForcedTurnCount == 0)
         return;
 
     cPropertyList* pl = mpPropList;
-    int mod = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+    int mod = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
     int stamp = pl->mDescriptionCount + mod;
     if (stamp != mPropListModCount) {
-        int mod2 = (pl->mModificationCount == 0) ? 0 : pl->GetModificationCount();
+        int mod2 = (pl->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)pl)->GetModificationCount();
         mPropListModCount = pl->mDescriptionCount + mod2;
         TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
         TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
@@ -795,7 +805,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
     int ctx = GetUniverseContext();
     uint32_t savedLo = 0;
     uint32_t savedHi = 0;
-    if (!IsPlayerProtected()) {
+    if (!((GrowthState*)this)->ShouldGrow()) {
         if ((mLastContext == 2) == (ctx == 2)) {
             mElapsedTimeSinceLastTick += ((uint64_t)dtHi << 32) | dtLo;
         } else {
@@ -946,7 +956,7 @@ void BehaviorRule::Execute(void* args)
     mPlayer = 0.0f;
     mRelationship = 0.0f;
     mColorName = &sEmptyString;
-    mArgSpec.Parse(args, parser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)args, (EA::ArgScript::cIParser*)parser);
 }
 
 // @ 0x00feab10
@@ -1017,16 +1027,16 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
-    int mod = (mpPropList->mModificationCount == 0) ? 0 : mpPropList->GetModificationCount();
+    int mod = (mpPropList->mModificationCount == 0) ? 0 : ((SP::cPropertyList*)mpPropList)->GetModificationCount();
     mPropListModCount = mpPropList->mDescriptionCount + mod;
 
     Property* prop = 0;
     if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
-        mMinTimeMin = *prop->GetInt();
+        mMinTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
-        mMaxTimeMin = *prop->GetInt();
+        mMaxTimeMin = *((EA::Variant*)prop)->GetInt();
     if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
-        mInitForcedTurnCount = *prop->GetInt();
+        mInitForcedTurnCount = *((EA::Variant*)prop)->GetInt();
 
     mStarColorWeights.Reserve(3);
     mStarRelationshipModifier.Reserve(9);

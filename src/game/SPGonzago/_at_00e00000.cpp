@@ -21,6 +21,9 @@ extern "C" char g_147f604[];
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -219,14 +222,13 @@ struct cU32Vector {
         memcpy(first, last, (u32)((char*)e - (char*)last));
         mEnd -= (last - first);
     }
-    void DoInsertValueI(u32* pos, const u32& val);          // 0x004558a0
     void DoAssign(const int* first, const int* last, u32 n);// 0x004d04f0
     bool empty_00e0a800() const { return mBegin == mEnd; }
     void push_back_00e0a800(u32 v, const u32& ref) {
         if (mEnd < mCap) {
             ::new ((void*)mEnd++) u32(v);
         } else {
-            DoInsertValueI(mEnd, ref);
+            ((SpUIntVector*)this)->DoInsertValue(mEnd, ref);
         }
     }
 };

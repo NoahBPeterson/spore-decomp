@@ -499,7 +499,6 @@ namespace audio {
 namespace core {
 class System_s0116_efb0 {
 public:
-    void* Alloc(int size, const char* name, int align, int flags);  // 0x0112c820
 };
 }
 }
@@ -2157,7 +2156,7 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     __declspec(align(16)) float tmp[0x240 / 4];
 
     if (mpHybridHistory == 0) {
-        mpHybridHistory = (float*)g_audioSystem->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
+        mpHybridHistory = (float*)((rw::audio::core::System*)g_audioSystem)->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
         if (mpHybridHistory == 0) {
             // The original stores a zero dword here (the Alloc result was already 0 in EAX);
             // an integer store keeps the same bytes without touching XMM.

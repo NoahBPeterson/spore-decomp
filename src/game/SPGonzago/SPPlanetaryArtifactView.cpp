@@ -18,6 +18,16 @@ float g_defB = 0.0f;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+public:
+    unsigned __int64 GetTimeAtStartOfFrame();  // 0x00b316c0
+}; }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
 struct cSPVector3;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -42,7 +52,6 @@ struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
 };
 struct GameTimeOps {
-    unsigned __int64 GetTime();  // 0x00b316c0 (ecx=game time manager)
 };
 void* __cdecl FUN_00fd9c60();                                       // 0x00fd9c60
 void* __cdecl FUN_01021300();                                       // 0x01021300
@@ -124,7 +133,6 @@ public:
     __declspec(noinline) void BaseInit();       // mirrors ctor 0x00e92af0
 
     void  HandleSimulationUpdate(int a, int b); // 0x00e92ca0
-    void  OnDamageStateChanged(int a, int b);   // 0x00e93160
 
     void  Update_90e00(int a, int b);           // 0x00e90e00
     cSpatialObjectView* MakeView_91060(void* gamedata);  // 0x00e91060
@@ -277,7 +285,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     model->mField18 = xmm0;
 
     if (m->mField640 != 0) {
-        unsigned __int64 now = ((GameTimeOps*)SP::GameTimeManager())->GetTime();
+        unsigned __int64 now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
         unsigned old = m->mField640;
         unsigned cur = (unsigned)FUN_011e0970(now, 1000);   // 64-bit unsigned divide (the C runtime's _aulldiv)
         if (old < cur) {
@@ -351,9 +359,9 @@ void cDamageView::HandleSimulationUpdate_91190(int a, int b)
         return;
     float dmgDist = m->mField8c;
     if (dmgDist > g_thr)
-        OnDamageStateChanged(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
     else
-        OnDamageStateChanged(1, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
 }
 
 // @ 0x00e911f0

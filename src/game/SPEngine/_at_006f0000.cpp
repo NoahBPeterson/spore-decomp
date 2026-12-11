@@ -17,6 +17,9 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+struct FragDeclVector {  // defined in SPEngine/SPGraphicsFragmentPS.cpp
+    void resize(unsigned int);  // 0x006fc480
+};
 struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
     void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
 };
@@ -31,11 +34,7 @@ extern "C" char  g_15342b0;   // 0x15342b0
 extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
-    void Copy(void* src, int a, int b);   // 0x7c50b0
-    void f3cb0(void* p);                  // 0x7c3cb0
-    void f3ce0(int a, int b);             // 0x7c3ce0
     void f3c20(void* p);                  // 0x7c3c20
-    void f3c50(int a);                    // 0x7c3c50
     void f4be0(void* p, int a);           // 0x7c4be0
 };
 class cRenderInstanceSet {
@@ -515,6 +514,7 @@ public:
   void OpBig(int a0, int a1, int a, int b, int c, int a5, int a6, int viewer, int p5); // va 006f54a0
   void RemoveAt(int idx);
   void ApplyFilters(FilterDesc78* d, uint16_t count, int* p4, int p5);
+    public: void AddFilterChain(int, int*);  // 0x006f9250
 };
 static inline void FreeGuarded(void* p) {
   if (p != 0 && *((int*)p - 1) != 0) EASTL_allocator_deallocate(p);
@@ -542,7 +542,6 @@ struct EvChain {
   uint8_t m134;       // +0x134
   char pad135[0xEF];
   int m224;           // +0x224
-  void SubSF(int, int);                       // 0x006f9250
   void Notify(int a0, int a1, int a2, int a3);  // 0x006f94b0
 };
 void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
@@ -690,7 +689,6 @@ extern unsigned int g_samplerDelta[];    // 0x16f8cb0
 extern int    g_samplerShadow[];         // 0x16f8d08
 struct CellVector {
     void erase(void* first, void* last);  // 0x00d73090
-    void insert(void* pos, unsigned n, void* value);  // 0x006fd330
 };
 void  __cdecl FUN_006fd990(void* self);
 struct Vec1c {
@@ -812,7 +810,6 @@ struct RegionVec {                  // 0x14
     CFragDeclBase* mpCap;           // +0x08
     int            mField0C;        // +0x0c
     int            mField10;        // +0x10
-    void resize(unsigned n);        // 0x006fc480
 };
 struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
     int32_t     mField00;           // +0x00
@@ -874,14 +871,14 @@ bool cRenderInstanceSet::OnMessage(int id, int arg)
 // @ 0x006f3ee0
 bool cRenderInstanceSet::CopyTo174(void* src)
 {
-    mViewer17c->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer17c)->Copy((SP::cViewer const*)src, 0, 0);
     return true;
 }
 
 // @ 0x006f3f20
 cViewer* cRenderInstanceSet::Setup178(void* src)
 {
-    mViewer178->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer178)->Copy((SP::cViewer const*)src, 0, 0);
     typedef void* (__thiscall* RendererFn)(void*);
     RendererFn f = *(RendererFn*)(Vt(mRenderer168) + 29);
     void* r = f(mRenderer168);
@@ -891,17 +888,17 @@ cViewer* cRenderInstanceSet::Setup178(void* src)
             (*(void (__thiscall**)(void*, void*))(Vt(o) + 13))(o, r);
         }
     }
-    mViewer178->f3cb0(*(void**)r);
-    mViewer178->f3ce0(0xb, 0);
+    ((SP::cViewer*)mViewer178)->SetRaster((rw::graphics::Raster*)(*(void**)r));
+    ((SP::cViewer*)mViewer178)->SetRenderType(0xb, 0);
     mViewer178->f3c20(&g_15342b0);
-    mViewer178->f3c50(7);
+    ((SP::cViewer*)mViewer178)->Clear(7);
     return mViewer178;
 }
 
 // @ 0x006f3fb0
 cViewer* cRenderInstanceSet::Setup180(void* src)
 {
-    mViewer180->Copy(src, 0, 0);
+    ((SP::cViewer*)mViewer180)->Copy((SP::cViewer const*)src, 0, 0);
     return mViewer180;
 }
 
@@ -992,12 +989,12 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
     if (slot >= 0) {
         int* m = (int*)((void**)mModelArray)[slot];
         if (*(unsigned short*)((char*)m + 8) == 0xffff) return 0;
-        mViewer174->Copy(src, 0, 0);
+        ((SP::cViewer*)mViewer174)->Copy((SP::cViewer const*)src, 0, 0);
         unsigned short idx = *(unsigned short*)((char*)m + 8);
         void* base = *(void**)((char*)m + 0x4c);
         mViewer174->f4be0((char*)base + idx * 8, 1);
         mViewer174->f3c20(&g_1619530);
-        mViewer174->f3c50(7);
+        ((SP::cViewer*)mViewer174)->Clear(7);
         return mViewer174;
     }
     return 0;
@@ -1746,7 +1743,7 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
 {
   m224 = a3;
   if (a1 == 0x16 && m120 != m124) {
-    SubSF(a0, a2);
+    ((cFilterChain*)this)->AddFilterChain(a0, (int*)a2);
     if (m134) {
       m134 = 0;
       void* srv = SP::MessageServer();
@@ -2027,7 +2024,7 @@ void Vec1c::Resize(unsigned n)
     if (n > (unsigned)Size()) {
         Elem1c temp;
         temp.stream = 0xff;
-        ((CellVector*)this)->insert(end, n - Size(), &temp);
+        ((Vec25*)this)->insert_moved(end, n - Size(), &temp);
     } else {
         ((CellVector*)this)->erase(begin + n * 0x1c, end);
     }
@@ -2161,7 +2158,7 @@ void __cdecl FUN_006ff750(EA::IO::IStream* io)
 
         int32_t cnt;
         EA::IO::ReadInt32(io, &cnt, 1, 0);
-        rec->mRegions.resize(cnt);
+        ((FragDeclVector*)&rec->mRegions)->resize(cnt);
         if ((int)cnt > 0) {
             unsigned k = cnt;
             CFragDeclBase* e = rec->mRegions.mpBegin;

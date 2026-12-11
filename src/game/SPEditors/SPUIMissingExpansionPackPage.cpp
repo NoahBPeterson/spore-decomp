@@ -41,11 +41,6 @@ typedef void*  (__thiscall *FnV0)(void*);
 struct FrameSet {
     void  Ctor(void* factory);                                   // 0x00996cc0
     void  Dtor();                                                // 0x009968a0
-    void  Setup(int a, int b, int c, int d);                     // 0x00996280
-    void* GetFrame(unsigned key);                                // 0x00996d40
-    bool  CheckWin(void* win, unsigned key);                     // 0x009979f0
-    bool  HandleLocationChange(unsigned key, unsigned a, unsigned b, int c); // 0x00997730
-    bool  HandleFormSubmit(unsigned a, unsigned b);              // 0x009978b0
 };
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
 extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
@@ -148,10 +143,10 @@ bool MissingPage::Init(void* w)
         if (old) ((FnV1)((VObj*)old)->vt[1])(old);
     }
     if (!mpContentWin) return false;
-    ((FrameSet*)((char*)this + 0xc))->Setup(0x1002, 0x1006, 0x1003, 0x1024);
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
     ((FnV1)((VObj*)w)->vt[0x104 / 4])(w);
-    if (!((FrameSet*)((char*)this + 0xc))->CheckWin(w, 0x34a5bc79)) return false;
-    void* fr = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    if (!((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->Attach((WindowOps*)w, 0x34a5bc79)) return false;
+    void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     void* nw = fr ? (char*)fr + 4 : 0;
     void* old2 = mpXHTMLWin;
     if (nw != old2) {
@@ -170,12 +165,10 @@ bool MissingPage::DoMessage(int unused, int* msg)
     int k = msg[2];
     if (k == 0x3326e8a) {
         int* p = (int*)msg[6];
-        return ((FrameSet*)((char*)this + 0xc))
-            ->HandleLocationChange((unsigned)msg[0], (unsigned)p[0], (unsigned)p[1], 0);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleLocationChange((EA::UTFWin::IWindow*)((unsigned)msg[0]), (wchar_t const*)((unsigned)p[0]), (wchar_t const*)((unsigned)p[1]), 0);
     }
     if (k == 0x3326e8b) {
-        return ((FrameSet*)((char*)this + 0xc))
-            ->HandleFormSubmit((unsigned)msg[0], (unsigned)msg[6]);
+        return ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleFormSubmit((EA::UTFWin::IWindow*)((unsigned)msg[0]), (EA::XHTML::DOM::Form*)((unsigned)msg[6]));
     }
     if (k == 0x43b0aee) {
         FUN_00809db0(0, &g_key_xhtml_dialog);
@@ -187,7 +180,7 @@ bool MissingPage::DoMessage(int unused, int* msg)
 // @ 0x006717e0
 void MissingPage::SetVisibility(int vis)
 {
-    void* fr = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     if (fr) {
         void* p = (char*)fr + 4;
         ((FnV2ii)((VObj*)p)->vt[0x7c / 4])(p, 1, vis);
@@ -206,7 +199,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     void* flagWin = (void*)((FnVi2ii)((VObj*)content)->vt[0xf0 / 4])(content, 0x34a5bc7a, 1);
     if (flagWin) ((FnV2ii)((VObj*)flagWin)->vt[0x7c / 4])(flagWin, 1, offline);
 
-    void* frame = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    void* frame = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->GetFrame((wchar_t const*)g_key_expansion_frame);
     if (!frame) return false;
     void* frameWin = (char*)frame + 4;
     ((FnV2ii)((VObj*)frameWin)->vt[0x7c / 4])(frameWin, 1, !offline);
@@ -245,7 +238,7 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     }
 
     unsigned frameKey = (unsigned)(size_t)((FnV0)((VObj*)frame)->vt[0x8c / 4])(frame);
-    const bool handled = ((FrameSet*)((char*)this + 0xc))->HandleLocationChange(frameKey, (unsigned)(size_t)url.mpBegin, 0, 0);
+    const bool handled = ((EA::UTFWinExtras::cXHTMLFrameSet*)((char*)this + 0xc))->HandleLocationChange((EA::UTFWin::IWindow*)frameKey, (wchar_t const*)((unsigned)(size_t)url.mpBegin), 0, 0);
     paints.Free();
     blocks.Free();
     url.Free();

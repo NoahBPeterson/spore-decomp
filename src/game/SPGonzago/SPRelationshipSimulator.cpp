@@ -34,6 +34,11 @@ extern "C" char g_1567e48[];
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
@@ -263,7 +268,6 @@ struct cRelObj32 {
 struct cRelationshipManager {
   u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
   void* FUN_00d01410(u32 x);                       // 0x00d01410
-  float FUN_00d01470(u32 tree, u32 a, u32 b, u32 kind);   // 0x00d01470 (FindRelFeedback)
   u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
 };
@@ -334,7 +338,6 @@ struct cTree {
   u8  pad10;                                     // 0x10
   u8  pad11[3];                                  // 0x11
   u32 f14;                                       // 0x14
-  void DoNukeSubtree(void* node);                // 0x009a9600
   void FUN_00ba8420(void* out, void* in, u32 flag);  // 0x00ba8420
 };
 struct cStreamInner {
@@ -422,7 +425,6 @@ namespace SP {
 struct tRelChainSub {
     uint8_t pad000[0x0c];                               // +0x00 .. +0x0b
 
-    void DoNukeSubtree(uint32_t id);                     // 0x009a9600
 };
 }
 namespace SP {
@@ -439,7 +441,6 @@ struct tRelNode {
 // ---- items of slice s00d04750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Sub04 {
   uint8_t mData[0x0c];                                   // +0x04 .. +0x0f
-  void FUN_00d03b10(void* arg);                          // 0x00d03b10 (ecx=this, stack arg)
   void FUN_00d048a0(void* src);                          // 0x00d048a0 (ecx=this, stack arg)
 };
 struct Elem20 {                                          // 0x20-byte vector element
@@ -870,11 +871,11 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     void* a = p1->v4c();
     void* b = p2->v4c();
     FUN_00d009a0(&a, &b);
-    float f = self->FUN_00d01470(
-        self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e501);
+    float f = ((RelBook*)self)->FindRelFeedback(
+        (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e501);
     if (!(f > 0.0f)) {
-      f = self->FUN_00d01470(
-          self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e504);
+      f = ((RelBook*)self)->FindRelFeedback(
+          (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e504);
       if (!(f > 0.0f))
         return g_rel3;
     }
@@ -962,7 +963,7 @@ u8 __cdecl FUN_00d022e0(cCmdCtx* ctx, u32 key, cTree* tree)
 // @ 0x00d02440
 void __cdecl FUN_00d02440(cStream* stream, cTree* tree)
 {
-  tree->DoNukeSubtree((eastl::rbtree_node_base*)tree->count);
+  ((WorldMapStorage*)tree)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)tree->count));
   void** head = (void**)((char*)tree + 4);
   *head = head;
   tree->root = head;
@@ -1127,7 +1128,6 @@ namespace SP {
 struct cPeaceTerrainSphere {
 };
 struct cPeaceNounManager {
-    cPeaceTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
 cPeaceNounManager* NounManagerForPeace();
 }
@@ -1156,7 +1156,7 @@ void SP::cRelationshipManager::StartPeace(SP::cEmpire * civilizationA, SP::cEmpi
         civilizationA->CacheRemoveEnemy(civilizationB);
         civilizationB->CacheRemoveEnemy(civilizationA);
         if (civilizationB == player) {
-            ((SP::cPlayer_s00c7_7380*)SP::NounManagerForPeace()->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
+            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManagerForPeace())->GetCurrentTerrainSphere())->NoteWarEndedWithPlayer(civilizationA);
         }
     }
     ((Noun*)civilizationA)->Finish();
@@ -1173,7 +1173,7 @@ void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
         tRelNode* pNext = pNode->mpNext;
         tRelChainSub& sub = pNode->mSub;
         while (pChild) {
-            sub.DoNukeSubtree(pChild->mId);
+            ((WorldMapStorage*)&sub)->DoNukeSubtree((eastl::rbtree_node_base*)pChild->mId);
             tRelChild* pChildNext = pChild->mpNext;
             delete[] pChild;
             pChild = pChildNext;
@@ -1258,7 +1258,7 @@ int Vec20::FUN_00d051e0(void* a1, void* a2)
     SubStep* p = (SubStep*)&e->mSub;
     unsigned n = (((unsigned)((char*)mpEnd - (char*)e)) - 1 >> 5) + 1;
     do {
-      p->mSub.FUN_00d03b10(p->mField10);
+      ((SP::tRelSub*)&p->mSub)->FUN_00d03b10((SP::tRelNode*)p->mField10);
       ++p;
     } while (--n);
   }
@@ -1295,7 +1295,7 @@ int Vec20::FUN_00d05560(Pair* key)
       FUN_00d04f90(p + 1, end, p);
     mpEnd = mpEnd - 1;
     Elem20* q = mpEnd;
-    q->mSub.FUN_00d03b10(q->mField10);
+    ((SP::tRelSub*)&q->mSub)->FUN_00d03b10((SP::tRelNode*)q->mField10);
     return 1;
   }
   return 0;
@@ -1548,7 +1548,6 @@ struct RelationshipSnapshot {
     void Assign(const RelationshipSnapshot* source); // 0x00d049d0
 };
 struct RelationshipSnapshotVector {
-    int Erase(const unsigned int* key); // 0x00d05560
     RelationshipSnapshot* Index(const unsigned int* key); // 0x00d055d0
 };
 struct RelationshipCountMap {
@@ -1566,7 +1565,7 @@ struct RelationshipSnapshotManager {
 void RelationshipSnapshotManager::Capture(const RelationshipSnapshotManager* source)
 {
     unsigned int key = GetRelationshipPlanet()->FindEmbassy();
-    snapshots.Erase(&key);
+    ((Vec20*)&snapshots)->FUN_00d05560((Pair*)&key);
     RelationshipSnapshot* destination = snapshots.Index(&key);
     destination->Assign(&source->current);
     unsigned int count = snapshots.Index(&key)->count;
@@ -1593,7 +1592,7 @@ void RelBook::ClearEvents(uint32_t a, uint32_t b)
     RelData* data = FindRel(tree, first, second);
     if (!data) data = InsertRel(tree, first, second);
     RelationshipFeedbackTree* feedback = reinterpret_cast<RelationshipFeedbackTree*>(reinterpret_cast<char*>(data) + 8);
-    ((WorldMapStorage*)feedback)->DoNukeSubtree((eastl::rbtree_node_base*)feedback->root);
+    ((WorldMapStorage*)feedback)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)feedback->root));
     feedback->last = &feedback->first;
     feedback->first = &feedback->first;
     _ReadWriteBarrier();

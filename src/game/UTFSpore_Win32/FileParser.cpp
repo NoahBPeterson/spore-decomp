@@ -869,7 +869,6 @@ struct FPWatcherObj {
     bool SetPath(const unsigned short* p); // 0x0092fa50
     bool SetFlags(unsigned f);             // 0x0092fa90
     bool SetShareMode(unsigned f);         // 0x0092fac0
-    bool Start();                          // 0x0092faf0
 };
 
 struct FPWatcherPtr {
@@ -1027,7 +1026,7 @@ void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
                 w.p->SetPath(FP_ConvertToString16(&tmp).mpBegin);
                 w.p->SetFlags(8);
                 w.p->SetShareMode(5);
-                w.p->Start();
+                ((FileWatcher*)w.p)->Start();
                 m->Slot(&dir)->Assign(w);
             }
         }

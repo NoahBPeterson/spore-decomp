@@ -13,6 +13,9 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/cString.h"
 #include "SP/cSPUIFeedListItem.h"
 #include <string.h>
+struct cSPUIFeedListCategory_s0066_4c90 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    void* Ctor();  // 0x00664c90
+};
 namespace eastl { struct rbtree_node_base; }
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void Shutdown();  // 0x00663e50
@@ -26,7 +29,6 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 typedef void(__thiscall* FnThV)(void*);
 static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off / 4]; }
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
-    void* Ctor();                                    // 0x00664c90
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
 };
@@ -293,7 +295,7 @@ void cSPUIFeedList::FUN_006634d0()
 
     for (int i = 0; i < count; ++i) {
         void* mem = operator new[](0xd8, (const char*)0x013f6b3c, 0, 0, 0, 0);
-        void* fresh = mem ? ((ThCategory*)mem)->Ctor() : 0;
+        void* fresh = mem ? ((cSPUIFeedListCategory_s0066_4c90*)mem)->Ctor() : 0;
         if (fresh != cat) {
             if (fresh) (*(FnThV)Vslot(fresh, 8))(fresh);
             if (cat) (*(FnThV)Vslot(cat, 0xc))(cat);

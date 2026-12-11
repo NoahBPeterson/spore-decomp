@@ -214,10 +214,6 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     __declspec(noinline) void LoadBackground(const ResourceKey* key);  // 0x0062f9f0 (cSPPlayModeBGMgr::LoadBackground)
     void LoadAllBGInfoFromGroup(uint8_t group);
     void Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e);  // 0x0062fc90 (cSPPlayModeBGMgr::Init)
-    void SetBGHilite(uint32_t id);  // 0x0062f340 (cSPPlayModeBGMgr::SetBGHilite)
-    void UpdateBGCountText();  // 0x0062f540 (cSPPlayModeBGMgr::UpdateBGCountText)
-    void UpdateBGHilite();  // 0x0062f480 (cSPPlayModeBGMgr::UpdateBGHilite)
-    void FUN_0062f610();  // 0x0062f610 (cSPPlayModeBGMgr::FUN_0062f610)
 };
 struct SharedLibList {
     virtual void v0();
@@ -550,18 +546,18 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
     case 0x47ed5b8:
         if (mPageCount > 0) {
             mPageCount = mPageCount - 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
     case 0x47ed640:
         if (mPageCount < mLightingWorld) {
             mPageCount = mPageCount + 1;
-            UpdateBGCountText();
+            ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
             ShowBGThumbnails();
-            UpdateBGHilite();
+            ((SP::cSPPlayModeBGMgr*)this)->UpdateBGHilite();
             result = true;
         }
         return result;
@@ -574,8 +570,8 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
         return result;
     mCurrBkgEffectID = target;
     result = true;
-    SetBGHilite(id);
-    FUN_0062f610();
+    ((SP::cSPPlayModeBGMgr*)this)->SetBGHilite(id);
+    ((cSPPlayModeBGMgr*)this)->FUN_0062f610();
     return result;
 }
 
@@ -691,7 +687,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint3
         mUIPtr->SetUIGroupVisible(0x47ed4c0, true);
     else
         mUIPtr->SetUIGroupVisible(0x47ed4c0, false);
-    UpdateBGCountText();
+    ((cSPPlayModeBGMgr*)this)->UpdateBGCountText();
     ShowBGThumbnails();
     mUIPtr->SetUIGroupVisible(0x459b0f0, true);
     mUIPtr->SetUIGroupVisible(0x459b298, false);

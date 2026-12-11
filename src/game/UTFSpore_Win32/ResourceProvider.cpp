@@ -549,7 +549,6 @@ struct CbVec {
     VBase v;          // +4 (node +8)
     char alloc[4];    // +0x10
     int mReserved14;  // +0x14
-    CbVec* CopyCtor(CbVec* src); // 0x008ff0b0
 };
 
 struct CbVecRaw {
@@ -604,7 +603,6 @@ struct WMap {
     }
     WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
     void DoRehash(unsigned n);                                                 // 0x008fe710
-    void find(WIter* out, const uint16_t* const* key);                         // 0x008fe9a0
     WIter* erase(WIter* out, WIter it);                                        // 0x008ff3c0
     WIns* DoInsertValue(WIns* out, WKV* kv, TagT);
     void FreeNodes(WNode** b, unsigned n);                                     // 0x008ff110
@@ -618,7 +616,7 @@ struct WMap {
     __forceinline void Notify(Evt* evt)
     {
         WIter wi;
-        find(&wi, &evt->url);
+        ((SMap*)this)->find((SIter*)&wi, &evt->url);
         if (wi.node != mBuckets[mBucketCount]) {
             CbPair* ce = wi.node->mpEnd;
             for (CbPair* p = wi.node->mpBegin; p != ce; p++)
@@ -1483,7 +1481,7 @@ WIns* WMap::DoInsertValue(WIns* out, WKV* kv, TagT)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (node) {
             node->key = kv->key;
-            ((CbVec*)&node->req)->CopyCtor(&kv->val);
+            ((VObj*)&node->req)->CopyCtor((VObj*)&kv->val);
         }
         node->next = 0;
         if (r.rehash) {
@@ -1629,7 +1627,7 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
         }
     }
     WIter wi;
-    mWaiting.find(&wi, &url);
+    ((SMap*)&mWaiting)->find((SIter*)&wi, &url);
     if (wi.node != mWaiting.mBuckets[mWaiting.mBucketCount]) {
         WNode* n = wi.node;
         CbPair cp;
@@ -1666,7 +1664,7 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     BuildVec(&bv, r->mpURL, VecVal());
     WKV kv;
     kv.key = bv.key;
-    kv.val.CopyCtor(&bv.val);
+    ((VObj*)&kv.val)->CopyCtor((VObj*)&bv.val);
     WIns ins;
     mWaiting.DoInsertValue(&ins, &kv, TagT());
     if (kv.val.v.mpBegin && ((int*)kv.val.v.mpBegin)[-1] != 0)

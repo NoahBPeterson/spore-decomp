@@ -243,7 +243,6 @@ struct PageVec {
     PageInfo* mBegin;
     PageInfo* mEnd;
     PageInfo* mCap;
-    void destroyRange(PageInfo* first, PageInfo* last);            // 0x0076e3b0
     PageInfo* erase(PageInfo* first, PageInfo* last);              // 0x0076ed90
     void AppendPage(void* rec);                                    // 0x0076efd0
 };
@@ -338,7 +337,6 @@ struct E28Vec { E28* mBegin; E28* mEnd; E28* mCap; };
 struct SysObj {
     SysObj();
     void Begin(void* p, int n);   // 0x007c4be0
-    void End(int n);              // 0x007c3c50
 };
 
 struct PrepOut {
@@ -382,7 +380,6 @@ struct SnapshotWrap {
 };
 
 struct OwnedSub {
-    void Destroy();  // 0x007c3ba0
     void Cleanup();  // 0x007c4000
 };
 struct Holder { void* m00[3]; OwnedSub* mSub; };
@@ -480,7 +477,7 @@ void SnapshotWrap::Teardown(int, int, int, int)
 {
     if (mSystem != 0) {
         mSystem->Begin(&mFlags, 1);
-        mSystem->End(7);
+        ((SP::cViewer*)mSystem)->Clear(7);
     }
 }
 
@@ -534,7 +531,7 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
         Holder* h = (Holder*)*(void**)((char*)payload + 8);
         OwnedSub* sub = h->mSub;
         if (sub != 0) {
-            sub->Destroy();
+            ((SP::cViewer*)sub)->Shutdown();
             sub = h->mSub;
             if (sub != 0) {
                 sub->Cleanup();
@@ -975,7 +972,7 @@ void cRTTCheat::Execute(cArguments* args)
 PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)
 {
     PageInfo* newEnd = (PageInfo*)CopyBigRecRange2(last, mEnd, first);
-    destroyRange(newEnd, mEnd);
+    ((RecVec*)this)->DestroyValues((Rec3c*)newEnd, (Rec3c*)mEnd);
     mEnd -= last - first;
     return first;
 }

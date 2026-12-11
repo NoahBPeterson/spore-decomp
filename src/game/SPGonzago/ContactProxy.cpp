@@ -409,7 +409,6 @@ class cEntityListener {
   float mac;                  // +0xac
   int mb0, mb4;               // +0xb0
 
-  void Attach(int, int, int);          // 0xaf8840
   void AddId(unsigned int id);         // 0xaf9ac0
   void RemoveId(unsigned int id);      // 0xaf9b00
   cEntityListener();                   // 0xaf9b50
@@ -697,7 +696,7 @@ void cContactProxy::Update(bool useLocal, float extra)
 // @ 0x00af9aa0
 void SP::cListenerHolder::Detach(int unused)
 {
-  m_pListener->Attach(0, 0, 0);
+  ((cContactProxy*)m_pListener)->SetEntity(0, 0, 0);
 }
 
 // @ 0x00af9ac0
@@ -757,7 +756,7 @@ SP::cEntityListener::cEntityListener()
 // @ 0x00af9ca0
 void SP::cEntityListener::Destroy()
 {
-  Attach(0, 0, 0);
+  ((cContactProxy*)this)->SetEntity(0, 0, 0);
   if ((m9c.m_capacityAndFlags & 0x80000000) == 0) {
     int count = m9c.m_capacityAndFlags & 0x3fffffff;
     hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);

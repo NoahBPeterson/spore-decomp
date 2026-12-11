@@ -11,6 +11,9 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
+struct Vp6Ext {  // defined in SPMovie/_at_00fc0000.cpp
+    Vp6Ext* Ctor3c0();  // 0x00fcd3c0
+};
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -86,6 +89,7 @@ class MovieDecoder
 { public:
     MovieDecoder* Ctor(ICoreAllocator* a);   // 0x00fc90e0
     void SetCallback(void* fn);              // 0x00fc91d0
+    public: void SetOverlayStreamTap(void*);  // 0x00fc9210
 };
 }
 }
@@ -756,7 +760,7 @@ void ThreadSleep(void* tag);           // 0x00921df0
 // @ 0x00fca720
 rw::movie::MoviePlayer* rw::movie::MoviePlayer::Ctor(rw::movie::ICoreAllocator* allocator)
 {
-    mStreamingContext.Ctor();
+    ((Vp6Ext*)&mStreamingContext)->Ctor3c0();
     mAllocator = allocator;
     mStreamerParseFunc = 0;
     mStreamerVideoFilterFunc = 0;
@@ -1487,7 +1491,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         else
         {
             mMovieDecoder->SetSubtitleFilter((void*)mSubtitleFilterCtx);
-            mMovieDecoder->VideoDecodeThreadFcn(mSubtitleStream);
+            ((rw::movie::MovieDecoder*)mMovieDecoder)->SetOverlayStreamTap(mSubtitleStream);
         }
     }
 

@@ -390,7 +390,7 @@ WStr::WStr(const wchar_t* s, int unused)
     mCap = 0;
     const wchar_t* p = s;
     while (*p) ++p;
-    Assign(s, s + (p - s));
+    ((WString*)this)->AllocateSelf(s, s + (p - s));
 }
 
 // @ 0x0041e050
@@ -505,7 +505,7 @@ void WString::FreeBuffer()
 void WString::AllocateSelf(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
-    AllocateBuf(n + 1);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
     wchar_t* pNew = mpBegin;
     memcpy(pNew, first, (last - first) * 2);
     mpEnd = pNew + (last - first);
@@ -545,7 +545,7 @@ WStr_s0042_92a0* WStr_s0042_92a0::Append(const wchar16* first, const wchar16* la
             yfv = WCopy(first, last, yfv);
             *yfv = 0;
             Nop3();
-            FreeBuffer();
+            ((WString*)this)->FreeBuffer();
             mBegin = pNewBegin; mEnd = yfv; mCap = pNewBegin + k;
         } else {
             tvi = first; ++tvi;
@@ -607,7 +607,7 @@ void WString_s0042_dee0::reserve(size_t n)
     size_t size = mEnd - mBegin;
     n = eastl_max(n, size) + 1;
     if (n > (size_t)(mCapEnd - mBegin))
-        reserve_internal(n);
+        ((WString_s0042_f160*)this)->SetCapacity(n);
 }
 
 // @ 0x0042f360
@@ -616,11 +616,11 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
     uint32_t dead0;
     if (n == (uint32_t)-1 || n <= (uint32_t)(mpEnd - mpBegin)) {
         if (n < (uint32_t)(mpEnd - mpBegin))
-            Resize(n);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->resize(n);
         struct { uint16_t* b; uint16_t* e; uint16_t* c; } tmp = {0, 0, 0};
-        ((WString_s0042_f160*)&tmp)->AllocateSelf(mpBegin, mpEnd);
+        ((WString*)&tmp)->AllocateSelf((wchar_t const*)mpBegin, (wchar_t const*)mpEnd);
         Swap(*(WString_s0042_f160*)&tmp);
-        ((WString_s0042_f160*)&tmp)->FreeBuffer();
+        ((WString*)&tmp)->FreeBuffer();
     } else {
         uint16_t* pNew;
         uint16_t* pEnd;
@@ -630,7 +630,7 @@ void WString_s0042_f160::SetCapacity(uint32_t n)
             pEnd = pNew;
             pEnd = UninitializedCopy16(mpBegin, mpEnd, pNew);
             *pEnd = 0;
-            FreeBuffer();
+            ((WString*)this)->FreeBuffer();
             mpBegin = pNew;
             mpEnd = pEnd;
             mpCapacity = pNew + n;
@@ -658,7 +658,7 @@ ColladaExport::~ColladaExport()
     mUVs.dtor8();
     mNormals.dtor12();
     mPositions.dtorVec3();
-    mName.Free();
+    ((WString*)&mName)->FreeBuffer();
 }
 
 // @ 0x0045de10
@@ -672,12 +672,12 @@ Str* Str::SprintfCore(const char* fmt, void* args)
         nReturnValue = Vsnprintf(end, (unsigned int)(cap - end), fmt, args);
     }
     if (nReturnValue >= (int)(cap - end)) {
-        resize(nInitialSize + nReturnValue);
+        ((DStr_s0045_df90*)this)->resize(nInitialSize + nReturnValue);
         nReturnValue = Vsnprintf(begin + nInitialSize, nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned int n = max_alt((unsigned int)7, (unsigned int)((end - begin) * 2));
         for (; nReturnValue < 0 && n < 1000000; n = n * 2) {
-            resize(n);
+            ((DStr_s0045_df90*)this)->resize(n);
             nReturnValue = Vsnprintf(begin + nInitialSize, (n + 1) - nInitialSize, fmt, args);
         }
     }

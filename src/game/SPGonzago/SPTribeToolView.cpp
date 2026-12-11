@@ -13,6 +13,15 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -174,7 +183,6 @@ namespace SP {
 class cTribe_s00c9_1a40 {
 public:
     cTool *GetToolOfType(int toolType);  // 0x00c8f6e0
-    i32    GetModeVariant(void);         // 0x00a1ad10
     void   GetClosestWater(void);        // 0x00c8fe20
 };
 }
@@ -293,7 +301,6 @@ struct cGonzagoTimer {
     void*    mGetTime;                       // +0x1c
     cGonzagoTimer();
     ~cGonzagoTimer() throw();
-    void Restart();
     uint64_t GetElapsedTime();
     void Cancel();
 };
@@ -350,7 +357,6 @@ virtual void v24();
     char    pad_33[1];
 
     void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
-    void OnDamageStateChanged(int state, Key* key);               // 0x00e93160
     void v926d0(void* model);                                     // 0x00e926d0
 };
 class cTribeToolView_s00e9_2ca0 : public cSpatialObjectView {
@@ -412,13 +418,13 @@ void SP::cTribeToolView::UpdateModel(void)
     desc.param1 = 0xf37c24e6;
 
     if (SP::GetCurrentGameMode() != SP::kTribeMode) {
-        switch (GetModeVariant()) {
+        switch (((SP::cCityData*)this)->GetSize()) {
         case 0: desc.id = 0x9ce9ce8c; break;
         case 1: desc.id = 0x9ce9ce8f; break;
         case 2: desc.id = 0x9ce9ce8e; break;
         }
     } else {
-        switch (GetModeVariant()) {
+        switch (((SP::cCityData*)this)->GetSize()) {
         case 0: desc.id = 0x1ae006ab; break;
         case 1: desc.id = 0x1ae006a8; break;
         case 2: desc.id = 0x1ae006a9; break;
@@ -574,12 +580,12 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             changed = true;
         } else if (state == 1) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 500;
             mTransitionTime = 0;
         } else if (state == 5) {
             mbTransition = 1;
-            mTransitionTimer.Restart();
+            ((SP::cSPTimer*)&mTransitionTimer)->Restart();
             mTransitionEnd = 300;
             mTransitionTime = 0;
             mpObject->sub_b210(0xc3fef02b);
@@ -703,10 +709,10 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     }
 
     if (FF32(t, 0x8c) > 0.0f) {
-        OnDamageStateChanged(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         return;
     }
-    OnDamageStateChanged(1, 0);
+    ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
     float dt;
     if ((FU8(SP::GameTimeManager(), 0x48) & 1) == 0)
         dt = GameTimeManager_GetDelta(SP::GameTimeManager());

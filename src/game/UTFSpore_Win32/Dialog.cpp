@@ -32,6 +32,10 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+struct UIMessage;
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
 };
@@ -445,7 +449,6 @@ public:
     bool DoMessage(void* msg);                                    // 0x0096c430
     int  HitTestComponent(float x, float y);                      // 0x0096c4c0
     bool OnRebuild(void* arg);                                    // 0x0096c5d0
-    bool DoMessageBase(void* msg);                                // 0x00950bb0
     void OnPaint(void* arg);                                      // 0x00960310
     bool Refresh();                                               // 0x0096c6f0
     void SetSize(float w, float h);                               // 0x0096d2f0
@@ -888,8 +891,8 @@ bool WinDialog::OnMouseMove(float a, float b, float c)
 bool WinDialog::DoMessage(void* msg)
 {
     int* pMsg = (int*)msg;
-    if (pMsg[2] != 0x287259f6) return DoMessageBase(msg);
-    if (pMsg[3] != 0x4f0dd487) return DoMessageBase(msg);
+    if (pMsg[2] != 0x287259f6) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
+    if (pMsg[3] != 0x4f0dd487) return ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
     if (mpWinParent != 0) {
         MsgArg local;
         local.mType = 0x8f4d1282;

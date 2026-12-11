@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 void operator delete[](void*);  // 0x00f47380
 struct AnimCommand;
 struct PropKey;
@@ -43,6 +44,7 @@ namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP {
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     bool IsPlayingAnimation(unsigned int);  // 0x0059cd20
+    SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
 }; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -131,7 +133,6 @@ struct ICreatureT {
 namespace SP {
 struct cCreatureManager {
     ICreatureT* GetCreature(unsigned id);              // 0x59ca70
-    IEventInfo* GetCreatureStructure(unsigned id);     // 0x59cac0
 };
 }
 namespace SP {
@@ -312,7 +313,6 @@ struct Creature {
   virtual void F(uint32_t* a, uint32_t* b, uint32_t* c, int d);  // +0x58
   virtual void v23();
   virtual float E(uint32_t h);                // +0x60
-  bool IsOrientIdleAnim(uint32_t anim);   // 0x00a027a0 (equiv t2)
   char padData[0x17c - 4];
   Mgr029* mpEffects;                      // +0x17c
 };
@@ -329,7 +329,7 @@ struct RandomLinearCongruential_s0062_8d50 {
   uint32_t RandomUint32Uniform(uint32_t n);
 };
 struct DanceSub { bool IsDancingAnim(uint32_t anim, int flag); };
-struct ActionSub { float SetIdleAnimation(Creature* c, uint32_t id, int a, int b); };
+struct ActionSub { };
 struct BabyVec {
   Baby* mpBegin;
   Baby* mpEnd;
@@ -368,7 +368,6 @@ struct SubMode { virtual void v0(); virtual void v1(); virtual void v2(); virtua
   virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
   virtual bool HandleButton(uint32_t id); };   // +0x2c
 struct ButtonState {
-  bool FUN_0062f6c0();
 };
 class cSPPlayMode {
  public:
@@ -396,7 +395,6 @@ class cSPPlayMode {
   uint32_t GetAnimatedBabyIndex(uint32_t id);
   uint32_t FUN_006291d0(uint32_t index);
   void SetAllBabySitUp();
-  uint32_t GetRandomEnvironmentReactionAnim();
   void SendButtonEventToBabies(bool b);
   void SetAllOtherBabiesToIdle(uint32_t id, uint32_t anim, float f);
   void SetBabySpawned(uint32_t index, uint8_t v);
@@ -440,7 +438,6 @@ struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global sc
   cSPPlayModeUI_s0063_4490();
   virtual int AddRef();
   virtual int Release();
-  void SetEnabled(unsigned id, bool enabled);      // 0x00634ef0
   void FUN_00635350(unsigned a, unsigned b);       // 0x00635350
 };
 namespace SP {
@@ -540,6 +537,7 @@ struct cSPPlayModeAnimation {
 
   cSPPlayModeAnimation();
   ~cSPPlayModeAnimation();
+    void LoadAllAnimInfo();  // 0x0062f1e0
 };
 struct HkWorldObject { void removeReference(); };
 struct Bp { void FUN_01083110(char* result, void* entity); };   // 0x01083110 (hkWorld::removeEntity)
@@ -623,8 +621,6 @@ struct AnimatingCreature {
   AnimController* mController;      // +0x184
   uint32_t mFadeOutHandle;          // +0x188
   uint32_t mCurHandle;              // +0x18c
-  bool IsMoveIdleAnim(uint32_t anim);
-  bool FUN_00a02800(uint32_t anim);
 };
 struct AnimController {
 };
@@ -706,7 +702,6 @@ class cSPPlayModeAnimation_s0062_e7e0 {
   void UpdatePageCount();  // 0x0062e600 (cSPPlayModeAnimation::UpdatePageCount)
   void NextAnimWindowSet();
   void PreviousAnimWindowSet();
-  void LoadAllAnimInfo();
   void LoadPanelInfo(const ResourceKey& key);  // 0x0062efb0 (cSPPlayModeAnimation::LoadPanelInfo)
   void LoadAnimInfo(cSPPlayModeAnimPanelInfo* panel, ResourceKey* key);  // 0x0062ec90 (cSPPlayModeAnimation::LoadAnimInfo)
   void Init(void* editorBase, cSPPlayModeUI_s0062_e7e0* ui);  // 0x0062f2a0 (cSPPlayModeAnimation::Init)
@@ -972,16 +967,16 @@ void cAppModeEditorBaseT::SendButtonEventToBabies(int arg)
     tEditorState* st = mpState;
     cCreatureManager* mgr = st->mpManager;
     unsigned id = st->mCreatureId;
-    if (mgr->GetCreatureStructure(id))
-        ((Simulator::cAnimatedData*)mgr->GetCreatureStructure(id))->FUN_0059aea0(arg);
+    if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id))
+        ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(id))->FUN_0059aea0(arg);
     st = mpState;
     int n = (int)(st->mpVecEnd - st->mpVecBegin);
     if (n != 0) {
         int off = 0;
         do {
             unsigned eid = *(unsigned*)((char*)st->mpVecBegin + off);
-            if (mgr->GetCreatureStructure(eid))
-                ((Simulator::cAnimatedData*)mgr->GetCreatureStructure(*(unsigned*)((char*)st->mpVecBegin + off)))->FUN_0059aea0(arg);
+            if (((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(eid))
+                ((Simulator::cAnimatedData*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mgr)->GetCreatureStructure(*(unsigned*)((char*)st->mpVecBegin + off)))->FUN_0059aea0(arg);
             off += 0x30;
             --n;
         } while (n != 0);
@@ -999,12 +994,12 @@ bool cSPPlayMode::HandleButton(int id)
   KillSetiEffects(0xa03e74b2, r0);
   Flagged* f = mEditor->flagged;
   if (f) {
-    if (mButtons.FUN_0062f6c0()) f->flags |= 1; else f->flags &= ~1u;
+    if (((cSPPlayModeBGMgr*)&mButtons)->FUN_0062f6c0()) f->flags |= 1; else f->flags &= ~1u;
   }
-  bool b = mButtons.FUN_0062f6c0();
+  bool b = ((cSPPlayModeBGMgr*)&mButtons)->FUN_0062f6c0();
   SendButtonEventToBabies(b);
   if (id == 0x445b018 || id == 0x445b318 || id == 0x445b340 || id == 0x445b388) {
-    uint32_t anim = GetRandomEnvironmentReactionAnim();
+    uint32_t anim = ((SP::cSPPlayMode_s0062_7d50*)this)->GetRandomEnvironmentReactionAnim();
     mAnimator.Play(mEditor->momId, anim, 0, 1, 0);
     mAnimator.Play(mEditor->momId, 0x4330667, 1, 0, 0);
     mEditor->FUN_00574110(0x70842ef6, -1, 1.0f, 0.0f);
@@ -1254,7 +1249,7 @@ void cSPPlayMode::FUN_006298b0(uint32_t exceptId)
     uint32_t id = v[i].id;
     if (id != exceptId) {
       Creature* c = mEditor->mgr->GetCreature(id);
-      ((ActionSub*)((char*)this + 0xd8))->SetIdleAnimation(c, id, 0, 0);
+      ((SP::cSPPlayModeSubModeAction*)((char*)this + 0xd8))->SetIdleAnimation((SP::cAnimatingCreature*)c, id, 0, 0);
       mAnimator.Play(id, 0x4330667, 1, 0, 0);
     }
   }
@@ -1274,7 +1269,7 @@ void cSPPlayMode::UpdateBabyButtonEventState(int dt)
         Creature* c = mgr->GetCreature(v[i].id);
         uint32_t anim;
         c->F(&anim, 0, 0, 0);
-        if (!c->IsOrientIdleAnim(anim) &&
+        if (!((SP::cAnimatingCreature*)c)->IsOrientIdleAnim(anim) &&
             !((DanceSub*)((char*)this + 0x11b0))->IsDancingAnim(anim, 1)) {
           CreatureMgr* playMgr = mEditor->mgr;
           if (!((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)playMgr)->IsPlayingAnimation(v[i].id)) {
@@ -1836,7 +1831,7 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
     translator->mayaExportName = mayaName.mpBegin;
     Key3 key = { 0x213abb63, 0xb1b104, 0x490f6945 };
     FUN_00809db0(0, &key);
-    mpUI->SetEnabled(0x5b02188, true);
+    ((SP::cSPPlayModeUI*)mpUI)->SetEnabled(0x5b02188, true);
     mayaName.destroy();
     mayaPath.destroy();
     return false;
@@ -1873,7 +1868,7 @@ bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* p
   }
   Key3 key = { 0x2bd2c601, 0xb1b104, 0x490f6945 };
   FUN_00809db0(0, &key);
-  mpUI->SetEnabled(0x58b74e8, true);
+  ((SP::cSPPlayModeUI*)mpUI)->SetEnabled(0x58b74e8, true);
   ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableTakePictureButton(true);
   ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableRecordMovieButton(true);
   mpUI->FUN_00635350(1, 1);
@@ -2035,7 +2030,7 @@ float cSPPlayModeAnimation_s0062_da00__ui::StartNewAnimation(uint32_t creatureId
   if (cs != 0) {
     AnimatingCreature* c = cs->mCreature;
     if (c != 0) {
-      if (c->IsMoveIdleAnim(anim)) {
+      if (((SP::cAnimatingCreature*)c)->IsMoveIdleAnim(anim)) {
         AnimSlot* slot = (AnimSlot*)FindGoalByHandle((QueuedBlender*)c->mController, c->mCurHandle);
         if (slot == 0 || slot->mAnimID != anim) {
           uint32_t h = c->CreateAnim(anim, 0);
@@ -2058,7 +2053,7 @@ float cSPPlayModeAnimation_s0062_da00__ui::StartNewAnimation(uint32_t creatureId
           c->SetBlend(h, -1.0f);
         }
         if (outHandle != 0) *outHandle = h;
-        if (!c->FUN_00a02800(anim)) {
+        if (!((SP::cAnimatingCreature*)c)->IsRestIdleAnim(anim)) {
           ((anim_qb*)c->mController)->Foo(c->mFadeOutHandle, 0);
           ((anim_qb*)c->mController)->Foo(c->mCurHandle, 0);
         }
@@ -2077,7 +2072,7 @@ void cSPPlayModeAnimation_s0062_e7e0::Init(void* editorBase, cSPPlayModeUI_s0062
   mEditorBase = editorBase;
   mUI = ui;
   mCurrAnimID = 0xffffffff;
-  LoadAllAnimInfo();
+  ((cSPPlayModeAnimation*)this)->LoadAllAnimInfo();
   mNumPages = mAnimPanelInfo.size() / 4 + 1;
   if (mAnimPanelInfo.size() % 4 != 0)
     mNumPages++;

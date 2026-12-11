@@ -15,6 +15,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/GonzagoSystems.h"
+struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void UpdateLocomotion(int);  // 0x00c14750
+};
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
@@ -36,11 +39,8 @@ struct Node {
 };
 Node* GetActiveNode();          // 0x00d51660
 struct CreatureB {
-    void FUN_00c0b370(int a);       // 0x00c0b370
-    void UpdateLocomotion(int m);   // 0x00c14750
 };
 struct StimSetB {
-    void ClearAll(int type, int flags);   // 0x00bc98f0
 };
 struct AvatarN { int Get(); };            // 0x00c04590
 struct NounMgr { AvatarN* GetAvatar(); }; // 0x00b1fdb0
@@ -171,7 +171,6 @@ struct Pool {
 typedef int (__thiscall* FnI)(void*);
 void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 struct CreatureLocoT {
-  void UpdateLocomotion(int flag);   // 0x00c14750, thiscall ret 4
 };
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
@@ -190,7 +189,6 @@ namespace SP {
 struct cBehaviorStimuli {
     uint8_t pad000[8];                                  // +0x00 .. +0x07
 
-    void ClearAll(uint32_t mask, uint32_t flags);        // 0x00bc98f0
 };
 }
 namespace SP {
@@ -278,7 +276,7 @@ public:
 void FUN_00d61b20(Creature* c)
 {
     VC3<void, int, int, int>(c, 33, 0, 0, 0);
-    ((CreatureB*)c)->UpdateLocomotion(0);
+    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
 }
 
 // @ 0x00d61b50
@@ -293,8 +291,8 @@ float FUN_00d61b50(int v)
 // @ 0x00d61b80
 void FUN_00d61b80(CreatureB* c, int a2, int a3, int a4, int a5, int* out)
 {
-    c->FUN_00c0b370(-1);
-    ((StimSetB*)(F<char*>(c, 0xb4c) + 8))->ClearAll(0, 0x10);
+    ((SP::cSPCreatureBase*)c)->SetForcedIdleAnimation(-1);
+    ((Stimuli*)(F<char*>(c, 0xb4c) + 8))->ClearAll(0, 0x10);
     out[2] = -1;
 }
 
@@ -503,7 +501,7 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   void* spatial = (uint8_t*)self + 0xc0;
   char ok = (char)((FnI)(*(void***)spatial)[0xf8 / 4])(spatial);
   if (ok == 0)
-    ((CreatureLocoT*)self)->UpdateLocomotion(1);
+    ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
 
   FUN_00d99ac0(anchor, spatial, 1);
 
@@ -576,7 +574,7 @@ namespace SP {
 void __cdecl FUN_00d6f760(cBehaviorActor* pActor)
 {
     pActor->PushTargetAction(0, 0, 0);
-    pActor->mpBehavior->mStimuli.ClearAll(0, 0x80);
+    ((Stimuli*)&pActor->mpBehavior->mStimuli)->ClearAll(0, 0x80);
 }
 }  // namespace SP
 

@@ -50,9 +50,7 @@ struct Civ {
 };
 struct ResKey { uint a, b, c; };
 struct cSPUILayout_s00d1_df40 {
-    void* FindWindowByID(uint id, int a);              // 0x008105b0
     bool  Init(const ResKey* key, int flag, uint id);  // 0x008120d0
-    bool  SetParentWin(void* win, int flag, uint id);  // 0x008121b0
 };
 struct ConnectionDialog {
     void* ctor();                                      // 0x00810000
@@ -81,17 +79,17 @@ void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
     cSPUILayout_s00d1_df40* layout = self->mpLayout;
     wchar_t buf[32];
     IWin* w;
-    w = (IWin*)layout->FindWindowByID(0x6256701, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256701, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b0, a0); w->Slot80(buf); }
-    w = (IWin*)layout->FindWindowByID(0x6256702, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256702, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b0, a0); w->Slot80(buf); }
-    w = (IWin*)layout->FindWindowByID(0x6256705, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256705, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b1, a1); w->Slot80(buf); }
-    w = (IWin*)layout->FindWindowByID(0x6256706, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256706, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b1, a1); w->Slot80(buf); }
-    w = (IWin*)layout->FindWindowByID(0x6256703, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256703, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b2, a2); w->Slot80(buf); }
-    w = (IWin*)layout->FindWindowByID(0x6256704, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256704, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b2, a2); w->Slot80(buf); }
 }
 
@@ -116,44 +114,44 @@ bool __fastcall FUN_00d1e180(Wrapper* self, void* edx, void* param_2)
     key.c = 0x40464100;
     if (!layout->Init(&key, 1, 0x5b598fa))
         return false;
-    layout->SetParentWin(param_2, 1, 0x5b598fa);
+    ((cSPUILayout*)layout)->SetParentWin((EA::UTFWin::IWindow*)param_2, 1, 0x5b598fa);
     IWin* w;
-    w = (IWin*)layout->FindWindowByID(0x53439d0, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x53439d0, 1);
     if (w) {
         float* r = w->Slot34();
         w->Slot64(-(r[2] - r[0]), 0.0f);
     }
     uint color = SP_ColorRGBToU32(FUN_00b6f0c0(0x53dbcf1));
-    w = (IWin*)layout->FindWindowByID(0x6256751, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x6256752, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x6256755, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x6256756, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x6256753, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x6256754, 1); if (w) w->Slot5c(color);
-    w = (IWin*)layout->FindWindowByID(0x62583c0, 1); if (w) w->Slot7c(1, 1);
-    w = (IWin*)layout->FindWindowByID(0x62583c1, 1); if (w) w->Slot7c(1, 0);
-    w = (IWin*)layout->FindWindowByID(0x62583c4, 1); if (w) w->Slot7c(1, 1);
-    w = (IWin*)layout->FindWindowByID(0x62583c5, 1); if (w) w->Slot7c(1, 0);
-    w = (IWin*)layout->FindWindowByID(0x62583c2, 1); if (w) w->Slot7c(1, 1);
-    w = (IWin*)layout->FindWindowByID(0x62583c3, 1); if (w) w->Slot7c(1, 0);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256751, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256752, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256755, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256756, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256753, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256754, 1); if (w) w->Slot5c(color);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c0, 1); if (w) w->Slot7c(1, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c1, 1); if (w) w->Slot7c(1, 0);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c4, 1); if (w) w->Slot7c(1, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c5, 1); if (w) w->Slot7c(1, 0);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c2, 1); if (w) w->Slot7c(1, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c3, 1); if (w) w->Slot7c(1, 0);
     uint show;
     switch (wself->mpCity->GetVehicleSpecialty()) {
     case 0:
-        w = (IWin*)layout->FindWindowByID(0x62583c0, 1); if (w) w->Slot7c(1, 0);
+        w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c0, 1); if (w) w->Slot7c(1, 0);
         show = 0x62583c1;
         break;
     case 1:
-        w = (IWin*)layout->FindWindowByID(0x62583c4, 1); if (w) w->Slot7c(1, 0);
+        w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c4, 1); if (w) w->Slot7c(1, 0);
         show = 0x62583c5;
         break;
     case 2:
-        w = (IWin*)layout->FindWindowByID(0x62583c2, 1); if (w) w->Slot7c(1, 0);
+        w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x62583c2, 1); if (w) w->Slot7c(1, 0);
         show = 0x62583c3;
         break;
     default:
         return true;
     }
-    w = (IWin*)layout->FindWindowByID(show, 1);
+    w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(show, 1);
     if (w)
         w->Slot7c(1, 1);
     return true;

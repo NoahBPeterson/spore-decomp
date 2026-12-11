@@ -13,6 +13,10 @@ static const float g_one = 1.0f;  // 0x01485720
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPalettePage.h"
+namespace SP {
+struct cSPPaletteItemRollover_s005c_6340 {  // defined in SPEditors/SPEditorPaletteItemUI.cpp
+    void Shutdown();  // 0x005c7320
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
@@ -78,7 +82,6 @@ class cRefObj : public cBase1, public IRefCount_s005c_85d0 {
 class cRefNode : public cBase1, public IRefCount_s005c_85d0 {
  public:
   virtual void Accept(int value);  // +0x18
-  void Shutdown();                 // 0x005c7320
 };
 
 namespace EA {
@@ -249,7 +252,7 @@ void cSPPalettePageUI::Shutdown()
 {
   int count = (int)(mNodes20.mpEnd - mNodes20.mpBegin);
   for (int i = 0; i < count; i++)
-    mNodes20.mpBegin[i]->Shutdown();
+    ((SP::cSPPaletteItemRollover_s005c_6340*)mNodes20.mpBegin[i])->Shutdown();
   int count2 = (int)(mRefs34.mpEnd - mRefs34.mpBegin);
   for (int i = 0; i < count2; i++)
     mRefs34.mpBegin[i]->pv2();

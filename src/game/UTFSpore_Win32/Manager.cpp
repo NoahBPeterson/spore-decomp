@@ -248,7 +248,6 @@ struct WString {
     void* mpEnd;    // +0x04
     void* mpCap;    // +0x08
 
-    WString* assign(const void* pBegin, const void* pEnd);  // 0x00423650
 };
 
 struct KeyNamePair {
@@ -1389,7 +1388,7 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     const char* pScan  = pBegin;
     while (*reinterpret_cast<const wchar_t*>(pScan) != 0)
         pScan += 2;
-    pStr->assign(pName, pBegin + ((pScan - pBegin) >> 1) * 2);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign((wchar_t const*)pName, (wchar_t const*)(pBegin + ((pScan - pBegin) >> 1) * 2));
     mNameMutex.Unlock();
     return true;
 }

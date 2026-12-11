@@ -12,6 +12,9 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
+    void UpdateBodies(float);  // 0x00c86390
+};
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -88,7 +91,6 @@ extern cSPBackgroundSimManager* g_pBackgroundSim;        // 0x16dda8c
 class cSolarSystem {
 public:
     void Tick(int32_t nDelta);
-    void SetStarCharge(float fCharge);
     cDispatchObject* GetPlanet(int32_t nIndex);
 };
 class cSimPlanetLowLOD {
@@ -333,7 +335,7 @@ void AdvanceBackgroundSim(int32_t nDelta)
         return;
 
     float fCharge = (float)(uint32_t)nDelta * g_fBackgroundTickScale;
-    pSystem->SetStarCharge(fCharge);
+    ((cSolarSystem_s00c8_5a30*)pSystem)->UpdateBodies(fCharge);
 }
 
 // @ 0x0102c7f0

@@ -19,6 +19,10 @@
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+    bool F_43bbc0(int);  // 0x0043bbc0
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -148,7 +152,6 @@ class cSPEditorBlock_s005b_c0f0 {
   char pad348[0xdc8 - 0x348];
   volatile unsigned int mFlagsA;    // +0xdc8 (read afresh at every test, as retail does)
   volatile unsigned int mFlagsB;    // +0xdcc
-  bool Unk43bbc0(int a);                // 0x0043bbc0
   bool NeedPostUpdate();                // 0x00435c80
 };
 }
@@ -338,7 +341,6 @@ void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, V
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
 struct cViewer_s005b_ccc0 {
-    void GetWorldRayFromScreenCoords(float x, float y, Vec3* origin, Vec3* dir);   // 0x007c4730
 };
 struct cIAppViewer {                 // cIApp: GetViewer is vtable slot 22 (+0x58)
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -514,7 +516,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
 
   cSPVector3_s005b_c0f0 alignedPos = mBlock.mpObject->mPosition;
   cSPMatrix3_s005b_c0f0 localRot(mBlock.mpObject->mOrientation);
-  bool flagC = mBlock.mpObject->Unk43bbc0(0);
+  bool flagC = ((SP::cSPEditorBlock_s0043_bbc0*)mBlock.mpObject)->F_43bbc0(0);
   float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),
                                                 &alignedPos, &localRot, &flagC, 1, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation));
   if (score > g_13eb1bc)
@@ -543,7 +545,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     localRot.Assign(block->mOrientation);
 
     Vec3 origin, dir;
-    SP::GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+    ((SP::cViewer*)SP::GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
     block = mpBlock;
     origin.x = mMouseOffset.x + origin.x;

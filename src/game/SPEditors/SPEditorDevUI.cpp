@@ -39,6 +39,15 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+struct VecHandle;
+namespace ImportRead { struct IStream_s005f_b430; }
+namespace ImportRead { struct ImportInfoData; }
+struct cImportExportEmbedded {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    bool ReadImportInfo(void const*, ImportRead::ImportInfoData*, ImportRead::IStream_s005f_b430**);  // 0x005fbb00
+};
+struct HandlerStub {  // defined in SPEditors/SPThumbnailImportExport.cpp
+    void ImportAssets(void*, VecHandle*);  // 0x005fd260
+};
 void operator delete[](void*);  // 0x00f47380
 struct ScnRecBody {  // defined in SPEditors/_at_00ed0000.cpp
     void RemoveIcon(int);  // 0x00ed38a0
@@ -125,7 +134,6 @@ struct cImportInfo {
   void Dtor();                                            // 0x005f8e40
 };
 struct cImportReader {
-  bool Read(FileStream* pStream, cImportInfo* pInfo, int32_t zero);  // 0x005fbb00
 };
 cImportReader* GetImportReader();                                          // 0x005f7930
 struct V3Vector {                                          // eastl::sp_vector<V3>
@@ -135,7 +143,6 @@ struct V3Vector {                                          // eastl::sp_vector<V
   void Destroy();                                          // 0x00540520
 };
 struct cFillResult {
-  void Commit(V3Vector* pGrid, void* pObj);                // 0x005fd260
 };
 cFillResult* GetFillResult();                              // 0x005f7930
 struct cIconService {
@@ -189,7 +196,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     }
     cImportInfo info;
     info.Ctor();
-    bool bRead = GetImportReader()->Read(&stream, &info, 0);
+    bool bRead = ((cImportExportEmbedded*)GetImportReader())->ReadImportInfo((void const*)&stream, (ImportRead::ImportInfoData*)&info, 0);
     uint32_t asset = bRead ? info.mAsset : 0;
     stream.Close();
     info.Dtor();
@@ -204,7 +211,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   grid.mpBegin = 0;
   grid.mpEnd = 0;
   grid.mpEndCapacity = 0;
-  GetFillResult()->Commit(&grid, pObj);
+  ((HandlerStub*)GetFillResult())->ImportAssets(&grid, (VecHandle*)pObj);
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)

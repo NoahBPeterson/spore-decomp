@@ -6,6 +6,9 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Reserve(int, int);  // 0x00666630
+};
 struct FeedItem;
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
@@ -79,7 +82,6 @@ public:
 class CFeedItem
 {
 public:
-    void  Reserve_666630(int a, int b);
     void  Refresh_6666c0(const wchar_t* text);
     void  FUN_00666660(int a);
     bool  CheckFlag_666680(int a);
@@ -404,7 +406,7 @@ void cEmpire::PopulateFeed_010655a0()
     for (unsigned i = 0; i < count; ++i)
     {
         CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory*)mpFeedList)->FUN_00664610(i);
-        item->Reserve_666630(0, 0);
+        ((CFeed*)item)->Reserve(0, 0);
     }
     if (mpSelected != 0)
         ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);

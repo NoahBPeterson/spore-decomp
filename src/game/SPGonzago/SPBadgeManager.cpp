@@ -12,6 +12,13 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct PaintSystem {  // defined in SPGonzago/SPUIMissions.cpp
+    void FUN_00e17470(int);  // 0x00e17470
+};
 void operator delete[](void*);  // 0x00f47380
 class cSPSpaceToolData_s0104_e060;
 struct Key;
@@ -122,16 +129,15 @@ public:
     __forceinline tPairNode* FindValue(uint32_t key) const {
         return Find_00e5c780(key).mpNode;
     }
-    void        DoNukeSubtree(tRBNode* pNode);                       // 0x009a9600
     tPairNode*  begin() const { return (tPairNode*)mAnchor.mpNodeLeft; }
     tPairNode*  end() const { return (tPairNode*)&mAnchor; }
     ~tU32Tree()                                                      // inline in the original
     {
-        DoNukeSubtree(mAnchor.mpNodeParent);
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent);
     }
     void clear()                                                     // inline in the original
     {
-        DoNukeSubtree(mAnchor.mpNodeParent);
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent);
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
@@ -236,7 +242,6 @@ struct tVariant {
     uint32_t mPad00[4];                 // +0x00
     uint16_t mPad10;                    // +0x10
     uint16_t mType;                     // +0x12
-    int32_t* GetInt();                                               // 0x0041e990
 };
 class cPropertyList {
 public:
@@ -350,7 +355,6 @@ virtual void v01c();
 };
 class Property {
 public:
-    uint32_t* GetUInt();                                 // 0x0041ea00
 
     uint8_t  pad000[0x12];                               // +0x00 .. +0x11
     uint16_t mType;                                      // +0x12
@@ -381,7 +385,7 @@ struct cReqList_s00fe_6490 {
     int  FUN_00571ef0();                                                      // 0x00571ef0
     int* FUN_00446ff0();                                                      // 0x00446ff0
 };
-struct cPaintSys_s00fe_6490 { void FUN_00e17470(int ev); };                   // 0x00e17470
+struct cPaintSys_s00fe_6490 { };                   // 0x00e17470
 extern "C" cCommMgr_s00fe_6490* TickProbe0();                                 // 0xb3d4a0
 extern "C" cPaintSys_s00fe_6490* FUN_00b3d400_s00fe_6490();                   // 0x00b3d400
 extern "C" void* GetWorldMode();                                              // 0xb3d4d0
@@ -617,11 +621,9 @@ struct cSPBadgeManager_s00fe_5a20 {
     bool IsMasterBadgePart(uint32 badge);         // 0xfe3df0 ret 4
     int GetMasterBadgeCount();                    // 0xfe42a0
     void ShowBadgeCard(uint32 badge);             // 0xfe3cc0 ret 4
-    void AddToBadgeProgress(int ev, int value);   // 0xfe5430 ret 8
     void UnlockBadge(uint32 badge);               // 0xfe5a20
     long double GetProgressScore(uint32 id, int mode);  // 0xfe6210
     void* FUN_00642c10(uint32 event);             // 0x00642c10 (thiscall, ret 4)
-    int   FUN_00fe41c0(uint32 id);                // 0x00fe41c0 (GetReplacement, thiscall, ret 4)
     double GetProgressScore2(uint32 id, int mode);  // 0xfe6210 (2-arg __thiscall form)
     void OnTick(int delta);                       // 0xfe6490
     int FeedbackScoreForMode2(uint32 id);         // 0xfe6770
@@ -880,7 +882,7 @@ uint32_t SP::cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
         ::cPropertyList* pList = (::cPropertyList*)node->mValue;
         tVariant* pValue;
         if (pList && pList->GetProperty(0x043333dd, &pValue) && pValue->mType == 9)
-            result = *pValue->GetInt();
+            result = *((EA::Variant*)pValue)->GetInt();
     }
     return result;
 }
@@ -1155,7 +1157,7 @@ uint32_t __thiscall cSPBadgeManager::FUN_00fe54d0(Property* pProperty)
     cBadgeObject** ppSlot = mBadgeMap.FUN_00dd85c0(&pProperty);
     cBadgeObject* pBadge = *ppSlot;
     if (pBadge && pBadge->ResolveProperty(0x60b5892u, &pProperty) && pProperty->mType == 0xa)
-        return *pProperty->GetUInt();
+        return *((EA::Variant*)pProperty)->GetUint32();
     return 0;
 }
 }  // namespace SP
@@ -1238,7 +1240,7 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
             Property_s00fe_5a20* p;
             int v = (int)sphere;
             if (list->GetProperty(0x43333dd, &p) && p->type == 9) v = *PropData(p);
-            AddToBadgeProgress(0xc, v);
+            ((SP::cSPBadgeManager*)this)->FUN_00fe5430(0xc, v);
         }
         if (list->Has(0x2cb2281)) {
             Property_s00fe_5a20* p = list->GetPropertyRef(0x2cb2281);
@@ -1359,7 +1361,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
     ReqVec* reqs = (*found != (void*)&mBadges.anchor) ? (ReqVec*)((uint32*)*found)[5] : 0;
 
     ReqVec* replReqs = 0;
-    int replacement = FUN_00fe41c0(id);
+    int replacement = ((SP::cSPBadgeManager*)this)->GetReplacement(id);
     if (replacement != 0) {
         uint32 key2 = (uint32)replacement;
         void* slot2 = 0;
@@ -1457,7 +1459,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
                         UnlockBadge(node->mId);
                 }
                 if (spaceOnly && node == (EventNode*)mLastEvent)
-                    FUN_00b3d400_s00fe_6490()->FUN_00e17470((int)node->mId);
+                    ((PaintSystem*)FUN_00b3d400_s00fe_6490())->FUN_00e17470((int)node->mId);
             }
         }
         node = (EventNode*)RBTreeIncrement((RBNode*)((RBNode*)node));

@@ -10,12 +10,14 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include <new>
+struct C_8011f0 {  // defined in Spui/SPUICursorAttachmentLayout.cpp
+    void Dtor();  // 0x008011f0
+};
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 using EA::UTFWin::IWindow;
 class cSellBackRollover {
  public:
-  void DestroyBase();  // 0x008011f0 (cSPUICursorAttachmentLayout destructor)
   cSellBackRollover* ScalarDeletingDestructor(unsigned int flags);
   bool BaseInit();  // 0x00828250
   bool Init(unsigned short value);   // 0x005cc5a0
@@ -163,7 +165,7 @@ bool SP::cSPEditorSellBackRollover::Shutdown()
 // @ 0x005cc730
 cSellBackRollover* cSellBackRollover::ScalarDeletingDestructor(unsigned int flags)
 {
-    DestroyBase();
+    ((C_8011f0*)this)->Dtor();
     if (flags & 1)
         operator delete(this);
     return this;

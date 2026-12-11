@@ -33,6 +33,16 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
+namespace EA {
+namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    void SetProperty(int, float);  // 0x0093bb40
+}; } }
+namespace EA {
+namespace IO {
+struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
+}; } }
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -357,7 +367,6 @@ namespace Thread {
 class Mutex_s008d_5340 {
 public:
     int Lock(void* pCaller);                                          // 0x009221b0
-    int Unlock();                                                     // 0x00922270
 private:
     unsigned int mImpl[0x2c / 4];                                     // 0x00
 };
@@ -568,7 +577,6 @@ public:
     Mutex_s008d_62f0(int nSpinCount, int nType);
     ~Mutex_s008d_62f0();
     int Lock(void* pCaller);   // 0x009221b0 (EA::Thread::Mutex::Lock)
-    int Unlock();              // 0x00922270 (EA::Thread::Mutex::Unlock)
 private:
     uint32_t mpImpl[0x2c / 4];
 };
@@ -797,7 +805,6 @@ virtual void v15();
 virtual void v16();
 virtual void v17();
     virtual IAllocator* GetAllocator();         // +0x48
-    bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
     bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
     bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
 };
@@ -815,9 +822,7 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
-    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);  // 0x0093be30
     void* GetData();                                // 0x0093ba70
-    void  SetOption(int option, float value);       // 0x0093bb40
     void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
@@ -1896,11 +1901,11 @@ const wchar_t* DatabaseDirectoryFiles::GetExtensionByType(unsigned int nType)
          pNode = static_cast<RBNode*>(RBTreeIncrement(pNode))) {
         if (*NodeExtValue(pNode) == nType) {
             const wchar_t* pExtension = NodeExtKey(pNode)->mpBegin;
-            pMutex->Unlock();
+            ((EA::Thread::Mutex*)pMutex)->Unlock();
             return pExtension;
         }
     }
-    pMutex->Unlock();
+    ((EA::Thread::Mutex*)pMutex)->Unlock();
     return 0;
 }
 }}  // namespace EA::ResourceMan
@@ -1985,7 +1990,7 @@ bool DatabaseDirectoryFiles_s008d_62f0::CloseUnreferencedRecords()
         }
     }
 
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return true;
 }
 }}  // namespace EA::ResourceMan
@@ -2005,11 +2010,11 @@ int DatabaseDirectoryFiles_s008d_62f0::GetRecordCount(const Key_s008d_62f0& key)
         for (void* p = pList->mpNext; p != pList; p = *reinterpret_cast<void**>(p))
             ++nCount;
 
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return nCount;
     }
 
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return 0;
 }
 }}  // namespace EA::ResourceMan
@@ -2035,11 +2040,11 @@ bool DatabaseDirectoryFiles_s008d_62f0::GetRecordName(const Key_s008d_62f0& key,
             } while (c != 0);
         }
 
-        mMutex.Unlock();
+        ((EA::Thread::Mutex*)&mMutex)->Unlock();
         return true;
     }
 
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return false;
 }
 }}  // namespace EA::ResourceMan
@@ -2068,9 +2073,9 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     _InterlockedExchange((volatile long*)(raw + 0x278), 1);
     ms->w01();
     fs->f01();
-    ms->SetOption(1, 1.0f);
-    ms->SetOption(2, g_1485548);
-    ms->SetOption(3, g_13ef574);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(1, 1.0f);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(2, g_1485548);
+    ((EA::IO::GraphicsFactoryAsyncRequest*)ms)->SetProperty(3, g_13ef574);
     if (size == 0)
         return;
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
@@ -2085,7 +2090,7 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
                     unsigned chunk = size - pos;
                     if (chunk > 0x4000)
                         chunk = 0x4000;
-                    ok = parent->ReadFileSpan(buf, pos, (int)chunk) ? 1 : 0;
+                    ok = ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(buf, pos, (int)chunk) ? 1 : 0;
                     if (ok) {
                         ok = fs->f14(buf, (int)chunk) ? 1 : 0;
                         pos += chunk;
@@ -2101,8 +2106,8 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
         }
     }
     IAllocator* alloc2 = parent->GetAllocator();
-    if (ms->SetData(0, size, 0, 1, alloc2))
-        parent->ReadFileSpan(ms->GetData(), offset, (int)size);
+    if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
+        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(ms->GetData(), offset, (int)size);
 }
 
 // @ 0x008dd0d0

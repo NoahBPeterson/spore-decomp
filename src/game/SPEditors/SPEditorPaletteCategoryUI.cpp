@@ -36,6 +36,14 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+namespace SP { class cSPSwatch_s005f_07e0; }
+struct cSPEditorColorPicker_s005a_4250 {  // defined in SPEditors/SPEditorColorPicker.cpp
+    void SetDefault();  // 0x005a4fb0
+};
+namespace SP {
+struct cSPEditorPageControls_s005b_fb90 {  // defined in SPEditors/SPEditorPageControls.cpp
+    void Shutdown();  // 0x005c0990
+}; }
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class Image; } }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
@@ -540,7 +548,7 @@ namespace SP {
 inline bool GetPropFloat(cPropertyList_s005c_2d30* list, uint32_t id, float& value) {
   Property* prop;
   if (list && list->GetProperty(id, prop) && prop->mType == 13) {
-    value = *prop->GetFloat();
+    value = *((EA::Variant*)prop)->GetFloat();
     return true;
   }
   return false;
@@ -1087,7 +1095,7 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
     cSPUILayout_s005c_4500 lay;
     uint32_t key[3] = {p->layoutInstance, 0x510a95b, 0x40464100};
     lay.Init(key, 0, 0x5b598fa);
-    void* w = lay.FindWindowByID(0x5dffa47, 1);
+    void* w = ((cSPUILayout*)&lay)->FindWindowByID(0x5dffa47, 1);
     if (w) {
       vc0(w, 0);
       btn = w;
@@ -1348,6 +1356,7 @@ struct cSPSwatch_s005c_53c0 {
 namespace SP {
 class cSPSwatchManager { public:
   cSPSwatch_s005c_53c0* CreateSwatch(cSPSwatch_s005c_53c0* source);  // 0x005f0ca0
+    public: void ReleaseSwatch(SP::cSPSwatch_s005f_07e0*);  // 0x005f0a60
 };
 }
 namespace SP {
@@ -1981,7 +1990,7 @@ int cSPPaletteCategoryUI_s005c_1d70::GetChunkIndexForPackID(uint32_t packID)
     PackInfo* pack = packs->mpBegin[i];
     if (packID == pack->mPackID)
       return index;
-    if (mData->CountPagesInCategory(pack->mPackID) > 0)
+    if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(pack->mPackID) > 0)
       index++;
   }
   return -1;
@@ -2149,7 +2158,7 @@ void cSPPaletteCategoryUI_s005c_2d30::SetWindowPositions()
   bool showPackButtons = (mPackButtons.mpEnd - mPackButtons.mpBegin) >= 1;
   bool hasColorPickers = mLayout->FindWindowByID(0x5d3f56b, true) != 0;
   bool showPageButtons = (int)mData->mPages.size() > 1 || mData->mHasMultiImageButton;
-  if (sAppProperties->mpData->mbExpansionPacksOnly && GetNumUniquePacks() < 1)
+  if (sAppProperties->mpData->mbExpansionPacksOnly && ((SP::cSPPaletteCategoryUI*)this)->GetNumPages() < 1)
     showPackButtons = false;
   float y = 5.0f;
   if (showPackButtons) {
@@ -2198,14 +2207,14 @@ void cSPPaletteCategoryUI_s005c_2d30::UpdatePreviewSwatch()
   }
   if (mColorPicker1) {
     if (mIsColor1Default)
-      mColorPicker1->SetDefault();
+      ((cSPEditorColorPicker_s005a_4250*)mColorPicker1)->SetDefault();
     else
       mColorPicker1->SetColor(mSelectedColor1);
     if (mColorPicker2) {
       mColorPicker1->SetAlphaEnabled(alpha1 > 0.0f);
       cSPEditorColorPicker_s005c_2d30* picker2 = mColorPicker2;
       if (mIsColor2Default)
-        picker2->SetDefault();
+        ((cSPEditorColorPicker_s005a_4250*)picker2)->SetDefault();
       else
         picker2->SetColor(mSelectedColor2);
       mColorPicker2->SetAlphaEnabled(alpha2 > 0.0f);
@@ -2385,7 +2394,7 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
   }
   mCurrentPageIndex = newIndex;
   if (GetPageUI(newIndex)->GetPackID() != mCurrentPackID)
-    SetSelectedPack(GetPageUI(mCurrentPageIndex)->GetPackID());
+    ((SP::cSPPaletteCategoryUI_s005c_3cb0*)this)->SetSelectedPack(GetPageUI(mCurrentPageIndex)->GetPackID());
   EA::Messaging::MessageBasicRC5 msg;
   msg.mID = 0x8292e7f;
   msg.mpVtbl = EA::Messaging::vtbl_UI_BehaviorMessage;
@@ -2454,11 +2463,11 @@ void cSPPaletteCategoryUI_s005c_3cb0::SetSelectedPack(uint32_t packID)
       mPackButtons[newIndex]->SetState(4, true);
     }
     if (oldPack != mCurrentPackID) {
-      SetVisibleChunk(newIndex / mExpansionPacksPerPage);
+      ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk(newIndex / mExpansionPacksPerPage);
       KillSeti(0x38eb66f8);
       const uint32_t current = mCurrentPackID;
       if (GetPageUI(mCurrentPageIndex)->GetPackID() != current)
-        SetPageIndex(GetPageIndexForPackID(current));
+        ((SP::cSPPaletteCategoryUI_s005c_2d30*)this)->SetPageIndex(((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->GetPageIndexForPackID(current));
     }
   }
 }
@@ -2485,12 +2494,12 @@ bool cSPPaletteCategoryUI_s005c_3cb0::HandleUIMessage(EA::UTFWin::IWindow_s005c_
   if (msg.mType == 0x287259f6) {
     if (msg.mID == 0x5d1ad44) {
       int numChunks = (int)((mPackButtons.size() + mExpansionPacksPerPage - 1) / mExpansionPacksPerPage);
-      SetVisibleChunk((mExpansionPackChunkIndex - 1 + numChunks) % numChunks);
+      ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk((mExpansionPackChunkIndex - 1 + numChunks) % numChunks);
       return true;
     }
     if (msg.mID == 0x5d1ad3f) {
       int numChunks = (int)((mPackButtons.size() + mExpansionPacksPerPage - 1) / mExpansionPacksPerPage);
-      SetVisibleChunk((mExpansionPackChunkIndex + 1) % numChunks);
+      ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk((mExpansionPackChunkIndex + 1) % numChunks);
       return true;
     }
     EA::Audio::IAudioSystem_s005c_3cb0* audio = EA::Audio::GetSystemAT_s005c_3cb0();
@@ -2647,7 +2656,7 @@ void cSPPaletteCategoryUI_s005c_4500::ClearPalettes()
   int count = (int)(v.mpEnd - v.mpBegin);
   for (int i = 0; i < count; i++)
     v.mpBegin[i].p->Detach();
-  v.erase(v.mpBegin, v.mpEnd);
+  ((SP::PageUIVec*)&v)->erase((SP::PageUIEntry_s005c_3cb0*)v.mpBegin, (SP::PageUIEntry_s005c_3cb0*)v.mpEnd);
   mUnkA0 = 0;
 }
 }  // namespace SP
@@ -2678,12 +2687,12 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mPreviewSwatch) {
-    SwatchOwner()->Release(mPreviewSwatch);
+    ((SP::cSPSwatchManager*)SwatchOwner())->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mPreviewSwatch);
     ResetRef(&mPreviewSwatch, 4);
   }
   if (mWinPageButtons) ResetRef(&mWinPageButtons, 4);
   if (mPageControls) {
-    mPageControls->Shutdown();
+    ((SP::cSPEditorPageControls_s005b_fb90*)mPageControls)->Shutdown();
     ResetRef((void**)&mPageControls, 4);
   }
   int nw = (int)(mPaintLikeEnd - mPaintLikeBegin);
@@ -2695,8 +2704,8 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     ResetRef(&mSubCategoryUI, 4);
   }
   if (mLayout) {
-    void* w1 = mLayout->FindWindowByID(0x5d1ad44, 1);
-    void* w2 = mLayout->FindWindowByID(0x5d1ad3f, 1);
+    void* w1 = ((cSPUILayout*)mLayout)->FindWindowByID(0x5d1ad44, 1);
+    void* w2 = ((cSPUILayout*)mLayout)->FindWindowByID(0x5d1ad3f, 1);
     if (w1) vc1(w1, 0x108, (int)this + 4);
     if (w2) vc1(w2, 0x108, (int)this + 4);
   }
@@ -2760,7 +2769,7 @@ bool cSPPaletteCategoryUI_s005c_4500::SelectPalette(int index)
   if (page) vc0(page, 4);
   if (mWinPageButtons && (int)(v.mpEnd - v.mpBegin) > 1 && !(vc0(mWinPageButtons, 0x28) & 1)) {
     vc2(mWinPageButtons, 0x7c, 1, 1);
-    SetWindowPositions();
+    ((SP::cSPPaletteCategoryUI_s005c_2d30*)this)->SetWindowPositions();
   }
   return true;
 }
@@ -2778,7 +2787,7 @@ void cSPPaletteCategoryUI_s005c_4500::SetCategory(cSPPaletteCategory_s005c_4500*
     if (old) vc0(old, 8);
   }
   PopulateExpansionPackPane(cat);
-  SetWindowPositions();
+  ((SP::cSPPaletteCategoryUI_s005c_2d30*)this)->SetWindowPositions();
   int n = (int)(mData->mPagesEnd - mData->mPagesBegin);
   for (int i = 0; i < n; i++) {
     cSPPalettePage_s005c_4500* page = mData->GetPage(i);
@@ -2813,7 +2822,7 @@ void cSPPaletteCategoryUI_s005c_4500::SetCategory(cSPPaletteCategory_s005c_4500*
         mPalettes.mpBegin->b = true;
       }
     }
-    ShowPage(page->mPaintId);
+    ((SP::cSPPaletteCategoryUI_s005c_3cb0*)this)->SetSelectedPack(page->mPaintId);
     if (ui) vc0(ui, 4);
   }
   if (mWinPageButtons) {
@@ -2960,7 +2969,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
   }
   if ((mPackEnd - mPackBegin) != 0) {
     void* btn = mPackBegin[mExpansionPackChunkIndex].mButton;
-    SetVisibleChunk(FUN_005c2a30(btn) / mExpansionPacksPerPage);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetVisibleChunk(FUN_005c2a30(btn) / mExpansionPacksPerPage);
     SetChunkIndex(mExpansionPackChunkIndex);
   }
   if (mWinCategory.mp)

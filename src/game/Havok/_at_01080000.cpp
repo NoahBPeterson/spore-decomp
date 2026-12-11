@@ -721,7 +721,7 @@ public:
     ~hkArray_s0108_a3f0()
     {
         if ( ( m_capacityAndFlags & 0x80000000 ) == 0 )
-            hkThreadMemory_s0108_a3f0::getCurrent()->deallocateChunk(
+            ((hkThreadMemory*)hkThreadMemory_s0108_a3f0::getCurrent())->deallocateChunk(
                 m_data, ( m_capacityAndFlags & 0x3fffffff ) * (int)sizeof(T), 0x14 );
     }
 };
@@ -1090,7 +1090,7 @@ hkBallSocketChainData::~hkBallSocketChainData()
 		return;
 	// hkThreadMemory::getInstance()
 	hkThreadMemory_s0108_b2f0* pThreadMemory = (hkThreadMemory_s0108_b2f0*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
-	pThreadMemory->deallocateChunk(m_chain.m_data,
+	((hkThreadMemory*)pThreadMemory)->deallocateChunk(m_chain.m_data,
 	                               (uint32_t)(m_chain.m_capacityAndFlags & 0x3fffffff) * 0x20u, 0x14);
 }
 class hkWorld_s0108_b2f0;
@@ -2157,7 +2157,7 @@ void hkConstraintChainInstance::entityRemovedCallback( hkEntity_s0108_a3f0* enti
     world->removeActionImmediately( m_action );
     hkWorldOperationUtil_removeConstraintImmediately( world, this, 1 );
     if ( --world->m_refCount == 0 && world->m_pending != 0 && world->m_flag94 == 0 )
-        world->executePendingOperations();
+        ((hkWorld_s0108_2350*)world)->executePendingOperations();
 }
 
 // @ 0x0108ac30
@@ -2499,7 +2499,7 @@ void hkAabbPhantom::deallocateInternalArrays()
     if (m_overlappingCollidables.m_size == 0) {
         if ((m_overlappingCollidables.m_capacityAndFlags & 0x80000000) == 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
                                            (unsigned)(m_overlappingCollidables.m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
         }
         m_overlappingCollidables.m_data = 0;
@@ -2520,7 +2520,7 @@ void* hkAabbPhantom::scalarDeletingDestructor(unsigned int flags)
     _ReadWriteBarrier();
     if ((m_overlappingCollidables.m_capacityAndFlags & 0x80000000) == 0) {
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-        ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
+        ((hkThreadMemory*)tls)->deallocateChunk(m_overlappingCollidables.m_data,
                                        (unsigned)(m_overlappingCollidables.m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
     }
     this->hkPhantom_s0108_e080::~hkPhantom_s0108_e080();

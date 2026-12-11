@@ -50,7 +50,6 @@ public:
         mCommandPtr = (u8*)p;
         mCommandEnd = mCommandPtr + mCommandSize;
     }
-    void* Find(int id, int* type, int* size);  // 0x00a0f8e0 (EA::Audio::Command::Find)
     bool SetT1(int id, int* type, int* size);
     bool GetFloat(int id, float* out);
     bool GetUint32(int id, u32* out);  // 0x00a0fab0 (EA::Audio::Command::GetUint32)
@@ -179,14 +178,14 @@ EA::Audio::Command_s00a0_f350* CmdQueue::BeginRead()
 // @ 0x00a0fa50
 bool EA::Audio::Command_s00a0_f350::SetT1(int id, int* type, int* size)
 {
-    return Find(id, type, size) != 0;
+    return ((EA::Audio::Command*)this)->Find(id, (unsigned int*)type, (unsigned int*)size) != 0;
 }
 
 // @ 0x00a0fa70
 bool EA::Audio::Command_s00a0_f350::GetFloat(int id, float* out)
 {
     int type; int size;
-    float* p = (float*)Find(id, &type, &size);
+    float* p = (float*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeFloat)
@@ -198,7 +197,7 @@ bool EA::Audio::Command_s00a0_f350::GetFloat(int id, float* out)
 bool EA::Audio::Command_s00a0_f350::GetUint32(int id, u32* out)
 {
     int type; int size;
-    u32* p = (u32*)Find(id, &type, &size);
+    u32* p = (u32*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeUint32)
@@ -210,7 +209,7 @@ bool EA::Audio::Command_s00a0_f350::GetUint32(int id, u32* out)
 bool EA::Audio::Command_s00a0_f350::GetString8(int id, char* buf, u32* pSize)
 {
     int type; int size;
-    void* p = Find(id, &type, &size);
+    void* p = ((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeString8)
@@ -228,7 +227,7 @@ bool EA::Audio::Command_s00a0_f350::GetString8(int id, char* buf, u32* pSize)
 const char* EA::Audio::Command_s00a0_f350::GetString8(int id)
 {
     int type; int size;
-    const char* p = (const char*)Find(id, &type, &size);
+    const char* p = (const char*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p) return 0;
     return type == kTypeString8 ? p : 0;
 }
@@ -237,7 +236,7 @@ const char* EA::Audio::Command_s00a0_f350::GetString8(int id)
 bool EA::Audio::Command_s00a0_f350::GetVoidPtr(int id, void** out)
 {
     int type; int size;
-    void** p = (void**)Find(id, &type, &size);
+    void** p = (void**)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeVoidPtr)
@@ -249,7 +248,7 @@ bool EA::Audio::Command_s00a0_f350::GetVoidPtr(int id, void** out)
 void* EA::Audio::Command_s00a0_f350::GetData(int id, void** out)
 {
     int type; int size;
-    void* p = Find(id, &type, &size);
+    void* p = ((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return 0;
     if (type != kTypeData)
@@ -262,7 +261,7 @@ void* EA::Audio::Command_s00a0_f350::GetData(int id, void** out)
 bool EA::Audio::Command_s00a0_f350::GetVector3(int id, float* out)
 {
     int type; int size;
-    float* p = (float*)Find(id, &type, &size);
+    float* p = (float*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeVector3)
@@ -276,7 +275,7 @@ bool EA::Audio::Command_s00a0_f350::GetVector3(int id, float* out)
 bool EA::Audio::Command_s00a0_f350::GetMatrix33(int id, float* out)
 {
     int type; int size;
-    float* p = (float*)Find(id, &type, &size);
+    float* p = (float*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeMatrix33)
@@ -290,7 +289,7 @@ bool EA::Audio::Command_s00a0_f350::GetMatrix33(int id, float* out)
 bool EA::Audio::Command_s00a0_f350::SetUint64(int id, u32 v)
 {
     int type; int size;
-    u32* p = (u32*)Find(id, &type, &size);
+    u32* p = (u32*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeUint32)
@@ -302,7 +301,7 @@ bool EA::Audio::Command_s00a0_f350::SetUint64(int id, u32 v)
 bool EA::Audio::Command_s00a0_f350::SetFloat(int id, float v)
 {
     int type; int size;
-    float* p = (float*)Find(id, &type, &size);
+    float* p = (float*)((EA::Audio::Command*)this)->Find(id, (unsigned int*)&type, (unsigned int*)&size);
     if (!p)
         return false;
     if (type != kTypeFloat)

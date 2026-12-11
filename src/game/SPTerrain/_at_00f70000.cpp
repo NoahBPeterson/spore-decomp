@@ -26,6 +26,23 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
+namespace EA {
+namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+    double RandomDoubleUniform();  // 0x009360d0
+    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
+}; } }
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+    void RotateZ(float);  // 0x007d1ac0
+}; }
+namespace EA {
+namespace Allocator {
+struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+    bool AddCore(EA::Allocator::CoreBlock_s0092_6410*, unsigned int);  // 0x00926650
+}; } }
 struct PoolNode;
 PoolNode* AllocPoolNode();  // 0x00f75fc0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
@@ -180,13 +197,13 @@ extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag m
 extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s00f7_4fe0 { public: double RandomDoubleUniform(); };   // 0x009360d0
+class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
 }
 }
 extern EA::Random::RandomLinearCongruential_s00f7_4fe0 sRandom_Swarm;                  // 0x016778dc
 static __forceinline double RandRange(double lo, double hi)
 {
-    double r = sRandom_Swarm.RandomDoubleUniform();
+    double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
     double v = r * (hi - lo) + lo;
     if (v >= hi) return hi;
     if (v < lo) return lo;
@@ -381,7 +398,6 @@ virtual void t14();
     virtual float GetRange(Vec3* point);                    // +0x20
 };
 struct RandomGlobal {
-    double RandomDouble();                                  // 0x009360d0
 };
 extern RandomGlobal _sRandomGlobal;                         // 0x016778dc
 namespace SP {
@@ -424,7 +440,6 @@ struct PoolNode {
 struct PoolAllocator {
     uint32_t  mPad[4];
     PoolNode* mpFreeHead;                                   // +0x10 (0x016c9b68)
-    bool AddCore(int a, int b);                             // 0x00926650
 };
 extern PoolAllocator sPool;                                 // 0x016c9b58
 // ---- items of slice s00f75c10 end
@@ -974,8 +989,6 @@ namespace Random {
 class RandomLinearCongruential_s00f7_9bb0
 { public:
     uint32_t mnSeed;
-    double   RandomDoubleUniform();                 // 0x009360d0
-    uint32_t RandomUint32Uniform(uint32_t nLimit);  // 0x00a68fb0
 };  // namespace Random
 }
 }
@@ -1013,7 +1026,7 @@ namespace EA {
 namespace Swarm {
 static __forceinline double RandomRangeM(double lo, double hi)
 {
-    double v = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
         return hi;
     if (lo > v)
@@ -1026,7 +1039,7 @@ namespace EA {
 namespace Swarm {
 static __forceinline double RandomRangeS(double lo, double hi)
 {
-    double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    double v = ((EA::Random::RandomLinearCongruential*)&sRandom)->RandomDoubleUniform() * (hi - lo) + lo;
     if (v >= hi)
         return hi;
     if (lo > v)
@@ -1280,7 +1293,6 @@ public:
     uint8_t                mPad201[3];
     cPathPoints            mPathPoints;         // +0x204
 
-    bool PlaceParticleOnSurface(cParticle_s00f7_9bb0* particle);   // 0x00f75c10 (name guessed)
     bool InitParticle(cParticle_s00f7_9bb0* particle);             // 0x00f79bf0 (name guessed)
 
     bool PlaceOnPath(cParticle_s00f7_9bb0* particle)
@@ -1377,7 +1389,6 @@ struct cTransform_s00f7_a710 {               // 0x38
     Vector3_s00f7_a710 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    void RotateZ(float angle);                         // 0x007d1ac0
     void PostTransformBy(const cTransform_s00f7_a710& parent);    // 0x00a8a140
 };
 void __cdecl BuildBasisMode2(const Vector3_s00f7_a710* dir, Matrix3* out);   // 0x00a81a20
@@ -2996,10 +3007,10 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
     float dotSq = dot * dot;
 
     if (dotSq < limit) {
-        if ((float)sRandom_Swarm.RandomDoubleUniform() >= kFXRandThreshold) {
+        if ((float)((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform() >= kFXRandThreshold) {
             // pull the particle towards the emission axis by a random fraction
             float s = dot / distSqEmit;
-            double r = sRandom_Swarm.RandomDoubleUniform();
+            double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
             float t = (s / (float)sqrt((double)(distSqPos - s * dot))) * eps;
             float f = (float)(2.0 * (r + (1.0 - r) * (double)t));
             particle->mBase.mPosition = Vector3((emit.x * s - pos.x) * f + pos.x,
@@ -3188,7 +3199,7 @@ bool AttachPointUpdater::UpdateAttachPoint(AttachPoint* io)
         if (range > mMaxRange)
             return false;
     } else if (bRandomCheck) {
-        if (!(_sRandomGlobal.RandomDouble() < range))
+        if (!(((EA::Random::RandomLinearCongruential*)&_sRandomGlobal)->RandomDoubleUniform() < range))
             return false;
     }
     unsigned flags2 = mpConfig->mFlags;
@@ -3221,7 +3232,7 @@ PoolNode* AllocPoolNode()
         p = sPool.mpFreeHead;
         if (p)
             break;
-    } while (sPool.AddCore(0, 0));
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
     if (!p)
         return 0;
     sPool.mpFreeHead = p->mpNext;
@@ -3482,9 +3493,9 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
     if (mDesc->mFrameRandom > 0)
     {
         if (mDesc->mFrameStride > 0)
-            particle->mFrame += (uint8_t)(sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+            particle->mFrame += (uint8_t)(((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
         else
-            particle->mFrame += (uint8_t)sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
+            particle->mFrame += (uint8_t)((EA::Random::RandomLinearCongruential*)&sRandom)->RandomUint32Uniform(mDesc->mFrameRandom);
     }
 
     const bool onPath = TestBit((uint32_t)mDesc->mFlags, 31) && PlaceOnPath(particle);
@@ -3500,7 +3511,7 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
             particle->mBase.mPosition = RandomPointInBox(mEmissionVolume);
 
         if ((mDesc->mFlags & kSurfaceEmitFlags) != 0)
-            placed = PlaceParticleOnSurface(particle);
+            placed = ((AttachPointUpdater*)this)->UpdateAttachPoint((AttachPoint*)particle);
 
         particle->mBase.mVelocity = RandomPointInBox(mDesc->mEmitDirection);
         speed = RandomInRange(Vector2_s00f7_9bb0(mDesc->mEmitSpeed)) * mEmitVelocityScale;
@@ -3716,7 +3727,7 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                 }
                 float rot = EvalCurve(mpInfo->mSpinCurve,
                                       (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
-                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
                 xf.PostTransformBy(mWorld);
                 float s = xf.mScale;
                 OutRow* d = (OutRow*)(buf + offMatrix);

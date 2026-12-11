@@ -36,8 +36,15 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
 namespace SP {
+struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
+    unsigned int GetColorID() const;  // 0x006c0200
+}; }
+namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEditorUIGroupVisible(unsigned int, bool);  // 0x00635790
+    void SetEnableNewCreatureButton(bool);  // 0x00635580
+    void SetEnableTakePictureButton(bool);  // 0x00635600
+    void SetEnableRecordMovieButton(bool);  // 0x00635680
 }; }
 struct PhotoBrowser {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
     void RefreshAfterDelete();  // 0x00634490
@@ -48,9 +55,11 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
     void ShowImageThumbnail();  // 0x00633cc0
     bool ResetPhotoMap();  // 0x00632e40
     void Deactivate();  // 0x00632fe0
+    void Shutdown();  // 0x00632f30
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
+    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
 };
 namespace SP {
 struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
@@ -269,8 +278,6 @@ struct Stopwatch {
     Stopwatch(int units, bool start);                 // 0x0093A560 (out of line)
     uint64_t GetElapsedTime() const;                  // 0x0093A3A0
     float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfCoeff; }
-    void Stop();                                      // 0x0093A2E0
-    void Restart();                                   // 0x00571E80
     void Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
     void Start()
     {
@@ -290,16 +297,7 @@ cProfScope* __stdcall BeginProfScope(int a, int b);      // 0x0067CAC0
 struct cSPPlayModeUI {   // retail layout (partial)
     uint32_t pad0[0x44 / 4];
     bool mbLayoutInit;                              // +0x44
-    void FUN_00635350(int a, int b);                // 0x00635350
     IWindow* FindEditorUIWindow(uint32_t id);       // 0x00634E40
-    bool GetItemVisible(uint32_t id);               // 0x00634E60
-    bool IsCheckButtonSelected(uint32_t id);        // 0x00635850
-    void SetSelected(uint32_t id, bool b);          // 0x00634EC0
-    bool IsUIGroupEnabled(uint32_t id);             // 0x00635890
-    void SetUIGroupVisible(uint32_t id, bool on);   // 0x00635760
-    void SetEnableTakePictureButton(bool b);        // 0x00635600
-    void SetEnableRecordMovieButton(bool b);        // 0x00635680
-    void SetEnableNewCreatureButton(bool b);        // 0x00635580
     const wchar_t* GetPhotoName();   // 0x00634E50
 };
 struct IMovieSystemObj { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -339,8 +337,6 @@ struct cSPPlayModePhotoBrowser {   // 0xEC0 bytes
     uint32_t pad[0xec0 / 4];
     cSPPlayModePhotoBrowser();            // 0x00630A50
     ~cSPPlayModePhotoBrowser();           // 0x00630930
-    void Init(cSPPlayModeUI* ui);         // 0x006339E0
-    void Shutdown();                      // 0x00632F30
     void UpdatePhotoCountText();          // 0x00630D10
     void UpdatePageButtons(int);          // 0x00630580
     bool AnyWriteJobActive();                  // 0x006304E0
@@ -541,7 +537,6 @@ struct cSPPlayModeSubModePhoto_s0063_f740 {
     bool FUN_0063fa40();
     void SendPhoto();
     void FUN_0063fda0();
-    void CloseSendPhotoWindow();   // 0x0063EC10 (external)
 };
 // ---- items of slice s0063f740 end
 
@@ -602,7 +597,6 @@ public:
 namespace SP {
 struct cSPPlayMode_s0064_04f0 {
     void WakeupCreature();      // 0x0062A760
-    void FUN_00628810();        // 0x00628810
 };
 }
 namespace SP {
@@ -623,28 +617,15 @@ namespace SP {
 struct cSPPlayModeUIPhoto {
     char pad0[0x44];
     bool mbLayoutInit;                                  // +0x44
-    void SetHighlight(uint32_t id, bool on);            // 0x00634E90
-    void FUN_00635350(int a, int b);                    // 0x00635350
-    void SetEnableNewCreatureButton(bool on);           // 0x00635580
-    void SetEnableTakePictureButton(bool on);           // 0x00635600
-    void SetEnableRecordMovieButton(bool on);           // 0x00635680
 };
 }
 namespace SP {
 struct cSPPlayModePhotoBrowser_s0064_04f0 {
-    void EnterMoveMode();               // 0x0062FDA0
-    void EnterDeleteMode();             // 0x0062FE40
     void FUN_0062ff80(int mode);        // 0x0062FF80
-    void SelectAll(bool on);            // 0x00630090
-    void ExitDeleteMode();              // 0x006301A0
-    void ExitMoveMode();                // 0x00630280
-    void DeleteSelected();              // 0x00632660
-    void MoveSelected();                // 0x006326F0
     bool FUN_00633430();                // 0x00633430
     void ClearPhotoList();              // 0x00634030
     void SendPhoto(int index);          // 0x00634380
     void NextPage();                    // 0x006343F0
-    int  FUN_006c0200();                // 0x006C0200
     uint32_t FUN_00cee370();            // 0x00CEE370
 };
 }
@@ -703,8 +684,6 @@ public:
     bool HandleButton(int id);  // 0x006404f0 (SP::cSPPlayModeSubModePhoto::HandleButton)
     bool FUN_0063ed00();                        // 0x0063ED00
     bool FUN_0063ed50();                        // 0x0063ED50
-    void CloseSendPhotoWindow();                // 0x0063EC10
-    void FUN_0063f060();                        // 0x0063F060
     void SavePhoto(uint32_t a);                 // 0x0063F420
     void SendPhoto();                           // 0x0063FD20
 };
@@ -774,56 +753,56 @@ void cSPPlayModeSubModePhoto_s0063_e880::Update(uint32_t dt)
     if (mbFlashA) {
         Stopwatch* sw = &mTimerA;
         if (0.5f > sw->GetElapsedTimeFloat()) {
-            if (!mUI->GetItemVisible(0x46530c8))
-                mUI->SetUIGroupVisible(0x46530c8, true);
+            if (!((SP::cSPPlayModeUI*)mUI)->GetItemVisible(0x46530c8))
+                ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x46530c8, true);
         } else {
-            if (mUI->GetItemVisible(0x46530c8))
-                mUI->SetUIGroupVisible(0x46530c8, false);
+            if (((SP::cSPPlayModeUI*)mUI)->GetItemVisible(0x46530c8))
+                ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x46530c8, false);
             if (sw->GetElapsedTimeFloat() > 1.0f)
-                sw->Restart();
+                ((EA::Stopwatch*)sw)->Restart();
         }
     }
     if (mbFlashB) {
         Stopwatch* sw = &mTimerB;
         if (sw->GetElapsedTimeFloat() > 0.5f) {
-            sw->Stop();
+            ((EA::Stopwatch*)sw)->Stop();
             sw->Reset();
             mbFlashB = false;
             if (mUI && mUI->mbLayoutInit) {
-                mUI->SetEnableTakePictureButton(true);
-                mUI->SetEnableRecordMovieButton(true);
+                ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableTakePictureButton(true);
+                ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableRecordMovieButton(true);
                 if (!GetMovieSystem()->IsRecording()) {
-                    mUI->SetEnableNewCreatureButton(true);
-                    mUI->FUN_00635350(1, 1);
+                    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(true);
+                    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 1);
                 }
             }
-            mUI->SetUIGroupVisible(0x410cf00, true);
-            mUI->SetUIGroupVisible(0x41a30c0, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
             ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
-            if (mUI->IsUIGroupEnabled(0x445ea18))
-                mUI->SetUIGroupVisible(0x4463e78, true);
-            mUI->SetUIGroupVisible(0x46530c8, false);
+            if (((SP::cSPPlayModeUI*)mUI)->IsUIGroupEnabled(0x445ea18))
+                ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x46530c8, false);
             mbFlashA = false;
         }
     }
     if (mbFlashC) {
         Stopwatch* sw = &mTimerC;
         if (0.5f > sw->GetElapsedTimeFloat()) {
-            if (!mUI->IsCheckButtonSelected(0x445ea50))
-                mUI->SetSelected(0x445ea50, true);
+            if (!((SP::cSPPlayModeUI*)mUI)->IsCheckButtonSelected(0x445ea50))
+                ((SP::cSPPlayModeUI*)mUI)->SetSelected(0x445ea50, true);
         } else {
-            if (mUI->IsCheckButtonSelected(0x445ea50))
-                mUI->SetSelected(0x445ea50, false);
+            if (((SP::cSPPlayModeUI*)mUI)->IsCheckButtonSelected(0x445ea50))
+                ((SP::cSPPlayModeUI*)mUI)->SetSelected(0x445ea50, false);
             if (sw->GetElapsedTimeFloat() > 1.0f)
-                sw->Restart();
+                ((EA::Stopwatch*)sw)->Restart();
         }
     }
     if (mbFlashD) {
         Stopwatch* sw = &mTimerD;
         if (sw->GetElapsedTimeFloat() > 0.5f) {
             mbFlashD = false;
-            sw->Stop();
+            ((EA::Stopwatch*)sw)->Stop();
             sw->Reset();
             ((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ShowImageThumbnail();
         }
@@ -928,7 +907,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::Init(void* arg)
     mBabyEventIDs[5] = 0x7f034f46;
     mCurrPoseNum = 0;
     pad[1] = *(uint32_t*)((char*)arg + 0x20);
-    mPhotoBrowser.Init(mUI);
+    ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->Init((SP::cSPPlayModeUI*)mUI);
     mUnusedF50 = 0;
     mWriteJobCount = 0;
     mbFlashA = false;
@@ -938,7 +917,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::Init(void* arg)
 // @ 0x0063eef0
 void cSPPlayModeSubModePhoto_s0063_e880::Shutdown()
 {
-    mPhotoBrowser.Shutdown();
+    ((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->Shutdown();
     IRefCounted* e = mFlashEffect.mpObject;
     if (e) {
         e->Stop(0);
@@ -1080,9 +1059,9 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
     cSPPlayModePhotoBrowser* b = &mPhotoBrowser;
     b->FUN_00631df0(msg);
     b->UpdatePhotoCountText();
-    mUI->SetUIGroupVisible(0x410cf00, true);
-    mUI->SetUIGroupVisible(0x41a30c0, true);
-    mUI->SetUIGroupVisible(0x4463e78, true);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x41a30c0, true);
+    ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x4463e78, true);
     ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, true);
     ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, true);
 }
@@ -1100,7 +1079,7 @@ void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
 {
     cString_s0063_f740 s;
     if (!FUN_0063fa40()) {
-        CloseSendPhotoWindow();
+        ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         BeginProfScope(0, 1)->End();
         FUN_00809db0((void*)g_1524c60, (void*)g_1524c18);
         mDialogInProgress = 8;
@@ -1120,7 +1099,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     cString_s0064_04f0 unused;
     if (mPlayMode) {
         mPlayMode->WakeupCreature();
-        mPlayMode->FUN_00628810();
+        ((SP::cSPPlayMode*)mPlayMode)->ClearMomStates();
     }
 
     switch (id) {
@@ -1133,16 +1112,16 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             mPhotoBrowser.ClearPhotoList();
         if (mPhotoBrowser.FUN_00cee370() < 0x63) {
             if (mUI) {
-                mUI->SetEnableTakePictureButton(false);
-                mUI->SetEnableNewCreatureButton(false);
-                mUI->SetEnableRecordMovieButton(false);
-                mUI->FUN_00635350(0, 1);
+                ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableTakePictureButton(false);
+                ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(false);
+                ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableRecordMovieButton(false);
+                ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(0, 1);
             }
-            FUN_0063f060();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->FUN_0063f060();
             uint32_t value;
             TryGetUIntProperty((IPropertyMap*)g_PhotoPropList, 0x473b871, &value);
             SavePhoto(value);
-            mUI->SetHighlight(0x445ea50, true);
+            ((SP::cSPPlayModeUI*)mUI)->SetHighlight(0x445ea50, true);
             MessageServer()->PostMSG(0x52f180, 0x1e, 0);
             return true;
         }
@@ -1156,27 +1135,27 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
 
     case 0x3eab260:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200());
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID());
         return true;
     case 0x3f15ea8:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 1);
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID() + 1);
         return true;
     case 0x3f15ef8:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 2);
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID() + 2);
         return true;
     case 0x3f6c0e8:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 3);
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID() + 3);
         return true;
     case 0x3f6c188:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 4);
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID() + 4);
         return true;
     case 0x3f6c1b4:
         RecordEvent2(0xceaee5e8, GetRecorderState());
-        mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 5);
+        mPhotoBrowser.SendPhoto(((SP::cCivData*)&mPhotoBrowser)->GetColorID() + 5);
         return true;
 
     case 0x3f42784:
@@ -1195,7 +1174,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         RecordEvent2(0xe00ad270, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap() || !mPhotoBrowser.FUN_00633430()) {
             mPhotoBrowser.ClearPhotoList();
-            CloseSendPhotoWindow();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
         {
@@ -1277,16 +1256,16 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         break;
 
-    case 0x410cf00: mPhotoBrowser.EnterMoveMode(); return true;
-    case 0x410d340: mPhotoBrowser.DeleteSelected(); return true;
-    case 0x410d358: mPhotoBrowser.SelectAll(true); return true;
-    case 0x410d368: mPhotoBrowser.SelectAll(false); return true;
-    case 0x410d370: mPhotoBrowser.ExitDeleteMode(); return true;
-    case 0x41a30c0: mPhotoBrowser.EnterDeleteMode(); return true;
-    case 0x41a3ba8: mPhotoBrowser.SelectAll(false); return true;
-    case 0x41a3bb8: mPhotoBrowser.SelectAll(true); return true;
-    case 0x41a3bd0: mPhotoBrowser.MoveSelected(); return true;
-    case 0x41a3be8: mPhotoBrowser.ExitMoveMode(); return true;
+    case 0x410cf00: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->EnterMoveMode(); return true;
+    case 0x410d340: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->DeleteSelected(); return true;
+    case 0x410d358: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->SelectAll(true); return true;
+    case 0x410d368: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->SelectAll(false); return true;
+    case 0x410d370: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->ExitDeleteMode(); return true;
+    case 0x41a30c0: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->EnterDeleteMode(); return true;
+    case 0x41a3ba8: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->SelectAll(false); return true;
+    case 0x41a3bb8: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->SelectAll(true); return true;
+    case 0x41a3bd0: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->MoveSelected(); return true;
+    case 0x41a3be8: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->ExitMoveMode(); return true;
 
     case 0x4463e78:
         RecordEvent2(0xa03e74b2, GetRecorderState());
@@ -1299,7 +1278,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         RecordEvent2(0xa03e74b2, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap()) {
             mPhotoBrowser.ClearPhotoList();
-            CloseSendPhotoWindow();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
         ((PhotoBrowser*)&mPhotoBrowser)->NextPhoto();
@@ -1308,7 +1287,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         RecordEvent2(0xa03e74b2, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap()) {
             mPhotoBrowser.ClearPhotoList();
-            CloseSendPhotoWindow();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
         ((PhotoBrowser*)&mPhotoBrowser)->PrevPhoto();
@@ -1317,7 +1296,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         RecordEvent2(0x5ff7c871, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap()) {
             mPhotoBrowser.ClearPhotoList();
-            CloseSendPhotoWindow();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
         mPhotoBrowser.FUN_0062ff80(0);
@@ -1330,7 +1309,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         RecordEvent2(0xa03e74b2, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap()) {
             mPhotoBrowser.ClearPhotoList();
-            CloseSendPhotoWindow();
+            ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
         mPhotoBrowser.FUN_0062ff80(2);
@@ -1341,7 +1320,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         return true;
 
     case 0x5adbea8:
-        CloseSendPhotoWindow();
+        ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         return true;
 
     }

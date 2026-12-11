@@ -25,6 +25,14 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+namespace EA {
+struct Variant_s0093_d740 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    bool Construct(unsigned short, unsigned short, void const*, unsigned int, unsigned int);  // 0x0093dd80
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
@@ -47,7 +55,6 @@ __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* fi
                                      const uint32_t* key, bool compare);                                 // 0x00612db0
 // EA::Variant::Construct is protected in the header and carries no address; this stand-in is the retail thiscall.
 struct VariantConstructor {
-    bool Construct(unsigned short type, unsigned short flags, const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
 bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
@@ -275,9 +282,8 @@ struct PropertyTypeMap : public eastl::map<uint32_t, uint32_t> {
         mAnchor.mColor = 0;
         mnSize = 0;
     }
-    ~PropertyTypeMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    ~PropertyTypeMap() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
     uint32_t& operator[](const uint32_t& key);                                                           // 0x00643a40
-    void DoNukeSubtree(eastl::rbtree_node_base* node);                                                   // 0x009a9600
 };
 typedef char sizeof_check_PropertyTypeMap[(sizeof(PropertyTypeMap) == 0x1c) ? 1 : -1];
 
@@ -337,8 +343,7 @@ struct FactoryConfigBase {
     ~FactoryConfigBase() {}
 };
 struct FactoryConfigTree : public eastl::map<uint32_t, uint32_t> {
-    void DoNukeSubtree(eastl::rbtree_node_base* node);                                                   // 0x009a9600
-    ~FactoryConfigTree() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    ~FactoryConfigTree() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
 };
 struct FactoryConfigString {
     char* mpBegin;
@@ -1112,7 +1117,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                 mAggregatedGroupsVariant.mTypeId = EA::Variant::kTypeFloat;
                 mAggregatedGroupsVariant.mFlags = f;
             } else {
-                ((VariantConstructor*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
+                ((EA::Variant_s0093_d740*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
             }
         }
     }

@@ -11,6 +11,17 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
+    int AddRef();  // 0x0068f950
+    int Release();  // 0x00690120
+}; }
+struct Item48Vec {  // defined in SPGonzago/_at_00420000.cpp
+    void resize(unsigned int);  // 0x004222e0
+};
+struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    bool IsEffectRunning() const;  // 0x00525a40
+};
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0042_3110;
 Vector3_s0042_3110* TransformVector3(Vector3_s0042_3110*, Vector3_s0042_3110 const*, float const*);  // 0x00423160
@@ -67,7 +78,6 @@ struct FixedVec896 : FixedHdr2 { char buf[0x380]; void Init(); };
 struct PoolVec3072 : FixedVecHdr {
     char buf[0xc00];
     PoolVec3072(int arg);
-    void ExtInit(int);
 };
 struct IObject { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
@@ -105,8 +115,6 @@ struct TargetPtr {
     TargetPtr& Assign(BlobShadowRefCounted* p);
 };
 struct SharedObject {
-    void AddRef();
-    void Release();
 };
 struct SharedPtr {
     SharedObject* mp;
@@ -254,7 +262,6 @@ struct cSPSkinPaintParticleEffect {
 
 // ---- items of slice s00537ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mgr_00537ea0 {
-    bool Check_00525a40(); // 0x00525a40
 };
 extern Mgr_00537ea0* __cdecl GetMgr_00401080();
 inline Mgr_00537ea0* GetMgrInline() { return GetMgr_00401080(); }
@@ -304,10 +311,10 @@ SharedPtr& SharedPtr::Assign(SharedObject* p)
     if (p != mp) {
         SharedObject* old = mp;
         if (p)
-            p->AddRef();
+            ((SP::cJob*)p)->AddRef();
         mp = p;
         if (old)
-            old->Release();
+            ((SP::cJob*)old)->Release();
     }
     return *this;
 }
@@ -392,7 +399,7 @@ PoolVec3072::PoolVec3072(int arg)
     e = buf;
     b = e;
     c = b + 0xc00;
-    ExtInit(arg);
+    ((Item48Vec*)this)->resize(arg);
     { int bigpad[0x12]; } { int more; }
 }
 
@@ -706,5 +713,5 @@ cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 // @ 0x00537ea0
 bool Host_00537ea0::IsUsable()
 {
-    return !mFlag44 || GetMgrInline()->Check_00525a40();
+    return !mFlag44 || ((cPaintSystemBusyView*)GetMgrInline())->IsEffectRunning();
 }

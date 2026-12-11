@@ -15,6 +15,13 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+namespace EA { namespace Allocator { class cStackAllocator; } }
+namespace EA {
+namespace XHTML {
+namespace Style {
+struct CSSParser {  // defined in UTFSpore_Win32/CSSParser.cpp
+    void* InitRange(EA::Allocator::cStackAllocator*, wchar_t*, wchar_t*);  // 0x008f3900
+}; } } }
 void operator delete[](void*);  // 0x00f47380
 struct StylesheetQueue {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void Fn8e42e0(void*);  // 0x008e42e0

@@ -47,6 +47,11 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+    void SetRingSlots(float, float, int);  // 0x00afd6d0
+    void SetFanSlots(float, float, int);  // 0x00afdc00
+}; }
 class tSlot;
 struct cSearchHost {  // defined in SPGonzago/SPFormationUtilities.cpp
     int* FindAndInsert(void const*);  // 0x00afc030
@@ -76,7 +81,7 @@ extern "C" void Func_afb230();   // 0x00afb230  partition
 extern "C" void Func_afb340();   // 0x00afb340  partition (upper half)
 extern "C" void Func_afc4b0(void* self, void* key);   // 0x00afc4b0
 struct DecalRec { u8 m_hdr; u8 m_pad0[3]; void* m_ptr; void* m_pad1; float m_x, m_y, m_z; };  // 0x18
-struct RandomLCG { u32 __thiscall RandomUint32Uniform(u32 range); };                  // 0x00a68fb0
+struct RandomLCG { };                  // 0x00a68fb0
 extern RandomLCG g_sMathRandom;                                                       // 0x01601760
 struct ArrayVT
 {
@@ -133,8 +138,6 @@ public:
     uint8_t mnPad14[0x04];              // +0x14
     void Emit(uint32_t nKind, float nSize);                    // 0x00afef10
     void Generate(float nRadius);                              // 0x00afc640
-    void EmitRadial(float nSize, float nStep, int32_t nCount); // 0x00afd6d0
-    void EmitArc(float nSize, float nMin, int32_t nFlags);     // 0x00afdc00
     void EmitRing(float nSize);                                // 0x00afdfe0
     void EmitSweep(float nSize);                               // 0x00afe3a0
     void EmitGrid(float nSize);                                // 0x00afe670
@@ -228,7 +231,7 @@ void __fastcall FUN_00afdfe0(void* selfv, float root)
 	rng.m_i = 0;
 	rng.m_j = 0;
 
-	u32 seed = g_sMathRandom.RandomUint32Uniform(0x2ee0);
+	u32 seed = ((EA::Random::RandomLinearCongruential*)&g_sMathRandom)->RandomUint32Uniform(0x2ee0);
 	(void)seed;
 
 	float start0 = ox - a0 * d0;
@@ -560,11 +563,11 @@ void cSurfaceDecal::Emit(uint32_t nKind, float nSize)
         Generate(0.0f);
         break;
     case 1:
-        EmitRadial(nSize, 1.0f,
+        ((SP::cActionCircle_s00af_d1c0*)this)->SetRingSlots(nSize, 1.0f,
                    (int32_t)(((mRadius - nSize) / nSize) * gRadialDensity));
         break;
     case 2:
-        EmitArc(nSize, mRadius - nSize, 0);
+        ((SP::cActionCircle_s00af_d1c0*)this)->SetFanSlots(nSize, mRadius - nSize, 0);
         break;
     case 3:
         EmitRing(nSize);

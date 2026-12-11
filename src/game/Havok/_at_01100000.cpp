@@ -8,6 +8,9 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+struct hkBoxBoxOriginCache {  // defined in Havok/_at_010d0000.cpp
+    void update();  // 0x010d93e0
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_hkPredGskAgent3_createFunc;            // 0x010FF820
@@ -796,7 +799,6 @@ struct BoxBoxDetector {
   char           mPadB0[0x30];   // +0xb0
   DepthSlot      mDepth[5][4];   // +0xe0
 
-  void FUN_010d93e0();                                   // 0x010d93e0
   int  FUN_01109460(CollisionInput* in);                 // 0x01109460
   void FUN_0110a0d0(FeaturePointCache* d, int id);       // 0x0110a0d0
   void FUN_0110a2b0(FeaturePointCache* d, int id);       // 0x0110a2b0
@@ -1000,7 +1002,6 @@ public:
 
     void calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const;
 
-    void initVars() const;   // 0x010d93e0
     void faceAVertexBValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108940
     void faceBVertexAValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108ac0
     hkBool_s0110_b3a0 edgeEdgeValidationDataFromFeatureId(hkFeaturePointCache& fpp) const;                                     // 0x0110a600
@@ -3237,7 +3238,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
 
   list.FUN_010ec500();
   pair.mPad = 0;
-  FUN_010d93e0();
+  ((hkBoxBoxOriginCache*)this)->update();
 
   if (FUN_01109460(&mInput) == 0) {
     if (findClosestPoint(&list, pair.mFeature, &data) != 2) {
@@ -3280,7 +3281,7 @@ void BoxBoxDetector::FUN_0110b260(unsigned char* out, CdPoint* result)
 // @ 0x0110b3a0
 void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const
 {
-    initVars();
+    ((hkBoxBoxOriginCache*)this)->update();
 
     hkProcessCdPoint_s0110_b3a0* firstPoint = m_result->m_firstFreeContactPoint;
 

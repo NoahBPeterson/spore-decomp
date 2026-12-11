@@ -18,6 +18,11 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -208,7 +213,6 @@ struct cGameData_s00c9_afb0 : RefCounted, SimSerializable {
     ~cGameData_s00c9_afb0();                                       // 0x00b184c0
     bool  IsDestroyed(void* ctx);                       // 0x00bfd0d0
     bool  Write(void* io);                              // 0x00b18590
-    void  SetGameDataOwner2(void* owner);               // 0x00b18550
     void* Cast(int type);                               // 0x00b18460
     void  Func80();                                     // 0x00c88510
     void  TribalEvent(int arg);                         // 0x00c9be90
@@ -392,7 +396,7 @@ cTribeFoodMat::cTribeFoodMat()
 // @ 0x00c9bb80
 void cTribeFoodMat::SetOwner(void* owner)
 {
-    SetGameDataOwner2(owner);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)owner);
     void* old = mpOwner10c.p;
     if (owner != old) {
         if (owner)

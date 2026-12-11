@@ -404,9 +404,9 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
 
     ArtifactVariant const *value;
     if (mPropertyList != 0 && mPropertyList->GetProperty(0xe5663079u, &value) && value->mTypeId == 0xd)
-        mNormalScale = *value->GetFloat();
+        mNormalScale = *((EA::Variant*)value)->GetFloat();
     if (mPropertyList != 0 && mPropertyList->GetProperty(0x49593334u, &value) && value->mTypeId == 0xd)
-        mPlumpScale = *value->GetFloat();
+        mPlumpScale = *((EA::Variant*)value)->GetFloat();
 
     mAbductable = (SP::GetCurrentGameMode() == SP::kSpaceMode);
 

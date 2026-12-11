@@ -122,10 +122,6 @@ public:
     virtual void* v08();                        // +0x08
 
     cSPUILayout_s00e2_e6e0* FUN_00810000();                                            // 0x00810000
-    tIWindow* FindWindowByID(uint32_t nID, int32_t nFlag);                  // 0x008105b0
-    bool      Init(const wchar_t* pName, uint32_t nColor, int32_t nA, int32_t nB); // 0x00812160
-    bool      SetParentWin(tIWindow* pParent, int32_t nA, int32_t nB);      // 0x008121b0
-    void      Shutdown(uint32_t nFlag);                                     // 0x00811ad0
 };
 class cRelationshipManager {
 public:
@@ -260,7 +256,6 @@ public:
 };
 class cSPUILayout_s00e2_f6e0 {
 public:
-    void Init(const wchar_t* pName, uint32_t a, int b, uint32_t c);  // 0x00812160 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
 };
 class cSPUIAnimator_s00e2_f6e0 {
@@ -386,12 +381,12 @@ void cSPUIRelationshipStrip::Init(tIWindow* pParent)
             pOld->v08();
     }
 
-    mp08->Init(g_szStripName, 0x40464100, 1, 0x5b598fa);
-    mp08->SetParentWin(pParent, 1, 0x5b598fa);
+    ((cSPUILayout*)mp08)->Init(g_szStripName, 0x40464100, 1, 0x5b598fa);
+    ((cSPUILayout*)mp08)->SetParentWin((EA::UTFWin::IWindow*)pParent, 1, 0x5b598fa);
     pParent->v94();
     pParent->v7c(1, 1);
 
-    tIWindowEx* pWindow = (tIWindowEx*)mp08->FindWindowByID(0x956d74f6, 1);
+    tIWindowEx* pWindow = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x956d74f6, 1);
     if (pWindow != 0)
     {
         if (SP::GetCurrentGameMode() != SP::kTribeMode)
@@ -406,7 +401,7 @@ void cSPUIRelationshipStrip::FUN_00e2ed40()
 {
     if (mp08 == 0)
         return;
-    mp08->Shutdown(1);
+    ((cSPUILayout*)mp08)->Shutdown(1);
     cSPUILayout_s00e2_e6e0* pOld = mp08;
     if (pOld != 0)
     {
@@ -420,7 +415,7 @@ void cSPUIRelationshipStrip::FUN_00e2ed70(int32_t nState)
 {
     for (uint32_t i = 0; i < 6; ++i)
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d01 + i, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d01 + i, 1);
         tIWindowEx* pIcon = (tIWindowEx*)pSlot->v0c(0x0105a93d);
         if (pIcon != 0)
             pIcon->v14((void*)1);
@@ -430,44 +425,44 @@ void cSPUIRelationshipStrip::FUN_00e2ed70(int32_t nState)
     {
     case 1:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d05, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d05, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
-        ((tIWindowEx*)mp08->FindWindowByID(0x4b47d01, 1))->v7c(1, 0);
+        ((tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d01, 1))->v7c(1, 0);
         break;
     }
     case 2:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d01, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d01, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
-        ((tIWindowEx*)mp08->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
+        ((tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
         break;
     }
     case 3:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d02, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d02, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 4:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d03, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d03, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 5:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d06, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d06, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 6:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d04, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d04, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
@@ -480,47 +475,47 @@ void cSPUIRelationshipStrip::FUN_00e2ef80(float fAmount)
 {
     for (uint32_t i = 0; i < 6; ++i)
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d01 + i, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d01 + i, 1);
         tIWindowEx* pIcon = (tIWindowEx*)pSlot->v0c(0x0105a93d);
         if (pIcon != 0)
             pIcon->v14((void*)1);
     }
 
-    ((tIWindowEx*)mp08->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
+    ((tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d05, 1))->v7c(1, 0);
 
     switch (((cRelationshipManager*)SP::RelationshipManager())->FUN_00d00780(fAmount))
     {
     case 0:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d06, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d06, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 1:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d01, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d01, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 2:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d02, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d02, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 3:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d03, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d03, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
     }
     case 4:
     {
-        tIWindowEx* pSlot = (tIWindowEx*)mp08->FindWindowByID(0x4b47d04, 1);
+        tIWindowEx* pSlot = (tIWindowEx*)((cSPUILayout*)mp08)->FindWindowByID(0x4b47d04, 1);
         pSlot->v7c(1, 1);
         ((tIWindowEx*)pSlot->v0c(0x0105a93d))->v14((void*)0);
         break;
@@ -571,7 +566,7 @@ void cRelationshipPanel::FUN_00e2f1c0()
     }
     if (mp08 != 0)
     {
-        ((cSPUILayout_s00e2_e6e0*)mp08)->Shutdown(1);
+        ((cSPUILayout*)mp08)->Shutdown(1);
         cSPUILayout_s00e2_e6e0* pOld = (cSPUILayout_s00e2_e6e0*)mp08;
         if (pOld != 0)
         {
@@ -769,7 +764,7 @@ void cSPUIAssetDiscoveryCard::Init()
             if (pOldLayout != nullptr)
                 pOldLayout->FindWindowByID(0, 0);
         }
-        mpLayout->Init(L"AssetDiscovery", 0x40464100u, 1, 0x2edd95cau);
+        ((cSPUILayout*)mpLayout)->Init(L"AssetDiscovery", 0x40464100u, 1, 0x2edd95cau);
     }
 
     IWindow* pWindow = mpLayout->FindWindowByID(0xb4ae091du, 1);

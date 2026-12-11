@@ -17,6 +17,13 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace EA { namespace ArgScript { class cArguments; } }
+struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+};
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 namespace eastl { struct rbtree_node_base; }
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
@@ -314,7 +321,6 @@ struct ArgParser {
 
 struct EffectsParserProxy {
     void AddAnonDescription(cArguments* args, int type, cGameModelDescription* d, int flag);  // 0x00a6fd40
-    void AddDescription(cArguments* args, const void* key, int type, int flag);               // 0x00a6fc30
 };
 
 struct EAError { EAError(const char* msg); };
@@ -472,7 +478,6 @@ struct UVec {
     void* a1;
     void* a2;
     void resize(unsigned n);                             // 0x004afc80
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x004558a0
 };
 
 struct ModelError {
@@ -892,7 +897,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
     int count = 0;
     const char* const* argv = args->MainArguments(&count, 0, 1);
     if (count != 0) {
-        ((EffectsParserProxy*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
+        ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
         return;
     }
 
@@ -1115,7 +1120,7 @@ void cGameModelDeformCommand::Execute(cArguments& args)
             g->mpEnd = end + 1;
             if (end) *end = v;
         } else {
-            g->DoInsertValue(end, v);
+            ((SpUIntVector*)g)->DoInsertValue(end, v);
         }
     }
 }

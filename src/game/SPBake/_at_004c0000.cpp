@@ -18,6 +18,12 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
+struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
+    int Release();  // 0x00402420
+};
+struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(unsigned int);  // 0x0041ee90
+};
 namespace SP { struct RetailSkinPart; }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
@@ -456,12 +462,12 @@ inline void AddRefA(Tex* p) { _InterlockedIncrement(&p->mnRefCount); }
 struct ARef {
     Tex* mp;
     ARef() : mp(0) {}
-    ~ARef() { if (mp) mp->Release(); }
+    ~ARef() { if (mp) ((AtomicRefCounted*)mp)->Release(); }
     ARef& operator=(Tex* p) {
-        if (p != mp) { Tex* old = mp; if (p) AddRefA(p); mp = p; if (old) old->Release(); }
+        if (p != mp) { Tex* old = mp; if (p) AddRefA(p); mp = p; if (old) ((AtomicRefCounted*)old)->Release(); }
         return *this;
     }
-    void Reset(Tex* np) { Tex* old = mp; if (np) AddRefA(np); mp = np; if (old) old->Release(); }
+    void Reset(Tex* np) { Tex* old = mp; if (np) AddRefA(np); mp = np; if (old) ((AtomicRefCounted*)old)->Release(); }
     Tex** Addr();                               // @ 0x472b00
     Tex** AddrI() { return Addr(); }
 };
@@ -539,11 +545,11 @@ struct SkinObj {
     void Release();                             // EA::RefCountTemplate<int>::Release @ 0x453540
 };
 inline SkinRef& SkinRef::operator=(SkinObj* p) {
-    if (p != mp) { SkinObj* old = mp; if (p) p->AddRef(); mp = p; if (old) old->Release(); }
+    if (p != mp) { SkinObj* old = mp; if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
     return *this;
 }
 inline SkinRef& SkinRef::AssignA(SkinObj* p) {
-    if (p != mp) { SkinObj* old = mp; ScratchSlots<3>(); if (p) p->AddRef(); mp = p; if (old) old->Release(); }
+    if (p != mp) { SkinObj* old = mp; ScratchSlots<3>(); if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
     return *this;
 }
 struct IPropList { virtual void AddRef(); virtual void Release(); };
@@ -746,7 +752,7 @@ struct PlannerPtr {
             uint32_t dead[3];      // inline-expansion frame of the retail dtor
         }
         if (*self)
-            (*self)->Destroy();
+            ((EA::RefCountTemplate<int>*)(*self))->Release();
     }
 };
 struct Vec40 {
@@ -1721,7 +1727,7 @@ void cSPEditorSkinManager_s004c_4650::SetSkinResolutions(float realtime, float h
 bool Ed::Update5200(SkinDesc* desc)
 {
     if (mActive) {
-        if (Skin() && Check58b0()) {
+        if (Skin() && ((SP::cSPEditorSkinManager*)this)->IsSkinPaintRunning()) {
             GetSkinMgrA()->RemoveSkin(Skin());
             mpSkin = 0;
         }
@@ -1729,9 +1735,9 @@ bool Ed::Update5200(SkinDesc* desc)
         mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
         Skin()->mpThr = Thr();
         Skin()->mKey = mKey;
-        Skin()->m5c = MaxRef(AppProp()->GetIntProperty(0xb8864eac), 0x40);
+        Skin()->m5c = MaxRef(((SP::cDirectPropertyList*)AppProp())->GetIntProperty(0xb8864eac), 0x40);
         Skin()->m60 = -1;
-        Skin()->f65 = (desc->mId != 0x3d97a8e4 && AppProp()->GetDescription(0x2853e342)) ? 1 : 0;
+        Skin()->f65 = (desc->mId != 0x3d97a8e4 && ((SP::cDirectPropertyList*)AppProp())->BoolProp(0x2853e342)) ? 1 : 0;
         Skin()->f66 = desc->mId != 0x438f6347;
         Skin()->f67 = true;
         Skin()->f68 = false;
@@ -1739,8 +1745,8 @@ bool Ed::Update5200(SkinDesc* desc)
         Skin()->f6a = true;
         for (int t28 = 0; t28 < 3; t28++) {
             Skin()->mPos[t28] = desc->GetPos(t28);
-            Skin()->mAbil[t28] = desc->GetAbilA(t28);
-            Skin()->m28[t28] = desc->GetAbilB(t28);
+            Skin()->mAbil[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffect(t28);
+            Skin()->m28[t28] = ((SP::cSPEditorModel*)desc)->GetSkinEffectSeed(t28);
         }
         IPropPtr p4;
         if (((PropMgr*)SP::PropertyManager())->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
@@ -2120,7 +2126,7 @@ void EditorObject::Update(float value)
                     Property* pProp = 0;
                     if (pList->GetProperty(propertyId, (void**)&pProp)) {
                         if (*(uint16_t*)((char*)pProp + 0x12) == 0xd) {
-                            value = *pProp->GetFloat();
+                            value = *((EA::Variant*)pProp)->GetFloat();
                         }
                     }
                     pList->Release();
@@ -2144,8 +2150,8 @@ bool cSkinObject_s004c_b340::BuildMesh()
         return false;
 
     cDirectPropertyList_s004c_b340* props = g_015fd918;
-    float fScale = props->GetFloatProperty(0xa0304059u);
-    int   prop   = props->GetIntProperty(0x4f6a84fdu);
+    float fScale = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0xa0304059u);
+    int   prop   = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x4f6a84fdu);
     int   boneCount = (int)(mBones.mpEnd - mBones.mpBegin) >> 3;
     int   maxIdx = elems[count - 1].mParent + 1;
 

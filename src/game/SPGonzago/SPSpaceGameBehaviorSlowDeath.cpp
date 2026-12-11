@@ -16,6 +16,10 @@ extern "C" char g_1499810[];
 extern "C" char g_16df2f8[];
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+struct cInteractionAgent_s00ab_f0b0;
+struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
+    bool AddAgent(cInteractionAgent_s00ab_f0b0*);  // 0x00abf640
+};
 void operator delete[](void*);  // 0x00f47380
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     float FUN_00a049f0(int);  // 0x00a049f0
@@ -90,7 +94,6 @@ struct SlowDeathTimer {                         // SP::cGonzagoTimer (0x20 bytes
     uint8_t mPad00[0x20];
     void ctor();                                // 0x00b63890
     void dtor();                                // 0x00b638b0
-    void Restart();                             // 0x00bc3130  (this == &mTimer, cSPTimer::Restart)
 };
 struct SlowDeathCore {                          // 0xa0-byte cInteraction-derived behaviour object
     uint32_t mVt0;                              // +0x00
@@ -190,7 +193,6 @@ struct Behavior {                               // large behaviour/editor subjec
     uint8_t  mPad131[0x13c - 0x131];
     TuningSource* mTuning13C;                   // +0x13c
 
-    bool FUN_00abf640(int value);               // 0x00abf640
     void baseRemoveAgent(RemoveArgs args);      // 0x00abedb0
 
     int  FUN_01033f50();
@@ -240,7 +242,7 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
 // @ 0x01033ea0
 bool Behavior::FUN_01033ea0(int value)
 {
-    bool result = FUN_00abf640(value);
+    bool result = ((cInteraction_s00ab_f0b0*)this)->AddAgent((cInteractionAgent_s00ab_f0b0*)value);
     Queryable* owner = pv22();
     if (owner != 0) {
         Queryable* agent = owner->pv2(0xce9f6639);
@@ -315,7 +317,7 @@ void Behavior::SetDeathType(int deathType)
 {
     DeathView* self = (DeathView*)this;
     self->m74 = deathType;
-    self->mTimer.Restart();
+    ((SP::cSPTimer*)&self->mTimer)->Restart();
     Queryable* q = self->pv22();
     if (q == 0) {
         return;

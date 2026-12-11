@@ -21,6 +21,16 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace Simulator {
+struct cSpatialObjectView {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void MakeView_740(void*, void*, void*, void*);  // 0x00e92740
+    void SetAnimationsRunning(int, EA::ResourceMan::Key*);  // 0x00e93160
+}; }
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
 namespace Simulator { struct SpatialEffect; }
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -87,9 +97,6 @@ namespace SP {
 class cSPTimer_s00e9_3c60 {
  public:
     void               Start();                              // 0x00bc30f0
-    void               Restart();                            // 0x00bc3130
-    unsigned long long GetElapsedTime();                     // 0x00bc3190
-    void               FUN_00bc3170();                       // 0x00bc3170
     uint8_t pad[0x20];
 };
 }
@@ -164,7 +171,6 @@ class cTribe_s00e9_3c60 {
     uint8_t  mByte_556;                                      // +0x556
 
     bool FUN_00c9bf10();                                     // 0x00c9bf10
-    int  FUN_00a1ad10b();                                    // 0x00a1ad10
     void ChooseNewHutModel();                                // 0x00c99c30
 };
 }
@@ -212,7 +218,6 @@ class cSpatialObjectView {
     uint8_t  padA4[0x0c];
     uint8_t  mbZoomOutScale_b0;                              // +0xb0
 
-    void   MakeView_740(void* a, void* b, void* c, void* d); // 0x00e92740
     void   Init(void* a);                                    // 0x00e92910
     void   HandleSimulationUpdateBase(void* a, void* b);     // 0x00e92ca0
     cTribeView* CreateTribeView(cTribe_s00e9_3c60* iface);              // 0x00e93c60
@@ -236,7 +241,6 @@ class cTribeView : public cSpatialObjectView {
     void UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3);// 0x00e93f50
     void UpdateMatingEffect(cTribe_s00e9_3c60* param_2);                // 0x00e94450
     void HandleSimulationUpdate(void* a, void* b);           // 0x00e946b0
-    void FUN_00e93160(int a, int b);                         // 0x00e93160
 };
 }
 namespace SP {
@@ -424,7 +428,7 @@ cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
 namespace SP {
 void cSpatialObjectView::SetupTribeView(void* a, void* b, void* c, void* d)
 {
-    MakeView_740(a, b, c, d);
+    ((Simulator::cSpatialObjectView*)this)->MakeView_740(a, b, c, d);
     if (a == 0)
         return;
     cTribe_s00e9_3c60* t = (cTribe_s00e9_3c60*)((cTribe_s00e9_3c60*)a)->AsInterface(0xee02c7);
@@ -510,7 +514,7 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
 namespace SP {
 void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60* param_3)
 {
-    int mode = param_2->FUN_00a1ad10b();
+    int mode = ((SP::cCityData*)param_2)->GetSize();
     uint32_t id;
     if (mode == 0)
         id = 0x79610ed9;
@@ -603,10 +607,10 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
         else if (state == 5)
         {
             mbTransition_35 = 1;
-            mTimer_40.Restart();
+            ((SP::cSPTimer*)&mTimer_40)->Restart();
             mTimerTarget_38 = 0x12c;
             mTimerTargetHi_3c = 0;
-            int mode2 = param_3->FUN_00a1ad10b();
+            int mode2 = ((SP::cCityData*)param_3)->GetSize();
             uint32_t id2;
             if (mode2 == 0)
                 id2 = 0x8324e848;
@@ -626,12 +630,12 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
 
     if (mbTransition_35 != 0)
     {
-        unsigned long long el = mTimer_40.GetElapsedTime();
+        unsigned long long el = ((SP::cSPTimer*)&mTimer_40)->GetElapsedTime();
         uint32_t hi = (uint32_t)(el >> 32);
         uint32_t lo = (uint32_t)el;
         if (hi >= mTimerTargetHi_3c && (hi > mTimerTargetHi_3c || lo > mTimerTarget_38))
         {
-            mTimer_40.FUN_00bc3170();
+            ((SP::cSPTimer*)&mTimer_40)->Reset();
             mbTransition_35 = 0;
             changed = true;
         }
@@ -701,7 +705,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
 {
     if (param_2->mByte_218 == 0 && param_2->mInt_21c < 1)
     {
-        FUN_00e93160(0, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
         if (mpObject->GetEffect(0x50b2c615))
             ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x50b2c615, 1);
         if (mpObject->GetEffect(0x50b2c617))
@@ -712,7 +716,7 @@ void cTribeView::UpdateMatingEffect(cTribe_s00e9_3c60* param_2)
     }
     else
     {
-        FUN_00e93160(1, 0);
+        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
         uint32_t id;
         if (param_2->mByte_218 == 0)
         {

@@ -18,6 +18,9 @@
 #include "SP/cSPPalettePageUI.h"
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct IPropertyMap;
@@ -118,8 +121,7 @@ class wstring {
   wchar_t* mpCapacity;
   wstring()
       : mpBegin(&gEmptyWString), mpEnd(&gEmptyWString), mpCapacity(&gEmptyWString + 1) {}
-  ~wstring() { DeallocateSelf(); }
-  void DeallocateSelf();  // 0x00933960
+  ~wstring() { ((WideStr*)this)->DeallocateSelf(); }
 };
 }
 namespace EA {

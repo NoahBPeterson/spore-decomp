@@ -18,6 +18,11 @@ extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+struct Quat;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+};
 void operator delete[](void*);  // 0x00f47380
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void FUN_00b10760(float, float, float);  // 0x00b10760
@@ -103,7 +108,6 @@ struct cGameNounManager {
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void  RemoveNoun(cNoun* pNoun);                         // 0x00b225d0
     void* CreateNoun(uint32_t nType);                       // 0x00b22640
 };
 struct cParser;
@@ -112,7 +116,6 @@ struct cArgumentSpec {
     uint8_t mPad00[0xc8];                                   // +0x00 .. +0xc7
 
     void  Init(bool bFlag);                                 // 0x0083a9f0
-    void  Parse(cArguments* pArguments, cParser* pParser);   // 0x0083b9d0
     void  Done();                                           // 0x00405050
     const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
 };
@@ -214,7 +217,6 @@ struct cCameraCtl {
 };
 namespace SP {
 struct cPlanetModel_s00d1_4a60 {
-    void* BuildSurfaceOrientation(void* pOut, const void* pDir);         // 0x00b7f190
     void* DirectionToSurfacePosition(void* pOut, const void* pDir);      // 0x00b815a0
 };
 }
@@ -312,7 +314,7 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        SP_GetNounManager()->RemoveNoun(mpGameplayMarker);
+        ((SP::cGameNounManager*)SP_GetNounManager())->RemoveNoun((SP::cGameData*)mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;
@@ -380,7 +382,7 @@ void cCommandGameplayMarker::SpawnMarker(cArguments* pArguments)
     mDefinitionID = 0;
     mGroupID = 0;
 
-    mArgSpec.Parse(pArguments, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
     cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
     if (pNoun)
@@ -426,7 +428,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
     mAlpha = 0.0f;
     mBeta = 0.0f;
 
-    mArgSpec.Parse(pArguments, mpParser);
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)pArguments, (EA::ArgScript::cIParser*)mpParser);
 
     cNoun* pNoun = (cNoun*)SP_GetNounManager()->CreateNoun(0x036be27e);
     if (pNoun)
@@ -450,7 +452,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
         mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
         pMarker->mSpatial.SetPosition(&mAlphaVector);
         cVec3 vSurface;
-        pMarker->mSpatial.SetOrientation(((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->BuildSurfaceOrientation(&vSurface, &mAlphaVector));
+        pMarker->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vSurface, (Vec3 const*)&mAlphaVector));
         return;
     }
 
@@ -487,7 +489,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 
     cVec3 vOrientation;
     pMarker->mSpatial.SetOrientation(
-        ((SP::cPlanetModel_s00d1_4a60*)SP::PlanetModel())->BuildSurfaceOrientation(&vOrientation, pMarker->mSpatial.GetPosition()));
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quat*)&vOrientation, (Vec3 const*)(pMarker->mSpatial.GetPosition())));
 }
 
 // @ 0x00d14e50

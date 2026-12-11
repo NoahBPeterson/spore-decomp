@@ -300,7 +300,6 @@ class sp_vector {
 struct Property {
   char pad[0x12];
   unsigned short mType;  // +0x12
-  int* GetInt();         // 0x0041e990
 };
 namespace EA {
 namespace ResourceMan {
@@ -368,7 +367,7 @@ namespace SP {
 inline bool GetIntProperty(cPropertyList_s005c_6340* list, uint32_t id, int& value) {
   Property* prop;
   if (list->GetProperty(id, prop) && prop->mType == 9) {
-    value = *prop->GetInt();
+    value = *((EA::Variant*)prop)->GetInt();
     return true;
   }
   return false;

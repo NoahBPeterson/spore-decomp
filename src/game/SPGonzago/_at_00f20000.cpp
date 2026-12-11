@@ -293,8 +293,6 @@ struct Ctx {
     void* getWorld();                // 0x006c0200 reads [ecx+0x18]
 };
 struct Mgr {
-    void  RemoveNoun(void* noun);    // 0x00b225d0
-    void* GetAvatar();               // 0x00b1fdb0
 };
 struct SimCtx {
     void  b720e0();                  // 0x00b720e0
@@ -591,7 +589,6 @@ struct Fns {
     int*   f3f950(void* noun);                   // 0x00f3f950
     int*   b18530();                             // 0x00b18530  cGameData accessor
     int**  b1f9c0();                             // 0x00b1f9c0  item list begin/end
-    void   b225d0(void* n);                      // 0x00b225d0  RemoveNoun
     void*  b20c60(void* type);                   // 0x00b20c60  CreateNoun
     void   f1be10(void* a, void* b);             // 0x00f1be10  AddObj
     void   f1b260(void* a, void* b, void* c);    // 0x00f1b260  q3
@@ -848,7 +845,6 @@ struct LayoutTree {          // 0x1c-byte Simulator event-tree header
   unsigned char mPad11[3];   // +0x11
   void*  mpSize;             // +0x14
   unsigned mPad18;           // +0x18
-  void Destroy(void* pNode);         // 0x00f240d0
 };
 struct LayoutGlobal {        // 0x38-byte Simulator layout singleton
   LayoutTree worlds;         // +0x00
@@ -1375,7 +1371,7 @@ void __cdecl FUN_00f20d80(IdObj* self)
         int id = *(int*)((char*)node + 0x10);
         if (self->m4() == id) {
             int v = (int)node->value;
-            ((Mgr*)SP::NounManager())->RemoveNoun((void*)v);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)((SP::cGameData*)v));
         }
         node = (TreeNode*)RBTreeIncrement(node);
         g = g_pEventLog;
@@ -1451,7 +1447,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
     EffectObj_00f20ef0* obj = s->GetObj();
     Mgr* mgr = (Mgr*)SP::NounManager();
-    char* av = (char*)mgr->GetAvatar();
+    char* av = (char*)((SP::cGameNounManager*)mgr)->GetAvatar();
     if (!((Simulator::cSpatialObject*)obj)->HasEffect(fxId)) {
         obj->AddEffect(fxId);
     }
@@ -1749,7 +1745,7 @@ void FUN_00f239f0(int* ev)
     int u1c[3];
     FUN_00f20be0(u1c, (void*)ev[6], DAT_016c83d0, 0, 0, 0);
     unsigned int spid = (unsigned int)FUN_00ac8fa0((void*)ev[6], DAT_016c83a4, 0);
-    ((Fns*)SP_NounManager())->b225d0(((Evt*)ev)->v04());
+    ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)ev)->v04()));
     FUN_00f21d30(pos, orient, scale, spid);
 
     if (*(int*)((char*)gd + 0x48) != 1) {
@@ -1785,7 +1781,7 @@ void FUN_00f23be0(void* a, int* b, int* c)
     void* mgr = *(void**)((char*)DAT_016c7aa4 + 0x78);
     ((Fns*)mgr)->f1b260(((Evt*)c)->v04(), ((Evt*)b)->v04(), a);
     ((Fns*)a)->c15d50(((Evt*)b)->v08(), 1, 0);
-    ((Fns*)SP_NounManager())->b225d0(((Evt*)b)->v04());
+    ((SP::cGameNounManager*)SP_NounManager())->RemoveNoun((SP::cGameData*)(((Evt*)b)->v04()));
     ((cSPEditorVerbTray*)(*(void**)((char*)DAT_016c7aa4 + 0x78)))->Step();
 }
 
@@ -1961,7 +1957,7 @@ struct EventTreeHdr_s00f2_4390 {
     int   mnSize;       // +0x14
     void reset()
     {
-        ((EventTree*)this)->Destroy(mpParent);
+        ((EventTree*)this)->Destroy((int*)mpParent);
         mpRight = (int*)&mpLeft;
         mpLeft = (int*)&mpLeft;
         mpParent = 0;
@@ -2206,7 +2202,7 @@ void fn24d90()
     LayoutTree& c = g->collections;
     ((WorldMapStorage*)&c)->DoNukeSubtree((eastl::rbtree_node_base*)c.mpRoot);                             // free the world tree
     LayoutTree& w = g->worlds;
-    w.Destroy(w.mpRoot);                                   // destroy the collection tree
+    ((EventTree*)&w)->Destroy((int*)w.mpRoot);                                   // destroy the collection tree
     operator delete[](g);
   }
 }

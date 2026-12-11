@@ -21,6 +21,9 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
 struct Stimulus;
 struct StimulusTarget;
 struct EntryState {  // defined in SPGonzago/_at_00bc0000.cpp
@@ -284,7 +287,6 @@ public:
 
 class cSim5a8 {
 public:
-    float NodeRatio();                     // 0x00bfc490
 };
 
 class cNotificationMgr {
@@ -350,7 +352,6 @@ public:
     virtual void ve8(int a); virtual void vec(); virtual void vf0();
 
     bool  AnimationFinished(int anim);                   // 0x00c12400
-    int   PlayAnimation(int id, int a, int b);           // 0x00c12190
     int   PlayAnimationWithTargetObj(int id, void* target, int a, int b);  // 0x00c14940
     void  Attack(cSPCreatureBase* target, int a);        // 0x00c1e460
     void  MoveToPointAndFacingAtSpeed(int speed, Vector3* pos, Vector3* facing, float a, float b);
@@ -358,8 +359,6 @@ public:
     void  MoveToPointAtSpeed(int speed, Vector3* pos, float a, float b);   // 0x00c1c1d0
     void* GetFieldE7C();                                 // 0x00c0ee60
     bool  BehaviourFlag();                               // 0x00c0b780
-    bool  SomeBool();                                    // 0x00c0b770
-    float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
     bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
@@ -788,12 +787,12 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             FUN_00d70b10(dt, (SP::cSPCreatureBase_s00d7_0080*)self, (SP::EatCtx*)ctx);
         ctx->mbField08 = 0;
 
-        float v = self->SomeRatio();
+        float v = ((SP::cSPCreatureBase*)self)->GetHunger();
         bool ready = v >= g_f01687a00 &&
-                     (ctx->mbField09 == 0 || self->mObj5a8.NodeRatio() >= 1.0f);
+                     (ctx->mbField09 == 0 || ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent() >= 1.0f);
         if (ready)
         {
-            if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
+            if (((self->mFlagsB58 >> 9) & 1) != 0 && !((SP::cSPCreatureBase*)self)->IsAdult())
             {
                 self->ve8(1);
                 if (PosseSim_Instance())
@@ -924,7 +923,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             {
                 int r = RandomUint32Uniform(3000);
                 ctx->mTimer = (float)r * 0.001f + 4.0f;
-                self->PlayAnimation(0xf14faa42, 1, -1);
+                ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
             }
             else
             {
@@ -936,12 +935,12 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         FUN_00d85540(self);
         if (food->mField1e8 == 4)
         {
-            ctx->mAnimId = self->PlayAnimation(0x282d205, 1, -1);
+            ctx->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x282d205, 1, -1);
             ctx->mState = 2;
             ctx->mTimer = 0.0f;
 
             float base = self->mField5e0;
-            float maxv = self->mObj5a8.NodeRatio();
+            float maxv = ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent();
             float v = maxv * g_f01582e68 + base;
             if (v <= 0.0f)
                 v = 0.0f;

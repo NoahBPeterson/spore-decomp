@@ -28,6 +28,9 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
 struct Transform;
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
@@ -83,7 +86,6 @@ extern const float g_1485720;                // 1.0f
 struct PropertyG4f {                         // property record: type tag at +0x12 (9 = int)
     char pad[0x12];
     unsigned short mType;
-    int* GetInt();                           // 0x0041e990
 };
 struct PropListG4f {                         // reference-counted property list
     virtual void AddRef();                   // +0x00
@@ -140,7 +142,7 @@ inline bool GetIntProp(PropListG4f* list, uint32_t id, int& out)
         return false;
     PropertyG4f* prop;
     if (list->GetProp(id, &prop) && prop->mType == 9) {
-        out = *prop->GetInt();
+        out = *((EA::Variant*)prop)->GetInt();
         return true;
     }
     return false;
@@ -296,9 +298,8 @@ struct Variant {
         else
             Set(0x20, base | 0x20, data, sizeof(ResourceKey), count);
     }
-    ~Variant() { if (mnFlags & 4) Destruct(false); }
+    ~Variant() { if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false); }
     void Set(unsigned short type, int flags, const void* data, unsigned size, unsigned count);   // 0x0093dd80
-    void Destruct(bool b);   // 0x0093db80
 };
 struct cPropertyList {
     virtual void AddRef();     // +0x00
@@ -611,7 +612,6 @@ struct PropMgr {
 bool GetBoolProperty(IRef* p, uint32_t id, bool* out);   // 0x407190
 struct PropVal {
     char pad[0x12]; unsigned short type;
-    float* GetFloat();   // 0x41ea70
 };
 struct PVSlot { int pad; PropVal* p; };
 // ---- items of slice s004eda30 end
@@ -622,7 +622,6 @@ struct Property {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 0xd = float)
     bool* GetBool();                // 0x0041e920
-    float* GetFloat();              // 0x0041ea70
 };
 struct PropertyList_s004e_e9b0 {
     virtual int Release_();         // 0
@@ -763,7 +762,6 @@ struct Elem16Vec {
     Elem16_s004e_f880* mpEnd;
     Elem16_s004e_f880* begin() { return mpBegin; }
     Elem16_s004e_f880* end() { return mpEnd; }
-    bool empty() const;             // @ 0x00526430
     Elem16_s004e_f880* Find(PartHandle id);
 };
 struct Elem16Map {
@@ -801,7 +799,6 @@ struct BlockKeyElemVec {
     BlockKeyElem* mpEnd;
     BlockKeyElem* begin() { return mpBegin; }
     BlockKeyElem* end() { return mpEnd; }
-    bool empty() const;             // @ 0x00526430
     BlockKeyElem* Find(BlockKey key);
 };
 struct BlockKeyMap {
@@ -861,7 +858,6 @@ struct ValidityBits_s004f_01f0 {
 struct Property_s004f_01f0 {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (0xd = float)
-    float* GetFloat();              // @ 0x0041ea70
 };
 struct cPropertyList_s004f_01f0 : RefCounted {
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
@@ -962,7 +958,7 @@ cModelManager* ModelManager();      // @ 0x00401010
 inline void GetPropertyFloat(cPropertyList_s004f_01f0* pList, uint32_t id, float& dst) {
     Property_s004f_01f0* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == 0xd)
-        dst = *prop->GetFloat();
+        dst = *((EA::Variant*)prop)->GetFloat();
 }
 inline float fabsf(float _X) { return (float)fabs((double)_X); }
 inline float __cdecl fabs(float _X) { return (fabsf(_X)); }   // <math.h> C++ fabs(float) overload (x86)
@@ -986,8 +982,6 @@ struct Property_s004f_1350 {
     char pad[0x12];
     uint16_t mType;                 // +0x12 (1 = bool, 9 = int32, 0xd = float)
     bool* GetBool();                // @ 0x0041e920
-    int* GetInt32();                // @ 0x0041e990
-    float* GetFloat();              // @ 0x0041ea70
 };
 struct cPropertyList_s004f_1350 : RefCounted {
     virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
@@ -1030,12 +1024,12 @@ struct cEditorModel_s004f_1350 {
 inline void GetPropertyInt(cPropertyList_s004f_1350* pList, uint32_t id, int& dst) {
     Property_s004f_1350* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == 9)
-        dst = *prop->GetInt32();
+        dst = *((EA::Variant*)prop)->GetInt();
 }
 inline void GetPropertyFloat_s004f_1350(cPropertyList_s004f_1350* pList, uint32_t id, float& dst) {
     Property_s004f_1350* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == 0xd)
-        dst = *prop->GetFloat();
+        dst = *((EA::Variant*)prop)->GetFloat();
 }
 inline void GetPropertyBool_s004f_1350(cPropertyList_s004f_1350* pList, uint32_t id, bool& dst) {
     Property_s004f_1350* prop;
@@ -1114,7 +1108,6 @@ template<class T> struct AutoRefCount_s004f_3de0 {
 };
 namespace SP {
 struct cPropertyList_s004f_3de0 : RefCounted {
-    bool HasProperty(uint32_t propID);                       // @ 0x6a25a0
 };
 }
 namespace SP {
@@ -1206,7 +1199,6 @@ struct wstring {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     unsigned int find(wchar_t c, unsigned int pos);
-    void reserve(unsigned int n);        // 0x0042e610 (WString_reserve)
     void push_back(wchar_t c);           // 0x004f6510
 };
 struct Key { int a; int pad; int c; };
@@ -2486,7 +2478,7 @@ bool FUN_004ee560(char* res, Flags128* flags)
         if (prop->Has(0xf023ed73)) {
             PVSlot pv1;
             if (prop && prop->Get(0xf023ed73, (void**)&pv1.p) && pv1.p->type == 0xd)
-                lo = *pv1.p->GetFloat();
+                lo = *((EA::Variant*)pv1.p)->GetFloat();
             if (*(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10) < lo - 1.5258789e-05f) {
                 if (flags) flags->set(7, true);
                 return false;
@@ -2495,7 +2487,7 @@ bool FUN_004ee560(char* res, Flags128* flags)
         if (prop->Has(0xf023ed79)) {
             PVSlot pv2;
             if (prop && prop->Get(0xf023ed79, (void**)&pv2.p) && pv2.p->type == 0xd)
-                hi = *pv2.p->GetFloat();
+                hi = *((EA::Variant*)pv2.p)->GetFloat();
             if (hi + 1.5258789e-05f < *(float*)(p15->mpBegin + iEntry * 0x1d8 + 0x10)) {
                 if (flags) flags->set(7, true);
                 return false;
@@ -2624,15 +2616,15 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
         PropertyList_s004e_e9b0* c1 = cfg.mp;
         Property* p1;
         if (c1 && c1->GetProperty(0x700db77d, p1) && p1->mType == 0xd)
-            maxRadius = *p1->GetFloat();
+            maxRadius = *((EA::Variant*)p1)->GetFloat();
         PropertyList_s004e_e9b0* c2 = cfg.mp;
         Property* p2;
         if (c2 && c2->GetProperty(0x2704959d, p2) && p2->mType == 0xd)
-            maxZ = *p2->GetFloat();
+            maxZ = *((EA::Variant*)p2)->GetFloat();
         PropertyList_s004e_e9b0* c3 = cfg.mp;
         Property* p3;
         if (c3 && c3->GetProperty(0x44c7f29f, p3) && p3->mType == 0xd)
-            minZ = *p3->GetFloat();
+            minZ = *((EA::Variant*)p3)->GetFloat();
         maxRadius = maxRadius / 2.0f;
         int i = 0;
         int n = pv->size();
@@ -2678,7 +2670,7 @@ bool CheckBlockParts(cEditorModel* model, const uint32_t& key, ValidityBits_s004
     (void)modelType;
     ScratchSlots<17>();
     BlockKeyElemVec& allowed = g_BlockKeys[key];
-    if (allowed.empty()) {
+    if (((VectorU32*)&allowed)->empty()) {
         if (validity)
             validity->set(5, false);
         return true;
@@ -2730,7 +2722,7 @@ bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f8
 
     ScratchSlots<17>();
     Elem16Vec* p30 = &g_AllowedParts[key];
-    if (p30->empty()) {
+    if (((VectorU32*)p30)->empty()) {
         if (validity)
             validity->set(0x12, false);
         return true;
@@ -3064,7 +3056,7 @@ bool FUN_004f2210(int a, Flags128* flags)
         if (l) {
             PropertyG4f* prop;
             if (l->GetProp(0xb1b76a19u, &prop) && prop->mType == 9)
-                value = *prop->GetInt();
+                value = *((EA::Variant*)prop)->GetInt();
         }
     }
     bool ok = FUN_004f21e0(a, value);
@@ -3443,7 +3435,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
 {
     ValidityBits_s004f_3de0 validity;
 
-    if (AppProperties()->HasProperty(0x055d7ca1))   // validation disabled by app property
+    if (((SP::cDirectPropertyList*)AppProperties())->BoolProp(0x055d7ca1))   // validation disabled by app property
         return validity;
 
     if (tests.test(kValidityMissingPacks)) {
@@ -3757,7 +3749,7 @@ void wstring::push_back(wchar_t c)
         const unsigned int nLen = (unsigned int)(mpEnd - mpBegin) + 1;
         const unsigned int n2 = (unsigned int)(mpCapacity - mpBegin) - 1;
         const unsigned int nNeed = (n2 > 8) ? (2 * n2) : 8;
-        reserve(max_alt(nNeed, nLen));
+        ((WString_s0042_dee0*)this)->reserve(max_alt(nNeed, nLen));
     }
     *mpEnd++ = c;
     *mpEnd = 0;

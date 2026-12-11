@@ -297,7 +297,6 @@ struct FixedHashTable {                         // eastl::hashtable<...ImageCurs
     char      mNodeBuffer[0x500];               // +0x138
 
     void DoFreeNodes(HNode_s0097_e1f0** buckets, unsigned n);  // 0x0097e030
-    void DoRehash(unsigned n);                      // 0x0097dc30
 };
 struct FixedMap : FixedHashTable {              // eastl::fixed_hash_map<unsigned,ImageCursor,64,64,1,...>
     struct HashT {};
@@ -631,7 +630,7 @@ FixedMap::FixedMap(const HashT& a, const PredT& b)
     mnElementCount = 0;
     need = ((PolicyCalc*)(void*)&mPolicy[0])->NextCount(0);
     if (mnBucketCount < need)
-        DoRehash(need);
+        ((Cur::Table*)this)->DoRehash(need);
 }
 
 // @ 0x0097e380

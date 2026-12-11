@@ -48,7 +48,6 @@ class Mutex_s0092_45b0 {
 public:
     EAMutexData mMutexData;
     void Lock(unsigned* pTimeout);  // 0x009221b0 (EA::Thread::Mutex::Lock)
-    int  Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
     ~Mutex_s0092_45b0();
 };
 }
@@ -251,7 +250,6 @@ struct Mutex {
     Mutex* Init(const char* name, bool b);    // 0x009222a0 (Mutex::Mutex)
     void Destroy();                           // 0x00922130 (~Mutex)
     void Lock(const void* ctx);               // 0x009221b0
-    int  Unlock();                            // 0x00922270
 };
 }
 }
@@ -522,7 +520,7 @@ void TraceHelperTable::UpdateTracer(ITracer_s0092_45b0* pTracer)
         h->mbEnabled = true;
         h->mbDisabled = false;
     }
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -606,7 +604,7 @@ TraceHelper_s0092_45b0* TraceHelperTable::ReserveHelper(unsigned type, const cha
     mMutex.Lock(&g_timeout_143dffc);
     void* m = operator new[](0x24, "EATrace/TraceHelper", 0, 0, 0, 0);
     TraceHelper_s0092_45b0* h = m ? new (m) TraceHelper_s0092_45b0(type, name, level, loc) : 0;
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
     return h;
 }
 }}  // namespace EA::Trace
@@ -653,7 +651,7 @@ void TempTraceHelperMap::ReleaseHelpers()
     mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
     mTable.mnElementCount = 0;
     mbHelpersReserved = false;
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -749,7 +747,7 @@ void TraceHelperTable_s0092_5770::UnregisterHelper(TraceHelper_s0092_5770* h)
     h->mIsFilterEvaluated = false;
     TraceHelper_s0092_5770** it = mVec.find(h);
     if (it != mVec.mpEnd) mVec.erase(it);
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 
@@ -823,7 +821,7 @@ void TraceHelperTable_s0092_5770::RegisterHelper(TraceHelper_s0092_5770* h)
     h->mIsFiltered = true;
     h->mIsFilterEvaluated = false;
     mVec.push_back(h);
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 }}  // namespace EA::Trace
 extern "C" unsigned g_timeout_143dffc = 0xffffffffu;  // 0x0143dffc

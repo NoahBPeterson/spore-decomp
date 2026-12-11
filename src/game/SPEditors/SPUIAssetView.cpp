@@ -172,7 +172,6 @@ struct Outer { char pad[0x10]; ISub sub; };
 void FUN_00657e20(void* obj, int arg);              // 0x00657e20 (cdecl)
 struct AssetView {
     void SetWindowArea(char animate);   // 0x00657ad0
-    void SetFirstUpdate(int b);         // 0x00657930
     char IsReady();                     // 0x00657dd0
     void OnDetach();                    // 0x00657e00
     void UpdateVerbIcon();              // 0x00657e60
@@ -181,7 +180,6 @@ struct AssetView {
 
 // ---- items of slice s006589d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AssetViewS68 {
-    void Show();   // 0x00657810
     void SetPos(float x, float y, char snap);   // 0x00658e00 (ret 0xc)
 };
 // ---- items of slice s006589d0 end
@@ -233,8 +231,6 @@ extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
     void FUN_006596b0();
-    void FUN_00657ad0(int a);
-    void FUN_00657e60();
     void FUN_00659ec0();
     unsigned long long Stopwatch_GetElapsed();
     void Stopwatch_Restart();
@@ -309,7 +305,6 @@ struct AtomicRefCounted_av {              // intrusive object whose atomic refer
 struct LimitStopwatch_av {                // EA::LimitStopwatch (0x10 bytes)
     uint32_t m0, m4, m8, mc;
     char IsTimeUp();                      // 0x005ff1c0
-    void SetTimeLimit(unsigned ms, bool flag);   // 0x0093a480
 };
 struct cSPUIAssetView_s0065_a070 {
     char  b00[0xc];                    // 0x00
@@ -378,16 +373,12 @@ struct cSPUIAssetView_s0065_a070 {
     void LoadLayout();  // 0x0065a070 (cSPUIAssetView::LoadLayout)
     void Update(unsigned int dt, bool b);  // 0x0065a990 (cSPUIAssetView::Update)
     bool IsAnimTargetDifferent();  // 0x006577a0 (cSPUIAssetView::IsAnimTargetDifferent)
-    void Hide();  // 0x00657870 (cSPUIAssetView::Hide)
     void Show();  // 0x00657810 (cSPUIAssetView::Show)
-    void SetFirstUpdate(int b);  // 0x00657930 (cSPUIAssetView::SetFirstUpdate)
     char  KeyHandler(void* win, struct UIEvent_s0065_7bc0* ev);   // 0x00657bc0 (ret 8)
-    void  SelectAsset(int a, char b, int c, char d, char e);      // 0x00657a30
     void  SetRefs(void* p24, void* p90, char fc, char fd);        // 0x006582f0 (ret 0x10)
     void  FUN_006589d0(char force);                               // 0x006589d0 (ret 4)
     void  FUN_00658c70(struct UIEvent_s0065_7bc0* ev);            // 0x00658c70 (ret 4)
     void  FUN_00659a20();                                         // 0x00659a20
-    void  m57640(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void** out, void* a9);   // 0x00657640 (ret 0x24)
 };
 struct SpVec {
     void* begin;
@@ -455,7 +446,6 @@ void SporepediaVecSetSize(int n);  // 0x0065aed0
 
 // ---- items of slice s006596b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPUILayoutS69 {                                      // this+0x20
-    void* FindWindowByID(uint32_t id, bool recurse);         // 0x008105B0
 };
 void  FUN_00659270(void* self);                              // 0x00659270
 void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00807BB0
@@ -910,7 +900,7 @@ void AssetView::SetWindowArea(char animate)
         void* w = *(void**)(s + 0x50);
         (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
     }
-    SetFirstUpdate(s[0x15]);
+    ((cSPUIAssetView*)this)->SetFirstUpdate(s[0x15]);
     if (!*(void**)(s + 0x28) || !*(void**)(s + 0x24) || !s[0xfc])
         return;
     void* target = *(void**)(s + 0x24);
@@ -1006,7 +996,7 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
             return 1;
         }
         if (sub == 0x643e520) {
-            SelectAsset(1, 1, 0, 0, 0);
+            ((cSPUIAssetView*)this)->SelectAsset(1, 1, 0, 0, 0);
             return 1;
         }
     }
@@ -1178,7 +1168,7 @@ void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
         }
         if (mWinName) {
             vc2(mWinName, 0x7c, 1, 0);
-            SetFirstUpdate(mFirstUpdate);
+            ((cSPUIAssetView*)this)->SetFirstUpdate(mFirstUpdate);
         }
         if (mP78) vc2(mP78, 0x7c, 1, 0);
         if (mP7c) vc2(mP7c, 0x7c, 1, 0);
@@ -1220,7 +1210,7 @@ void cSPUIAssetView_s0065_a070::FUN_00658c70(UIEvent_s0065_7bc0* ev)
     }
     if (mLimit.m0 || mLimit.m4) {
         if (mLimit.IsTimeUp()) {
-            mLimit.SetTimeLimit(500, true);
+            ((EA::LimitStopwatch*)&mLimit)->SetTimeLimit(500, true);
             return;
         }
         if ((((unsigned char*)ev)[0x14] & 3) != 0)
@@ -1239,9 +1229,9 @@ void cSPUIAssetView_s0065_a070::FUN_00658c70(UIEvent_s0065_7bc0* ev)
         local_e = 1;
         local_d = 1;
     } else {
-        mLimit.SetTimeLimit(500, true);
+        ((EA::LimitStopwatch*)&mLimit)->SetTimeLimit(500, true);
     }
-    SelectAsset(0, 1, 0, local_e, local_d);
+    ((cSPUIAssetView*)this)->SelectAsset(0, 1, 0, local_e, local_d);
     void* audio = EA_Audio_GetSystemAT_av();
     int state = audio ? vcr0(audio, 0x20) : 0;
     RecordEvent2(0x49cfcdd2, state);
@@ -1261,7 +1251,7 @@ void AssetViewS68::SetPos(float x, float y, char snap)
     if (w) {
         float* p = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)w + 0x34))(w);
         if (p[0] != *(float*)(s + 0xc) || p[1] != *(float*)(s + 0x10))
-            ((AssetViewS68*)s)->Show();
+            ((cSPUIAssetView*)s)->Show();
     }
 }
 
@@ -1456,7 +1446,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
                 kb[2] = kc[2];
             }
             if (ka[0] && kb[0])
-                m57640((void*)kb[0], (void*)kb[1], (void*)kb[2], (void*)ka[0], (void*)ka[1], (void*)ka[2],
+                ((cSPUIAssetView*)this)->m57640((void*)kb[0], (void*)kb[1], (void*)kb[2], (void*)ka[0], (void*)ka[1], (void*)ka[2],
                        mP78, ((PPTypeParam_av*)&mP88)->AsPPTypeParam(), asset);
             vc0(props, 4);
         }
@@ -1470,7 +1460,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
             int k1 = g[0x1d4 / 4];
             int k2 = g[0x1d8 / 4];
             if (((char*)SP_AssetBrowser())[0x1c] && k0 && mP80 && mP84)
-                m57640((void*)k0, (void*)k1, (void*)k2, 0, 0, 0,
+                ((cSPUIAssetView*)this)->m57640((void*)k0, (void*)k1, (void*)k2, 0, 0, 0,
                        mP80, ((PPTypeParam_av*)&mP8c)->AsPPTypeParam(), asset);
         }
         if (!mP8c)
@@ -1514,8 +1504,8 @@ void FUN_00659ec0(void* pSelf)
             uint32_t id = 0xb4daee50;
             int nIdx = 0;
             for (int i = nCount; i != 0; --i) {
-                void* pWinA = ((cSPUILayoutS69*)(self + 0x20))->FindWindowByID(id - 0x10, true);
-                void* pWinB = ((cSPUILayoutS69*)(self + 0x20))->FindWindowByID(id, true);
+                void* pWinA = ((cSPUILayout*)(self + 0x20))->FindWindowByID(id - 0x10, true);
+                void* pWinB = ((cSPUILayout*)(self + 0x20))->FindWindowByID(id, true);
                 if (pWinA && pWinB) {
                     if (*(int*)((char*)pBegin + nIdx) == 0) {
                         ((void (*)(void*, int, int))(*(void***)pWinB)[0x7c / 4])(pWinB, 1, 0);
@@ -1580,7 +1570,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 
     AssignWin_s0065_a070(&mWinThumbnail, mLayout->FindWindowByID(0x6650680, 1));
     AssignWin_s0065_a070(&mWinThumbnailBackdrop, mLayout->FindWindowByID(0x548e69a6, 1));
-    SetFirstUpdate(mFirstUpdate);
+    ((cSPUIAssetView*)this)->SetFirstUpdate(mFirstUpdate);
     AssignWin_s0065_a070(&mWinAuthor, mLayout->FindWindowByID(0xf3c6d819, 1));
     AssignWin_s0065_a070(&mWinTimestamp, mLayout->FindWindowByID(0x13d938db, 1));
     ((G*)this)->FUN_006596b0();
@@ -1609,7 +1599,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     AssignWin_s0065_a070(&mWinLocked, mLayout->FindWindowByID(0x5492085e, 1));
     if (mWinLocked) vc1p_s0065_a070(mWinLocked, 0x80, (void*)0x13ec468);
     AssignWin_s0065_a070(&mWinGameplayContainer, mLayout->FindWindowByID(0x65bd7c8, 1));
-    ((G*)this)->FUN_00657ad0(0);
+    ((AssetView*)this)->SetWindowArea(0);
 
     if (mP90) {
         fF0 = (char)vci0(mP90, 0x74);
@@ -1714,7 +1704,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     }
     AssignWin_s0065_a070(&mP74, mLayout->FindWindowByID(0x5dd2988, 1));
     if (mP74) vc2_s0065_a070(mP74, 0x7c, 1, 0);
-    ((G*)this)->FUN_00657e60();
+    ((AssetView*)this)->UpdateVerbIcon();
     fF5 = 1;
 }
 
@@ -1734,7 +1724,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
     }
 
     if (fF7) {
-        if (!IsAnimTargetDifferent()) Hide();
+        if (!IsAnimTargetDifferent()) ((cSPUIAssetView*)this)->Hide();
     }
 
     if (mWinGameplayName == 0 && fF5 == 0 && b) {
@@ -1816,11 +1806,11 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
                         vc1_s0065_a070(mWinLocked, 0x80, arr[0]);
                     }
                     ((G*)((char*)this + 0xb8))->Stopwatch_Restart();
-                    ((G*)this)->FUN_00657ad0(arr[0] != arr[1]);
+                    ((AssetView*)this)->SetWindowArea(arr[0] != arr[1]);
                     ((G*)arr)->QualifyNameWithGroup();
                 }
                 else {
-                    ((G*)this)->FUN_00657ad0(0);
+                    ((AssetView*)this)->SetWindowArea(0);
                 }
             }
         }

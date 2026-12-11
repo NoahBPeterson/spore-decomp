@@ -9,12 +9,18 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP {
+namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+    __int64 GetAuthorServerID();  // 0x005508a0
+}; } }
 struct IItem;
 struct Params;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
@@ -83,7 +89,6 @@ struct cSPUILayout_s0066_bf70 {
     virtual void s0();
     virtual void s1();
     virtual int  Release();
-    void Shutdown(bool);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 struct Sub64 { void FUN_006571e0(int, int, int); };
 struct Cb70 {
@@ -110,7 +115,6 @@ struct Message
 };
 struct cPropertyList
 {
-	bool GetDescription(uint32_t id) const;   // 0x006A25A0 (returns "has property id")
 };
 extern cPropertyList* sAppProperties;         // 0x015FD918
 int      __cdecl KeyGetAxis(ResKey* key, uint32_t axis);                  // 0x00556140
@@ -184,7 +188,6 @@ struct ObjHolder3c   // objects at this+0x3c / +0x40 (vtable +0x10 is used with 
 };
 struct MetaObj
 {
-	__int64 GetAssetKey() const;   // 0x005508A0
 };
 struct ChildPanel    // object at this+0x7c: window-ish with HandleMessage at +0x18, +0x34 getter, +0x118 flags object
 {
@@ -421,7 +424,6 @@ namespace SP {
 struct cDirectPropertyList_s0066_daf0 {
     uint32_t pad[0x3c / 4];
     cDirectValues* mpValues;                                // +0x3C
-    bool GetDescription(uint32_t propertyID);               // 006A25A0 0x006a25a0
 };
 }
 namespace SP {
@@ -906,7 +908,7 @@ void __fastcall FUN_0066c370(void* self)
     void* p;
     p = *(void**)((char*)self + 0xc);
     if (p) {
-        ((cSPUILayout_s0066_bf70*)p)->Shutdown(true);
+        ((cSPUILayout*)p)->Shutdown(true);
         if (p) { *(void**)((char*)self + 0xc) = 0; ((RefObj_s0066_bf70*)p)->Release2(); }
     }
     p = *(void**)((char*)self + 0x54);
@@ -1189,7 +1191,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 	}
 	case 1:
 	{
-		if (sAppProperties->GetDescription(0xb4daca6a) && mp74)
+		if (((SP::cDirectPropertyList*)sAppProperties)->BoolProp(0xb4daca6a) && mp74)
 		{
 			ResKey key = *((FnGetKey)VT(mp74)[0x40 / 4])(mp74);
 			if (key.type == 0x2b978c46)
@@ -1328,7 +1330,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 		{
 			if (!mp78)
 				return false;
-			__int64 k = mp78->GetAssetKey();
+			__int64 k = ((SP::Pollen::PollinatorAssetMetadata*)mp78)->GetAuthorServerID();
 			GetMessageServer()->Send(0x6299932, &k, 0);
 			return true;
 		}
@@ -1629,7 +1631,7 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
 
         if ((mAssetData && (GetAssetKeyType(mAssetData->GetKey()) == 1 ||
                             mAssetData->GetParentID() == 0x7fffffff)) ||
-            gAppProperties->GetDescription(0xb4daca6a))
+            ((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0xb4daca6a))
             UpdateDescription();
 
         IAssetData* asset = mAssetData;

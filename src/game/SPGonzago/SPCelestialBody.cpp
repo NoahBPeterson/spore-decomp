@@ -201,7 +201,6 @@ void* __cdecl FUN_00fe8780(void* out, void* a, void* b, void* c, float f); // 0x
 void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
-  double __thiscall RandomDoubleUniform();                   // 0x009360d0
 };
 struct IRef {
   virtual int AddRef();
@@ -389,7 +388,7 @@ void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
 {
   double range = gOrbitAngle_156def8;
   double nrange = -range;
-  double angle = ((cRandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
+  double angle = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
   if (angle >= range)
     angle = range;
   else if (angle < nrange)

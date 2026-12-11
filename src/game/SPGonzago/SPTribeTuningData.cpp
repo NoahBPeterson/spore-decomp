@@ -8,6 +8,15 @@
 #include "SP/cPropertyManager.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+namespace SP { class cTerrainSphere; }
+namespace eastl { struct rbtree_node_base; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
 void operator delete[](void*);  // 0x00f47380
 
 // unnamed retail callees and globals (address in the comment)
@@ -164,7 +173,7 @@ inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float default
 struct cSPVector2_s00ce_6af0 { float x, y; };
 bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
-class cTerrainEditor { public: void* GetCurrentTerrainSphere(); };   // 0x00f67d90
+class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0
 TerrainMgr* GetTerrainMgr();                                           // 0x00b3d320
 extern "C" const char DAT_01654c02[];                                   // 0x01654c02
@@ -184,7 +193,6 @@ struct UIntIntMap {
     uint32_t         mAllocator;     // +0x18
 
     int& operator[](const uint32_t& key);                         // 0x00643a40
-    void DoNukeSubtree(rbtree_node_base_s00ce_6af0* pNode);                  // 0x009a9600
     void reset()
     {
         mAnchor.mpNodeRight  = &mAnchor;
@@ -197,7 +205,7 @@ struct UIntIntMap {
     {
         rbtree_node_base_s00ce_6af0* pNode = mAnchor.mpNodeParent;
         while (pNode) {
-            DoNukeSubtree(pNode->mpNodeRight);
+            ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)pNode->mpNodeRight);
             rbtree_node_base_s00ce_6af0* const pNodeLeft = pNode->mpNodeLeft;
             operator delete[](pNode);
             pNode = pNodeLeft;

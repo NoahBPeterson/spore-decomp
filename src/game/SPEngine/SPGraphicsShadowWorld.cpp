@@ -11,6 +11,10 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
+    void SetViewOffsetArgs(float, float);  // 0x007c4ad0
+    void SetViewWindowArgs(float, float);  // 0x007c4b00
+};
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -846,23 +850,23 @@ ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld*
     if (count > 0) {
         Element174* e = &self->mElems[0];
         for (int i = 0; i < count; ++i) {
-            e->F_7c4dd0(0);
+            ((SP::cViewer*)e)->Init(0);
             e->F_7c4a60(vec);
-            e->F_7c3ce0(0xa, 0);
+            ((SP::cViewer*)e)->SetRenderType(0xa, 0);
             e->F_7c3c20((void*)0x153a208);
-            e->F_7c4b00(1.0f, 1.0f);
+            ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
             RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
             if (slot->a != -1) {
                 e->F_7c4be0(slot, 1);
-                e->F_7c3cc0(self->mWorld->mShadowDB);
+                ((SP::cViewer*)e)->SetDepthRaster(self->mWorld->mShadowDB);
             }
             ++e;
         }
     }
-    self->mOwner.F_7c4dd0(0);
+    ((SP::cViewer*)&self->mOwner)->Init(0);
     self->mOwner.F_7c4a60(vec);
     self->mOwner.F_7c3c20((void*)0x153a208);
-    self->mOwner.F_7c3cc0(0);
+    ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
 
     void* s = g_15fd918;
     if (s != 0) {
@@ -913,7 +917,7 @@ void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 void __fastcall FUN_0077f2c0(ShadowWorldEditor* self, int index, void* arg2)
 {
     Element174* e = &self->mElems[index];
-    e->F_7c3c50(7);
+    ((SP::cViewer*)e)->Clear(7);
 
     ShadowWorld* w = self->mWorld;
     F_777ae0(0x223, &w->mUnk44, 0);
@@ -944,11 +948,11 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     ShadowWorld* w = self->mWorld;
 
     self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-    self->mOwner.F_7c3c50(7);
-    if (self->mOwner.F_7c4fd0()) {
+    ((SP::cViewer*)&self->mOwner)->Clear(7);
+    if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
         F_777ae0(0x201, 0, 0);
         F_6de020(tex, w->mShadowMaps[0], c);
-        self->mOwner.F_7c3c10();
+        ((SP::cViewer*)&self->mOwner)->EndUpdate();
     }
 
     if (self->mFlag46c) {
@@ -956,18 +960,18 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
         void* tex2 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
-        if (self->mOwner.F_7c4fd0()) {
+        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
             F_6de020(tex2, w->mShadowBasisMaps[a][b], c);
-            self->mOwner.F_7c3c10();
+            ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
 
         void* mgr3 = F_67dd70();
         void* tex3 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-        if (self->mOwner.F_7c4fd0()) {
+        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
             F_6de020(tex3, w->mShadowBasisMaps[a][b + 2], c);
-            self->mOwner.F_7c3c10();
+            ((SP::cViewer*)&self->mOwner)->EndUpdate();
         }
     }
 }

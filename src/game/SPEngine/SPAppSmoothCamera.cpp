@@ -196,9 +196,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    void GetViewTransform(Transform* out);      // 0x007c40f0 (hidden return pointer, ret 4)
-    void SetNearPlane(float v);                 // 0x007c4ba0
-    void SetFarPlane(float v);                  // 0x007c4bc0
     void SetCameraTransform(const Transform& t);// 0x007c4d00
     void SetViewAngle(float degrees);           // 0x007c5350
 };
@@ -964,16 +961,16 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         ViewerPositionAndOrientationFromDistanceAlongCurve(&pos, &rot, mBufferedDistanceAlongCurve.mCurrent, true);
 
         Transform t;
-        viewer->GetViewTransform(&t);
+        ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&t);
         if (g_cameraDebug)
             ViewerOrientationFromPositionAndLookAt(pos, mBufferedLookAtPosition.mCurrent, t.mRotation, &rot);
 
         float nearPlane = mBufferedNearClip.mCurrent;
         if (viewer->GetNearPlane() != nearPlane)
-            viewer->SetNearPlane(nearPlane);
+            ((SP::cViewer*)viewer)->SetNearClip(nearPlane);
         float farPlane = mBufferedFarClip.mCurrent;
         if (viewer->GetFarPlane() != farPlane)
-            viewer->SetFarPlane(farPlane);
+            ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
         if (((cViewerOps*)viewer)->GetFovH() != angle)
             viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);

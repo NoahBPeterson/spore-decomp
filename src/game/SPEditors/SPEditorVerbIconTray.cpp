@@ -21,10 +21,13 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "cSPUILayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/COM/IUnknown32.h"
+namespace Math { struct Rectangle; }
 namespace SP {
 struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
     float GetLevel(bool);  // 0x005e2860
     void SetEnabled(bool);  // 0x005e2cc0
+    void SetArea(Math::Rectangle);  // 0x005e2960
+    float GetHeight(bool);  // 0x005e2910
 }; }
 struct RCObj;
 RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
@@ -257,10 +260,8 @@ class cSPEditorVerbIcon_s005e_5d40 {
   int GetState();                  // FUN_005e1fc0
   IWindow_s005e_5d40* GetWindow();            // 0x7f54d0
   void Disappear();  // 0x005e3d50 (SP::cSPEditorVerbIcon::Disappear)
-  float GetHeight(bool scaled);    // FUN_005e2910
   float GetWidth(bool scaled);     // FUN_005e28c0
   Math::Rectangle GetArea();       // FUN_005e2890
-  void SetArea(Math::Rectangle area);  // 0x005e2960 (SP::cSPEditorVerbIcon::SetArea)
 };
 }
 namespace SP {
@@ -809,7 +810,6 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   uint32_t mRepresentativeAnimation;                           // +0x118
   IWindow_s005e_7830* mField11c;                                          // +0x11c
 
-  void SetVerbIconSize();                                      // 0x5e6030
   __declspec(noinline) void SetLevelText(float level);         // 0x5e7030
   bool Update(unsigned int dt);                                // 0x5e71d0
   void SetBaseStat(float value);                               // 0x5e75c0
@@ -1040,7 +1040,7 @@ void cSPEditorVerbIconTray_s005e_5d40::LayoutTray()
       for (int i = 0; i < count; i++) {
         if (mVerbIcons[i].mpObject) {
           cSPEditorVerbIcon_s005e_5d40* icon = mVerbIcons[i];
-          float iconHeight = icon->GetHeight(true);
+          float iconHeight = ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->GetHeight(true);
           float iconWidth = mVerbIcons[i]->GetWidth(true);
           float areaWidth = mVerbIcons[i]->GetArea().Width();
           float areaHeight = mVerbIcons[i]->GetArea().Height();
@@ -1055,7 +1055,7 @@ void cSPEditorVerbIconTray_s005e_5d40::LayoutTray()
             top = y;
             y += iconHeight;
           }
-          icon->SetArea(Math::Rectangle(left, top, left + areaHeight, top + areaWidth));
+          ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetArea(Math::Rectangle(left, top, left + areaHeight, top + areaWidth));
         }
       }
     }
@@ -1564,7 +1564,7 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
     mGutters.x2 = width - a.x2;
     mGutters.y1 = a.y1;
     mGutters.y2 = height - a.y2;
-    SetVerbIconSize();
+    ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();
   } else if (mWinText) {
     Math::Rectangle_s005e_7830 a = mWinText->GetArea();
     mGutters.x1 = a.x1;
@@ -1649,7 +1649,7 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
     icon->FUN_005e1f90(mIgnoreKeyPress);
     if (mVerbIconAspectRatio == -1.0f) {
       mVerbIconAspectRatio = icon->FUN_005e1f80();
-      SetVerbIconSize();
+      ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();
     }
     Math::Rectangle_s005e_7830 current;
     icon->FUN_005e2890(&current);

@@ -15,6 +15,9 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
+    void DeallocateSelf();  // 0x00933960
+};
 void operator delete[](void*);  // 0x00f47380
 struct Rect;
 struct cPropLayout {  // defined in Spui/_at_00820000.cpp
@@ -78,7 +81,6 @@ class cSPUILayout_s0066_5d30 { public:
   virtual void v0();
   virtual void v1();
   virtual void v2();
-  void Shutdown(int);  // 0x00811ad0 (cSPUILayout::Shutdown)
   void Init(const void* p, int a, uint32_t id);  // 0x008120d0 (cSPUILayout::Init)
   void SetParentWin(void* w, int a, uint32_t id);  // 0x008121b0 (cSPUILayout::SetParentWin)
 };
@@ -211,7 +213,6 @@ typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
 void* __cdecl EA_Audio_GetSystemAT();                         // 0x00a206f0
 struct WString {
-    void assign(const void* b, const void* e);   // 0x00423650
     void assignPair(void** p);                   // 0x00667c40
 };
 class cSPUILayout_s0066_6cb0 { public:
@@ -560,7 +561,6 @@ struct FeedItem_s0066_9430 {
     int     mType;                      // +0x13c
     char    pad140[0x44];
     RefObj* mpHelper;                   // +0x184
-    int     CountItems();                                           // 0x006693c0
 };
 __forceinline void AssignWin(IWin** field, IWin* nw)
 {
@@ -586,13 +586,11 @@ struct FStr {                               // eastl::basic_string<wchar_t> (16 
   int mAlloc;
   FStr() { mb = g_EmptyW; me = g_EmptyW; mc = g_EmptyW + 1; }
   FStr(const FStr& o);                      // 0x0056e2d0
-  ~FStr() { Dealloc(); }
+  ~FStr() { ((WideStr*)this)->DeallocateSelf(); }
   void Append(const wchar_t* p);            // 0x005c3d90
-  void AppendStr(const FStr* o);            // 0x00667c40
   int FindB(const wchar_t* p, int pos);     // 0x00608340
   FStr* Substr(FStr* out, int pos, int n);  // 0x00453d20 (ret 0xc)
   void MakeLower();                         // 0x005e8e80
-  void Dealloc();                           // 0x00933960
 };
 struct CStr {                               // SP::cString (0x14 bytes)
   char d[0x14];
@@ -616,7 +614,6 @@ void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
   void Init(unsigned* key, int a, unsigned b);        // 0x008120d0
-  void SetParentWin(int win, int a, unsigned b);      // 0x008121b0
   void SetReloadCallback(void* cb, void* self);       // 0x00810090
 };
 void __cdecl ReloadCallback(void* self, void* layout, int flag);   // 0x00669430
@@ -704,7 +701,7 @@ void CFeed::Teardown()
     if (p) { m184 = 0; p->v2(); }
   }
   if (m94) {
-    ((cSPUILayout_s0066_5d30*)m94)->Shutdown(1);
+    ((cSPUILayout*)m94)->Shutdown(1);
     cSPUILayout_s0066_5d30* p = (cSPUILayout_s0066_5d30*)m94;
     if (p) { m94 = 0; p->v2(); }
   }
@@ -1215,7 +1212,7 @@ void FeedItem::FUN_00667b00()
 // @ 0x00667c40
 void WString::assignPair(void** p)
 {
-    assign(p[0], p[1]);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)p[0], (wchar_t const*)p[1]);
 }
 
 // @ 0x00668be0
@@ -1657,7 +1654,7 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
     }
     ((FeedHelper*)self->mpHelper)->Rebuild(self->mWinRoot, &wins, self->mField9C, self->mSub08);
 
-    self->mCount60 = self->CountItems();
+    self->mCount60 = ((FeedItem*)self)->FUN_006693c0();
     if (self->mCount60 != self->mCount64)
         self->mChanged = 1;
 }
@@ -1854,7 +1851,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
             tmp.Append((const wchar_t*)b[6]);
             if (((wstring16*)&tmp)->find_first_of(L"Assets tagged", 0) != -1) {
               FStr sub;
-              s18.AppendStr(tmp.Substr(&sub, 0xf, (int)(tmp.me - tmp.mb) - 0x10));
+              ((WString*)&s18)->assignPair((void**)(tmp.Substr(&sub, 0xf, (int)(tmp.me - tmp.mb) - 0x10)));
             }
           } else {
             s18.Append((const wchar_t*)b[6]);
@@ -1899,7 +1896,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   key3.a = 0xc1966e00;
   key3.b = 0x510a95b;
   ((LayoutObj*)layout94)->Init((unsigned*)&key3, 1, 0x5b598fa);
-  ((LayoutObj*)layout94)->SetParentWin((int)ref98, 1, 0x5b598fa);
+  ((cSPUILayout*)layout94)->SetParentWin((EA::UTFWin::IWindow*)((int)ref98), 1, 0x5b598fa);
   ((LayoutObj*)layout94)->SetReloadCallback((void*)(void (__cdecl*)(FeedItem_s0066_9430*, int, bool))ReloadCallback, this);
   ReloadCallback(this, layout94, 1);
   void* handler = sub4;

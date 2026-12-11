@@ -19,7 +19,6 @@ struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp1i)(void*, int);
 typedef int   (__thiscall *FnVp0i)(void*);
 struct CNounManagerA {
-    int __thiscall GetPlayerEmpireOrMinus1();   // 0x00b1f9d0
 };
 struct CObjBef8e0 { void* __thiscall AsReference(); };   // 0x00bef8e0
 struct CObjC8e7e0 { void* __thiscall AsReference(); };   // 0x00c8e7e0
@@ -34,7 +33,7 @@ void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3);
 void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, const Vector3& param_3)
 {
     CNounManagerA* mgr = (CNounManagerA*)SP::NounManager();
-    int empire = mgr->GetPlayerEmpireOrMinus1();
+    int empire = ((SP::cGameNounManager*)mgr)->GetPlayerPoliticalID();
     if (((FnVp0i)((VObj*)param_1)->vt[0x4c / 4])(param_1) == empire)
         return;
 

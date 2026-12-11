@@ -6,6 +6,10 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetSize() const;  // 0x00a1ad10
+}; }
 namespace EA { namespace Audio { namespace Eapd {
 struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void MakeFloatHandler2(unsigned char);  // 0x00a64aa0
@@ -229,7 +233,6 @@ struct VectorOfSymbol {                           // 0x18 bytes
     void*   mpAlloc;                              // +0x08
     uint32_t mReserved[3];                        // +0x0c
 
-    void Resize(unsigned n);                      // 0x00a52fa0
 };
 
 class Group {                                     // 0x20 bytes
@@ -362,7 +365,6 @@ public:
     bool Init(int a, AllocA& alloc, AllocB& overflow); // 0x00a64390
     bool Shutdown();                              // 0x00a64560
     void Update();                                // 0x00a645c0
-    int  GetActiveCount();                        // 0x00a1ad10
     int  GetPeakCount();                          // 0x006c10e0
 };
 
@@ -439,7 +441,6 @@ public:
     void*    Allocate(const int* src);            // 0x00a682d0
     NOINLINE void FreeChains(InputNode** buckets, unsigned n); // 0x00a68330
     InputIter erase(InputIter it);                // 0x00a68430
-    void     Grow(unsigned n);                    // 0x00a67f60
     NOINLINE bool Init(int a, int b, int c);      // 0x00a685e0
 };
 
@@ -805,7 +806,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
         Symbol loc;
         EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
         mLocation = loc;
-        mSamples.Resize(nAtoms);
+        ((PairVec*)&mSamples)->Resize(nAtoms);
         for (int i = 0; i < nAtoms; ++i) {
             mSamples.mpBegin[i] = *atom_gensym(&loc, argv);
             argv = (char*)argv + 0xc;
@@ -828,7 +829,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
     mLocation = loc;
     unsigned n = *(unsigned*)argv;
-    mSamples.Resize(n);
+    ((PairVec*)&mSamples)->Resize(n);
 
     char* p = (char*)argv + 4;
     char* end = (char*)argv + count;
@@ -1245,7 +1246,7 @@ void EapdSystemImpl::UpdateNoTime()
 void EapdSystemImpl::GetInfoA(int* out)
 {
     out[0] = mInstanceManager.GetActiveCount();
-    out[1] = mCallbackManager.GetActiveCount();
+    out[1] = ((SP::cCityData*)&mCallbackManager)->GetSize();
     out[2] = mGlobalInputManager.mFixedInputMap.mAllocator.mnCurrentSize;
     mSymbolManager.FillActiveCounts(&out[3], &out[4], &out[5]);
 }
@@ -1397,7 +1398,7 @@ NOINLINE bool InputHashtable::Init(int a, int b, int c)
     EA::Audio::Eapd::FixedHashtableAllocator* am = &mAllocator;
     bool r = am->Initialize(a, b, c);
     if (r) {
-        Grow(am->mnBucketCount - 1);
+        ((SymbolHashtable*)this)->RehashTo(am->mnBucketCount - 1);
         RehashPolicy v;
         v.mfMaxLoadFactor = g_13f0620;
         v.mfGrowthFactor = DAT_01470f1c;
@@ -1405,7 +1406,7 @@ NOINLINE bool InputHashtable::Init(int a, int b, int c)
         mRehashPolicy = v;
         unsigned n = v.GetBucketCount(mnElementCount);
         if (n > mnBucketCount)
-            Grow(n);
+            ((SymbolHashtable*)this)->RehashTo(n);
     }
     return r;
 }

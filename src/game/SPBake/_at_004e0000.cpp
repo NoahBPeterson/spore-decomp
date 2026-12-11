@@ -8,6 +8,9 @@
 #include "SP/cSpeciesProfile.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 struct IconVec;
 struct VerbOwner;
 void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
@@ -35,7 +38,6 @@ struct PropListRef {
     PropertyList* mp;
     PropListRef(PropertyList* p) : mp(p) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }
-    PropertyList** AsPPVoidParam();   // 0x0041d870
 };
 struct PropertyManager {
 virtual void v00();
@@ -347,7 +349,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     uint32_t id1 = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
     PropListRef plist((PropertyList*)0);
     if (id1 != 0) {
-        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, plist.AsPPVoidParam());
+        GetPropertyManager()->GetPropertyList(id1, 0x1b68db4, ((OwnPtrV1*)&plist)->Reset());
     }
     cSPEditorVerbIconData* icon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData();
     icon->SetPropertyList(plist.mp);

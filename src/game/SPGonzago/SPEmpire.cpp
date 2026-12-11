@@ -19,6 +19,23 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace SP { class cTerrainSphere; }
+namespace SP { class cTribe; }
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+public:
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+    SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
+}; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+    void SetVisibleSlot(int);  // 0x00e18860
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct Triple;
 struct wstr;
@@ -233,9 +250,6 @@ public:
 };
 struct cSPTimer {
     uint8_t m18;                  // +0x18 running flag
-    unsigned __int64 GetElapsedTime();     // 0x00bc3190
-    void    Stop();               // 0x00bc3110
-    void    FUN_00bc3170();       // 0x00bc3170
 };
 struct WinTextRef {
     void** m_assign(void* value);       // 0x00b5f950 (ret 4)
@@ -274,6 +288,8 @@ struct cEmpire {
     void  FUN_00c30fa0(const Vec3* p);   // 0x00c30fa0 (ret 4)
     bool  FUN_00c31470(cCivData* c);     // 0x00c31470 (ret 4)
     void  SetHomePlanet(Obj* p);         // 0x00c316c0 (ret 4)
+    void PopulateFeed_010655a0();  // 0x010655a0
+    void PopulateLeft_01064b60();  // 0x01064b60
 };
 cCivData* __fastcall cEmpireFindNearestCity(cEmpire* self, Vec3 pos);
 // ---- items of slice s00c308b0 end
@@ -335,11 +351,9 @@ struct MC {
     int   f_00b8dab0();                       // 0x00b8dab0
     void* f_00885c90();                       // 0x00885c90
     bool  f_00d01f50(void* a, void* b);       // 0x00d01f50
-    void* f_00f67d90();                       // 0x00f67d90  cTerrainEditor::GetCurrentTerrainSphere
     void* f_00c78450(void* a);                // 0x00c78450  NoteWarEndedWithPlayer
     void* f_00dd8640(uint32_t a, uint32_t b, uint32_t c,
                      uint32_t d, uint32_t e, uint32_t f);  // 0x00dd8640 PostFeedbackEvent
-    void* f_00bfc5f0();                       // 0x00bfc5f0  SetGameDataOwner2 / GetPlayerTribe
     void* f_00fe5430(uint a, int b);          // 0x00fe5430 (ret 8)
     void  f_00c327a0(void* a);                // 0x00c327a0
     void  f_00c32830(void* a);                // 0x00c32830
@@ -492,14 +506,11 @@ struct HashMap {
     void* m0;
     void* mBegin;
     void* mEnd;
-    void  Build(void* out, int n, void* key);                                 // 0x00c33da0 (ret 0xc)
 };
 struct RefVector {
-    void  Resize(int count, void* out);                                       // 0x00c34710 (ret 8)
 };
 struct Obj_s00c3_49e0 {
     Vec3*  m_5c65e0();                        // 0x005c65e0  cCivData::GetCities
-    void*  m_b1fdb0();                        // 0x00b1fdb0  cGameNounManager::GetAvatar (this+0x54)
     void   m_af0d40(void* p);                 // 0x00af0d40  (ret 4)
     int    m_b8de30();                        // 0x00b8de30
     int    m_b8dab0();                        // 0x00b8dab0
@@ -547,10 +558,7 @@ struct cEmpire_s00c3_49e0 {
     i32  mEmpireMoney;                        // +0xb4
     i32  mUFOKey3[3];                         // +0xb8
 
-    void  AddStar(void* star);                        // 0x00c341a0 (ret 4)
     char  FUN_00c31bf0(u32 empireID);                 // 0x00c31bf0 (ret 4)
-    void  SetHomePlanet(Obj_s00c3_49e0* planet);                 // 0x00c316c0 (ret 4)
-    void  Destroy();                                  // 0x00c34320
     void* FUN_00c352f0(void* p);                      // 0x00c352f0 (ret 4)
     void  FUN_00c34e70(Obj_s00c3_49e0* p);                       // 0x00c34e70 (ret 4)
     int   RemoveStar(cStarRecord* star, char flag);   // 0x00c34ee0 (ret 8)
@@ -668,7 +676,6 @@ public:
     void OnWinProcAdd_010829f0(int arg);
     void BaseDestroy_00e18810();
     void BaseDestroy2_00e18980();
-    void Show_00e18860(int arg);
     void SetText_00e18890(void* text);
 
     cEmpire_s0106_4990();
@@ -676,9 +683,7 @@ public:
 
     void Destroy_01064990();
     void OnWinProcAdd_01064a00(int arg);
-    void PopulateLeft_01064b60();
     void Init_01064fd0();  // 0x01064fd0 (cEmpire::Init_01064fd0)
-    void PopulateFeed_010655a0();  // 0x010655a0 (cEmpire::PopulateFeed_010655a0)
     void Show_01065900(int arg);
 };
 class cEmpireC
@@ -829,7 +834,6 @@ struct MC_s00c3_2980 {
     void  f_00bb5b50(void* s);                  // 0x00bb5b50
     void* f_00c30c80();                         // 0x00c30c80
     void  f_00f67d90();                         // 0x00f67d90
-    void* f_00f67d90v();                        // 0x00f67d90 (returns value)
     void  f_00b638b0();                         // 0x00b638b0  ~cGonzagoTimer
     void  f_00ae6970();                         // 0x00ae6970  ~eastl::vector
     void  f_00b6edf0();                         // 0x00b6edf0  ~cSPIdentity
@@ -1176,7 +1180,7 @@ bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self)
 // @ 0x00c30b40
 bool __fastcall cEmpireHasDemandForTributeExpired(cEmpire* self)
 {
-    float t = (float)self->mRelationshipTimer.GetElapsedTime() * g_fMilliToSeconds;
+    float t = (float)((SP::cSPTimer*)&self->mRelationshipTimer)->GetElapsedTime() * g_fMilliToSeconds;
     return t > *(float*)((char*)SP_GetSpaceRelationshipTuning() + 0x98);
 }
 
@@ -1184,8 +1188,8 @@ bool __fastcall cEmpireHasDemandForTributeExpired(cEmpire* self)
 void __fastcall cEmpireFUN_00c30bb0(cEmpire* self)
 {
     cSPTimer* t = &self->mRelationshipTimer;
-    t->Stop();
-    t->FUN_00bc3170();
+    ((SP::cSPTimer*)t)->Stop();
+    ((SP::cSPTimer*)t)->Reset();
 }
 
 // @ 0x00c30bd0
@@ -1523,7 +1527,7 @@ Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self)
         Obj* s = (Obj*)star;
         SP_StarManager()->m_bb4af0(star, 0);
         Obj* rec = s->m_bba790();
-        self->SetHomePlanet((Obj*)(*(int*)(*(int*)rec)));
+        self->SetHomePlanet((Obj*)((Obj*)(*(int*)(*(int*)rec))));
     }
     if (self->mEmpireMoney == -1)
         return 0;
@@ -1996,7 +2000,7 @@ void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
 void __fastcall FUN_00c32610(void* self, void* dummy)
 {
   (void)dummy;
-  ((cSPTimer*)((char*)self + 0x128))->FUN_00bc3170();
+  ((SP::cSPTimer*)((char*)self + 0x128))->Reset();
   SP_RelationshipManager()->m_d06240(*(u32*)((char*)self + 0x84), SP_PlayerEmpireID(), 0x594afff, 1.0f);
   s32 ufo = *(s32*)((char*)self + 0xb0);
   s32 idx;
@@ -2150,7 +2154,7 @@ void SP::cEmpire_s00c3_2980::RebindPropertyKey()
         if (!SP::GetPropertyAsKey((SP::cPropertyList const*)prop, 0xd8a4bc9, (EA::ResourceMan::Key*)&key)) break;
     }
     MC_s00c3_2980* nm = (MC_s00c3_2980*)SP::NounManager();
-    MC_s00c3_2980* te = (MC_s00c3_2980*)nm->f_00f67d90v();
+    MC_s00c3_2980* te = (MC_s00c3_2980*)((SP::cTerrainEditor*)nm)->GetCurrentTerrainSphere();
     ((cPropertyObject*)te)->Refresh();
     if (prop) RELEASE(prop);
 }
@@ -2691,7 +2695,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
 {
     if (((MC*)SP::StarManager())->f_00885c90() == (void*)mPoliticalID) {
         void* a = FUN_01002bd0();
-        void* b = ((MC*)a)->f_00bfc5f0();
+        void* b = ((SP::cGameNounManager*)a)->GetPlayerTribe();
         ((MC*)b)->f_00fe5430(0xf, 1);
     }
 
@@ -2728,7 +2732,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
         void* rm = SP::RelationshipManager();
         if (((MC*)rm)->f_00d01f50(this, player)) {
             void* nm = SP::NounManager();
-            void* te = ((MC*)nm)->f_00f67d90();
+            void* te = ((SP::cTerrainEditor*)nm)->GetCurrentTerrainSphere();
             ((MC*)te)->f_00c78450(this);
         }
     }
@@ -2949,7 +2953,7 @@ int cEmpire_s00c3_49e0::UpdateStarGraph()
 
     i32 n = (i32)(this->mStarsEnd - this->mStarsBegin);
     i32 sel = 0;
-    ((RefVector*)&this->mNextStar)->Resize(n, &sel);
+    ((EVec*)&this->mNextStar)->Resize_34710(n, &sel);
 
     for (i32 i = 0; i < n; ++i) {
         cStarRecord* si = this->mStarsBegin[i];
@@ -3002,7 +3006,7 @@ void cEmpire_s00c3_49e0::FUN_00c34e70(Obj_s00c3_49e0* p)
         return;
     if (this->mEmpireID == (u32)SP_PlayerEmpireID())
         ((cSPBackgroundSimManager*)DAT_016dda8c)->ActivatePlanet(p);
-    this->AddStar((void*)(u32)((Obj_s00c3_49e0*)p)->m_b8de30());
+    ((SP::cEmpire_s00c3_3ab0*)this)->AddStar((void*)(u32)((Obj_s00c3_49e0*)p)->m_b8de30());
     if (this->FUN_00c31bf0((u32)SP_PlayerEmpireID()) != 0) {
         MsgObj_s00c3_49e0* msg = (MsgObj_s00c3_49e0*)SP::MessageServer();
         msg->slot18(0x43f2585, 0, 0, 0);
@@ -3098,7 +3102,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
             for (void** it = begin; it != end; ++it) {
                 void* city = *it;
                 if (city != 0 && FUN_00c70150(city, this, 0)) {
-                    this->SetHomePlanet((Obj_s00c3_49e0*)city);
+                    ((cEmpire*)this)->SetHomePlanet((Obj*)((Obj_s00c3_49e0*)city));
                     return 1;
                 }
             }
@@ -3111,7 +3115,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
             ((Obj_s00c3_49e0*)SP::StarManager())->m_bb4af0((void*)planet, 0);
             void* v = ((Obj_s00c3_49e0*)planet)->m_bba790();
             void* home = *(void**)*(void**)v;
-            this->SetHomePlanet((Obj_s00c3_49e0*)home);
+            ((cEmpire*)this)->SetHomePlanet((Obj*)((Obj_s00c3_49e0*)home));
         }
     }
     if (this->mEmpireMoney != -1) {
@@ -3129,19 +3133,19 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
     }
 
     if (this->mStarsBegin == this->mStarsEnd)
-        this->Destroy();
+        ((SP::cEmpire_s00c3_3ab0*)this)->Destroy();
     return 1;
 }
 
 // @ 0x00c35240
 void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar)
 {
-    void* av = ((Obj_s00c3_49e0*)self)->m_b1fdb0();
+    void* av = ((SP::cGameNounManager*)self)->GetAvatar();
     cEmpire_s00c3_49e0* oldEmpire = (cEmpire_s00c3_49e0*)((Obj_s00c3_49e0*)SP::StarManager())->m_ba9370(av);
     cEmpire_s00c3_49e0* newEmpire = (cEmpire_s00c3_49e0*)((Obj_s00c3_49e0*)SP::StarManager())->m_ba9370(newOwnerAvatar);
 
     oldEmpire->RemoveStar((cStarRecord*)self, 0);
-    newEmpire->AddStar(self);
+    ((SP::cEmpire_s00c3_3ab0*)newEmpire)->AddStar(self);
     UpdatePosseMembers(self);
 
     void* v = ((Obj_s00c3_49e0*)self)->m_bba790();
@@ -3188,7 +3192,7 @@ void cEmpire_s00c3_49e0::PickRandomPersonality()
             0x55500bf, 0x55500cd, 0x55500d5, 0x55500dc,
             0x55500e2, 0x55500e9, 0x55500ee, 0x55500f6
         };
-        map.Build(arche, 9, &prop);
+        ((EVec*)&map)->Insert_33da0(arche, 9, &prop);
         for (int k = 0; k < 8; ++k) {
             Obj_s00c3_49e0* out = 0;
             if (prop != 0
@@ -3204,7 +3208,7 @@ void cEmpire_s00c3_49e0::PickRandomPersonality()
         HashMap map;
         u32 trait[4];
         static const int kTrait[4] = { 0x2f98dae, 0x2f98db1, 0x2f98db3, 0x2f98db5 };
-        map.Build(trait, 4, &prop);
+        ((EVec*)&map)->Insert_33da0(trait, 4, &prop);
         for (int k = 0; k < 4; ++k) {
             Obj_s00c3_49e0* out = 0;
             if (prop != 0
@@ -3288,7 +3292,7 @@ void cEmpire_s0106_4990::Init_01064fd0()
     if (!m48.FUN_00e0a780(0x16e2224, 0))
         return;
 
-    PopulateLeft_01064b60();
+    ((cEmpire*)this)->PopulateLeft_01064b60();
 }
 
 // @ 0x01065360
@@ -3323,14 +3327,14 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
     if (mb40 != 0)
         return;
 
-    Show_00e18860(arg);
+    ((SP::cUIMissionCardPanel*)this)->SetVisibleSlot(arg);
 
     cString12 s;
     s.Init_6b5770(0xf5e156f8, 0x6038566, 0);
     SetText_00e18890((void*)s.GetText_6b55c0());
 
     mb40 = 1;
-    PopulateFeed_010655a0();
+    ((cEmpire*)this)->PopulateFeed_010655a0();
     Init_01064fd0();
     ((FeedList*)mpFeedList)->FUN_00662920(1);
 

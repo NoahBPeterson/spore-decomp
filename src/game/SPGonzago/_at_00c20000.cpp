@@ -37,6 +37,12 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct SPShape {  // defined in SPGonzago/SweepQueries.cpp
+    SPShape* InitDefault();  // 0x00af4da0
+};
+struct SimPanel {  // defined in SPGonzago/SPVehicle.cpp
+    void Shutdown();  // 0x00cadb00
+};
 struct Stimulus;
 struct StimulusTarget;
 struct Vec3f;
@@ -181,10 +187,8 @@ public:
     void FUN_00c1fe80();                        // 0x00c1fe80
     void FUN_00c1c8e0();                        // 0x00c1c8e0
     i32  FUN_00c0c2f0();                        // 0x00c0c2f0
-    bool Flag388();                             // 0x00c0c0e0
     void* FUN_00c0b750();                       // 0x00c0b750
     void* FUN_00c04590();                       // 0x00c04590
-    void* GetTribe();                           // 0x00c22f50
     void* FUN_00c41ec0();                       // 0x00c41ec0
     void funcC4h();                             // 0x00c27b70
     void MoveToPointAndFacingAtSpeed(i32 nMode, float* pPos, float* pDir, f32 s0, f32 s1); // 0x00c1c5c0
@@ -332,21 +336,18 @@ struct C_s00c289b0 {
 
 	void  SetFlagPair(bool b, unsigned a, unsigned c);                               // 0x00c201a0
 	void* GetEffect(unsigned id);                                                    // 0x00c14e70
-	bool  Flag388();                                                                 // 0x00c0c0e0
 	int   FnC0C2F0();                                                                // 0x00c0c2f0
-	void* FnC0EE60();                                                                // 0x00c0ee60
 	float* PathAverage(float* out, Path_s00c290d0* path, const float* inEAX);        // 0x00c290d0
 };
 struct Pm_s00c289b0 {
 	Vec3_s00c289b0* Transform(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);       // 0x00b816f0
 	Vec3_s00c289b0* TransformClamp(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);  // 0x00b81630
-	float GetWaterHeight();                                                          // 0x00b7e390
 	float GetRadius();                                                               // 0x00b7e490
 	void  BuildSurfaceOrientation(void* out, const void* pos, const void* dir);      // 0x00b7f250
 	Vec3_s00c289b0* RotateTo(Vec3_s00c289b0* out, const Vec3_s00c289b0* in);        // 0x00b7ee70
 	float HeightAt(const Vec3_s00c289b0* in);                                        // 0x00b7ecc0
 };
-struct Chunk_s00c296b0 { char _pad[0x100]; void Ctor(); };   // 0x00af4da0
+struct Chunk_s00c296b0 { char _pad[0x100]; };   // 0x00af4da0
 void*  __cdecl F_GetTriggerMgr();                        // 0x00b3d4d0
 void*  __cdecl F_GetCurrentGameMode();                   // 0x00b5b800
 extern Vec3_s00c289b0 g_168dd78_s00c2_89b0;   // 0x0168dd78
@@ -423,7 +424,6 @@ struct TraceCache
 	Hit   hits[8];               // +0x000 .. +0x7ff
 	void* objects[8];            // +0x800 .. +0x81f
 	TraceCache* Init();          // 0x00c296b0
-	void        Destroy();       // 0x00cadb00
 };
 struct Value                   // what the table stores: the key plus the mapped cache
 {
@@ -626,7 +626,6 @@ struct Anim {
     virtual void pad21();
     virtual void Q58(int* out, int a, int b, void** p);   // slot 22 (+0x58)
     virtual bool Q5c(void* p, float* den, float* num);    // slot 23 (+0x5c)
-    bool IsOrientStartAnim(int id);   // 0xa02710
 };
 struct Creature {
     virtual void pad0();
@@ -1333,7 +1332,7 @@ u8 __cdecl FUN_00c283d0(Vec3* pOut, cCreatureBase* self)
     }
     else if (pClass == (void*)&DAT_018eb4b7) {
         cCreatureBase* pCitizen = self;
-        cTribe* pTribe = (cTribe*)pCitizen->GetTribe();
+        cTribe* pTribe = (cTribe*)((SP::cSPCreatureCitizen*)pCitizen)->GetTribe();
         if ((nFlags & 0x10) == 0) {
             float fDist = 2.0f * ((cDispatchObject*)((u8*)pCitizen + 0xc0))->CallFloat(0x74);
             float* pPos = (float*)((cDispatchObject*)((u8*)pCitizen + 0xc0))->Call(0x2c);
@@ -1403,7 +1402,7 @@ u8 __cdecl FUN_00c28870(Vec3* pOut, cCreatureBase* self, float* pPos, i32* pVec)
         return 1;
 
     bool bFlag = false;
-    if (self->Flag388()) {
+    if (((C_s00c0_bd70*)self)->Flag388()) {
         SP::eGameMode pMode = SP::GetCurrentGameMode();
         if (pMode == SP::kCivMode)
             bFlag = true;
@@ -1499,7 +1498,7 @@ bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0*
 
 	if (self->mB5e == 0 && (self->m110 & 0x1000) != 0)
 	{
-		bool c = self->Flag388();
+		bool c = ((C_s00c0_bd70*)self)->Flag388();
 		self->m2b0 = c ? 0 : 3;
 		*(char*)(*(int*)((char*)self->mB54 + 0x17c) + 0x168c) = self->m137;
 		return true;
@@ -1523,13 +1522,13 @@ bool __cdecl f_00c28b40(Motion_s00c28b40* p1, C_s00c289b0* self, Vec3_s00c289b0*
 				return !bVar3;
 
 			float len = sqrtf(pfVar7->x * pfVar7->x + pfVar7->y * pfVar7->y + pfVar7->z * pfVar7->z);
-			float wh = pm->GetWaterHeight();
+			float wh = ((SP::cPlanetModel*)pm)->GetWaterHeight();
 			float dist2 = 0.0f;
 			float diff = len - wh;
 
-			if (self->Flag388())
+			if (((C_s00c0_bd70*)self)->Flag388())
 			{
-				void* t = self->FnC0EE60();
+				void* t = ((SP::cSPCreatureBase*)self)->GetTargetObject();
 				if (t)
 				{
 					void* a = VtCall0(t, 0x08);
@@ -1798,7 +1797,7 @@ C_s00c296b0* C_s00c296b0::Init()
 	Chunk_s00c296b0* p = (Chunk_s00c296b0*)m_storage;
 	for (int i = 7; i >= 0; i--)
 	{
-		p->Ctor();
+		((SPShape*)p)->InitDefault();
 		p++;
 	}
 	m_zero[0] = 0;
@@ -2114,8 +2113,8 @@ TraceCache* Ht::FindOrInsert(const unsigned* key)
 	Value* pValue = value.CopyFrom(key, temp.Init());
 	out.bExisting = false;
 	Insert(&out.res, pValue, out.flags);
-	value.mValue.Destroy();
-	temp.Destroy();
+	((SimPanel*)&value.mValue)->Shutdown();
+	((SimPanel*)&temp)->Shutdown();
 	return &out.res.mpNode->mValue;
 }
 
@@ -3069,7 +3068,7 @@ void __stdcall F00c2d220(Ctx* ctx)
         void* animPtr = 0;
         int animId;
         F(Anim*, cc, 0xb54)->Q58(&animId, 0, 0, &animPtr);
-        if (F(Anim*, cc, 0xb54)->IsOrientStartAnim(animId)) {
+        if (((SP::cAnimatingCreature*)F(Anim*, cc, 0xb54))->IsOrientStartAnim(animId)) {
             float num = 0.0f;
             float den = 0.0f;
             if (!F(Anim*, cc, 0xb54)->Q5c(animPtr, &den, &num)) {

@@ -14,6 +14,11 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n); // 0x011e0744
 #include <new>
 #include <intrin.h>
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 #pragma intrinsic(strcmp)
 
 // ---- items of slice s00900410 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -35,12 +40,11 @@ public:
 
     StackAllocator_s0090_0410(void* pBlock = 0, uint32 blockSize = 0xffffffff, void* alloc = 0,
                    void* free = 0, void* ctx = 0);                 // 0x00928cd0
-    bool AllocateNewBlock(uint32 size);                            // 0x00928ba0
     void Init(void* pBlock, uint32 size, void* alloc, void* free, void* ctx); // 0x00928b00
     void Reset();                                                  // 0x00928dc0
     void* Allocate(uint32 size) {
         if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
-            if (!AllocateNewBlock(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -141,7 +145,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
     while (p != 0 && p->mToken == 4) {
         uint32 bytes = (uint32)(p->mnValueLength * 2);
         if (pAlloc->mpCurrentObjectEnd + bytes <= pAlloc->mpCurrentBlockEnd
-            || pAlloc->AllocateNewBlock(bytes)) {
+            || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(bytes)) {
             memcpy(pAlloc->mpCurrentObjectEnd, (char*)p->fieldc, bytes);
             pAlloc->mpCurrentObjectEnd += bytes;
         }
@@ -154,7 +158,7 @@ void* XmlReader::ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, ui
     if (n == 0)
         return 0;
     if (pAlloc->mpCurrentObjectEnd + 2 <= pAlloc->mpCurrentBlockEnd
-        || pAlloc->AllocateNewBlock(2)) {
+        || ((EA::Allocator::StackAllocator_s0092_8b00*)pAlloc)->AllocateNewBlock(2)) {
         *(uint16*)pAlloc->mpCurrentObjectEnd = g_wcharNull;
         pAlloc->mpCurrentObjectEnd += 2;
     }

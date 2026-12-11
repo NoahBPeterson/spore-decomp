@@ -54,7 +54,6 @@ struct CMissionOps {
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
     void  FUN_00c487d0(u32 a, void* b);        // 0xc487d0 GetText
-    void  FUN_00c485b0();                      // 0xc485b0 SP::cSPMission::Accept
     u8    FUN_00c45d80(u32 a);                 // 0xc45d80
 };
 #define MOPS(p) ((CMissionOps*)(p))
@@ -163,7 +162,6 @@ public:
 };
 class cSPMission : public cGameData {
 public:
-    bool IsActive();                        // 0x00
     bool Init();
     void Accept();
     uint32_t GetTargetPlanet();
@@ -288,7 +286,7 @@ void cMissionMultiStep::FUN_00c59e70()
 void cMissionMultiStep::FUN_00c59eb0()
 {
     void* m = GetCurrSubMission();
-    MOPS(m)->FUN_00c485b0();
+    ((SP::cSPMission*)MOPS(m))->Accept();
     (*(void(__thiscall**)(void*))((char*)vtbl(this) + 0x1a8))(this);
 }
 
@@ -532,7 +530,7 @@ u8 cMissionMultiStep::FUN_00c5a520(u32 a)
 // @ 0x00c5a580
 void cMissionMultiStep_s00c5_a580::UpdateActiveStep()
 {
-    if (IsActive()) {
+    if (((SP::cSPMission*)this)->IsActive()) {
         void* pStep = ((cMissionMultiStep*)this)->GetCurrSubMission();
         if (pStep != 0)
             (*(void(__thiscall**)(void*))((char*)vtbl(pStep) + 0x114))(pStep);
@@ -586,7 +584,7 @@ void cMissionMultiStep_s00c5_a580::OnAccept()
         _ReadWriteBarrier();
         pFirst = self->SubAt(0);
     }
-    MOPS(pFirst)->FUN_00c485b0();
+    ((SP::cSPMission*)MOPS(pFirst))->Accept();
     (*(void(__thiscall**)(void*))((char*)vtbl(this) + 0x1a8))(this);
 }
 
@@ -681,7 +679,7 @@ void cMissionMultiStep_s00c5_a580::Shutdown()
 // @ 0x00c5ac60
 void cMissionMultiStep_s00c5_a580::GetUILongDescriptionSoFar(void* pString)
 {
-    if (!IsActive())
+    if (!((SP::cSPMission*)this)->IsActive())
         return;
 
     void** pStr = (void**)pString;

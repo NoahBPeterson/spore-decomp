@@ -48,7 +48,6 @@ public:
     void SetParentWin(IWindow* pParent, int a, uint32_t flags);  // 0x008121b0 (cSPUILayout::SetParentWin)
     void SetReloadCallback(void* pCallback, void* pOwner);  // 0x00810090 (cSPUILayout::SetReloadCallback)
     void SetVisibility(bool bVisible);  // 0x00810590 (cSPUILayout::SetVisibility)
-    void Shutdown(int bDelete);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 class cPlayerCityMusic : public IRefCounted {
 public:
@@ -169,9 +168,7 @@ struct LoadSaveMsg {
 };
 struct cSPUILayout_s00ea_28f0 {
     void** mpVtbl_00;
-    void SetVisibility(bool visible);                              // 0x00810590
     cSPUILayout_s00ea_28f0* FindWindowByID(u32 id, s32 flag);                 // 0x008105b0
-    bool SetParentWin(cSPUILayout_s00ea_28f0* parent, bool flag, u32 name);   // 0x008121b0
 };
 struct cCityMusicViewer_s00ea_28f0 {
     u8   mPad_00[0x04];
@@ -197,8 +194,6 @@ struct cCityMusicLoadSave_s00ea_28f0 {
 
     void Shutdown();                                    // 0x00ea26f0
     bool LoadKey(LoadSaveKey key);                      // 0x00ea2790
-    void SaveThumbnail();                               // 0x00ea23e0
-    void StartDialog(cSPUILayout_s00ea_28f0* dlg);                 // 0x00ea20d0
     void Destroy();                                     // 0x00ea29b0
     void SaveDialog();                                  // 0x00ea2a60
 };
@@ -490,8 +485,8 @@ void cCityMusicLoadSave::Shutdown()
     pServer->UnregisterHandler(this, 0x5132389u, 0xffffd8f1);
 
     ResetMusicViewer();
-    mpThumbnailLayout->Shutdown(1);
-    mpSaveDialogLayout->Shutdown(1);
+    ((cSPUILayout*)mpThumbnailLayout)->Shutdown(1);
+    ((cSPUILayout*)mpSaveDialogLayout)->Shutdown(1);
 }
 
 // @ 0x00ea2790
@@ -540,8 +535,8 @@ bool LoadSaveMsgProc::HandleMessage(u32 type, LoadSaveMsg* msg)
         if (msg->mpSender_08 == (cCityMusicLoadSave_s00ea_28f0*)((char*)this - 0x10)) {
             if (mFlag_16) {
                 mFlag_16 = 0;
-                mpLayout_0c->SetVisibility(false);
-                ((cCityMusicLoadSave_s00ea_28f0*)((char*)this - 0x10))->SaveThumbnail();
+                ((cSPUILayout*)mpLayout_0c)->SetVisibility(false);
+                ((cCityMusicLoadSave*)((char*)this - 0x10))->SaveThumbnail();
                 return true;
             }
             void* pm = FUN_0067dda0();
@@ -605,10 +600,10 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     if (mFlag_25 || mFlag_26)
         return;
 
-    mpLayout_1c->SetParentWin(0, true, 0x5b598fa);
-    mpLayout_1c->SetVisibility(true);
+    ((cSPUILayout*)mpLayout_1c)->SetParentWin(0, true, 0x5b598fa);
+    ((cSPUILayout*)mpLayout_1c)->SetVisibility(true);
     ((cCityMusicEditor*)mpViewer_18)->UpdatePulseWindows();
-    mpLayout_1c->SetParentWin(0, false, 0x5b598fa);
+    ((cSPUILayout*)mpLayout_1c)->SetParentWin(0, false, 0x5b598fa);
 
     // ask the window manager for the thumbnail-sized rect of the music viewer
     void* pm = FUN_0067dda0();
@@ -672,7 +667,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     void* label = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x5023398, 0);
     ((void (__thiscall*)(void*, u32))VTP(label)[0x80 / 4])(label, mField_30);
 
-    StartDialog(dlg);
+    ((cCityMusicLoadSave*)this)->StartDialog((EA::UTFWin::IWindow*)dlg);
     ((void (__thiscall*)(void*))VTP(behavior)[2])(behavior);
     if (btn)
         ((void (__thiscall*)(void*))VTP(btn)[1])(btn);

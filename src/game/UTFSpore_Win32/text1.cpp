@@ -21,6 +21,13 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+struct UIMessage;
+struct Window_s0095_ff20 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    bool HandleMessage(UIMessage*);  // 0x00950bb0
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    void SerUpdate();  // 0x009614a0
+};
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
@@ -231,8 +238,6 @@ public:
     void __thiscall ConstructWindow();                                 // 0x00962a10 (Window::Window)
     void __thiscall DestroyWindow();                                   // 0x00962740 (Window::~Window)
     void __thiscall BaseOnRebuild(EA::UTFWin::RenderContext* ctx);     // 0x00960310 (Window::OnRebuild)
-    void __thiscall BaseSerUpdate();                                   // 0x009614a0 (Window::SerUpdate)
-    void __thiscall CustomDoMessage(const EA::UTFWin::Message* msg);   // 0x00950bb0 (CustomWindow::DoMessage)
 };
 typedef char sizeof_check_RetailWindow[(sizeof(RetailWindow) == 0x20c) ? 1 : -1];
 
@@ -451,7 +456,7 @@ void WinText::DoMessage(const EA::UTFWin::Message* msg)
             Invalidate();
         }
     }
-    CustomDoMessage(msg);
+    ((Window_s0095_ff20*)this)->HandleMessage((UIMessage*)msg);
 }
 
 // @ 0x00988710
@@ -515,7 +520,7 @@ void WinText::OnRebuild(EA::UTFWin::RenderContext* ctx)
 // @ 0x00988890
 void WinText::SerUpdate()
 {
-    BaseSerUpdate();
+    ((WindowLayout*)this)->SerUpdate();
     mDropShadow.SetSize(mDropShadow.mSize);
     mDropShadow.SetStrength(mDropShadow.mStrength);
 }

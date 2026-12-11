@@ -20,6 +20,9 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace EA {
 struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
@@ -94,7 +97,6 @@ uint32_t g_init1695310 = 0; // 0x01695310
 struct Vec3 { float x, y, z; };
 struct Transform;
 struct cViewerShim {
-    void GetCameraLocationInfo(Vec3* a, Vec3* b, Vec3* c, Vec3* d) const;   // 0x007c3d30
     void ProjectToScreen(Vec3* out, const Vec3* in) const;                  // 0x007c4180
 };
 struct cSPVector3_s00c8_8e30 {
@@ -265,7 +267,6 @@ void* __cdecl    FUN_00401010();                                      // 0x40101
 void* __cdecl    FUN_0059c190(void* dst, void* src);                  // 0x59c190 matrix copy
 void  __fastcall FUN_00b5f950(void* self, int, void* model);           // 0xb5f950 model attach
 struct SpatialBaseDtor {
-    void Destroy();  // 0x00c898f0
 };
 struct EffectVecDtor {
     void Destroy();  // 0x00c895f0
@@ -297,7 +298,6 @@ struct RefHolder {
 };
 typedef void (__thiscall* RefReleaseFn)(void* self, void* holder, unsigned char del);
 struct StrAssigner {
-    void Assign(const void* first, const void* last);   // 0x454cb0
 };
 struct ModelDesc {                    // stack descriptor handed to the noun manager
     u32  mTag;                        // +0x00  0x2ea8fb98
@@ -432,7 +432,7 @@ bool cSO::funcE30()
     void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vec3 camLoc;
-    ((cViewerShim*)viewer)->GetCameraLocationInfo(&camLoc, 0, 0, 0);
+    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camLoc, 0, 0, 0);
     Vec3* pos = (Vec3*)((void*(__thiscall*)(cSO*))VT(0x2c))(this);
     float px = pos->x;
     float py = pos->y;
@@ -913,7 +913,7 @@ void __fastcall F8a200(Spatial* s, int, int id, float val)
 void __fastcall F8a420(Spatial* s)
 {
     s->vt = (void**)g_1473758;
-    ((SpatialBaseDtor*)s)->Destroy();
+    ((cSO*)s)->funcA4h();
     ((EffectVecDtor*)((char*)s + 0xc0))->Destroy();
     if (s->pa0 != 0) {
         void** vt = *(void***)s->pa0;
@@ -930,7 +930,7 @@ void __fastcall F8a420(Spatial* s)
 // @ 0x00c8a480
 void __stdcall F8a480(StrAssigner* self)
 {
-    self->Assign(&g_empty13ec47c, &g_empty13ec47c);
+    ((BasicString*)self)->assign(&g_empty13ec47c, &g_empty13ec47c);
 }
 
 // @ 0x00c8a4a0

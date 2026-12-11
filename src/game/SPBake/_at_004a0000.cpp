@@ -16,6 +16,10 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+namespace SP {
+struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
+    void Shutdown2();  // 0x00451400
+}; }
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp
     void Reset();  // 0x00409c00
 };
@@ -369,7 +373,6 @@ class cSPEditorBlock_s004a_c610 { public:
     int GetUIState() const { return mUIState; }
     int GetPartType() const { return mPartType; }
     bool IsPaintable();                                      // @ 0x44c030
-    void OnDeleted();                                        // @ 0x451400
     bool HasAnimation();                                     // @ 0x44b780
     bool IsAnimating(bool b);                                // @ 0x43e8d0
     bool IsPlaying();                                        // @ 0x43e920
@@ -851,7 +854,7 @@ bool cSPEditorModel_s004a_c610::DeleteBlock(cSPEditorBlock_s004a_c610* block, bo
     if (it != mBlockList.end()) {
         if ((block->mFlags.test(0xb) || block->mFlags.test(7)) && block->IsPaintable() && block->mFlags.test(0xa))
             mSkinNeedsUpdating = true;
-        block->OnDeleted();
+        ((SP::cSPEditorBlock_s0045_0f70*)block)->Shutdown2();
         mBlockList.erase(it);
         ScratchSlots<4>();
         SetChanged(true);

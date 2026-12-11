@@ -47,6 +47,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace SP {
 struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetVisibility(bool);  // 0x005c2960
+    void Update(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
@@ -719,7 +720,6 @@ class cSPPaletteSubCategoryUI {
   void Update(unsigned int deltaMs);
 };
 struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
-  void Update(unsigned int dt);         // 0x005c28b0
 };
 // ---- items of slice s005c9230 end
 
@@ -888,7 +888,7 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
   // Refresh every category UI.
   const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
   for (int i = 0; i < ccount; ++i)
-    ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->Update(deltaMs);
+    ((SP::cSPPaletteCategoryUI_s005c_1d70*)mVec6c.mpBegin[i])->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);

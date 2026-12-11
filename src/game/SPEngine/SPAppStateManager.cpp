@@ -26,6 +26,9 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const*, char const*);  // 0x00454cb0
+};
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -372,8 +375,7 @@ struct String8Assign {
     char* mpEnd;
     char* mpCapacity;
     void* mAllocator;
-    void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
-    String8Assign& operator=(const String8Assign& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
+    String8Assign& operator=(const String8Assign& o) { if (&o != this) ((BasicString*)this)->assign(o.mpBegin, o.mpEnd); return *this; }
 };
 struct cActionsLocal {
     ActionVecView  mEntryMessages;    // +0x00
@@ -1725,7 +1727,7 @@ void cStateCommand::OnEndBlock(char arg)
         m_end->mChainState = m_end->mCurrentStateID;
     }
     mMgr->mOnExit = false;
-    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
+    ((BasicString*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
     mMgr->mCurrentStateID = 0xffffffff;
 }
 
@@ -1740,7 +1742,7 @@ void cTransitionCommand::OnEndBlock(char arg)
         key[1] = mTo;
         *((cTransMapView*)&mMgr->mTransitionActionsMap)->lookup(key) = count;
     }
-    ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
+    ((BasicString*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
 }
 
 // @ 0x007e5c40

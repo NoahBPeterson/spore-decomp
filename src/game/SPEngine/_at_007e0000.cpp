@@ -10,6 +10,9 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm { struct cSurfaceRec; } }
 namespace EA { namespace Swarm { EA::Swarm::cSurfaceRec* UninitCopySurfaceRecs(EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*, EA::Swarm::cSurfaceRec*); } }  // 0x00a88250
@@ -261,12 +264,11 @@ struct UIntVector {          // eastl::vector<unsigned int, sp_vector_allocator>
   unsigned* mpBegin;
   unsigned* mpEnd;
   unsigned* mpCapacity;
-  void DoInsertValue(unsigned* position, const unsigned& value);   // 0x004558a0
   void push_back(const unsigned& value) {
     if (mpEnd < mpCapacity)
       new (mpEnd++) unsigned(value);
     else
-      DoInsertValue(mpEnd, value);
+      ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
   }
 };
 struct Edge {

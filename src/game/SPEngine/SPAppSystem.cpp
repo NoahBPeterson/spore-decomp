@@ -34,6 +34,31 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+    bool Shutdown();  // 0x007c3ba0
+    void Clear(unsigned int) const;  // 0x007c3c50
+    bool Init(bool);  // 0x007c4dd0
+}; }
+namespace EA {
+namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+    unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
+    unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
+}; } }
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
+struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
+    void RangeInitialize(wchar_t const*);  // 0x00579a90
+};
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+    int GetIntProperty(unsigned int) const;  // 0x006a2660
+}; }
+struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
+    bool Init();  // 0x007db650
+};
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
 void* SetSSLManagerGlobal(void*);  // 0x0094f0e0
@@ -143,14 +168,11 @@ struct WString {
     wchar_t* mpCapacity;
     void*    mAllocator;
     WString() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             FreeWString(mpBegin);
     }
-    void RangeInitialize(const wchar_t* p);
-    void assign(const wchar_t* first, const wchar_t* last);
-    void push_back(wchar_t c);
 };
 struct WStringVec {
     WString* mpBegin;
@@ -193,7 +215,6 @@ char gSSLGlobal[4];             // 0x0153fb2c
 
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
-    int GetIntProperty(int id);
     void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
 };
 AppPropList* gAppProperties;    // 0x15fd918
@@ -210,7 +231,6 @@ struct PropWatcher {
 
 struct WatcherVariant : Variant {
     const int32_t* GetInt32() const; // 0x004e41c0
-    uint32_t* GetUInt();             // 0x0041ea00
     bool* GetBool();                 // 0x0041e920
     void SetInt(const unsigned int* v); // 0x00427fd0
 };
@@ -225,10 +245,9 @@ struct VariantUInt {
         SetInt(v);
     }
     ~VariantUInt() {
-        if (mFlags & 4) Destruct(0);
+        if (mFlags & 4) ((EA::Variant*)this)->Destruct(0);
     }
     void SetInt(const unsigned int* v); // 0x00427fd0
-    void Destruct(bool);                // 0x0093db80
 };
 
 struct JobManagerIface {
@@ -252,7 +271,6 @@ struct JobStopwatch {
     float mfCoeff;
     uint64_t mnEndTime;
     void ctor(int a, int b);             // 0x0093a560
-    void SetTimeLimit(int limit, int b); // 0x0093a480
 };
 
 void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
@@ -353,7 +371,6 @@ struct cSaveArea {
 struct cPackManager {
     char pad[0x14];
     cPackManager();                                                // 0x00b7d170
-    void Init();                                                   // 0x007db650
 };
 struct InputMan {
     virtual void v00(); virtual void AddRef();
@@ -394,9 +411,6 @@ struct SocketsGlobal { virtual void v00(); virtual void Start(); }; // +4
 struct SSLManager {
     char pad[0x190];
     SSLManager(void* allocator);                                   // 0x0094fc40
-    void Init();                                                   // 0x0094fed0
-    void SetLoading(const void* a, int b);                         // 0x0094f080
-    void SetCAFile(const wchar_t* path);                           // 0x0094f0b0
 };
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 }
@@ -519,8 +533,6 @@ WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0
 struct FilePath {
     wchar_t mPath[0x208];
     FilePath(const wchar_t* p);                                    // 0x00930f60
-    void GetFileName(wchar_t* out, int n);                         // 0x00930cb0
-    void GetDriveAndDirectory(wchar_t* out, int n);                // 0x00930d20
 };
 
 namespace EA {
@@ -898,7 +910,7 @@ void FUN_007e5e10()
             return;
     }
     if (gAppProperties->HasProperty(0x4b))
-        gSleepMs = gAppProperties->GetIntProperty(0x4b);
+        gSleepMs = ((SP::cDirectPropertyList*)gAppProperties)->GetIntProperty(0x4b);
     if (gSleepMs > 0)
         ThreadSleep(&gSleepMs);
 }
@@ -1054,7 +1066,7 @@ void cAppSystem::RunJobs(int timeLimit)
 {
     JobStopwatch sw;
     sw.ctor(4, 0);
-    sw.SetTimeLimit(timeLimit, 1);
+    ((EA::LimitStopwatch*)&sw)->SetTimeLimit(timeLimit, 1);
     JobManagerIface* jm = (JobManagerIface*)mJobManager;
     jm->RunJobs(mBaseThread, &sw, 1);
 }
@@ -1167,9 +1179,9 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     AppInit::SSLManager* ssl = new("App", 0, 0, 0, 0) AppInit::SSLManager(EA::Trace::GetDefaultAllocatorX());
     SetSSLManagerGlobal(ssl);
-    GetSSLManager()->SetLoading(gSSLGlobal, 1);
-    GetSSLManager()->Init();
-    GetSSLManager()->SetCAFile(gSSLFileSystem.GetCAFileName());
+    ((EA::SSL::SSLManager*)GetSSLManager())->RegisterFileSystem((EA::SSL::FileSystem*)gSSLGlobal, 1);
+    ((EA::SSL::SSLManager*)GetSSLManager())->Init();
+    ((EA::SSL::SSLManager*)GetSSLManager())->AddCAFile((char const*)(gSSLFileSystem.GetCAFileName()));
 
     SetSaveAreaFlag(mDevDirs == false);
     SP_CreateDefaultSaveAreas();
@@ -1196,7 +1208,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     if (mPreferences) {
         const Variant* prop;
-        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((WatcherVariant*)prop)->GetUInt() != 9) {
+        if (!mPreferences->GetProperty(0x4754439, &prop) || prop->mTypeId != 10 || *((EA::Variant*)prop)->GetUint32() != 9) {
             cPropertyList* old = mPreferences;
             if (old) {
                 mPreferences = 0;
@@ -1241,7 +1253,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     AppInit::cPackManager* packs = new("App", 0, 0, 0, 0) AppInit::cPackManager();
     mPackManager = packs;
-    packs->Init();
+    ((cPackManager*)packs)->Init();
     RegisterPackManager(mPackManager);
 
     AppInit::InputMan* input = new("App", 0, 0, 0, 0) AppInit::InputMan();
@@ -1389,10 +1401,7 @@ void QuitCheat::Execute(cArguments* args)
 struct cViewerLocal {
     char pad00[0x174];
     cViewerLocal* Construct();                  // 0x007c3f70
-    bool Init(bool b);                          // 0x007c4dd0
     void SetAspect(float f);                    // 0x007c4b50
-    void Clear(unsigned flags) const;           // 0x007c3c50
-    void Run();                                 // 0x007c3ba0
     void Destroy();                             // 0x007c4000
 };
 bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out);   // 0x00410370
@@ -1458,13 +1467,13 @@ bool cAppSystem::Configure(CommandLine* cmd)
 
     cViewerLocal viewer;
     viewer.Construct();
-    viewer.Init(false);
+    ((SP::cViewer*)&viewer)->Init(false);
     if (ResetVertexShader()) {
-        viewer.Clear(7);
+        ((SP::cViewer*)&viewer)->Clear(7);
         RestoreVertexShader();
     }
     ShowRaster(gDefaultCameraRaster);
-    viewer.Run();
+    ((SP::cViewer*)&viewer)->Shutdown();
     viewer.Destroy();
     return true;
 }
@@ -1493,16 +1502,16 @@ void cAppSystem::SetupDirectories(CommandLine* cmd)
 
     // Directory of the exe, or of the cwd if the exe name exists there.
     FilePath exePath((*cmd)[0].c_str());
-    exePath.GetFileName(exeName, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&exePath)->GetFileName(exeName, 0x104);
     EA::IO::Directory::GetCurrentWorkingDirectory(cwdFull);
     FilePath cwdPath(cwdFull);
-    cwdPath.GetDriveAndDirectory(cwdDir, 0x104);
+    ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(cwdDir, 0x104);
     WStr candidate(cwdDir);
     candidate.appendRaw(exeName);
     if (EA::IO::File::Exists(candidate.mpBegin))
-        cwdPath.GetDriveAndDirectory(exeDir, 0x104);
+        ((EA::IO::FilePath_s0093_0180*)&cwdPath)->GetDriveAndDirectory(exeDir, 0x104);
     else
-        exePath.GetDriveAndDirectory(exeDir, 0x104);
+        ((EA::IO::FilePath_s0093_0180*)&exePath)->GetDriveAndDirectory(exeDir, 0x104);
     SetDirFromID(0xa0214a, exeDir, 0);
 
     WStr dataDir;
@@ -1843,13 +1852,13 @@ void cAppSystem::SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir)
     const wchar_t* e = publicDir;
     while (*e) ++e;
     int n = (int)(e - publicDir);
-    mPublicDirName.assign(publicDir, publicDir + n);
-    mPublicDirName.push_back(L'\\');
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mPublicDirName)->assign(publicDir, publicDir + n);
+    ((wstring*)&mPublicDirName)->push_back(L'\\');
     e = privateDir;
     while (*e) ++e;
     n = (int)(e - privateDir);
-    mPrivateDirName.assign(privateDir, privateDir + n);
-    mPrivateDirName.push_back(L'\\');
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&mPrivateDirName)->assign(privateDir, privateDir + n);
+    ((wstring*)&mPrivateDirName)->push_back(L'\\');
 }
 
 // @ 0x007e9450

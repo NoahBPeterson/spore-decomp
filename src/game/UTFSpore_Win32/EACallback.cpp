@@ -18,6 +18,12 @@ extern "C" unsigned g_timeNone;                                // 0x143e340
 static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Thread { struct MutexParameters; } }
+namespace EA {
+namespace Thread {
+struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+    bool Init(EA::Thread::MutexParameters const*);  // 0x00922150
+}; } }
 
 // ---- items of slice s00929a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace CallbackSystem {
@@ -55,9 +61,7 @@ struct Mutex_s0092_9a70 {
     Mutex_s0092_9a70() {}
     Mutex_s0092_9a70(const MutexParameters* p, bool bDefault);        // 0x9222a0
     ~Mutex_s0092_9a70();                                              // 0x922130
-    bool Init(const MutexParameters* p);                   // 0x922150
     int  Lock(unsigned* pTimeout);                         // 0x9221b0
-    int  Unlock();                                         // 0x922270
 };
 }
 }
@@ -95,16 +99,13 @@ void ThreadSleep(unsigned* pMs);                           // 0x921df0
 namespace EA {
 struct Stopwatch_s0092_9a70 {
     Stopwatch_s0092_9a70(int units, bool run);                        // 0x93a560
-    unsigned __int64 GetElapsedTime();                     // 0x93a5e0
 };
 }
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s0092_9a70 {
     unsigned mnSeed;
-    RandomLinearCongruential_s0092_9a70(unsigned seed) { SetSeed(seed); }
-    void SetSeed(unsigned s);                              // 0x936090
-    unsigned RandomUint32Uniform(unsigned limit);          // 0xa68fb0
+    RandomLinearCongruential_s0092_9a70(unsigned seed) { ((EA::Random::RandomLinearCongruential*)this)->SetSeed(seed); }
 };
 }
 }
@@ -290,7 +291,7 @@ CallbackProcessor::CallbackProcessor(int* ca, int* cb, EA::Stopwatch_s0092_9a70*
 {
     mEntries.reserve(0x20);
     EA::Thread::MutexParameters params(true, 0);
-    mMutex.Init(&params);
+    ((EA::Thread::Mutex_s0092_15c0*)&mMutex)->Init(&params);
     mbRunning = true;
 }
 }}  // namespace EA::CallbackSystem
@@ -335,7 +336,7 @@ int CallbackProcessor::Run(void* ctx)
             _InterlockedExchangeAdd((long*)mpCounterA, 1);
             if (mEntries.b != mEntries.e) {
                 int c0 = _InterlockedExchangeAdd((long*)mpCounterA, 0);
-                int now = (int)mpStopwatch->GetElapsedTime();
+                int now = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
                 int c1 = _InterlockedExchangeAdd((long*)mpCounterB, 0);
                 if (mbThreaded && mLast0 + 1000 < now) {
                     mfScale = (float)(now - mLast0) / (float)(c0 - mLast1);
@@ -374,7 +375,7 @@ int CallbackProcessor::Run(void* ctx)
                                     e->nextTime = cb->mPeriod + t;
                                     int j = cb->mJitter;
                                     if (j) {
-                                        e->nextTime += (int)mRandom.RandomUint32Uniform(j * 2) - j;
+                                        e->nextTime += (int)((EA::Random::RandomLinearCongruential*)&mRandom)->RandomUint32Uniform(j * 2) - j;
                                     }
                                     if (mbThreaded) {
                                         int nt = e->nextTime;
@@ -401,13 +402,13 @@ int CallbackProcessor::Run(void* ctx)
                     e = next;
                 }
             }
-            mMutex.Unlock();
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
             if (!mbThreaded) {
                 break;
             }
             int sleepMs = 0x7fffffff;
             if (mEntries.b != mEntries.e) {
-                int el = (int)mpStopwatch->GetElapsedTime();
+                int el = (int)((EA::Stopwatch*)mpStopwatch)->GetElapsedTime();
                 int a = mNextDue0 - el;
                 int b = (int)((float)(mNextDue1 - el) * mfScale);
                 int v = ::MinRef(a, b);

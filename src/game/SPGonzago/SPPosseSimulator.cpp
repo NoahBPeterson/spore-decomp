@@ -17,6 +17,16 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include <math.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { class cSPCreatureAnimal; }
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+    float* GetFloat() const;  // 0x0041ea70
+    unsigned int* GetUint32() const;  // 0x0041ea00
+}; }
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+    SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
@@ -49,8 +59,6 @@ extern "C" void  __cdecl FUN_00bbf130(void*, void*, void*, void*);
 struct Property {
     uint8_t pad_00[0x12];
     uint16_t type12;
-    uint32_t* GetUInt();   // 0x0041ea00
-    float*    GetFloat();  // 0x0041ea70
 };
 struct PropList {
     virtual void v00();
@@ -100,7 +108,7 @@ static __forceinline void PropGetUInt32(PropList* pl, uint32_t id, uint32_t& out
     if (pl) {
         Property* p;
         if (pl->GetProperty(id, &p) && p->type12 == 0xa) {
-            out = *p->GetUInt();
+            out = *((EA::Variant*)p)->GetUint32();
         }
     }
 }
@@ -108,7 +116,7 @@ static __forceinline void PropGetFloat(PropList* pl, uint32_t id, float& out) {
     if (pl) {
         Property* p;
         if (pl->GetProperty(id, &p) && p->type12 == 0xd) {
-            out = *p->GetFloat();
+            out = *((EA::Variant*)p)->GetFloat();
         }
     }
 }
@@ -206,7 +214,7 @@ struct Entry {
     float mAngle;                                    // +4
     float mScore;                                    // +8
 };
-struct NounMgr { Noun* GetAvatar(); };               // 0x00b1fdb0
+struct NounMgr { };               // 0x00b1fdb0
 NounMgr* NounManager();                              // 0x00b3d300
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
@@ -681,7 +689,7 @@ void PosseSim_InitPosse(PosseSim* self)
 // @ 0x00d53b50
 Entry* cRingPlacer::Place(Noun* target, Vec3* outPos)
 {
-    NounSub* av = (NounSub*)((char*)NounManager()->GetAvatar() + 0xc0);
+    NounSub* av = (NounSub*)((char*)((SP::cGameNounManager*)NounManager())->GetAvatar() + 0xc0);
     const Vec3* p = av->GetPosition();
     float px = p->x;
     float invLen = 1.0f / sqrtf((px * px + p->y * p->y) + p->z * p->z + 1e-8f);
@@ -780,7 +788,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     bool bEnemy = false;
     if (pMode != 0x1654c10)
         bEnemy = true;
-    if (!NounManager()->GetAvatar())
+    if (!((SP::cGameNounManager*)NounManager())->GetAvatar())
         return 0;
     if (pTurret->mpTarget == pCreature)
         return 0;

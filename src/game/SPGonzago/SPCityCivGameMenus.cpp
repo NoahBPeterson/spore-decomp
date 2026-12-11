@@ -72,7 +72,6 @@ struct WStr {
     int   f10;       // +0x10
     int   f14;       // +0x14
     void  AllocateSelf(int n);                                  // 0x00429760
-    void  assign(const void* begin, const void* end);           // 0x00423650
 };
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
@@ -94,7 +93,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     while (*p != 0)
         p++;
     int len = (int)(p - name);
-    local.assign(name, name + len);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&local)->assign((wchar_t const*)name, (wchar_t const*)(name + len));
     local.f10 = a3;
     local.f14 = a4;
     WStrVec* vec = (WStrVec*)self;

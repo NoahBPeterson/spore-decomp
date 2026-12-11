@@ -14,6 +14,11 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
@@ -54,12 +59,11 @@ namespace Allocator {
 // dev header EA/Allocator/StackAllocator.h declares it returning void at 0x0082b0d0).
 class cStackAllocator : public StackAllocator {
  public:
-    bool AllocateNewBlockBool(unsigned int nSize);                            // 0x00928ba0
 
     void* AllocateBytes(unsigned int size)
     {
         if (static_cast<int>(mpCurrentBlockEnd - mpCurrentObjectBegin) - static_cast<int>(size) < 0) {
-            if (!AllocateNewBlockBool(size))
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(size))
                 return 0;
         }
         char* p = mpCurrentObjectBegin;
@@ -686,7 +690,7 @@ void SelectorList::Append(Selector* node)
 // @ 0x008f2550
 Property* CreatePropertyFunc_0(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || pool->AllocateNewBlockBool(0x18)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x18 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x18)) {
         Property* node = static_cast<Property*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x18;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;
@@ -724,7 +728,7 @@ void PropFunc_Int::ApplyVirtual(char* pTarget)
 // @ 0x008f25f0
 Property* CreatePropertyFunc_URL(cStackAllocator* pool, void* setter, int adj, int vbase, int vdisp, int arg)
 {
-    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || pool->AllocateNewBlockBool(0x20)) {
+    if ((pool->mpCurrentBlockEnd - pool->mpCurrentObjectBegin) - 0x20 >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x20)) {
         PropFunc_Int* node = static_cast<PropFunc_Int*>(static_cast<void*>(pool->mpCurrentObjectBegin));
         pool->mpCurrentObjectBegin = pool->mpCurrentObjectBegin + 0x20;
         pool->mpCurrentObjectEnd = pool->mpCurrentObjectBegin;

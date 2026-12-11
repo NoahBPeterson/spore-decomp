@@ -8,6 +8,11 @@
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
+namespace SP {
+namespace Audio {
+struct cEventModifierPrimitive_s00a3_9ce0 {  // defined in SPAudio/SPAudioEventModifierPrimitive.cpp
+    void Append(char*, int, char*, bool);  // 0x00a3a4c0
+}; } }
 namespace EA { namespace Audio {
 struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
@@ -57,7 +62,6 @@ struct cEventModifierPrimitive_s00a3_af80 {
     uint32 mKeyGroup;                            // +0x10
     EA::Audio::IConfiguration_s00a3_af80* mConfiguration;   // +0x14
     bool ReadTuningValues(const EA::Audio::ResourceKey* pKey);    // 0x00a3a610
-    void Append(char* pDst, int nCapacity, char* pStr, bool bSep); // 0x00a3a4c0
 };
 }
 }
@@ -77,17 +81,17 @@ void cEventModifierPrimitiveSurfaceType::ModifyEvent( EA::Audio::Command_s00a3_a
     uint32 v = 0;
     if (!((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39fa376u, &v)) return;
     switch (v) {
-    case 3u:           Append(pDst, nCapacity, (char*)"_grass", false);  return;
-    case 1u:           Append(pDst, nCapacity, (char*)"_wade", false);   return;
-    case 2u:           Append(pDst, nCapacity, (char*)"_splash", false); return;
-    case 4u:           Append(pDst, nCapacity, (char*)"_ice", false);    return;
-    case 5u:           Append(pDst, nCapacity, (char*)"_lava", false);   return;
-    case 0x2fe99727u:  Append(pDst, nCapacity, (char*)"_sand", false);   return;
-    case 0x7aab588au:  Append(pDst, nCapacity, (char*)"_wood", false);   return;
-    case 0x7fd0653au:  Append(pDst, nCapacity, (char*)"_rock", false);   return;
-    case 0x920790dfu:  Append(pDst, nCapacity, (char*)"_glass", false);  return;
-    case 0x9375c65eu:  Append(pDst, nCapacity, (char*)"_metal", false);  return;
-    default:           Append(pDst, nCapacity, (char*)"_dirt", false);   return;
+    case 3u:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_grass", false);  return;
+    case 1u:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_wade", false);   return;
+    case 2u:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_splash", false); return;
+    case 4u:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_ice", false);    return;
+    case 5u:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_lava", false);   return;
+    case 0x2fe99727u:  ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_sand", false);   return;
+    case 0x7aab588au:  ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_wood", false);   return;
+    case 0x7fd0653au:  ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_rock", false);   return;
+    case 0x920790dfu:  ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_glass", false);  return;
+    case 0x9375c65eu:  ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_metal", false);  return;
+    default:           ((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->Append(pDst, nCapacity, (char*)"_dirt", false);   return;
     }
 }
 }}  // namespace SP::Audio

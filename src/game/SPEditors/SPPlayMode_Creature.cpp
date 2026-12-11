@@ -218,7 +218,7 @@ void __fastcall FUN_0062cc20(void* self, int unused, const Vec3* p, int unused2)
 {
   PlayModeCreature* c = (PlayModeCreature*)self;
   AnimData* d = c->mData;
-  d->SetTargetPosition(p, 0, 1);
+  ((SP::cSPEditorAnimatedCreatureData*)d)->SetTargetPosition((cSPVector3 const*)p, 0, 1);
   Vec3 pos = d->mActualPosition;
   if (p->x == pos.x && p->y == pos.y && p->z == pos.z) return;
   Vec3 fwd;

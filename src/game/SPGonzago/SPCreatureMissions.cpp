@@ -58,6 +58,11 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+namespace SP { class cTerrainSphere; }
+namespace SP {
+struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
+    SP::cTerrainSphere* GetCurrentTerrainSphere();  // 0x00f67d90
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct cTribeModeStrategy_s00cd_ab10 {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void FUN_00cdab10();  // 0x00cdab10
@@ -86,7 +91,6 @@ struct AutoRefCount {
 };
 typedef void (__fastcall *VFn0)(void*);
 struct ThiscallStub {
-    void FUN_00c2ed20(int*, int*);      // 0x00c2ed20 load two AutoRefCount slots
     void FUN_00c2fd20(int);             // 0x00c2fd20 tutorial mission Init
     void FUN_00d00a10(int, int);
     int  FUN_00d00780();
@@ -139,7 +143,6 @@ extern "C" u32*  __fastcall Property_GetUInt(void*);       // 0x0041ea00
 #define VT_BASE_3            (int)g_146afcc
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
-    void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
     void append(const wchar_t* s);                     // 0x005c3d90
 };
 struct Mission {
@@ -225,15 +228,11 @@ extern "C" void* FUN_00b3d4c0(void*, int, int);
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
 struct GoalMgrStub {                                    // FUN_00b3d4c0()
-    int FUN_00ba4370(void* key);                        // 0x00ba4370
-    int FUN_00ba4390(void* key);                        // 0x00ba4390
-    int FUN_00ba3f90(void* key, int, int);              // 0x00ba3f90
 };
 struct CreatureKeyStub { int FUN_00c0bc00(); };          // 0x00c0bc00
 struct TerrainStub { };   // 0x00c756a0
 struct NounMgrStub {                                    // FUN_00b3d300()
     int FUN_00b1fdb0();                                 // 0x00b1fdb0 avatar accessor
-    TerrainStub* FUN_00f67d90();                        // 0x00f67d90
 };
 struct PollStub { void FUN_0060d860(unsigned int, void*); };  // 0x0060d860
 struct PosseStub { int FUN_00d52e10(); };                // 0x00d52e10
@@ -282,9 +281,6 @@ void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
 struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer
 typedef void (__fastcall *VFn)(void*);
 struct SP_cSPTimer {
-    bool IsRunning();                       // 0x00feba90
-    unsigned long long GetElapsedTime();    // 0x00bc3190
-    void Stop();                            // 0x00bc3110
 };
 struct C45140Dtor {
     void FUN_00c45140();                    // 0x00c45140
@@ -293,6 +289,8 @@ struct C45140Dtor {
 // receives this in ECX and cleans up its three stack arguments.
 struct Goal {
     int Resolve(const void* key, void* first, void* second); // 0x00ba3f90
+    int Field8(void const*);  // 0x00ba4370
+    int Field0c(void const*);  // 0x00ba4390
 };
 extern Goal* __cdecl GetGoalState();                         // 0x00b3d4c0
 class MissionStub {
@@ -338,7 +336,6 @@ struct Property_s00c2_ecd0 {
     char pad00[0x12];
     unsigned short mType;  // +0x12
 
-    unsigned int* GetValueUInt32();  // 0x0041ea00
 };
 struct PropertyList_s00c2_ecd0 {
 virtual void v00();
@@ -461,11 +458,11 @@ void MissionStub::FUN_00c2e520()
 {
     char* self = (char*)this;
     SP_cSPTimer* timer = (SP_cSPTimer*)(self + 0x38);
-    if (timer->IsRunning())
+    if (((SP::cSPTimer*)timer)->IsRunning())
     {
-        if (timer->GetElapsedTime() > 3000)
+        if (((SP::cSPTimer*)timer)->GetElapsedTime() > 3000)
         {
-            timer->Stop();
+            ((SP::cSPTimer*)timer)->Stop();
             MissionListener* obj;
             switch (SP::GetCurrentGameMode()) {
             case SP::kCreatureMode: obj = (MissionListener*)FUN_00d37cb0(); break;
@@ -587,7 +584,7 @@ void MissionStub::FUN_00c2e980()
 float MissionStub::FUN_00c2e9b0()
 {
     char* self = (char*)this;
-    if (!((SP_cSPTimer*)(self + 0x38))->IsRunning() && *(int*)(self + 0x7c) == 5)
+    if (!((SP::cSPTimer*)(self + 0x38))->IsRunning() && *(int*)(self + 0x7c) == 5)
         return 0.0f;
     return *(float*)(self + 0x88);
 }
@@ -679,7 +676,7 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
         Property_s00c2_ecd0* prop;
         unsigned int value = 0;
         if (list->GetProperty(0xe2da314e, prop) && prop->mType == 10)
-            value = *prop->GetValueUInt32();
+            value = *((EA::Variant*)prop)->GetUint32();
         return value;
     }
     return 0;
@@ -696,11 +693,11 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
     int old90 = *(int*)(self + 0x90);
     void* p80 = self + 0x80;
 
-    int n8c = mgr->FUN_00ba4370(p80);
+    int n8c = ((Goal*)mgr)->Field8(p80);
     *(int*)(self + 0x8c) = n8c;
-    int n90 = mgr->FUN_00ba4390(p80);
+    int n90 = ((Goal*)mgr)->Field0c(p80);
     *(int*)(self + 0x90) = n90;
-    int na0 = mgr->FUN_00ba3f90(p80, 0, 0);
+    int na0 = ((Goal*)mgr)->Resolve(p80, 0, 0);
     *(int*)(self + 0xa0) = na0;
 
     if (*(int*)(self + 0x7c) != 5)
@@ -727,7 +724,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             FUN_00d2e8a0(fv);
 
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
-            ((cPlayer*)noun->FUN_00f67d90())->AddTraitProgress(fv, 1);
+            ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
 
             PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
             poll->FUN_0060d860(0xcdb3f5d8, p80);
@@ -755,7 +752,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             FUN_00d2e8a0(fv);
 
             noun = ((NounMgrStub*(*)())FUN_00b3d300)();
-            ((cPlayer*)noun->FUN_00f67d90())->AddTraitProgress(fv, 0);
+            ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 0);
         }
     }
 
@@ -1204,7 +1201,7 @@ void __fastcall FUN_00c2fa50(int* self)
 {
     int local8 = 0;
     int local4 = 0;
-    ((ThiscallStub*)self)->FUN_00c2ed20(&local8, &local4);
+    ((MissionStub*)self)->FUN_00c2ed20(&local8, &local4);
     if (local8 != 0) {
         PropMgr* pm = (PropMgr*)SP_PropertyManager();
         int* slot = (int*)((char*)self + 0xa4);
@@ -1605,7 +1602,7 @@ void Mission::FUN_00c302b0(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c30350
@@ -1624,7 +1621,7 @@ void Mission::FUN_00c30350(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c303f0
@@ -1639,7 +1636,7 @@ void Mission::GetTitleText(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c30460
@@ -1654,7 +1651,7 @@ void Mission::GetBodyText(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c304d0
@@ -1669,7 +1666,7 @@ void Mission::GetSummaryText(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c30540
@@ -1684,7 +1681,7 @@ void Mission::GetRewardText(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c305b0
@@ -1748,7 +1745,7 @@ void Mission::GetSubTitleText(char* out)
         const wchar_t* t = cs.c_str();
         const wchar_t* e = t;
         while (*e) e++;
-        ((WStr*)out)->assign(t, t + (e - t));
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
         cs.~cString();
     }
     if (holder != 0) {
@@ -1769,7 +1766,7 @@ void Mission::GetProgressText(char* out)
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
-    ((WStr*)out)->assign(t, t + (e - t));
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
 }
 
 // @ 0x00c307f0

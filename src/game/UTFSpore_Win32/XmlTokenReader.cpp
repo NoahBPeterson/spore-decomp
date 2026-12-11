@@ -10,6 +10,11 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+namespace EA {
+namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+    bool AllocateNewBlock(unsigned int);  // 0x00928ba0
+}; } }
 void operator delete[](void*);  // 0x00f47380
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
@@ -175,12 +180,11 @@ public:
 
     void Init(unsigned defBlockSize, void* a, void* b, void* c, void* d); // 0x928b00
     void Reset();
-    bool AllocateNewBlock(unsigned n);                                    // 0x928ba0
 
     __forceinline void* Allocate(unsigned n) {
         n = (n + 7) & ~7u;
         if (mpCurrentBlockEnd - mpCurrentObjectBegin - (int)n < 0) {
-            if (!AllocateNewBlock(n)) return 0;
+            if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(n)) return 0;
         }
         char* p = mpCurrentObjectBegin;
         mpCurrentObjectBegin = p + n;

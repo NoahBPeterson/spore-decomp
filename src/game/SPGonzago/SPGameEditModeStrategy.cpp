@@ -24,6 +24,29 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { struct cSpeciesProfile_s004d_f2d0; }
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+}; }
+namespace SP {
+struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+    int DecPauseGate(unsigned int);  // 0x00b32250
+    int IncPauseGate(unsigned int);  // 0x00b32220
+}; }
+namespace vp_e770 {
+struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
+}; }
+struct cPlanetManager {  // defined in SPGonzago/SPPlanet.cpp
+    void Unload(bool);  // 0x00b0c190
+};
+struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
+    void FUN_00b25fe0();  // 0x00b25fe0
+};
+struct BeamMgr2 {  // defined in SPGonzago/SPPlanet.cpp
+    void Init();  // 0x00b0b150
+};
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
@@ -129,11 +152,9 @@ struct Msg5 {
 struct cGameNounManager_s00d1_c010 {
     void** mpVftable;                  // +0x00
     void   RemoveNounsOfType(int type);// 0x00b22650
-    void   FUN_00b25fe0();             // 0x00b25fe0
 };
 struct cGameTimeManager {
     void** mpVftable;                  // +0x00
-    void   DecPauseGate(u32 id);       // 0x00b32250
 };
 namespace SP {
 struct cGonzagoSubsystem_s00d1_c010 {
@@ -204,9 +225,7 @@ struct cEditorSvcA_s00d1_cdf0 {
     void FUN_00b2f350(void* p);                   // 0x00b2f350 (ret 4)
 };
 struct cEditorSvcB_s00d1_cdf0 {
-    void Unload(bool bFlag);                      // 0x00b0c190 (ret 4)
     void HandleGameCommandMessage(SP::eGameMode pMode);   // 0x00b01db0 (ret 4)
-    void Init();                                  // 0x00b0b150
 };
 struct cObstacleSvc_s00d1_cdf0 {
     void FUN_00b781d0();                          // 0x00b781d0
@@ -273,7 +292,6 @@ extern "C" void* SP_NounManager();                              // 0x00b3d300
 extern "C" char  FUN_00b931c0(void* self, int type, int id);     // 0x00b931c0
 #pragma intrinsic(_ReadWriteBarrier)
 struct NounManagerStub {
-    void FUN_00b225d0_RemoveNoun(int noun);                             // 0x00b225d0
     int  FUN_00b21000(int type, int id);                               // 0x00b21000
     int  FUN_00b23650(int type, int id, void* o1, void* o2, void* o3);  // 0x00b23650
 };
@@ -410,7 +428,6 @@ virtual void u38();
     virtual void SetPanel(uint32_t id);                     // +0x3c
 };
 struct IEditorController {
-    void Activate(uint32_t id);                             // 0x00b32220
 };
 IEditorMode* GetEditorMode(uint32_t id);                    // 0x00b3d230
 IEditorUI* GetEditorUI();                                   // 0x00b3d250
@@ -492,7 +509,7 @@ extern "C" char FUN_00b931c0(void* selfp, int type, int id)
     int nm = (int)SP_NounManager();
     int* slot = (int*)((char*)self + 0x1a4);
     if (*slot != 0) {
-        ((NounManagerStub*)(void*)nm)->FUN_00b225d0_RemoveNoun(*slot);
+        ((SP::cGameNounManager*)(void*)nm)->RemoveNoun((SP::cGameData*)(*slot));
         int* p = (int*)*slot;
         if (p != 0) {
             *slot = 0;
@@ -566,7 +583,7 @@ bool cGameEditInputStrategy::ActivateEditor()
         mpEditorAux28 = (IObject*)mem;
     }
 
-    GetEditorController()->Activate(0x4bf38a7);
+    ((SP::cGameTimeManager*)GetEditorController())->IncPauseGate(0x4bf38a7);
     return true;
 }
 
@@ -582,7 +599,7 @@ void SP::cGameEditModeStrategy::FUN_00d1c010()
         ((VFnVi)disp->mpVftable[0])(disp, 1);
     mpDisplayStrategy = 0;
     cGameTimeManager* time = (cGameTimeManager*)GameTimeManager();
-    time->DecPauseGate(0x4bf38a7);
+    ((SP::cGameTimeManager*)time)->DecPauseGate(0x4bf38a7);
 }
 
 struct InputManagerVt_s00d1_c090 {
@@ -803,7 +820,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         return;
     }
     if (mode == (void*)-1 || mode == (void*)0x2ccd1d2) {
-        ((cGameNounManager_s00d1_c010*)NounManager())->FUN_00b25fe0();
+        ((cGameNounManager_s00b2_5c30*)NounManager())->FUN_00b25fe0();
     } else {
         FUN_00b99670();
         FUN_00b99530(0, 0, 0);
@@ -871,7 +888,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
     if (gEditState_169dca4 == 1) {
         FUN_00b3d3b0()->FUN_00b2ed10();
         FUN_00b3d3b0()->FUN_00b2f140();
-        FUN_00b3d440()->Unload(true);
+        ((cPlanetManager*)FUN_00b3d440())->Unload(true);
         ((cObstacleSvc_s00d1_cdf0*)FUN_00b3d3c0())->FUN_00b781d0();
         gEditState_169dca4 = 2;
     } else if (gEditState_169dca4 == 2) {
@@ -889,7 +906,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         FUN_00b3d3b0()->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
         FUN_00b3d440()->HandleGameCommandMessage(gm);
-        FUN_00b3d440()->Init();
+        ((BeamMgr2*)FUN_00b3d440())->Init();
         FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;
         SetupPlanetSpots((unsigned)FUN_00b5b820(), true);
@@ -953,10 +970,8 @@ struct cPlanetModel_s00d1_d2e0 {
     const cResKey_s00d1_d2e0* GetPlanetKey();                         // 0x00b7e380
 };
 struct cSpeciesMgrVec_s00d1_d2e0 {
-    void DoInsertValues(void** pPos, unsigned n, void* const* pValue);        // 0x004cea40 (ret 12)
 };
 struct cSpeciesMgr_s00d1_d2e0 {
-    void* GetAvatarProfile();                                         // 0x004df420
     int   GetMatchingCreatureKeys(void* pVec, unsigned id, int a, int b, bool c);   // 0x004dff50 (ret 20)
     void  SetAvatarSpecies(void* pKey);                               // 0x004df310 (ret 4)
 };
@@ -995,11 +1010,11 @@ uint FUN_00d1d2e0(int id, void* msg)
         gEditState_169dca4 = 1;
     }
     cSpeciesMgr_s00d1_d2e0* mgr = (cSpeciesMgr_s00d1_d2e0*)FUN_00401090();
-    if (mgr->GetAvatarProfile() == 0) {
+    if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)mgr)->GetAvatarProfile() == 0) {
         void* vec[4] = { 0, 0, 0, 0 };
         void* inlineStorage[2] = { 0, 0 };
         void* value = 0;
-        ((cSpeciesMgrVec_s00d1_d2e0*)vec)->DoInsertValues(inlineStorage, 1, &value);
+        ((vp_e770::VectorPtr*)vec)->DoInsertValues(inlineStorage, 1, &value);
         if (mgr->GetMatchingCreatureKeys(vec, 0xdada0591, 1, 0, false) != 0)
             mgr->SetAvatarSpecies((char*)vec[0] + 0x504);
     }

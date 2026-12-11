@@ -16,6 +16,11 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP {
+class cSPEditorLimbJoint_s0048_6910 {  // defined in SPBake/_at_00480000.cpp
+public:
+    void F_487290(SP::cSPEditorLimbJoint_s0048_6910*);  // 0x00487290
+}; }
 namespace SP { class cSPEditorBlock_s0048_8600; }
 namespace SP { class cSPEditorLimbJoint_s0048_8600; }
 namespace SP {
@@ -29,6 +34,7 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cp
     void MoveToBlock(SP::cSPEditorBlock_s0048_8600*);  // 0x00488e80
     void RelocateTargets(SP::cSPEditorLimbJoint_s0048_8600*, SP::cSPEditorLimbJoint_s0048_8600*);  // 0x00488fe0
     void Refresh(bool);  // 0x004890e0
+    void Clear();  // 0x00488980
 }; }
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
@@ -324,7 +330,6 @@ class EditorLimbJoint {
   int mJointType;                                 // +0x64
 
   void RemoveLowerJoint(EditorLimbJoint* joint);  // 0x00487140
-  void CopyFrom(EditorLimbJoint* joint);          // 0x00487290
   int GetSign(bool b);                            // 0x004874c0
   int SignFromBlock(bool b);                      // 0x004876b0
   void SetTargetPosition(EditorVec3 pos);         // 0x00485930
@@ -341,7 +346,6 @@ class EditorLimbStructure {
   EditorLimbJoint* mBaseJoint;                                           // +0x18
 
   ~EditorLimbStructure();                                                // 0x00488900
-  void Clear();                                                          // 0x00488980
   void Rebuild();                                                        // 0x0048a4c0
   EditorBlock* GetRootBlock();                                           // 0x007f99a0
   BlockRefVector* GetBlocks();                                           // 0x00402ab0
@@ -390,7 +394,6 @@ struct HighlightVector {
   cSPEditorHighlight* mpEnd;
   cSPEditorHighlight* mpCapacity;
   uint32_t mAllocator[2];
-  void clear();  // 0x005af1c0
 };
 
 namespace EditorUtils {
@@ -794,7 +797,7 @@ void cSPEditorManipulationLimb::CopyJointsToSymmetricLimbs()
         EditorBlock* symmetricBlock = joint->mUpperJoint->mJointBlock->mSymmetricBlock;
         EditorLimbJoint* sym = mSymmetricLimbStructure->GetJoint(symmetricBlock);
         if (sym)
-          sym->CopyFrom(joint);
+          ((SP::cSPEditorLimbJoint_s0048_6910*)sym)->F_487290((SP::cSPEditorLimbJoint_s0048_6910*)joint);
       }
     }
     count = mAllSymmetricJoints.size();
@@ -804,7 +807,7 @@ void cSPEditorManipulationLimb::CopyJointsToSymmetricLimbs()
         EditorBlock* symmetricBlock = joint->mUpperJoint->mJointBlock->mSymmetricBlock;
         EditorLimbJoint* sym = mLimbStructure->GetJoint(symmetricBlock);
         if (sym)
-          sym->CopyFrom(joint);
+          ((SP::cSPEditorLimbJoint_s0048_6910*)sym)->F_487290((SP::cSPEditorLimbJoint_s0048_6910*)joint);
       }
     }
   }
@@ -853,17 +856,17 @@ namespace SP {
 void cSPEditorManipulationLimb::Shutdown()
 {
   if (mLimbStructure) {
-    mLimbStructure->Clear();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->Clear();
     delete mLimbStructure;
     mLimbStructure = 0;
   }
   if (mSymmetricLimbStructure) {
-    mSymmetricLimbStructure->Clear();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->Clear();
     delete mSymmetricLimbStructure;
     mSymmetricLimbStructure = 0;
   }
   if (mMirrorLimbStructure) {
-    mMirrorLimbStructure->Clear();
+    ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->Clear();
     delete mMirrorLimbStructure;
     mMirrorLimbStructure = 0;
   }
@@ -1029,8 +1032,8 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
     ((SP::cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->Refresh(true);
   HighlightVector* highlights = HighlightsView();
   HighlightVector* symHighlights = SymHighlightsView();
-  highlights->clear();
-  symHighlights->clear();
+  ((HighlightVec*)highlights)->Clear();
+  ((HighlightVec*)symHighlights)->Clear();
   BuildHighlights(mLimbStructure->GetRootBlock(), highlights, true);
   if (mSymmetricLimbStructure)
     BuildHighlights(mSymmetricLimbStructure->GetRootBlock(), symHighlights, true);

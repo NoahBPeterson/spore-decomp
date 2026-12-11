@@ -131,7 +131,6 @@ struct Stopwatch                                                     // EA::Stop
     u32 mStop;                                                       // +0x04
     u32 mDelta;                                                      // +0x08
     u32 mPad;                                                        // +0x0c
-    void Restart();                                                  // 0x00571e80
 };
 struct TcTerrain                                                     // the planet view at +0x40
 {
@@ -234,7 +233,6 @@ struct CurMgrT {
     unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
 };
 struct NounOwnerT {
-    void*  GetOwner();                       // 0x00bfc5f0, thiscall
 };
 struct StackVec {
     void**  mpBegin;    // +0x00
@@ -378,7 +376,7 @@ void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
             old->Release();
         }
     } else {
-        mStop.Restart();
+        ((EA::Stopwatch*)&mStop)->Restart();
         if (obj != 0) {
             TcRefObj* old = mpRefC0;
             if (obj != old) {
@@ -575,7 +573,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((NounOwnerT*)SP::NounManager())->GetOwner();
+        void* o2 = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
         FUN_00b69990((IV_s00b6_94a0*)(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2)));
         break;
     }

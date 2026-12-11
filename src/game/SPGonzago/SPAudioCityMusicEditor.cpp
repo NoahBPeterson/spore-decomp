@@ -18,6 +18,43 @@ using EA::COM::IRefCount;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+namespace SP {
+namespace Audio {
+struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
+    void LoopMelody();  // 0x00ea3120
+    void RedrawMelody(int);  // 0x00ea3420
+    void Shutdown();  // 0x00ea3ed0
+    void ReloadConfig();  // 0x00ea3f10
+    void Update();  // 0x00ea3b50
+}; } }
+namespace SP {
+namespace Audio {
+struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void PlayMelody(unsigned int);  // 0x00eaceb0
+    void PlayNote(unsigned int);  // 0x00eacf10
+    void FUN_00ead090(int, float);  // 0x00ead090
+}; } }
+namespace RetailCityMusic {
+struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
+    void Load();  // 0x00ea20a0
+    bool Init();  // 0x00ea2310
+}; }
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
+    void Scale(float const*);  // 0x0095ea30
+};
+struct cCityMusicLoadSave_s00ea_28f0 {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
+    void SaveDialog();  // 0x00ea2a60
+};
+struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
+    void SetSoundProperty(bool);  // 0x00ea3040
+};
+struct PlayerMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void AddNote(unsigned int*);  // 0x00eaf510
+};
+struct cPlayerCityMusic_s00eb_0ea0 {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+    void ResetUndoBuffer();  // 0x00eb10d0
+    void AddUndoState();  // 0x00eb1170
+};
 void operator delete[](void*);  // 0x00f47380
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -450,7 +487,7 @@ bool __fastcall FUN_00e9fe40(void* self, void* edx, uint param_2, uint param_3)
         vec[0] = x;
         vec[1] = x;
         vec[2] = 1.0f;
-        ((Thiscall*)(void*)(uintptr_t)key[6])->FUN_0095ea30(vec);
+        ((Mat4*)(void*)(uintptr_t)key[6])->Scale(vec);
         ok = true;
     }
     return ok;
@@ -515,7 +552,7 @@ void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music)
         if (old)
             ((IRefCount*)old)->Release();
     }
-    ((Thiscall*)(void*)self->mpMusic)->ResetUndoBuffer();
+    ((cPlayerCityMusic_s00eb_0ea0*)(void*)self->mpMusic)->ResetUndoBuffer();
     ((Thiscall*)(void*)self->mpNoteEditor)->SetMusicNote(music);
     ((Thiscall*)(void*)self->mpLoadSave)->SetMusicLoad(music);
 }
@@ -586,7 +623,7 @@ void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
     IWnd* w2 = (IWnd*)self->mpLayout->FindWindowByID(0x4f8c2bd, 1);
     int v2 = ((Thiscall*)(void*)self->mpMusic)->FUN_00ead840();
     w2->Slot7c(2, v2);
-    ((Thiscall*)(void*)self->mpNoteEditor)->FUN_00ea3b50();
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->Update();
     int n = (int)(self->mpPulsesEnd - self->mpPulsesBegin);
     for (int i = 0; i < n; ++i) {
         cWindowPulse* e = self->mpPulsesBegin[i];
@@ -714,8 +751,8 @@ void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
         ((Thiscall*)self->mpPulsesBegin[1])->SetWindow(c);
     }
 
-    ((Thiscall*)(void*)self->mpNoteEditor)->FUN_00ea3420(music->mFlag1c8 != 0);
-    ((Thiscall*)(void*)self->mpNoteEditor)->FUN_00ea3120();
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(music->mFlag1c8 != 0);
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->LoopMelody();
 }
 
 // @ 0x00ea0910
@@ -725,14 +762,14 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
     if (type < 0x18) {
         if (type != 0x17) {
             if (type == 0xc) {
-                if (mpLayout->IsVisible()) {
+                if (((cSPUILayout*)mpLayout)->IsVisible()) {
                     Update();
                     return 1;
                 }
             } else {
                 if (type != 0xd)
                     return 0;
-                if (mpLayout->IsVisible()) {
+                if (((cSPUILayout*)mpLayout)->IsVisible()) {
                     for (unsigned off = 0; off < 0x18; off += 4)
                         PlayEditorSound(DAT_01487198[off / 4], 0xdb83a083, 1.0f, 0);
                     return 1;
@@ -745,54 +782,54 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
         if (id < 0x4ed09b9) {
             if (id == 0x4ed09b8) {
                 mpPlayer->FUN_00eb0120();
-                mpNoteEditor->LoopMelody();
-                mpPlayer->PlayMelody(0);
-                mpPlayer->AddUndoState();
+                ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 1;
             }
             if (id < 0x419154e) {
                 if (id == 0x419154d) {
                     mpPlayer->RemoveNote(mpPlayer->NoteCount() - 1);
-                    mpNoteEditor->LoopMelody();
-                    mpPlayer->AddUndoState();
+                    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                     return 1;
                 }
                 if (id == 0x4191520) {
-                    mpPlayer->PlayMelody(0);
+                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                     return 1;
                 }
                 if (id == 0x4191529) {
                     u8 local[12];
-                    mpPlayer->AddNote((uint32_t*)local);
-                    mpNoteEditor->LoopMelody();
-                    mpPlayer->PlayNote(mpPlayer->NoteCount() - 1);
-                    mpPlayer->AddUndoState();
+                    ((PlayerMusic*)mpPlayer)->AddNote((uint32_t*)local);
+                    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->LoopMelody();
+                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayNote(mpPlayer->NoteCount() - 1);
+                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                     return 1;
                 }
             } else if (id == 0x456ff90) {
                 mpPlayer->FUN_00eb0460();
                 Redraw();
-                mpPlayer->PlayMelody(0);
-                mpPlayer->AddUndoState();
+                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
+                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 1;
             }
         } else if (id < 0x5023c01) {
             if (id == 0x5023c00) {
-                mpLoadSave->FUN_00ea2a60();
+                ((cCityMusicLoadSave_s00ea_28f0*)mpLoadSave)->SaveDialog();
                 return 1;
             }
             if (id == 0x4f8c2c3) {
                 mpPlayer->Undo();
-                mpPlayer->PlayMelody(0);
+                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                 return 1;
             }
             if (id == 0x4f8c2c7) {
                 mpPlayer->Redo();
-                mpPlayer->PlayMelody(0);
+                ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                 return 1;
             }
         } else if (id == 0x5023c10) {
-            mpLoadSave->Load();
+            ((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Load();
             return 1;
         }
         return 0;
@@ -810,11 +847,11 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     IWinButton* button = InterfaceCastButton(msg->mpObject);
                     button->b28(4, 0);
                 } else {
-                    mpPlayer->PlayMelody(0);
+                    ((SP::Audio::cPlayerCityMusic*)mpPlayer)->PlayMelody(0);
                     PulseAt(1)->SetWindow(msg->mpObject);
                 }
-                mpNoteEditor->RedrawMelody(selected);
-                mpPlayer->AddUndoState();
+                ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->RedrawMelody(selected);
+                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 1;
             }
             if (id == 0x419150a) {
@@ -827,7 +864,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                         IWinNode* w = mpLayout->FindWindowByID(0x41914e9, 1);
                         IWinButton* button = InterfaceCastButton(w->vf0(flag, 0));
                         button->b28(4, 0);
-                        mpPlayer->AddUndoState();
+                        ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                         return 0;
                     }
                 } else {
@@ -835,19 +872,19 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                     mpPlayer->SelectAmbience(which, &idx);
                     PulseAt(idx + 2)->SetWindow(0);
                 }
-                mpPlayer->AddUndoState();
+                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 1;
             }
             if (id == 0x4191515) {
                 if (mpPlayer->SelectRhythm(which) != 0) {
                     PulseAt(0)->SetWindow(msg->mpObject);
-                    mpPlayer->AddUndoState();
+                    ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                     return 1;
                 }
                 PulseAt(0)->SetWindow(0);
                 IWinButton* button = InterfaceCastButton(msg->mpObject);
                 button->b28(4, 0);
-                mpPlayer->AddUndoState();
+                ((cPlayerCityMusic_s00eb_0ea0*)mpPlayer)->AddUndoState();
                 return 0;
             }
         } else if (id == 0x4ee92a8) {
@@ -866,15 +903,15 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
         int b = obj->o28(a, 0);
         float f = FUN_00e9ff20(msg->mSelected, b);
         if (id == 0x4d83000) {
-            mpPlayer->FUN_00ead090(1, f);
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(1, f);
             return 1;
         }
         if (id == 0x4d83008) {
-            mpPlayer->FUN_00ead090(2, f);
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(2, f);
             return 1;
         }
         if (id == 0x4d83010) {
-            mpPlayer->FUN_00ead090(0, f);
+            ((SP::Audio::cPlayerCityMusic*)mpPlayer)->FUN_00ead090(0, f);
             return 1;
         }
     }
@@ -995,7 +1032,7 @@ void __fastcall FUN_00ea1060(cCityMusicEditor_s00ea_0910* self)
             it = *(void**)it;
         }
     }
-    self->mpNoteEditor->FUN_00ea3f10();
+    ((SP::Audio::cCityMusicNoteEditor*)self->mpNoteEditor)->ReloadConfig();
     self->Redraw();
     IWinNode* w = self->mpLayout->FindWindowByID(0x45958e0, 1);
     w->v104(self);
@@ -1074,9 +1111,9 @@ void cCityMusicEditor_s00ea_0910::Shutdown()
                       mHandler.mpField0c, mHandler.mpField10);
     }
     mPulses.erase(mPulses.mpBegin, mPulses.mpEnd);
-    mpNoteEditor->FUN_00ea3ed0();
+    ((SP::Audio::cCityMusicNoteEditor*)mpNoteEditor)->Shutdown();
     mpLoadSave->FUN_00ea26f0();
-    mpLayout->Shutdown(1);
+    ((cSPUILayout*)mpLayout)->Shutdown(1);
 }
 
 // @ 0x00ea1470
@@ -1213,10 +1250,10 @@ char cCityMusicEditor_s00ea_0910::Init()
         return 0;
     if (!mpNoteEditor->FUN_00ea4250(mpLayout, 1))
         return 0;
-    if (!mpLoadSave->Init())
+    if (!((RetailCityMusic::cCityMusicLoadSave*)mpLoadSave)->Init())
         return 0;
     FUN_00e9ffb0(music);
-    mpLayout->SetVisibility(0);
+    ((cSPUILayout*)mpLayout)->SetVisibility(0);
     mHandler.Init(SP::MessageServer(), (void*)((char*)this + 4), &DAT_0148730c, 2);
     mpLayout->SetReloadCallback(FUN_00ea1200, this);
     FUN_00ea1570(this);

@@ -181,7 +181,6 @@ class StreamCompressionZLib_s0067_d550 : public IStream_s0067_d550, public RefCo
   StreamCompressionZLib_s0067_d550(IStream_s0067_d550* pOutputStream, int nHint);   // @ 0x0067da60
   ~StreamCompressionZLib_s0067_d550();                                   // @ 0x0067db10
 
-  bool InitPointers();                                        // 0x0067d330
   bool Open(IStream_s0067_d550* pStream, int nHint);                     // @ 0x0067d550 (direct call in ctor)
   bool Close();                                               // @ 0x0067d720
   bool WriteData(const void* pData, uint32_t nSize);          // @ 0x0067d680 (IStream::Write)
@@ -206,7 +205,6 @@ class StreamDecompressionZLib_s0067_d550 : public IStream_s0067_d550, public Ref
   StreamDecompressionZLib_s0067_d550(int unusedArg);   // @ 0x0067d800
   ~StreamDecompressionZLib_s0067_d550();               // @ 0x0067dbc0
 
-  bool InitPointers();                      // 0x0067d490
   bool Open(IStream_s0067_d550* pStream);              // @ 0x0067d890
   bool Close();                              // @ 0x0067da10
   int ReadData(void* pData, uint32_t nSize); // @ 0x0067d960 (IStream::Read)
@@ -427,7 +425,7 @@ bool EA::IO::StreamCompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStream,
     if (nHint != -1) mHint = nHint;
     mOutputStream = pStream;
     bool wasInited = mbInited;
-    if (InitPointers()) {
+    if (((EA::IO::StreamCompressionZLib*)this)->InitPointers()) {
       if (!wasInited) {
         if (mFormat == kCompressedFormatGZip) {
           deflateInit2_(mpZLibStream, mHint, 8, -15, 8, 1, "1.2.3", sizeof(z_stream_s));
@@ -541,7 +539,7 @@ bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStrea
   if (pStream) {
     mInputStream = pStream;
     bool wasInited = mbInited;
-    if (InitPointers()) {
+    if (((EA::IO::StreamDecompressionZLib*)this)->InitPointers()) {
       uint32_t nRead = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
       mpZLibStream->avail_in = nRead;
       mpZLibStream->next_in = mpInputBuffer;

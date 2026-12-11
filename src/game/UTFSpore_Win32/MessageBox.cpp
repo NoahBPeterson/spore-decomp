@@ -227,7 +227,6 @@ struct WString {
     const wchar_t* mpBegin;               // +0x00
     const wchar_t* mpEnd;                 // +0x04
     const wchar_t* mpCapacity;            // +0x08
-    void assign(const wchar_t* first, const wchar_t* last);
 };
 }
 }
@@ -689,7 +688,7 @@ void IWinDialogSub::SetTitleText(const wchar_t* p)
     const wchar_t* e = p;
     while (*e != 0)
         ++e;
-    msTitleText.assign(p, &p[e - p]);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&msTitleText)->assign(p, &p[e - p]);
     ((WinDialog*)((char*)this - 0x20c))->SetRefreshFlag(1);
 }
 }}  // namespace EA::UTFWinControls

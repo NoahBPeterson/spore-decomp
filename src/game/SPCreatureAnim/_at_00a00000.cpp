@@ -8,6 +8,10 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
+namespace nSPCreatureAnim {
+struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
+    void FUN_009b9090();  // 0x009b9090
+}; }
 struct AnimGoal_s009f_fa00 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void Stop(char, char);  // 0x00a00670
     void Reset();  // 0x00a00490
@@ -80,9 +84,9 @@ struct AnimGoal {
     int       field_ec;
 
     AnimGoal* operator=(AnimGoal* o);   // 0x009ffb50 (thiscall, ret 4)
-    void Reset();                       // 0x00a00490
     void Stop(char a, char b);          // 0x00a00670
     void FUN_009aa4c0(GoalObj** src);   // 0x009aa4c0
+    void Init();  // 0x009fee90
 };
 struct QueuedBlender {
     uint32_t     mSeq;               // +0x000
@@ -111,6 +115,7 @@ struct QueuedBlender {
     void SetCreature(CreatureInst* c, int v);      // 0x00a00910
     void ClearPendingGoal();                       // 0x00a008b0
     void SelectPending(uint32_t handle);           // 0x00a006f0
+    int FindFreeSlot();  // 0x009ff380
 };
 // ---- items of slice s009ffa00 end
 
@@ -198,16 +203,13 @@ struct XC {
     void  FUN_009a3630();
     void  FUN_009ae1c0();
     void  FUN_009a3220(uint, uint, uint);
-    void  FUN_009fee90();
     void  FUN_00a00670(bool, int);
     void  FUN_009ff440();
-    uint  FUN_009ff380();
     uint  FUN_009ff040();
     uint  FUN_009aa8a0(uint, uint, uint);
     void  FUN_009abe90(uint, uint, uint, uint);
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
-    void  FUN_009b9090();
     float FUN_009ac2b0();                                     // baked_animation::GetScale (ret 0)
     void  FUN_009afe90(float scale, uint creature, int one, float a, float b);   // ret 0x14
     void  FUN_009ffb50(void* src);                            // AnimGoal::operator= (ret 4)
@@ -279,7 +281,6 @@ public:
     int          field_E8;      // +0xE8
     int          field_EC;      // +0xEC
 
-    void  Reset();              // 0xa00490
     char  Test();               // 0x9ff020
 };
 class RefObj {
@@ -327,7 +328,6 @@ public:
     void Update(float dt, bool b, int a, int c); // 0xa01f40
     bool Bar(int);                               // 0xa02440
     void Reset(int flag);                        // 0xa007d0
-    void Commit();                               // 0xa00980
     void Remove(int index);                      // 0xa00f10
     void Ret(anim_query* q, int a);              // 0xa00f90
     void D50(int a, int b);                      // 0xa00d50
@@ -345,7 +345,7 @@ void QueuedBlender::SelectPending(uint32_t handle)
         if (g != &mGoals[mPending]) {
             mGoals[mPending].field_84 = 0;
             if (mGoals[mPending].field_c0 == 0 && mPending != mActive[mCurrent]) {
-                mGoals[mPending].Reset();
+                ((AnimGoal_s009f_fa00*)&mGoals[mPending])->Reset();
                 for (int i = 0; i < 16; ++i) {
                     if (mActive[i] == mPending)
                         mActive[i] = 0xffffffff;
@@ -369,7 +369,7 @@ void QueuedBlender::ClearPendingGoal()
     if (mPending < 0x10) {
         AnimGoal* g = &mGoals[mPending];
         if (g->field_00 != 0 || ((uint32_t)g->mChildCount < 8 && g->mChildren[g->mChildCount * 3] != 0))
-            g->Reset();
+            ((AnimGoal_s009f_fa00*)g)->Reset();
         for (int i = 0; i < 16; ++i) {
             if (mActive[i] == mPending)
                 mActive[i] = 0xffffffff;
@@ -472,7 +472,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     }
     uint r = FUN_009a4550(*(uint*)b->mCreature, a2);
     ((XC*)c->mAnim)->FUN_009a3220(a2, (uint)b->mCreature, r);
-    ((XC*)c)->FUN_009fee90();
+    ((AnimGoal*)c)->Init();
     c->mActiveD4 = true;
     ((AnimCommand*)c->mAnim)->mActiveD4 = true;
     c->mSeqGen = b->mSeq;
@@ -527,7 +527,7 @@ void QueuedBlender_s00a0_0980::FUN_00a01050(uint x)
         p++;
         n--;
     } while (n != 0);
-    mPrimary = ((XC*)this)->FUN_009ff380();
+    mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
 }
 
 // @ 0x00a010c0
@@ -542,7 +542,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         void* cr = mCreature;
         if (*(char*)((char*)cr + 0x260) && DAT_0166bff0 &&
             !*(char*)((char*)(*(void**)cr) + 0x3f5) && *(char*)((char*)cr + 0x168c))
-            ((XC*)cr)->FUN_009b9090();
+            ((nSPCreatureAnim::creature_instance_data_s009b_8720*)cr)->FUN_009b9090();
     }
     if (!bl) {
         float v = mEaseTime;
@@ -610,7 +610,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
     // L_a3
     if (mPrimary >= 0x10 && mQueueHead < 0x10) {
         if (mQueueHead == 0xffffffffu)
-            mPrimary = ((XC*)this)->FUN_009ff380();
+            mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
         else
             mPrimary = ((XC*)this)->FUN_009ff040();
     }
@@ -773,7 +773,7 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
                     int old = qb->field_FA8;
                     qb->field_F0C[qb->field_FA4] = -1;
                     if (cur != old || idle)
-                        qA->Reset();
+                        ((AnimGoal_s009f_fa00*)qA)->Reset();
                 }
             }
         }
@@ -793,7 +793,7 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
                 qb->field_FA8 = index;
             }
         }
-        qb->Commit();
+        ((QueuedBlender_s00a0_0980*)qb)->ClearQueued();
         break;
     }
     case 2: {

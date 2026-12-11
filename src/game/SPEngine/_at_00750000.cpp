@@ -131,7 +131,6 @@ void  FUN_00755d20();
 void  FUN_00755d30();
 bool  FUN_00753fb0(cJob& job, void* data);
 struct Ext {
-  void   FUN_0041ee90(unsigned int);           // RefVector::resize
   void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
   void** FUN_00742f60(void const*);            // Map8::GetOrAdd
   void*  FUN_011edcf0(int);                    // D3D9GetShaderData
@@ -281,6 +280,7 @@ struct CModelRegion {
 struct RefVector {
   void* mBegin;   // +0
   void* mEnd;     // +4
+    void resize(unsigned int);  // 0x0041ee90
 };
 struct IMaterialMgr {
 virtual void v0();
@@ -540,7 +540,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
 // @ 0x00756fc0
 void FUN_00756fc0(RefVector* a, RefVector* b) {
   if (a != b) {
-    ((Ext*)b)->FUN_0041ee90((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
+    ((RefVector*)b)->resize((unsigned int)(((int)a->mEnd - (int)a->mBegin) >> 2));
   }
   void** base = (void**)a->mBegin;
   unsigned int i = 0;

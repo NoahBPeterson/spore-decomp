@@ -36,7 +36,8 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
-void* __cdecl operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
+                             const char* file, int line);
 namespace EA {
 namespace Text {
 inline unsigned int Strlen(const char* pString) {

@@ -19,6 +19,11 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct IRef;
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+    void SetOwner(IRef*);  // 0x00b18550
+}; }
 void operator delete[](void*);  // 0x00f47380
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -352,7 +357,6 @@ public:
     Vec3Vector mPathData;         // +0x128
     float mWidth;                 // +0x13c
     void BuildPath();             // 0x00c41360
-    void RegisterCity(void* city);                             // 0x00b18550
     void SetupCities(void* city1, void* city2, int roadType);  // 0x00c41c60
 };
 struct RefCounted
@@ -593,7 +597,7 @@ void cInterCityRoad_s00c4_1360::BuildPath()
 // @ 0x00c41c60
 void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadType)
 {
-    RegisterCity(city1);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)city1);
 
     cCity* old1 = mpCity1;
     if ((cCity*)city1 != old1)

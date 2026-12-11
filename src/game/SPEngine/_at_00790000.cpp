@@ -3090,33 +3090,33 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
                     uint n = (uint)(clip->f8 - clip->f4) & 0xffff;
                     if (bA == 0) {
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
-                            clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                            clip->AddVert(sIdx, c);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, c);
                         } else {
-                            clip->AddLerp(sIdx, b, a, cyl.Intersect(pB, pA));
-                            clip->AddVert(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, a, cyl.Intersect(pB, pA));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
                             if (bC == 0) {
-                                clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
                             } else {
-                                clip->AddVert(sIdx, c);
-                                clip->AddLerp(sIdx, c, a, cyl.Intersect(pC, pA));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
                             }
                         }
                     } else {
-                        clip->AddVert(sIdx, a);
+                        ((SplitCtx*)clip)->AddVertex(sIdx, a);
                         if (bB == 0) {
-                            clip->AddLerp(sIdx, a, b, cyl.Intersect(pA, pB));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, b, cyl.Intersect(pA, pB));
                             if (bC != 0) {
-                                clip->AddLerp(sIdx, c, b, cyl.Intersect(pC, pB));
-                                clip->AddVert(sIdx, c);
+                                ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
+                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
                             } else {
-                                clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                                ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                             }
                         } else {
-                            clip->AddVert(sIdx, b);
-                            clip->AddLerp(sIdx, b, c, cyl.Intersect(pB, pC));
-                            clip->AddLerp(sIdx, a, c, cyl.Intersect(pA, pC));
+                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
+                            ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
+                            ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
                         }
                     }
                     UShortVec_s0079_bfa0* iv = clip->IdxVec();
@@ -3180,33 +3180,33 @@ void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s
       int st = range->stream;
       if (n0 == 0) {
         if (n1 == 0) {
-          co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
-          co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-          co->Pass(st, i + 2);
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+          ((SplitCtx*)co)->AddVertex(st, i + 2);
         } else {
-          co->Edge(st, i + 1, i, sphere.RayHit(p1, p0));
-          co->Pass(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i, sphere.RayHit(p1, p0));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
           if (n2 == 0) {
-            co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+            ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
           } else {
-            co->Pass(st, i + 2);
-            co->Edge(st, i + 2, i, sphere.RayHit(p2, p0));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
           }
         }
       } else {
-        co->Pass(st, i);
+        ((SplitCtx*)co)->AddVertex(st, i);
         if (n1 == 0) {
-          co->Edge(st, i, i + 1, sphere.RayHit(p0, p1));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 1, sphere.RayHit(p0, p1));
           if (n2 != 0) {
-            co->Edge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
-            co->Pass(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
           } else {
-            co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+            ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
           }
         } else {
-          co->Pass(st, i + 1);
-          co->Edge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
-          co->Edge(st, i, i + 2, sphere.RayHit(p0, p2));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
         }
       }
       UShortVec_s0079_c960* v = &co->indexSets[co->curSet];

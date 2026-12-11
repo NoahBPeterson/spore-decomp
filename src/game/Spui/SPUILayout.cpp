@@ -30,6 +30,9 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
+struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
+    void Destruct();  // 0x00421cf0
+};
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { ::eastl::rbtree_node_base* RBTreeDecrement(::eastl::rbtree_node_base const*); }  // 0x009215c0
 void FUN_006adc60(int, int);  // 0x006adc60
@@ -272,7 +275,6 @@ struct LayoutMsgPayload {
     u32 mData[12];
     u32 mFlags38;
     u32 mExtra3c;
-    void __thiscall Destruct(); // 0x00421cf0
 };
 
 struct LayoutResourceRaw {
@@ -1098,7 +1100,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
         msg.mData[2] = reinterpret_cast<u32>(coll);
         EA::Messaging::Server *sv = EA_Messaging_GetServer();
         sv->MessageSend(0x22568e7, &msg, 0);
-        msg.Destruct();
+        ((SlotMessage*)&msg)->Destruct();
         if (coll)
             coll->Release();
         return coll;

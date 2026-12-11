@@ -28,6 +28,9 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
@@ -1654,7 +1657,7 @@ WStrCtor::WStrCtor(const wchar_t* pFirst, int nCount, int /*nExtra*/)
     mpCapacity = 0;
     const wchar_t* pLast = pFirst + nCount;
     const int n = (int)(pLast - pFirst);
-    AllocateSelf((unsigned int)(n + 1));
+    ((WStr_s0042_92a0*)this)->AllocateSelf((unsigned int)(n + 1));
     wchar_t* pDst = mpBegin;
     _ReadWriteBarrier();
     int nCopy = (int)(pLast - pFirst);

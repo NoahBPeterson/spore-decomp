@@ -12,6 +12,14 @@
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
 #include <new>
+class RbtNode;
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+    int GetBlockComplexity() const;  // 0x00897690
+}; }
+struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    void DoNukeSubtree(RbtNode*);  // 0x00d3b370
+};
 namespace EA { namespace Text { struct RectSet; } }
 namespace EA { namespace Text {
 struct LineLayoutExt {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
@@ -95,8 +103,7 @@ struct RectTree {
         mnSize = 0;
     }
     RectTree() {}                          // initialised by RectSetExt::Init
-    void DoNukeSubtree(RectNode* root);   // 0x00d3b370
-    ~RectTree() { DoNukeSubtree(mAnchor.mpParent); }
+    ~RectTree() { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)mAnchor.mpParent); }
 };
 }
 }
@@ -178,7 +185,6 @@ public:
     unsigned GetType();                                  // 0x00897680
     unsigned GetLineType();                             // 0x0089cf10
     LineLayout_s008e_ebb0* GetLineLayout();                         // 0x008976a0
-    void FinalizeLine();                                 // 0x0089d9a0
     void NextLine(int a);                                // 0x0089c5d0
     void Reset(int a);                                   // 0x0089cdf0
     void SetRunStyle(int a);                             // 0x0089b360
@@ -286,7 +292,6 @@ class RenderingContext { public:
     // 16-byte context rectangle covering +0x534..+0x543
 
     void DrawTextLine(EA::Text::LineLayout_s008e_ebb0* pLine);   // 0x008eeee0
-    void RefreshMargins();                           // 0x008eea30
     void SetContextRect(const ContextRectF* r);      // 0x008eed80
     void SetContextRectRelative(float l, float t, float r, float b);   // 0x008eedb0
     void PlaceFloat(InlineItem* item);               // 0x008eee30
@@ -374,8 +379,6 @@ class Typesetter {
 public:
     void AddLineBreak(void* item, const void* pickBox);          // 0x0089b250
     void AddTextRun(const wchar_t* s, unsigned n);               // 0x0089b1e0
-    void StyleAssign(void* v);                                   // 0x0089b360
-    int  ContentSize();                                          // 0x00897690
     void* GetApp();                                              // 0x006e64f0
 };
 }
@@ -514,14 +517,14 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::Place(void* item, int style
 {
     unsigned int a, b;
     if (((EA::XHTML::Layout::LayoutItem*)item)->IntersectSelection(&a, &b, *(unsigned int*)((char*)item + 0x1c))) {
-        int size = ((EA::XHTML::Layout::Typesetter*)((char*)this + 4))->ContentSize();
+        int size = ((SP::cSPEditorBlock*)((char*)this + 4))->GetBlockComplexity();
         unsigned int e = a + (unsigned int)size;
         mCount560 = tmin_s008e_dc30(e, mCount560);
         unsigned int e2 = b + (unsigned int)size;
         mMax564 = tmax(mMax564, e2);
     }
     EA::XHTML::Layout::Typesetter* sub = (EA::XHTML::Layout::Typesetter*)((char*)this + 4);
-    sub->StyleAssign((void*)style);
+    ((EA::Text::Typesetter*)sub)->AddStyleChange((EA::Text::TextStyle const*)style);
     sub->AddTextRun((const wchar_t*)*(int*)((char*)item + 0x18),
                     *(unsigned int*)((char*)item + 0x1c));
 }
@@ -646,7 +649,7 @@ void EA::XHTML::Layout::RenderingContext::SetContextRect(const EA::XHTML::Layout
     mfOffsetY = r->mfOffsetY;
     mfWidth = r->mfWidth;
     mfHeight = r->mfHeight;
-    RefreshMargins();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
 }
 
 // @ 0x008eedb0
@@ -661,7 +664,7 @@ void EA::XHTML::Layout::RenderingContext::SetContextRectRelative(float l, float 
     mfOffsetY = v[1];
     mfWidth = v[2];
     mfHeight = v[3];
-    RefreshMargins();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
 }
 
 // @ 0x008eee30
@@ -680,7 +683,7 @@ void EA::XHTML::Layout::RenderingContext::PlaceFloat(EA::XHTML::Layout::InlineIt
         else
             pp = &(*pp)->mpNextFloat;
     }
-    RefreshMargins();
+    ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
 }
 
 // @ 0x008eee90
@@ -774,7 +777,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
     EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
     ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetLineType() == 1) {
-        mTypesetter.FinalizeLine();
+        ((EA::Text::Typesetter*)&mTypesetter)->FinalizeLine();
         DrawTextLine(pLine);
         mYPos += (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
         EA::XHTML::Layout::InlineItem** pp = &mpFloatHead;
@@ -788,7 +791,7 @@ void EA::XHTML::Layout::RenderingContext::BeginContent()
             }
         }
         if (changed)
-            RefreshMargins();
+            ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
         ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
         mTypesetter.NextLine(0);
@@ -801,7 +804,7 @@ void EA::XHTML::Layout::RenderingContext::Reset()
     EA::Text::LineLayout_s008e_ebb0* pLine = mTypesetter.GetLineLayout();
     ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
     while (mTypesetter.GetType() != 2) {
-        mTypesetter.FinalizeLine();
+        ((EA::Text::Typesetter*)&mTypesetter)->FinalizeLine();
         DrawTextLine(pLine);
         mYPos += (float)ceil((double)pLine->mLineMetrics[4]) - (float)floor((double)pLine->mLineMetrics[5]);
         EA::XHTML::Layout::InlineItem** pp = &mpFloatHead;
@@ -815,7 +818,7 @@ void EA::XHTML::Layout::RenderingContext::Reset()
             }
         }
         if (changed)
-            RefreshMargins();
+            ((EA::XHTML::Layout::RenderingContext_s008e_dc30*)this)->RefreshMargins();
         mLineBaseIndex += pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin;
         ((TripleFloat*)&mTypesetter)->Set(mfBaseline - mfLineHeight, mfLineHeight, mfOffsetY + mYPos);
         mTypesetter.NextLine(0);

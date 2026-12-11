@@ -15,6 +15,13 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+namespace eastl { struct rbtree_node_base; }
+struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
+    void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
+};
+struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+    void* FindLower(void**, unsigned int*);  // 0x00a05730
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -108,7 +115,6 @@ struct MemStreamNew {
 
 
 struct CachePropList {
-    int GetIntProperty(uint32_t key); // 0x006a2660
 };
 extern CachePropList* g_pDirectPropertyList; // 0x015fd918
 
@@ -153,8 +159,6 @@ struct AreaMap {
     uint32_t m0c;
     uint32_t m10;
     uint32_t size;
-    void find(void** out, const Key8* key); // 0x00a05730
-    void Clear(uint32_t node);              // 0x009a9600
 };
 
 struct CacheEvent {
@@ -1027,7 +1031,7 @@ void ResourceCache::Notify(CacheEvent* ev)
   key.lo = p[0];
   key.hi = (p[2] & 0xc0000000u) == 0x40000000u ? (p[2] & 0xc0ff0000u) : 0;
   AreaMapNode* node;
-  map.find((void**)&node, &key);
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
   AreaListNode* it = &list;
   if (node != (AreaMapNode*)&map.head) {
     it = (AreaListNode*)node->mpValue;
@@ -1068,7 +1072,7 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
   key.lo = area->m00;
   m40 -= area->SizeTaken(m0c);
   AreaMapNode* node;
-  map.find((void**)&node, &key);
+  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
   if (node != (AreaMapNode*)&map.head) {
     --map.size;
     RBTreeIncrement(node);
@@ -1088,7 +1092,7 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
 struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
-struct CacheMgrMap : AreaMap { ~CacheMgrMap() { Clear(m0c); } };
+struct CacheMgrMap : AreaMap { ~CacheMgrMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)m0c); } };
 void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
@@ -1103,8 +1107,8 @@ struct CacheMgrList {
   }
 };
 struct CacheMgrStream { IStream* p; ~CacheMgrStream() { if (p) p->Release(); } };
-struct CacheMgrJobOps { void Release(); }; // 0x00690120
-struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) p->Release(); } };
+struct CacheMgrJobOps { }; // 0x00690120
+struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
 struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw(); }; // 0x006b02b0
 struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrOwner   mOwner;   // +0x0c
@@ -1120,7 +1124,6 @@ struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrJob     job;      // +0x58
   uint32_t m5c;             // +0x5c
   CacheMgrSub     sub;      // +0x60
-  void Shutdown();          // 0x006b1860
   ~ResourceCacheDtor();
 };
 
@@ -1128,7 +1131,7 @@ struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
 ResourceCacheDtor::~ResourceCacheDtor()
 {
   if (mb14 != 0)
-    Shutdown();
+    ((ResourceCache*)this)->Shutdown();
 }
 
 struct TraceScope {
@@ -1149,7 +1152,7 @@ void ResourceCache::Update()
       Notify(&ev);
     } while (sub.Pop(&ev));
   }
-  int limit = g_pDirectPropertyList->GetIntProperty(m10);
+  int limit = ((SP::cDirectPropertyList*)g_pDirectPropertyList)->GetIntProperty(m10);
   mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
   if (mLimit != 0) {
     do {

@@ -8,6 +8,9 @@
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/Accessor.h"
+struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
+    OwnPtrV1* Reset();  // 0x0041d870
+};
 void operator delete[](void*);  // 0x00f47380
 namespace EA {
 struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
@@ -70,7 +73,6 @@ struct AutoRef {
         }
         return &mp;
     }
-    void** Reset();                                    // 0x0041d870 (out of line)
 };
 extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
 uint32_t gConfigPropListGroup;
@@ -386,7 +388,6 @@ struct TreeHead {
     char            pad1[3];
     int             mCount;  // +0x14
 
-    void FreeNode(TreeNode* node); // 0x004e8a30
     void Reset();                  // @ 0x004e8850
 };
 #define HASH_NAME(s) EA::Hash::FNV1_String8(s, 0x811c9dc5, 1)
@@ -610,7 +611,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef cfg;
         cfg.mp = 0;
-        void* cfgPtr = cfg.Reset();
+        void* cfgPtr = ((OwnPtrV1*)&cfg)->Reset();
         char same = NameCompare(&key, cfgPtr);
         if (same) {
             int param = GetEditorConfigValue((int)verbId);
@@ -972,7 +973,7 @@ void BuildAndDispatch3(void* a, VerbSink_s004e_7990* sink, void* b, float c)
 // @ 0x004e8850
 void TreeHead::Reset()
 {
-    FreeNode(mRoot);
+    ((FreeCtx*)this)->FreeNodes(mRoot);
     mNext = &mNext;
     mPrev = &mNext;
     mRoot = 0;

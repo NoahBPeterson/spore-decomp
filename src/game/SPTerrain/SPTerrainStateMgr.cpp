@@ -19,6 +19,13 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+struct cTerrainSphere_s00fa_3860 {  // defined in SPTerrain/SPTerrainSphere.cpp
+    void Relevel(void*, char);  // 0x00fa43e0
+};
 struct cSPVector4;
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
 struct cSPVector3;
@@ -295,7 +302,6 @@ struct ITerrainSphereRetail {
     virtual void DirtyFlag(int arg);          // +0x48 (slot 18)
 
     void DirtyEx();                           // 0x00fb8a10
-    void RelevelEx(int a, int b);             // 0x00fa43e0
 
     uint8_t mPad04[0x494 - 4];
     struct FaceRect { float x0, y0, x1, y1; } mFaceRects[6];  // +0x494
@@ -489,8 +495,7 @@ struct Vector3Vector {
     uint32_t mAllocator[2];    // +0x0c
     void DoInsertValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
     __declspec(noinline) void InsertRampValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
-    Vec3* erase(Vec3* first, Vec3* last);              // 0x0050f740
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
     void push_back(const Vec3& val)
     {
         if (mpEnd < mpCapacity) {
@@ -1067,7 +1072,7 @@ void TerrainStateMgrLayout::ApplyHeightRatio(float ratio)
         mStateParms.mPlanetaryParms.mWaterHeight = hf;
         mpMapSet->SetWaterHeight(hf * 2.0f - 1.0f);
         mpTerrainSphere->DirtyFlag(10);
-        mpTerrainSphere->RelevelEx(0, 1);
+        ((cTerrainSphere_s00fa_3860*)mpTerrainSphere)->Relevel(0, 1);
     }
 }
 

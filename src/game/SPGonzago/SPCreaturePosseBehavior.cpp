@@ -210,7 +210,6 @@ public:
     void  FUN_00c14750(int a);                        // 0x00c14750
     void  FUN_00c19940(int a);                        // 0x00c19940
     void  FUN_00c0d1e0(const Vec3* p);                // 0x00c0d1e0
-    void  FUN_00c0b370(unsigned id);                  // 0x00c0b370
     int   PlayAnimation(unsigned id, int a, int b);                       // 0x00c12190
     int   InterruptAnimation(unsigned id, int a, int b);                  // 0x00c12310
     bool  AnimationFinished(int x) const;                                 // 0x00c123f0
@@ -371,7 +370,7 @@ bool SP::AVATAR_PARTY_Activate(SP::cSPCreatureBase_s00d7_0080* self, int, int, i
 {
     if (st)
         st[2] = 0;
-    self->FUN_00c0b370(0x5406e32d);
+    ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x5406e32d);
     st[1] = 0;
     return true;
 }

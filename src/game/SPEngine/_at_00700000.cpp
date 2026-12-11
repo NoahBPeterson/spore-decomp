@@ -16,6 +16,9 @@ extern "C" char g_13ebcdc[];
 #include <float.h>
 #include <new>
 #include <intrin.h>
+struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
+    void m4a0(int*, int*);  // 0x006ec4a0
+};
 void operator delete[](void*);  // 0x00f47380
 struct RefPtr;
 RefPtr* CopyRefPtr(RefPtr*, RefPtr*, RefPtr*);  // 0x006df700
@@ -165,7 +168,6 @@ struct Vec4b {
     int* end;     // +0x04
     int* cap;     // +0x08
     void PushBack(const int* v);
-    void Grow(void* pos, const void* v);
 };
 
 // Vector buffers are refcounted: word before the block holds the reference count.
@@ -284,7 +286,7 @@ void Vec4b::PushBack(const int* v)
         if (slot)
             *slot = *v;
     } else {
-        Grow(slot, v);
+        ((S8*)this)->m4a0((int*)slot, (int*)v);
     }
 }
 
