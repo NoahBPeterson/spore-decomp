@@ -70,7 +70,7 @@ struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void FUN_00b8d980(bool);  // 0x00b8d980
 };
 struct Vertex3D;
-extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720200
+extern "C" Vertex3D* Obj15_20200(Vertex3D*, Vertex3D*, Vertex3D*) throw(...);  // 0x00720200
 struct AssetRef;
 struct ExtCall;
 bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
@@ -628,7 +628,7 @@ public:
 };
 }
 namespace SP {
-extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings);  // 0x00ff0f30
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings) throw(...);  // 0x00ff0f30
 }
 // ---- items of slice s00feff80 end
 
@@ -718,7 +718,7 @@ extern u32  g_16dad10;   // 0x016dad10
 float gDefaultOrnamentRotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // identity quaternion
 char gOrnamentDataVarList[8];   // cOrnamentData variable list
 extern u16  g_emptyString16_begin[1];   // 0x01667bac
-extern u16  g_emptyString16_end[1];     // 0x01667bae
+extern "C" u16  g_1667bae[1];     // 0x01667bae
 struct cVarListSerializer
 {
     u32  mData[0x280];                                   // +0x000
@@ -1224,7 +1224,7 @@ namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&g_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-extern AttrSlot g_sAttributes[];
+extern "C" AttrSlot g_sAttributes[];  // 0x015b52b0
 }
 namespace Simulator {
 template<typename T> bool IRead(ISerializerReadStream*, void*);
@@ -1539,7 +1539,7 @@ inline T* CopyRemainingOrnaments(T* first, T* last, T* destination) {
 // ---- items of slice s00ff1840 end
 
 // ---- items of slice s00ff18a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char kEastlAllocFile[];  // 0x013ebb38
 struct TElement_s00ff_18a0 {
     float mf00, mf04, mf08, mf0c;   // +0x00
     float mf10, mf14, mf18, mf1c;   // +0x10
@@ -1561,7 +1561,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)g_013ebb38), 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {
@@ -1573,11 +1573,11 @@ struct OrnamentVec {
 // ---- items of slice s00ff18a0 end
 
 // @ 0x00f26ef0
-extern "C" void fn26ef0(void* a, void* b)
+extern "C" void fn26ef0(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f26fd0
-extern "C" bool fn26fd0(Mgr695b40* self, int* range)
+extern "C" bool fn26fd0(Mgr695b40* self, int* range) throw(...)
 {
   int* p = (int*)range[0];
   int* e = (int*)range[1];
@@ -1589,19 +1589,19 @@ extern "C" bool fn26fd0(Mgr695b40* self, int* range)
 }
 
 // @ 0x00f27010
-extern "C" void fn27010(void* a, void* b)
+extern "C" void fn27010(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f270f0
-extern "C" int fn270f0(void* a, int* b)
+extern "C" int fn270f0(void* a, int* b) throw(...)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27170
-extern "C" int fn27170(void* a, int b)
+extern "C" int fn27170(void* a, int b) throw(...)
 { (void)a; (void)b; return 1; }
 
 // @ 0x00f27200
-extern "C" void fn27200(void* a, void* b)
+extern "C" void fn27200(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f27430
@@ -1665,7 +1665,7 @@ void fn27e00(void* a)
 { (void)a; }
 
 // @ 0x00f27ee0
-extern "C" void fn27ee0(void* a, void* b)
+extern "C" void fn27ee0(void* a, void* b) throw(...)
 { (void)a; (void)b; }
 
 // @ 0x00f27fc0
@@ -1790,7 +1790,7 @@ int fn28780(void* ser, const char* name, int flag)
 }
 
 // @ 0x00f28880
-extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj)
+extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
 {
   if (obj != 0) {
     bool empty;
@@ -1914,7 +1914,7 @@ int TextObj::fn28c50(void* stream)
 }
 
 // @ 0x00f28ce0
-extern "C" void fn28ce0(ISer* ser, int* vec)
+extern "C" void fn28ce0(ISer* ser, int* vec) throw(...)
 {
   char* end = (char*)vec[1];
   char* pos;
@@ -2031,7 +2031,7 @@ void cCityData_s00fe_ff80::WriteRaw(cOutStream* pStream)
 
 // @ 0x00ff05d0
 namespace SP {
-extern "C" bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue)
+extern "C" bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue) throw(...)
 {
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
     uint16_t nWord = *pValue;
@@ -2229,7 +2229,7 @@ static inline void WriteWriterUint32(EA::ResourceMan::Record* pWriter, uint32_t 
 
 // @ 0x00ff0f30
 namespace SP {
-extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings)
+extern "C" bool WriteSTLSequenceT_00ff0f30(cOutStream* pStream, const cBuildingList* pBuildings) throw(...)
 {
     uint32_t nCount = (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin);
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
@@ -2501,7 +2501,7 @@ void cCivData::EraseValue(int value)
 }
 
 // @ 0x00ff21d0
-extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
+extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec) throw(...)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
 
@@ -2560,15 +2560,15 @@ extern "C" void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
 }
 
 // @ 0x00ff23b0
-extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city)
+extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city) throw(...)
 {
     ecx_this->mFlags = 0;
     ecx_this->mBeg = g_emptyString16_begin;
     ecx_this->mEnd = g_emptyString16_begin;
-    ecx_this->mCap = g_emptyString16_end;
+    ecx_this->mCap = g_1667bae;
     ecx_this->m2Beg = g_emptyString16_begin;
     ecx_this->m2End = g_emptyString16_begin;
-    ecx_this->m2Cap = g_emptyString16_end;
+    ecx_this->m2Cap = g_1667bae;
     ecx_this->mBuildings.mBegin = 0;
     ecx_this->mBuildings.mEnd = 0;
     ecx_this->mBuildings.mCap = 0;
@@ -2969,3 +2969,14 @@ unsigned int SP::cCivData::GetColorID() const
 {
     return mColorID;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+namespace SP { void* gVehicleVarList[2]; }  // 0x015b4f28
+namespace SP { void* gBuildingVarList[2]; }  // 0x015b5018
+AttrSlot gAttr01397890[19];  // 0x015b5510
+AttrSlot gAttr01397ff0[6];  // 0x015b59c0
+AttrSlot gAttr01398270[4];  // 0x015b5b68
+AttrSlot gAttr01398420[5];  // 0x015b5c98
+namespace SP { cVector3 gDefaultTribePosition; }  // 0x016dad08
+extern "C" char g_015aefd0 = 0;  // 0x015aefd0

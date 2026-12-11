@@ -29,11 +29,11 @@ struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp
     void SetImageColor(unsigned int, unsigned int);  // 0x00831170
 };
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -115,7 +115,7 @@ struct uint_map {
 };
 }
 namespace SP {
-extern "C" bool ComputeCategoryRankImageMap(eastl::uint_map* abilities, uint32_t propID);   // 0x004E5180
+extern "C" bool ComputeCategoryRankImageMap(eastl::uint_map* abilities, uint32_t propID) throw(...);   // 0x004E5180
 }
 namespace SP {
 class cISPEditorAbilityProvider_s0059_e360 {

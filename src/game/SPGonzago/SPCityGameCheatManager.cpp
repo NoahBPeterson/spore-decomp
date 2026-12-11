@@ -28,8 +28,8 @@ extern "C" void *FUN_0083c800();  // 0x0083c800  cCommandBase::cCommandBase (ecx
 extern "C" void *FUN_00b21340();  // 0x00b21340  cGameNounManager::GetGameDataVector (ecx, 5)
 extern "C" void *FUN_00b25c30();  // 0x00b25c30  (ecx = noun manager)
 extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
-extern "C" void CreateGameDataVector();  // 0x00cd7d10
-extern "C" void Fn_00d3d420();  // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
 extern "C" void FUN_00acdff0();  // 0x00acdff0
 extern "C" void FUN_00b1e500();  // 0x00b1e500
 extern "C" void *g_cmdMakeTradeRoutes;      // 0x0158167c

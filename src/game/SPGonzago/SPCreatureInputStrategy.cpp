@@ -129,12 +129,12 @@ namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void* PosseSim_Instance();  // 0x00d539d0
 struct CNoun;
-extern "C" bool FUN_00d30f60(CNoun*);  // 0x00d30f60
+extern "C" bool FUN_00d30f60(CNoun*) throw(...);  // 0x00d30f60
 namespace SP { class cPropertyList; }
 bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
 int GetRecorderState();  // 0x00435e90
-extern "C" void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
-extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" void SetCreatureDisplayMode(int, char) throw(...);  // 0x00d2e4a0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 void FUN_00b676a0();  // 0x00b676a0
 using EA::COM::IRefCount;
 
@@ -192,8 +192,8 @@ IArgScriptParser* CreateParser();                               // 0x008408d0 (E
 IResourceManager* GetManager();                                 // 0x0067dcd0
 ICheatManager* CheatManager();                                  // 0x0067de20
 string16* __cdecl ConvertToString16(string16* out, const char* in, int n);  // 0x0093c5a0
-extern "C" void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream);       // 0x00686490
-extern "C" void __cdecl EraseEntry(void* rec);                                         // 0x006861d0
+extern "C" void* __cdecl OpenRecordAsStream(ResourceKey* key, void** outStream) throw(...);       // 0x00686490
+extern "C" void __cdecl EraseEntry(void* rec) throw(...);                                         // 0x006861d0
 struct ParserPtrVector {
   IArgScriptParser** mpBegin;
   IArgScriptParser** mpEnd;
@@ -287,7 +287,7 @@ public:
 };
 void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
-extern "C" void  FUN_00e099d0(void* arg);                           // 0x00e099d0
+extern "C" void  FUN_00e099d0(void* arg) throw(...);                           // 0x00e099d0
 void  FUN_00e09a50(void* arg);                           // 0x00e09a50
 // ---- items of slice s00d2dd20 end
 
@@ -448,7 +448,7 @@ struct cObjB { char pad[0x38]; int mF38; };
 cObjB* __cdecl FUN_00bd8460(ObjHdr* o);
 cSPCreatureBase* __cdecl FUN_00ae6740(ObjHdr* o);
 ObjHdr* __cdecl FUN_00ae66d0(int h);
-extern "C" int  __cdecl IsHUDHidden();
+extern "C" int  __cdecl IsHUDHidden() throw(...);
 int  __cdecl FUN_00d2ec30(int h);
 bool __cdecl FUN_00d2ede0(int h);
 struct cObjC { char pad[0x110]; int mF110; };
@@ -1180,10 +1180,10 @@ namespace SP {
 cCanvas* MainCanvas();                        // 0x0067cab0
 }
 namespace SP {
-extern "C" cEditorLauncher* GetCreatureMissionManager();            // 0x00d37cb0
+extern "C" cEditorLauncher* GetCreatureMissionManager() throw(...);            // 0x00d37cb0
 }
 namespace SP {
-extern "C" cSettingsFlags* DramaManagerInstance();           // 0x00d51660
+extern "C" cSettingsFlags* DramaManagerInstance() throw(...);           // 0x00d51660
 }
 namespace SP {
 }
@@ -1213,17 +1213,17 @@ namespace SP {
 cCreatureAnimal_s00d3_5190* AnimalFromCombatant(cCombatant_s00d3_5190* c);         // 0x00ae33b0
 }
 namespace SP {
-extern "C" float GetCurrentDNA();                                       // 0x00d2e350
+extern "C" float GetCurrentDNA() throw(...);                                       // 0x00d2e350
 }
 namespace SP {
-extern "C" int IsHUDHidden();                                           // 0x00d2e490
+extern "C" int IsHUDHidden() throw(...);                                           // 0x00d2e490
 }
 namespace SP {
 }
 namespace SP {
 }
 namespace SP {
-extern "C" void FUN_00e09a50(int v);                                // 0x00e09a50
+extern "C" void FUN_00e09a50(int v) throw(...);                                // 0x00e09a50
 }
 namespace SP {
 }
@@ -1697,7 +1697,7 @@ namespace SP {
 cConfigManager_s00d3_2330* ConfigManager();              // 0x0067dd30
 }
 namespace SP {
-extern "C" cRenderWindow* Renderer_0067dd50();                // 0x0067dd50
+extern "C" cRenderWindow* Renderer_0067dd50() throw(...);                // 0x0067dd50
 }
 namespace SP {
 enum { kGameSpace = 0x01654c05, kScenarioMode = 0x01654c10 };   // game mode ids (relocated in the original)
@@ -2842,7 +2842,7 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
 }
 
 // @ 0x00d30f60
-extern "C" bool FUN_00d30f60(CNoun* pNoun)
+extern "C" bool FUN_00d30f60(CNoun* pNoun) throw(...)
 {
     if (pNoun != 0)
     {
@@ -3437,7 +3437,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::FUN_00d34f90(int arg)
 }
 
 // @ 0x00d34fc0
-extern "C" void FUN_00d34fc0(void* first, void* last, Compare7 compare)
+extern "C" void FUN_00d34fc0(void* first, void* last, Compare7 compare) throw(...)
 {
     FUN_00d340d0(first, last, compare);
 }

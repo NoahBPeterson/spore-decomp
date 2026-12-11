@@ -28,7 +28,7 @@ using EA::UTFWin::Image;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
-extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
+extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bb0
 class IProv;
 class RenderContext;
 class cRender2D;
@@ -231,7 +231,7 @@ extern f32 g13eb1bc;
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
-extern const char gEastlAllocatorName[]; // 0x013ebb38
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 typedef unsigned int uint;
 struct IUnknown32 {
     virtual int AddRef();                    // +0x00
@@ -386,7 +386,7 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
-extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable);                 // 0x00828ef0
+extern "C" void       __cdecl EndRender(RenderCtx* pCtx, void* pRenderable) throw(...);                 // 0x00828ef0
 extern "C" void       __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
 float angleFrom, float angleTo, Image* pImage, float step);
 extern "C" void       __cdecl FUN_00c50ad0(cRound* first, cRound* last, cRound* result);   // 0x00c50ad0
@@ -1178,7 +1178,7 @@ void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
             pNewData = 0;
         else
             pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
-                                             gEastlAllocatorName, 0xd1);
+                                             kEastlAllocFile, 0xd1);
         {
             cRound* pSlot = (cRound*)uninitialized_copy_Rec20((Rec20 const*)mpBegin, (Rec20 const*)position, (Rec20*)pNewData);
             if (pSlot) {

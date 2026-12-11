@@ -96,7 +96,7 @@ extern void* g_vtbl_14790d0;      // 0x014790d0
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-extern "C" int   __cdecl Sprintf16(void*, void*, ...);     // 0x009399c0  Sprintf16 (cdecl varargs)
+extern "C" int   __cdecl Sprintf16(void*, void*, ...) throw(...);     // 0x009399c0  Sprintf16 (cdecl varargs)
 u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
 void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
@@ -132,7 +132,7 @@ struct Ext {
 
     u8    StrLoad(int, int, int);                  // 0x006b54b0
 };
-extern "C" void* __cdecl TribeModeStrategy(int);                   // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void* __cdecl TribeModeStrategy(int) throw(...);                   // 0x00cd40b0  cTribeModeStrategy::Instance
 void* __cdecl FUN_00b6f0c0(int);                   // 0x00b6f0c0
 struct C103 {
     void  FillCounts();                    // 0x00d07770
@@ -161,8 +161,8 @@ typedef char  (__thiscall* FnC2)(void*, u32, u32);
 typedef void  (__thiscall* FnGet3)(void*, u32, u32, void**);
 typedef char  (__thiscall* FnGet2)(void*, u32, void**);
 extern "C" char  __cdecl SP_GetPropertyAsKeyInstance(void*, u32, u32*); // 0x006a12a0
-extern "C" char  __cdecl TryGetUIntProperty(void*, u32, u32*);       // 0x00410370
-extern "C" char  __cdecl GetPropertyAsText(void*, u32, void*);       // 0x006a1360
+extern "C" char  __cdecl TryGetUIntProperty(void*, u32, u32*) throw(...);       // 0x00410370
+extern "C" char  __cdecl GetPropertyAsText(void*, u32, void*) throw(...);       // 0x006a1360
 struct CString14 {
     u8   mPad[0x14];
     char Load(u32 key, u32 id, s32 a);   // 0x006b54b0

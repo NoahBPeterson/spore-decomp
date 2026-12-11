@@ -326,10 +326,10 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00da6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_f147c218;          // 0x0147c218
 extern const float g_f147c21c;          // 0x0147c21c
-extern const float g_f1473c70;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
-extern const float g_f13ec4d0;          // 0x013ec4d0 (100.0f)
-extern const float g_f13eecd8;          // 0x013eecd8 (20.0f)
-extern const float g_f1486110;          // 0x01486110 (5.0f)
+extern const float kFlagellaTurnSpeed;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
+extern const float g_13ec4d0;          // 0x013ec4d0 (100.0f)
+extern "C" const float DAT_013eecd8;          // 0x013eecd8 (20.0f)
+extern "C" const float g_f1486110;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
 extern const float g_f1687a10;          // 0x01687a10
 extern const float g_f1687a14;          // 0x01687a14
@@ -839,7 +839,7 @@ struct Creature {
     u8    FUN_00c04710();
     void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
-extern f32 g_14007f4;
+extern f32 g_scale15;  // 0x014007f4
 extern f32 g_14853bc;
 extern f32 g_1485720;
 extern f32 g_13eb95c;
@@ -1257,10 +1257,10 @@ Vec3* normalized_safe(Vec3* out, const Vec3* in);          // 0x00449c20
 
 // ---- items of slice s00dabdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float DAT_01572070 = 0.4f;
-float DAT_0157206c = 0.6f;
+extern "C" float gGroupMaxSpeed = 0.6f;  // 0x0157206c
 float DAT_01581298 = 0.0f;
-float DAT_015812a0 = 0.0f;
-float DAT_0158129c = 0.0f;
+extern "C" float g_15812A0 = 0.0f;
+extern "C" float g_158129C = 0.0f;
 extern float DAT_01687a00;
 extern float DAT_01485720;
 typedef unsigned char  byte;
@@ -1936,7 +1936,7 @@ Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kDot01;        // 0x013eb960  0.01f
-extern const float kDot001;       // 0x013f9428  0.001f
+extern "C" const float g_13f9428;       // 0x013f9428  0.001f
 extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
@@ -2232,10 +2232,10 @@ struct EffectBlock {
 extern const float kPropDefaultA;                                // 0x013ec5b4
 extern const float kPropDefaultB;                                // 0x01473c70
 extern const float kSpeedScale;                                  // 0x0140e968
-extern const float kProbeStep;                                  // 0x01470f1c
+extern const float g_01470f1c;                                  // 0x01470f1c
 extern const float kInvalidPos;                                  // 0x0169f3b8
-extern const char  kAllocFile[];                                 // 0x013ebb38
-extern const char  kAllocTag[];                                  // 0x013f09b4
+extern "C" const char  kEastlAllocFile[];                                 // 0x013ebb38
+extern "C" const char  g_simulatorName_13f09b4[];                                  // 0x013f09b4
 #define PV_s00db_2fd0(n) virtual void pv##n();
 struct Vector3f { float x, y, z; };
 class cPropSet;
@@ -2330,7 +2330,7 @@ float GetPropertyT_float(void* mgr, uint32_t id, float def);     // 0x004e1c70
 cPlanetModel* FUN_00b3d350();                                    // 0x00b3d350
 cSporeNounManager* NounManager_s00db_2fd0();                                // 0x00b3d300
 cEffectsManager* EffectsManagerPtr();                            // 0x0067ddd0
-extern "C" void  FUN_00d38cc0(void* a, void* b);               // 0x00d38cc0
+extern "C" void  FUN_00d38cc0(void* a, void* b) throw(...);               // 0x00d38cc0
 char  Vector3_NotEqual(const float* a, const float* b);          // 0x0041dd30
 float* normalized_safe(float* out, const float* in);             // 0x00449c20
 void   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
@@ -2870,10 +2870,10 @@ struct cNoun {
 };
 }
 namespace SP {
-extern "C" bool CreateGameDataVector(cNoun* pNoun);                         // 0xcd7d10
+extern "C" bool CreateGameDataVector(cNoun* pNoun) throw(...);                         // 0xcd7d10
 }
 namespace SP {
-extern "C" bool Fn_00d3d420(cNoun* pNoun);                           // 0xd3d420
+extern "C" bool Fn_00d3d420(cNoun* pNoun) throw(...);                           // 0xd3d420
 }
 namespace SP {
 bool NounFilterKind(cNoun* pNoun);                            // 0xad48b0
@@ -2937,10 +2937,10 @@ namespace SP {
 float GetPropertyT(void* pProperties, unsigned nPropertyId, float fDefault);   // 0x4e1c70
 }
 namespace SP {
-extern "C" Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault); // 0x6a10c0
+extern "C" Vec2  GetPropertyAsVector2(void* pProperties, unsigned nPropertyId, Vec2 vDefault) throw(...); // 0x6a10c0
 }
 namespace SP {
-extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault); // 0x4e1c30
+extern "C" int   GetTutorialToolPrice(void* pProperties, unsigned nPropertyId, int nDefault) throw(...); // 0x4e1c30
 }
 namespace SP {
 }
@@ -3001,7 +3001,7 @@ namespace SP {
 int   FUN_00bcb660(cCreatureEnv* pEnv, unsigned nEvent);      // 0xbcb660
 }
 namespace SP {
-extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos);    // 0xc7dc70
+extern "C" void  SortVec(void** pBegin, void** pEnd, Vec3_s00db_9380 vPos) throw(...);    // 0xc7dc70
 }
 namespace SP {
 void  FUN_00ad92d0(void* pVector);                            // 0xad92d0
@@ -4136,8 +4136,8 @@ struct OrderValueBlock {
 // ---- items of slice s00dadce0 end
 
 // ---- items of slice s00db0130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pProps1581288;                          // 0x1581288
-extern const float kF13ebc5c;                          // 0x013ebc5c
+extern "C" void* gPropertyList;                          // 0x1581288
+extern const float kDefaultFeedbackTimerLimit;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
 #define PV_s00db_0130(n) virtual void pv##n();
@@ -5132,7 +5132,7 @@ virtual void v31();
 // ---- items of slice s00db86a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 extern float gGroupMinSpeed;   // 0x01572070
-extern float gGroupMaxSpeed;   // 0x0157206c
+extern "C" float gGroupMaxSpeed;   // 0x0157206c
 #pragma intrinsic(sqrt)
 inline float sqrtf_s00db_86a0(float x) { return (float)sqrt((double)x); }
 #define PV_s00db_86a0(n) virtual void pad##n();
@@ -5337,7 +5337,7 @@ static inline uint8_t TagIsNegative(int32_t tag)
 extern const float kF1572070;   // 0x01572070
 extern const float kF147c21c;   // 0x0147c21c
 extern const float kF1485720;   // 0x01485720
-extern const float kF1471064;   // 0x01471064
+extern const float DAT_01471064;   // 0x01471064
 extern const float kF13eedb8;   // 0x013eedb8
 char kMoveName[] = "Move";        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
@@ -6674,7 +6674,7 @@ void __cdecl FUN_00da7410(cSPCreatureCitizen* c)
 // @ 0x00da7450
 u8 __cdecl FUN_00da7450(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavior_stimuli* stim, float* out)
 {
-    *out = g_f13eecd8;
+    *out = DAT_013eecd8;
     return 1;
 }
 
@@ -6907,7 +6907,7 @@ bool FUN_00da7970(Creature* p, i32, i32, i32, i32, Out9* out)
         if (st != 0 && st->V_6c_a() != 0)
             st->V_6c_b(p)->FUN_00ccbb60();
     }
-    out->f0 = (p->mObjC0.V_58() != 0) ? g_14853bc : g_14007f4;
+    out->f0 = (p->mObjC0.V_58() != 0) ? g_14853bc : g_scale15;
     f32 c = g_13eb95c;
     out->f4 = c;
     out->f8 = c;
@@ -6981,7 +6981,7 @@ f32 FUN_00da82f0(Creature* p, i32 v)
 }
 
 // @ 0x00da8370
-extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a)
+extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a) throw(...)
 {
     if (p != 0) {
         OrderRec* q = p->mpAgentOrders->FirstPending();
@@ -6994,7 +6994,7 @@ extern "C" bool FUN_00da8370(Creature* p, i32 v, void* a)
 }
 
 // @ 0x00da83b0
-extern "C" float TribeMemberStateFraction(Creature* pCreature, int state)
+extern "C" float TribeMemberStateFraction(Creature* pCreature, int state) throw(...)
 {
     int count = 0;
     PtrVec* members = pCreature->V_90();
@@ -8103,7 +8103,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec2, &n,
-                                                  DAT_01572070, DAT_0157206c);
+                                                  DAT_01572070, gGroupMaxSpeed);
                 st->mi08 = 5;
                 return true;
             }
@@ -8144,7 +8144,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                     self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                      DAT_01572070, DAT_0157206c);
+                                                      DAT_01572070, gGroupMaxSpeed);
                     return true;
                 }
 
@@ -8173,7 +8173,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                     neg.z = -n.z;
 
                     self->MoveToPointAndFacingAtSpeed(2, pt, &neg,
-                                                      DAT_01572070, DAT_0157206c);
+                                                      DAT_01572070, gGroupMaxSpeed);
                     st->mi08 = 1;
                     return true;
                 }
@@ -8195,7 +8195,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 Vec3_s00da_bdf0 n = normalized_safe(dir);
 
                 self->MoveToPointAndFacingAtSpeed(2, &vec, &n,
-                                                  DAT_01572070, DAT_0157206c);
+                                                  DAT_01572070, gGroupMaxSpeed);
                 return true;
             }
 
@@ -8470,7 +8470,7 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
             CTribe* t = self->GetTribe();
             CTool* tool = (CTool*)((Fn_ac)VT(t, 0xac))(t);
             Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&tool->m34, 0x2c))(&tool->m34);
-            self->MoveToPointAtSpeed(2, p, DAT_01572070, DAT_0157206c);
+            self->MoveToPointAtSpeed(2, p, DAT_01572070, gGroupMaxSpeed);
             st->mi08 = 4;
 
             t = self->GetTribe();
@@ -9729,7 +9729,7 @@ char SP_TRIBE_HEAL_SELF_Tick(cCreature* a1, void* a2, void* a3, void* a4, void* 
             uint32_t id;
             if (tool != 0) { def = kFive; id = 0xf3faac05u; }
             else           { def = kTwo;  id = 0xa1b01538u; }
-            a6->m08 = (float)(GetPropFloat(g_pPropertyMgr, id, def) * t1 * kDot001);
+            a6->m08 = (float)(GetPropFloat(g_pPropertyMgr, id, def) * t1 * g_13f9428);
         }
         ((cSPCreatureBase_s00c1_2310*)a1)->InterruptAnimation(0x2796b22, -1, 0);
         ((CreatureBase*)a1)->PlayAnimation(0x2796b25, 1, -1);
@@ -9863,10 +9863,10 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             g->mpTribe = 0;
             g->mpOther = 0;
         }
-        float dflt = kF13ebc5c;
+        float dflt = kDefaultFeedbackTimerLimit;
         g->mbFlag = false;
         g->mi18 = 0;
-        g->f1c = GetPropertyFloat(g_pProps1581288, 0xd9471e5f, dflt);
+        g->f1c = GetPropertyFloat(gPropertyList, 0xd9471e5f, dflt);
         AssignRef(g->mpTribe, (IRef*)st->mpTribe);
         AssignRef((IRef*&)g->mpOther, (IRef*)st->mpCitizen);
         if (g->mpOther)
@@ -11159,7 +11159,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
                 state->mPos_08[1] = back.y * v2 + hit.y;
                 state->mPos_08[2] = back.z * v2 + hit.z;
 
-                void* p = loco->pv11(1.0f, &back.x, kProbeStep, 0, 0);
+                void* p = loco->pv11(1.0f, &back.x, g_01470f1c, 0, 0);
                 creature->MoveToPointAndFacingAtSpeed(2, p, 1.0f, 2.0f);
             }
         }
@@ -11399,7 +11399,7 @@ void cResizableObjectPoolT::AllocNode(cPoolNode* src)
     else
     {
         uint32_t size = mNodeSize_2c;
-        node = (cPoolNode*)operator new[](size, kAllocTag, 0, 0, kAllocFile, 0xd1);
+        node = (cPoolNode*)operator new[](size, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     }
 
     if (node != 0)
@@ -13797,7 +13797,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             if (citizen) tribe = citizen->GetTribe();
             float spd;
             if (tribe)
-                spd = tribe->mField268 * kF1471064;
+                spd = tribe->mField268 * DAT_01471064;
             else
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;
@@ -13829,7 +13829,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             MoveState* gm = gMovePool.GetObject(h);
             float spd;
             if (citizen)
-                spd = citizen->GetTribe()->mField268 * kF1471064;
+                spd = citizen->GetTribe()->mField268 * DAT_01471064;
             else
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;
@@ -14131,3 +14131,16 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
     return false;
 }
 
+// globals this file uses, with the values the game starts with
+f32 g_13eb95c = 3.0f;  // 0x013eb95c
+float g_13eecd8 = 20.0f;  // 0x013eecd8
+float g_147c218 = 3.402823466e+38f;  // 0x0147c218
+f32 g_14853bc = 30.0f;  // 0x014853bc
+float k1485720 = 1.0f;  // 0x01485720
+float g_1486110 = 5.0f;  // 0x01486110
+char kStrA[8];  // 0x01581234
+char kStrB[8];  // 0x0158123c
+float g_1581368 = 0.0f;  // 0x01581368
+uint8_t DAT_01581374 = 0;  // 0x01581374
+float g_1581378 = 0.0f;  // 0x01581378
+u8 g_169f3b8 = 0;  // 0x0169f3b8

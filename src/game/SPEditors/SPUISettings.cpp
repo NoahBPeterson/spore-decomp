@@ -239,7 +239,7 @@ class cSPUILayout_s005f_f230 {
   void GetObjects();  // 0x008100c0 (cSPUILayout::GetObjects)
   char pad[0x18 - 4];
 };
-extern "C" cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
+extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);  // 0x80fee0
 namespace SPUIHelpers {
 void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
@@ -1173,7 +1173,7 @@ class IPathProvider {
 };
 }
 namespace SP {
-extern "C" IPathProvider* StatusDisplay();                    // 0x0067de40
+extern "C" IPathProvider* StatusDisplay() throw(...);                    // 0x0067de40
 }
 namespace SP {
 struct cPropertyListData { char pad[0x118]; int mField118; };
@@ -1276,7 +1276,7 @@ using SP::IAuthService;
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
-    extern float gF1485720; // 0x01485720
+    extern "C" float DAT_01485720; // 0x01485720
     float gF151d728 = 3.1415927f; // 0x0151d728
 namespace EA {
 namespace ResourceMan {
@@ -1608,13 +1608,13 @@ class cSPUILayout_s0060_2940 {
   uint32_t pad[4];
 };
 namespace SPUIHelpers {
-extern "C" void __cdecl SetWindowAreaToParent_00806bf0(IWin* w);                    // 0x00806bf0
+extern "C" void __cdecl SetWindowAreaToParent_00806bf0(IWin* w) throw(...);                    // 0x00806bf0
 }
 namespace SPUIHelpers {
-extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b);      // 0x00806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWin* w, int a, int b) throw(...);      // 0x00806e40
 }
 namespace SPUIHelpers {
-extern "C" void __cdecl ResetWindowRotation(IWin* w);                    // 0x00807040
+extern "C" void __cdecl ResetWindowRotation(IWin* w) throw(...);                    // 0x00807040
 }
 namespace SPUIHelpers {
 void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
@@ -2958,9 +2958,9 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* win = mpLayout->FindWindowByID(0x43c8b98, 1);
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
   float rot[4];
-  rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
+  rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
   const F4* cur = AttrP1c((UIWindowInterface*)main);
-  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
+  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;
   }
@@ -3299,7 +3299,7 @@ struct Msg14 {
   uint32_t mParam14;     // +0x14
 };
 void __cdecl WStr_Format14(eastl::string16_s0060_0e80* out, const wchar_t* fmt, ...);   // 0x0041e050
-extern const wchar_t g_13fa490[];   // 0x013fa490
+extern "C" const wchar_t g_13fa490[];   // 0x013fa490
 
 // @ 0x006045c0
 bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
@@ -3378,7 +3378,7 @@ struct InitWin14 {
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
-extern "C" void __cdecl Pollinator_00806d10(InitWin14* w, float* rect);   // 0x00806d10
+extern "C" void __cdecl Pollinator_00806d10(InitWin14* w, float* rect) throw(...);   // 0x00806d10
 
 struct IdWin14;
 struct UIMsg14 {
@@ -3684,3 +3684,6 @@ uint32_t SP_cSPUISettings_DoMessage(int* self, int* param_2, int* param_3)
   }
   return 0;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t g_151d5b4[93] = { 0x461709eu, 0x461709fu, 0x46170a0u, 0x46170a3u, 0x46170a6u, 0x46170a7u, 0x4c0dd839u, 0x46170a4u, 0x46170a1u, 0x46170a2u, 0x46170a5u, 0x472a9c4u, 0, 0x40c90fdbu, 0x3db2b8c3u, 0x3d0efa35u, 0x200000u, 0x3f7ffffeu, 0x7f800000u, 0, 0x7ff00000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f000000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0, 0, 0x3f800000u, 0x3f800000u, 0, 0, 0x3f800000u, 0, 0x3f800000u, 0, 0x3f800000u, 0, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3f800000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f000000u, 0, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0x3f800000u, 0, 0x3e991687u, 0x3f1645a2u, 0x3de978d5u, 0x3e9e00d2u, 0x3f1c01a3u, 0x3da7ef9eu, 0x3f490fdbu, 0x3fc90fdbu };  // 0x0151d5b4

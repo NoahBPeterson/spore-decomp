@@ -31,11 +31,11 @@ struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocato
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
 struct RCObj;
-extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
 namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
-extern "C" void* Fn8e3fa0(void**, unsigned short*, unsigned short*);  // 0x008e3fa0
+extern "C" void* Fn8e3fa0(void**, unsigned short*, unsigned short*) throw(...);  // 0x008e3fa0
 
 using EA::Allocator::StackAllocator;
 using EA::COM::IFactory;
@@ -77,12 +77,12 @@ void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);               
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
-extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*);                          // 0x00829110
+extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...);                          // 0x00829110
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
-extern "C" void* __fastcall Fn8e42d0(void* elem);                                       // 0x008e42d0
-extern "C" char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
+extern "C" void* __fastcall Fn8e42d0(void* elem) throw(...);                                       // 0x008e42d0
+extern "C" char __fastcall  Fn8e42c0(void* p) throw(...);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
 extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                              // 0x008f3900
 extern "C" void* Fn8f9db0(wchar_t* base);                                              // 0x008f9db0
@@ -95,7 +95,7 @@ static void FreeWCStr(char* begin, char* capacity)
         operator delete[](begin);
 }
 
-extern "C" char g_13ebb38[];   // EASTL allocator.h source path
+extern "C" char kEastlAllocFile[];   // EASTL allocator.h source path  // 0x013ebb38
 extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
 
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
@@ -809,7 +809,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
 
     Stylesheet** newBegin = 0;
     if (want != 0)
-        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)g_13ebb38), 0xd1);
+        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     unsigned headBytes = (char*)pos - (char*)mpBegin;
     memcpy(newBegin, mpBegin, headBytes);
     Stylesheet** headEnd = newBegin + (headBytes >> 2);

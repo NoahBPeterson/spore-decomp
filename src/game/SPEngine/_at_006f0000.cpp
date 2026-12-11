@@ -8,8 +8,8 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 #include <math.h>
 #include <intrin.h>
 #include "rw/graphics/EmbeddedState.h"
@@ -30,8 +30,8 @@ struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl memset_thunk(void* dst, int value, unsigned size);                    // 0x11e073e
 void* __cdecl FUN_0067dd60();                                                       // 0x67dd60
-extern char  g_15342b0;   // 0x15342b0
-extern char  g_1619530;   // 0x1619530
+extern "C" char  g_15342b0;   // 0x15342b0
+extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
     void f3c20(void* p);                  // 0x7c3c20
@@ -106,7 +106,7 @@ float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
 extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
-extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
+extern "C" float DAT_01485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 float g_16077c4 = 0.0f;   // 0x16077c4  (small int bit pattern, treated as float)
@@ -119,7 +119,7 @@ extern "C" unsigned g_16f923c;    // 0x16f923c
 extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
 void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
 void  __cdecl FUN_007c40f0(void* a, void* b);      // 0x007c40f0
-extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);
+extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
 void  __cdecl FUN_006ddd10(int a, void* b);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
 void* __cdecl FUN_011f1120();
@@ -164,7 +164,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->x = g_CameraPosX;
     pos->y = g_CameraPosY;
     pos->z = g_CameraPosZ;
-    pos->w = g_1485720;
+    pos->w = DAT_01485720;
 
     void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
@@ -584,7 +584,7 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0
 };
 void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x0076ffd0
-extern "C" void* __cdecl CopyPairs_00714bc0(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x00714bc0
+extern "C" void* __cdecl CopyPairs_00714bc0(void** outEnd, const void* first, const void* last, void* dst, void* endValue) throw(...); // 0x00714bc0
 struct CFilterChain {
   char pad0[0x120];
   Vec78* m120;             // +0x120  vector<0x78-byte filter records> begin
@@ -715,15 +715,15 @@ struct StreamCtx {
 // ---- items of slice s006fd520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" int __cdecl CommitGraphicsState();  // 0x006fd7d0 (stays in the slice: not this object's)
+extern "C" int __cdecl CommitGraphicsState() throw(...);  // 0x006fd7d0 (stays in the slice: not this object's)
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 extern char*      g_vs_begin;      // 0x1628c20
 char* g_vs_end = 0;        // 0x1628c24
-extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out);
-extern "C" unsigned __cdecl FUN_00777740(void* p);
+extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);
+extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);
 struct FragElem {                   // 0x1c
     char*    mpBegin;               // +0x00
     char*    mpEnd;                 // +0x04
@@ -1108,7 +1108,7 @@ void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int e
         float v = sqrtf(dx * dx + dy * dy + dz * dz) / *(float*)(self + 0x150);
         *(float*)(self + 0x1a8) = v;
         if (v > 1.0f)
-            *(float*)(self + 0x1a8) = g_1485720;
+            *(float*)(self + 0x1a8) = DAT_01485720;
         *(float*)(self + 0x1ac) = 0.0f;
         *(float*)(self + 0x1b0) = *(float*)&extra;
     }
@@ -2187,3 +2187,11 @@ void VertexCtx::SubClip(float d)
     *(float*)((char*)this + 0xac) -= d;
     *(float*)((char*)this + 0xd4) -= d;
 }
+
+// globals this file uses, with the values the game starts with
+VsTableRec g_fragTable[256];  // 0x01624710
+char* g_vs_begin = 0;  // 0x01628c20
+unsigned int g_samplerDelta[18];  // 0x016f8cb0
+int g_samplerShadow[242];  // 0x016f8d08
+extern "C" char g_15342b0 = 0;  // 0x015342b0
+extern "C" char g_1619530 = 0;  // 0x01619530

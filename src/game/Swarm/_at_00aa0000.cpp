@@ -26,7 +26,7 @@ struct Emitter {  // defined in Swarm/_at_00a90000.cpp
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
@@ -124,7 +124,7 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_eastlName[] = "EASTL";                                                 // 0x013f2150 "EASTL"
-extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
+extern "C" const char kEastlAllocFile[];                                                 // 0x013ebb38 allocator.h
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -744,7 +744,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, g_eastlFile, 0xd1);
+        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, kEastlAllocFile, 0xd1);
         cAnimationCurve* pNewEnd = uninitialized_move_curves(mpBegin, position, pNewData);
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);
@@ -832,3 +832,7 @@ void SetKeywordName(int index, const char* name)
 {
     ((const char**)g_1565550)[index * 2] = name;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { uchar g_alloc_pool[64]; }  // 0x01678fc8
+extern "C" void* g_free_list = 0;  // 0x01678fd8

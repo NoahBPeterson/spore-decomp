@@ -15,7 +15,7 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct WStr;
-extern "C" void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*) throw(...);  // 0x006309e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -83,7 +83,7 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
 }
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern "C" void* __cdecl QueryByHolder(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" void* __cdecl QueryByHolder(int* holder) throw(...);                 // 0x00422950 QueryByHolder
 extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
 
 // @ 0x008dd8f0
@@ -276,7 +276,7 @@ struct WStr16 {
 extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
 extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
 extern const wchar_t g_14369ac[] = L"0x%08x!0x%08x.0x%08x";                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
-extern const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
+extern "C" const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
 extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
 
 // @ 0x008ddc80

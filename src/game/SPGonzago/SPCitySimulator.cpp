@@ -150,22 +150,22 @@ struct Attribute
 };
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00aca090(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -185,7 +185,7 @@ namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0131_3370& text, void* pData);
@@ -224,7 +224,7 @@ void WriteText_00695040(char*, void*);
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*);
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*) throw(...);
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream*, void*);
@@ -382,3 +382,7 @@ void InitGlobalAttributes()
             Read_00ae6060, Write_00ae3930, (void (__cdecl*)(const string8_s0131_3370&, void*))&NoOp, WriteText_00692fb0, Validate_00ae39d0, ToXml_00ae5a20)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCity_sAttributes[16]; }  // 0x015665f0
+namespace Simulator { AttrSlot s_GlobalAttributes[5]; }  // 0x015669f0

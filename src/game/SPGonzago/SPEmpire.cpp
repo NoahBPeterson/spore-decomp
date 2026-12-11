@@ -128,10 +128,10 @@ struct cSPColorRGB;
 cSPColorRGB* AdjustColor(cSPColorRGB*, float, float, float, float, float);  // 0x00b6e4b0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 void MarkNearestColors();  // 0x00b6f180
 char FUN_00b6e1e0(int);  // 0x00b6e1e0
-extern "C" void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
+extern "C" void ApplyFilterConstraints(void*, char) throw(...);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -331,19 +331,19 @@ typedef float  (__thiscall *TFF)(void*);
 typedef void*  (__thiscall *TFVP)(void*);
 typedef u8     (__thiscall *TFBU)(void*, u32);
 typedef s32    (__thiscall *TFIP)(void*);
-extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self);  // 0x00c317a0 cEmpire::GetWeaponryLevel (thiscall)
-extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet (thiscall)
+extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self) throw(...);  // 0x00c317a0 cEmpire::GetWeaponryLevel (thiscall)
+extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet (thiscall)
 void*  __stdcall FUN_01029940(u32 level);              // 0x01029940 SP::GetSpaceCombatTuning
 float  __cdecl FUN_0102a780(void* self);               // 0x0102a780 GetTurretHealth (thiscall)
 extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
-extern "C" void*  __cdecl SpaceGameGet(void);                     // 0x01002bd0 SP::SpaceGameGet
+extern "C" void*  __cdecl SpaceGameGet(void) throw(...);                     // 0x01002bd0 SP::SpaceGameGet
 s32    __cdecl FUN_00c702f0(u32 key);                 // 0x00c702f0
 u32    __cdecl FUN_005c65e0(void* self);               // 0x005c65e0 SP::cCivData::GetCities (thiscall)
 bool   __fastcall FUN_00c31080(Vec3* pos, void* dummy, void* a, void* b);  // 0x00c31080
 void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
-extern "C" char   __cdecl TryGetUIntProperty(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
-extern "C" void*  __cdecl AppModeSpace(void);                     // 0x00fd9c60
+extern "C" char   __cdecl TryGetUIntProperty(void* a, u32 b, void* c) throw(...);  // 0x00410370 TryGetUIntProperty
+extern "C" void*  __cdecl AppModeSpace(void) throw(...);                     // 0x00fd9c60
 void*  __cdecl FUN_005bf0e0(void* a, void* b);         // 0x005bf0e0 GetEditorPropertyList
 char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetPropertyAsKey_006a1250
 #define VT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -356,7 +356,7 @@ extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
-extern "C" void* __cdecl FUN_01021240(void);                              // 0x01021240
+extern "C" void* __cdecl FUN_01021240(void) throw(...);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
 bool  __cdecl FUN_00c70150(void* a, void* b, void* c);         // 0x00c70150
@@ -1119,7 +1119,7 @@ void Mission::FUN_00c30890()
 }
 
 // @ 0x00c308b0
-extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self)
+extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self) throw(...)
 {
     return SP_StarManager()->m_885c90() == (int)self->mEmpireID;
 }
@@ -1171,7 +1171,7 @@ void cEmpire::FUN_00c309b0(uint arg)
 }
 
 // @ 0x00c309e0
-extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self)
+extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self) throw(...)
 {
     Obj* rels = SP_RelationshipManager();
     uint player = (uint)SP::GetPlayerEmpireID();
@@ -1241,7 +1241,7 @@ void cEmpire::FUN_00c30c10(Obj* p)
 }
 
 // @ 0x00c30c60
-extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self)
+extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...)
 {
     int id = self->mUFOKey;
     if (id == -1)
@@ -1250,7 +1250,7 @@ extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self)
 }
 
 // @ 0x00c30c80
-extern "C" void* __fastcall cEmpireFUN_00c30c80(cEmpire* self)
+extern "C" void* __fastcall cEmpireFUN_00c30c80(cEmpire* self) throw(...)
 {
     int id = self->mUFOKey;
     if (id != -1) {
@@ -1506,7 +1506,7 @@ void __fastcall cEmpireWelcomePlayer(cEmpire* self)
 }
 
 // @ 0x00c31640
-extern "C" bool __fastcall cEmpireFUN_00c31640(cEmpire* self)
+extern "C" bool __fastcall cEmpireFUN_00c31640(cEmpire* self) throw(...)
 {
     if (cEmpireIsHostileToPlayer(self))
         return true;
@@ -1544,7 +1544,7 @@ void cEmpire::SetHomePlanet(Obj* p)
 }
 
 // @ 0x00c31730
-extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self)
+extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...)
 {
     int star = SP_StarManager()->m_ba6d80((uint)self->mUFOKey);
     if (self->mEmpireMoney == -1 && star != 0) {
@@ -1559,7 +1559,7 @@ extern "C" Obj* __fastcall cEmpireGetHomePlanet(cEmpire* self)
 }
 
 // @ 0x00c317a0
-extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self)
+extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self) throw(...)
 {
     if (self->mWeaponryLevel < 0) {
         self->mWeaponryLevel = 0;
@@ -1588,7 +1588,7 @@ extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self)
 }
 
 // @ 0x00c31890
-extern "C" float __fastcall cEmpireGetBackgroundFighterDPS(cEmpire* self)
+extern "C" float __fastcall cEmpireGetBackgroundFighterDPS(cEmpire* self) throw(...)
 {
     if (self->mBgFighterDPS <= 0.0f)
         self->mBgFighterDPS = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetBackgroundFighterDPS(cEmpireGetWeaponryLevel(self));
@@ -1741,7 +1741,7 @@ void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter)
 }
 
 // @ 0x00c31bc0
-extern "C" bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target)
+extern "C" bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...)
 {
   (void)dummy;
   void* end = (void*)*(int*)((char*)self + 0x74);
@@ -1767,7 +1767,7 @@ bool __fastcall FUN_00c31bf0(void* self, void* dummy, s32 id)
 }
 
 // @ 0x00c31ca0
-extern "C" u8 __cdecl FUN_00c31ca0(u32, void* list)
+extern "C" u8 __cdecl FUN_00c31ca0(u32, void* list) throw(...)
 {
   void* p = *(void**)list;
   while (p != list) p = *(void**)p;
@@ -1903,7 +1903,7 @@ void** __cdecl FUN_00c32030(void** pa, void** pb, void** pc, float px, float py,
 }
 
 // @ 0x00c32160
-extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz)
+extern "C" void __cdecl FUN_00c32160(void** base, s32 holeIndex, s32 length, void* cmp, float px, float py, float pz) throw(...)
 {
   s32 parent = (holeIndex - 1) >> 1;
   while (holeIndex > length) {
@@ -1948,7 +1948,7 @@ struct Bitset32_00c322c0 {
 };
 
 // @ 0x00c322c0
-extern "C" u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit)
+extern "C" u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit) throw(...)
 {
   (void)dummy;
   Bitset32_00c322c0* bs = (Bitset32_00c322c0*)((char*)self + 0xc4);
@@ -2040,7 +2040,7 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
 }
 
 // @ 0x00c326b0
-extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy)
+extern "C" void* __fastcall FUN_00c326b0(void* self, void* dummy) throw(...)
 {
   (void)dummy;
   char* out = (char*)self + 0xb8;
@@ -2339,7 +2339,7 @@ struct EmpStream_c33820 {
 static __forceinline void EmpWriteInt32_c332a0(EA::IO::IStream* w, uint32_t value) { EA::IO::WriteUint32(w, &value, 1, 0); }
 
 // @ 0x00c332a0
-extern "C" void __cdecl FUN_00c332a0(void* stream, ListAnchor* list)
+extern "C" void __cdecl FUN_00c332a0(void* stream, ListAnchor* list) throw(...)
 {
     int count = 0;
     for (void* n = list->mpNext; n != (void*)list; n = *(void**)n) ++count;
@@ -2468,7 +2468,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
 
 
 // @ 0x00c33820
-extern "C" void __cdecl FUN_00c33820(void* stream, ListAnchor* list)
+extern "C" void __cdecl FUN_00c33820(void* stream, ListAnchor* list) throw(...)
 {
     void* n = list->mpNext;
     while (n != (void*)list) {
@@ -3162,7 +3162,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
 }
 
 // @ 0x00c35240
-extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar)
+extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar) throw(...)
 {
     void* av = ((SP::cGameNounManager*)self)->GetAvatar();
     cEmpire_s00c3_49e0* oldEmpire = (cEmpire_s00c3_49e0*)((Obj_s00c3_49e0*)SP::StarManager())->m_ba9370(av);
@@ -3392,22 +3392,22 @@ void Row13_00befb00();
 void Row13_00bf1cb0();
 void Row13_00bf1c70();
 void Row14_00c6c390();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00aca730();
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00aca730() throw(...);
 void Row14_00c34750();
 void Row15_00c6c390();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00aca730();
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00aca730() throw(...);
 void Row15_00c34750();
 void Row16_00c6c390();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00aca730();
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00aca730() throw(...);
 void Row16_00badf20();
 void Row17_00c6c390();
-extern "C" void FUN_00b6f860();
-extern "C" void FUN_00aca730();
+extern "C" void FUN_00b6f860() throw(...);
+extern "C" void FUN_00aca730() throw(...);
 void Row17_00badf20();
-extern "C" void PlayerMusic_ToString();
+extern "C" void PlayerMusic_ToString() throw(...);
 void Row18_00c31ca0();
 void Row18_00c332a0();
 void Row18_00c33820();

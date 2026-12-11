@@ -38,7 +38,7 @@ struct Callback {  // defined in UTFSpore_Win32/EACallback.cpp
 }; } }
 void operator delete[](void*);  // 0x00f47380
 struct UIWindowInterface;
-extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float*, UIWindowInterface*, char);  // 0x00808d20
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float*, UIWindowInterface*, char) throw(...);  // 0x00808d20
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cIPropertyManager; }
@@ -68,7 +68,7 @@ typedef void   (__thiscall *FnV3pii)(void*, void*, int, int);
 void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
-extern "C" char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx); // 0x00807d30
+extern "C" char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx) throw(...); // 0x00807d30
 void  __cdecl FUN_00678370(void* obj, void* win);                        // 0x00678370
 unsigned char __cdecl FUN_00677f30(void* win, void* ctx);   // 0x00677f30 visitor
 unsigned char __cdecl FUN_00678000(void* win, void* ctx);   // 0x00678000 visitor
@@ -80,7 +80,7 @@ char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
 void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
 void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  stdcall KillSetiEffects(key,at)
-extern "C" void* GetSystemAT();   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
+extern "C" void* GetSystemAT() throw(...);   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
 void* FUN_00816cb0();   // 0x00816cb0  thiscall CalloutMessageBox ctor(self,parent)
 void* FUN_00816ca0();   // 0x00816ca0  thiscall CalloutMessageBox::GetWindow(self)
 void  FUN_00816a20();   // 0x00816a20  thiscall CalloutMessageBox::Show(self,a,b,f1,f2)
@@ -623,7 +623,7 @@ void CVarList::Serialize(int* io)
 }
 
 // @ 0x00675370
-extern "C" int __fastcall FUN_00675370(char* p)
+extern "C" int __fastcall FUN_00675370(char* p) throw(...)
 {
     if (p[0x24] == 0) return *(int*)(p + 8) + 0x3c;
     return (int)(p + 0x28);
@@ -741,6 +741,39 @@ void __cdecl FUN_00676540(IPropWriter* pWriter, U32Vec* pVec)
         }
     }
     pWriter->NextEntry();
+}
+
+// @ 0x00676e90
+namespace SP {
+struct cAchievementsRec_00676e90 {
+    unsigned f0 : 1;
+    unsigned f1 : 1;
+    unsigned fpad : 6;
+    unsigned f8 : 3;
+    unsigned frest : 21;
+    int value;
+    int threshold;
+};
+struct cAchievementsController {
+    void* vptr;
+    void* mpNotifier;
+    void* mpSer;
+    char mMap[0x18];
+    char mFlag24;
+    cAchievementsRec_00676e90* FUN_00676660(unsigned id);  // 0x00676660
+    char AwardAchievement(unsigned id);  // 0x00676710
+    char FUN_006751C0(cAchievementsRec_00676e90* r);  // 0x006751c0
+    void AutoTest(unsigned id, int n);
+};
+void cAchievementsController::AutoTest(unsigned id, int n)
+{
+    if (!mFlag24) {
+        cAchievementsRec_00676e90* r = FUN_00676660(id);
+        r->value += n;
+        if (r->f0 && FUN_006751C0(r))
+            AwardAchievement(id);
+    }
+}
 }
 
 // @ 0x00678f70
@@ -1314,7 +1347,7 @@ void __cdecl cb_67a850(void* p)
 }
 
 void* gAchievementsController;  // 0x015fc250
-namespace SP { namespace Achievements { extern "C" void* GetController_00675250(); }}
+namespace SP { namespace Achievements { extern "C" void* GetController_00675250() throw(...); }}
 
 // @ 0x00675250
 void* SP::Achievements::GetController_00675250()

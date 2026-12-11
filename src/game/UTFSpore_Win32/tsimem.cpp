@@ -58,7 +58,7 @@ extern "C" void  tsi_DeAllocMem(int tbl, char* p);          // 0x008d1440
 extern "C" void  tsi_EmergencyShutDown(int tbl);            // 0x008d1210
 
 // @ 0x008d10c0
-extern "C" void tsi_Error(int tbl, int code)
+extern "C" void tsi_Error(int tbl, int code) throw(...)
 {
     tsiMemObject* mem = (tsiMemObject*)tbl;
     if (mem != 0) {
@@ -194,7 +194,7 @@ void* tsi_AllocMem(int tbl, int size)
 }
 
 // @ 0x008d1330
-extern "C" void* tsi_ReAllocMem(int tbl, char* p, int size)
+extern "C" void* tsi_ReAllocMem(int tbl, char* p, int size) throw(...)
 {
     if (p != 0) {
         tsiMemObject* mem = (tsiMemObject*)tbl;
@@ -284,7 +284,7 @@ void tsi_DeAllocMem(int tbl, char* p)
 }
 
 // @ 0x008d14d0
-extern "C" void* tsi_FastAllocN(int tbl, unsigned size, int i)
+extern "C" void* tsi_FastAllocN(int tbl, unsigned size, int i) throw(...)
 {
     tsiMemObject* mem = (tsiMemObject*)tbl;
     if (mem->fast_free[i] != 0) {

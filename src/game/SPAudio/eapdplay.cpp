@@ -11,12 +11,12 @@ struct Instance {  // defined in SPAudio/eapdinstance.cpp
     EA::Audio::Eapd::AnyGroup* GetGroup(EA::Audio::Eapd::PgSymbol);  // 0x00a64cb0
 }; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
-extern "C" void* GetVoiceManager();  // 0x00a67d00
+extern "C" void* GetVoiceManager() throw(...);  // 0x00a67d00
 namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
 
 // ---- items of slice s00a52ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -629,7 +629,7 @@ void  play_pause(t_play* x, int f);                          // 0xa53560
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  artists_play_setname(t_play* x, uint32_t hash, const char* name);  // 0xa53310
+extern "C" void  artists_play_setname(t_play* x, uint32_t hash, const char* name) throw(...);  // 0xa53310
 }
 }
 }

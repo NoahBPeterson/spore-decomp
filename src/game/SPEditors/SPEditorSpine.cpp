@@ -66,7 +66,7 @@ struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct Rec20;
-extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 struct hkTransform_s005c_cc90;
 void FUN_005cd670(hkTransform_s005c_cc90*, int);  // 0x005cd670
 namespace SP { namespace EditorUtils { float GetExactSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5bd0
@@ -1549,7 +1549,7 @@ struct PathIntersection {
   Vector2 mPosition;     // +0x8
   int mFlags;            // +0x10
 };
-extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result);  // below
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...);  // below
 struct Circle_s005d_53e0 {
   Vector2 mCenter;
   float mRadius;
@@ -1904,7 +1904,7 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
 
 
 // @ 0x005ce7b0
-extern "C" int FUN_005ce7b0(void*, float*, int, char, float*, void*)
+extern "C" int FUN_005ce7b0(void*, float*, int, char, float*, void*) throw(...)
 { return 0; }
 
 // @ 0x005ce9b0
@@ -2132,7 +2132,7 @@ void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
 }
 
 // @ 0x005cf7a0
-extern "C" SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest)
+extern "C" SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter dest) throw(...)
 {
   SP::E20Iter currentDest(dest);
   for (; first != last; ++first, ++currentDest)
@@ -2202,7 +2202,7 @@ float g_15180c0 = 15.0f;   // 0x015180c0
 float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
 float g_15ba104 = 0.05f;   // 0x015ba104
 float g_13f893c = 0.01f;   // 0x013f893c
-extern void* g_15180ac;   // 0x015180ac
+extern "C" void* g_15180ac;   // 0x015180ac
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4
 class cHavokMemory {
@@ -2251,7 +2251,7 @@ struct SPSpineCollisionFilter : hkReferencedSpine {
   void disableCollisionsUsingBitfield(unsigned int, unsigned int);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
-extern "C" void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
+extern "C" void* FUN_006abeb0(int size) throw(...);             // 0x006abeb0 (cdecl)
 
 // @ 0x005d0ea0
 cSpine76* cSpine76::Construct()
@@ -2406,7 +2406,7 @@ cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
 
 // @ 0x005d13f0
 namespace SP {
-extern "C" Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest)
+extern "C" Elem24* CopyElem24(Elem24* first, Elem24* last, Elem24* dest) throw(...)
 {
   if (first != last) {
     do {
@@ -3727,7 +3727,7 @@ float cPathShape::FindNextIntersection(const Vector2& point, bool clockwise, Pat
 }
 
 // @ 0x005d5630
-extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result)
+extern "C" int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, float* result) throw(...)
 {
   float x2 = p2.x - center.x;
   float x1 = p1.x - center.x;
@@ -3846,3 +3846,9 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
       AddIntersection(*(Vector2*)&points[2], 1, other);
   }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
+namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
+float g_015ba0d0 = 1.0f;  // 0x015ba0d0
+float g_015ba0d4 = 0.05f;  // 0x015ba0d4

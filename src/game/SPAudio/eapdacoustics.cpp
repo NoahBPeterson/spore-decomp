@@ -106,7 +106,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" bool x_menu_setup();
+extern "C" bool x_menu_setup() throw(...);
 }
 }
 }

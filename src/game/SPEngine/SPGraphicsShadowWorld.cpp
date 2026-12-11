@@ -29,33 +29,33 @@ using rw::graphics::Raster;
 typedef cSPMatrix4 ShadowMat44;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* Renderer_0067dd50();
+extern "C" void* Renderer_0067dd50() throw(...);
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
-extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg);                      // 0x006de020
+extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) throw(...);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
-extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1);                       // 0x006a10c0
+extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
 extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
 extern void* g_15fd918;             // 0x015fd918
 int g_1633c90 = 0;             // 0x01633c90
-int g_153a2e8 = 1075847424;             // 0x0153a2e8
-extern int   g_Unk153a2e8;          // 0x0153a2e8
+extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
+extern "C" int   g_Unk153a2e8;          // 0x0153a2e8
 int g_table1633e34[6];      // 0x01633e34
-extern const float g_1486110;       // 0x01486110
+extern "C" const float g_f1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
-extern const float g_1485720;       // 0x01485720
+extern "C" const float DAT_01485720;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
-extern const float g_1488874;       // 0x01488874
+extern "C" const float k1488874;       // 0x01488874
 extern const float g_140e968;       // 0x0140e968
 extern const float g_140e964;       // 0x0140e964  1/32
-extern const float g_153a108;       // 0x0153a108  pi
+extern "C" const float g_FovToTan;       // 0x0153a108  pi
 extern const float g_13eb95c;       // 0x013eb95c  3.0
 extern const float g_13f8698;       // 0x013f8698  7.0
-extern const float g_1471064;       // 0x01471064
+extern const float DAT_01471064;       // 0x01471064
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
@@ -82,7 +82,7 @@ extern int g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int g_16fa248, g_16fa244, g_16fa24c;
 extern int g_16fa210, g_16fa20c, g_16fa214;
 
-extern const float g_FovToTan;      // 0x0153a108
+extern "C" const float g_FovToTan;      // 0x0153a108
 extern const float g_DotToStrength; // 0x0153a2f0
 extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
@@ -97,14 +97,14 @@ static __forceinline void SetVec3(Vec3& out, float px, float py, float pz) {
     _ReadWriteBarrier();
     out.x = px; out.y = py; out.z = pz;
 }
-extern const Vec3  g_CameraBase;    // 0x01633bd0
-extern const Vec3  g_AxisUp;        // 0x0153a124
+extern "C" const Vec3  g_CameraBase;    // 0x01633bd0
+extern "C" const Vec3  g_AxisUp;        // 0x0153a124
 
 struct Mat33 {
     float m[9];
     Mat33(const Mat33& o);          // 0x0041cb40
 };
-extern const Mat33 g_IdentityRot;   // 0x01633d14
+extern "C" const Mat33 g_IdentityRot;   // 0x01633d14
 
 namespace SP {
 }
@@ -329,7 +329,7 @@ struct BoolFlagHolder {
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
 void* Graphics_67dd60();
-extern "C" void* GraphicsSystem_0067dda0();
+extern "C" void* GraphicsSystem_0067dda0() throw(...);
 
 static void AssignRef(void** slot, void* p);  // 0x00780270
 
@@ -806,9 +806,9 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
-extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst);
-extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst);
-extern "C" void  Func_00782470(E36* first, E36* last, E36* dst);
+extern "C" E36*  Func_00781B80(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00781CB0(E36* first, E36* last, E36* dst) throw(...);
+extern "C" void  Func_00782470(E36* first, E36* last, E36* dst) throw(...);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
 void  __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src);
 void  __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value);
@@ -1015,9 +1015,9 @@ void __fastcall FUN_0077f640(char* p)
 // @ 0x0077f6a0
 void __fastcall FUN_0077f6a0(ShadowWorld* self)
 {
-    self->mF1c8 = g_1486110;
+    self->mF1c8 = g_f1486110;
     self->mF1cc = g_13ec4d0;
-    self->mF1d8 = g_1485720;
+    self->mF1d8 = DAT_01485720;
     self->mI1d0 = 0;
     self->mI1d4 = 0;
     self->mI1dc = 2;
@@ -1031,10 +1031,10 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     self->mI1fc = 1;
     self->mI200 = 0x140e914;
     self->mF204 = g_13ef61c;
-    self->mF208 = g_1485720;
+    self->mF208 = DAT_01485720;
     self->mF20c = g_13eb1bc;
-    self->mF210 = g_1485720;
-    self->mF214 = g_1488874;
+    self->mF210 = DAT_01485720;
+    self->mF214 = k1488874;
     self->mF218 = 0.0f;
     self->mF21c = 0.0f;
     self->mReady = 0;
@@ -1174,7 +1174,7 @@ void __cdecl FUN_0077fbb0()
     static const unsigned int kRasterName = 0x7543c109u;
 
     ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_153a2e8, 0x40, 2, 1, 8, 0x15, 0);
+    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_Unk153a2e8, 0x40, 2, 1, 8, 0x15, 0);
 
     if (ref)
         _InterlockedIncrement(&ref->mRefCount);
@@ -1189,8 +1189,8 @@ void __cdecl FUN_0077fbb0()
         unsigned int* row0 = (unsigned int*)locked.pixelData;
         unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + g_1471064) * g_140e964;
-            float a = g_153a108 * t;
+            float t = ((float)(int)i + DAT_01471064) * g_140e964;
+            float a = g_FovToTan * t;
             float b = a * g_13eb95c;
 
             float c0[4];
@@ -1200,7 +1200,7 @@ void __cdecl FUN_0077fbb0()
             c0[3] = (sinf(b) + 1.0f) * g_1471064;
             row0[i] = ColorRGBAToU32(c0);
 
-            float d = a * g_1486110;
+            float d = a * g_f1486110;
             float e = a * g_13f8698;
             float c1[4];
             c1[0] = (cosf(d) + 1.0f) * g_1471064;
@@ -1227,7 +1227,7 @@ void __cdecl FUN_0077fbb0()
 void __cdecl FUN_0077fde0()
 {
     ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_153a2e8,
+    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
                                  0x40, 1, 1, 8, 0x15, 0);
 
     if (ref)
@@ -1242,7 +1242,7 @@ void __cdecl FUN_0077fde0()
     if (ref->mRaster->Lock(2, 0, locked)) {
         unsigned int* row = (unsigned int*)locked.pixelData;
         for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + g_1471064) * g_140e968;
+            float t = ((float)i + DAT_01471064) * g_140e968;
             float c[4];
             c[0] = t;
             c[1] = t * t;
@@ -1719,3 +1719,9 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
         FUN_00782860(vec, 0, end, src);
     }
 }
+
+// globals this file uses, with the values the game starts with
+int g_16f966c = 0;  // 0x016f966c
+int g_16f9670 = 0;  // 0x016f9670
+int g_16f967c = 0;  // 0x016f967c
+int g_16f9680 = 0;  // 0x016f9680

@@ -99,15 +99,15 @@ struct Attribute
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 }
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac8780
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
 }
 namespace Simulator {
 void ReadText_00692ff0(const string8_s0133_6df0& text, void* pData);  // 0x00692ff0
@@ -146,10 +146,10 @@ namespace Simulator {
 bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);  // 0x00c362d0
 }
 namespace Simulator {
-extern "C" bool FUN_00c364e0(ISerializerWriteStream* pStream, void* pData);  // 0x00c364e0
+extern "C" bool FUN_00c364e0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c364e0
 }
 namespace Simulator {
-extern "C" bool FUN_00c35d90();  // 0x00c35d90
+extern "C" bool FUN_00c35d90() throw(...);  // 0x00c35d90
 }
 namespace Simulator {
 struct AttrStorage { char data[sizeof(Attribute)]; };

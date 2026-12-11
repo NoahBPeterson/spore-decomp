@@ -26,7 +26,7 @@ extern const char* gCmdKeySplitKernelOffset;        // 0x0153f1b8
 extern const char* gCmdKeySplitKernelRadius;        // 0x0153f1bc
 extern const char* gCmdKeySplitKernelDirection;     // 0x0153f1c0
 extern const char* gCmdKeySplitKernelOrigin;        // 0x0153f1c4
-extern const cSPVector3 gDefaultVector;             // 0x01638c48
+extern "C" const cSPVector3 gDefaultVector_1638c48;             // 0x01638c48
 
 int gSplitModelKernelInfoA = 0;                  // 0x01675c54
 int gSplitModelKernelInfoB = 0;                  // 0x01675c58
@@ -614,7 +614,7 @@ void cSplitModelKernelNormalCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetNormal(value, variation);
     } else {
-        mState->mDesc.mData.SetNormal(value, gDefaultVector);
+        mState->mDesc.mData.SetNormal(value, gDefaultVector_1638c48);
     }
 }
 
@@ -628,7 +628,7 @@ void cSplitModelKernelOriginCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetOrigin(value, variation);
     } else {
-        mState->mDesc.mData.SetOrigin(value, gDefaultVector);
+        mState->mDesc.mData.SetOrigin(value, gDefaultVector_1638c48);
     }
 }
 
@@ -642,7 +642,7 @@ void cSplitModelKernelDirectionCommand::Execute(EA::ArgScript::cArguments& args)
         cSPVector3 variation = mParser->ParseVector3(optionArgs[0]);
         mState->mDesc.mData.SetDirection(value, variation);
     } else {
-        mState->mDesc.mData.SetDirection(value, gDefaultVector);
+        mState->mDesc.mData.SetDirection(value, gDefaultVector_1638c48);
     }
 }
 

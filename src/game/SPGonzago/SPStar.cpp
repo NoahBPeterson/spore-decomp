@@ -590,7 +590,7 @@ bool Obj48::CanHavePlanets() const
 }
 
 // @ 0x00c8b820
-extern "C" void __cdecl c8b820(void* view, int id)
+extern "C" void __cdecl c8b820(void* view, int id) throw(...)
 {
     Vec2* list = ((View2*)view)->GetList();
     int n = (int)(list->pEnd - list->pBegin);
@@ -616,7 +616,7 @@ extern "C" void __cdecl c8b820(void* view, int id)
 }
 
 // @ 0x00c8b920
-extern "C" bool __cdecl c8b920(void* view, int id)
+extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
 {
     Node2* node = (Node2*)view;
     if (node->GetType() == 5) {
@@ -666,7 +666,7 @@ bool __cdecl c8ba00(void* view)
 }
 
 // @ 0x00c8bb00
-extern "C" bool FUN_00c8bb00(cSim* sim)
+extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
 {
   PtrVec* nouns = sim->GetNouns();
   s32 nounCount = nouns->mpEnd - nouns->mpBegin;
@@ -692,7 +692,7 @@ extern "C" bool FUN_00c8bb00(cSim* sim)
 }
 
 // @ 0x00c8bc10
-extern "C" void FUN_00c8bc10(cSim* sim)
+extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
 {
   if (sim->FUN_00bb9c30())
     return;

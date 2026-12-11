@@ -473,7 +473,7 @@ void fnt_NoInterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
 }
 
 // @ 0x008ac600
-extern "C" int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*))
+extern "C" int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*)) throw(...)
 {
   TTExecCtx d;
   int rc;

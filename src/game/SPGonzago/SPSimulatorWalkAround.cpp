@@ -15,7 +15,7 @@ namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0
 struct cObstacle {  // defined in SPGonzago/_at_00b70000.cpp
     void SetFlag(bool);  // 0x00b73de0
 };
-extern "C" void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;
@@ -34,7 +34,7 @@ void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
-extern "C" void* __cdecl   AppModeSpace();                         // 0x00fd9c60
+extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
 void*  __cdecl  FUN_00c0ee60_dummy();
 extern "C" void*  __cdecl  SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)

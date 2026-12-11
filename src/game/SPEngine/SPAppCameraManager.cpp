@@ -162,7 +162,7 @@ struct HMap {
 };
 struct HMapHolder { int pad; HMap m; };
 extern HMapHolder gTable;
-extern "C" int FUN_007625d0(const char*);
+extern "C" int FUN_007625d0(const char*) throw(...);
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c3af0
@@ -211,7 +211,7 @@ struct Viewer_007c6200 {
     void SetColor0(const ColorRGBA_007c6200& c); // 0x007c3c20
     void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
 };
-extern "C" const ColorRGBA_007c6200* __cdecl DefaultColor(); // 0x006bb610
+extern "C" const ColorRGBA_007c6200* __cdecl DefaultColor() throw(...); // 0x006bb610
 
 static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::Variant* v)
 {
@@ -432,7 +432,7 @@ namespace EA {
 CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
 }
 extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
-extern "C" char g_14f9174[];                    // 0x014f9174 throw info of SP::cError
+extern "C" char g_TI_cError[];                    // 0x014f9174 throw info of SP::cError
 struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
     unsigned m0, m1, m2;
     CameraCheatError(const char* fmt, ...);                 // 0x0052df30
@@ -450,7 +450,7 @@ struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
 };
 CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
-extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
+extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...) throw(...);   // 0x00841000 (host output: printf style)
 typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
 typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
 typedef void* (__thiscall* PropListGetFn)(void*);
@@ -510,7 +510,7 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
             if (i == count)
             {
                 CameraCheatError err("No such camera: '%s'", *sel);
-                CxxThrowException_011e0912(&err, g_14f9174);
+                CxxThrowException_011e0912(&err, g_TI_cError);
             }
             mgr->SetActiveControllerByIndex(i);
             return;
@@ -794,3 +794,6 @@ cCameraManager_007c75e0::cCameraManager_007c75e0()
 {
     mActiveControllerIndex = -1;
 }
+
+// globals this file uses, with the values the game starts with
+eastl::string16 gDefaultCameraString;  // 0x01636248

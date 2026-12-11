@@ -59,9 +59,9 @@ PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de
 struct Endpoint;
 void CopyEndpointRange(Endpoint*, Endpoint*, Endpoint const*);  // 0x007af620
 struct cJob;
-extern "C" void FUN_006b47a0(cJob*);  // 0x006b47a0
+extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 struct IRefCounted;
-extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 
@@ -298,7 +298,9 @@ struct CJob {
     int mSlot;                                                  // +0x1c
     void* mpReturn;                                             // +0x20
     void* mpCleanup;                                            // +0x24
+    int Release();                                              // @ 0x00690120
     void Attach(void* d);                                       // @ 0x0068f9b0
+    void GetStatus() const;                                     // @ 0x006909b0
     void Wait();                                                // @ 0x006926b0
     bool Continuation(void* cb, void* data);                    // @ 0x0068f9f0
 };
@@ -468,6 +470,7 @@ struct UVec {
 };
 struct PVec {
     void** b; void** e;
+    void DestroyRange(void** first, void** last);
 };
 struct C20 {
     T20* begin; T20* end; T20* cap;                             // +0x00
@@ -531,6 +534,7 @@ struct TexData : TexVec, IRc, RcTpl {
     int mSize[3];                                               // +0x24
     int mFmt; int mBlockBytes; int mBytesPerPixel;              // +0x30
     TexData() { mOwner = 0; mSize[0] = 0; mSize[1] = 0; mSize[2] = 0; }
+    bool Upload(int flag);                                      // @ 0x007af720
     virtual int AddRef();
     virtual int Release();
 };
@@ -583,6 +587,7 @@ struct PackNode {
 };
 struct PackTree {
     PackNode* nodes;
+    int Alloc();                                                // @ 0x007b10a0
     int Place(int idx, int w, int h);                           // @ 0x007b1bb0
 };
 
@@ -660,9 +665,9 @@ void MapDXTBlock(const uint32_t* src, DxtColorBlock* dst, uint32_t cB, uint32_t 
 uint32_t MapRedBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ade70
 uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1); // @ 0x007ae0b0
 void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* val); // @ 0x007af620
-extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src); // @ 0x007af670
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...); // @ 0x007af670
 bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** out); // @ 0x007b0430
-extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler); // @ 0x007b06c0
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...); // @ 0x007b06c0
 bool CreateMipmapChainJob(Img* img, CJob** out, char flag);     // @ 0x007b13b0
 bool BuildMipmapChain(Img* image, VecDst* outImages, void* message, ICom* handler); // @ 0x007b1830
 
@@ -1488,7 +1493,7 @@ void CopyEndpointRange(Endpoint* first, Endpoint* last, const Endpoint* src)
 }
 
 // @ 0x007af670
-extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src)
+extern "C" void FillEndpointRange(Endpoint* dest, uint32_t n, const Endpoint* src) throw(...)
 {
     Endpoint* d = dest;
     while (n > 0) {
@@ -1558,7 +1563,7 @@ bool DxtImage::WriteStream(int unused)
 }
 
 // @ 0x007af8b0
-extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b)
+extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
 {
     if (!a.p || !b.p)
         return false;
@@ -1704,7 +1709,7 @@ bool DxtJobData::RunJob(CJob* job)
 // @ 0x007aff00
 // Creates a texture for a mip chain of raw images (format 2, or DXT1, DXT3 or DXT5) and gives each level's data to
 // its raster.
-extern "C" bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out)
+extern "C" bool WriteImageDataAsTexture(ImgVec* images, int a, int b, ImgObj** out) throw(...)
 {
     Img* first = images->b[0];
     uint32_t format;
@@ -1855,7 +1860,7 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
 }
 
 // @ 0x007b06c0
-extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler)
+extern "C" bool CompressImageToDXT(SP::cImageDataRaw* src, SP::cImageDataRaw** out, int mode, int quality, unsigned msgId, ICom* handler) throw(...)
 {
     AutoJob job;
     if (!CreateDXTCompressJob(src, mode, quality, &job.p))
@@ -2099,7 +2104,7 @@ int C20::Alloc()
 }
 
 // @ 0x007b10d0
-extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async)
+extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...)
 {
     Img** it = images->b;
     int n = (int)(images->e - it);
@@ -2285,8 +2290,8 @@ int PackTree::Place(int idx, int w, int h)
                 nodes[idx].used = 1;
                 return idx;
             }
-            int a = ((C20*)this)->Alloc();
-            int b = ((C20*)this)->Alloc();
+            int a = Alloc();
+            int b = Alloc();
             nodes[idx].c1 = a;
             nodes[idx].c2 = b;
             PackNode* base = nodes;

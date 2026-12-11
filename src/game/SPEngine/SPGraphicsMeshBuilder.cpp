@@ -99,12 +99,12 @@ struct cMeshBuilder {
 void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
                               void* ctor, void* dtor);
 void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
-extern "C" void __cdecl ZeroTriple(void* self);   // shared element constructor
+extern "C" void __cdecl ZeroTriple(void* self) throw(...);   // shared element constructor
 void __cdecl elem_dtor_4cddd0(void* self);
-extern "C" void __cdecl FreeArrayBlock(void* self);
+extern "C" void __cdecl FreeArrayBlock(void* self) throw(...);
 void __cdecl elem_dtor_4e1bf0(void* self);
-extern "C" void __stdcall DestroyRes50Range(void* first, void* last);
-extern "C" void __stdcall f714f20(void* first, void* last);
+extern "C" void __stdcall DestroyRes50Range(void* first, void* last) throw(...);
+extern "C" void __stdcall f714f20(void* first, void* last) throw(...);
 void __cdecl release_vec_714d70(void* self);
 struct RefObj { void** vtbl; int* refcount; };
 // ---- items of slice s00714f20 end

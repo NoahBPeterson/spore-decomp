@@ -170,8 +170,8 @@ using SP::cSPTimer;
 // unnamed retail callees and globals (address in the comment)
 extern float g_1687A00;   // 0x01687a00
 extern float g_1687A14;   // 0x01687a14
-extern float g_158129C;   // 0x0158129c
-extern float g_15812A0;   // 0x015812a0
+extern "C" float g_158129C;   // 0x0158129c
+extern "C" float g_15812A0;   // 0x015812a0
 extern float g_15812D4;   // 0x015812d4
 extern float g_15812D8;   // 0x015812d8
 extern float g_15812DC;   // 0x015812dc
@@ -188,8 +188,8 @@ extern void* g_158128C;   // 0x0158128c
 #define PVN(n) virtual void pv##n();
 extern float g_1687A00;   // 0x01687a00
 extern float g_1687A14;   // 0x01687a14
-extern float g_158129C;   // 0x0158129c
-extern float g_15812A0;   // 0x015812a0
+extern "C" float g_158129C;   // 0x0158129c
+extern "C" float g_15812A0;   // 0x015812a0
 extern float g_15812D4;   // 0x015812d4
 extern float g_15812D8;   // 0x015812d8
 extern float g_15812DC;   // 0x015812dc
@@ -483,14 +483,14 @@ public:
 
 // ---- items of slice s00c22fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gLeaderScaleBonus;
-extern float gFollowerScaleBonus;
+extern "C" float gFollowerScaleBonus;  // 0x015d992c
 class cSpeciesProfile_s00c2_2fc0;
 class cScaleContext {
 public:
     float GetCreatorScaleModifier(cSpeciesProfile_s00c2_2fc0* pProfile);
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
-extern "C" float FUN_00c0b440(int nLevel);                  // 0x00c0b440
+extern "C" float FUN_00c0b440(int nLevel) throw(...);                  // 0x00c0b440
 extern float gMaxFloat;
 typedef int intptr_t;
 #define nullptr 0
@@ -723,30 +723,30 @@ typedef double         f64;
 #define MOPS(p) ((COps*)(p))
 extern f32   gF_01687a00;                        // 0x01687a00
 extern f32   gF_01687a0c;                        // 0x01687a0c
-extern f32   gF_01687a10;                        // 0x01687a10
+extern f32   DAT_01687a10;                        // 0x01687a10
 extern f32   gF_0146aa40;                        // 0x0146aa40  (FLT_MAX)
 extern f32   gF_0143ee00;                        // 0x0143ee00  (3000.0f)
 extern f32   gF_0146aaf0;                        // 0x0146aaf0
-extern f32   gF_01470f1c;                        // 0x01470f1c
+extern f32   g_1470f1c;                        // 0x01470f1c
 extern f32   gF_01486110;                        // 0x01486110
-extern f32   gF_013ec4d0;                        // 0x013ec4d0
-extern f32   gF_013f9428;                        // 0x013f9428
-extern f32   gF_013f4fd0;                        // 0x013f4fd0
-extern f32   gF_01485720;                        // 0x01485720  (_HK_REAL_ONE)
-extern f32   gF_0150c888;                        // 0x0150c888
+extern f32   kFloat100;                        // 0x013ec4d0
+extern f32   gk_13f9428;                        // 0x013f9428
+extern f32   g_13f4fd0;                        // 0x013f4fd0
+extern "C" f32   DAT_01485720;                        // 0x01485720  (_HK_REAL_ONE)
+extern f32   kOffStateFactor;                        // 0x0150c888
 f32 gF_0158121c;                        // 0x0158121c
 u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
 u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
 u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
-extern "C" void  __cdecl FindGoalByID(u32 a1, u32 a2, void* a3);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
+extern "C" void  __cdecl FindGoalByID(u32 a1, u32 a2, void* a3) throw(...);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
 void* __cdecl FUN_004d9050(void* a1);                // 0x004d9050
 void* __cdecl FUN_004d9030(void* a1);                // 0x004d9030
 void* __cdecl FUN_00c9cec0(u32 a1);                  // 0x00c9cec0
-extern "C" void* __cdecl SpeciesArchetypes();                        // 0x00d1e660
+extern "C" void* __cdecl SpeciesArchetypes() throw(...);                        // 0x00d1e660
 void* __cdecl FUN_00b6f0c0(u32 a1);                  // 0x00b6f0c0
-extern "C" void* __cdecl TribeModeStrategy();                        // 0x00cd40b0  cTribeModeStrategy::Instance
+extern "C" void* __cdecl TribeModeStrategy() throw(...);                        // 0x00cd40b0  cTribeModeStrategy::Instance
 u32   __cdecl FUN_009b2340(void* a1, u32 a2, u32 a3, void* a4, u32 a5, u32 a6); // 0x009b2340
 struct cCreatureBase_s00c2_3f80;
 void __cdecl FUN_00c24110(cCreatureBase_s00c2_3f80* param_1);   // 0x00c24110
@@ -1018,7 +1018,7 @@ public:
     f32 FUN_0104bdb0();                     // 0x0104bdb0
     f32 FUN_00bfc490();                     // 0x00bfc490
 };
-extern cConstObj g_1581208;                  // 0x01581208
+extern "C" cConstObj g_1581208;                  // 0x01581208
 class cSPCreatureCitizen_s00c2_5a50 {
 public:
     // callees borrowed from the creature base (masked relocations)
@@ -1281,7 +1281,7 @@ void __stdcall RebuildCitizenOrderList(int32_t nIndex);   // 0x00c26310
 void PlayCitizenEffect(int32_t nEffect, int32_t nFlags, float fScale, void* pTarget);
 void OnCitizenFlagChanged(int32_t nId, int32_t nValue);
 int32_t GetSettingId(void* pKey);               // 0x00401090
-extern "C" void Grid_HasValidIndex(void* pData);
+extern "C" void Grid_HasValidIndex(void* pData) throw(...);
 void* FUN_00b6f0c0(void* pData);
 void FUN_00c21090();
 void FUN_00c24110(cCreatureCitizen* pCitizen);
@@ -1507,7 +1507,7 @@ struct AttrDesc {
     void*       mFn34;      // +0x34
     void*       mFn38;      // +0x38
 };
-extern AttrDesc g_tbl_15721f0[];   // 0x015721f0  table written by $E401
+extern "C" AttrDesc g_tbl_15721f0[];   // 0x015721f0  table written by $E401
 #define REC401(i,nm,h,of,s20,s24,s28,s2c,s30,s34,s38)           \
     d.mName = nm; d.mHash = h; d.mZero18 = 0; d.mZero1c = 0;    \
     d.mFn20 = (void*)s20; d.mFn24 = (void*)s24; d.mFn28 = (void*)s28; \
@@ -1600,7 +1600,7 @@ struct Effect150 { bool FUN_009b3050(u32, u32); };    // 0x009b3050 (ecx = effec
 struct BundleList48 { u32 FUN_00cee330(); };          // 0x00cee330 (ecx = self+0x34)
 struct Pair48 { void* a; void* b; };                  // 8-byte {bt, interactor} pair
 struct ObjTiny48 { u32 FUN_00ac7ab0(); };             // 0x00ac7ab0 (ecx = object)
-extern "C" void  __cdecl FUN_00c10330(void*, u32, void*, int, void*, int);  // 0x00c10330
+extern "C" void  __cdecl FUN_00c10330(void*, u32, void*, int, void*, int) throw(...);  // 0x00c10330
 void* __stdcall FUN_00b3d2b0_c(float, void*, u32);                 // 0x00b3d2b0
 typedef void* (__thiscall* FnPtrThis)(void*);
 typedef void  (__thiscall* FnMsgThis)(void*, void*);
@@ -1789,7 +1789,7 @@ class cTribeStrategyObject {
 public:
     void FUN_00cca880(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
 };
-extern "C" void* __cdecl TribeModeStrategy();    // 0x00cd40b0
+extern "C" void* __cdecl TribeModeStrategy() throw(...);    // 0x00cd40b0
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
 
@@ -2072,7 +2072,7 @@ int cSPCreatureBase::FUN_00c22dd0()
 }
 
 // @ 0x00c22e30
-extern "C" char __cdecl FUN_00c22e30(cArg22E30* pArg, float fDelta)
+extern "C" char __cdecl FUN_00c22e30(cArg22E30* pArg, float fDelta) throw(...)
 {
     if (pArg->mp03C == 0)
         return 0;
@@ -2906,7 +2906,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
 {
     if (!mpField1014)
         return 0;
-    f32 t = (f32)(MOPS((u8*)this + 0x5a8)->FUN_00bfc490() * (f64)gF_013ec4d0);
+    f32 t = (f32)(MOPS((u8*)this + 0x5a8)->FUN_00bfc490() * (f64)kFloat100);
     f32* cmp;
     if (t <= mNoAttackTimer)
         cmp = &mNoAttackTimer;
@@ -2920,7 +2920,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
         state = 0;
     else if (v > gF_01687a0c)
         state = 1;
-    else if (v > gF_01687a10)
+    else if (v > DAT_01687a10)
         state = (mNoAttackTimer <= t) ? 2 : 4;
     else
         state = (mNoAttackTimer <= t) ? 3 : 5;
@@ -3065,8 +3065,8 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
         return;
     f32 fdt = (f32)param_2;
     if (param_2 < 0)
-        fdt = fdt + gF_013f4fd0;
-    fdt = fdt * gF_013f9428;
+        fdt = fdt + g_13f4fd0;
+    fdt = fdt * gk_13f9428;
     f32 saved = fdt;
     ((void (__thiscall*)(void*, f32))VT(this)[0x70 / 4])(this, fdt);
     f32 fvar;
@@ -3126,7 +3126,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
             f32 dist = dx*dx + dy*dy + dz*dz;
             f32 sel = (dist > gF_0143ee00) ? d : dist;
             f32 cur = (f32)((f64 (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x70 / 4])((u8*)this + 0xc0);
-            f32 v2 = (sel * gF_0146aaf0) * (gF_01470f1c - cur) + cur;
+            f32 v2 = (sel * gF_0146aaf0) * (g_1470f1c - cur) + cur;
             void* e = ((void* (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x2c / 4])((u8*)this + 0xc0);
             MOPS(mpField1030)->FUN_00c3f160(e, v2);
         }
@@ -3203,10 +3203,10 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
 // @ 0x00c24df0
 f64 cCreatureBase_s00c2_3f80::FUN_00c24df0()
 {
-    f32 scale = gF_01485720;
+    f32 scale = DAT_01485720;
     cCreatureBase_s00c2_3f80* self = (cCreatureBase_s00c2_3f80*)((u8*)this - 0x5a8);
     if (!MOPS(self)->FUN_00c0b770())
-        scale = gF_0150c888;
+        scale = kOffStateFactor;
     if (mFielda6c != 0)
     {
         void* community = self->mField1010;
@@ -3760,7 +3760,7 @@ void cSPCreatureCitizen_s00c2_5a50::ForceOrdersUpdate()
 }
 
 // @ 0x00c266c0
-extern "C" cElem18** __cdecl FUN_00c266c0(cElem18** ppOut, cElem18* pBegin, cElem18* pEnd, cElem18* pValue)
+extern "C" cElem18** __cdecl FUN_00c266c0(cElem18** ppOut, cElem18* pBegin, cElem18* pEnd, cElem18* pValue) throw(...)
 {
     *ppOut = pValue;
     for (; pBegin != pEnd; ++pBegin) {
@@ -4368,7 +4368,7 @@ void FUN_00da8050(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 }
 
 // @ 0x00da80f0
-extern "C" bool FUN_00da80f0(Creature* p, Creature* q)
+extern "C" bool FUN_00da80f0(Creature* p, Creature* q) throw(...)
 {
     Creature* a = p->FUN_00bc9b10();
     if (a->GetTribe() == q->GetTribe())
@@ -4410,7 +4410,7 @@ bool FUN_00da81c0(Creature* p)
 }
 
 // @ 0x00da81f0
-extern "C" u32 FUN_00da81f0(Creature* p)
+extern "C" u32 FUN_00da81f0(Creature* p) throw(...)
 {
     u32 h = p->mpAgentOrders->mStimuli.Play(0, 0x80);
     i32_s00da_7780 v = p->mpAgentOrders->mRecs[0].mField78;
@@ -4443,3 +4443,20 @@ void FUN_01335fe0(void)
     REC401(7, "mpHitSphere",                 0x6a814a9, 0x1030,
            H_692ca0, H_572810_7, H_572840_7, H_c2e4e0_7, H_692fb0_g, H_b6f550_7, H_ac8050_g)
 }
+
+// globals this file uses, with the values the game starts with
+float g_13EC4D0 = 100.0f;  // 0x013ec4d0
+f32 gF_0143ee00 = 3000.0f;  // 0x0143ee00
+f32 DAT_0146aa40 = 3.402823466e+38f;  // 0x0146aa40
+f32 gF_0146aa40 = 3.402823466e+38f;  // 0x0146aa40
+float g_146AA44 = 1.5258789e-05f;  // 0x0146aa44
+f32 gF_0146aaf0 = 0.00033333333f;  // 0x0146aaf0
+f32 gF_01486110 = 5.0f;  // 0x01486110
+float g_15812D4 = 0.0f;  // 0x015812d4
+float g_15812D8 = 0.0f;  // 0x015812d8
+float g_15812DC = 0.0f;  // 0x015812dc
+float g_15812E0 = 0.0f;  // 0x015812e0
+float g_15812E4 = 0.0f;  // 0x015812e4
+float g_15812E8 = 0.0f;  // 0x015812e8
+float g_1581344 = 0.0f;  // 0x01581344
+extern "C" float gFollowerScaleBonus = 0.0f;  // 0x015d992c

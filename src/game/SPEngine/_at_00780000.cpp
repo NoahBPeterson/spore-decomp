@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern int g_Unk153a2e8;
+extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
 extern int   g_16f966c, g_16f9670, g_16f9678, g_16f967c, g_16f9680;
@@ -95,10 +95,10 @@ struct Elem12 {
     int mField8;                    // +8
 };
 extern cPropertyList* g_AppProperties;
-extern int g_Unk153a2e8;
+extern "C" int g_Unk153a2e8;  // 0x0153a2e8
 void* Graphics_67dd60();
-extern "C" void* GraphicsSystem_0067dda0();
-extern "C" void* Renderer_0067dd50();
+extern "C" void* GraphicsSystem_0067dda0() throw(...);
+extern "C" void* Renderer_0067dd50() throw(...);
 void  FUN_00761110(void* p);
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;
@@ -585,7 +585,7 @@ Vec12Obj::~Vec12Obj()
 }
 
 // @ 0x00781b80
-extern "C" E36* Func_00781B80(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00781B80(E36* first, E36* last, E36* dst) throw(...)
 {
     struct E36Copy : E36 {
         E36Copy(const E36& s)
@@ -617,7 +617,7 @@ E36* E36::Construct(void* p0a, E36Part src)
 }
 
 // @ 0x00781cb0
-extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00781CB0(E36* first, E36* last, E36* dst) throw(...)
 {
     while (first != last) {
         first->v.Destroy();
@@ -729,7 +729,7 @@ E36* Func_00782420(E36* first, E36* last, E36* dst)
 }
 
 // @ 0x00782470
-extern "C" E36* Func_00782470(E36* first, E36* last, E36* dst)
+extern "C" E36* Func_00782470(E36* first, E36* last, E36* dst) throw(...)
 {
     while (last != first) {
         last = (E36*)((char*)last - 0x24);
@@ -999,3 +999,27 @@ float FUN_00783130(float theta, unsigned m, float phi, float extra)
     }
     return b;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_140e8fc[8] = { 0, 0, -128, 63, 0, 0, 32, 65 };  // 0x0140e8fc
+extern "C" char g_140e904[8] = { 0, 0, -128, 63, 0, 0, 0, 0 };  // 0x0140e904
+extern "C" char g_140e90c[4] = { 0, 0, 72, 68 };  // 0x0140e90c
+extern "C" char g_140e910[4] = { 0, 0, -106, 67 };  // 0x0140e910
+float g_14853e0 = 4.0f;  // 0x014853e0
+int g_16f954c = 0;  // 0x016f954c
+int g_16f9550 = 0;  // 0x016f9550
+int g_16f9558 = 0;  // 0x016f9558
+int g_16f955c = 0;  // 0x016f955c
+int g_16f9678 = 0;  // 0x016f9678
+int g_16fa164 = 0;  // 0x016fa164
+int g_16fa168 = 0;  // 0x016fa168
+int g_16fa16c = 0;  // 0x016fa16c
+int g_16fa19c = 0;  // 0x016fa19c
+int g_16fa1a0 = 0;  // 0x016fa1a0
+int g_16fa1a4 = 0;  // 0x016fa1a4
+int g_16fa20c = 0;  // 0x016fa20c
+int g_16fa210 = 0;  // 0x016fa210
+int g_16fa214 = 0;  // 0x016fa214
+int g_16fa244 = 0;  // 0x016fa244
+int g_16fa248 = 0;  // 0x016fa248
+int g_16fa24c = 0;  // 0x016fa24c

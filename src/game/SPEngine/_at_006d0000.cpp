@@ -157,7 +157,7 @@ struct VecElem
 {
     void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
-extern "C" void* __cdecl CopyRange_006c2b10(void* first, void* last, void* dst);
+extern "C" void* __cdecl CopyRange_006c2b10(void* first, void* last, void* dst) throw(...);
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
 void __cdecl eastl_allocator_deallocate(void* p);
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
@@ -172,7 +172,7 @@ struct HandleVec
 // ---- items of slice s006dbed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* addend, long value);
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
-extern const uint32_t kElementMask[];   // 0x140a644
+extern "C" const uint32_t kElementMask[];   // 0x140a644
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void* p);
@@ -562,7 +562,7 @@ void FinishMesh(Mesh_s006d_bed0* mesh);                                         
 bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dacf0
 bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db1d0
 bool BakeType2(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db6b0
-extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006c3080
+extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int) throw(...);   // 0x006c3080
 bool BakeType4(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da9c0
 bool BakeType5(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dbba0
 bool BakeType6(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006da360
@@ -587,7 +587,7 @@ struct CBufferDraw { void IssueDraw(int param_2); int Lock(int, void**, unsigned
 // ---- items of slice s006dd250 end
 
 // ---- items of slice s006de020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl DestroyIndexBufferEntry(void* p);  // 0x00762a30
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...);  // 0x00762a30
 void __cdecl FUN_00f47410(void* p);
 void* DAT_016079a0 = 0;
 void* DAT_016079a4 = 0;
@@ -622,7 +622,7 @@ Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
 // ---- items of slice s006de020 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" void AdjustHeapCR_Body(int param_1, int param_2, int param_3, int param_4, Rec13 record);  // 0x006dea60 (stays in the slice: not this object's)
+extern "C" void AdjustHeapCR_Body(int param_1, int param_2, int param_3, int param_4, Rec13 record) throw(...);  // 0x006dea60 (stays in the slice: not this object's)
 
 // ---- items of slice s006deee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedIncrement(volatile long*);
@@ -880,7 +880,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
 }
 
 // @ 0x006dbed0
-extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
+extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage) throw(...)
 {
     AutoRefCount<Mesh_s006d_bed0> mesh(pMesh);
 
@@ -1135,7 +1135,7 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
 }
 
 // @ 0x006ddcc0
-extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) // @ 0x006ddcc0
+extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006ddcc0
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
     int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
@@ -1157,7 +1157,7 @@ void FUN_006ddde0(int param_1, int param_2) // @ 0x006ddde0
 }
 
 // @ 0x006dde30
-extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dde30
+extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) throw(...) // @ 0x006dde30
 {
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
     *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
@@ -1169,7 +1169,7 @@ extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) // @ 0x006dd
 }
 
 // @ 0x006dde90
-extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) // @ 0x006dde90
+extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006dde90
 {
     ((CBufferDraw*)gBufferDrawImpl)->Lock(param_1, (void**)param_2, (uint32_t*)param_3, (DrawStats*)param_4);
 }
@@ -1218,7 +1218,7 @@ void FUN_006de530(int param_1, int param_2, int param_3, int param_4)
     *(int*)(param_1 + param_3 * 4) = param_4;}
 
 // @ 0x006de580
-extern "C" void FUN_006de580(int param_1, int param_2, int param_3, uint32_t param_4, ...)
+extern "C" void FUN_006de580(int param_1, int param_2, int param_3, uint32_t param_4, ...) throw(...)
 {
     uint32_t* args = &param_4;
     while (param_2 < param_3)

@@ -42,7 +42,7 @@ extern char gSprintfBuf[];      // 0x0164f780
 extern char gSprintfAppendBuf[];  // 0x0164fb80
 // ---- items of slice s00840250 end
 // @ 0x008409b0
-extern "C" void __cdecl MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250* s)
+extern "C" void __cdecl MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250* s) throw(...)
 {
     unsigned i = 0;
     char* p = s->mpBegin;
@@ -59,7 +59,7 @@ int __cdecl StringConvert(int* out, int* in, char* name)
 }
 
 // @ 0x00840bb0
-extern "C" int __cdecl ParseEnum(const char* name, int* table)
+extern "C" int __cdecl ParseEnum(const char* name, int* table) throw(...)
 {
     while (*table) {
         if (_stricmp(name, (const char*)*table) == 0)
@@ -70,21 +70,21 @@ extern "C" int __cdecl ParseEnum(const char* name, int* table)
 }
 
 // @ 0x00840c20
-extern "C" void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...)
+extern "C" void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...) throw(...)
 {    char* args = (char*)&fmt + 4;
     Vsnprintf8(gSprintfBuf, 0x400, fmt, args);
     ((BasicString*)out)->assign(gSprintfBuf, gSprintfBuf + strlen(gSprintfBuf));
 }
 
 // @ 0x00840c70
-extern "C" void __cdecl SprintfAppend(eastl::string8_s0084_0250* out, const char* fmt, ...)
+extern "C" void __cdecl SprintfAppend(eastl::string8_s0084_0250* out, const char* fmt, ...) throw(...)
 {    char* args = (char*)&fmt + 4;
     Vsnprintf8(gSprintfAppendBuf, 0x400, fmt, args);
     out->append(gSprintfAppendBuf, gSprintfAppendBuf + strlen(gSprintfAppendBuf));
 }
 
 // @ 0x00840cc0
-extern "C" void __cdecl MakeCaseInsensitiveChars(char* p, int* s)
+extern "C" void __cdecl MakeCaseInsensitiveChars(char* p, int* s) throw(...)
 { (void)p; (void)s; }
 
 // @ 0x00840d50
@@ -129,7 +129,7 @@ struct FArgs_s00840d50 {
     virtual void f94();
     virtual float GetFloat(int index);   // +0x98
 };
-extern "C" float __cdecl ParseRangedFloat(FArgs_s00840d50* args, int index, float lo, float hi)
+extern "C" float __cdecl ParseRangedFloat(FArgs_s00840d50* args, int index, float lo, float hi) throw(...)
 {
     float v = args->GetFloat(index);
     if (lo > v || v > hi)
@@ -180,7 +180,7 @@ struct Args_s00840dc0 {
     virtual void f98();
     virtual int GetInt(int index);       // +0x9c
 };
-extern "C" int __cdecl ParseRangedInt(Args_s00840dc0* args, int index, int lo, int hi)
+extern "C" int __cdecl ParseRangedInt(Args_s00840dc0* args, int index, int lo, int hi) throw(...)
 {
     int v = args->GetInt(index);
     if (v >= lo && v <= hi)
@@ -189,7 +189,7 @@ extern "C" int __cdecl ParseRangedInt(Args_s00840dc0* args, int index, int lo, i
 }
 
 // @ 0x00840e10
-extern "C" float* __cdecl ParseRangedVector3(float* out, int* expr, int arg, float lo, float hi)
+extern "C" float* __cdecl ParseRangedVector3(float* out, int* expr, int arg, float lo, float hi) throw(...)
 {
     ((void(__thiscall*)(int*, float*, int))(*(void***)expr)[0xa8 / 4])(expr, out, arg);
     float x = out[0];
@@ -200,11 +200,15 @@ extern "C" float* __cdecl ParseRangedVector3(float* out, int* expr, int arg, flo
 }
 
 // @ 0x00840ec0
-extern "C" bool __cdecl StripCommentsAndWhiteSpace(uint8* s, int* out, int* depth)
+extern "C" bool __cdecl StripCommentsAndWhiteSpace(uint8* s, int* out, int* depth) throw(...)
 {
     (void)s; (void)out; (void)depth; return false;
 }
 
 // @ 0x00841000
-extern "C" void __cdecl Output_00841000(int* expr, const char* fmt, ...)
+extern "C" void __cdecl Output_00841000(int* expr, const char* fmt, ...) throw(...)
 { (void)expr; (void)fmt; }
+
+// globals this file uses, with the values the game starts with
+char gSprintfBuf[1024];  // 0x0164f780
+char gSprintfAppendBuf[4096];  // 0x0164fb80

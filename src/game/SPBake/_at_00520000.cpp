@@ -13,7 +13,7 @@ struct ParticleSelectVector {  // defined in SPBake/SPSkinPaintDistributeDescrip
 };
 void operator delete[](void*);  // 0x00f47380
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 void* UninitCopy1c(void*, void*, void*);  // 0x00527a70
@@ -337,11 +337,11 @@ float _DAT_0150cb00 = 0.866f;
 extern "C" const float g_zero0;     // 0x01485378
 extern uint8_t DAT_013f1f10[64];
 void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470 / CreateClustersAndEdges
-extern "C" int   FUN_00733ed0(void* mesh);                                         // 0x00733ed0
+extern "C" int   FUN_00733ed0(void* mesh) throw(...);                                         // 0x00733ed0
 int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
-extern "C" int   SelectStreams(void* mesh, int, int*, int*, int, int*, int);           // 0x0071ded0
+extern "C" int   SelectStreams(void* mesh, int, int*, int*, int, int*, int) throw(...);           // 0x0071ded0
 void  MeshOp4(void* mesh);                                         // 0x00736b00
-extern "C" int   MatchingIndices(void* mesh);                                         // 0x0071e230
+extern "C" int   MatchingIndices(void* mesh) throw(...);                                         // 0x0071e230
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
@@ -1110,7 +1110,7 @@ Elem40_s0052_7a70::Elem40_s0052_7a70(const Elem40_s0052_7a70& x)
 }
 
 // @ 0x00529d30
-extern "C" float* RGBtoHSV(float* out, float r, float g, float b)
+extern "C" float* RGBtoHSV(float* out, float r, float g, float b) throw(...)
 {
     int which;
     float mx;
@@ -1154,7 +1154,7 @@ extern "C" float* RGBtoHSV(float* out, float r, float g, float b)
 }
 
 // @ 0x0052a030
-extern "C" float* HSVtoRGB(float* out, float param_2, float param_3)
+extern "C" float* HSVtoRGB(float* out, float param_2, float param_3) throw(...)
 {
     float local_10 = param_2 * 0.016666668f;
     int local_c = (int)local_10;
@@ -1454,7 +1454,7 @@ void BoneWeightList::CopyTop(int param_2)
 }
 
 // @ 0x0052b340
-extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist)
+extern "C" void SkinPaintBuild(Row** ppOut, JointVec* joints, SegVec* segs, int unused4, RemapTable* remap, WeightSource* src, PointSet* pts, SkeletonObj* skel, int passes, float biasDist) throw(...)
 {
     (void)unused4;
     // leading run of bones with kind == 5
@@ -1774,3 +1774,8 @@ void adjust_heap(PairIF_s0052_c230* first, int topPosition, int heapSize, int po
     promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
+
+// globals this file uses, with the values the game starts with
+signed char DAT_013f18d0[3] = { 1, 1, -2 };  // 0x013f18d0
+signed char DAT_013f18d8[3] = { 2, -1, -1 };  // 0x013f18d8
+uint8_t DAT_013f1f10[64] = { 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 255, 127, 127, 0, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127 };  // 0x013f1f10

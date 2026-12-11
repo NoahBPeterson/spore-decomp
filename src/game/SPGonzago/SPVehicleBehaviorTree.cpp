@@ -398,9 +398,9 @@ struct cTicker {
 };
 Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
 void __cdecl operator delete(void*);                               // 0x00f47380
-extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, float y, float z);   // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, float y, float z) throw(...);   // 0x00571f80
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
-extern "C" void* __cdecl GetSystemAT();                              // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
 int  __cdecl FUN_008e7f80(void* self);                             // 0x008e7f80 (GetDamageState)
 int  __cdecl PlayIdleAnim(void* creature, int a, int b);           // 0x00bc96a0
 void* __cdecl FUN_00c420d0(void* loco);                            // 0x00c420d0
@@ -767,8 +767,8 @@ extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
 extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
-extern "C" void  __cdecl CreateGameDataVector();
-extern "C" void  __cdecl Fn_00d3d420();
+extern "C" void  __cdecl CreateGameDataVector() throw(...);
+extern "C" void  __cdecl Fn_00d3d420() throw(...);
 extern "C" void  __cdecl FUN_00ace0f0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern char DAT_018eb45e;
@@ -1209,7 +1209,7 @@ extern char* g_sounds_4610[1];                    // 0x0147c3b4
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0(p, off)     ((int(__thiscall*)(void*))VFN(p, off))(p)
 #define D(p, off) (*(int*)((char*)(p) + (off)))
-extern "C" void*  GetSystemAT();                                           // 0x00a206f0
+extern "C" void*  GetSystemAT() throw(...);                                           // 0x00a206f0
 // ---- items of slice s00dc3940 end
 
 // ---- items of slice s00dc57a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1669,7 +1669,7 @@ extern cGameNounManager_s00dc_a100*  __cdecl NounManager_s00dc_a100();          
 extern cRelationshipManager_s00dc_a100* __cdecl RelationshipManager();        // 0x00b3d2c0
 extern cAudioSystem*      __cdecl AudioSystem();                   // 0x00b3d240
 extern cCommManager*      __cdecl CommManager();                   // 0x00b3d4a0
-extern "C" cStrategy*         __cdecl CivModeStrategy();               // 0x00cf74c0
+extern "C" cStrategy*         __cdecl CivModeStrategy() throw(...);               // 0x00cf74c0
 extern cSomething*        __cdecl Fb26930();                       // 0x00b26930
 extern cPlanet_s00dc_a100*           __cdecl GetActivePlanet();               // 0x01021260
 extern void __cdecl PlayEffectAt(uint32_t id, Vector3_s00dc_a100 pos);        // 0x00dc4560
@@ -2047,7 +2047,7 @@ struct SlotVec {
 };
 }
 namespace SP {
-extern "C" float FUN_00af9e20(float entityRadius, int count);   // 0x00af9e20 (cdecl)
+extern "C" float FUN_00af9e20(float entityRadius, int count) throw(...);   // 0x00af9e20 (cdecl)
 }
 namespace SP {
 class cActionCircle_s00dc_f2e0 {
@@ -2495,7 +2495,7 @@ void FUN_00dc2ee0(cSpatialObject_s00dc_2720** begin, cSpatialObject_s00dc_2720**
 }
 
 // @ 0x00dc4560
-extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z)
+extern "C" void __cdecl FUN_00dc4560(void* name, float x, float y, float z) throw(...)
 {
     void* sys = GetSystemAT();
     void* h = sys != 0 ? (void*)VC0(sys, 0x20) : 0;
@@ -3311,7 +3311,7 @@ void __fastcall Node7540(RemoveList* self)
 }
 
 // @ 0x00dc7590
-extern "C" void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* circle, bool flag)
+extern "C" void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* circle, bool flag) throw(...)
 {
     if (flag)
         ((SP::cActionCircle_s00af_ab70*)circle)->ClearSlots();
@@ -3346,7 +3346,7 @@ extern "C" void __cdecl PopToNearestValidSpot(SpotHolder* self, cActionCircle* c
 }
 
 // @ 0x00dc76e0
-extern "C" void Node76e0(RefHolder76e0* self)
+extern "C" void Node76e0(RefHolder76e0* self) throw(...)
 {
     cRefObj* p = *(cRefObj**)self->mpIndirect;
     cRefObj* old = self->mp58;

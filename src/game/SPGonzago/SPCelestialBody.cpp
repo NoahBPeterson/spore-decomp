@@ -495,3 +495,6 @@ void FUN_0132b6b0()
     ADD_ATTR(sCelestialBodyAttributes, 4, "mName", 0x038cfe6d, 0xb0, FUN_00ac87c0, FUN_00ac87f0, ReadText_00694c80, AssignVariantString8, Valid<TName>, Simulator::ToXmlInt32x4)
     ADD_ATTR(sCelestialBodyAttributes, 5, "mHitSphereSize", 0x038e5030, 0xc8, (bool (__cdecl*)(void*, void*))&Simulator::ReadInt32, FUN_00ac88f0, (void (__cdecl*)(const string8_s0132_abc0&, void*))&ParseFloat, (void (__cdecl*)(char*, void*))&FormatFloat, Valid<THitSphereSize>, Simulator::ToXmlFloat)
 }
+
+// globals this file uses, with the values the game starts with
+AttrSlot sCelestialBodyAttributes[6];  // 0x0156df10

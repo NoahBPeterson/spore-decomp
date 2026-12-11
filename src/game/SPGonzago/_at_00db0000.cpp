@@ -153,7 +153,7 @@ struct StarMgrObj {
 TriggerMgr* __cdecl GetTriggerMgr();          // 0x00b3d4d0
 UfoSim* __cdecl GetUFOSimulator();            // 0x00ffbe50
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
-extern "C" MissionRecord* __cdecl FUN_01021240();    // 0x01021240
+extern "C" MissionRecord* __cdecl FUN_01021240() throw(...);    // 0x01021240
 extern const float kUfoAltitudeA;             // 0x0159d5a0
 extern const float kUfoScaleA;                // 0x0159d5a4
 extern const float kUfoScaleB;                // 0x0159d5a8
@@ -303,16 +303,16 @@ void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
-extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b);   // 0x0102bc90 SP::GetBestUFOTarget
+extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
-extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning();         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
-extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSpaceCommTarget
+extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
+extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
-extern "C" void*  __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void*  __cdecl f_00435ed0(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70

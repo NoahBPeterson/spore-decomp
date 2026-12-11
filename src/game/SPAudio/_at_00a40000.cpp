@@ -13,7 +13,7 @@ void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49b40
+namespace EA { namespace Audio { namespace Eapd { extern "C" void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*) throw(...); } } }  // 0x00a49b40
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00
@@ -32,7 +32,7 @@ void* operator new(unsigned int);
 #define VP virtual void CAT(pad_, __COUNTER__)();
 namespace EA {
 namespace Audio {
-extern "C" int* GetSystemAT();                                              // 0x00a206f0
+extern "C" int* GetSystemAT() throw(...);                                              // 0x00a206f0
 }
 }
 namespace EA {
@@ -54,7 +54,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 namespace ISystem {
-extern "C" int* EapdGetSingletonPtr();                          // 0x00a67c60
+extern "C" int* EapdGetSingletonPtr() throw(...);                          // 0x00a67c60
 }
 }
 }
@@ -401,14 +401,14 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void  class_addfloat(t_pd* x, float f);                                   // 0x00a48910
+extern "C" void  class_addfloat(t_pd* x, float f) throw(...);                                   // 0x00a48910
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);   // 0x00a47d70
+extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv) throw(...);   // 0x00a47d70
 }
 }
 }
@@ -737,7 +737,7 @@ struct t_glist {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y);
+extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y) throw(...);
 }
 }
 }
@@ -862,13 +862,13 @@ cSound::~cSound()
 }}  // namespace SP::Audio
 
 // @ 0x00a420d0
-extern "C" SP::Audio::cEmitterSndPlayer* ConstructcEmitterSndPlayer()
+extern "C" SP::Audio::cEmitterSndPlayer* ConstructcEmitterSndPlayer() throw(...)
 {
     return new SP::Audio::cEmitterSndPlayer();
 }
 
 // @ 0x00a42130
-extern "C" SP::Audio::cEmitterEAPD* ConstructcEmitterEAPD()
+extern "C" SP::Audio::cEmitterEAPD* ConstructcEmitterEAPD() throw(...)
 {
     SP::Audio::cEmitterEAPD* p = new SP::Audio::cEmitterEAPD();
     return p ? (SP::Audio::cEmitterEAPD*)((char*)p + 4) : 0;
@@ -935,7 +935,7 @@ void pd_defaultsymbol(t_pd* x, t_symbol s)
 
 // @ 0x00a47d70
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv)
+extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv) throw(...)
 {
     if (argc == 0) {
         if ((*x)->c_bangmethod != pd_defaultbang) {
@@ -1013,7 +1013,7 @@ bool conf_init()
 
 // @ 0x00a49720
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" void inlet_setempty(t_inlet* x, t_symbol s)
+extern "C" void inlet_setempty(t_inlet* x, t_symbol s) throw(...)
 {
     if (x) {
         x->i_symempty.mHash = s.mHash;
@@ -1045,7 +1045,7 @@ void FUN_00a4a1e0(t_object* x, t_inlet* i)
 
 // @ 0x00a4a220
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" void FUN_00a4a220(t_object* x, t_outlet* o)
+extern "C" void FUN_00a4a220(t_object* x, t_outlet* o) throw(...)
 {
     t_outlet* o2 = x->te_outlet;
 

@@ -50,14 +50,14 @@ typedef unsigned __int64 u64;
 
 // unnamed retail callees and globals (address in the comment)
 extern EA::Variant g_sNullVariant;                                            // 0x016027d0
-extern const float kDefaultFloat;                                             // 0x015d1168
-extern const int kDefaultInt;                                                 // 0x015d1160
+extern "C" const float kDefaultFloatValue;                                             // 0x015d1168
+extern "C" const int kDefaultInt32Value;                                                 // 0x015d1160
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0x00f473a0
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-extern "C" SP::cPollinator* Pollinator_0067cb30();                                             // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...);                                             // 0x0067cb30
 
 namespace EA {
 namespace IO {
@@ -105,7 +105,7 @@ struct VariantTemp {
   void Destruct(bool);  // 0x0093db80
 };
 
-extern const bool kDefaultBoolValue;  // 0x015d115d
+extern "C" const bool kDefaultBoolValue;  // 0x015d115d
 
 static __forceinline const void* VariantData(const EA::Variant* v, unsigned short tA,
                                              unsigned short tB, const void* emptyPtr) {
@@ -633,7 +633,7 @@ struct AssetRange {
   AssetEntry* second;
 };
 
-extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag); // 0x007c8160
+extern "C" AssetEntry* LowerBoundPair_007c8160(AssetEntry* b, AssetEntry* e, const u64* key, bool flag) throw(...); // 0x007c8160
 
 struct AssetMap {
   AssetEntry* mpBegin;
@@ -888,7 +888,7 @@ bool cPropertyBag::GetFloat(uint32_t key, float* pOut)
         else
           *pOut = *(const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultFloat;
+        *pOut = kDefaultFloatValue;
       }
     }
     return true;
@@ -912,7 +912,7 @@ bool cPropertyBag::GetInt32(uint32_t key, int32_t* pOut)
         else
           *pOut = *(const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultInt;
+        *pOut = kDefaultInt32Value;
       }
     }
     return true;
@@ -1376,7 +1376,7 @@ int SP::cDirectPropertyList::GetIntProperty(unsigned int index) const
   if (it != mPropertyMap.mpEnd) {
     VariantTemp v;
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToInt(&it->second);
-    const void* p = VariantData(rv, 9, 0x10, &kDefaultInt);
+    const void* p = VariantData(rv, 9, 0x10, &kDefaultInt32Value);
     int r = *(const int*)p;
     if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;
@@ -1392,7 +1392,7 @@ float SP::cDirectPropertyList::GetFloatProperty(unsigned int index) const
   if (it != mPropertyMap.mpEnd) {
     VariantTemp v;
     const EA::Variant* rv = (const EA::Variant*)((VariantOps*)&v)->ToFloat(&it->second);
-    const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloat);
+    const void* p = VariantData(rv, 0xd, 0x10, &kDefaultFloatValue);
     float r = *(const float*)p;
     if (v.mFlags & 4) ((EA::Variant*)&v)->Destruct(0);
     return r;

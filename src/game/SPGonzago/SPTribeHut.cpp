@@ -97,7 +97,7 @@ struct SystemAT {
 }
 namespace EA {
 namespace Audio {
-extern "C" SystemAT* __cdecl GetSystemAT();
+extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 }
 }
 // ---- items of slice s005718f0 end
@@ -141,8 +141,8 @@ PropDesc gHitSpherePropDesc;
 
 // ---- items of slice s00c9afb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_TribeGameMode;                                  // 0x01654c02
-extern void* g_01699998;                                         // 0x01699998
-extern void* g_TribeCullExtents;                                 // 0x0157c3b4
+extern "C" void* g_01699998;                                         // 0x01699998
+extern "C" void* g_TribeCullExtents;                                 // 0x0157c3b4
 struct PlanetModelT {
     int     ClassifyPoint(const Vector3* dir);                               // 0x00b82fc0 (ret 4)
     Vector3 SurfacePoint(const Vector3& dir);                                // 0x00b81630 (ret 8, sret)
@@ -452,10 +452,10 @@ struct cSPTimer {
     bool  IsRunning();                                                          // 00feba90
     unsigned long long GetElapsedTime();                                        // 00bc3190
 };
-extern const ResourceKey gDefaultResourceKey;        // 01699a04 (default position)
-extern SP::cDataSerializerGeneric gSerializableKey[];                 // 0157c3d0
-struct S00bfc490 { };                  // combatant: fraction of health left
-struct S00bfc720 { };                   // cCombatant::ReleaseSlots
+extern "C" const ResourceKey gDefaultResourceKey;        // 01699a04 (default position) 0x01699a04
+extern "C" SP::cDataSerializerGeneric gSerializableKey[];                 // 0157c3d0 0x0157c3d0
+struct S00bfc490 { float __thiscall FUN_00bfc490(); };                  // combatant: fraction of health left
+struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cCombatant::ReleaseSlots
 struct S00c3f2d0 { void __thiscall FUN_00c3f2d0(void* pRef); };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
@@ -890,7 +890,7 @@ struct cTribeHut_s00c9_c1b0 {
 // ---- items of slice s00c9c1b0 end
 
 // @ 0x00571f80
-extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z)
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z) throw(...)
 {
     EA::Audio::SystemAT* sys = EA::Audio::GetSystemAT();
     if (sys) {
@@ -1416,3 +1416,5 @@ void FUN_01356230(void)
     d.mType = 0x234;
     gHitSpherePropDesc = d;
 }
+extern "C" void* g_TribeCullExtents = 0;  // 0x0157c3b4
+extern "C" void* g_01699998 = 0;  // 0x01699998

@@ -29,7 +29,7 @@ extern "C" char g_vtbl_ResourceAsync[];     // 0x013fa72c
 extern "C" char g_vtbl_ComboBoxDrawable2[]; // 0x01441670
 extern "C" char g_vtbl_ComboBoxDrawable1[]; // 0x01441688
 extern "C" char g_vtbl_ComboBoxDrawable0[]; // 0x014416a0
-extern "C" char g_154eea0[];                // 0x0154eea0
+extern "C" char kSerTypeTable[];                // 0x0154eea0
 extern uint8_t g_vtbl_WinComboBox0[];       // 0x01441890
 extern uint8_t g_vtbl_WinComboBox1[];       // 0x01441770
 extern uint8_t g_vtbl_WinComboBox2[];       // 0x01440fe8
@@ -39,15 +39,15 @@ extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
 float g_kTwoThirds = 2.0f;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
-extern float g_kOne;                        // 0x01485720
+extern "C" float DAT_01485720;                        // 0x01485720
 float g_kOneThird = 0.33333334f;                   // 0x013f26dc (1/3)
 float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl GetManager_00957f30();                                             // 0x00957f30
-extern "C" void* GetDefaultAllocator_009512c0();                                                        // 0x009512c0
-extern "C" void* GetDefaultAllocator_009512c0();                                                       // 0x009512c0
+extern "C" void* __cdecl GetManager_00957f30() throw(...);                                             // 0x00957f30
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                        // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
@@ -448,7 +448,7 @@ extern "C" uint8_t __cdecl WinComboBox_GetValuesProp(uint32_t* pOut, uint32_t pT
         pOut[1] = reinterpret_cast<uint32_t>(arr);
 
         uint32_t kind = (*reinterpret_cast<uint16_t*>(pInfo + 0xc)) & 0xfff;
-        pOut[0] = reinterpret_cast<uint32_t*>(g_154eea0)[kind];
+        pOut[0] = reinterpret_cast<uint32_t*>(kSerTypeTable)[kind];
 
         if (arr != 0) {
             uint32_t* dst = arr;
@@ -786,7 +786,7 @@ void WinComboBox::Refresh()
 
     VCALL1(this, 0x8c, 0);
 
-    float fPad = (this->mComboFlags & 1) ? g_kOne : 0.0f;
+    float fPad = (this->mComboFlags & 1) ? DAT_01485720 : 0.0f;
 
     float aSize[3][2];
     for (int i = 0; i < 3; ++i) {

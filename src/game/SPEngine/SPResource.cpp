@@ -22,13 +22,13 @@ struct Vec4 {  // defined in SPEngine/SPAppConfigManager.cpp
     void InsertOne(unsigned int*, unsigned int*);  // 0x007c99e0
 };
 void operator delete[](void*);  // 0x00f47380
-extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 struct Pair8;
-extern "C" void fill_pair8(Pair8*, Pair8*, Pair8 const*);  // 0x00a52da0
+extern "C" void fill_pair8(Pair8*, Pair8*, Pair8 const*) throw(...);  // 0x00a52da0
 struct cIntPair;
 cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char sNullCache;            // 0x0152f7bc
@@ -198,7 +198,7 @@ extern void* g_pRegistry;   // 0x1603118
 extern char  g_caches[];    // 0x16032a8, array of cLRUCache, stride 0x150
 extern char  g_cachesEnd[]; // 0x1604118
 extern char g_callbackMap[];                // 0x152f79c  hash_map<unsigned, vector>
-extern void* vtbl_154df28;
+extern void* g_154df28;  // 0x0154df28
 static const char DAT_013ebc58[] = "App";   // 0x013ebc58  EASTL zone name "App"
 extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
@@ -269,7 +269,7 @@ bool SetCachingType(int type, void* obj)
 }
 
 // @ 0x006ac0a0
-extern "C" bool FUN_006ac0a0(uint32_t type, CacheHolder* obj)
+extern "C" bool FUN_006ac0a0(uint32_t type, CacheHolder* obj) throw(...)
 {
     if (!obj)
         return false;
@@ -668,7 +668,7 @@ bool Registry::Unregister(void* vkey, void* vobj)
 }
 
 // @ 0x006acfe0
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key* key, EA::ResourceMan::Resource* resource)
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key* key, EA::ResourceMan::Resource* resource) throw(...)
 {
     resource->mKey = *key;
     if (sRegistry)
@@ -677,7 +677,7 @@ extern "C" bool FUN_006acfe0(EA::ResourceMan::Key* key, EA::ResourceMan::Resourc
 }
 
 // @ 0x006ad010
-extern "C" bool FUN_006ad010(char* a)
+extern "C" bool FUN_006ad010(char* a) throw(...)
 {
     if (sRegistry)
         return sRegistry->Register(a + 8, a);
@@ -685,7 +685,7 @@ extern "C" bool FUN_006ad010(char* a)
 }
 
 // @ 0x006ad030
-extern "C" bool FUN_006ad030(char* a)
+extern "C" bool FUN_006ad030(char* a) throw(...)
 {
     if (sRegistry)
         return sRegistry->Unregister(a, 0);
@@ -693,7 +693,7 @@ extern "C" bool FUN_006ad030(char* a)
 }
 
 // @ 0x006ad050
-extern "C" bool FUN_006ad050(char* a)
+extern "C" bool FUN_006ad050(char* a) throw(...)
 {
     if (sRegistry)
         return sRegistry->Unregister(a + 8, a);
@@ -943,7 +943,7 @@ struct HashTable_6ad890 {
             mnElementCount = 0;
             mRehashPolicy.mnNextResize = 0;
             mnBucketCount = 1;
-            mpBucketArray = &vtbl_154df28;
+            mpBucketArray = &g_154df28;
         } else {
             mpBucketArray = DoAllocateBuckets_6ad890(nBucketCount);
         }
@@ -1014,7 +1014,7 @@ void FUN_006adc60(int x, int a)
 }
 
 // @ 0x006adc90
-extern "C" void __fastcall FUN_006adc90(void* self, void* arg)
+extern "C" void __fastcall FUN_006adc90(void* self, void* arg) throw(...)
 {
     (void)self; (void)arg;
     // partial: zone_new(0x58) -> FUN_006adb40, publish to g_pRegistry, notify,
@@ -1090,3 +1090,8 @@ void SP::AddRegistrationCallback(unsigned key, void* cb)
         ((RCVectorOps*)v)->Grow(p, &cb);
     }
 }
+
+// globals this file uses, with the values the game starts with
+void* g_pRegistry = 0;  // 0x01603118
+char g_caches[3696];  // 0x016032a8
+char g_cachesEnd[1472];  // 0x01604118

@@ -1,7 +1,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb844[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_140b5a0[];
@@ -130,9 +130,9 @@ namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void operator delete[](void*);  // 0x00f47380
-extern "C" int FUN_00efc910();  // 0x00efc910
-extern "C" int FUN_00efc8f0();  // 0x00efc8f0
-extern "C" void FUN_00e12f80(void*, int);  // 0x00e12f80
+extern "C" int FUN_00efc910() throw(...);  // 0x00efc910
+extern "C" int FUN_00efc8f0() throw(...);  // 0x00efc8f0
+extern "C" void FUN_00e12f80(void*, int) throw(...);  // 0x00e12f80
 void f_ee1510(int, float);  // 0x00ee1510
 void SetGlobalProperty(int, float);  // 0x005ca880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -564,7 +564,7 @@ void  __cdecl Tutorial_Prepare(Tutorial* t);                                    
 bool  __cdecl Tutorial_IsComplete(Tutorial* t);                                      // 0x00ecb6b0
 void  __cdecl SetPageLabel(IWindow* w, int page);                                    // 0x00ed1350
 void  __cdecl SetButtonEnabled(IWindow* w, bool enabled);                            // 0x00e12fa0
-extern "C" void  __cdecl FUN_00e12fc0(IWindow* w, const wchar_t* text);                        // 0x00e12fc0
+extern "C" void  __cdecl FUN_00e12fc0(IWindow* w, const wchar_t* text) throw(...);                        // 0x00e12fc0
 int   __cdecl IndexOfCounted(const uint32_t& v, const uint32_t* table, const uint32_t& count); // 0x00edcec0
 void  __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);                // 0x00881ae0
 void  __cdecl SetNumberStringF(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
@@ -755,7 +755,7 @@ struct PaletteItem {
 // ---- items of slice s00ee2860 end
 
 // ---- items of slice s00ee3800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_0148a9c8[];
+extern "C" int   DAT_0148a9c8[];  // 0x0148a9c8
 extern "C" void FUN_00edd810();
 extern "C" int  FUN_00efc8c0(int);
 extern "C" int   FUN_00eece20(int);                                  // 0x00eece20 (cdecl, 1 arg)
@@ -1246,7 +1246,7 @@ public:
 
 // ---- items of slice s00ee6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_015fd918;         // 0x15fd918 app property list (also 0x15ac72c key)
-extern const char DAT_013f6b3c[];     // 0x13f6b3c allocator name
+extern "C" const char g_allocName_13f6b3c[];     // 0x13f6b3c allocator name
 extern "C" EA::ResourceMan::Key g_15ac72c;                                                       // 0x015ac72c
 struct cXPicker {
     cXPicker();                                                                              // 0x005a5a50
@@ -1543,7 +1543,7 @@ struct SpuEd
 };
 int  __cdecl FindPlanetSlot(u32 id, int* outA, int* outB);       // 0x00ee7cb0
 void __cdecl Fn1350(void* win, u8 flag);                         // 0x00ed1350
-extern "C" void __cdecl FUN_00e12fa0(void* win, u32 arg);                         // 0x00e12fa0
+extern "C" void __cdecl FUN_00e12fa0(void* win, u32 arg) throw(...);                         // 0x00e12fa0
 void __cdecl LaunchCtx(XLaunchCtx* ctx);                         // 0x64a990
 extern "C" XMsgSrv* __cdecl MessageServer();                                 // 0x67dcc0
 extern "C" XWin* __cdecl WindowManager_s00ee_7990();                                    // 0x67caa0
@@ -2398,7 +2398,7 @@ int gDefaultLookupValue;
 int gNoColor = -1;
 int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
-extern float g_1485720;     // 1.0f
+extern "C" float DAT_01485720;     // 1.0f  // 0x01485720
 float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
 float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
 float gPickRadiusMargin = 0.5f;
@@ -2409,7 +2409,7 @@ extern "C" int       FUN_00eec760(int*, int);
 extern "C" unsigned  FUN_00eec870(int);
 extern "C" void*     FUN_00eeca60(void* out, const void* in);
 extern "C" bool      GetPropertyT(void* list, unsigned hash, void* out);   // 0x0040cf10
-extern const char aSimulator_013f09b4[];            // 0x013f09b4 "Simulator"
+extern "C" const char g_simulatorName_13f09b4[];            // 0x013f09b4 "Simulator"
 extern "C" bool FUN_005bf0e0(int, int**);
 #define VCF(p,off)      (((float (__thiscall*)(void*))     VTP(p)[(off)/4])((void*)(p)))
 #define VCP(p,off)      (((float* (__thiscall*)(void*))    VTP(p)[(off)/4])((void*)(p)))
@@ -2546,7 +2546,7 @@ struct cSpinPoint {
 // ---- items of slice s00eed3f0 end
 
 // ---- items of slice s00eede20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gQuatRef[];              // 0x015ac960
+extern "C" char gQuatRef[];              // 0x015ac960
 struct Quaternion;
 #define SLOT(n) virtual void s##n();
 struct Spatial {
@@ -3750,7 +3750,7 @@ void __cdecl f00ee3400(void* self)
 }
 
 // @ 0x00ee3430
-extern "C" void __cdecl f00ee3430(int key, void* self, char flag)
+extern "C" void __cdecl f00ee3430(int key, void* self, char flag) throw(...)
 {
     Beh* beh = (Beh*)self;
     if (((ChecklistUI*)GD4())->HasIndex())
@@ -4581,7 +4581,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
     }
 
     if (this_->mp14 != 0) {
-        void* mem = operator new[](0x18, DAT_013f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, g_allocName_13f6b3c, 0, 0, 0, 0);
         cSPUILayout* layout = mem ? new (mem) cSPUILayout() : 0;
 
         cSPUILayout* prev = this_->mpLayout;
@@ -4606,7 +4606,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
         this_->mpLayout->SetParentWin((EA::UTFWin::IWindow*)((EA::UTFWin::IWindow*)this_->mp14), true, 0x5b598fa);
 
         if (this_->mpLayout->FindWindowByID(0xf68dd360, true) != 0) {
-            void* ctl = operator new[](0x5c, DAT_013f6b3c, 0, 0, 0, 0);
+            void* ctl = operator new[](0x5c, g_allocName_13f6b3c, 0, 0, 0, 0);
             ctl = ctl ? new (ctl) View() : 0;
             FUN_00f47630((char*)this_ + 0x1c, 0, ctl);
             void* sub = *(void**)this_->mp1c;
@@ -4623,7 +4623,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
         }
 
         if (this_->mpLayout->FindWindowByID(0xd68f3fd2, true) != 0) {
-            void* pick = operator new[](0x50, DAT_013f6b3c, 0, 0, 0, 0);
+            void* pick = operator new[](0x50, g_allocName_13f6b3c, 0, 0, 0, 0);
             pick = pick ? new (pick) cXPicker() : 0;
             FUN_00572620((char*)this_ + 0x20, 0, pick);
             void* win = this_->mpLayout->FindWindowByID(0xd68f3fd2, true);
@@ -6220,13 +6220,13 @@ void Entry::SetColor(ColorRGB_s00ee_9840 color)
 void Entry::NotifyChanged()
 {
     if (this->mWinA == 0) return;
-    void* p = operator new[](0x40, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+    void* p = operator new[](0x40, (const char*)&g_allocName_13f6b3c, 0, 0, 0, 0);
     if (p == 0) return;
     void* msg = p;
     *(int*)((uint8_t*)msg + 0x30) = 0;
-    *(void**)msg = (void*)g_13eb90c;
+    *(void**)msg = (void*)vtbl_UI_BehaviorMessage;
     _InterlockedExchange((volatile long*)((uint8_t*)msg + 4), 0);
-    *(void* volatile*)msg = (void*)g_13eb844;
+    *(void* volatile*)msg = (void*)vtbl_SlotMessage;
     *(int* volatile*)((uint8_t*)msg + 0x38) = 0;
     _ReadWriteBarrier();
     vcallv_vol<Obj, 4>((Obj*)msg);
@@ -6888,7 +6888,7 @@ void __cdecl f_00eebf90(int p1, int p2)
 }
 
 // @ 0x00eebfc0
-extern "C" bool __cdecl f_00eebfc0(int propList, int* key)
+extern "C" bool __cdecl f_00eebfc0(int propList, int* key) throw(...)
 {
     bool found = false;
     int cnt;
@@ -7074,8 +7074,8 @@ int __cdecl f_00eec580(int p)
 // @ 0x00eed3f0
 float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* out)
 {
-    float lo = g_1485720;
-    float hi = g_1485720;
+    float lo = DAT_01485720;
+    float hi = DAT_01485720;
 
     switch (key->mTypeID) {
     case 0x24682294:
@@ -7294,7 +7294,7 @@ void __cdecl f00eeda20(const void* key, int* props)
 {
     IntrusivePtr<IPropList> list;
     if (!FUN_005bf0e0((int)key, (int**)&list))
-        list = new (aSimulator_013f09b4, 0, 0, 0, 0) SP::cPropertyList_s00ee_d3f0();
+        list = new (g_simulatorName_13f09b4, 0, 0, 0, 0) SP::cPropertyList_s00ee_d3f0();
 
     if (list) {
         if (props[0] != -1) {
@@ -7695,3 +7695,6 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
     }
     return bl;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { Matrix3 g_16c7870; }  // 0x016c7870

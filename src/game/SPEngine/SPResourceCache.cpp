@@ -55,7 +55,7 @@ static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBui
 extern "C" {
 void* RBTreeIncrement(void*);                                       // 0x00921580
 void  RBTreeErase(void*, void*);                                    // 0x00921880
-extern "C" void  RBTreeInsert_009216a0(void* n, void* p, void* h, int s);               // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* n, void* p, void* h, int s) throw(...);               // 0x009216a0
 void* RBTreeDecrement(void* n);                                     // 0x009215c0
 void* ZoneAlloc(unsigned size, const char* name, int, int, int, int); // 0x00926020
 long long __stdcall __allmul(int, int, int, int);                             // 0x011e0a90
@@ -717,7 +717,7 @@ bool __fastcall FUN_006b0020(char* self)
 }
 
 // @ 0x006b00a0
-extern "C" void* FUN_006b00a0(int a1, int a2)
+extern "C" void* FUN_006b00a0(int a1, int a2) throw(...)
 {
     return new ("App/LRUCache", 0, 0, 0, 0) CacheRecordAdapter((void*)a1, (void*)a2);
 }

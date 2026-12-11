@@ -52,17 +52,17 @@ extern "C" long double __cdecl CIpow();
 typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::hash<eastl::string8>, eastl::equal_to<eastl::string8>, eastl::allocator, 0>::node_type ExprMapNode;
 
 extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
-extern "C" char     g_13ebb38[];        // 0x013ebb38 allocator.h file name
+extern "C" char     kEastlAllocFile[];        // 0x013ebb38 allocator.h file name
 extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
-extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
+extern "C" void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
 extern float gOne;               // 0x01485720
 static const float gTwo = 2.0f;               // 0x01470f1c
 
 __declspec(noreturn)
 void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
-extern "C" void   __cdecl ErrorStringCtor(void* out, const char* fmt, ...);                      // 0x0052df30
+extern "C" void   __cdecl ErrorStringCtor(void* out, const char* fmt, ...) throw(...);                      // 0x0052df30
 double __cdecl ParseReal(const char* s, const char** end);                        // 0x0092dc50
 float  __cdecl ExpF(float x);                                                     // 0x00571cc0
 bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);        // 0x00554fb0

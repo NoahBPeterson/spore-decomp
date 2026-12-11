@@ -36,7 +36,7 @@
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -85,7 +85,7 @@ class IWinProc_s005b_fb90 {
 using EA::UTFWin::IWindow_s005b_fb90;
 namespace SP {
 namespace SPUIHelpers {
-extern "C" void SetWindowImage_00807bb0(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags);
+extern "C" void SetWindowImage_00807bb0(IWindow_s005b_fb90* window, const EA::ResourceMan::Key* key, int flags) throw(...);
 }
 }
 namespace SP {
@@ -711,3 +711,6 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
   MessageServer()->PostMSG(msg.mID, &msg, 0);
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+namespace SP { char g_SporepediaHintB[940]; }  // 0x015eb84c

@@ -46,17 +46,17 @@ struct Handler {  // defined in Spui/_at_00820000.cpp
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct UIWindowInterface;
-extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 class PropertyList_s0040_6ac0;
 bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 namespace SP { class cPropertyList; }
@@ -195,13 +195,13 @@ extern void* vtFeedItemInitItemRef[];      // 0x0144934c, constructor's first +0
 extern void* vtFeedItemInitRefCount[];     // 0x013ec458, constructor's first +0x0c
 extern wchar_t gEmptyStrA[], gEmptyStrB[];   // empty wide-string sentinel (begin/end) and its capacity end
 extern char gEmptyStr8B[];   // 0x01667bac, the narrow empty string's begin/end
-extern char gEmptyStr8C[];   // 0x01667bad, its capacity end
+extern "C" char g_1667bad[];   // 0x01667bad, its capacity end
 extern void* vtFeedItemBaseWinProc[];      // destructor's last stores: the bare base-class vtables
 extern void* vtFeedItemBaseMessageHandler[];
 extern void* vtFeedItemBaseRefCount[];
 extern void* vtDeleter676b0[];             // vtable the 0x006676b0 scalar-deleting wrapper stores
-extern void* vtMessageBase[];  // 0x013eb90c
-extern void* vtMessage5[];     // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];  // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];     // 0x013eb844
 extern void* vtFeedMsg0[];     // 0x0140029c
 extern void* vtFeedMsg1[];     // 0x01400298
 typedef void  (__thiscall *FnVoid)(void*);
@@ -211,7 +211,7 @@ typedef void* (__thiscall *FnPtrV)(void*);
 typedef void  (__thiscall *FnVoidIIP)(void*, int, void*, int);
 #define VT(p) (*(void***)(p))
 cSPColorRGBA* __cdecl FUN_00666b20(cSPColorRGBA* out, void* a, unsigned key); // 0x00666b20 (the property colour getter)
-extern "C" void* __cdecl GetSystemAT();                         // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                         // 0x00a206f0
 struct WString {
     void assignPair(void** p);                   // 0x00667c40
 };
@@ -380,7 +380,7 @@ typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
 // ---- items of slice s00666cb0 end
 
 // ---- items of slice s00668be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gFmt13f5c04[];   // 0x013f5c04
+extern "C" wchar_t g_13f5c04[];   // 0x013f5c04
 extern int g_014002a8;         // Query object vtable
 extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
@@ -414,7 +414,7 @@ struct VecOps {
     void Reserve(int n);                       // 0x00642c70
     void PushItem(void* pos, void* item);      // 0x006431b0
 };
-extern "C" void* __cdecl ObjectTemplateDB_0067cb40(void);                              // 0x0067cb40
+extern "C" void* __cdecl ObjectTemplateDB_0067cb40(void) throw(...);                              // 0x0067cb40
 struct QueryObj {             // SP resource-query object handed to the manager
     void* vt;                 // +0x00
     void* vb;                 // +0x04
@@ -424,7 +424,7 @@ struct QueryObj {             // SP resource-query object handed to the manager
     void* m18;                // +0x18
     char  pad1c[0x14];        // +0x1c spare
 };
-extern "C" void* __cdecl OnlineSystem();                                      // 0x0067de90 SP::cTelemetry singleton
+extern "C" void* __cdecl OnlineSystem() throw(...);                                      // 0x0067de90 SP::cTelemetry singleton
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
 struct Obj9360 {
@@ -492,9 +492,9 @@ struct cSPUILayout_s0066_9430 {
 struct cAssetBrowser { char pad[0x18]; void* mpProps; };
 cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned id, cSPColorRGBA def);  // 0x00666b20
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
-extern const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
-extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
-extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
+extern "C" const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
+extern "C" const cSPColorRGBA kColorDefaultA;            // 0x01527678
+extern "C" const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
 extern NumberHolder* gNumberHolder;                  // 0x015ee298
 inline void* operator new(unsigned, void* p) { return p; }
@@ -826,7 +826,7 @@ WidB::WidB(int p)
 : mC(p), m10(0), b14(false), b15(false) {}
 
 // @ 0x00666b20
-extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d)
+extern "C" float* GetVec4(float* out, Prop* p, int key, float a, float b, float c, float d) throw(...)
 {
   if (p) {
     Prop* q;
@@ -1034,7 +1034,7 @@ FeedItem* FeedItem::FUN_006676f0()
     mFeedHeader.mpCapacity = gEmptyStrA;
     mFeedURI.mpBegin = gEmptyStr8B;
     mFeedURI.mpEnd = gEmptyStr8B;
-    mFeedURI.mpCapacity = gEmptyStr8C;
+    mFeedURI.mpCapacity = g_1667bad;
     mNumFeedItems = 0;
     mLastNumFeedItems = -1;
     mFeedIconKey.mInstance = 0;
@@ -1196,10 +1196,10 @@ void FeedItem::FUN_00667b00()
     if (extraId) {
         MessageBasicRC5 extra;
         extra.mnId = extraId;
-        extra.mpVtbl = vtMessageBase;
+        extra.mpVtbl = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&extra.mnRef, 0);
         extra.mData[0][0] = mExtraMessageData;
-        extra.mpVtbl = vtMessage5;
+        extra.mpVtbl = vtbl_SlotMessage;
         extra.mnRCFlags = 0;
         ms->PostMessage((int)extra.mnId, &extra, 0);
         ((SlotMessage*)&extra)->Destruct();
@@ -1233,7 +1233,7 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
                 WStr_Format(dst, L"Content tagged \"%s\"", name);
                 return true;
             default:
-                WStr_Format(dst, gFmt13f5c04, name);
+                WStr_Format(dst, g_13f5c04, name);
                 return true;
             }
         }

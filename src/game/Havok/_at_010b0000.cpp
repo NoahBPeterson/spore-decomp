@@ -376,7 +376,7 @@ extern "C" void hkPoweredChain_ScanAndEnableMotors(hkPoweredChainSolverInfo* inf
                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo);
 extern "C" void _hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* info, int* constraintIndexOut,
                                                     int* motorIndexOut, hkReal* maxError,
-                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo);
+                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo) throw(...);
 extern "C" void hkPoweredChain_UpdateLuDecomposition(int constraintIndex, int numConstraints,
                                                      hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                      hkPoweredChainConstraintMatrices_s010b_3b20* matrices);
@@ -1239,7 +1239,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
 }
 
 // @ 0x010b48b0
-extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b_48b0& info, hkJacobianSchema* schemas, char* accumulators, hkJacobianElement* jacobians, float* temp)
+extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b_48b0& info, hkJacobianSchema* schemas, char* accumulators, hkJacobianElement* jacobians, float* temp) throw(...)
 {
     float savedDamping = info.m_damping;
     float savedTau = info.m_tau;

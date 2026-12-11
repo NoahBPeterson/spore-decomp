@@ -25,7 +25,7 @@ struct FeedItem {  // defined in SPEditors/SPUIFeedListItem.cpp
     void FUN_006673a0(bool);  // 0x006673a0
 };
 struct UIWindowInterface;
-extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*);  // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SP { class cPropertyList; }
@@ -129,14 +129,14 @@ struct FeedList {
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder;
 extern "C" void  SPUIHelpers_UpdateScrollFrameVertical(void* w);
-extern "C" int   GetTutorialToolPrice(int obj, int key, int def); // 0x004e1c30
+extern "C" int   GetTutorialToolPrice(int obj, int key, int def) throw(...); // 0x004e1c30
 extern int gVtA;   // 0x013eb384 (equiv t3)
 extern int gVtB;   // 0x013ec458 (equiv t2)
 extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
 extern "C" int   GetSetting4();                          // 0x00401040
-extern "C" void* GetDefaultAllocator_009512c0();                         // 0x009512c0 (UI heap)
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                         // 0x009512c0 (UI heap)
 extern "C" void  FUN_00663ef0(int v);
 extern "C" void* FUN_00662c10(void* v);
 extern "C" void* FUN_006629a0(int v);

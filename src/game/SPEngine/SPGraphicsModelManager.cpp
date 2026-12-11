@@ -92,7 +92,7 @@ struct CtrlHolder {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     void SetController(CtrlObj*);  // 0x0073ab40
 };
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void pushShaderDataNull();  // 0x00777bf0
 void* translateTransform(void*, void*, void*);  // 0x006271a0
@@ -435,8 +435,8 @@ struct Small7 { uint32_t d[7]; uint8_t b; void* Init(); };
     extern float g_f1485720; // 0x01485720
     extern float g_f140d674; // 0x0140d674
     extern float g_f162eb0c; // 0x0162eb0c
-    extern float g_f162eb10; // 0x0162eb10
-    extern float g_f162eb14; // 0x0162eb14
+    extern "C" float g_f162eb10; // 0x0162eb10
+    extern "C" float g_f162eb14; // 0x0162eb14
     extern float g_f162ec38; // 0x0162ec38
 struct cSPTransform_s0074_5ac0;
 struct cSPBoundingBox_s0074_5ac0 {
@@ -965,8 +965,8 @@ struct TransformedHull {
 // ---- hand-kept items of s0074a290 end
 
 // ---- hand-kept items of s0074b170 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
-extern const float kDefaultFloat;   // 0x015d1168
-extern const bool kDefaultBool;     // 0x015d115d
+extern "C" const float kDefaultFloatValue;   // 0x015d1168
+extern "C" const bool kDefaultBoolValue;     // 0x015d115d
 struct IPropList;
 struct ListLink_s0074_b170 { ListLink_s0074_b170* mPrev; ListLink_s0074_b170* mNext; };
 struct ListNode_s0074_b170 { ListLink_s0074_b170 mLink; uint32_t mPad; uint32_t mFlags; };
@@ -1048,13 +1048,13 @@ struct Property {
         return mnType ? (void*)this : 0;
     }
 };
-extern "C" const Vec3f* DefaultVector3();      // 0x006bb5e0
+extern "C" const Vec3f* DefaultVector3() throw(...);      // 0x006bb5e0
 const BBoxf* GetDefaultBBox();      // 0x006bb630
-extern "C" const float* DefaultColor();      // 0x006bb610
+extern "C" const float* DefaultColor() throw(...);      // 0x006bb610
 __forceinline const bool* ValBool(Property* p)
 {
     if (p->mnType == 1 || p->mnType == 0x10) return (const bool*)p->Items();
-    return &kDefaultBool;
+    return &kDefaultBoolValue;
 }
 __forceinline const Vec3f* ValVec3(Property* p)
 {
@@ -1324,7 +1324,7 @@ struct TmpVec {
     TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
-extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn);   // 0x7141e0
+extern "C" void __cdecl DispatchAll(RefCounted* res, TmpVec* out, void* fn) throw(...);   // 0x7141e0
 void __fastcall DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e); // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
@@ -1352,7 +1352,7 @@ struct cJobW {
 };
 struct ResListW { void Fill(TmpVec* out, void* fn); };   // 0x73bd60 (thiscall on the resource)
 struct PropOwner { char pad[0x10]; uint32_t flags; };
-extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags);
+extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags) throw(...);
 struct LoadJob {
     uint32_t pad0;
     PropOwner* props;      // +0x04
@@ -1898,7 +1898,7 @@ Matrix33_s0074_e2b0* __cdecl BuildBasis(Matrix33_s0074_e2b0* out, const Vec3_s00
 // ---- items of slice s0074f200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_renderStateDirty;                                         // 0x016fa38c
 extern uint32_t g_016f9244;
-extern uint32_t g_016f921c;
+extern uint32_t g_rasterDelta;  // 0x016f921c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete[](void* p);
 struct cFeedbackEvent;
@@ -2384,7 +2384,7 @@ namespace SP {
 typedef bool(__cdecl* OccluderCompare_s0075_07e0)(const cOccluder&, const cOccluder&);
 }
 namespace SP {
-extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b);                       // 0x00743920
+extern "C" bool __cdecl CompareFloatAt10(const cOccluder& a, const cOccluder& b) throw(...);                       // 0x00743920
 }
 namespace SP {
 void __cdecl quick_sort(cOccluder* first, cOccluder* last, OccluderCompare_s0075_07e0 compare);     // 0x0074f3a0
@@ -2446,7 +2446,7 @@ namespace SP {
 extern uint32_t g_FrameCounter;                         // 0x016f8cf8
 }
 namespace SP {
-extern uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
+extern "C" uint32_t g_AlphaFadeFlags;                       // 0x01537bf0
 }
 namespace SP {
 extern Vec3_s0075_07e0 g_ZeroVector;                               // 0x0162eb0c
@@ -2674,7 +2674,7 @@ struct PickSrc {
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_162eb0c, g_162eb10, g_162eb14, g_1485720;
+extern "C" float g_162eb0c, g_162eb10, g_162eb14, DAT_01485720;  // 0x01485720
 extern char g_162ec4c[];
 extern void __cdecl PropGetTransforms(void* list, unsigned key, int* count, void* out);  // 0x6a0c30
 extern void __cdecl Sub7340(void* obj);                              // 0x747340
@@ -2808,7 +2808,7 @@ SlotEntry_s0074_b170::~SlotEntry_s0074_b170() {}
 __forceinline const float* ValFloat_s0074_b170(Property* p)
 {
     if (p->mnType == 0xd || p->mnType == 0x10) return (const float*)p->Items();
-    return &kDefaultFloat;
+    return &kDefaultFloatValue;
 }
 struct Quad { uint32_t v[4]; };
 extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
@@ -2840,7 +2840,7 @@ struct VecBaseMw {
 struct Model47Mw {
     void Collect(void* range, void* cmp);   // 0x0073bd60
 };
-extern "C" int   FlagsNotBit0(void* a, void* b);                            // 0x00743910
+extern "C" int   FlagsNotBit0(void* a, void* b) throw(...);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
 struct FeedbackJobsLq {
@@ -2928,7 +2928,7 @@ struct QueueSlot_lq {
 };
 struct Matrix3_41cb40 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
 struct ArrayHolder_7535d0 { void* mArray; void Init(int count); };     // 0x007535d0
-extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f1485720;
+extern float g_f162eb0c; extern "C" float g_f162eb10; extern "C" float g_f162eb14; extern float g_f1485720;  // 0x0162eb14
 extern char  g_m162ec4c_s0075_3270[];
 struct CspElem_753770 {
   void*        mpObject;    // +0x00
@@ -3242,7 +3242,7 @@ void SortAscUnguarded(Pair8* first, Pair8* last)
 }
 
 // @ 0x00743d90
-extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst)
+extern "C" Elem28* UninitCopy_00743d90(const Elem28* first, const Elem28* last, Elem28* dst) throw(...)
 {
     for (; first != last; ++first, ++dst)
         new (dst) Elem28(*first);
@@ -3993,7 +3993,7 @@ void* Small7::Init()
 }
 
 // @ 0x007453d0
-extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags)
+extern "C" bool __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
     cModelInstance_s0074_4ad0* inst = (cModelInstance_s0074_4ad0*)EA_New(0xa0, "Graphics/ModelManager/Animations", 0, 0, 0, 0);
     if (inst)
@@ -4108,7 +4108,7 @@ struct SlotCountIterator {
 };
 
 // @ 0x00745660
-extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last)
+extern "C" int SlotCount(SlotCountIterator first, SlotCountIterator last) throw(...)
 {
     int n = 0;
     while (last.mpSlot != first.mpSlot) {
@@ -4224,7 +4224,7 @@ void DequeInit(int* self, unsigned count)
 }
 
 // @ 0x007459c0
-extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*))
+extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const void*, const void*)) throw(...)
 {
     if (first == last)
         return;
@@ -4248,7 +4248,7 @@ extern "C" void Sort18(uint32_t* first, uint32_t* last, bool (*compare)(const vo
 }
 
 // @ 0x00745ac0
-extern "C" void Sort24(P6* first, P6* last, Compare24 compare)
+extern "C" void Sort24(P6* first, P6* last, Compare24 compare) throw(...)
 {
     for (P6* i = first; i != last; ++i) {
         P6 temp(*i);
@@ -4277,7 +4277,7 @@ struct E20Copy_s0074_5bb0 {
             new (&v) Vec4_s0074_5bb0(o.v);
     }
 };
-extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest)
+extern "C" E20* Copy20_00745bb0(E20* first, E20* last, E20* dest) throw(...)
 {
     for (; first != last; first += 1, dest += 1)
         new (dest) E20Copy_s0074_5bb0(*(const E20Copy_s0074_5bb0*)first);
@@ -4357,7 +4357,7 @@ void PromotePairGt(Pair8* first, int topPosition, int heapSize, int position,
 // adjust_heap for the 8-byte pair with the less comparator.
 // promote_heap: the comparator is passed by value too (a 4-byte argument)
 extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
-                   Pair8 value, FloatKeyLess compare)
+                   Pair8 value, FloatKeyLess compare) throw(...)
 {
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
@@ -5048,7 +5048,7 @@ void Stub00747270::F()
 }
 
 // @ 0x00747340
-extern "C" void FUN_00747340(int param_1)
+extern "C" void FUN_00747340(int param_1) throw(...)
 {
     unsigned char* b = (unsigned char*)param_1;
     int count = 0, data = 0;
@@ -5311,7 +5311,7 @@ Rec38* Rec38Stub::F(Rec38* src)
 }
 
 // @ 0x00747b70
-extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
+extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst) throw(...)
 {
     res->cur = (int)dst;
     if (first != last) {
@@ -5343,7 +5343,7 @@ extern "C" void FUN_00747b70(E3CResult* res, E3C* first, E3C* last, E3C* dst)
 }
 
 // @ 0x00747c90
-extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value)
+extern "C" void* FUN_00747c90(E3C* dst, int n, E3C* value) throw(...)
 {
     // the original only computes eax after the n>0 test, so an n==0 call returns
     // the caller's incoming eax unchanged
@@ -5447,7 +5447,7 @@ void SortHeapLt(FKP* first, FKP* last, uint32_t compare)
 }
 
 // @ 0x00748170
-extern "C" void FUN_00748170(int* first, int* last, int* dst)
+extern "C" void FUN_00748170(int* first, int* last, int* dst) throw(...)
 {
     for (; first != last; first += 0xf, dst += 0xf) {
         if (dst) {
@@ -5548,7 +5548,7 @@ void* FUN_00748380(void* out,
 }
 
 // @ 0x00748470
-extern "C" int* FUN_00748470(int first, int last, int* dst)
+extern "C" int* FUN_00748470(int first, int last, int* dst) throw(...)
 {
     if (last == first) return dst;
     int* result = dst;
@@ -5952,7 +5952,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SetExternalEffectsTransform(void* a,
                 rec->xf.f4 = g_162eb0c;
                 rec->xf.f8 = g_162eb10;
                 rec->xf.fc = g_162eb14;
-                rec->xf.f10 = g_1485720;
+                rec->xf.f10 = DAT_01485720;
                 *(Matrix3_s0074_a290*)&rec->xf.m[0] = *(Matrix3_s0074_a290*)g_162ec4c;
                 arg = (char*)a + 8;
             }
@@ -6070,7 +6070,7 @@ bool SP::cModelWorld_s0074_a290_s0074_a290::GetBakedMeshes2(void* model, void* a
         r.f4 = g_162eb0c;
         r.f8 = g_162eb10;
         r.fc = g_162eb14;
-        r.f10 = g_1485720;
+        r.f10 = DAT_01485720;
         ((Matrix3_s0074_a290*)&r.m[0])->Assign((const void*)g_162ec4c);
         cModelInstance_s0074_a290_s0074_a290* inst = *(cModelInstance_s0074_a290_s0074_a290**)(base + 0x9c);
         return inst->BuildBaked(&r, arg2);
@@ -7443,7 +7443,7 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         SetBlendMode(bAlpha ? 0x60005 : 0x10002);
         g_renderStateDirty |= 0x40100;
         g_016f9244 = 8;
-        g_016f921c = 0;
+        g_rasterDelta = 0;
     }
 
     if (!(flags & 0x8000)) {
@@ -7639,7 +7639,7 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 }
 
 // @ 0x00750180
-extern "C" void helper_50180(void* self)
+extern "C" void helper_50180(void* self) throw(...)
 { (void)self; }
 
 template <>
@@ -8313,3 +8313,10 @@ void* MwOwner_753d10::Create(uint32_t key, void* unused, void* a2)
   }
   return obj;
 }
+
+// globals this file uses, with the values the game starts with
+char g_162ec4c[220];  // 0x0162ec4c
+namespace SP { uint32_t g_FrameCounter = 0; }  // 0x016f8cf8
+extern "C" float g_f162eb14 = 0.0f;  // 0x0162eb14
+extern "C" float g_f162eb10 = 0.0f;  // 0x0162eb10
+extern "C" uint32_t g_AlphaFadeFlags = 6;  // 0x01537bf0

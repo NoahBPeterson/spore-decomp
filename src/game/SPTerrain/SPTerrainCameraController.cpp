@@ -344,7 +344,7 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 }
 
 // @ 0x00b0fd00
-extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t)
+extern "C" void RotateTowards_00b0fd00(float* out, float* a, float* b, float t) throw(...)
 {
   (void)out; (void)a; (void)b; (void)t;
 }
@@ -496,3 +496,10 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     m2a0 = ((VarMap*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
     m2a4 = ((VarMap*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
+
+// globals this file uses, with the values the game starts with
+float g_zero_s00b1_0200 = 0.0f;  // 0x01485378
+float g_edgeX = 0.0f;  // 0x0167bc14
+float g_edgeY = 0.0f;  // 0x0167bc18
+extern "C" { char g_167bc78[152]; }  // 0x0167bc78
+float g_kClamp = 0.0f;  // 0x0167bd10

@@ -425,10 +425,10 @@ static __forceinline void FillBlob(cTerrainExport* p, int* slot, Src* src)
     *(BlobTab*)((char*)*slot + 0x11) = src->tab;
     *(int*)((char*)*slot + 0x114) = 0;
 }
-extern BlobSrc g141d010;
-extern BlobSrcWide g141d050;
-extern BlobSrc g141d030;
-extern BlobSrc g141d10c;
+extern "C" BlobSrc g141d010;  // 0x0141d010
+extern "C" BlobSrcWide g141d050;  // 0x0141d050
+extern "C" BlobSrc g141d030;  // 0x0141d030
+extern "C" BlobSrc g141d10c;  // 0x0141d10c
 // ---- items of slice s008544e0 end
 
 // ---- items of slice s008571b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -541,7 +541,7 @@ void FUN_0085a9f0();                    // 0x0085a9f0
 // ---- items of slice s0085ad60 end
 
 // ---- items of slice s0085cb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00865450(void *);
+extern "C" void FUN_00865450(void *) throw(...);
 extern "C" void f_00866700(void *);
 extern "C" void f_008594d0(void);
 extern "C" void f_0085ee50(void *);
@@ -883,7 +883,7 @@ void finish_pass_huff(int* cinfo)
 }
 
 // @ 0x00850510
-extern "C" void write_raw_dispatch(int* cinfo, int a2, int a3, int a4)
+extern "C" void write_raw_dispatch(int* cinfo, int a2, int a3, int a4) throw(...)
 {
     uint32_t a = (uint32_t)cinfo[0x36];
     uint32_t st;
@@ -896,7 +896,7 @@ extern "C" void write_raw_dispatch(int* cinfo, int a2, int a3, int a4)
 }
 
 // @ 0x008505f0
-extern "C" void output_pass_setup(int* cinfo, int a2, uint32_t a3 = 0)
+extern "C" void output_pass_setup(int* cinfo, int a2, uint32_t a3 = 0) throw(...)
 {
     if (cinfo[4] != 0x65) {
         *(int*)(cinfo[0] + 0x14) = 0x12;
@@ -1875,7 +1875,7 @@ void FUN_008552d0(cTerrainExport* p)
 }
 
 // @ 0x00857820
-extern "C" void __cdecl FUN_00857820(int* param_1, unsigned param_2, int param_3)
+extern "C" void __cdecl FUN_00857820(int* param_1, unsigned param_2, int param_3) throw(...)
 {
     if (param_2 == 0xfe) {
         *(int*)(param_1[0x16e] + 0xc) = param_3;
@@ -2060,7 +2060,7 @@ void FUN_0085af50(Reader* o, int32_t mode)
 }
 
 // @ 0x0085afd0
-extern "C" void FUN_0085afd0(Reader* o, int32_t a2)
+extern "C" void FUN_0085afd0(Reader* o, int32_t a2) throw(...)
 {
     State* s = (State*)o->alloc->make(o, 1, 0x50);
     o->state = s;
@@ -2099,7 +2099,7 @@ extern "C" void FUN_0085afd0(Reader* o, int32_t a2)
 }
 
 // @ 0x0085b9e0
-extern "C" int32_t FUN_0085b9e0(Reader* o)
+extern "C" int32_t FUN_0085b9e0(Reader* o) throw(...)
 {
     Stream* st = o->stream;
     uint8_t* p = st->p;
@@ -3256,7 +3256,7 @@ void __cdecl FUN_0085e2d0(int param_1)
 }
 
 // @ 0x0085e5c0
-extern "C" void __cdecl FUN_0085e5c0(int param_1)
+extern "C" void __cdecl FUN_0085e5c0(int param_1) throw(...)
 {
     int* puVar1 = (int*)ALLOCATOR(param_1)(param_1, 1, 0x40);
     *(int*)(param_1 + 0x5bc) = (int)puVar1;

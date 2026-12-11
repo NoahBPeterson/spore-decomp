@@ -24,7 +24,7 @@ void __fastcall SetFp(const unsigned int* p)
 }
 
 void* gAudioSystemAT;  // 0x0166d9f4
-namespace EA { namespace Audio { extern "C" void* GetSystemAT(); }}
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); }}
 
 // @ 0x00a206f0
 void* EA::Audio::GetSystemAT()

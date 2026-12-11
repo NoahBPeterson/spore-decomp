@@ -603,3 +603,8 @@ void SP::cSPEditorRigblockModel::UpdateModelTransforms()
         mpModelLOD->mTransform.SetRotation(rotation);
     }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { float gAxisZero = 0.0f; }  // 0x01485378
+float kDiv_150f2c4 = 1.5707964f;  // 0x0150f2c4
+float k0_1_150f2c8 = 3.1415927f;  // 0x0150f2c8

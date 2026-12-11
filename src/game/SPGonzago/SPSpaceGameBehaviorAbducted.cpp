@@ -48,7 +48,7 @@ struct Tuning {
     float GetLavaThreshold();                                // 0x01049bf0 (x87 return)
     float GetIceThreshold();                                 // 0x01049c40
 };
-extern "C" Tuning* GetTerraformTuning();                                         // 0x01049a10
+extern "C" Tuning* GetTerraformTuning() throw(...);                                         // 0x01049a10
 struct Terrain {
     bool IsInside(Species* s, const Vec3* pos);              // 0x00c7f430 ret 8
     bool IsNear(void* a, Vec3 pos);                          // 0x00c7f300 ret 0x10
@@ -935,3 +935,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
     if (obj1 != 0)
         VC0(obj1, 0x04);            // Release
 }
+
+// globals this file uses, with the values the game starts with
+char DAT_016ded38[1472];  // 0x016ded38
+uint DAT_016df328 = 0;  // 0x016df328

@@ -43,7 +43,7 @@ struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 float CeilToFloat(float);  // 0x0083ce70
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -184,8 +184,8 @@ extern void* gScenarioState;        // 0x016c7aa4
 extern "C" void* FUN_006c0200();                              // 0x006c0200
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
 extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
-extern "C" void* FUN_00efc910();              // 0x00efc910
-extern "C" void* FUN_00efc8f0();              // 0x00efc8f0
+extern "C" void* FUN_00efc910() throw(...);              // 0x00efc910
+extern "C" void* FUN_00efc8f0() throw(...);              // 0x00efc8f0
 extern "C" void AudioSetListener3(void* s, float x, float y, float z);  // 0x009fbc50
 extern "C" float __cdecl sqrtf(float);
 struct Vec3 { float x, y, z; };
@@ -280,7 +280,7 @@ struct GameDataView {
     bool Write(void* stream);                               // 0x00b18590
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
-extern "C" void LogEvent_3475331(int a, int handle, const Vec3* pos);  // 0x00657240
+extern "C" void LogEvent_3475331(int a, int handle, const Vec3* pos) throw(...);  // 0x00657240
 void operator delete(void* p);
 namespace EA {
 namespace IO {
@@ -472,7 +472,7 @@ inline bool ReadBool(cPropertyList_s00ea_c530* list, uint32_t id, uint8_t& value
     }
     return false;
 }
-extern "C" SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 struct Stopwatch160 {
     uint32_t m0;                                 // +0x00  (abs +0x160)
     uint32_t m4;                                 // +0x04  (abs +0x164)
@@ -1115,3 +1115,6 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
         ((cPlaceableSound*)owner)->CommitAllProperties();                // 0x00eab900
     }
 }
+
+// globals this file uses, with the values the game starts with
+char g_16c71e8[1176];  // 0x016c71e8

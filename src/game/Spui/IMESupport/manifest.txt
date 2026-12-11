@@ -16,3 +16,4 @@
 ../src/game/Spui/IMESupport.cpp  ?StartCandidateList@IMEProxyS@@QAEXXZ  007f4500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?OnChar@IMECompositionS@@QAE_NHG@Z  007f3b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?M5300@Obj@@QAEXPAX@Z  007f5300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Get@C_007f54d0@@QAEHXZ  007f54d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

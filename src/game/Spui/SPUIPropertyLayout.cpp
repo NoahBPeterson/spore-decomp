@@ -10,7 +10,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
-extern "C" unsigned* FUN_0068a2e0();                          // 0x0068a2e0
+extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -21,7 +21,7 @@ extern "C" unsigned* FUN_0068a2e0();                          // 0x0068a2e0
 #include "SP/Accessor.h"
 namespace SP { class cString; }
 namespace SP { struct ResourceKey; }
-extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
+extern "C" void FUN_006b56d0(SP::ResourceKey*, SP::cString*) throw(...);  // 0x006b56d0
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 
@@ -216,7 +216,7 @@ struct WinProcBase {
 typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
-extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
+extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
 struct Stopwatch {
   unsigned mStartLo;          // +0x0
   unsigned mStartHi;          // +0x4
@@ -251,7 +251,7 @@ struct EString {
   const char* c_str();             // 0x006b55c0
 };
 extern const EStringView* GetEmptyStringView();                  // 0x006bb660
-extern "C" unsigned* FUN_0068a2e0();                          // 0x0068a2e0
+extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
@@ -402,7 +402,7 @@ class cEntryMap {
   bool mFlag;         // +0x40
   bool Set(unsigned key, const Variant_s0082_8c30* value, unsigned flags, IRef* ref);
 };
-extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag);   // 0x00d01210
+extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag) throw(...);   // 0x00d01210
 // ---- items of slice s00828c30 end
 
 // ---- items of slice s008284a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -652,7 +652,7 @@ void CPL::func20h()
       conv = *src;
       const void* pv = (conv.mTypeId == 0xd || conv.mTypeId == 0x10)
                            ? VarData(&conv)
-                           : (const void*)&g_PropDefaultValue;
+                           : (const void*)&kDefaultFloatValue;
       float val = *(const float*)pv;
       if (conv.mFlags & 4) conv.Destruct(0);
       IWindow* bar = (IWindow*)w->Cast(0x10edf11);

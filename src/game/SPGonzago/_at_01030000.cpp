@@ -123,8 +123,8 @@ struct NounVector {
     SpaceObject** mpBegin;                                  // +0x04
     SpaceObject** mpEnd;                                    // +0x08
 };
-extern "C" bool CreateGameDataVector(PropertyObject* object);
-extern "C" bool Fn_00d3d420(PropertyObject* object);
+extern "C" bool CreateGameDataVector(PropertyObject* object) throw(...);
+extern "C" bool Fn_00d3d420(PropertyObject* object) throw(...);
 bool FUN_00ad48b0(PropertyObject* object);
 bool FUN_00b1e500(PropertyObject* object);
 typedef bool (*NounFilter)(PropertyObject*);
@@ -394,7 +394,7 @@ float FUN_01034630(int index, float value, char reuse)
 }
 
 // @ 0x01034680
-extern "C" int FUN_01034680(View* view)
+extern "C" int FUN_01034680(View* view) throw(...)
 {
     if (view->FUN_c71540()) {
         return 1;

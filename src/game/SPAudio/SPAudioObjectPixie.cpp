@@ -80,11 +80,11 @@ struct PdObj {
 };
 
 tSymbol* __cdecl gensym(void* out, const void* name);                              // 0x00a675f0
-extern "C" int      __cdecl pd_new(void* cls);                                                // 0x00a49390
+extern "C" int      __cdecl pd_new(void* cls) throw(...);                                                // 0x00a49390
 int      __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
                            int size, int a6, int a7, int a8);                      // 0x00a48ea0
 void     __cdecl class_addmethod(int cls, void* fn, int a, int b, int c, int d);   // 0x00a48a80
-extern "C" void*    __cdecl getbytes(int n, const char* tag);                                 // 0x00a49610
+extern "C" void*    __cdecl getbytes(int n, const char* tag) throw(...);                                 // 0x00a49610
 int      __cdecl outlet_new(void* self, int a, int b);                             // 0x00a49d30
 
 namespace Debug {
@@ -409,7 +409,7 @@ void TrackVec::DoInsertValue(int* pos, int* value)
 }
 
 // @ 0x00a3d810
-extern "C" TrackIt TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest)
+extern "C" TrackIt TrackUninitCopy(TrackIt first, TrackIt last, TrackIt dest) throw(...)
 {
     TrackIt result(dest);
     for (; first != last; ++first, ++result)
@@ -809,7 +809,7 @@ int pixie_new(void* a, void* b, int argc, Atom* argv)
 }
 
 // @ 0x00a3edb0
-extern "C" bool Pixie_Register(void)
+extern "C" bool Pixie_Register(void) throw(...)
 {
     int eapdOut[2];
     tSymbol* g;
@@ -837,3 +837,6 @@ extern "C" bool Pixie_Register(void)
         spEapdSyms.mClass, reinterpret_cast<void*>(pixie_use), spEapdSyms.mUse.a, spEapdSyms.mUse.b, 2, 0);
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+char kSymUse[] = "use";  // 0x01453a40

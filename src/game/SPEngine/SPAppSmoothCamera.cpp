@@ -37,7 +37,7 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70;          // 0x01473c70
+extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
@@ -56,7 +56,7 @@ struct Matrix3 {
 };
 Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
-extern Quat g_kQuatIdent;               // 0x016389f8
+extern "C" Quat g_kQuatIdent;               // 0x016389f8
 Matrix3 g_kMatrix3Identity;      // 0x01638b1c
 
 static inline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -168,7 +168,7 @@ struct AutoRefCountPL {
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);                         // 0x0059c190 (cdecl)
-extern "C" Quat* Slerp_005b2500(Quat* out, const Quat* a, const Quat* b, float t);                       // 0x005b2500 (cdecl)
+extern "C" Quat* Slerp_005b2500(Quat* out, const Quat* a, const Quat* b, float t) throw(...);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
     short mnTransformCount;             // +0x02
@@ -568,7 +568,7 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
         return true;
     case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        float d = ConstrainDistanceAlongCurve(f - (f + g_1473c70) * mKeyboardZoomScale * g_13ef580);
+        float d = ConstrainDistanceAlongCurve(f - (f + kFlagellaTurnSpeed) * mKeyboardZoomScale * g_13ef580);
         mContinuousZoomDistance = d;
         unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
         unsigned int i = 0;
@@ -689,7 +689,7 @@ void cSmoothCameraController::OnUpdateTargetSet()
 }
 
 // @ 0x007dcb00
-extern "C" void FUN_007dcb00(float* out, const float* a, const float* b)
+extern "C" void FUN_007dcb00(float* out, const float* a, const float* b) throw(...)
 {
     float b1 = b[1], b2 = b[2], a1 = a[1], a2 = a[2];
     float b0 = b[0], a0 = a[0], b3 = b[3], a3 = a[3];
@@ -1263,3 +1263,6 @@ void cSmoothCameraController::SetClipPlanes(const FloatVec& nearClip, const Floa
     mNearClipPlanes = nearClip;
     mFarClipPlanes = farClip;
 }
+
+// globals this file uses, with the values the game starts with
+cSPVector3 g_kVec3Zero3;  // 0x016389dc

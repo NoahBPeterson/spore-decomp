@@ -311,7 +311,7 @@ cEditorsTokenTranslator_s005d_53e0::cEditorsTokenTranslator_s005d_53e0()
 }  // namespace SP
 
 // @ 0x005d60f0
-extern "C" void* LoadResource_005d60f0(void* a, void* b)
+extern "C" void* LoadResource_005d60f0(void* a, void* b) throw(...)
 {
   return gResourceLoader->Load(a, b, 0, 0, 0, 0, 0, 0);
 }
@@ -329,3 +329,6 @@ const wchar_t* cDataDirectory::GetDirectoryName(int index)
 {
   return index == 0 ? L"data" : 0;
 }
+
+// globals this file uses, with the values the game starts with
+cSharedObject* gSharedObject = 0;  // 0x016e4184

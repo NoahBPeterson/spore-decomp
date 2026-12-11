@@ -207,17 +207,17 @@ t_glist* pd_findbyclass_u(uint32_t a, uint32_t b, uint32_t c);              // 0
 void     sys_gui(const char* cmd);                                          // 0x00c2e4e0
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
-extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o);                                         // 0x00a4a1c0
-extern "C" void     pd_pushsym_00a49490(void* x, ...);                                          // 0x00a49490
-extern "C" void     pd_popsym_00a49500(void* x, ...);                                           // 0x00a49500
+extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o) throw(...);                                         // 0x00a4a1c0
+extern "C" void     pd_pushsym_00a49490(void* x, ...) throw(...);                                          // 0x00a49490
+extern "C" void     pd_popsym_00a49500(void* x, ...) throw(...);                                           // 0x00a49500
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
 void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
 void*    getbytes(int n, const char* tag);                                  // 0x00a49610
-extern "C" int      atom_getint_at(int i, int n, t_atom* a);                           // 0x00a46920
-extern "C" int      obj_noutlets(t_gobj* o);                                           // 0x00a4a0b0
-extern "C" int      obj_ninlets(t_gobj* o);                                            // 0x00a4a0d0
-extern "C" void*    FUN_00a4a100(t_gobj* o, void* out, int n);               // 0x00a4a100
+extern "C" int      atom_getint_at(int i, int n, t_atom* a) throw(...);                           // 0x00a46920
+extern "C" int      obj_noutlets(t_gobj* o) throw(...);                                           // 0x00a4a0b0
+extern "C" int      obj_ninlets(t_gobj* o) throw(...);                                            // 0x00a4a0d0
+extern "C" void*    FUN_00a4a100(t_gobj* o, void* out, int n) throw(...);               // 0x00a4a100
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
 void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
@@ -290,7 +290,7 @@ t_canvasenv* canvas_getenv(t_glist* x)
 }
 
 // @ 0x00a4a4b0
-extern "C" void* canvas_getdollarzero()
+extern "C" void* canvas_getdollarzero() throw(...)
 {
     t_glist* x = (t_glist*)pd_findbyclass(gHashXSymbol, gpCanvasClass);
     t_canvasenv* env = x ? canvas_getenv(x) : 0;
@@ -309,7 +309,7 @@ void canvas_getargs(int* out1, int* out2)
 }
 
 // @ 0x00a4a550
-extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const char* s)
+extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const char* s) throw(...)
 {
     if (s[0] == '$' && s[1] >= '0' && s[1] <= '9') {
         t_canvasenv* e = canvas_getenv((t_glist*)env);
@@ -326,7 +326,7 @@ extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const cha
 }
 
 // @ 0x00a4a5d0
-extern "C" void* canvas_findtext(int* __restrict out, void* x)
+extern "C" void* canvas_findtext(int* __restrict out, void* x) throw(...)
 {
     t_glist* g = (t_glist*)x;
     while (g->gl_env == 0)
@@ -338,7 +338,7 @@ extern "C" void* canvas_findtext(int* __restrict out, void* x)
 }
 
 // @ 0x00a4a6b0
-extern "C" int canvas_loadbanghandler(t_glist* g)
+extern "C" int canvas_loadbanghandler(t_glist* g) throw(...)
 {
     t_glist* c = (t_glist*)g->gl_obj.te_outlet;
     if ((c->gl_flags & 8) == 0) {
@@ -512,3 +512,6 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
 } // namespace Eapd
 } // namespace Audio
 } // namespace EA
+
+// globals this file uses, with the values the game starts with
+namespace EA { namespace Audio { namespace Eapd { t_symbol gHashXSymbol; } } }  // 0x016758bc

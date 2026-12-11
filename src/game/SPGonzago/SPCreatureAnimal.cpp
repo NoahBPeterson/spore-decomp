@@ -158,7 +158,7 @@ namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -170,14 +170,14 @@ namespace Simulator {
 bool Validate_00ae3310();
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 }
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);      // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);      // 0x00ae3430
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);    // 0x00ae3450
@@ -203,7 +203,7 @@ namespace Simulator {
 bool Write_00bd17b0(ISerializerWriteStream* pStream, void* pData);    // 0x00bd17b0
 }
 namespace Simulator {
-extern "C" bool FUN_00bcd450();                                             // 0x00bcd450
+extern "C" bool FUN_00bcd450() throw(...);                                             // 0x00bcd450
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -267,3 +267,6 @@ void InitSPCreatureAnimalAttributes()
            FUN_00bcd450, Simulator::ToXmlObjectPtr)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cSPCreatureAnimal_sAttributes[13]; }  // 0x01571370

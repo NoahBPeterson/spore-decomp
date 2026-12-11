@@ -9,7 +9,7 @@
 extern float __cdecl GetStarRadius(int starType);
 extern const float kHitMiss;               // 0x013eb1bc: -1.0f
 extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
-extern const float kAvoidDistanceScale;    // 0x013ec4b4: 0.9f
+extern "C" const float gF_13ec4b4;    // 0x013ec4b4: 0.9f
 extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
@@ -58,10 +58,10 @@ extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir
                                        const Vector3* center, float radius, float* hitTime);
 extern float __cdecl GetStarRadius(int starType);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
-extern const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
+extern "C" const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
 extern const float kHitMiss;               // 0x013eb1bc: -1.0f
 extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
-extern const float kAvoidDistanceScale;    // 0x013ec4b4: 0.9f
+extern "C" const float gF_13ec4b4;    // 0x013ec4b4: 0.9f
 extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
@@ -197,7 +197,7 @@ extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, co
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
                                        const Vector3* center, float radius, float* hitTime);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
-extern const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
+extern "C" const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
 extern cSPSimulatorSpaceGame* __cdecl GetUFOSimulator();
 extern Obstacle* __cdecl GetActivePlanet();
 
@@ -223,9 +223,9 @@ public:
     float mZ;                    // +0x08
     float mW;                    // +0x0c
 };
-extern cSPVector3_s0105_f2d0 g_vSolarAxisX;          // 0x015b8d9c = (1, 0, 0)
-extern cSPVector3_s0105_f2d0 g_vSolarAxisY;          // 0x015b8da8 = (0, 1, 0)
-extern cSPVector3_s0105_f2d0 g_vSolarAxisZ;          // 0x015b8db4 = (0, 0, 1)
+extern "C" cSPVector3_s0105_f2d0 g_vSolarAxisX;          // 0x015b8d9c = (1, 0, 0)
+extern "C" cSPVector3_s0105_f2d0 kLocalForward;          // 0x015b8da8 = (0, 1, 0)
+extern "C" cSPVector3_s0105_f2d0 kUnit;          // 0x015b8db4 = (0, 0, 1)
 class cUFODockState {                                    // lives at ship + 0x628
 public:
     uint8_t mnPad000[0x20];
@@ -309,7 +309,7 @@ struct cGameDataVector {
 };
 cGameDataVector* __cdecl FindGameDataVector(void* pContext, void* pFilter); // 0x00b21340
 void* __cdecl FindGameDataContext();                                      // 0x00b3d300
-extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning();                  // 0x00c37360
+extern "C" cUFOKinestheticsTuning* __cdecl GetUFOKinestheticsTuning() throw(...);                  // 0x00c37360
 int32_t __cdecl GetUniverseContext();                                     // 0x01021080
 cUniverseContext* __cdecl GetUniverseContextObject();                     // 0x01021230
 void __cdecl PhysicsMoveUFO(cSPVector3_s0105_f2d0* pPosition, cSPVector3_s0105_f2d0* pVelocity,
@@ -338,7 +338,7 @@ cSPVector3_s0105_f2d0* __cdecl ClosestPointOnSegment(cSPVector3_s0105_f2d0* pOut
                                           const cSPVector3_s0105_f2d0* pA,
                                           const cSPVector3_s0105_f2d0* pB,
                                           const cSPVector3_s0105_f2d0* pP);           // 0x00698e00
-extern "C" cUFOView* __cdecl EffectsRenderer();                                         // 0x0067de00
+extern "C" cUFOView* __cdecl EffectsRenderer() throw(...);                                         // 0x0067de00
 class cUFOLocomotion_s0105_f2d0 {
 public:
     void UpdateSolarGalaxyLocomotion(cUFOState* pState, int32_t nDeltaMs);   // @ 0x0105f2d0
@@ -348,7 +348,7 @@ public:
     void UpdateSolarCourse(cUFOShipState* pShip, cSPVector3_s0105_f2d0* pTarget);       // 0x0105d200
 };
 extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude,
-                          int32_t nDeltaMs);                             // @ 0x0105f760
+                          int32_t nDeltaMs) throw(...);                             // @ 0x0105f760
 cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut,
                                       cUFOShipState* pShip);             // @ 0x0105fbc0
 // ---- items of slice s0105f2d0 end
@@ -422,7 +422,7 @@ Quaternion_s0106_0df0 operator*(const Quaternion_s0106_0df0& a, const Quaternion
 Vector3_s0106_0df0    RotateVector(const Vector3_s0106_0df0& v, const Quaternion_s0106_0df0& q);                     // 0x0059AED0
 Vector3_s0106_0df0    Normalize(const Vector3_s0106_0df0& v);                                             // 0x00436CE0
 Quaternion_s0106_0df0 Normalize(const Quaternion_s0106_0df0& q);                                          // 0x00799320
-extern "C" Quaternion_s0106_0df0 SlerpWrap(const Quaternion_s0106_0df0& from, const Quaternion_s0106_0df0& to, float t);            // 0x005B26F0
+extern "C" Quaternion_s0106_0df0 SlerpWrap(const Quaternion_s0106_0df0& from, const Quaternion_s0106_0df0& to, float t) throw(...);            // 0x005B26F0
 template <typename T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 template <typename T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 inline float Clamp(float v, float lo, float hi)
@@ -699,16 +699,16 @@ cPlanetModel_s0106_0df0*      PlanetModel();                  // 0x00B3D350
 namespace SP {
 }
 namespace SP {
-extern "C" cSpaceGame*        SpaceGameGet();                 // 0x01002BD0
+extern "C" cSpaceGame*        SpaceGameGet() throw(...);                 // 0x01002BD0
 }
 namespace SP {
 cUFOSimulator*     GetUFOSimulator_s0106_0df0();              // 0x00FFBE50
 }
 namespace SP {
-extern "C" void  CreateGameDataVector();                           // 0x00CD7D10
+extern "C" void  CreateGameDataVector() throw(...);                           // 0x00CD7D10
 }
 namespace SP {
-extern "C" void  Fn_00d3d420();                           // 0x00D3D420
+extern "C" void  Fn_00d3d420() throw(...);                           // 0x00D3D420
 }
 namespace SP {
 void  GameDataTypeFn2();                           // 0x00ACDFF0
@@ -886,7 +886,7 @@ void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(cSPSimulatorSpaceGame* s
     float limit = avoidRadius * kAvoidRadiusScale;
     float obstacleDistance = sqrtf(toUfo.x * toUfo.x +
                                    (toUfo.y * toUfo.y + toUfo.z * toUfo.z)) *
-                             kAvoidDistanceScale;
+                             gF_13ec4b4;
     if (limit > obstacleDistance)
         limit = obstacleDistance;
 
@@ -1035,12 +1035,12 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
         directionB.mY = fDeltaY * fInvLength;
         directionB.mZ = fDeltaZ * fInvLength;
 
-        float fAxisDot = directionB.mX * g_vSolarAxisZ.mX
-                       + directionB.mY * g_vSolarAxisZ.mY
-                       + directionB.mZ * g_vSolarAxisZ.mZ;
+        float fAxisDot = directionB.mX * kUnit.mX
+                       + directionB.mY * kUnit.mY
+                       + directionB.mZ * kUnit.mZ;
         if (fabsf(fAxisDot) < 0.999f) {
             cSPVector4_s0105_f2d0 quat;
-            QuaternionFromFacingAndUp(&quat, &directionB, &g_vSolarAxisZ);
+            QuaternionFromFacingAndUp(&quat, &directionB, &kUnit);
             RotateVectorInPlace(&directionA, &quat);
             SlerpHeading(&quat, &pShip->mSolarHeading, &directionA, fSpeedScale);
         }
@@ -1073,7 +1073,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
 }
 
 // @ 0x0105f760
-extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int32_t nDeltaMs)
+extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int32_t nDeltaMs) throw(...)
 {
     if (!g_bSolarAvoidEnabled) {
         pShip->mSolarPosition.mX = pShip->mSolarDestination.mX;
@@ -1086,11 +1086,11 @@ extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int
     float fTime = (float)pShip->mTimer.GetElapsedTime() * 0.001f;
 
     cSPVector3_s0105_f2d0 vAxisY;
-    RotateVectorByQuaternion(&vAxisY, &g_vSolarAxisY, &pShip->mSolarHeading);
+    RotateVectorByQuaternion(&vAxisY, &kLocalForward, &pShip->mSolarHeading);
     cSPVector3_s0105_f2d0 vAxisX;
     RotateVectorByQuaternion(&vAxisX, &g_vSolarAxisX, &pShip->mSolarHeading);
     cSPVector3_s0105_f2d0 vAxisZ;
-    RotateVectorByQuaternion(&vAxisZ, &g_vSolarAxisZ, &pShip->mSolarHeading);
+    RotateVectorByQuaternion(&vAxisZ, &kUnit, &pShip->mSolarHeading);
 
     float fSinY = sinf(fTime * 0.23f);
     float fSinX = sinf(fTime * 0.61f);
@@ -1122,16 +1122,16 @@ extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int
             pfScale = &fOne;
 
         cSPVector3_s0105_f2d0 vFacing;
-        RotateVectorByQuaternion(&vFacing, &g_vSolarAxisY, &pShip->mSolarHeading);
+        RotateVectorByQuaternion(&vFacing, &kLocalForward, &pShip->mSolarHeading);
 
-        float fPlaneDot = vFacing.mX * g_vSolarAxisZ.mX
-                        + vFacing.mY * g_vSolarAxisZ.mY
-                        + vFacing.mZ * g_vSolarAxisZ.mZ;
+        float fPlaneDot = vFacing.mX * kUnit.mX
+                        + vFacing.mY * kUnit.mY
+                        + vFacing.mZ * kUnit.mZ;
 
         cSPVector3_s0105_f2d0 vDirection;
-        vDirection.mX = vFacing.mX - g_vSolarAxisZ.mX * fPlaneDot;
-        vDirection.mY = vFacing.mY - g_vSolarAxisZ.mY * fPlaneDot;
-        vDirection.mZ = vFacing.mZ - g_vSolarAxisZ.mZ * fPlaneDot;
+        vDirection.mX = vFacing.mX - kUnit.mX * fPlaneDot;
+        vDirection.mY = vFacing.mY - kUnit.mY * fPlaneDot;
+        vDirection.mZ = vFacing.mZ - kUnit.mZ * fPlaneDot;
 
         float fLength = sqrtf(vDirection.mX * vDirection.mX
                             + vDirection.mY * vDirection.mY
@@ -1142,7 +1142,7 @@ extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude, int
         vDirection.mZ *= fInvLength;
 
         cSPVector4_s0105_f2d0 quat;
-        QuaternionFromFacingAndUp(&quat, &vDirection, &g_vSolarAxisZ);
+        QuaternionFromFacingAndUp(&quat, &vDirection, &kUnit);
 
         float fQuatLength = sqrtf(quat.mX * quat.mX + quat.mY * quat.mY
                                 + quat.mZ * quat.mZ + quat.mW * quat.mW);
@@ -1588,3 +1588,6 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_fSolarZeroX = 0.0f;  // 0x016e2114

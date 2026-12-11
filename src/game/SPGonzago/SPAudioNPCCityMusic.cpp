@@ -107,17 +107,17 @@ struct MessageModeMap {
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes1;                   // 0x016c7144
+extern "C" MessageModeMap sMessageModes1;                   // 0x016c7144
 }
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes2;                   // 0x016c715c
+extern "C" MessageModeMap sMessageModes2;                   // 0x016c715c
 }
 }
 namespace SP {
 namespace Audio {
-extern MessageModeMap sMessageModes3;                   // 0x016c7174
+extern "C" MessageModeMap sMessageModes3;                   // 0x016c7174
 }
 }
 namespace SP {
@@ -181,7 +181,7 @@ virtual void v14();
 }
 namespace SP {
 namespace Audio {
-extern "C" cAudioSystem* GetSystemAT();                            // 0x00a206f0
+extern "C" cAudioSystem* GetSystemAT() throw(...);                            // 0x00a206f0
 }
 }
 namespace SP {
@@ -231,7 +231,7 @@ namespace Audio {
 }
 namespace SP {
 namespace Audio {
-extern const uint32_t kHandlerIds[0x35];                // 0x01488108
+extern "C" const uint32_t kHandlerIds[0x35];                // 0x01488108
 }
 }
 namespace SP {
@@ -435,7 +435,7 @@ cNPCCityMusicManager* GetMusicManager();               // 0x00b3d500
 
 namespace SP {
 namespace Audio {
-extern "C" void __cdecl Start3dSoundByName_00571f80(void* handle, void* object, float x, float y, float z);  // 0x00571f80
+extern "C" void __cdecl Start3dSoundByName_00571f80(void* handle, void* object, float x, float y, float z) throw(...);  // 0x00571f80
 }
 }
 namespace SP {
@@ -450,7 +450,7 @@ void __cdecl SetAudioObjectEnabled(void* object, uint8_t enabled);              
 }
 namespace SP {
 namespace Audio {
-extern "C" void __cdecl AudioSetListener3(void* object, float x, float y, float z);            // 0x009fbc50
+extern "C" void __cdecl AudioSetListener3(void* object, float x, float y, float z) throw(...);            // 0x009fbc50
 }
 }
 namespace SP {

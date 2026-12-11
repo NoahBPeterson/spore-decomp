@@ -109,3 +109,6 @@ int __cdecl Snd9_System_Init(int param_1)
 	}
 	return 0;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_voice = 0;  // 0x016e6260

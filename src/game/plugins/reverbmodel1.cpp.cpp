@@ -6,7 +6,7 @@
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  CombFilterReset(void*);                 // 0x0114dca0  cdecl, ret
+extern "C" int  CombFilterReset(void*) throw(...);                 // 0x0114dca0  cdecl, ret
 #include <xmmintrin.h>
 #include <math.h>
 #include "rw/audio/core/DecoderRegistry.h"
@@ -94,7 +94,7 @@ struct RevObj {
 // ---- items of slice s011399e0 end
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_tab014b23e0[];                // 0x014b23e0
+extern "C" const float g_tab014b23e0[];                // 0x014b23e0
 // ---- items of slice s011388f0 end
 
 // @ 0x01139920

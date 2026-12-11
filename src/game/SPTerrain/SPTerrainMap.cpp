@@ -390,7 +390,7 @@ int gDisableFastNormalMap = 0;                // 0x016c9bc4
 extern const unsigned char kFaceAxisOrder[];      // 0x0148ff28
 static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0.05f)
 Vec3f gDefaultNormal;                      // 0x016c99e0
-extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
+extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
 extern void* EffectsManager();                    // 0x0067ddd0
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090

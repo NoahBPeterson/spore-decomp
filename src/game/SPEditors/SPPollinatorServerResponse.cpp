@@ -30,7 +30,7 @@ void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 namespace eastl { wchar_t const* CharTypeStringRFindFirstNotOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); }  // 0x00549840
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(wcscmp)
@@ -156,7 +156,7 @@ struct HandlerRange {
     HandlerPair* first;
     HandlerPair* second;
 };
-extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c);
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less c) throw(...);
 struct HandlerMap {
     HandlerPair* mpBegin;
     HandlerPair* mpEnd;
@@ -170,7 +170,7 @@ struct HandlerMap {
 extern HandlerMap gElementHandlers;   // 0x015f5088
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; char side; };
 struct StrNode : RBNode { StrPair mValue; };
-extern "C" void RBTreeInsert_009216a0(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(RBNode* n, RBNode* parent, RBNode* anchor, int side) throw(...);   // 0x009216a0
 struct StrMapIter { StrNode* mpNode; StrMapIter() {} StrMapIter(StrNode* n) : mpNode(n) {} };  // user ctors: returned through a hidden pointer, as retail does
 struct StrMap {
     char pad0[4];
@@ -622,7 +622,7 @@ __declspec(noinline) StrPair::StrPair(const StrPair& x) : first(x.first), second
 }
 
 // @ 0x00614a30
-extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare)
+extern "C" HandlerPair* lower_bound_00614a30(HandlerPair* first, HandlerPair* last, const wchar_t* const& value, char16less compare) throw(...)
 {
     int nLength = (int)(last - first);
     while (nLength > 0) {
@@ -923,3 +923,8 @@ void* PollenResponsePairsVector::insert(void* pos, const void* value)
     (void)pos; (void)value;
     return pos;
 }
+
+// globals this file uses, with the values the game starts with
+XML_Memory_Handling_Suite_s0061_4f20 gXMLMemorySuite;  // 0x015f4e78
+HandlerMap_s0061_4f20 gEndHandlers;  // 0x015f5024
+HandlerMap gElementHandlers;  // 0x015f5088

@@ -19,7 +19,7 @@ using EA::UTFWin::Image;
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13ec458[];
-extern "C" uint32_t __cdecl CopyAmbRefPairs(void* a, void* b, void* c);                    // 0xa35070
+extern "C" uint32_t __cdecl CopyAmbRefPairs(void* a, void* b, void* c) throw(...);                    // 0xa35070
 void* __cdecl FUN_008de1a0();                                                // 0x8de1a0 (resource manager)
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Drawable {
@@ -65,11 +65,11 @@ class vector_s0062_1830 { public:   // stub for vector<ControlDrawable>; receive
 // keeps the unsuffixed name so it stays the class SPEditors/_at_00620000.cpp's Apply uses.
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd);  // 0x00621d50 (stays in the slice: not this object's)
+extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd) throw(...);  // 0x00621d50 (stays in the slice: not this object's)
 
 // ---- items of slice s00622130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned, void* p) { return p; }
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                        // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                        // 0x9512c0
 struct RefObj {
   virtual void AddRef();   // +0x00
   virtual void Release();  // +0x04
@@ -198,7 +198,7 @@ ControlDrawable* UninitCopy(ControlDrawable* first, ControlDrawable* last, Contr
 }
 
 // @ 0x00621d50
-extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd)
+extern "C" ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* last, ControlDrawable* destEnd) throw(...)
 {
   while (last != first) {
     --last;

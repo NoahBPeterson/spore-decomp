@@ -148,7 +148,7 @@ namespace Simulator {
 void WriteText_00694fa0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_006930b0(const string8_s0132_0f20& text, void* pData);

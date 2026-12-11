@@ -190,7 +190,7 @@ struct cSerializerInit {
     void* mField34;                     // 0x34
     void* mField38;                     // 0x38
 };
-extern "C" cSerializerInit g_serializerList;   // 0x156fa30
+extern "C" cSerializerInit g_smDataSerializerList_cCultureSet;   // 0x156fa30
 // ---- items of slice s0132ea70 end
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -263,7 +263,7 @@ public:
 };
 }
 namespace SP {
-extern "C" cCivModeStrategy* CivModeStrategy();          // 0x00cf74c0
+extern "C" cCivModeStrategy* CivModeStrategy() throw(...);          // 0x00cf74c0
 }
 struct cSPEditorSpeciesManager_s00be_eb70 {
     const void* GetProfile();                    // 0x004df550
@@ -274,7 +274,7 @@ struct cSpeciesKey {
 // ---- items of slice s00beeb70 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_civAttributes[];                             // 0x0156faa8
+extern "C" char g_civAttributes_s00bf_1ba0[];                             // 0x0156faa8
 int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 struct Vec3 { float x, y, z; };
@@ -502,7 +502,7 @@ public:
 struct LivingUniverse { StarCtx* mpCtx; };                        // +0x13c
 struct WTextRef   { void* p; };
 LivingUniverse* FUN_01021260();                                   // 0x01021260
-extern "C" void* GetSystemAT();                                              // 0x00a206f0
+extern "C" void* GetSystemAT() throw(...);                                              // 0x00a206f0
 int   EA_IO_WriteUint32(void* s, const void* v, int a, int b);    // 0x0093aa70
 typedef void* (__fastcall* VFP)(void*);
 typedef int   (__fastcall* VFI)(void*);
@@ -607,19 +607,19 @@ int            gNextRecordIndex = 1;        // round-robin index into the 0x1c t
 extern char    DAT_0168caf0[];      // table of 0x1c-byte records
 extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
-extern wchar_t gEmptyString16b[];   // 0x01667bae
+extern "C" wchar_t g_1667bae[];   // 0x01667bae
 extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
-extern "C" int    FUN_00b6e050();                         // 0x00b6e050
+extern "C" int    FUN_00b6e050() throw(...);                         // 0x00b6e050
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
 void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActivePlanet
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
 void*  FUN_00b26930_s00bf_78d0();                         // 0x00b26930
 void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
-extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b);  // 0x00829110
-extern "C" void   CreateGameDataVector();                         // table entries handed to GetGameDataVector
-extern "C" void   Fn_00d3d420();
+extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110
+extern "C" void   CreateGameDataVector() throw(...);                         // table entries handed to GetGameDataVector
+extern "C" void   Fn_00d3d420() throw(...);
 void   FUN_00acdff0();
 void   FUN_00b1e500();
 void   FUN_00ae5ea0();
@@ -1147,7 +1147,7 @@ int cCivilization::Write(void* stream) const
     EA_IO_WriteUint32(w, &mPrimaryColor[1], 1, 0);
     EA_IO_WriteUint32(w, &mPrimaryColor[2], 1, 0);
 
-    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes, 0x1a80d26);
+    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes_s00bf_1ba0, 0x1a80d26);
     return ser.Serialize(stream) && ok;
 }
 
@@ -1467,8 +1467,8 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
       m92(1), m93(1), m94(1), m98(0.0f),
       mD0(0),
       m268(0), m26C(0), m270(0),
-      mp278(gEmptyString16), mp27C(gEmptyString16), mp280(gEmptyString16b),
-      mp288(gEmptyString16), mp28C(gEmptyString16), mp290(gEmptyString16b),
+      mp278(gEmptyString16), mp27C(gEmptyString16), mp280(g_1667bae),
+      mp288(gEmptyString16), mp28C(gEmptyString16), mp290(g_1667bae),
       m298(1), m29C(-1), m2A0(-1), m2A4(0), m2A8(0),
       mF3(0), mF4(0), mF5(0), mF6(0), mF7(0), mF8(0),
       mp42C(0), m430(0), m431(0),
@@ -1758,7 +1758,7 @@ void __cdecl InitSerializerList()
     local.mField34 = (void*)FUN_00d011e0;
     local.mField38 = (void*)&FUN_00bf3d40;
     local.mField08 = 0;
-    g_serializerList = local;
+    g_smDataSerializerList_cCultureSet = local;
 }
 
 // @ 0x01330060
@@ -1837,7 +1837,7 @@ void SetDefault_00befb40(Attribute* pAttr);  // 0x00befb40
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
 extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);  // 0x00ac87c0
 bool Read_00aca060(ISerializerReadStream* pStream, void* pData);  // 0x00aca060
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ae3430
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
 bool Read_00ae9e00(ISerializerReadStream* pStream, void* pData);  // 0x00ae9e00
 bool Read_00ae9e30(ISerializerReadStream* pStream, void* pData);  // 0x00ae9e30
@@ -1856,7 +1856,7 @@ extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 
 extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);  // 0x00aca730
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3490
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00bca960
 bool Write_00bf1cb0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cb0
 bool Write_00bf1cf0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cf0
 extern "C" bool WriteSTLSequenceT_00c43790(ISerializerWriteStream* pStream, void* pData);  // 0x00c43790
@@ -1870,7 +1870,7 @@ extern "C" bool FUN_00b6f550();  // 0x00b6f550
 extern "C" bool FUN_00b6f860();  // 0x00b6f860
 bool Validate_00befb00();  // 0x00befb00
 bool Validate_00bf1d50();  // 0x00bf1d50
-extern "C" bool CallSlot1cForEach();  // 0x00bf2670
+extern "C" bool CallSlot1cForEach() throw(...);  // 0x00bf2670
 // ToXml functions
 extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);  // 0x00c6c390
 extern "C" bool FUN_00d02570(void* pData, const char* pName, int depth);  // 0x00d02570
@@ -2054,3 +2054,6 @@ Attribute cCivilization_sAttributes[] = {
 };
 
 }
+
+// globals this file uses, with the values the game starts with
+float g_civConst1 = 0.0f;  // 0x01485378

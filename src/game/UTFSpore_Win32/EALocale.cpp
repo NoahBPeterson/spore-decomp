@@ -215,7 +215,7 @@ template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string()
 
 // @ 0x0087d620
 namespace EA { namespace Locale {
-extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep)
+extern "C" int GetFieldAsString(int limit, const wchar_t* str, wchar_t* dst, int cap, wchar_t sep) throw(...)
 {
     int i = 0;
     const wchar_t* p = str - 1;
@@ -248,7 +248,7 @@ int GetFieldAsInt(int limit, const wchar_t* str, wchar_t sep)
 }
 
 // @ 0x0087d6d0
-extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut)
+extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount, wchar_t** pOut) throw(...)
 {
     int          count = 0;
     bool         ret = true;
@@ -330,7 +330,7 @@ extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount,
 }
 
 // @ 0x0087d9a0
-extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b)
+extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b) throw(...)
 {
     const int* pa = (const int*)a->mpBegin;
     const int* pb = (const int*)b->mpBegin;
@@ -375,7 +375,7 @@ int Locale_FindInCht(const wchar_t* name, wchar_t* out, int cap)
 }
 
 // @ 0x0087dc40
-extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const LocView* name)
+extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const LocView* name) throw(...)
 {
     const wchar_t* s = *table;
     for (;;) {
@@ -1142,7 +1142,7 @@ void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCap
 }
 
 // @ 0x00881f00
-extern "C" void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
+extern "C" void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride) throw(...)
 {
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtAlt);
 }
@@ -1155,7 +1155,7 @@ __declspec(noinline) void SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, in
 }
 
 // @ 0x008822e0
-extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4, int p5)
+extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4, int p5) throw(...)
 {
     uint16_t buf[128];
     uint16_t* p = buf;
@@ -1184,3 +1184,7 @@ __declspec(noinline) int GetLocaleTraits(void* a, int b)
     return 0;
 }
 }}}  // namespace EA::Locale
+
+// globals this file uses, with the values the game starts with
+RbtTree g_localeMapTree;  // 0x01549180
+LocaleTree g_availLocaleTree;  // 0x0154919c

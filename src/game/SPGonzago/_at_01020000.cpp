@@ -22,7 +22,7 @@ namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
-extern "C" void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
+extern "C" void ApplyFilterConstraints(void*, char) throw(...);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -110,7 +110,7 @@ struct Vec3 {
     float mY;
     float mZ;
 };
-extern "C" void* ObjectTemplateDB_0067cb40();
+extern "C" void* ObjectTemplateDB_0067cb40() throw(...);
 void ConstraintInit(void* pOut, uint32_t nA, int nB, uint32_t nC);
 void FilterApply(void* pOut, uint32_t nCount);
 void FilterEvaluate(void* pA, void* pB);
@@ -263,7 +263,7 @@ void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
-extern "C" void           SetModelTypeKey(int key, Triple* out);     // 0x00bf4a60
+extern "C" void           SetModelTypeKey(int key, Triple* out) throw(...);     // 0x00bf4a60
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -340,7 +340,7 @@ void AdvanceBackgroundSim(int32_t nDelta)
 }
 
 // @ 0x0102c7f0
-extern "C" void ApplyFilterConstraints(void* pUnused, char bSecond)
+extern "C" void ApplyFilterConstraints(void* pUnused, char bSecond) throw(...)
 {
     (void)pUnused;
     Vec3 filter;
@@ -643,7 +643,7 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
 }
 
 // @ 0x0102f820
-extern "C" int f0102f820(cEmpire* e)
+extern "C" int f0102f820(cEmpire* e) throw(...)
 {
     cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
     if (e == player) {
@@ -717,7 +717,7 @@ int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
 }
 
 extern char gSpaceEconomyTuning[];
-namespace SP { extern "C" void* GetSpaceEconomyTuning(); }
+namespace SP { extern "C" void* GetSpaceEconomyTuning() throw(...); }
 
 // @ 0x0102f810
 void* SP::GetSpaceEconomyTuning()

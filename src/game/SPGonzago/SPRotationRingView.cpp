@@ -25,7 +25,7 @@ float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bce
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-extern const Matrix33 g_16c5afc;                  // 0x016c5afc
+extern "C" const Matrix33 g_16c5afc;                  // 0x016c5afc
 using SP::cRotationRing;
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -35,7 +35,7 @@ extern float g_defB;            // 0x016c5a68
 float g_k13ebc68 = 18.0f;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-extern "C" void  __cdecl DefaultVector3();                                       // 0x006bb5e0
+extern "C" void  __cdecl DefaultVector3() throw(...);                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {

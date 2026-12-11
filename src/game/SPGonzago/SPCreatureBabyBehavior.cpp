@@ -57,7 +57,7 @@ extern const f32 g_f13f08e4;   // 0x013f08e4  1.25f
 extern const f32 g_f1470f1c;   // 0x01470f1c  2.0f
 extern const f32 g_f147bbdc;   // 0x0147bbdc  15.0f
 extern const f32 g_f1485544;   // 0x01485544  0.75f
-extern const f32 g_f1486110;   // 0x01486110  5.0f
+extern "C" const f32 g_f1486110;   // 0x01486110  5.0f
 extern const f32 g_f1488874;   // 0x01488874  0.1f
 struct cBehaviorTreeData;
 struct HomeInfo;
@@ -138,7 +138,7 @@ extern const f32 g_f13f08e4;   // 0x013f08e4  1.25f
 extern const f32 g_f1470f1c;   // 0x01470f1c  2.0f
 extern const f32 g_f147bbdc;   // 0x0147bbdc  15.0f
 extern const f32 g_f1485544;   // 0x01485544  0.75f
-extern const f32 g_f1486110;   // 0x01486110  5.0f
+extern "C" const f32 g_f1486110;   // 0x01486110  5.0f
 extern const f32 g_f1488874;   // 0x01488874  0.1f
 
 // ---- items of slice s00d63560 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -310,7 +310,7 @@ namespace SP {
 cPlanetModel_s00d6_3560* PlanetModel_s00d6_3560();                                   // 0x00b3d350
 }
 namespace SP {
-extern float DAT_01582e04;                             // follow distance (10.0)
+extern "C" float kOffsetBase;                             // follow distance (10.0) 0x01582e04
 }
 namespace SP {
 struct NavOutput {
@@ -405,7 +405,7 @@ struct TuningObj {
     void* FUN_004d3d20();
 };
 Node* FUN_00d51660();
-extern "C" uint32_t* CreatureFlags();
+extern "C" uint32_t* CreatureFlags() throw(...);
 namespace nSPBehaviorTree {
  struct behavior_memory_block_s00d6_3fd0 { int state; }; 
 }
@@ -523,7 +523,7 @@ struct Iter_s00d61ce0 { void* node; Iter_s00d61ce0(const Iter_s00d61ce0& x) : no
 #pragma warning(disable: 4700)   // "uninitialized local": the verbatim bodies model retail's fixed offsets
 
 // @ 0x00d61ce0
-extern "C" Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key)
+extern "C" Iter_s00d61ce0 __cdecl FUN_00d61ce0(Iter_s00d61ce0 begin, Iter_s00d61ce0 end, const u32& key) throw(...)
 {
     while (begin.node != end.node && ((u32*)begin.node)[2] != key)
         ++begin;
@@ -972,7 +972,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             float dz = leaderPos->z - st->mAnchor.z;
             float distSq = dx * dx + dy * dy + dz * dz;
             float r = leader->GetRadius();
-            if (!(distSq > r * r) && dist < DAT_01582e04)
+            if (!(distSq > r * r) && dist < kOffsetBase)
                 following = false;
         }
     }
@@ -990,7 +990,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
                 target = found.mpNode->mpPrev->mValue;
 
             int mode = 2;
-            if (FUN_00d99ac0(target, self, 1) >= DAT_01582e04)
+            if (FUN_00d99ac0(target, self, 1) >= kOffsetBase)
                 mode = 3;
 
             const Vec3_s00d6_3560& tv = target->GetVelocity();
@@ -1027,7 +1027,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             Vec3_s00d6_3560 dest = *PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&buf, &res);
             self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
         }
-    } else if (st->mActive == 0 && dist < DAT_01582e04) {
+    } else if (st->mActive == 0 && dist < kOffsetBase) {
         if (self->GetState()->mHasPath != 0 && (self->mFlags330 & 1) == 0)
             return true;
         Vec3_s00d6_3560* lp = leader->GetPosition();
@@ -1063,7 +1063,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
         if (!self->PrepareMove())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
         int mode = 2;
-        if (dist >= DAT_01582e04)
+        if (dist >= kOffsetBase)
             mode = 3;
         float lr = leader->GetRadius();
         float twoR = lr + lr;
@@ -1081,7 +1081,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
             float gx = g->x - surf.x;
             float gy = g->y - surf.y;
             float gz = g->z - surf.z;
-            if (gz * gz + gy * gy + gx * gx <= DAT_01582e04 * DAT_01582e04)
+            if (gz * gz + gy * gy + gx * gx <= kOffsetBase * kOffsetBase)
                 return true;
         }
         self->MoveToPointAtSpeed(mode, &surf, 1.0f, 2.0f);

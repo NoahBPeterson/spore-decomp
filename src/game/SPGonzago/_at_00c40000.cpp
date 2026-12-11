@@ -65,12 +65,12 @@ struct cPropertyObject_s00c7_5cc0 {  // defined in SPGonzago/SPPlayer.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-extern "C" int FUN_01021240();  // 0x01021240
+extern "C" int FUN_01021240() throw(...);  // 0x01021240
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 using SP::cSPTimer;
@@ -271,7 +271,7 @@ cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b
 void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
 void   __fastcall FUN_00baf790(cStarManager* pThis);                    // 0x00baf790
 void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
-extern "C" void   __fastcall FUN_00b7d580(void* pThis);                            // 0x00b7d580
+extern "C" void   __fastcall FUN_00b7d580(void* pThis) throw(...);                            // 0x00b7d580
 // ---- items of slice s00c4a850 end
 
 // ---- items of slice s00c4bc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -310,8 +310,8 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
-extern "C" void* __cdecl GetController_00675250();
+extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
+extern "C" void* __cdecl GetController_00675250() throw(...);
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void  __cdecl FUN_00676e90(void* a, int key, int n);
@@ -520,7 +520,7 @@ struct FnC70b20 {
 extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
-extern float gPosOneF;   // 0x01485720   1.0f
+extern "C" float DAT_01485720;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
 float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
@@ -615,7 +615,7 @@ struct PointVector_s00c4_4940 {
             DoInsertValue(mpEnd, value);
     }
 };
-extern PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
+extern "C" PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
 // ---- items of slice s00c44940 end
 
 // @ 0x00c44940
@@ -968,7 +968,7 @@ float __fastcall FUN_00c4e280(void* ecx_this, void* edx, int a2, int a3)
             return gNegOneF;
     }
     char c = FUN_00bbe5c0x((int)FUN_00b3d430x(a2));
-    float pos = gPosOneF;
+    float pos = DAT_01485720;
     float neg = gNegOneF;
     if (*(char*)((char*)ecx_this + 0x1f4) != 0)
         return c ? pos : neg;
@@ -1173,3 +1173,6 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, eastl::basic_string<wcha
     }
     FUN_00c48d40(ecx_this, out);
 }
+
+// globals this file uses, with the values the game starts with
+float gNegOneF = -1.0f;  // 0x013eb1bc

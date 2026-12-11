@@ -50,7 +50,7 @@ struct RefPtr_s00ac_8d00 {  // defined in SPGonzago/_at_00ac0000.cpp
     RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00*);  // 0x00ac9480
 };
 struct UIWindowInterface;
-extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*);  // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -58,7 +58,7 @@ namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 class cSPUIShaderProxy;
-extern "C" cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...);  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -113,6 +113,8 @@ public:
 };
 class cSPUIAnimator_s00e2_f6e0 {
 public:
+    void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
+    void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
 };
 class cMessageTarget {
 public:
@@ -142,6 +144,7 @@ public:
     void Update(uint nMilliseconds);
     int HandleCardMessage(int nMessage, int nData, int nFlags);
     int HandleAssetMessage(int nMessage, int nData);
+    void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
     void FUN_01044f80(unsigned nCount, unsigned bFront);   // 0x01044f80 (thiscall, ret 8)
 
@@ -192,7 +195,7 @@ void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c,
                              float fDuration);
 void* CreateTimerInterpolation(void* pBuffer, float fDuration);
 void* CreateScaleAnimationFloat(void* pBuffer, void* pTarget, uint32_t fScale, void* pTimer);
-extern "C" void SetWindowScale_00808210(void* pWindow, int a);
+extern "C" void SetWindowScale_00808210(void* pWindow, int a) throw(...);
 void SetWindowPosition(void* pWindow, float fX, float fY);
 void UpdateWindowState(void* pWindow);
 void* GetTutorialArea(WindowAreaVec4* pOut);
@@ -222,7 +225,7 @@ extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
-extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
+extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int) throw(...);                          // 0xe2e8a0
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
     void  f_d018d0(void*, void*);      // 0x00d018d0
@@ -356,6 +359,7 @@ struct MgrCard {
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
+    void applyFrame(FrameValue* fv);   // 0x00e2fcb0
 };
 struct Card {
     void** vt0;    // +0x00
@@ -412,7 +416,7 @@ struct Variant {
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gColourCfgName[];      // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];      // 0x013f6b3c
 extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
@@ -744,6 +748,7 @@ struct cSPUILayout_s00e3_4290 {
 
     cSPUILayout_s00e3_4290* ctor();                                              // 0x00810000
     bool Init(const EAKey& key, bool flag, uint32_t group);           // 0x008120d0
+    bool SetParentWin(IWindow_s00e3_4290* pParent, bool flag, uint32_t group);   // 0x008121b0
     void SetReloadCallback(void (*pCallback)(void*, cSPUILayout_s00e3_4290*), void* pContext);  // 0x00810090
 };
 void* operator new(uint32_t cb, void* pAllocator, int32_t a, int32_t b, int32_t c, int32_t d);  // 0x00f473a0
@@ -780,6 +785,7 @@ struct cAssetView {
     bool     mbRecordValid;                                 // +0x4a
 
     void RefreshRecord(uint32_t flags);                     // 0x00e34da0
+    void RefreshSwatch();                                   // 0x00e34af0
     void ShowRelationship(int32_t a, int32_t b, bool show);  // 0x00e35290
 };
 cNounTag* __stdcall ResolveNounTag(ViewRecord* pRecord);    // 0x00b3d360
@@ -855,7 +861,7 @@ void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x0
 // ---- items of slice s00e34290 end
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t* gspUIElementBase;                // 0x01440aec
+extern "C" uint8_t* g_listNodeOffset;                // 0x01440aec
 struct cTooltipSlot {
     float m_fX;
     float m_fY;
@@ -894,8 +900,10 @@ class Stopwatch_s00e3_6150 {
 public:
     Stopwatch_s00e3_6150() {}
     Stopwatch_s00e3_6150(int32_t nSource, bool bStart);     // 0x0093a560
+    void Restart();                              // 0x00571e80
     int64_t GetElapsedTime();                    // 0x0093a5e0
     int64_t GetElapsedTimeFloat();               // 0x0093a3a0
+    void SetBoolProperty();                      // 0x0093a2e0
 
     int64_t m_nStart;                            // +0x00
     int64_t m_nStop;                             // +0x08
@@ -917,6 +925,7 @@ public:
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
+    bool Empty();                                // 0x007f6340
 };
 class IWinNode {
 public:
@@ -977,6 +986,7 @@ virtual void V30();
 class cViewer {
 public:
     cViewer* Construct();                        // 0x007c3f70
+    bool Init(bool bFlag);                       // 0x007c4dd0
     void SetRaster(void* pRaster, bool bFlag);   // 0x007c4be0
     void Shutdown();                             // 0x007c4000
 };
@@ -989,8 +999,8 @@ public:
                            uint32_t a3);         // +0x0c
 };
 void* __cdecl SP_WindowManager();                // 0x0067caa0
-extern "C" void* __cdecl Canvas_0067cad0();   // 0x0067cad0
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                    // 0x009512c0
+extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
@@ -1091,7 +1101,7 @@ public:
     virtual void v8();
     virtual bool GetProperty(uint32_t id, Variant_s00e3_9ab0** ppValue);   // +0x24
 };
-extern "C" float* DefaultColor();              // 0x006bb610
+extern "C" float* DefaultColor() throw(...);              // 0x006bb610
 struct ColorPropertyBinding {
     void*    mpVtbl;           // +0x00
     uint32_t mPropertyId;      // +0x04
@@ -1630,7 +1640,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
+            applyFrame(fv);
             el->f18 = (uint32_t)fv;
         }
     }
@@ -1869,7 +1879,7 @@ void cUISporepediaPlanetLargeAssetView::LoadLayout()
 
     mpValueWindow = mpLayout->FindWindowByID(0x5e62a30, true);
 
-    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, gColourCfgName, 0, 0, 0, 0);
+    ColourCfg* pCfg = (ColourCfg*)operator new(0x20, g_allocName_13f6b3c, 0, 0, 0, 0);
     if (pCfg)
         pCfg = new (pCfg) ColourCfg();
     mpColourCfg = pCfg;
@@ -2273,7 +2283,7 @@ Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep, bo
     pNode->Sd0(&pEnd);
 
     while (pIter != pEnd) {
-        IWinNode* pChild = (IWinNode*)(gspUIElementBase + *pIter);
+        IWinNode* pChild = (IWinNode*)(g_listNodeOffset + *pIter);
         if (!bFilter || (pChild->S28() & 1) != 0) {
             UIRectangleF childRect = *pChild->S38();
             UIRectangleF grown = childRect;
@@ -2404,7 +2414,7 @@ void cUITimedTooltip::UpdateLayout()
         ((IWinNode*)m_pWindow)->Scc(&pIter);
         ((IWinNode*)m_pWindow)->Sd0(&pEnd);
         while (pIter != pEnd) {
-            IWinNode* pNode = (IWinNode*)(gspUIElementBase + (uint32_t)(uintptr_t)pIter);
+            IWinNode* pNode = (IWinNode*)(g_listNodeOffset + (uint32_t)(uintptr_t)pIter);
             UIRectangleF* pRect = pNode->S38();
             pNode->S70(pRect->l + fDX, pRect->t + fDY);
             pIter = (uint32_t*)*pIter;
@@ -2517,3 +2527,6 @@ bool ColorPropertyBinding::SetValue(IPropertyList_s00e3_9ab0* pList)
     mValue[3] = value[3];
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { float DAT_016ac5ec[3]; }  // 0x016ac5ec

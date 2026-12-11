@@ -10,7 +10,7 @@
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
 extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
-extern "C" void __cdecl Output_00841000(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output_00841000
+extern "C" void __cdecl Output_00841000(void*, const char*, ...) throw(...);                // 0x00841000 EA::ArgScript::Output_00841000
 #include <intrin.h>
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
@@ -86,7 +86,7 @@ void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
 extern "C" NodeHdr* __cdecl RBTreeIncrement(NodeHdr*);                       // 0x921580
-extern "C" void __cdecl RBTreeInsert_009216a0(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left);  // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left) throw(...);  // 0x9216a0
 extern "C" void __cdecl RBTreeErase(NodeHdr* node, NodeHdr* anchor);         // 0x921880
 struct ICmdRef {   // EA::ArgScript::cICommand: slot 3 AddRef, slot 4 Release
 virtual void s0();

@@ -12,13 +12,13 @@ namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-extern "C" void* __cdecl SpaceGameGet();                          // 0x01002bd0 SP::SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
 void* __cdecl FUN_00bfc5f0(void* self);                // 0x00bfc5f0 cGameData::SetGameDataOwner2
 s32   __cdecl FUN_00fe4150(void* self, void* noun);    // 0x00fe4150 cSPBadgeManager::GetBadgeState
 void* __cdecl FUN_00fe41c0(void* self, void* noun);    // 0x00fe41c0 cSPBadgeManager::GetReplacement
@@ -29,7 +29,7 @@ float __cdecl FUN_00fe6690(void* self, void* noun);    // 0x00fe6690
 void* __cdecl FUN_00fe6800(void* self, void* noun, void* a);  // 0x00fe6800
 u8    __cdecl FUN_00fe46a0(void* self, void* noun);    // 0x00fe46a0
 u8    __cdecl FUN_00fe4180(void* self, void* noun);    // 0x00fe4180 DoInsertValue
-extern "C" void* __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
 void* __cdecl FUN_00e36650(void* self, u32 id, int b); // 0x00e36650 FindWindowByID (layout)
 void  __cdecl FUN_00e369f0(void* self);                // 0x00e369f0
 void  __cdecl FUN_00e365a0(void* self, void* a);       // 0x00e365a0

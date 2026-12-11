@@ -60,8 +60,8 @@ struct SocketErrorPOD {
 
 extern "C" int g_sockAddrInit = 0;                              // 0x0166AAA4
 extern "C" SocketAddressPOD g_sockLocalAddress;             // 0x0166AA88
-extern "C" bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index);  // 0x0094C1D0
-extern "C" void Socket_CloseRaw();                                          // 0x0094D350
+extern "C" bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index) throw(...);  // 0x0094C1D0
+extern "C" void Socket_CloseRaw() throw(...);                                          // 0x0094D350
 
 struct TimeVal {
     long tv_sec;
@@ -1096,3 +1096,6 @@ int __fastcall RefCount_Release_M8(int* self)
     }
     return n;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { SocketAddressPOD g_sockLocalAddress; }  // 0x0166aa88

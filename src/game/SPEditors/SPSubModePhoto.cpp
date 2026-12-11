@@ -66,13 +66,13 @@ struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
     bool W628940();  // 0x00628940
 }; }
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 int GetRecorderState();  // 0x00435e90
@@ -133,7 +133,7 @@ extern char gMsgA[];   // 0x01524C60
 extern char gDialogText[];   // 0x013EC468
 extern char gMsgB[], gMsgC[], gMsgD[];   // 0x01524C24, 0x01524C30, 0x01524C3C
 static uint32_t gPhotoGlobal;          // 0x01524A10
-extern const wchar_t gFmtW[];          // 0x013F5C04
+extern "C" const wchar_t g_13f5c04[];          // 0x013F5C04
 extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(__rdtsc)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -414,7 +414,7 @@ virtual void s20();
 virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
-extern "C" IAudioSystemAT* GetSystemAT();   // 0x00A206F0
+extern "C" IAudioSystemAT* GetSystemAT() throw(...);   // 0x00A206F0
 void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
@@ -459,7 +459,7 @@ struct cIDGenerator {
     virtual void s0();
     virtual void Generate(uint32_t* out, uint32_t type, int a, int b, int c, int d);   // +4
 };
-extern "C" cIDGenerator* IDGenerator_0067de60();     // 0x0067DE60
+extern "C" cIDGenerator* IDGenerator_0067de60() throw(...);     // 0x0067DE60
 struct cMsgDispatcher {
 virtual void s0();
 virtual void s1();
@@ -528,7 +528,7 @@ struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
     ~cString_s0063_f740();
 };
 struct CAchievementController { void AutoTest(uint32_t a, int b); };   // 0x00676E90
-extern "C" CAchievementController* GetController_00675250();                      // 0x00675250
+extern "C" CAchievementController* GetController_00675250() throw(...);                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
     char pad0[0xf98];
     int  mDialogInProgress;        // +0xF98
@@ -1029,7 +1029,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhoto(uint16_t a)
     msg->mGlobal = gPhotoGlobal;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cPhotoOwner* owner = (cPhotoOwner*)pad[0];
@@ -1053,7 +1053,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
     msg->mb38 = false;
     msg->mPhotoID2 = mCurrentPhotoID;
     MakeFileNameValid(mUI->GetPhotoName(), name, 4);
-    WStr_Format(&msg->mName, gFmtW, name);
+    WStr_Format(&msg->mName, g_13f5c04, name);
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'!', L'_');
     eastl::replace(msg->mName.mpBegin, msg->mName.mpEnd, L'@', L'_');
     cSPPlayModePhotoBrowser* b = &mPhotoBrowser;
@@ -1339,3 +1339,14 @@ void cXX::FUN_00640fa0()
 // @ 0x006411b0
 void SP::cSPPlayModeSubModePhoto::CaptureImageDone()
 {}
+
+// globals this file uses, with the values the game starts with
+char g_CalloutTakeFull[12] = { -26, -13, -92, -31, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bd0
+char g_CalloutDeleteAll[12] = { 4, 43, 113, 4, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bdc
+char g_CalloutDelete[12] = { -18, 58, -78, 100, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524be8
+char g_CalloutActions[36] = { -72, -45, -10, -30, 4, -79, -79, 0, 69, 105, 15, 73, -39, -85, 117, 6, 4, -79, -79, 0, 69, 105, 15, 73, 19, 50, -102, 98, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bf4
+extern "C" char g_1524c18[12] = { 89, 21, 97, 92, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c18
+char gMsgC[12] = { 38, -50, -116, 4, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c30
+char gMsgD[12] = { 98, 72, -108, -87, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c3c
+char g_CalloutRegister[12] = { -94, -31, 60, -23, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c48
+char g_CalloutLogin[12] = { -13, 89, 16, 68, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524c54

@@ -54,17 +54,17 @@ struct ChildCacheNode;
 
 // Retail relocated globals and CRT/EASTL helpers (addresses in comments).
 extern "C" void* sWinProcPoolVtable[];                                                  // 0x0143e104
-extern "C" EA::UTFWin::SerTypeInfo* sSerTypeTable[];                                    // 0x0154eea0
+extern "C" EA::UTFWin::SerTypeInfo* kSerTypeTable[];                                    // 0x0154eea0
 extern "C" EA::UTFWin::IWinProc sDeletedWinProcSentinel;                                // 0x0154ef48
 extern "C" UserDataNode* sEmptyUserDataBuckets[];                                       // 0x0154df28
 extern "C" ChildCacheNode* sEmptyChildCacheBuckets[];                                   // 0x0154df28
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
 extern "C" wchar_t sEmptyStringBuf[];                                                   // 0x01667bac
-extern "C" wchar_t sEmptyStringEnd[];                                                   // 0x01667bae
+extern "C" wchar_t g_1667bae[];                                                   // 0x01667bae
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
-extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0();                      // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
 extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
@@ -1241,7 +1241,7 @@ bool EA::UTFWin::WinProcListMarshaller::Write(
   dst.mCount = count;
   EA::UTFWin::IWinProc** arr = static_cast<EA::UTFWin::IWinProc**>(serializer.Allocate(count * 4, 4));
   dst.mpBase = arr;
-  dst.mpType = sSerTypeTable[prop.type & 0xfff];
+  dst.mpType = kSerTypeTable[prop.type & 0xfff];
   if (arr != 0) {
     EA::UTFWin::IWinProc** out = arr;
     for (WinProcNode* node = head->mpNext; node != head; node = node->mpNext)
@@ -1474,6 +1474,26 @@ void ChildCacheTable::FreeBuckets(ChildCacheNode** buckets, unsigned int count)
     }
     buckets[i] = 0;
   }
+}
+
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00961d60
+struct iface_00961d60 { virtual void v0(); virtual void Release(); };
+struct node_00961d60 { unsigned pad; iface_00961d60* mpObj; node_00961d60* mpNext; };
+void __stdcall FUN_00961d60(node_00961d60** ppBuckets, unsigned nBuckets)
+{
+    for (unsigned i = 0; i < nBuckets; ++i) {
+        node_00961d60* pNode = ppBuckets[i];
+        while (pNode) {
+            node_00961d60* pCur = pNode;
+            pNode = pNode->mpNext;
+            iface_00961d60* pObj = pCur->mpObj;
+            if (pObj)
+                pObj->Release();
+            operator delete[](pCur);
+        }
+        ppBuckets[i] = 0;
+    }
 }
 
 // @ 0x00961e20
@@ -1916,7 +1936,7 @@ WindowLayout::WindowLayout()
   mArea.mBottom = 0.0f;
   mCursor = 0;
   mState = 0;
-  mText.mpCapacity = sEmptyStringEnd;
+  mText.mpCapacity = g_1667bae;
   mText.mpBegin = sEmptyStringBuf;
   mText.mpEnd = sEmptyStringBuf;
   mGlobalShadeColor = 0;
@@ -1937,3 +1957,4 @@ WindowLayout::WindowLayout()
   mRenderXform = mLocalXform;
   mInvGlobalXform = mLocalXform;
 }
+extern "C" { EA::UTFWin::SerTypeInfo* kSerTypeTable[1]; }  // 0x0154eea0

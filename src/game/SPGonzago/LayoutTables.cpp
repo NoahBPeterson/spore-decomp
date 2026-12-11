@@ -16,13 +16,13 @@ extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" extern const float g_zero;           // 0x01485378
 extern "C" extern const float g_one;            // 0x01485720
-extern "C" extern const float g_two;            // 0x01470f1c
+extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
 extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
-extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
+extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
+extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
 extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
 extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include <math.h>
@@ -209,23 +209,23 @@ struct XHashIns
 {
     void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
 };
-extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side);       // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(Node* node, void* parent, void* base, int side) throw(...);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
-extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data);            // 0x6a0990
+extern "C" bool __cdecl GetPropertyAsVector3Array_006a0990(void* rec, u32 key, int* count, int* data) throw(...);            // 0x6a0990
 extern "C" extern XStopwatch g_stopwatch;       // 0x0167adf0
 extern "C" extern u32 g_default34;              // 0x0167ae24
 extern "C" extern u32 g_default38;              // 0x0167ae28
 extern "C" extern u32 g_default3c;              // 0x0167ae2c
 extern "C" extern const float g_zero;           // 0x01485378
 extern "C" extern const float g_one;            // 0x01485720
-extern "C" extern const float g_two;            // 0x01470f1c
+extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
 extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
-extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
+extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
+extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
 extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
 extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 union LI { struct { u32 lo; int hi; } s; u64 q; };
@@ -307,7 +307,7 @@ bool __thiscall LayoutTableManager::LookupB(SP::cSPCreatureBase* entity, int key
         f = secs * g_invDay;
     u8 flag = ((VFlag)(*(void***)((char*)entity + 0xc0))[0x58 / 4])((char*)entity + 0xc0);
     u32 hash = flag ? 0x2d0c5c76 : 0x20bd87a3;
-    int ms = (int)((f * g_secPerDay) * g_msPerSec);
+    int ms = (int)((f * g_secPerDay) * g_13ec5b4);
     return Lookup(&t2, hash, ms, key, out);
 }
 
@@ -460,7 +460,7 @@ void __thiscall LayoutTableManager::BuildTables()
                         if (f1 < (float)t1)
                             t1--;
                         float v = d[2];
-                        if (v < g_eps)
+                        if (v < g_eps_145c190)
                             v = g_one;
 
                         RBTree* tr = &w->tree;
@@ -507,7 +507,7 @@ LayoutTableManager* __cdecl CreateLayoutManager()
     if (m != 0)
     {
         float one = g_one;
-        float two = g_two;
+        float two = g_1470f1c;
         LayoutHashTable* t1 = &m->t1;
         t1->f10 = one;
         t1->f14 = two;

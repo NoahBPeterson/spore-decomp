@@ -11,7 +11,7 @@ namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_inlet* floa
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 bool __cdecl fx_register_sequence();  // 0x00a62410 (stays in the slice: not this object's)
@@ -21,7 +21,7 @@ bool __cdecl fx_register_sound();  // 0x00a62ba0 (stays in the slice: not this o
 bool __cdecl fx_register_core();  // 0x00a62cc0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 1000)
+extern int g_outletCount_167545c;        // 0x0167545c  (recursion guard, limit 1000)
 static const char g_fxEmptyStr_13f2ce4[] = "set";  // 0x013f2ce4
 static const char g_fxMetaStr_14546a4[] = "obj";   // 0x014546a4
 static const char g_fxTableStr_145454c[] = "table";  // 0x0145454c "table"
@@ -43,7 +43,7 @@ bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
 extern "C" void FUN_00a57730();   // 0x00a57730 CollSetKey
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
-extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
+extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 void  __cdecl FUN_00a48100(void* tbl, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a48100
 void  __cdecl FUN_00a487f0(const char* fmt, ...);                                 // 0x00a487f0
 void* __cdecl FUN_00a671f0(uint32 a, uint32 b, uint32 c);                   // 0x00a671f0
@@ -87,12 +87,12 @@ void __cdecl fx_notify_value(FXTableBase* self, float nf)
     else
         v = 0.0f;
     void* p = *(void**)((char*)self + 0xc);
-    ++g_refDepth_167545c;
-    if (g_refDepth_167545c < 1000) {
+    ++g_outletCount_167545c;
+    if (g_outletCount_167545c < 1000) {
         for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
             EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)it + 4)), v);
     }
-    --g_refDepth_167545c;
+    --g_outletCount_167545c;
 }
 
 // @ 0x00a62690
@@ -143,12 +143,12 @@ extern const double g_14554f8;      // 0x014554f8 (1/6)
 static __forceinline void fx_decal_send(FXTableBase* self, float v)
 {
     void* p = *(void**)((char*)self + 0xc);
-    ++g_refDepth_167545c;
-    if (g_refDepth_167545c < 1000) {
+    ++g_outletCount_167545c;
+    if (g_outletCount_167545c < 1000) {
         for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
             EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)it + 4)), v);
     }
-    --g_refDepth_167545c;
+    --g_outletCount_167545c;
 }
 
 void __cdecl fx_decal_update(FXTableBase* self, float v)

@@ -6,7 +6,7 @@
 #include <math.h>
 
 // ---- items of slice s00454330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl  DefaultKey();                                                        // 0x6bb640
+extern "C" void* __cdecl  DefaultKey() throw(...);                                                        // 0x6bb640
 struct Variant {
     void* mData;            // 0x00 (heap pointer when the 0x30 flags are set)
     char pad[0x0C];

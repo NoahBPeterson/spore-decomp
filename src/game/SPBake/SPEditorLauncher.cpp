@@ -493,7 +493,7 @@ public:
 struct cGameModeManager { };                      // 0x00801BB0
 cGameModeManager* GameModeManager();                                             // 0x0067CAB0
 struct cTutorialFlags { void SetFlags(uint32_t propID, uint32_t mask, bool value); };   // 0x00676ED0
-extern "C" cTutorialFlags* GetController_00675250();                                                 // 0x00675250
+extern "C" cTutorialFlags* GetController_00675250() throw(...);                                                 // 0x00675250
 struct cAppSettings { char pad_0[0x118]; int mbDisableTutorials; };
 struct cAppPropertiesHolder { char pad_0[0x3c]; cAppSettings* mpSettings; };
 extern cAppPropertiesHolder* sAppProperties;   // 0x015FD918
@@ -534,7 +534,7 @@ virtual void Unk16();
 uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key);  // 0x005a8f80 (stays in the slice: not this object's)
 
 // @ 0x005a8ed0
-extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList)
+extern "C" bool GetPropertyListForResource(EA::ResourceMan::Key key, SP::cPropertyList_s005a_8d20** ppList) throw(...)
 {
     EA::AutoRefCount_s005a_8d20<SP::cResource> resource;
     if (SP::ResourceManager()->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0) && resource &&

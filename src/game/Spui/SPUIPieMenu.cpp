@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char kIWinProcBaseVtable[];           // 0x013eb938
 extern "C" char kRefCountBaseVtable[];           // 0x013ec458
-extern "C" char kEASTLAllocName[];               // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];               // 0x013f6b3c
 extern "C" char kWindowSerializableVtable[];     // 0x01414b10
 extern "C" char kPieMenuItemVtable[];            // 0x01418ef8
 extern "C" char kPieMenuRefCountVtable[];        // 0x01418f94
@@ -55,7 +55,7 @@ struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
-extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(PieWindow* target, PieWindow* anchor, int flags, int zero) throw(...); // 0x00807340
 
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 extern "C" void* GetDefaultAllocator_009512c0();                                                             // 0x009512c0
@@ -339,7 +339,7 @@ void __stdcall DestroyPieItemRange(cPieMenuItemInfo* first, cPieMenuItemInfo* la
 
 static inline cPieMenuItemInfo* AllocPieItems(int cap) {
     return cap ? static_cast<cPieMenuItemInfo*>(operator new[](
-        cap * sizeof(cPieMenuItemInfo), kEASTLAllocName, 0, 0,
+        cap * sizeof(cPieMenuItemInfo), g_allocName_13f6b3c, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
 }
 

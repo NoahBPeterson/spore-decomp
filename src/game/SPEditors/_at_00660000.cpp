@@ -335,7 +335,7 @@ void cSPUIFeedList::FUN_006634d0()
 }
 
 // @ 0x0066a5c0
-extern "C" int FindIndex0066a5c0(int x)
+extern "C" int FindIndex0066a5c0(int x) throw(...)
 {
   int i = 0;
   do {
@@ -397,7 +397,7 @@ unsigned CmpA680::operator()(int a, int b)
 }
 
 // @ 0x0066a800
-extern "C" int GetElem0066a800(int i)
+extern "C" int GetElem0066a800(int i) throw(...)
 {
   if (i >= 0 && i < (int)(g_vecEnd15fb1a0 - g_vecBegin15fb19c))
     return g_vecBegin15fb19c[i];
@@ -675,3 +675,7 @@ void __cdecl FUN_0066b480()
     REGISTER_HANDLER(NEW_SP(SpHandlerB, (3)))
     REGISTER_HANDLER_LAST(NEW_SP(SpHandlerB, (4)))
 }
+
+// globals this file uses, with the values the game starts with
+int g_ids24[24] = { -425029036, -1006820943, 499238785, 1162069484, 865938423, -1457256794, -424608304, 1842303896, 869465332, 1742608498, 17020231, -1314301516, -1753213125, -1418951972, -1481691660, 767859675, -648044111, -432128420, -1222657189, -245384517, -367769363, -2134746451, -2003774087, -2143011728 };  // 0x01400420
+MapU gMapU;  // 0x01527b8c

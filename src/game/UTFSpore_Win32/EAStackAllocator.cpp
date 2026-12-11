@@ -62,6 +62,32 @@ public:
 extern "C" void* SP_Pool_AllocGlobal(uint32 size, uint32* pActual, void* ctx); // 0x00928ad0
 // ---- items of slice s00928b00 end
 
+// @ 0x009289f0
+struct cSPMemPoolLock {
+    CRITICAL_SECTION cs;
+    int ref;
+};
+struct cSPMemPool {
+    char pad00[0x4e4];
+    cSPMemPoolLock* mCS;
+    void* AllocCore(unsigned size, unsigned flags);  // 0x00927be0
+    void* LockedAlloc(unsigned a1, int a2, int a3, int a4, int a5, int a6);
+};
+void* cSPMemPool::LockedAlloc(unsigned a1, int a2, int a3, int a4, int a5, int a6)
+{
+    cSPMemPoolLock* cs = mCS;
+    if (cs != 0) {
+        EnterCriticalSection(&cs->cs);
+        cs->ref++;
+    }
+    void* r = AllocCore(a1, a2);
+    if (cs != 0) {
+        cs->ref--;
+        LeaveCriticalSection(&cs->cs);
+    }
+    return r;
+}
+
 // @ 0x00928b00
 namespace EA { namespace Allocator {
 void StackAllocator_s0092_8b00::Init(Block_s0092_8b00* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx)

@@ -106,7 +106,7 @@ wchar_t const * GetDirFromID(unsigned int key)
 
 // @ 0x00688cb0
 namespace SP {
-extern "C" wchar_t const * GetDataDir()
+extern "C" wchar_t const * GetDataDir() throw(...)
 {
   unsigned key = 0xa02149;
   return g_dirMap.OpBr(&key)->mpBegin;

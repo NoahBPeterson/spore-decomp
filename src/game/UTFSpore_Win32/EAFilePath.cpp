@@ -21,8 +21,8 @@ extern "C" void WString_insert2(void*, const void*, unsigned);
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
 extern "C" void WString_insert2(void*, const void*, unsigned);
-extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length);
-extern "C" int  ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2);
+extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length) throw(...);
+extern "C" int  ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...);
 namespace EA {
 namespace IO {
 class FilePath { public:
@@ -94,7 +94,7 @@ void* VectorDoInsertValue(void* self, const void* value, uint32 pos); // 0x011e0
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* kTempPathPrefix[23];  // 0x0154e028
-extern const wchar_t kReservedSubstring[];   // 0x0143e664
+extern "C" const wchar_t kReservedSubstring[];   // 0x0143e664
 struct FixedPathString {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
@@ -162,7 +162,7 @@ bool EA::IO::FilePath::SafeReplace(const unsigned short* arg0, const unsigned sh
 }
 
 // @ 0x0092fe00
-extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length)
+extern "C" bool EnsureTrailingPathSeparator(unsigned short* path, int length) throw(...)
 {    if (length == -1) {
         length = (int)wcslen((const wchar_t*)path);
     }
@@ -181,7 +181,7 @@ static inline bool IsTrailingPathSeparator(const unsigned short* componentEnd)
 }
 
 // @ 0x0092fe60
-extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2)
+extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned short* c1, const unsigned short* c2) throw(...)
 {
     unsigned short* p = dst;
     const unsigned short* start = c1;
@@ -684,7 +684,7 @@ bool FUN_00930950(const wchar_t* path, int len)
 
 // @ 0x009309b0
 namespace EA { namespace IO {
-extern "C" wchar_t* FUN_009309b0(wchar_t* dest, const wchar_t* src, const wchar_t* arg3, int arg4)
+extern "C" wchar_t* FUN_009309b0(wchar_t* dest, const wchar_t* src, const wchar_t* arg3, int arg4) throw(...)
 {
     if (FUN_00930950(src, 4)) {
         if (wcslen(src) < 0x103) {
@@ -770,7 +770,7 @@ bool IsSubdirectory(const wchar_t* parent, const wchar_t* child, int mode)
 
 // @ 0x00930ba0
 namespace EA { namespace IO {
-extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast)
+extern "C" const wchar_t* FUN_00930ba0(const wchar_t* first, const wchar_t* last, const wchar_t* setFirst, const wchar_t* setLast) throw(...)
 {
     for (; first != last; ++first) {
         const wchar_t* ps = setFirst;

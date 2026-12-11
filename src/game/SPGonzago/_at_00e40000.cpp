@@ -180,8 +180,8 @@ struct cRenderTargetUser {
 };
 void EA_Messaging_RemoveHandler(void* handler, void* owner, void* ids,
                                 void* extra, unsigned flags); // 0x00571db0
-extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50() throw(...);                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay() throw(...);                // 0x0067de40
 extern uint8_t gForceTimelineMode;                         // @ 0x16acdf0
 struct cSPUITimeline {
     uint32_t         mVtbl;                                // +0x00
@@ -300,8 +300,8 @@ struct cSPUITimelineShutdown {
 // ---- items of slice s00e44200 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cNotifier67dd50* Renderer_0067dd50();                // 0x0067dd50
-extern "C" cHSM67de40*      StatusDisplay();                // 0x0067de40
+extern "C" cNotifier67dd50* Renderer_0067dd50() throw(...);                // 0x0067dd50
+extern "C" cHSM67de40*      StatusDisplay() throw(...);                // 0x0067de40
 
 // ---- items of slice s00e44d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gkHalf;                                   // 0x01471064  (0.5f)
@@ -546,7 +546,7 @@ static inline cTimelinePanel* BASE(cSPUITimeline_s00e4_5760* self) {
 }
 struct VecContainer;                                        // 0x00e45fe0 (member: IsMember)
 struct VisNode;                                             // 0x00e46020 (member: SetVisibleRecursive)
-extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj);  // 0x00e45e90
+extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...);  // 0x00e45e90
 struct PropLayoutCtor;                                     // 0x00e46260 (member: Construct)
 struct VecContainer {
     uint8_t pad00[0xc0];                                    // +0x00
@@ -649,7 +649,7 @@ struct TimelineWin {
     virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
     virtual Vec2 Transform(Vec2 v); // +0xc0
 };
-extern "C" unsigned short DAT_01667bae;        // 0x1667bae
+extern "C" unsigned short g_1667bae;        // 0x1667bae
 struct ObjA8;
 struct IPropList;
 struct Timeline;
@@ -712,7 +712,7 @@ struct Timeline {
 // ---- items of slice s00e46600 end
 
 // ---- items of slice s00e47520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char DAT_013f6b3c[];                                // 0x13f6b3c "UI"
+extern "C" const char g_allocName_13f6b3c[];                                // 0x13f6b3c "UI"
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -870,14 +870,14 @@ struct SPUIPropertyLayout {
     void  FUN_00e47300();           // dtor body
     void* FUN_00e47180(u8 flags);   // deleting destructor
 };
-extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b);             // 0x806e40
+extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...);             // 0x806e40
 PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 // ---- items of slice s00e47520 end
 
 // ---- items of slice s00e47930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t* g_015a5b30;
 extern wchar_t* g_015a5b50;
-void* operator new(unsigned int, const char*, int, int, int, int);
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete[](void*);   // 0x00f47380
 struct Key3 { uint32_t a, b, c; };
 struct KeyPtr { int a, b, c; void* d; };
@@ -1206,13 +1206,13 @@ UIMgr* GetUIMgr();                                                  // 0x00b3d41
 IPropMgr* PropertyManager();                                        // 0x0067de30
 IResMan* GetManager();                                              // 0x0067dcd0
 bool GetArrayKeys(IPropList* p, uint32_t id, int* count, Key3** keys);   // 0x006a0ae0
-extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropList* p, uint32_t id, uint32_t* out) throw(...);  // 0x00410370
 bool GetPropertyAsText(IPropList* p, uint32_t id, cString_s00e4_7930* s);      // 0x006a1360
 bool GetPropertyAsKey(IPropList* p, uint32_t id, Key3* out);        // 0x006a1250
 bool GetPropertyAsColorRGB(IPropList* p, uint32_t id, V3* out);     // 0x006a11b0
 void SetNumberString(int64_t v, wchar_t* buf, int n);               // 0x00881ae0
 void SetWindowImage(IWindow_s00e4_7930* w, Key3* k, int a);                    // 0x00807bb0
-extern "C" void SetWindowScale_00808210(IWindow_s00e4_7930* w, float s);                           // 0x00808210
+extern "C" void SetWindowScale_00808210(IWindow_s00e4_7930* w, float s) throw(...);                           // 0x00808210
 void SetImageFromLayout(IWindow_s00e4_7930* w, cSPUILayout_s00e4_7930* l, uint32_t id, int a);   // 0x00806a60
 uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d0
 void FillTimelineData(Owner* o, TLocal* t, uint32_t inst, IPropList* p);  // 0x00e45e90
@@ -1308,7 +1308,7 @@ void* __cdecl PropertyManager_s00e4_8bb0();                                 // 0
 void* __cdecl MessageServer();                                   // 0x67dcc0
 void* __fastcall LayoutCtor(void* p);                             // 0x810000
 bool  __cdecl GetPropertyAsText(void* p, u32_s00e4_8bb0 id, void* out);     // 0x6a1360
-extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x); // 0x8822e0
+extern "C" void  __cdecl SetMoneyString_008822e0(double v, void* buf, int n, const wchar_t* fmt, int x) throw(...); // 0x8822e0
 void  __cdecl ReloadCB(void* a, void* b);                        // 0xe48da0
 extern "C" u32_s00e4_8bb0 g_015a5b30_s00e4_8bb0;
 struct Prop_s00e4_8bb0 {
@@ -2296,7 +2296,7 @@ code_r0x00e45bff:
 }
 
 // @ 0x00e45e90
-extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj)
+extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...)
 {
     uint8_t* self = (uint8_t*)a1;
     bool bVar2 = (key == 0x1e4cfa6d) || (key == 0x94995d55u);
@@ -2965,7 +2965,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mbFlag6d = 0;
     mField70 = 0.0f;
     mField74 = 0.0f;
-    mpTextCap = &DAT_01667bae;
+    mpTextCap = &g_1667bae;
     mpTextBegin = &gEmptyString16;
     mpTextEnd = &gEmptyString16;
     mpOwnerH = 0;
@@ -3123,7 +3123,7 @@ void PL::FUN_00e47700(PtrVec* src)
         return;
 
     PL* p;
-    if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+    if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
         p = t->Fn471e0();
     else
         p = 0;
@@ -3151,7 +3151,7 @@ void PL::FUN_00e47700(PtrVec* src)
     int n = (int)(mVec.mEnd - mVec.mBegin);
     for (int i = 0; i < n; ++i) {
         PL* q;
-        if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+        if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
             q = t->Fn471e0();
         else
             q = 0;
@@ -3689,7 +3689,7 @@ void C::Setup()
 {
     if (!mbSetup) {
         if (mpParentWin && mLayoutKey) {
-            void* mem = operator new[](0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+            void* mem = operator new[](0x18, (const char*)&g_allocName_13f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
             mLayout.Set(lay);
 

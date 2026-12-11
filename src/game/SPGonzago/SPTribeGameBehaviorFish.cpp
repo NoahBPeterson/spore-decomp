@@ -323,7 +323,7 @@ struct cOrderNodeView {
 };
 }
 namespace SP {
-extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side);   // 0x009216a0
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);   // 0x009216a0
 }
 namespace SP {
 class cSPCreatureCitizen_s00d7_1f80 : public cTribeMember {
@@ -459,7 +459,7 @@ struct S00b81630 { void __thiscall FUN_00b81630(void* a, void* b); };           
 int   HotSpotGetClosest(void* pos, float radius);                              // 0x00c8f040 (cdecl)
 void* FUN_00c94430_out(int a, int* out);                                       // 0x00c94430
 void* FUN_00c94430_val(int a, int v);                                          // 0x00c94430
-extern "C" float FUN_00c420f0(void* a, float b, float c);                                 // 0x00c420f0
+extern "C" float FUN_00c420f0(void* a, float b, float c) throw(...);                                 // 0x00c420f0
 struct RLC {
 };
 class cTribeGameBehaviorFish_s00d7_4060 {
@@ -835,7 +835,7 @@ void SP_ClearCellAtPos(const SP::cSPVector3* pos, unsigned index)
 }
 
 // @ 0x00d72770
-extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index)
+extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index) throw(...)
 {
     if (s != 0) {
         if (index < (unsigned)s->mCells.size())
@@ -845,7 +845,7 @@ extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index)
 }
 
 // @ 0x00d727b0
-extern "C" int SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out)
+extern "C" int SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...)
 {
     *out = 0xffffffff;
     unsigned count = (unsigned)s->mCells.size();

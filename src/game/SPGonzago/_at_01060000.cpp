@@ -29,7 +29,7 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef          int   s32;
-extern "C" void* __cdecl SpaceGameGet();                          // 0x01002bd0 SP::SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                          // 0x01002bd0 SP::SpaceGameGet
 struct GameDataS {
     void* FUN_00bfc5f0();                              // 0x00bfc5f0 cGameData::SetGameDataOwner2
 };

@@ -44,7 +44,7 @@ struct cSPMatrix3_s005d_87a0 {
     cSPMatrix3_s005d_87a0& Assign(const cSPMatrix3_s005d_87a0& other);   // 0x0041CB40
     static const cSPMatrix3_s005d_87a0 IDENTITY;              // 0x015EF16C
 };
-extern const cSPVector3_s005d_87a0 kZeroVector3;              // 0x015EF03C
+extern "C" const cSPVector3_s005d_87a0 kZeroVector3_15ef03c;              // 0x015EF03C
 struct cSPQuaternion_s005d_87a0 {
     float x, y, z, w;
     cSPQuaternion_s005d_87a0() {}
@@ -58,7 +58,7 @@ cSPQuaternion_s005d_87a0 QuaternionFromMatrix33(const cSPMatrix3_s005d_87a0& m, 
 }
 }
 }
-extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t);    // 0x005B2500
+extern "C" cSPQuaternion_s005d_87a0 Slerp_005b2500(const cSPQuaternion_s005d_87a0& a, const cSPQuaternion_s005d_87a0& b, float t) throw(...);    // 0x005B2500
 namespace SP {
 cSPMatrix3_s005d_87a0 Matrix3FromQuaternion(const cSPQuaternion_s005d_87a0& q);                        // 0x0059C190
 }
@@ -68,7 +68,7 @@ struct cSPTransform_s005d_87a0 {
     cSPVector3_s005d_87a0 mTranslation;       // +0x4
     float mScale;                  // +0x10
     cSPMatrix3_s005d_87a0 mRotation;          // +0x14
-    cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3), mScale(1.0f) {
+    cSPTransform_s005d_87a0() : mFlags(0), mModificationCount(0), mTranslation(kZeroVector3_15ef03c), mScale(1.0f) {
         mRotation.Assign(cSPMatrix3_s005d_87a0::IDENTITY);
     }
     cSPTransform_s005d_87a0& operator=(const cSPTransform_s005d_87a0& x);   // 0x00537DC0

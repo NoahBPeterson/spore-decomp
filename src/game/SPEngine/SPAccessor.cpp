@@ -35,7 +35,7 @@ struct IResourceManager {
 
 // ---- items of slice s0080d670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
+extern "C" void  __cdecl  VisitWindowTreeDepthFirst(void*, void*, void*) throw(...);    // 0x807d30 SPUIHelpers::VisitWindowTreeDepthFirst
 // ---- items of slice s0080d670 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -94,7 +94,7 @@ void ResourceManager(uint32_t param)
 }
 
 // @ 0x0080d710
-extern "C" void __stdcall SetHighlight(void* a, int b, u8 c)
+extern "C" void __stdcall SetHighlight(void* a, int b, u8 c) throw(...)
 {
     u8 local[8];
     local[0] = c;
@@ -306,7 +306,7 @@ SP::cIPropertyManager* SP::PropertyManager()
 }
 
 void* gCanvas;  // 0x015fcc58
-namespace SP { extern "C" void* Canvas_0067cad0(); }
+namespace SP { extern "C" void* Canvas_0067cad0() throw(...); }
 
 // @ 0x0067cad0
 void* SP::Canvas_0067cad0()
@@ -315,7 +315,7 @@ void* SP::Canvas_0067cad0()
 }
 
 void* gCursorManager;  // 0x015fcc60
-namespace SP { extern "C" void* CursorManager_0067caf0(); }
+namespace SP { extern "C" void* CursorManager_0067caf0() throw(...); }
 
 // @ 0x0067caf0
 void* SP::CursorManager_0067caf0()
@@ -324,7 +324,7 @@ void* SP::CursorManager_0067caf0()
 }
 
 void* gShadowWorld;  // 0x015fcc6c
-namespace SP { extern "C" void* ShadowWorld(); }
+namespace SP { extern "C" void* ShadowWorld() throw(...); }
 
 // @ 0x0067cb20
 void* SP::ShadowWorld()
@@ -334,7 +334,7 @@ void* SP::ShadowWorld()
 
 namespace SP { class cPollinator; }
 SP::cPollinator* gPollinator;  // 0x015fcc70
-namespace SP { extern "C" SP::cPollinator* Pollinator_0067cb30(); }
+namespace SP { extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...); }
 
 // @ 0x0067cb30
 SP::cPollinator* SP::Pollinator_0067cb30()
@@ -343,7 +343,7 @@ SP::cPollinator* SP::Pollinator_0067cb30()
 }
 
 void* gObjectTemplateDB;  // 0x015fcc74
-namespace SP { extern "C" void* ObjectTemplateDB_0067cb40(); }
+namespace SP { extern "C" void* ObjectTemplateDB_0067cb40() throw(...); }
 
 // @ 0x0067cb40
 void* SP::ObjectTemplateDB_0067cb40()
@@ -352,7 +352,7 @@ void* SP::ObjectTemplateDB_0067cb40()
 }
 
 void* gRenderer;  // 0x015fd8c0
-namespace SP { extern "C" void* Renderer_0067dd50(); }
+namespace SP { extern "C" void* Renderer_0067dd50() throw(...); }
 
 // @ 0x0067dd50
 void* SP::Renderer_0067dd50()
@@ -362,7 +362,7 @@ void* SP::Renderer_0067dd50()
 
 namespace SP { class cIGraphicsSystem; }
 SP::cIGraphicsSystem* gGraphicsSystem;  // 0x015fd8d4
-namespace SP { extern "C" SP::cIGraphicsSystem* GraphicsSystem_0067dda0(); }
+namespace SP { extern "C" SP::cIGraphicsSystem* GraphicsSystem_0067dda0() throw(...); }
 
 // @ 0x0067dda0
 SP::cIGraphicsSystem* SP::GraphicsSystem_0067dda0()
@@ -371,7 +371,7 @@ SP::cIGraphicsSystem* SP::GraphicsSystem_0067dda0()
 }
 
 void* gTextureManager;  // 0x015fd8dc
-namespace SP { extern "C" void* TextureManager_0067ddc0(); }
+namespace SP { extern "C" void* TextureManager_0067ddc0() throw(...); }
 
 // @ 0x0067ddc0
 void* SP::TextureManager_0067ddc0()
@@ -381,7 +381,7 @@ void* SP::TextureManager_0067ddc0()
 
 namespace SP { class cIEffectsRenderer; }
 SP::cIEffectsRenderer* gEffectsRenderer;  // 0x015fd8f4
-namespace SP { extern "C" SP::cIEffectsRenderer* EffectsRenderer(); }
+namespace SP { extern "C" SP::cIEffectsRenderer* EffectsRenderer() throw(...); }
 
 // @ 0x0067de00
 SP::cIEffectsRenderer* SP::EffectsRenderer()
@@ -390,7 +390,7 @@ SP::cIEffectsRenderer* SP::EffectsRenderer()
 }
 
 void* gStatusDisplay;  // 0x015fd8f8
-namespace SP { extern "C" void* StatusDisplay(); }
+namespace SP { extern "C" void* StatusDisplay() throw(...); }
 
 // @ 0x0067de40
 void* SP::StatusDisplay()
@@ -399,7 +399,7 @@ void* SP::StatusDisplay()
 }
 
 void* gIDGenerator;  // 0x015fd900
-namespace SP { extern "C" void* IDGenerator_0067de60(); }
+namespace SP { extern "C" void* IDGenerator_0067de60() throw(...); }
 
 // @ 0x0067de60
 void* SP::IDGenerator_0067de60()
@@ -408,7 +408,7 @@ void* SP::IDGenerator_0067de60()
 }
 
 void* gOnlineSystem;  // 0x015fd910
-namespace SP { extern "C" void* OnlineSystem(); }
+namespace SP { extern "C" void* OnlineSystem() throw(...); }
 
 // @ 0x0067de90
 void* SP::OnlineSystem()

@@ -40,7 +40,7 @@ namespace nSPSkinner {
 struct cPaintSystem {  // defined in SPBake/SPSkinnerPaintSystem.cpp
     void ResetEditorAOCache();  // 0x005227a0
 }; }
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
@@ -58,7 +58,7 @@ inline void ReserveScratchSlots()
 namespace SP {
 
 bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
-extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b);  // 0x0041dd90
+extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b) throw(...);  // 0x0041dd90
 bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mUniformScale (+0x1d8),
@@ -585,7 +585,7 @@ struct RasterIdGenerator {
     virtual void i0();
     virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d);   // +0x04
 };
-extern "C" RasterIdGenerator* IDGenerator_0067de60();          // 0x0067de60
+extern "C" RasterIdGenerator* IDGenerator_0067de60() throw(...);          // 0x0067de60
 void RegisterCreatureModels(int instance, unsigned int group, int diffuse, int normal, int e);   // 0x004615e0
 extern "C" char g_15d8e28[];                        // 0x015d8e28
 struct RasterSkinPart : public SP::cSPEditorSkinPart {
@@ -983,3 +983,6 @@ void cExportHelper::ExportMeshBegin(unsigned int numSubmeshes, bool ascii)
     fprintf(file, "<MESH VERSION=\"1000\" NUMSUBMESH=\"%d\">\n", export_num_meshes);
 }
 }  // namespace nSPSkinner
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_15d8e28[2192]; }  // 0x015d8e28

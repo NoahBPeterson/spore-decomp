@@ -26,11 +26,11 @@ AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
 struct Iter_008de840;
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
-extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int);             // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);             // 0x009216a0
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
@@ -490,7 +490,7 @@ AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last);
 AutoRefObj* Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
 AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
-extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...);
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -1139,7 +1139,7 @@ AutoRefObj* Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 }
 
 // @ 0x008df050
-extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
+extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest) throw(...)
 {
     while (last != first) {
         --last;
@@ -1486,3 +1486,6 @@ EA::ResourceMan::Manager* EA::ResourceMan::GetManager()
 {
     return gResourceManager;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_1436ab8[48] = { -1, -1, -1, -1, 82, 101, 115, 111, 117, 114, 99, 101, 47, 77, 103, 114, 0, 0, 0, 0, 82, 101, 115, 111, 117, 114, 99, 101, 47, 84, 101, 109, 112, 32, 84, 121, 112, 101, 73, 100, 32, 65, 114, 114, 97, 121, 0, 0 };  // 0x01436ab8

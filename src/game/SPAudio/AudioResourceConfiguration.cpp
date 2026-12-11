@@ -40,7 +40,7 @@ struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
 namespace eastl { struct string8_s0084_0250; }
-extern "C" void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...);  // 0x00840c70
+extern "C" void SprintfAppend(eastl::string8_s0084_0250*, char const*, ...) throw(...);  // 0x00840c70
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace EA { namespace IO { class IStream; } }
@@ -52,7 +52,7 @@ typedef eastl::pair<unsigned int, EA::Variant> PropertyEntry;
 
 // Retail external functions and globals.
 void* __cdecl RBTreeIncrement(void* node);                                                               // 0x00921580
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* head, int side);                               // 0x009216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...);                               // 0x009216a0
 __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* first, const PropertyEntry* last,
                                      const uint32_t* key, bool compare);                                 // 0x00612db0
 // EA::Variant::Construct is protected in the header and carries no address; this stand-in is the retail thiscall.
@@ -60,21 +60,21 @@ struct VariantConstructor {
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
 bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
-extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z);                                          // 0x00692720
-extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692740
-extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692760
+extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
+extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
+extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760
 // eastl::vector<PropertyEntry>::resize(n), a thiscall
 struct PropertyMapVector {
     void resize(unsigned n);                                                                                 // 0x006a2b80
 };
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
-extern "C" void* __fastcall Sub_446ff0(const EA::Variant* v);                                               // 0x00446ff0
+extern "C" void* __fastcall Sub_446ff0(const EA::Variant* v) throw(...);                                               // 0x00446ff0
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
 extern const unsigned int kMutexWaitInfinite = 0xffffffff;                                                            // 0x01452340
-extern const uint32_t kGainPropertyId;                                                                   // 0x01452390
-extern const float kDefaultGainValue;                                                                    // 0x015d1168
-extern const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
+extern "C" const uint32_t kGainPropertyId;                                                                   // 0x01452390
+extern "C" const float kDefaultFloatValue;                                                                    // 0x015d1168
+extern "C" const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0
 extern char gEmptyString8[];                                                                             // 0x01667bac
 extern wchar_t gEmptyString16[];                                                                         // 0x01667bac
 
@@ -106,7 +106,7 @@ struct AudioSystemSymbolLookup {
     virtual void Slot56(); virtual void Slot57(); virtual void Slot58();
     virtual const char* ConvertIdToSymbol(uint32_t id);                                                  // +0xec
 };
-extern "C" AudioSystemSymbolLookup* GetSystemAT();                                                             // 0x00a206f0
+extern "C" AudioSystemSymbolLookup* GetSystemAT() throw(...);                                                             // 0x00a206f0
 
 union UintFloatBits {
     uint32_t u;
@@ -1103,7 +1103,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                         else
                             p = static_cast<const float*>(it->second.mPointer.mpData);
                     } else {
-                        p = &kDefaultGainValue;
+                        p = &kDefaultFloatValue;
                     }
                     gain = *p * gain;
                 }

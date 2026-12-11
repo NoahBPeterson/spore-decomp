@@ -108,18 +108,18 @@ struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
     void RemoveEvent(unsigned int, char);  // 0x00dd6d10
 };
 struct PropertyHolder;
-extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 struct cSPVector2;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**) throw(...); }  // 0x006a0920
 struct IRefCounted;
-extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 struct cCreatureData;
 void DestroyCreature(cCreatureData*, unsigned int);  // 0x0102c340
 struct AmbAutoRefPair;
-extern "C" AmbAutoRefPair* CopyAmbRefPairs(AmbAutoRefPair*, AmbAutoRefPair*, AmbAutoRefPair*);  // 0x00a35070
+extern "C" AmbAutoRefPair* CopyAmbRefPairs(AmbAutoRefPair*, AmbAutoRefPair*, AmbAutoRefPair*) throw(...);  // 0x00a35070
 struct Vec3;
-extern "C" void* SP_CreateUFO(int, int*, Vec3*);  // 0x0102acb0
+extern "C" void* SP_CreateUFO(int, int*, Vec3*) throw(...);  // 0x0102acb0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -147,7 +147,7 @@ extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManag
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
 extern "C" void  *PropertyManager();                // 0x0067de30
-extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
+extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out) throw(...); // 0x006a10c0 GetPropertyAsVector2
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
 extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
@@ -285,7 +285,7 @@ struct Vec3 { float x, y, z; };
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" u8     FUN_00c0b770(void *o);            // 0x00c0b770
 extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
-extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
+extern "C" u8     GetPropertyAsVector2(void *plist, u32 hash, void *out) throw(...); // 0x006a10c0 GetPropertyAsVector2
 extern u8    gModeA;                 // 0x01654c01
 extern u8    gModeB;                 // 0x01654c02
 extern u32   kVtblA;                 // 0x0147b108
@@ -627,7 +627,7 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 // ---- items of slice s00d4bc60 end
 
 // ---- items of slice s00d4d5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
+extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side) throw(...); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_00920090();                                          // 0x920090 property-event factory owner
 extern char gVtbl_cSPDramaManager0[];  // 0x0147b5ec
@@ -976,7 +976,7 @@ struct cBehaviorStimuli_s00d5_0380 {
     void* Add(u32 a, u32 b, float c, u32 d);               // 0x00bc97f0 (ret 0x10)
     void  ClearAll(u32 a, u32 b);                          // 0x00bc98f0 (ret 8)
 };
-extern "C" void* __cdecl LowerBoundId(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
+extern "C" void* __cdecl LowerBoundId(void* first, void* last, const u32* key, u32 flag) throw(...); // 0x00d01260
 extern "C" void* __stdcall FUN_00d50040(u32 effectKey, float* pos, float a, float b); // 0x00d50040
 typedef void (__thiscall *VoidThunk)(void*);
 static inline void AddRefObj(void* o) { ((VoidThunk)(*(void***)o)[0])(o); }
@@ -1658,11 +1658,11 @@ extern "C"
     RT::CreatureHost* __cdecl GetCreatureHost();            // 0x00b3d480
     RT::PlanetModel* __cdecl GetPlanetModel();              // 0x00b3d350
     RT::Router* __cdecl GetRouter();                        // 0x00401010
-    extern "C" int __cdecl FUN_00ac8fa0(void* owner, unsigned id, unsigned defaultValue);     // 0x00ac8fa0
-    extern "C" char __cdecl FUN_00b931c0(RT::Scenario* s, int a, int b);                        // 0x00b931c0
+    extern "C" int __cdecl FUN_00ac8fa0(void* owner, unsigned id, unsigned defaultValue) throw(...);     // 0x00ac8fa0
+    extern "C" char __cdecl FUN_00b931c0(RT::Scenario* s, int a, int b) throw(...);                        // 0x00b931c0
     void __cdecl PlaceNewCreature(RT::Vec3_s00d5_12f0* pos, int infoId, int one, RT::Herd* h, int zero, int one2);  // 0x00c099e0
-    extern "C" void CreateGameDataVector(); // 0x00cd7d10
-    extern "C" void Fn_00d3d420(); // 0x00d3d420
+    extern "C" void CreateGameDataVector() throw(...); // 0x00cd7d10
+    extern "C" void Fn_00d3d420() throw(...); // 0x00d3d420
     void F_accbb0(); // 0x00accbb0
     void F_accc30(); // 0x00accc30
     void F_ace070(); // 0x00ace070
@@ -2131,7 +2131,7 @@ void SP::cSPDramaManager_s00d4_bc60::HandleMeteorImpact(void* impact)
 }
 
 // @ 0x00d4cce0
-extern "C" void WriteSTLMapT_00d4cce0(ISerializer* pIO, VecMapGD* pMap)
+extern "C" void WriteSTLMapT_00d4cce0(ISerializer* pIO, VecMapGD* pMap) throw(...)
 {
     int n = (int)(pMap->mpEnd - pMap->mpBegin);
     void* stream = pIO->v20()->v18();

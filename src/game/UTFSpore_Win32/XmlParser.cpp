@@ -92,9 +92,9 @@ extern "C" int   XML_GetErrorCode(void* parser);                                
 extern "C" void  XML_SetUserData(void* parser, void* userData);                 // 0x009032e0
 extern "C" void  XML_SetElementHandler(void* parser, XML_StartElementHandler start, XML_EndElementHandler end); // 0x00903300
 extern "C" void  XML_SetCharacterDataHandler(void* parser, XML_CharacterDataHandler handler); // 0x00903320
-extern "C" void  FUN_00903340(void* parser, XML_CommentHandler handler); // 0x00903340
-extern "C" void  FUN_00903350(void* parser, XML_DefaultHandler handler); // 0x00903350
-extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end); // 0x00903370
+extern "C" void  FUN_00903340(void* parser, XML_CommentHandler handler) throw(...); // 0x00903340
+extern "C" void  FUN_00903350(void* parser, XML_DefaultHandler handler) throw(...); // 0x00903350
+extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end) throw(...); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
 
@@ -105,7 +105,7 @@ namespace DOM {
 
 __declspec(noinline) wchar_t LookupStandardHTMLEntity(int entity);              // 0x008e5580
 void CommentHandler(void* user, const wchar_t* s);                              // 0x008e5930
-extern "C" void Fn8e5980(void* self, short* p, int n);                               // 0x008e5980
+extern "C" void Fn8e5980(void* self, short* p, int n) throw(...);                               // 0x008e5980
 
 class XmlParser {
 public:

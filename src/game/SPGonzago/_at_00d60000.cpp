@@ -37,7 +37,7 @@ struct Node {
     u32  mFlags;                // +0x6c
     int  Parent();              // 0x00ff0420
 };
-extern "C" Node* DramaManagerInstance();          // 0x00d51660
+extern "C" Node* DramaManagerInstance() throw(...);          // 0x00d51660
 struct CreatureB {
 };
 struct StimSetB {

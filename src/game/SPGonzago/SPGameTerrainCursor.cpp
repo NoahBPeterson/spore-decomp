@@ -255,7 +255,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);     // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac88f0
 }
 namespace Simulator {
 }
@@ -266,10 +266,10 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);       // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);       // 0x00ac8750
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);     // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac8780
 }
 namespace Simulator {
 }
@@ -315,7 +315,7 @@ namespace Simulator {
 // ---- items of slice s0131c960 end
 
 // @ 0x00b30d70
-extern "C" void* __cdecl SP_GetGameTerrainCursor()
+extern "C" void* __cdecl SP_GetGameTerrainCursor() throw(...)
 {
     if (g_167e898 == 0) {
         void* p = operator new[](0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
@@ -401,3 +401,8 @@ void InitGameTerrainCursorAttributes()
     { Attribute a("mAnchorValid", 0x25b3050, 0x160, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)(const string8_s0131_c960&, void*))&ParseULong, (void (__cdecl*)(char*, void*))&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool); *(Attribute*)&GameTerrainCursor_sAttributes[11] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot GameTerrainCursor_sAttributes[12]; }  // 0x01568e18
+void* g_167e7a4 = 0;  // 0x0167e7a4
+void* g_167e898 = 0;  // 0x0167e898

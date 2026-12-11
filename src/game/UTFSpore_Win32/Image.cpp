@@ -128,7 +128,7 @@ void ImageTable::Add(void* obj, uchar k)
 }
 
 // @ 0x00957c20
-extern "C" void __cdecl Fn00957c20(int a, int b)
+extern "C" void __cdecl Fn00957c20(int a, int b) throw(...)
 {
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }
@@ -200,3 +200,6 @@ void __cdecl ProcessPendingTextures()
 {
     Fn00957c40(GetGlobalImageTable());
 }
+
+// globals this file uses, with the values the game starts with
+ImageTable g_imageTable_166b140;  // 0x0166b140

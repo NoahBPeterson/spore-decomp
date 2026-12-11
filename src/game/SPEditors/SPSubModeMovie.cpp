@@ -113,8 +113,8 @@ public:
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
-extern "C" int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
+extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
 struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
@@ -125,7 +125,7 @@ namespace SP { class cPropertyList; }
 namespace eastl { class allocator; }
 namespace SP { bool GetPropertyAsString8(SP::cPropertyList const*, unsigned int, eastl::basic_string<char, eastl::allocator>*); }  // 0x006a13b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
@@ -305,7 +305,7 @@ extern const char* const gFmtMsg;      // 0x01524438
 extern const char* const gFmtMsgNoArg; // 0x0152443C
 const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
-extern const wchar_t gFmtW[];    // 0x013F5C04
+extern "C" const wchar_t g_13f5c04[];    // 0x013F5C04
 static const char gFmtS[] = "%s";       // 0x013F5B98
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void* p);
@@ -481,12 +481,12 @@ struct IPropertyManager {
     virtual void s10();
     virtual bool GetPropertyList(uint32_t instanceId, uint32_t groupId, IPropertyList** out);   // +0x2C
 };
-extern "C" void Decrypt(eastl::string* src, eastl::string* dst);    // 0x0060BF00 (cdecl)
+extern "C" void Decrypt(eastl::string* src, eastl::string* dst) throw(...);    // 0x0060BF00 (cdecl)
 struct ILocale { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
                  virtual const eastl::string16_s0063_ba50& GetLanguage(); };   // +0x14
-extern "C" ILocale* StatusDisplay();                                // 0x0067DE40
+extern "C" ILocale* StatusDisplay() throw(...);                                // 0x0067DE40
 bool StrEq(const eastl::string16_s0063_ba50& a, const wchar_t* b);   // 0x006AB760 (cdecl)
-extern "C" void* GetDefaultAllocator_009512c0();   // 0x009512C0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // 0x009512C0
 extern AutoRef<cConnectingDialog_s0063_ba50> gConnectingDialog;   // 0x015F8A70
 struct cSPPlayModeSubModeBase { virtual ~cSPPlayModeSubModeBase() {} virtual void b1(); uint32_t pad[4]; };
 struct IHandler { virtual ~IHandler() {} virtual int h1(); };
@@ -589,7 +589,7 @@ extern const wchar_t gDflt13fe144[] = L"***";   // 0x013FE144
 extern const wchar_t gFmt13fe12c[] = L" %s";    // 0x013FE12C
 extern const uint32_t gMsgTable[12] = { 0x5493aeb, 0x55e5212, 0x55e8be4, 0x44db12e, 0x5b96086, 0x5b98f52, 0x5bd6378, 0x5dd52c7, 0x5d2c5c0, 0x62ff413, 0x62ff415, 0x62ff414 };   // 0x013FF09C
 extern void* gCalloutWhere;                                          // 0x0152481C
-extern const wchar_t gUrlDelims[];   // 0x013FA030
+extern "C" const wchar_t kSlash[];   // 0x013FA030
 extern char* gRecordingStopped;                       // 0x0152443C
 struct IWindow_s0063_caf0;
 struct IOther;
@@ -1030,7 +1030,7 @@ struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
 void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
 struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
-extern "C" CAch* GetController_00675250();                              // 0x00675250 (returns the global; no arguments)
+extern "C" CAch* GetController_00675250() throw(...);                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
 struct WStr16 {
     wchar_t* mpBegin;
@@ -1076,7 +1076,7 @@ virtual void a6();
 virtual void a7();
     virtual uint32_t v8();                            // +0x20
 };
-extern "C" IAudioSystem* GetSystemAT();                          // 0x00A206F0
+extern "C" IAudioSystem* GetSystemAT() throw(...);                          // 0x00A206F0
 static __forceinline bool GetTyped(IPropList_s0063_caf0* pl, uint32_t id, short type, void** out)
 {
     return pl->GetProp(id, out) && ((cProp*)*out)->mType == type;
@@ -1383,7 +1383,7 @@ virtual void s20();
 struct IPropList;
 bool __cdecl GetBoolProperty(IPropList* pl, uint32_t id, bool* out);          // 0x00407190
 void __cdecl CalloutMessageBox(void* where, const Key12* key);       // 0x00809DB0
-extern Key12 gKey15247e0, gKey15247ec, gKey1524810;
+extern "C" Key12 gKey15247e0; extern "C" Key12 gKey15247ec; extern "C" Key12 gKey1524810;  // 0x015247ec
 namespace EA {
 namespace DateTime {
 class DateTime_s0063_d9e0 { public:
@@ -1520,7 +1520,7 @@ virtual void p10();
 struct Variant_s0063_d9e0 { uint32_t w[4]; uint32_t flags; uint32_t pad[2]; };   // 0x0093db80
 void __fastcall Variant_FromString16(Variant_s0063_d9e0* self, int edx, const void* src, int a, int b, int c,
                                      int d);                                       // 0x93dd80
-extern "C" void __cdecl Encrypt(void* dst, const void* src);                                  // 0x60bcf0
+extern "C" void __cdecl Encrypt(void* dst, const void* src) throw(...);                                  // 0x60bcf0
 void CreateConnectingDialog();                       // 0x0063BC70
 void __cdecl DestroyConnectingDialog(bool b);        // 0x0063C060
 struct cSPPlayModeUIExt {
@@ -2185,7 +2185,7 @@ extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
-extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b); // 0x806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* win, int a, int b) throw(...); // 0x806e40
 extern "C" void* g_ytLoginKey;                                     // 0x15ad36c
 typedef unsigned char  uchar;
 typedef unsigned short ushort;
@@ -2307,7 +2307,7 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
     EStr8_s00f0_5ee0(const EStr8_s00f0_5ee0& o);                               // 0x0057cb10 (copy constructor)
 };
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
-extern "C" char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name);          // 0x006375e0 (string by value, freed by the callee)
+extern "C" char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name) throw(...);          // 0x006375e0 (string by value, freed by the callee)
 void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
 void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
@@ -2998,10 +2998,10 @@ void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
     ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, false);
     wchar_t wbuf[0x104];
     char cbuf[0x104];
-    Sprintf16((short*)wbuf, gFmtW, ((IMovieSystem*)(void*)mpMovieSystem)->GetMovieName());
+    Sprintf16((short*)wbuf, g_13f5c04, ((IMovieSystem*)(void*)mpMovieSystem)->GetMovieName());
     EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrFilename, gFmtS, cbuf);
-    Sprintf16((short*)wbuf, gFmtW, ((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
+    Sprintf16((short*)wbuf, g_13f5c04, ((ISaveArea*)SP_GetSaveArea(0x11ac197))->GetPath());
     EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrPathname, gFmtS, cbuf);
     IWindow_s0063_ba50* w = mUI->FindPlayModeUIWindow(0x42cadb8);
@@ -3152,15 +3152,15 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ConstructYouTubeVideoUploadXMLRequest(e
 bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063_caf0* in, eastl::string16_s0063_caf0* out)
 {
     WStr16 str;
-    const wchar_t* e = gUrlDelims;
+    const wchar_t* e = kSlash;
     while (*e) e += 1;
-    const wchar_t* dEnd = gUrlDelims + (e - gUrlDelims);
+    const wchar_t* dEnd = kSlash + (e - kSlash);
     const wchar_t* b = in->mpBegin;
     uint32_t len = (uint32_t)(in->mpEnd - b);
     if (len) {
         uint32_t npos = (uint32_t)-1;
         uint32_t pos = len - 1;
-        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, gUrlDelims, dEnd);
+        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, kSlash, dEnd);
         if (r != b) {
             int idx = (int)((r - 1) - b);
             if (idx != -1) {
@@ -4996,3 +4996,12 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13f5b98[108] = { 37, 115, 0, 0, 71, 0, 73, 0, 70, 0, 32, 0, 78, 0, 97, 0, 109, 0, 101, 0, 32, 0, 40, 0, 80, 0, 76, 0, 65, 0, 67, 0, 69, 0, 72, 0, 79, 0, 76, 0, 68, 0, 69, 0, 82, 0, 41, 0, 0, 0, 0, 0, 37, 0, 48, 0, 50, 0, 117, 0, 45, 0, 37, 0, 48, 0, 50, 0, 117, 0, 45, 0, 37, 0, 48, 0, 50, 0, 117, 0, 0, 0, 0, 0, 37, 0, 48, 0, 50, 0, 117, 0, 0, 0, 0, 0, 37, 0, 48, 0, 52, 0, 117, 0, 0, 0, 0, 0 };  // 0x013f5b98
+char g15247b0[12] = { 113, -31, -1, 118, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247b0
+char g15247bc[12] = { 19, -113, 3, -84, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247bc
+char g15247c8[12] = { 7, -40, -27, 27, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247c8
+char g15247d4[12] = { -116, -6, 96, -1, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247d4
+char g15247f8[12] = { 89, 21, 97, 92, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x015247f8
+char g1524804[12] = { -33, 35, -82, 127, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524804

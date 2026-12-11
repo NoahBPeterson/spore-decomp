@@ -170,7 +170,7 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);   // 0x00a206f0
 }
 }
 uint32_t SPIDFromName(const char* s);   // 0x00571cf0
@@ -341,7 +341,7 @@ struct cEventModifier_s00a3_8e40 : RefCountTemplate {
 
 // ---- items of slice s00a39ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gStrEmpty[];                 // 0x1667bac (shared empty eastl string)
-extern ResourceKey gEventModifiersKey;   // 0x15535ac
+extern "C" ResourceKey gEventModifiersKey;   // 0x15535ac
 namespace EA {
 struct RbTreeData_s00a3_9ce0 {
     int mAlloc;

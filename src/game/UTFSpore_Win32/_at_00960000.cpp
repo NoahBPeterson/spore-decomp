@@ -27,7 +27,7 @@ extern int   g_16f9110;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
-extern void* g_16f6568;         // shader state object pointer
+extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 
 // ---- items of slice s00961db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void (*g_free_16f4aec)(void*);   // operator delete(void*) thunk in the IAT
@@ -59,7 +59,7 @@ extern int   g_16f9110;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
 extern int   g_16f9140;
-extern void* g_16f6568;         // shader state object pointer
+extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 // ---- items of slice s00961db0 end
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -120,7 +120,7 @@ extern "C" void FUN_009804c0(void);
 extern "C" void FUN_009806f0(void);
 extern "C" void FUN_0097d9e0(void);
 extern "C" void* FUN_00c033a0(void* a, void* b, void* c);        // 0xc033a0 uninitialized_copy-ish
-extern char g_13ebb38[];   // 0x13ebb38 EASTL allocator
+extern "C" char kEastlAllocFile[];   // 0x13ebb38 EASTL allocator
 extern "C" void  FUN_00898550(void* a, unsigned n, void* v);     // uninitialized_fill_n
 extern "C" void  FUN_00c04920(void* sret, void* a, void* b, void* c, void* d); // uninitialized_copy
 extern "C" void  FUN_00898520(void* a, void* b, void* v);        // fill
@@ -225,7 +225,7 @@ void S962f00::f()
   ((S11f36a0*)*(void**)(self + 0x18))->f();
   void* dev = g_16f89d0;
   FUN_011f21a0();
-  void* shader = g_16f6568;
+  void* shader = gRendererFns;
   int (*sfn)(int) = *(int(**)(int))((char*)shader + 0x14);
   if (!sfn(*(int*)(self + 0x20))) return;
   g_16f9110 = 0;
@@ -423,7 +423,7 @@ void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
         if (want == 0)
             nb = 0;
         else
-            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, g_13ebb38, 0xd1);
+            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
         unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
         FUN_00898550(mid, n, val);
         unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);
@@ -506,3 +506,8 @@ FadeEffect::FadeEffect()
     *(void**)((char*)this + 0x04) = (void*)g_14422e0;
     *(void**)((char*)this + 0x0c) = (void*)g_14422a4;
 }
+
+// globals this file uses, with the values the game starts with
+int g_16f8afc = 0;  // 0x016f8afc
+int g_16f913c = 0;  // 0x016f913c
+int g_16f9140 = 0;  // 0x016f9140

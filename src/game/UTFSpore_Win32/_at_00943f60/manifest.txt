@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00943f60.cpp  ?AddHeaderEntryFieldV@HTTPHeaders@Internet@EA@@QAE_NHPBD@Z  00944db0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

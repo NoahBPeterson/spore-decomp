@@ -162,6 +162,78 @@ bool ReadInt32(ISerializerReadStream* stream, void* data)
     return true;
 }
 
+} // namespace Simulator
+void operator delete[](void*);  // 0x00f47380
+// @ 0x00ae0930
+struct VObj_00ae0930 {
+    virtual int v000();
+    virtual int v004();
+    virtual int v008();
+    virtual int v00c();
+    virtual int v010();
+    virtual int v014();
+    virtual int v018();
+    virtual int v01c();
+    virtual int v020();
+    virtual int v024();
+    virtual int v028();
+    virtual int v02c();
+    virtual int v030();
+    virtual int v034();
+    virtual int v038(int);
+};
+struct cTriggerMgr {
+    char pad_000[0x140];
+    VObj_00ae0930* f140;
+    char pad_144[0x15f - 0x144];
+    unsigned char f15f;
+    char pad_160[0x1a8 - 0x160];
+    unsigned f1a8;
+    int FUN_00adfd60(int a, int b, int c, int d, int e);  // 0x00adfd60
+    int PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6);
+};
+int cTriggerMgr::PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6)
+{
+    if (!f15f)
+        return 0;
+    if (a1 == 0)
+        return 0;
+
+    int r = f140->v038(a1);
+    f1a8 = 0;
+    if (a4 != 0) {
+        unsigned char* p = (unsigned char*)a4;
+        f1a8 = (unsigned)p[0] | ((unsigned)p[1] << 8) | ((unsigned)p[2] << 16) | ((unsigned)p[3] << 24);
+    }
+
+    return FUN_00adfd60(r, a2, a3, a5, a6);
+}
+
+// @ 0x00ae3310
+struct Obj_00ae3310 { void Reg(void* p, const void* g, const wchar_t* name); };
+extern char g_0156ad88;
+extern "C" bool FUN_00ae3310(Obj_00ae3310* self, void* p)
+{
+    if (p)
+        self->Reg(p, &g_0156ad88, L"n00ae3310");
+    return true;
+}
+
+// @ 0x00ae6970
+struct V_00ae6970 { virtual void v0(); virtual void f(); };
+struct E_00ae6970 { V_00ae6970* p; };
+struct C_00ae6970 { E_00ae6970* b; E_00ae6970* e; void Run(); };
+void C_00ae6970::Run()
+{
+    E_00ae6970* last = e;
+    for (E_00ae6970* i = b; i < last; ++i)
+        if (i->p)
+            i->p->f();
+    if (b && ((int*)b)[-1])
+        operator delete[](b);
+}
+namespace Simulator {
+
 // @ 0x00b6e3a0
 bool ReadInt32x3(ISerializerReadStream* stream, void* data)
 {
@@ -195,7 +267,7 @@ bool ReadUint8(ISerializerReadStream* stream, void* data)
 }
 
 // @ 0x00ae3430
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* stream, void* data)
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* stream, void* data) throw(...)
 {
     FUN_00ae2ed0(stream, data);
     return true;
@@ -366,7 +438,7 @@ bool WriteInt32x4(ISerializerWriteStream* stream, void* data)
 }
 
 // @ 0x00bb9d00
-extern "C" bool WriteUint8_00bb9d00(ISerializerWriteStream* stream, void* data)
+extern "C" bool WriteUint8_00bb9d00(ISerializerWriteStream* stream, void* data) throw(...)
 {
     EA::ResourceMan::Record* record = stream->GetRecord();
     uint8_t value = *static_cast<uint8_t*>(data);

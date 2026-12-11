@@ -726,12 +726,12 @@ float* FloatMap::Insert(const u32& key)
 float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_nounListPlanet[];     // 0x018c43e8
 extern char g_nounListTribe[];      // 0x018c816a
-extern "C" void __cdecl CreateGameDataVector();       // 0x00cd7d10
-extern "C" void __cdecl Fn_00d3d420();        // 0x00d3d420
+extern "C" void __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420() throw(...);        // 0x00d3d420
 void __cdecl FUN_00acdff0();        // 0x00acdff0
 void __cdecl FUN_00b1e500();        // 0x00b1e500
 void __cdecl FUN_00b21080();        // 0x00b21080
@@ -842,20 +842,20 @@ public:
 int32_t __cdecl FUN_00c70420(cPlanet* pPlanet);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
 void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
-extern "C" void    __cdecl ChangeStarEmpireOwnership(cPlanet* pPlanet, int32_t nEmpire);    // 0x00c35240
+extern "C" void    __cdecl ChangeStarEmpireOwnership(cPlanet* pPlanet, int32_t nEmpire) throw(...);    // 0x00c35240
 struct EmpireRemoveT {
 };
-extern "C" void    __cdecl FUN_00c8c9d0(cPlanet* pPlanet);
+extern "C" void    __cdecl FUN_00c8c9d0(cPlanet* pPlanet) throw(...);
 void    __cdecl FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin);
 extern "C" void    __cdecl FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin,
-                             float fCityRatio2, int32_t nCityMin2);
-extern "C" void    __cdecl FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire);
+                             float fCityRatio2, int32_t nCityMin2) throw(...);
+extern "C" void    __cdecl FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire) throw(...);
 class cSPSpaceCombatTuning {
 public:
     float GetMilitaryCaptureRemainingCityRatio();    // 0x01029f10
     float GetMilitaryCaptureRemainingPlanetRatio();  // 0x01029ec0
 };
-extern "C" cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning(); // 0x01029940
+extern "C" cSPSpaceCombatTuning* __cdecl GetSpaceCombatTuning() throw(...); // 0x01029940
 class tAudioSystem {
 public:
     virtual void v00();     // 0x00
@@ -882,7 +882,7 @@ public:
     virtual void v54();     // 0x54
     virtual void v58();     // 0x58
 };
-extern "C" tAudioSystem* __cdecl GetSystemAT();                // 0x00a206f0
+extern "C" tAudioSystem* __cdecl GetSystemAT() throw(...);                // 0x00a206f0
 void* __cdecl FUN_010666a0();                       // 0x010666a0
 class cSPUISpace_s0106_da70 {
 public:
@@ -1164,7 +1164,7 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 }
 
 // @ 0x00c8c2a0
-extern "C" void FUN_00c8c2a0(cSim* sim)
+extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
 {
   sim->FUN_00bb9ad0(1);
   sim->FUN_00a16a90(-1);
@@ -1262,7 +1262,7 @@ float* FloatMap::Find(const u32& key)
 }
 
 // @ 0x00c8c5d0
-extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey)
+extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
 {
   PtrVec* nouns = sim->GetNouns();
   FloatMap map;
@@ -1355,7 +1355,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
 }
 
 // @ 0x00c8c9d0
-extern "C" void FUN_00c8c9d0(cPlanet* pPlanet)
+extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
 {
     tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
     int32_t nCount = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
@@ -1423,7 +1423,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
             int32_t nEntries = (int32_t)(pData->mpEnd - pData->mpBegin);
             void** pNew = 0;
             if (nEntries != 0)
-                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
             void* pNewEnd = 0;
             FUN_00829110(&pNewEnd, pData->mpBegin, pData->mpEnd, pNew, i);
             int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);
@@ -1499,7 +1499,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
 }
 
 // @ 0x00c8ce40
-extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin, float fCityRatio2, int32_t nCityMin2)
+extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin, float fCityRatio2, int32_t nCityMin2) throw(...)
 {
     void* pRef;
     tEntryVector vec;
@@ -1564,7 +1564,7 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
 }
 
 // @ 0x00c8d000
-extern "C" void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire)
+extern "C" void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire) throw(...)
 {
     FUN_00c8c9d0(pPlanet);
     if (nEmpire == SP::GetPlayerEmpireID())
@@ -1576,7 +1576,7 @@ extern "C" void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire)
 }
 
 // @ 0x00c8d060
-extern "C" void FUN_00c8d060(cPlanet* pPlanet)
+extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
 {
     tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
     int32_t nEmpire = -1;

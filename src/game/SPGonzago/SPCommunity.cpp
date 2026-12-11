@@ -57,9 +57,9 @@ struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct InfoRec;
-extern "C" InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*);  // 0x00be0e80
+extern "C" InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*) throw(...);  // 0x00be0e80
 struct Rec20;
-extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cIPropertyManager; }
@@ -385,21 +385,21 @@ virtual void v25();
 static const float g_Milli = 0.001f;   // 0x013f9428  0.001f (ticks -> seconds)
 static const float g_Sixty = 60.0f;   // 0x013ebc4c  60.0f
 static const float g_One = 1.0f;     // 0x01485720  1.0f
-extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
-extern "C" char g_13eb844[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
-extern "C" void* GetSpaceCombatTuning();                     // 0x01029940
-extern "C" void* GetSystemAT();                           // 0x00a206f0
+extern "C" void* GetSpaceCombatTuning() throw(...);                     // 0x01029940
+extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 struct Vec4 {
     float x, y, z, w;
     Vec4(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
 };
-extern "C" void* CivModeStrategy();                                // 0x00cf74c0 cCivModeStrategy::Get()
+extern "C" void* CivModeStrategy() throw(...);                                // 0x00cf74c0 cCivModeStrategy::Get()
 void  FUN_00cf9040();                                // 0x00cf9040, thiscall warning on the strategy
 void  FUN_00ae09b0();                                // 0x00ae09b0, thiscall send
 void  FUN_00ae0930();                                // 0x00ae0930, thiscall send
@@ -664,7 +664,7 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -673,7 +673,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 }
@@ -704,10 +704,10 @@ namespace Simulator {
 bool ToXml_00f29650(void* pData, const char* pName, int depth);       // 0x00f29650
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData);      // 0x00ac87c0
+extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);      // 0x00ac87c0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);    // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);    // 0x00ac87f0
 }
 namespace Simulator {
 void ReadText_00694c80(const string8_s0133_29c0& text, void* pData);             // 0x00694c80
@@ -856,7 +856,7 @@ int FUN_00c00aa0(int value)
 }
 
 // @ 0x00c00ad0
-extern "C" uint32_t FUN_00c00ad0(int index)
+extern "C" uint32_t FUN_00c00ad0(int index) throw(...)
 {
     if (index < 8) {
         FUN_00c008c0(gTierThresholds);
@@ -883,9 +883,9 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     if (isCivilizationMode ||
         !((bool (__thiscall*)(void*, int))(bool (__cdecl*)())&FUN_00c004c0)(self, (int)type)) {
         scratch.msg.mKind = 0;
-        scratch.msg.vtbl = (void**)g_13eb90c;
+        scratch.msg.vtbl = (void**)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((long*)&scratch.msg.mRefCount, 0);
-        scratch.msg.vtbl = (void**)g_13eb844;
+        scratch.msg.vtbl = (void**)vtbl_SlotMessage;
         scratch.msg.m38 = 0;
         scratch.msg.mKind = kUnderAttack;
         scratch.msg.mpObject = self;
@@ -1127,7 +1127,7 @@ void Vec20::FUN_00c01310()
 }
 
 // @ 0x00c01ce0
-extern "C" void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec)
+extern "C" void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec) throw(...)
 {
     cEmptyBubble* begin = vec->mpBegin;
     cEmptyBubble* end = vec->mpEnd;
@@ -1355,7 +1355,7 @@ void cCommunity::UpdateLanes()
 }
 
 // @ 0x00c024f0
-extern "C" void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
+extern "C" void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec) throw(...)
 {
     LaneRec* begin = vec->mpBegin;
     LaneRec* end = vec->mpEnd;

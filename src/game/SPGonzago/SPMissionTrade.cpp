@@ -125,10 +125,10 @@ namespace Simulator {
 template<typename T> bool AlwaysValid();
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
@@ -186,3 +186,6 @@ void InitTradeOfferAttributes()
     ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, Simulator::ToXmlBool)
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cTradeOffer_sAttributes[5]; }  // 0x015773b8

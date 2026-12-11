@@ -61,9 +61,9 @@ struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.
 };
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+extern "C" void Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);  // 0x00571f80
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
-extern "C" void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -439,13 +439,13 @@ struct cSPTransform_s00e9_56f0 {
     }
 };
 namespace SP {
-extern const Matrix3 kIdentityMatrix3;   // 0x016C624C
+extern "C" const Matrix3 kIdentityMatrix3_16c624c;   // 0x016C624C
 }
 namespace SP {
-extern const Vector3 kWobbleAxisSin;     // 0x016C6270
+extern "C" const Vector3 kWobbleAxisSin;     // 0x016C6270
 }
 namespace SP {
-extern const Vector3 kWobbleAxisCos;     // 0x016C627C
+extern "C" const Vector3 kWobbleAxisCos;     // 0x016C627C
 }
 namespace SP {
 float gWobbleAmplitude = 3.1415927f;           // 0x015A8A54
@@ -476,10 +476,10 @@ namespace EditorUtils {
 }
 }
 namespace SP {
-extern "C" void FUN_01043860(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);  // 0x01043860
+extern "C" void FUN_01043860(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);  // 0x01043860
 }
 namespace SP {
-extern "C" void FUN_01043a50(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag);   // 0x01043A50
+extern "C" void FUN_01043a50(class cSpatialObject_s00e9_56f0* obj, void* effect, int flag) throw(...);   // 0x01043A50
 }
 namespace SP {
 class cSPTimer_s00e9_56f0 { public:
@@ -786,7 +786,7 @@ public:
 };
 }
 namespace SP {
-extern "C" cCivModeStrategy* CivModeStrategy();                   // 0x00CF74C0
+extern "C" cCivModeStrategy* CivModeStrategy() throw(...);                   // 0x00CF74C0
 }
 namespace SP {
 class cGameTimeManager { public: char _pad[0x48]; uint8_t mPauseFlags; };
@@ -895,7 +895,7 @@ virtual void _v50();
 }
 namespace EA {
 namespace Audio {
- extern "C" SP::IAudioSystem* GetSystemAT();   // 0x00A206F0
+ extern "C" SP::IAudioSystem* GetSystemAT() throw(...);   // 0x00A206F0
 }
 }
 namespace EA {
@@ -1475,7 +1475,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     cSPTransform_s00e9_56f0 transform;
     transform.mFlags = 0;
     transform.mModificationCount = 0;
-    transform.mRotation.Assign(kIdentityMatrix3);
+    transform.mRotation.Assign(kIdentityMatrix3_16c624c);
     transform.mOffset = vehicle->mLocomotive.GetPosition();
     transform.mFlags |= 4;
     transform.mModificationCount++;
@@ -1868,3 +1868,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     }
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float DAT_014853e0 = 4.0f;  // 0x014853e0
+uint32_t kEffectId3c = 0xb37b55b2u;  // 0x015a8a3c
+uint32_t kEffectId40 = 0x267d6797u;  // 0x015a8a40
+uint32_t kEffectId44 = 0xe53090d6u;  // 0x015a8a44
+uint8_t gShowVehiclePaths = 0;  // 0x016c5c88

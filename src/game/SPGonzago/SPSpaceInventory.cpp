@@ -65,10 +65,10 @@ struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cc00(int);  // 0x0104cc00
 }; }
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -302,7 +302,7 @@ struct cProperty {
     float*    GetFloat();       // 0x0041ea70
 };
 VObj174*     SP_PropertyManager();                       // 0x0067de30
-extern "C" VObj174*     ObjectTemplateDB_0067cb40();                      // 0x0067cb40
+extern "C" VObj174*     ObjectTemplateDB_0067cb40() throw(...);                      // 0x0067cb40
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
@@ -761,7 +761,7 @@ bool cSpaceInventory::HasTool(const ResourceKey& id)
 }
 
 // @ 0x00c87090
-extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem)
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...)
 {
     if (*ppItem != 0)
         (*ppItem)->Write(pStream);
@@ -1047,7 +1047,7 @@ void cSpaceInventoryItem::Duplicate(cSpaceInventoryItem** pDst)
 }
 
 // @ 0x00c878d0
-extern "C" void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst)
+extern "C" void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst) throw(...)
 {
     cSpaceInventoryItem* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
     if (pItem == 0) {

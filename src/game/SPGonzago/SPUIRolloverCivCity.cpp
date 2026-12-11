@@ -53,7 +53,7 @@ struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
     bool IsSoothingSongActive();  // 0x00c75650
 };
 struct WStr;
-extern "C" void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
+extern "C" void* FUN_006309e0(void*, short const*, WStr const*) throw(...);  // 0x006309e0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct IdVec;
 IdVec* GetRelationshipEvents();  // 0x00d026d0
@@ -902,10 +902,10 @@ static __forceinline void WStr_Free(WStr_s00e2_b9d0& s)
 }
 }
 namespace civroll {
-extern const wchar_t gwPlus[];    // 0x01419de8
+extern "C" const wchar_t gwPlus[];    // 0x01419de8
 }
 namespace civroll {
-extern const wchar_t gwMinus[];   // 0x013faf54
+extern "C" const wchar_t gLineBreakSeq[];   // 0x013faf54
 }
 // ---- items of slice s00e2b9d0 end
 
@@ -1251,7 +1251,7 @@ void SetValueTextForRollover(cSPUIRolloverCivRelationship_s00e2_b9d0* layout, ui
     {
         {
             WStr_s00e2_b9d0 tmp;
-            WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gwMinus, (WStr const*)&text);
+            WStr_s00e2_b9d0* r = (WStr_s00e2_b9d0*)FUN_006309e0(&tmp, (short const*)gLineBreakSeq, (WStr const*)&text);
             if (r != &text)
                 ((eastl::basic_string<wchar_t, eastl::allocator>*)&text)->assign(r->mpBegin, r->mpEnd);
             WStr_Free(tmp);
@@ -1651,7 +1651,7 @@ void RelationshipIntrosortLoop(cAbsValueLess& less, uint32_t* pFirst, uint32_t* 
 }
 
 // @ 0x00e2d5f0
-extern "C" void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast)
+extern "C" void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast) throw(...)
 {
     if (pFirst == pLast)
         return;

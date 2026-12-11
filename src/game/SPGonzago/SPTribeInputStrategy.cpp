@@ -42,9 +42,9 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
 struct TM {  // defined in SPGonzago/SPTribeModeStrategy.cpp
     void SetMission(void*);  // 0x00cd3bf0
 };
-extern "C" void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
+extern "C" void ShowSelection(void*, unsigned int, int, float, char) throw(...);  // 0x00ccece0
 struct PropertyHolder;
-extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 char FUN_00db5e80(void*, void*);  // 0x00db5e80
@@ -370,8 +370,8 @@ void* __cdecl FUN_00c22df0(void* pOwner);        // 0x00c22df0
 int32_t __cdecl FUN_00c22dc0(void* pObject);     // 0x00c22dc0
 cSpatialObject_s00cd_0aa0* __cdecl FUN_00c9f000(void* pEntry);        // 0x00c9f000
 struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
-extern "C" cTribeModeStrategy* __cdecl TribeMissionManager();  // 0x00cd3440
-extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags);  // 0x00cce9b0
+extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
+extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
 struct S00c04590 { void* __thiscall FUN_00c04590(); };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
@@ -382,14 +382,14 @@ int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern void* gGamePropertyOwner;                 // 0x0158128c
-extern cGameState* gGameState;                   // 0x0169b41c
+extern "C" cGameState* g_pSList;                   // 0x0169b41c
 static const uint32_t kNounKey = 0x017f243b;
 static const uint32_t kCursorDataKey = 0x01186577;
 // ---- items of slice s00cd0aa0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
-extern cGameState* gGameState;                   // 0x0169b41c
+extern "C" cGameState* g_pSList;                   // 0x0169b41c
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*  GetGameTerrainCursor();                 // 0x00b30d70
@@ -663,7 +663,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
                 pCur++;
             }
 
-            gGameState->m_nPendingAmount = nThreshold;
+            g_pSList->m_nPendingAmount = nThreshold;
             FUN_0067cac0(0xa066f949)->Post(0xa066f949);
             list.Destruct();
             if (!bFound)
@@ -714,7 +714,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         SP::NounManager()->GetPlayerTribe();
         if (((cGameNounManager_s00cd_0aa0*)SP::NounManager())->GetPlayerTribe()->GetResourceCountA4()
             < (int32_t)fThreshold) {
-            gGameState->m_nPendingAmount = (int32_t)fThreshold;
+            g_pSList->m_nPendingAmount = (int32_t)fThreshold;
             FUN_0067cac0(0xa066f949)->Post(0xa066f949);
             return;
         }
@@ -964,3 +964,6 @@ void Simulator::cScenarioEditModeInputStrategy::InitUIStateMachines(int mode)
     host.LoadStateMachine("UIMachineTribe");
     host.Finish();
 }
+
+// globals this file uses, with the values the game starts with
+Vector3 gDefaultCursorOffset;  // 0x0169b1c8

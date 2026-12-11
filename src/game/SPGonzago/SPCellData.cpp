@@ -62,10 +62,10 @@ struct cPropRecord
     uint32_t     mValue1;                 // +0x20
     uint32_t     mValue2;                 // +0x24
 };
-extern cPropRecord gPropTable_16b2c40[];  // 0x016b2c40
-extern cPropRecord gPropTable_16b1430[];  // 0x016b1430
-extern cPropRecord gPropTable_16b2f10[];  // 0x016b2f10
-extern cPropRecord gPropTable_15a7948[];  // 0x015a7948
+extern "C" cPropRecord gPropTable_16b2c40[];  // 0x016b2c40
+extern "C" cPropRecord gPropTable_16b1430[];  // 0x016b1430
+extern "C" cPropRecord gPropTable_16b2f10[];  // 0x016b2f10
+extern "C" cPropRecord gPropTable_15a7948[];  // 0x015a7948
 // ---- items of slice s01373120 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -108,13 +108,13 @@ extern cFieldDef g_16b119c[11];  // 0x016b119c
 
 // ---- items of slice s013774e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_dtCell;        // 0x016ad4b0  _DT_CELL_SP__3VcTypeDef_1_B
-extern int g_dtPopulation;  // 0x016b0a80  _DT_CELL_POPULATION...
-extern int g_dtDistribute;  // 0x016ad3fc  DT_CELL_DISTRIBUTE
-extern int g_dtCluster;     // 0x016b0d28  DT_CELL_CLUSTER
-extern int g_dtPlant;       // 0x016b0bb8  DT_CELL_PLANT
-extern int g_dtEncounter;   // 0x016b0ca4  DT_CELL_ENCOUNTER
-extern int g_dtLevelEntry;  // 0x016b10a4  DT_LEVEL_ENTRY
-extern int g_dtAdvectEntry; // 0x016b0f3c  DT_ADVECT_ENTRY
+extern "C" int g_dtPopulation;  // 0x016b0a80  _DT_CELL_POPULATION...
+extern "C" int g_dtDistribute;  // 0x016ad3fc  DT_CELL_DISTRIBUTE
+extern "C" int g_dtCluster;     // 0x016b0d28  DT_CELL_CLUSTER
+extern "C" int g_dtPlant;       // 0x016b0bb8  DT_CELL_PLANT
+extern "C" int g_dtEncounter;   // 0x016b0ca4  DT_CELL_ENCOUNTER
+extern "C" int g_dtLevelEntry;  // 0x016b10a4  DT_LEVEL_ENTRY
+extern "C" int g_dtAdvectEntry; // 0x016b0f3c  DT_ADVECT_ENTRY
 extern int g_kTilings;      // 0x01482a78  _kTilings_SP__3QBUcEnumParseInfo_ArgScript_EA__B
 cFieldDef gPartsFieldDefs[13];  // 0x016b222c
 cFieldDef gPopulationFieldDefs[7];   // 0x015a77cc
@@ -157,12 +157,12 @@ namespace SP {
     u32 sHash_s0137_b550(const char *text);                 // 0x00e4a9d0  ?sHash@SP@@YAIPBD@Z
 }
 extern const f32 DAT_013eb1bc;                    // 0x013eb1bc  -1.0f
-extern const u8 DT_EFFECTMAP_ENTRY_BACKGROUND;        // 0x016b0ad8
-extern const u8 DT_EFFECTMAP_ENTRY_FOREGROUND;        // 0x016ad5e4
-extern const u8 DT_EFFECTMAP_ENTRY_TRACER;            // 0x016b0b8c
-extern const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
-extern const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
-extern const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
+extern "C" const u8 DT_EFFECTMAP_ENTRY_BACKGROUND;        // 0x016b0ad8
+extern "C" const u8 DT_EFFECTMAP_ENTRY_FOREGROUND;        // 0x016ad5e4
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER;            // 0x016b0b8c
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
+extern "C" const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
+extern "C" const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
 extern const u8 g_kTilingsEnumParseInfo;         // 0x01482a78
 u32 g_e311Table[79];    // 0x016b28e4 .. 0x016b2a1c  ($E311, tiling tool)
 u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
@@ -170,7 +170,7 @@ u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  g_layerCatalog[];      // 0x015a7584
-extern char  g_15a758c[];           // 0x015a758c
+extern "C" char  g_15a758c[];           // 0x015a758c
 extern char  g_15a774c[];           // 0x015a774c
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
@@ -179,17 +179,17 @@ void* operator new(unsigned size, const char* pName, int flags, unsigned debugFl
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
-namespace SP { extern "C" void FUN_00e823a0_00e823a0(void* a, void* b); } // 0x00e823a0
-extern "C" void* FUN_00e82420(void* a, void* b);                   // 0x00e82420
+namespace SP { extern "C" void FUN_00e823a0_00e823a0(void* a, void* b) throw(...); } // 0x00e823a0
+extern "C" void* FUN_00e82420(void* a, void* b) throw(...);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
-namespace SP { extern "C" void FUN_00e84e40(const char* fmt, ...); }     // 0x00e84e40
+namespace SP { extern "C" void FUN_00e84e40(const char* fmt, ...) throw(...); }     // 0x00e84e40
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
     void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
-extern "C" void* GetDataDir(const wchar_t* s);                  // 0x00688cb0
+extern "C" void* GetDataDir(const wchar_t* s) throw(...);                  // 0x00688cb0
 unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...); // 0x0041e050
 void  EA_ResourceMan_DatabaseDirectoryFiles_ctor(void* self, void* s, int z); // 0x008d7400
 struct cCellDataObj {                // object at *g_pCellCellData
@@ -274,7 +274,7 @@ void SP_LoadAdvectMap(void* key, void* p2)
 }
 
 // @ 0x00e4cce0
-extern "C" void* FUN_00e4cce0(int idx)
+extern "C" void* FUN_00e4cce0(int idx) throw(...)
 {
     return *(void**)(g_15a758c + (idx << 4));
 }
@@ -3055,3 +3055,41 @@ void E315_InitEffectMapTable(void)
     g_e315Table[67] = 0;
     g_e315Table[68] = 0;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_1482c20[260] = { 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, -128, 0, 0, 0 };  // 0x01482c20
+extern "C" { char DT_LOOK_TABLE[88]; }  // 0x016ad3a4
+extern "C" { char g_16ad4b0[176]; }  // 0x016ad4b0
+extern "C" { char DT_LOOK_TABLE_ENTRY_FOOD[44]; }  // 0x016ad560
+extern "C" { char DT_LOOK_TABLE_ENTRY_RIGHT[44]; }  // 0x016ad58c
+extern "C" { char DT_LOOK_TABLE_ENTRY_FORWARD[44]; }  // 0x016ad5b8
+extern "C" { char DT_BACKGROUNDMAP_ENTRY[4096]; }  // 0x016ad66c
+extern "C" { char DT_LOOT_TABLE_ENTRY_CELL[44]; }  // 0x016b0a54
+extern "C" { char DT_LOOK_TABLE_ENTRY_FLEE_TARGET[44]; }  // 0x016b0b04
+extern "C" { char DT_LOOK_TABLE_ENTRY_OBJECT[92]; }  // 0x016b0b30
+extern "C" { char DT_LOOK_TABLE_ENTRY_DESTINATION[44]; }  // 0x016b0c10
+extern "C" { char DT_RANDOM_CREATURE_ENTRY_LOCAL[44]; }  // 0x016b0c4c
+extern "C" { char DT_LOOK_TABLE_ENTRY_PREDATOR[44]; }  // 0x016b0c78
+extern "C" { char g_16b0cfc[44]; }  // 0x016b0cfc
+extern "C" { char DT_LOOK_TABLE_ENTRY_UP[108]; }  // 0x016b0dac
+extern "C" { char g_16b0e18[44]; }  // 0x016b0e18
+extern "C" { char DT_LOOK_TABLE_ENTRY_LEFT[56]; }  // 0x016b0e44
+extern "C" { char g_16b0e7c[44]; }  // 0x016b0e7c
+extern "C" { char DT_LOOT_TABLE_ENTRY_NOTHING[104]; }  // 0x016b0ea8
+extern "C" { char DT_LOOK_TABLE_ENTRY_PURSUE_TARGET[44]; }  // 0x016b0f10
+extern "C" { char DT_LOOT_TABLE_ENTRY_TABLE[44]; }  // 0x016b0f8c
+extern "C" { char DT_RANDOM_CREATURE_ENTRY_POLLINATED[48]; }  // 0x016b0fb8
+extern "C" { char DT_LOOK_ALGORITHM_ENTRY_NPC[56]; }  // 0x016b0fe8
+extern "C" { char g_16b1020[132]; }  // 0x016b1020
+extern "C" { char DT_LOOK_ALGORITHM_ENTRY_PLAYER[204]; }  // 0x016b10d0
+cFieldDef g_16b119c[11];  // 0x016b119c
+cFieldDef g_16b1584[11];  // 0x016b1584
+cFieldDef g_16b1bc4[3];  // 0x016b1bc4
+int G[512];  // 0x016b312c
+extern "C" int g_dtPopulation = 0;  // 0x016b0a80
+extern "C" int g_dtLevelEntry = 0;  // 0x016b10a4
+extern "C" int g_dtEncounter = 0;  // 0x016b0ca4
+extern "C" int g_dtAdvectEntry = 0;  // 0x016b0f3c
+extern "C" int g_dtCluster = 0;  // 0x016b0d28
+extern "C" int g_dtPlant = 0;  // 0x016b0bb8
+extern "C" int g_dtDistribute = 0;  // 0x016ad3fc

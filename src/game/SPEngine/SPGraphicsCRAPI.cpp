@@ -391,7 +391,7 @@ WuContext* WU_open()
 }
 
 // @ 0x006e1d50
-extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, int stride)
+extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, int stride) throw(...)
 {
     WuData* d = ctx->data;
     if (desc->bpp != 0x20)
@@ -405,7 +405,7 @@ extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, voi
 }
 
 // @ 0x006e1db0
-extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount)
+extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount) throw(...)
 {
     WuData* data = ctx->data;
     WuBox* boxes = (WuBox*)galloc(nColors * sizeof(WuBox));
@@ -736,3 +736,8 @@ void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dst
     if (table != 0)
         gfree(table);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { int* gDitherErrorMaps[1]; }  // 0x01532fc4
+extern "C" { unsigned int gColorCacheKey[1024]; }  // 0x016080f0
+extern "C" { int gColorCacheIndex[1024]; }  // 0x016100f0

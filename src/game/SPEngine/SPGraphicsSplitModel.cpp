@@ -14,7 +14,7 @@ struct SubmeshRef;
 void CompileSplitModelElement(PairVec*, SubmeshRef*);  // 0x0079b6b0
 struct Obj15;
 void Obj15_copyAssign(Obj15 const*, Obj15*);  // 0x007201d0
-extern "C" void FUN_00799320(float*, float*);  // 0x00799320
+extern "C" void FUN_00799320(float*, float*) throw(...);  // 0x00799320
 
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
@@ -24,7 +24,7 @@ typedef unsigned int uint;
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
                               const char* allocatorPath, int line);                              // 0x00f473a0
-extern "C" const char g_allocatorFile[];                                                         // 0x013ebb38
+extern "C" const char kEastlAllocFile[];                                                         // 0x013ebb38
 extern "C" void* memmove_thunk_11e0744(void* dst, const void* src, unsigned n);                  // 0x011e0744
 extern unsigned g_sizeMask[];                                                                    // 0x0140f544
 extern int g_streamTable[];                                                                      // 0x0153b208
@@ -219,8 +219,8 @@ void  FUN_0079aaa0(int a, int b, int c);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
-extern "C" void  UninitCopyRecs2(int a, int b, int c, int d, int e);
-extern "C" void  UninitFillRecs(int a, int b, int c, int d);
+extern "C" void  UninitCopyRecs2(int a, int b, int c, int d, int e) throw(...);
+extern "C" void  UninitFillRecs(int a, int b, int c, int d) throw(...);
 void  FUN_0079b470(int a, int b, int c);
 void  FUN_0079f770(int a, int b, int c);
 void  FUN_0079fcc0(int a, int b, int c);
@@ -1109,7 +1109,7 @@ void Tc::m_0079f8d0(int firstArg, int lastArg)
         int cap = (units == 0) ? 1 : (units * 2);
         SplitInstanceSlot* nb = 0;
         if (cap != 0)
-            nb = (SplitInstanceSlot*)operator_new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+            nb = (SplitInstanceSlot*)operator_new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         FUN_0799dc0((int)v->mpBegin, (int)first, (int)nb);
         SplitInstanceSlot* dst = nb + (first - (SplitInstanceSlot*)v->mpBegin);
         if (dst != 0) {
@@ -1150,7 +1150,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
         uint grow = (uint)size + (uint)n;
         uint newCap = grow > cap ? grow : cap;
         if (newCap == 0) newCap = 1;
-        Elem14* nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+        Elem14* nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         int pre = (int)(p - begin);
         FUN_0799dc0((int)begin, (int)p, (int)nb);
         Elem14* dst = nb + pre;
@@ -1182,7 +1182,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
 }
 
 // @ 0x0079fd20
-extern "C" void FUN_0079fd20(VecBase* v, VecBase* src)
+extern "C" void FUN_0079fd20(VecBase* v, VecBase* src) throw(...)
 {
     v->mpBegin = 0; v->mpEnd = 0; v->mpCapacity = 0;
     SplitRefObject** srcBegin = (SplitRefObject**)src->mpBegin;
@@ -1310,7 +1310,7 @@ void Tc::m_007a0110(void* pos, int n, void* value)
         uint newCap = grow < cap ? cap : grow;
         Elem14* nb = 0;
         if (newCap != 0)
-            nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+            nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         uint preBytes = (uint)((char*)p - (char*)begin);
         Elem14* dst = (Elem14*)FUN_011e0744(nb, begin, preBytes) + (preBytes / sizeof(Elem14));
         UninitFillRecs((int)dst, n, (int)value, (int)p);
@@ -1387,7 +1387,7 @@ void Tc::m_007a0600(void* pos, void* value)
     int units = (int)(end - begin);
     int cap = (units == 0) ? 1 : (units * 2);
     Elem14* nb = 0;
-    if (cap != 0) nb = (Elem14*)operator_new(cap * sizeof(Elem14), "Graphics", 0, 0, g_allocatorFile, 0xd1);
+    if (cap != 0) nb = (Elem14*)operator_new(cap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     uint preBytes = (uint)((char*)p - (char*)begin);
     Elem14* dst = (Elem14*)FUN_011e0744(nb, begin, preBytes) + (preBytes / sizeof(Elem14));
     if (dst != 0) ((Tc*)dst)->m_0079a4a0((int)val);
@@ -1636,3 +1636,6 @@ void MeshBuilder::BuildPairListsA(SplitEntryVecVec* out)
 // @ 0x007a37a0
 void MeshBuilder::BuildPairListsB(SplitEntryVecVec* out)
 { Build<&MeshBuilder::GatherB>(out); }
+
+// globals this file uses, with the values the game starts with
+unsigned g_sizeMask[5] = { 0x34000000u, 255, 65535, 0xffffffu, 0xffffffffu };  // 0x0140f544

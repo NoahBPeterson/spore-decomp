@@ -9,8 +9,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" int64_t __stdcall _alldiv(int, int, int, int);
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 #include <time.h>
 #include <string.h>
@@ -19,7 +19,7 @@ extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
 };
-extern "C" int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*);  // 0x0092fe60
+extern "C" int ConcatenatePathComponents(unsigned short*, unsigned short const*, unsigned short const*) throw(...);  // 0x0092fe60
 namespace EA { namespace Text { bool WildcardMatch(wchar_t const*, wchar_t const*, bool); } }  // 0x0093d470
 
 // ---- items of slice s0092e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -41,8 +41,8 @@ struct EntryFindData {
 void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete[](void*);   // 0x00f47380
 extern wchar_t gEmptyStr;        // 0x01667bac: shared empty-string storage of eastl::basic_string<wchar_t>
-extern wchar_t gEmptyStrEnd;     // 0x01667bae: one past it
-extern const wchar_t kDot[];     // 0x01436614  L"."
+extern "C" wchar_t g_1667bae;     // 0x01667bae: one past it
+extern "C" const wchar_t kDot[];     // 0x01436614  L"."
 extern const wchar_t kDotDot[];  // 0x0143660c  L".."
 struct WString {
     wchar_t* mpBegin;      // +0x00
@@ -54,7 +54,7 @@ struct WString {
     void insert(wchar_t* p, unsigned n, wchar_t c);
     void insert(wchar_t* p, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
     WString& Erase(unsigned pos, unsigned n);                   // 0x004228e0
-    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&gEmptyStrEnd) {}
+    WString() : mpBegin(&gEmptyStr), mpEnd(&gEmptyStr), mpCapacity(&g_1667bae) {}
     WString(const WString& o) {
         mpBegin = 0;
         mpEnd = 0;
@@ -74,7 +74,7 @@ struct WString {
     }
 };
 wchar_t* CharStringUninitializedFillN(wchar_t* p, unsigned n, wchar_t c);   // 0x00571e20
-extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c);                         // 0x00674170
+extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c) throw(...);                         // 0x00674170
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator {
     virtual void  v0();
@@ -200,7 +200,7 @@ static int64_t FileTimeToUnix(const FILETIME* ft)
 }
 
 // @ 0x0092e9b0
-extern "C" void EntryFindFinish(EntryFindData* data)
+extern "C" void EntryFindFinish(EntryFindData* data) throw(...)
 {
     if (data) {
         HANDLE h = data->mHandle;

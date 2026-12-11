@@ -5,12 +5,12 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1494d54[];
 extern "C" char g_1494d68[];
-extern "C" char g_1579ed8[];
+extern "C" char kSpaceInventorySerializerList[];  // 0x01579ed8
 
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl GetSpaceEconomyTuning();               // SP::GetSpaceEconomyTuning()
+extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP::GetSpaceEconomyTuning()
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -118,7 +118,7 @@ struct GameData  { int GetFieldValues(void* host); };// 0xb18420 (ret 4)
 
 // ---- items of slice s00ff4120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
-extern "C" void* SpaceGameGet();      // 0x01002bd0
+extern "C" void* SpaceGameGet() throw(...);      // 0x01002bd0
 void* SP_GetUFOSimulator();   // 0x00ffbe50
 void* EA_COM_interface_cast(void* p);            // 0x00c87070
 void  FUN_0062ffd0(void* a, void* b, void* c);   // 0x0062ffd0 eastl copy_impl::do_copy
@@ -333,7 +333,7 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void  SetActiveTool();                             // 0x00ff3e80
     void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
 };
-extern cTranslator* g_16e0d08;   // 0x016e0d08
+extern "C" cTranslator* g_16e0d08;   // 0x016e0d08
 u32 gToolKey[3];                 // 0x016dadec
 u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
@@ -418,7 +418,7 @@ extern "C" void FUN_00c6c4e0();
 // defined in SPSpaceInventory.cpp (no header)
 class cSpaceInventoryItem;
 struct RawPtrVec;
-extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
 void FUN_00c87630();
 void FUN_00c87c00();
@@ -524,7 +524,7 @@ void* __fastcall GetToolFromToolID(Inv* ecx_this, void* edx, const Key_s00ff3d40
 }
 
 // @ 0x00ff3df0
-extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this)
+extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this) throw(...)
 {
     void** end = (void**)ecx_this->m60.mEnd;
     for (void** p = (void**)ecx_this->m60.mBegin; p != end; ++p) {
@@ -632,7 +632,7 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
     int a = ecx_this->GetFieldValues(host);
 
     cVarListSerializer s1;
-    s1.Ctor(ecx_this, (void*)g_1579ed8, 0x1a80d26);
+    s1.Ctor(ecx_this, (void*)kSpaceInventorySerializerList, 0x1a80d26);
     int b = s1.GetFields(host);
     int ab = a + b;
 
@@ -1250,3 +1250,6 @@ void PropTableInit_99700()
 
     g_didInit = 1;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_99700[7];  // 0x015b5ed8

@@ -133,7 +133,7 @@ void * GetThreadId()
 
 // @ 0x00921d70
 namespace EA { namespace Thread {
-extern "C" void GetCurrentThreadPriority()
+extern "C" void GetCurrentThreadPriority() throw(...)
 { GetThreadPriority(GetCurrentThread()); }
 }}  // namespace EA::Thread
 

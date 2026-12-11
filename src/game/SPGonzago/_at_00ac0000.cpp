@@ -52,9 +52,9 @@ float* FUN_00f9b050(float*, float*, float*);  // 0x00f9b050
 struct CCitizen;
 void SeedCitizenTool(CCitizen*);  // 0x00d576d0
 struct Rec20;
-extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+extern "C" Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*) throw(...);  // 0x00c50ad0
 struct StrBuf;
-extern "C" void AssignVariantString8(StrBuf*, void*);  // 0x00694c10
+extern "C" void AssignVariantString8(StrBuf*, void*) throw(...);  // 0x00694c10
 char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
@@ -666,7 +666,7 @@ struct SortValue {                       // 3-float heap sort key
     char FUN_00ac0730(void* a, void* b); // 0x00ac0730 distance compare (thiscall, ret 8)
 };
 void  __cdecl FUN_00ac93c0(void* arr, void* arg2, int holeIndex, void* arg5, SortValue value); // 0x00ac93c0
-extern "C" void  __fastcall FUN_00d5ccf0(void* self, int, void* p);          // 0x00d5ccf0 (thiscall, ret 4)
+extern "C" void  __fastcall FUN_00d5ccf0(void* self, int, void* p) throw(...);          // 0x00d5ccf0 (thiscall, ret 4)
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
 void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
 void  __fastcall FUN_00c96e80(void* self, int, void* p);          // 0x00c96e80 (thiscall, ret 4)
@@ -783,10 +783,10 @@ struct VO {
     void* FUN_00acaa50(uint n, void* a, void* b);
     void  FUN_00ac8930(void* a, void* b);
 };
-extern "C" char FUN_00acb1b0(int* obj, int p2, int p3);          // 00acb1b0
-extern "C" char FUN_00acb340(int* obj, int p2, int* p3);         // 00acb340
+extern "C" char FUN_00acb1b0(int* obj, int p2, int p3) throw(...);          // 00acb1b0
+extern "C" char FUN_00acb340(int* obj, int p2, int* p3) throw(...);         // 00acb340
 void* FUN_00acbb20(uchar* p, uchar* end, uchar* out); // 00acbb20
-extern "C" char FUN_00acbc10(int* obj, int p2, int p3);          // 00acbc10
+extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...);          // 00acbc10
 // ---- items of slice s00acb1b0 end
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1093,6 +1093,10 @@ void __fastcall FUN_00ac0270(int self, void* str)
     }
 }
 
+// @ 0x00ac0320
+struct C_00ac0320 { void* F(unsigned t); };
+void* C_00ac0320::F(unsigned t) { return t == 0x102a041au ? this : 0; }
+
 // @ 0x00ac0570
 void ThiscallStub::Object_Cast(int* entity)
 {
@@ -1236,7 +1240,7 @@ int ThiscallStub::FUN_00ac0810(void* a, void* b)
 }
 
 // @ 0x00ac08f0
-extern "C" int __cdecl FUN_00ac08f0(int* range, float* query)
+extern "C" int __cdecl FUN_00ac08f0(int* range, float* query) throw(...)
 {
     float best = G_1459c44;
     float qx = query[0];
@@ -1358,7 +1362,7 @@ void CVis::FUN_00ac86b0(int v)
 }
 
 // @ 0x00ac8750
-extern "C" bool FUN_00ac8750(SerObj* p, int value)
+extern "C" bool FUN_00ac8750(SerObj* p, int value) throw(...)
 {
     Stream* s = p->a20();
     ReadBool(s->s18(), value);
@@ -1366,7 +1370,7 @@ extern "C" bool FUN_00ac8750(SerObj* p, int value)
 }
 
 // @ 0x00ac8780
-extern "C" bool FUN_00ac8780(SerObj* p, char* pValue)
+extern "C" bool FUN_00ac8780(SerObj* p, char* pValue) throw(...)
 {
     Stream* s = p->a20();
     char c = *pValue;
@@ -1377,7 +1381,7 @@ extern "C" bool FUN_00ac8780(SerObj* p, char* pValue)
 }
 
 // @ 0x00ac87c0
-extern "C" bool FUN_00ac87c0(SerObj* p, int value)
+extern "C" bool FUN_00ac87c0(SerObj* p, int value) throw(...)
 {
     Stream* s = p->a20();
     FUN_00693890(s->s18(), value);
@@ -1385,7 +1389,7 @@ extern "C" bool FUN_00ac87c0(SerObj* p, int value)
 }
 
 // @ 0x00ac87f0
-extern "C" bool FUN_00ac87f0(SerObj* p, const eastl::string16& value)
+extern "C" bool FUN_00ac87f0(SerObj* p, const eastl::string16& value) throw(...)
 {
     Stream* s = p->a20();
     WriteBlob16(s->s18(), value);
@@ -1393,7 +1397,7 @@ extern "C" bool FUN_00ac87f0(SerObj* p, const eastl::string16& value)
 }
 
 // @ 0x00ac88f0
-extern "C" bool FUN_00ac88f0(SerObj* p, float* pValue)
+extern "C" bool FUN_00ac88f0(SerObj* p, float* pValue) throw(...)
 {    struct Helper {
         static inline void WriteFloat(void* st, float val) {
             WriteUint32(st, &val, 1, 0);
@@ -1491,7 +1495,7 @@ struct Vec2_8f00 {
 };
 
 // @ 0x00ac8f00
-extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5)
+extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5) throw(...)
 {
     if (p) {
         char ok = (*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, a, (void**)&p);
@@ -1511,7 +1515,7 @@ extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5)
 }
 
 // @ 0x00ac8fa0
-extern "C" int FUN_00ac8fa0(int* p, int a, int b)
+extern "C" int FUN_00ac8fa0(int* p, int a, int b) throw(...)
 {
     if (p) {
         char ok = (*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, a, (void**)&p);
@@ -1531,7 +1535,7 @@ extern "C" int FUN_00ac8fa0(int* p, int a, int b)
 }
 
 // @ 0x00ac9040
-extern "C" void FUN_00ac9040(int* self, int** arr)
+extern "C" void FUN_00ac9040(int* self, int** arr) throw(...)
 {
     int* first = arr[0];
     int* last = arr[1];
@@ -1554,7 +1558,7 @@ extern "C" void FUN_00ac9040(int* self, int** arr)
 }
 
 // @ 0x00ac9110
-extern "C" bool FUN_00ac9110(ProfileParent* a, int* arr)
+extern "C" bool FUN_00ac9110(ProfileParent* a, int* arr) throw(...)
 {
     int end = arr[1];
     for (int it = arr[0]; it != end; it += 0x20) {
@@ -1811,7 +1815,7 @@ char* FUN_00ac9740(char* p, char* end, char* d)
 }
 
 // @ 0x00ac97a0
-extern "C" RCObj** FUN_00ac97a0(RCObj** last, RCObj** first, RCObj** d)
+extern "C" RCObj** FUN_00ac97a0(RCObj** last, RCObj** first, RCObj** d) throw(...)
 {    while (first != last) {
         RCObj* s = *--first;
         RCObj* old = *--d;
@@ -1951,14 +1955,14 @@ void Vec::FUN_00ac9d90()
 }
 
 // @ 0x00ac9dd0
-extern "C" void* FUN_00ac9dd0(Vec* a, const Vec3* b)
+extern "C" void* FUN_00ac9dd0(Vec* a, const Vec3* b) throw(...)
 {
     NearestObjectTag tag = { false };
     return FUN_00ac9310(a, b, tag);
 }
 
 // @ 0x00ac9df0
-extern "C" void FUN_00ac9df0(int* self, int* p)
+extern "C" void FUN_00ac9df0(int* self, int* p) throw(...)
 {
     int v = *(int*)((char*)p + 0xc);
     int* q = (int*)(*(void* (__thiscall**)(int*))((char*)VT(self) + 0x20))(self);
@@ -1990,7 +1994,7 @@ extern "C" void FUN_00ac9df0(int* self, int* p)
 }
 
 // @ 0x00ac9ef0
-extern "C" bool FUN_00ac9ef0(ProfileParent* a, int* p)
+extern "C" bool FUN_00ac9ef0(ProfileParent* a, int* p) throw(...)
 {
     int* root = *(int**)((char*)p + 4);
     int node = *root;
@@ -2015,7 +2019,7 @@ extern "C" bool FUN_00ac9ef0(ProfileParent* a, int* p)
 }
 
 // @ 0x00ac9f70
-extern "C" void FUN_00ac9f70(void* obj, int param)
+extern "C" void FUN_00ac9f70(void* obj, int param) throw(...)
 {
     int base = param;
     int v = *(int*)(param + 0xc);
@@ -2055,7 +2059,7 @@ extern "C" void FUN_00ac9f70(void* obj, int param)
 }
 
 // @ 0x00aca0c0
-extern "C" void __cdecl FUN_00aca0c0(void** arr, void* arg2, int n, int holeIndex, void* arg5, SortValue value)
+extern "C" void __cdecl FUN_00aca0c0(void** arr, void* arg2, int n, int holeIndex, void* arg5, SortValue value) throw(...)
 {
     int child = 2 * holeIndex + 2;
     if (child < n) {
@@ -2223,7 +2227,7 @@ void GameCreature::FUN_00aca360(void* other)
 }
 
 // @ 0x00aca620
-extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht)
+extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht) throw(...)
 {
     ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
     ht->mCount = 0;
@@ -2255,7 +2259,7 @@ extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht)
 }
 
 // @ 0x00aca730
-extern "C" void FUN_00aca730(void* obj, int* vec)
+extern "C" void FUN_00aca730(void* obj, int* vec) throw(...)
 {
     struct Sub {
         virtual void v00() {}
@@ -2372,7 +2376,7 @@ int* VecCopyStub::FUN_00aca970(int* src)
 }
 
 // @ 0x00acaab0
-extern "C" int* FUN_00acaab0(int* p, int* end, int* out)
+extern "C" int* FUN_00acaab0(int* p, int* end, int* out) throw(...)
 {
     if (p != end) {
         int* cur = out;
@@ -2400,7 +2404,7 @@ extern "C" int* FUN_00acaab0(int* p, int* end, int* out)
 }
 
 // @ 0x00acab70
-extern "C" int FUN_00acab70(int* p, int* end, int out)
+extern "C" int FUN_00acab70(int* p, int* end, int out) throw(...)
 {
     for (; p != end; p += 6) {
         int* e2 = (int*)p[2];
@@ -2582,7 +2586,7 @@ void __fastcall FUN_00acb190(void* self)
 }
 
 // @ 0x00acb1b0
-extern "C" char FUN_00acb1b0(int* obj, int p2, int p3)
+extern "C" char FUN_00acb1b0(int* obj, int p2, int p3) throw(...)
 {
     Archive* ar = (Archive*)obj;
     int* ht = (int*)p3;
@@ -2628,7 +2632,7 @@ extern "C" char FUN_00acb1b0(int* obj, int p2, int p3)
 }
 
 // @ 0x00acb340
-extern "C" char FUN_00acb340(int* obj, int p2, int* p3)
+extern "C" char FUN_00acb340(int* obj, int p2, int* p3) throw(...)
 {
     Archive* ar = (Archive*)obj;
     if (p3[0] == p3[1]) return 1;
@@ -2838,7 +2842,7 @@ void* FUN_00acbb20(uchar* p, uchar* end, uchar* out)
 }
 
 // @ 0x00acbc10
-extern "C" char FUN_00acbc10(int* obj, int p2, int p3)
+extern "C" char FUN_00acbc10(int* obj, int p2, int p3) throw(...)
 {
     Archive* ar = (Archive*)obj;
     int* ht = (int*)p3;

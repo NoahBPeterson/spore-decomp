@@ -12,7 +12,7 @@
 #include "EA/ArgScript/cState.h"
 #include "cSPTransform.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
-extern "C" bool NotEqual(void const*, void const*);  // 0x0041dd90
+extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
 #pragma intrinsic(strlen)
 
 // ---- items of slice s00534cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)

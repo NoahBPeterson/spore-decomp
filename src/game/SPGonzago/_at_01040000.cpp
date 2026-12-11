@@ -233,7 +233,7 @@ namespace SP {
 void* __cdecl GameTimeManager();                           // 0x00b3d3d0
 }
 namespace SP {
-extern "C" void* __cdecl SpaceGameGet();                              // 0x00b1e500
+extern "C" void* __cdecl SpaceGameGet() throw(...);                              // 0x00b1e500
 }
 namespace SP {
 struct cSPSimulatorSpaceGame {
@@ -420,8 +420,8 @@ extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b
 extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
 extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
 extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
-extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
-extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
+extern "C" const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
+extern "C" const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
 namespace Simulator {
 class cCivTokenTranslator
 {
@@ -821,10 +821,14 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 }
 
 extern char gTerraformTuning[];
-namespace SP { extern "C" void* GetTerraformTuning(); }
+namespace SP { extern "C" void* GetTerraformTuning() throw(...); }
 
 // @ 0x01049a10
 void* SP::GetTerraformTuning()
 {
     return gTerraformTuning;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_014853bc = 30.0f;  // 0x014853bc
+float _HK_REAL_ONE = 1.0f;  // 0x01485720

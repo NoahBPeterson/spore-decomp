@@ -27,11 +27,11 @@ void FUN_006b4840();  // 0x006b4840
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern "C" unsigned int TerraDistClass(float, float);  // 0x00fc2080
+extern "C" unsigned int TerraDistClass(float, float) throw(...);  // 0x00fc2080
 namespace SP { void SetEffectSeed(unsigned int); }  // 0x007dade0
 struct cSPVector3;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 using EA::ResourceMan::DatabasePackedFile;
@@ -54,14 +54,14 @@ void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
 extern "C" int   __cdecl PropertyList_GetKeyArray(cPropertyList*, int, void*, void*); // 0x006a0ae0
-extern "C" int   __cdecl GetPropertyAsVector3Array_006a0990(cPropertyList*, int, void*, void*); // 0x006a0990
+extern "C" int   __cdecl GetPropertyAsVector3Array_006a0990(cPropertyList*, int, void*, void*) throw(...); // 0x006a0990
 extern "C" void  __cdecl PropertyRefresh(void*, void*);    // 0x00bed3e0
 extern "C" void* __cdecl Vec12_DoInsertValue(void*, void*); // 0x00425d30
 extern "C" void* __cdecl Vec12_SetSize(void*, int);        // 0x004548d0
 extern "C" void* __cdecl SpVectorKey_DoInsertKey(void*, void*); // 0x004e3e10
 extern "C" void  __cdecl EA_IO_ReadInt32(void*, void*, int, int); // 0x0093a780
 extern "C" void  __cdecl EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
-extern "C" int   __cdecl FUN_006b4b60(cPropertyList*, void*); // 0x006b4b60
+extern "C" int   __cdecl FUN_006b4b60(cPropertyList*, void*) throw(...); // 0x006b4b60
 extern "C" cPropertyList* __cdecl PropertyList_ctor(void*, const char*); // 0x006a1b90
 extern "C" void  __cdecl PropertyList_SetParent(cPropertyList*, void*); // 0x006a1710
 extern "C" void  __cdecl RangeConstruct12(void*, void*, void*, void*); // 0x00512050

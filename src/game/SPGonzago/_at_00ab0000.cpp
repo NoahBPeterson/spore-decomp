@@ -17,8 +17,8 @@ namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 bool g_bStackReady = false;          // 0x0167a1b5
 char g_szStackHeader[] = "Interaction Stack:\n";      // 0x01459b54 "Interaction Stack:\n"
 extern char g_szEmptyText[];        // 0x01459b67 ""
@@ -226,11 +226,11 @@ void deque<basic_string<char, allocator>, allocator, 16>::DoInit(unsigned int n)
     if (nPtrArraySize <= 8)
         nPtrArraySize = 8;
     mnPtrArraySize = nPtrArraySize;
-    mpPtrArray = (value_type**)operator new[](nPtrArraySize * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+    mpPtrArray = (value_type**)operator new[](nPtrArraySize * 4, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     value_type** ppFirst = mpPtrArray + ((mnPtrArraySize - nBlocks) >> 1);
     value_type** ppLast = ppFirst + nBlocks;
     for (value_type** ppSlot = ppFirst; ppSlot < ppLast; ++ppSlot)
-        *ppSlot = (value_type*)operator new[](0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+        *ppSlot = (value_type*)operator new[](0x100, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     mItBegin.mpCurrentArrayPtr = ppFirst;
     mItBegin.mpBegin = *ppFirst;
     mItBegin.mpEnd = mItBegin.mpBegin + 16;

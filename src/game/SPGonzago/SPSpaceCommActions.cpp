@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13fa1d4[];
+extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 
 #include "game/types.h"
 #include <intrin.h>
@@ -291,7 +291,7 @@ Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivin
 extern "C" Obj* GetSystemAT();                        // 0x00a206f0 EA::Audio::GetSystemAT
 Obj* GetPlayerEmpire_s0102_df20();                    // SP::cSPLivingUniverse::GetPlayerEmpire
 int GetUniverseContext();                  // 0x01021080
-extern "C" Obj* FUN_01021240();
+extern "C" Obj* FUN_01021240() throw(...);
 Obj* Fn_01021230();
 Obj* StarManager();
 Obj* RelationshipManager();
@@ -309,9 +309,9 @@ void Fn_0102cc30(int arg, Planet* p);
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
 int Fn_0102b690(Obj* avatar, uint pid, int count);
-extern "C" void FUN_00c8c9d0(Obj* x);
-extern "C" void FUN_00c8d000(Obj* x, uint pid);
-extern "C" char c8b920(int empId, uint pid);
+extern "C" void FUN_00c8c9d0(Obj* x) throw(...);
+extern "C" void FUN_00c8d000(Obj* x, uint pid) throw(...);
+extern "C" char c8b920(int empId, uint pid) throw(...);
 Obj* Fn_00aed3f0(Obj* mission);
 Obj* icast_Delivery(Obj* m);               // EA::COM::interface_cast<cSPMissionMultiDelivery*>
 Obj* icast_Fetch(Obj* m);                  // interface_cast<cSPMissionFetch*>
@@ -346,10 +346,10 @@ static inline void LogTail(int arg, Planet* p, int text) {
 // ---- items of slice s0102df20 end
 
 // ---- items of slice s0102cd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15da7c4, g_15da7c8, g_15da7cc, g_15da7d0;   // 0x015da7c4
+extern uint32_t g_15da7c4; extern "C" uint32_t g_15da7c8; extern uint32_t g_15da7cc; extern uint32_t g_015da7d0;   // 0x015da7c4
 extern int    g_targetPlanetIndex;             // 0x015b751c
-extern void* vtbl_UIMessageBase[];   // 0x013eb90c
-extern void* vtbl_UIMessage[];       // 0x013eb844
+extern "C" void* vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" void* vtbl_SlotMessage[];       // 0x013eb844
 struct Vec3_s0102_cd90 {
     float x, y, z;
     Vec3_s0102_cd90() {}
@@ -495,14 +495,14 @@ Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
 Tuning* Fn_0102f810_s0102_cd90();                     // SP::GetSpaceEconomyTuning
 Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
 Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
-extern "C" Obj_s0102_cd90* GetController_00675250();                        // Achievements::Controller::Get
+extern "C" Obj_s0102_cd90* GetController_00675250() throw(...);                        // Achievements::Controller::Get
 void Fn_00c705c0(Obj_s0102_cd90* p, int v);
 void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero);
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
 void  __cdecl StrCopy(void* dst, const void* src, uint n);                     // 0x011e0744 (memcpy)
 NounMgr*      NounManager_s0102_cd90();                   // 0x00b3d300
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
-extern "C" Obj_s0102_cd90*          Pollinator_0067cb30();                   // 0x0067cb30 manager getter
+extern "C" Obj_s0102_cd90*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
 Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
 Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
@@ -534,14 +534,14 @@ struct UIMessage {
     void** vptr; volatile long rc; int d0; uint pad[11]; uint id; uint pad34; uint flags;
     UIMessage(uint id_, int data) {
         id = id_;
-        vptr = vtbl_UIMessageBase;
+        vptr = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
-        vptr = vtbl_UIMessage;
+        vptr = vtbl_SlotMessage;
         flags = 0;
         d0 = data;
     }
     ~UIMessage() {
-        vptr = vtbl_UIMessage;
+        vptr = vtbl_SlotMessage;
         uint bit = 1;
         for (int i = 0; i < 32; i++) {
             if ((flags & bit) && ((IRel**)((char*)this + 8))[i * 2]) ((IRel**)((char*)this + 8))[i * 2]->Release();
@@ -654,7 +654,7 @@ void ClearTradeRoute(void* pRoute)
 }
 
 // @ 0x0102c9e0
-extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
+extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3) throw(...)
 {
     void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
 
@@ -684,7 +684,7 @@ extern "C" void StartMission(void* pPlanet, cMissionData* pMissionData, void* pP
 }
 
 // @ 0x0102caa0
-extern "C" void CollectSpice(void* pPlanet, cMissionData* pData)
+extern "C" void CollectSpice(void* pPlanet, cMissionData* pData) throw(...)
 {
     cSpiceManager* pManager = (cSpiceManager*)GetSpiceManager();
     pManager->AutoAddSpiceToCargo(pData);
@@ -747,7 +747,7 @@ void GiveGift(void* pPlanet, uint32_t nGiftType)
 }
 
 // @ 0x0102cc30
-extern "C" void CreateNewRaid(void* pPlanet, cMissionData* pMission)
+extern "C" void CreateNewRaid(void* pPlanet, cMissionData* pMission) throw(...)
 {
     ResolveNoun(pPlanet);
     void* pLanguage = (void*)GetLanguageOwner(0);
@@ -820,7 +820,7 @@ void ResumeSpaceGame()
 // @ 0x0102cd40
 void CloseCommScreenToSpace()
 {
-    ((cCommScreen*)GetLayout((int)g_13fa1d4))->SetSpeakerText();
+    ((cCommScreen*)GetLayout((int)gCommSpeakerText))->SetSpeakerText();
     ((cCommScreen*)GetLayout(0))->SetResponseCount();
     ((cRewardReceiver*)GetRewardReceiver(0x2710))->Apply();
 
@@ -911,7 +911,7 @@ void TryPeaceOffer(int empireId, int price)
 }
 
 // @ 0x0102d0b0
-extern "C" void AttackPlanet(int param1, int param2)
+extern "C" void AttackPlanet(int param1, int param2) throw(...)
 {
     if (!param2)
         return;
@@ -1081,7 +1081,7 @@ void Shutdown(void)
     obj->f024 = g_15da7c4;
     obj->f028 = g_15da7c8;
     obj->f02c = g_15da7cc;
-    obj->f030 = g_15da7d0;
+    obj->f030 = g_015da7d0;
     obj->f035 = 1;
     obj->f034 = 0;
     obj->f036 = 0;
@@ -1119,7 +1119,7 @@ void Shutdown(void)
 }
 
 // @ 0x0102daa0
-extern "C" void FUN_0102daa0(cGameNounManager* param_1)
+extern "C" void FUN_0102daa0(cGameNounManager* param_1) throw(...)
 {
     // ---- Phase 0: erase(begin, end) of the global requested-planets vector.
     FUN_011e0744(g_requestedPlanets.begin, g_requestedPlanets.end, 0);

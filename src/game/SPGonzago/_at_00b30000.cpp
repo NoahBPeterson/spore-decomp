@@ -171,7 +171,7 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
 struct NounInfo { char pad[0xc4]; Vec3 v; };
 struct NounMgr { NounInfo* Get(); };                     // 0xb25f40
 NounMgr*     __stdcall GetNounManager(u32 id);           // 0xb3d300
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 struct Owner {
     char pad0[0x2c];
@@ -199,19 +199,19 @@ struct Iter { Elem* p; Iter(Elem* q) : p(q) {} };
 // ---- items of slice s00b35300 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vec3 g_defVec;                                    // 0x1569494
+extern "C" Vec3 g_defVec;                                    // 0x1569494
 extern PropList* g_Props;                                // 0x15fd918
 
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
-extern const char g_str_Simulator[];   // 0x13f09b4
+extern "C" const char g_simulatorName_13f09b4[];   // 0x13f09b4
 extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x9216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x9216a0
 extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
 extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
 extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
@@ -376,7 +376,7 @@ struct SortCmp {
 };
 extern void FUN_00b36610(RefPair_s00b3_8190* a, RefPair_s00b3_8190* b);           // 0x00b36610 (swap)
 extern RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, RefPair_s00b3_8190 pivot, SortCmp cmp);
-extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp);
+extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp) throw(...);
 struct Vec8Pair {
     RefHandle_s00b3_8190* mpHandle;    // +0x00
     int32_t    mValueBits;  // +0x04
@@ -715,7 +715,7 @@ namespace SP {
 namespace SP {
     int __cdecl CreateRaster(int, int, int, int, u32_s00b3_ac20);  // 0x761420
 }
-extern "C" ViewerSetup2* __cdecl Renderer_0067dd50();           // 0x67dd50
+extern "C" ViewerSetup2* __cdecl Renderer_0067dd50() throw(...);           // 0x67dd50
 RefObj* g_Lighting = 0;                        // 0x167ea54
 struct A0 { virtual void a0(); };
 struct C0 : IListener { virtual void c0(); };
@@ -1407,7 +1407,7 @@ void __stdcall ReleaseRange(Elem* first, Elem* last)
 }
 
 // @ 0x00b36180
-extern "C" void HeapPercolate(Obj** arr, int first, int len, int hole, u32 v1, u32 v2)
+extern "C" void HeapPercolate(Obj** arr, int first, int len, int hole, u32 v1, u32 v2) throw(...)
 {
     int child = hole * 2 + 2;
     while (child < len) {
@@ -1523,7 +1523,7 @@ void RefPair_CopyAssign(RefPair* dst, RefPair* last, const RefPair* src)
 }
 
 // @ 0x00b36530
-extern "C" RefPair* RefPair_CopyConstruct(RefPair* first, RefPair* last, RefPair* out)
+extern "C" RefPair* RefPair_CopyConstruct(RefPair* first, RefPair* last, RefPair* out) throw(...)
 {
     while (first != last) {
         RefHandle* nv = first->ptr;
@@ -1559,7 +1559,7 @@ RefPair* RefPair_CopyConstructBackward(RefPair* first, RefPair* last, RefPair* o
 }
 
 // @ 0x00b36610
-extern "C" void RefPair_Swap(RefPair* a, RefPair* b)
+extern "C" void RefPair_Swap(RefPair* a, RefPair* b) throw(...)
 {
     RefHandle* pa = a->ptr;
     if (pa) ++pa->refCount;
@@ -1995,7 +1995,7 @@ RefPair_s00b3_8190* FUN_00b38b40(RefPair_s00b3_8190* first, RefPair_s00b3_8190* 
     return first;}
 
 // @ 0x00b38bf0
-extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp)
+extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefPair_s00b3_8190 value, SortCmp cmp) throw(...)
 {
     while (first < hole) {
         int parent = (hole - 1) >> 1;
@@ -2008,7 +2008,7 @@ extern "C" void FUN_00b38bf0(RefPair_s00b3_8190* base, int first, int hole, RefP
 }
 
 // @ 0x00b39970
-extern "C" void SiftDown_00b39970(Elem_s00b3_8e50__g7* first, int topIndex, int length, int holeIndex, Elem_s00b3_8e50__g7 value, Cmp comp)
+extern "C" void SiftDown_00b39970(Elem_s00b3_8e50__g7* first, int topIndex, int length, int holeIndex, Elem_s00b3_8e50__g7 value, Cmp comp) throw(...)
 {
     int child = 2 * holeIndex + 2;
     if (child < length)
@@ -2365,7 +2365,7 @@ void C101::M_d7a0()
 }
 
 // @ 0x00b3d850
-extern "C" void** __fastcall FUN_00b3d850(void** self)
+extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...)
 {
     do {
         *(int*)self += 4;
@@ -2376,7 +2376,7 @@ extern "C" void** __fastcall FUN_00b3d850(void** self)
 }
 
 // @ 0x00b3d870
-extern "C" void** __fastcall FUN_00b3d870(void** self)
+extern "C" void** __fastcall FUN_00b3d870(void** self) throw(...)
 {
     do {
         *(int*)self += 4;
@@ -2647,7 +2647,7 @@ int cSpatialProxy::FUN_00b3ef30(void* obj, int count, void* vec, int idx, void* 
 }
 
 // @ 0x00b3f260
-extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst)
+extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* dst) throw(...)
 {
     Elem3c* d = dst;
     *out = d;
@@ -3077,3 +3077,7 @@ unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, 
     }
     return eaxResidue;
 }
+
+// globals this file uses, with the values the game starts with
+float DAT_0167eb8c = 0.0f;  // 0x0167eb8c
+void* g_167ecd0 = 0;  // 0x0167ecd0

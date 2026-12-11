@@ -31,9 +31,9 @@ struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 struct EntryFindData;
-extern "C" void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
 struct cJob;
-extern "C" void FUN_006b47a0(cJob*);  // 0x006b47a0
+extern "C" void FUN_006b47a0(cJob*) throw(...);  // 0x006b47a0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // unnamed retail callees and globals (address in the comment)
@@ -439,7 +439,7 @@ struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
 void* __cdecl JobManager();                                                         // 0x68f4d0
-extern "C" void* __cdecl Pollinator_0067cb30();                                                         // 0x67cb30
+extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                                                         // 0x67cb30
 struct PollinatorRequest {
   void*    mpVtbl0;     // +0x00
   void*    mpVtbl1;     // +0x04
@@ -493,7 +493,7 @@ struct String8_s0061_ecf0 {            // eastl::basic_string<char>, 16 bytes
   ~String8_s0061_ecf0();               // 0x530670
 };
 String8_s0061_ecf0* __cdecl String8_Format(String8_s0061_ecf0* self, EmptyAlloc a, const char* fmt, ...);  // 0x472f50
-extern "C" void __cdecl PollenWrapper(IEventSink* pOut, const char* str);                             // 0x61dea0
+extern "C" void __cdecl PollenWrapper(IEventSink* pOut, const char* str) throw(...);                             // 0x61dea0
 struct EVariant {
   void*    mpValue;       // +0x00
   uint32_t mPad04;
@@ -847,7 +847,7 @@ extern const wchar_t* g_1520738;                                                
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
 int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
-extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
+extern "C" int __cdecl Sprintf16(wchar_t* out, const wchar_t* fmt, ...) throw(...);                          // 0x009399c0
 
 bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
@@ -985,7 +985,7 @@ struct CallbackBase_0061e4a0 {
   void Set(void*, void*, int);
   virtual ~CallbackBase_0061e4a0();
 };
-extern "C" void __cdecl FUN_00ed1cf0(char*, int, int);
+extern "C" void __cdecl FUN_00ed1cf0(char*, int, int) throw(...);
 template <typename T>
 struct MemberCallback_0061e4a0 : CallbackBase_0061e4a0 {
   T* mpObject;

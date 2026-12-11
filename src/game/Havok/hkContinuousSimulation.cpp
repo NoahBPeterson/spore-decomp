@@ -73,7 +73,7 @@ class hkContactPointMaterial { public: void* m_userData; uint16_t m_friction; ui
 // ---- items of slice s010f25f0 end
 
 // ---- items of slice s010f3460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float hkRealOne;      // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;      // 0x01485720 (1.0f)
 bool g_hkSolverKeycodeValid = false;                                              // 0x016E5ABD
 #ifndef _WIN64
 #else
@@ -559,13 +559,13 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s010f_3460* world, h
     stepInfo.m_startTime = event.m_time;
     stepInfo.m_endTime = world->m_timeOfNextPsi;
     stepInfo.m_deltaTime = stepInfo.m_endTime - stepInfo.m_startTime;
-    stepInfo.m_invDeltaTime = hkRealOne / stepInfo.m_deltaTime;
+    stepInfo.m_invDeltaTime = DAT_01485720 / stepInfo.m_deltaTime;
 
     // single-step solver info derived from the world's
     hkSolverInfo_s010f_3460 solverInfo;
     solverInfo = world->m_dynamicsStepInfoSolverInfo;
     solverInfo.m_deltaTime = physicsDeltaTime;
-    solverInfo.m_invDeltaTime = hkRealOne / physicsDeltaTime;
+    solverInfo.m_invDeltaTime = DAT_01485720 / physicsDeltaTime;
     solverInfo.m_numSteps = 1;
     solverInfo.m_invNumSteps = 1.0f;
     solverInfo.m_globalAccelerationPerSubStep.x = 0.0f; solverInfo.m_globalAccelerationPerSubStep.y = 0.0f;

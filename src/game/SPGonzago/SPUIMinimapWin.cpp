@@ -50,7 +50,7 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct UIWindowInterface;
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 namespace SP { class cIApp; class cPlanetModel; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -226,8 +226,8 @@ struct cPaletteGrid2 {
     IWin* mTarget;          // +0x20c
 };
 __int64 __fastcall FUN_0093a3a0(void* ecx_this);
-extern "C" void*  __cdecl Renderer_0067dd50();
-extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag);
+extern "C" void*  __cdecl Renderer_0067dd50() throw(...);
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag) throw(...);
 static float FUN_00e0af90_clamp(float v)
 {
     if (v < -1.0f)
@@ -394,7 +394,7 @@ struct cTerrainRenderer {
 // ---- items of slice s00e0c2a0 end
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, g_13f2100;
+extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, kColourScale;  // 0x013f2100
 unsigned char g_16a40b8 = 0;
 int g_16a40bc = 0;
 unsigned g_16a40c0 = 0;
@@ -404,7 +404,7 @@ extern const char g_147d84e[] = "itorButtonBounceDuration";                     
 extern const wchar_t g_147fb74[] = L"MinimapIcons";                    // L"MinimapIcons"
 extern const wchar_t g_147fb4c[] = L"ui_material_minimap";                    // L"ui_material_minimap"
 extern const unsigned g_147f678[];                   // message id table
-extern const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_13f6b3c[];
+extern "C" const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_allocName_13f6b3c[];  // 0x013f6b3c
 static inline void Release(void* p) {
     if (p) ((void(__thiscall*)(void*))(*(void***)p)[4 / 4])(p);
 }
@@ -713,21 +713,21 @@ struct GridSub { char pad[0x3c]; float f3c; };
 struct PlanetModelObj { char pad[0x24]; int f24; };
 struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
-extern const Matrix3 g_16a2070;                      // 0x16a2070
+extern "C" const Matrix3 g_16a2070;                      // 0x16a2070
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
 void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
-extern "C" void        __cdecl Fn00957c20(Image* img, int a);
+extern "C" void        __cdecl Fn00957c20(Image* img, int a) throw(...);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
 void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, const float* e);
 void        __cdecl FUN_00e0c820(const float* a, const void* b, int c, int d, const float* e, float f, bool g);
 const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const float* b, const float* c, float f, int g);
 IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
-extern "C" void        __cdecl SPUIHelpers_SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
-extern "C" void*       __cdecl GetDefaultAllocator_009512c0();
+extern "C" void        __cdecl SPUIHelpers_SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a) throw(...);   // 0x808ad0
+extern "C" void*       __cdecl GetDefaultAllocator_009512c0() throw(...);
 void*       __cdecl memset(void* p, int v, unsigned n);
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct PerfCount { unsigned lo, hi; };
@@ -1148,7 +1148,7 @@ extern void* g_vtDrawable2[];           // 0x0141785c
 extern const char g_cityIconName[];     // "UI/CivMinimap/CityIcon"
 extern const char g_cityIconDrawableName[];
 extern const float g_epsilon;           // 0x013ec4b8
-extern const float g_half;              // 0x01471064 = 0.5
+extern const float DAT_01471064;              // 0x01471064 = 0.5
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace Math {
 struct Rectangle {
@@ -1364,7 +1364,7 @@ virtual void v34();
 cApp* __cdecl App();                                        // 0x0067dd10
 Image_s00e1_00e0* __cdecl GetImageFromLayout(void* layout, uint32_t id);   // 0x008061c0
 void* __cdecl GetAllocator();                               // 0x009512c0
-extern "C" void __cdecl Pollinator_00806d10(IWin_s00e1_00e0* w, const Math::Rectangle* r);    // 0x00806d10
+extern "C" void __cdecl Pollinator_00806d10(IWin_s00e1_00e0* w, const Math::Rectangle* r) throw(...);    // 0x00806d10
 struct IconTree_s00e1_00e0 {
     cIconInfo& At(const uint32_t& key);                     // 0x00e0ff80 (map::operator[])
 };
@@ -1605,8 +1605,8 @@ struct cGameDataVector {
     cRouteObjectVector mData;           // +0x04
 };
 typedef void (*GameDataFn)();
-extern "C" void CreateGameDataVector();
-extern "C" void Fn_00d3d420();
+extern "C" void CreateGameDataVector() throw(...);
+extern "C" void Fn_00d3d420() throw(...);
 void GameDataFn_e10060();
 void GameDataFn_b1e500();
 namespace SP {
@@ -1743,7 +1743,7 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 // ---- items of slice s00e10e30 end
 
 // ---- items of slice s00e100e0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_allocator;              // 0x013ebb38
+extern "C" void* kEastlAllocFile;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 void* g_feedbackEnd = 0;             // 0x016a2050
 extern const float g_halfConst;         // 0x01471064 (=0.5f)
@@ -1814,7 +1814,7 @@ void* __cdecl FUN_00b1fc00(unsigned id);                        // 0x00b1fc00
 void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
 void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
 void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
-extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d);     // 0x00e2e8d0
+extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d) throw(...);     // 0x00e2e8d0
 bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
 void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
 void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
@@ -2051,7 +2051,7 @@ void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned in
 }  // namespace 
 
 // @ 0x00e0af90
-extern "C" void __cdecl FUN_00e0af90(IWin* win)
+extern "C" void __cdecl FUN_00e0af90(IWin* win) throw(...)
 {
     float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
     float m[8];
@@ -3038,7 +3038,7 @@ void MinimapWin::build_edge_offsets()
 }
 
 // @ 0x00e0e9a0
-extern "C" void __stdcall e0e9a0(u32 begin, u32 end)
+extern "C" void __stdcall e0e9a0(u32 begin, u32 end) throw(...)
 {
     if (begin < end) {
         char* e = (char*)begin + 0xc;
@@ -3094,7 +3094,7 @@ RefHolder* RefHolder::Assign(const RefHolder& o)
 // @ 0x00e0eab0
 bool MinimapWin::Init()
 {
-    CursorAttachment* ca = new(g_13f6b3c, 0, 0, 0, 0) CursorAttachment();
+    CursorAttachment* ca = new(g_allocName_13f6b3c, 0, 0, 0, 0) CursorAttachment();
     {
         IRef0* old = mCursor;
         if ((IRef0*)ca != old) {
@@ -3321,7 +3321,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
     cRec14_s00e1_00e0__g7* newBuf = 0;
     if (newCap != 0)
         newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
-                                       g_allocator, 0xd1);
+                                       kEastlAllocFile, 0xd1);
     {
         cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
         cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
@@ -3514,7 +3514,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         if (mode == 0x1654c02) {
             mbTradeRoutesDirty = true;
         } else {
-            win->SetSize(size[0] * g_half, size[1] * g_half);
+            win->SetSize(size[0] * DAT_01471064, size[1] * DAT_01471064);
         }
     }
     float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_epsilon));
@@ -3795,3 +3795,13 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
     }
     return true;
 }
+
+// globals this file uses, with the values the game starts with
+float g_13f1160 = 256.0f;  // 0x013f1160
+float g_141021c = 127.5f;  // 0x0141021c
+uint32_t g_fxB = 0;  // 0x016a1f9c
+float g_lastDirZ = 0.0f;  // 0x016a1fa4
+Stopwatch g_minimapStopwatch;  // 0x016a2028
+uint8_t g_fxData[12];  // 0x016a2040
+unsigned g_16a38b8[512];  // 0x016a38b8
+unsigned char g_16a40c8[4096];  // 0x016a40c8

@@ -68,10 +68,10 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern const float kDefaultPointX;     // 0x016e42d0
-extern const float kDefaultPointY;     // 0x016e42d4
-extern const float kDefaultPointZ;     // 0x016e42d8
-extern const float kDefaultPointW;     // 0x016e42dc
+extern "C" const float hkVector4_zero;     // 0x016e42d0
+extern "C" const float kDefaultPointY;     // 0x016e42d4
+extern "C" const float kDefaultPointZ;     // 0x016e42d8
+extern "C" const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -188,7 +188,7 @@ public:
     int* Find(int* out, int value);              // 0x00496140
 };
 extern "C" void FUN_00b669b0(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
-                       cContactRecord* out, int zero);                                    // 0x00b669b0
+                       cContactRecord* out, int zero) throw(...);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
 class cContactProxy {
 public:
@@ -671,7 +671,7 @@ void cContactProxy::Update(bool useLocal, float extra)
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;
         dir.w = out.mPoint.w;
-        out.mPoint.x = kDefaultPointX;
+        out.mPoint.x = hkVector4_zero;
         out.mPoint.y = kDefaultPointY;
         out.mPoint.z = kDefaultPointZ;
         out.mType = 0;

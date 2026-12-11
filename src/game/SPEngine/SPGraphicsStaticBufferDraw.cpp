@@ -26,7 +26,7 @@ void operator delete[](void*);  // 0x00f47380
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
-extern "C" void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
+extern "C" void* FUN_00762b70(int, int, int, void*) throw(...);  // 0x00762b70
 int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
@@ -450,3 +450,7 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
   s->mUnk40 = 1;
   return want;
 }
+
+// globals this file uses, with the values the game starts with
+char gVertexFormatsDirty = 1;  // 0x0153b690
+int gVertexFormats[12];  // 0x01634770

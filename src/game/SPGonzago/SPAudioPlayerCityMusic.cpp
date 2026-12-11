@@ -65,7 +65,7 @@ virtual void f1c();
     virtual void f20();
     virtual bool Query(uint32_t id, void* out);  // +0x24
 };
-extern "C" SysAT* GetSystemAT();                            // 0x00a206f0 (cdecl)
+extern "C" SysAT* GetSystemAT() throw(...);                            // 0x00a206f0 (cdecl)
 void   SetGlobalProperty(int, float);            // 0x005ca880 (cdecl)
 void   PauseSound(void*, int);                   // 0x00a37290 (cdecl)
 extern int32_t g_1488414[];                      // 0x01488414  global property id table
@@ -162,7 +162,7 @@ struct Elem6c {
 // ---- items of slice s00ead1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy_(void* d, const void* s, unsigned n);                          // 0x011e0744
 extern "C" __declspec(dllimport) void* __cdecl memmove_imp(void* d, const void* s, unsigned n); // 0x013cc480
-extern void* g_tab_1488420[3];     // 0x01488420
+extern "C" void* g_tab_1488420[3];     // 0x01488420
 extern char PTR_01488444;          // 0x01488444 (vftable)
 extern char PTR_0148843c;          // 0x0148843c
 extern char PTR_0148842c;          // 0x0148842c
@@ -2259,7 +2259,7 @@ ResMusic *ResMusic::ScalarDeletingDtor(u8 flags)
 }
 
 // @ 0x00eaf350
-extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc)
+extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pSrc) throw(...)
 {
     if (pDst == pEnd)
         return;
@@ -2278,7 +2278,7 @@ extern "C" void do_fill_Music(ResMusic *pDst, ResMusic *pEnd, const ResMusic *pS
 }
 
 // @ 0x00eaf410
-extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pBegin != pEnd) {
         do {
@@ -2299,7 +2299,7 @@ extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *p
 }
 
 // @ 0x00eaf490
-extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst)
+extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
     if (pEnd == pBegin)
         return pDst;
@@ -2541,7 +2541,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
 }
 
 // @ 0x00eafcf0
-extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
+extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName) throw(...)
 {
     (void)pThis;
     // Serializer: opens a "list", writes each circular-list node's payload as a
@@ -2577,7 +2577,7 @@ extern "C" char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pNa
 }
 
 // @ 0x00eafe40
-extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
+extern "C" char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter) throw(...)
 {
     // Serializer over a (begin,end) range of u32: BeginList(name), Write each
     // element as "uint32_t", EndList(name).
@@ -3374,12 +3374,12 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Row0_00694c10();
 void Row0_00694c80();
-extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row1_00694c10();
 void Row1_00694c80();
-extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00ac87c0();
+extern "C" void FUN_00ac87f0() throw(...);
+extern "C" void FUN_00ac87c0() throw(...);
 void Row2_0103c3a0();
 void Shared2_00692fb0();
 void Row2_00f26ca0();
@@ -3412,3 +3412,7 @@ void InitMusicDataAttributes()
     { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&Row7_00eaea80, (Simulator::WriteFunction_t)&Row7_00f26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&Shared2_00692fb0, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+int32_t g_1488414[3] = { 1179248664, 2140472587, -1937810501 };  // 0x01488414
+namespace Simulator { AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198

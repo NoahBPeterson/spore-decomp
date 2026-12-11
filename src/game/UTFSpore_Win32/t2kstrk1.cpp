@@ -397,16 +397,16 @@ typedef struct StrokeState_s008c_aba0 {
     int offY;            // +0x20
     int lastIndex;       // +0x24
 } StrokeState_s008c_aba0;
-extern "C" void* tsi_AllocMem(tsiMemObject_s008c_aba0* mem, int32 size);                     // 0x008d1260
-extern "C" void tsi_Error(tsiMemObject_s008c_aba0* mem, int32 errCode);                      // 0x008d10c0
-extern "C" void PrimeT2KInputStream(InputStream* in);                            // 0x008cc0b0
+extern "C" void* tsi_AllocMem(tsiMemObject_s008c_aba0* mem, int32 size) throw(...);                     // 0x008d1260
+extern "C" void tsi_Error(tsiMemObject_s008c_aba0* mem, int32 errCode) throw(...);                      // 0x008d10c0
+extern "C" void PrimeT2KInputStream(InputStream* in) throw(...);                            // 0x008cc0b0
 extern InputStream* New_InputStream2(tsiMemObject_s008c_aba0* mem, InputStream* in, uint32 offset,
                                      uint32 length, int32 unused, int* errCode); // 0x008cc330
-extern "C" void Seek_InputStream(InputStream* in, uint32 pos);                   // 0x008cc580
-extern "C" uint32 Tell_InputStream(InputStream* in);                             // 0x008cc5b0
+extern "C" void Seek_InputStream(InputStream* in, uint32 pos) throw(...);                   // 0x008cc580
+extern "C" uint32 Tell_InputStream(InputStream* in) throw(...);                             // 0x008cc5b0
 extern int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
 extern uint8* GetTableDirEntry_sfntClass(T2KSFont* font, uint32 tag);        // 0x008cebe0
-extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d); // 0x008b0480
+extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d) throw(...); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
@@ -686,7 +686,7 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
 }
 
 // @ 0x008ca5b0
-extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w)
+extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...)
 {
     int len = FUN_008c9c40_s008c_9e00__g7(2 * ydir, 2 * xdir);
     int s = (len == 0) ? 0x10000 : util_FixDiv(2 * w, len);

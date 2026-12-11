@@ -497,7 +497,7 @@ bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                      
 }  // namespace Layout
 
 namespace DOM {
-extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL);  // 0x008e3fa0
+extern "C" void Fn8e3fa0(Layout::WString* pOut, const wchar_t* pBase, const wchar_t* pURL) throw(...);  // 0x008e3fa0
 }  // namespace DOM
 
 }  // namespace XHTML
@@ -543,7 +543,7 @@ struct IntRange {
     int* mpEnd;
 };
 
-extern "C" int IntRange_Equals(IntRange* a, IntRange* b);  // 0x008eba70
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...);  // 0x008eba70
 
 namespace {
 
@@ -699,7 +699,7 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
 }
 
 // @ 0x008eba70
-extern "C" int IntRange_Equals(IntRange* a, IntRange* b)
+extern "C" int IntRange_Equals(IntRange* a, IntRange* b) throw(...)
 {
     if ((b->mpEnd - b->mpBegin) == (a->mpEnd - a->mpBegin)) {
         int* p = a->mpBegin;

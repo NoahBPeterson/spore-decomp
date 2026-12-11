@@ -68,8 +68,8 @@ extern wch gLiteral1403384[];
 
 extern wch gEmptyWStr16[];    // 0x01667bac
 extern "C" void* __cdecl CrtMemcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern char gAllocTag[];      // 0x013ebc58 "App"
-extern char gEASTLFile[];     // 0x013ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];      // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];     // 0x013ebb38 allocator.h path
 extern wchar_t gEmptyW;
 extern wchar_t gEmptyWEnd;
 extern void* gVtCpsBase2[1];
@@ -156,6 +156,7 @@ struct WStr {
         void* mpAlloc;
     };
 
+    void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
@@ -199,7 +200,7 @@ struct WStr {
         unsigned cap = n + 1;
         if (cap > 1) {
             unsigned bytes = cap * 2;
-            mpBegin = (wch*)operator new[](bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpBegin = (wch*)operator new[](bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
             mpBegin = (wch*)&gEmptyW;
@@ -226,6 +227,7 @@ struct VariantView {
     u16 mTypeId;
 
     void Assign(const void* src);
+    void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
     VariantView& operator=(unsigned v);
     void CtorFromValue(unsigned v);             // 0x00689e80
@@ -596,6 +598,7 @@ struct UintVec {
     unsigned* mpCapacity;
     void* mAllocator;
 
+    void DoInsertValue(unsigned* pos, const unsigned& v);
     __forceinline void push_back(const unsigned& v) {
         unsigned* e = mpEnd;
         if (e < mpCapacity) {
@@ -661,6 +664,7 @@ struct CmdInfoMapView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
+    void DestroyNodes(void* node);
     ~CmdInfoMapView() { ((CommandServerImpl::CmdMap*)this)->DestroyNodes((RbNode*)mpRoot); }
 };
 struct CmdGenSetView {
@@ -943,7 +947,7 @@ u32 CommandServerView::FindCommandInfoByName(const wch* name)
 // @ 0x0068a250
 VMapNode* __stdcall FUN_0068a250(const PairUV* src)
 {
-    VMapNode* n = (VMapNode*)operator new(0x28, gAllocTag, 0u, 0u, gEASTLFile, 0xd1u);
+    VMapNode* n = (VMapNode*)operator new(0x28, DAT_013ebc58, 0u, 0u, kEastlAllocFile, 0xd1u);
     new (&n->mKey) PairUVCopy(*src);
     return n;
 }
@@ -1221,7 +1225,7 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
         r = MakeLocaleAvailable(chosen, a);
     }
     if (var.mFlags & 4)
-        ((EA::Variant*)&var)->Destruct(0);
+        var.Destruct(0);
     return r != 0;
 }
 
@@ -1693,7 +1697,7 @@ CommandServerCtor_0068c040::CommandServerCtor_0068c040()
 {
 }
 
-namespace SP { extern "C" void* GetCommandServer(); }
+namespace SP { extern "C" void* GetCommandServer() throw(...); }
 
 // @ 0x006895b0
 void* SP::GetCommandServer()

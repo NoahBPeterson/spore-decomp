@@ -8,7 +8,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
-extern "C" void jpeg_finish_compress2(int*, int);  // 0x00850570
+extern "C" void jpeg_finish_compress2(int*, int) throw(...);  // 0x00850570
 void finish_pass_huff(int*);  // 0x008503f0
 void jinit_huff_encoder(int*, int, int);  // 0x008502a0
 using EA::Allocator::ICoreAllocator;
@@ -18,7 +18,7 @@ extern "C" void DoInsertValue(void* dst, void* src, int count);   // 0x11e0744
 extern "C" int  jpeg_std_error(void*);                            // 0x85f190
 extern "C" void jpeg_set_defaults(void*);                         // 0x855a30
 extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
-extern "C" void output_pass_setup(void*, void*, int);          // 0x8505f0
+extern "C" void output_pass_setup(void*, void*, int) throw(...);          // 0x8505f0
 extern "C" void jpeg_destroy(void*);                              // 0x850370
 
 typedef unsigned char u8;

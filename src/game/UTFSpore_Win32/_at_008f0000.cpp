@@ -557,7 +557,7 @@ struct UPair {
     unsigned first;
     ResourceRequest* second;
 };
-extern "C" UPair* __cdecl LowerBoundId(UPair* b, UPair* e, unsigned* key, uint8_t flag);  // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(UPair* b, UPair* e, unsigned* key, uint8_t flag) throw(...);  // 0x00d01260
 struct UMap {
     UPair* mpBegin;     // +0
     UPair* mpEnd;       // +4

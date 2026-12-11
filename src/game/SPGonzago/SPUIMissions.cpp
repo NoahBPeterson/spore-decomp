@@ -96,14 +96,14 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 struct cSPUIAssetBrowserLaunch;
-extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 struct UIWindowInterface;
 char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 void* FUN_010666a0();  // 0x010666a0
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
-extern "C" void FUN_00e12fa0(void*, int);  // 0x00e12fa0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" void FUN_00e12fa0(void*, int) throw(...);  // 0x00e12fa0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -437,7 +437,7 @@ extern "C" void   FUN_006782c0(void *first, void *last, void *dst); // 0x006782c
 extern "C" bool   FUN_00c44c80(void *mission);               // 0x00c44c80 cSPMission::IsActive
 extern "C" void  *FUN_00febc70(void *mgr);                   // 0x00febc70
 extern "C" void  *FUN_00fedd50(void *mgr);                   // 0x00fedd50 GetMissionList
-extern "C" void  *SpaceGameGet();                         // 0x01002bd0
+extern "C" void  *SpaceGameGet() throw(...);                         // 0x01002bd0
 extern "C" void  *FUN_00bfc5f0(void *o);                     // 0x00bfc5f0 SetGameDataOwner2
 extern "C" void  *FUN_00575ea0(void *o);                     // 0x00575ea0 GetDefaultIconDrawable
 extern "C" bool   FUN_00e15cd0(void *panel, void *mission);  // 0x00e15cd0 HasMissionCard
@@ -760,8 +760,8 @@ public:
 };
 void __cdecl FUN_00c485d0();        // 0x00c485d0
 MissionList* __cdecl FUN_009892e0();                // 0x009892e0
-extern "C" uint32_t __cdecl GetCreatureMissionManager();                    // 0x00d37cb0
-extern "C" uint32_t __cdecl TribeMissionManager();                    // 0x00cd3440
+extern "C" uint32_t __cdecl GetCreatureMissionManager() throw(...);                    // 0x00d37cb0
+extern "C" uint32_t __cdecl TribeMissionManager() throw(...);                    // 0x00cd3440
 uint32_t __cdecl FUN_00d004b0();                    // 0x00d004b0
 void __cdecl FUN_00e1c7f0(cSPMission_s00e1_d020** ppMission);  // 0x00e1c7f0
 void __cdecl FUN_00e1c830(void** pSlots, void** pEnd, int32_t nSelected);   // 0x00e1c830
@@ -840,11 +840,11 @@ extern char   g_szStatusTerraformed[];  // 0x015a56e0
 extern char   g_szStatusProbe[];        // 0x015a56ec
 extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
-extern char   g_szStatusBusy[];         // 0x015a5710
-extern float  g_kOne;                   // 0x01485720 1.0f
+extern "C" char   g_szStatusBusy[];         // 0x015a5710
+extern "C" float  DAT_01485720;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
-extern float  g_kTwenty;                // 0x013eecd8 20.0f
+extern float  gK_13eecd8;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;
@@ -1178,7 +1178,7 @@ struct cUICard_s00e1_2f80 {
   IWindow_s00e1_2f80* DoVcallF0(int);               // 0xe13390
   bool HandleMessage(int unused, void* msg);  // 0xe130b0
 };
-extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b);   // 0x806e40
+extern "C" void __cdecl AutoSizeWindowForText_00806e40(IWindow_s00e1_2f80* w, int a, int b) throw(...);   // 0x806e40
 IWinExt*   __cdecl QueryWinExt(IWindow_s00e1_2f80** ref);                              // 0x5e1fd0
 IWinButton* __cdecl CastWinButton(IWindow_s00e1_2f80* w);                              // 0x5ca960
 AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, const Vec2& size,
@@ -2020,9 +2020,9 @@ struct CivStrategy {
     char mPad[0x148];
     uint8_t mFlag148;                                   // +0x148
 };
-extern "C" CivStrategy* __cdecl CivModeStrategy();                   // 0x00cf74c0
+extern "C" CivStrategy* __cdecl CivModeStrategy() throw(...);                   // 0x00cf74c0
 struct TribeStrategy { };       // 0x00cd44a0
-extern "C" TribeStrategy* __cdecl TribeModeStrategy();               // 0x00cd40b0
+extern "C" TribeStrategy* __cdecl TribeModeStrategy() throw(...);               // 0x00cd40b0
 struct SpaceUi { };                  // 0x01065e20
 struct ScrollHost { char mPad[0xb8]; int mCount; };      // +0xb8
 struct ScrollSource { int GetScrollPos(); };             // 0x00f3be30
@@ -2080,7 +2080,7 @@ struct CardLayout {                                     // retail cards, 0xf8 by
 // ---- items of slice s00e13b50 end
 
 // ---- items of slice s00e15c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gNameUI[];       // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];       // 0x013f6b3c
 typedef wchar_t char16;
 struct Rect_s00e1_5c00 {
     float x1, y1, x2, y2;
@@ -2917,19 +2917,19 @@ struct cMissionPanelDerived : cUIMissionCardPanelStub
 // ---- items of slice s00e1b2d0 end
 
 // @ 0x00e12f80
-extern "C" void FUN_00e12f80(void* p, int v)
+extern "C" void FUN_00e12f80(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 1, v);
 }
 
 // @ 0x00e12fa0
-extern "C" void FUN_00e12fa0(void* p, int v)
+extern "C" void FUN_00e12fa0(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 2, v);
 }
 
 // @ 0x00e12fc0
-extern "C" void FUN_00e12fc0(void* p, int v)
+extern "C" void FUN_00e12fc0(void* p, int v) throw(...)
 {
   if (p) ((void(__thiscall*)(void*, int))Vt(p)[0x80 / 4])(p, v);
 }
@@ -4119,7 +4119,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wImage = mpRoot->FindWindowByID(0x5235098, true);
         int tex = 0;
         if (wImage && img->GetLoadedIcon(&tex)) {
-            cTextureInstanceWrapper* wrap = new(gNameUI, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
+            cTextureInstanceWrapper* wrap = new(g_allocName_13f6b3c, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
             UIImage* im = new("UI/Image", 0, 0, 0, 0)
                 UIImage(wrap, ((RefHolder*)wrap)->GetC(), ((RefHolder*)wrap)->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0);
             if (im)
@@ -4132,7 +4132,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
             ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ed70(stripVal);
@@ -4146,7 +4146,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
             ((cSPUIRelationshipStrip*)mpStrip.p)->FUN_00e2ef80(v);
@@ -4170,7 +4170,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
                         old->Release();
                     }
                 }
-                slot->Set(new(gNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
+                slot->Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
                 slot->p->Init(&key, 1, 0x5b598fa);
                 ((cSPUILayout*)slot->p)->SetParentWin((EA::UTFWin::IWindow*)wIcons, 1, 0x5b598fa);
                 wIcons->v94();
@@ -6029,7 +6029,7 @@ void __cdecl UpdateProgessIcons(cSPUILayout_s00e2_e6e0* pLayout, tIWindowEx* pWi
 }
 
 // @ 0x00e2e8a0
-extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB)
+extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, uint32_t nKeyB) throw(...)
 {
     uint32_t* p = (uint32_t*)pBegin;
     uint32_t* pLast = (uint32_t*)pEnd;
@@ -6039,7 +6039,7 @@ extern "C" void* __cdecl FUN_00e2e8a0(void* pBegin, void* pEnd, uint32_t nKeyA, 
 }
 
 // @ 0x00e2e8d0
-extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag)
+extern "C" void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, float* pfX, float* pfY, uint32_t* pFlag) throw(...)
 {
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
@@ -6071,8 +6071,8 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
 
     tArea area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    *pfX = (vView.x + g_kOne) * area.z * g_kHalf;
-    *pfY = (g_kOne - vView.y) * area.w * g_kHalf;
+    *pfX = (vView.x + DAT_01485720) * area.z * g_kHalf;
+    *pfY = (DAT_01485720 - vView.y) * area.w * g_kHalf;
 
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
@@ -6105,8 +6105,8 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 
     float fDistance = pWindow->v70();
     fDistance *= g_kTenPercent;
-    if (fDistance <= g_kTwenty)
-        fDistance = g_kTwenty;
+    if (fDistance <= gK_13eecd8)
+        fDistance = gK_13eecd8;
 
     tArea* pPos = (tArea*)pWindow->v2c();
     tArea vOffset;
@@ -6151,3 +6151,13 @@ cSPUIRelationshipStrip::cSPUIRelationshipStrip()
     mpVtable = (uint32_t)g_stripVtable;
     mp08 = 0;
 }
+
+// globals this file uses, with the values the game starts with
+float g_f5 = 5.0f;  // 0x01486110
+char g_szStatusNone[12] = { -20, -58, -75, -5, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56bc
+char g_szStatusUnknown[12] = { 127, -59, -3, -36, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56c8
+char g_szStatusTerraform[12] = { -36, -33, 67, 41, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56d4
+char g_szStatusTerraformed[12] = { -97, -73, 119, 39, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56e0
+char g_szStatusProbe[12] = { 96, -26, 67, 45, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56ec
+char g_szStatusOther[12] = { 54, -14, 106, 43, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a56f8
+char g_szStatusLocked[12] = { 50, -52, -54, 26, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015a5704

@@ -877,7 +877,7 @@ void __stdcall ClampToPinned(Vec3* out, float a, float y, float z, cBlockSet* se
 }
 
 // @ 0x005aa740
-extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value)
+extern "C" AutoRef<cBlock>* RemoveCopyBlocks(AutoRef<cBlock>* first, AutoRef<cBlock>* last, AutoRef<cBlock>* dest, const AutoRef<cBlock>* value) throw(...)
 {
     for (; first != last; ++first) {
         if (first->p != value->p) {
@@ -1045,3 +1045,6 @@ bool cSPEditorManipulationInterpenetration::DoOnMouseDown(int button, float x, f
   return false;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+Vec3 g_up2;  // 0x015e88dc

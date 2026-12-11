@@ -11,7 +11,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 static const float gRealOne = 1.0f;          // 0x01485720 (_HK_REAL_ONE)
-extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
+extern "C" const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include <math.h>
 #include <wchar.h>
@@ -53,7 +53,7 @@ namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -260,8 +260,8 @@ struct cCreatureBase {
     int   FUN_00c0e0c0(int a);                               // 0x00c0e0c0
 };
 void* FUN_00ac80d0(void* obj, void* type);                   // 0x00ac80d0
-extern "C" void* CreatureFlags();                                        // 0x00d2e340
-extern "C" float FUN_00d38a30(int a, void* b);                          // 0x00d38a30
+extern "C" void* CreatureFlags() throw(...);                                        // 0x00d2e340
+extern "C" float FUN_00d38a30(int a, void* b) throw(...);                          // 0x00d38a30
 cSpatialObject* FUN_00ad26d0(void* p);                               // 0x00ad26d0
 void* FUN_0067cac0();                                        // 0x0067cac0
 char g_1654c10;                                              // 0x01654c10 game-mode tag
@@ -349,7 +349,7 @@ typedef int          (__thiscall *GetFieldVfn)(void*);                          
 extern AbilityInfo* g_abilityTable[];        // 0x0169de64
 ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
-extern "C" void*  Fd9f530(void* a);                // 0x00d9f530 cdecl
+extern "C" void*  Fd9f530(void* a) throw(...);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
@@ -461,7 +461,7 @@ bool AbilityIsBeingTaughtToBaby(int param_1)
 }  // namespace SP
 
 // @ 0x00d1e720
-extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2)
+extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) throw(...)
 {
     if (param_2 == 0)
         return 4;
@@ -771,7 +771,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 }
 
 // @ 0x00d1f650
-extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId)
+extern "C" unsigned int F_d1f650(AbilityCreature* self, int abilityId) throw(...)
 {
     if (self->mpModelBC->mAnim.PlayIdleAnimation(0, 0x20000) != 0)
         return 1;
@@ -1205,3 +1205,6 @@ float F_d200a0(int range)
     vec.FUN_00ad92d0();
     return acc;
 }
+
+// globals this file uses, with the values the game starts with
+uint32_t gTable169de64[6];  // 0x0169de64

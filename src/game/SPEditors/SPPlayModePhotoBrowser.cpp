@@ -71,7 +71,7 @@ struct WString {  // defined in SPGonzago/_at_00420000.cpp
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int) throw(...); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 int FUN_006b8f00(char const*, int*);  // 0x006b8f00
@@ -124,7 +124,7 @@ struct UIImage : IRefCount {
 struct UIImageView {
     UIImageView(UIImage* img, int w, int h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
 };
-extern "C" void Fn00957c20(UIImage* img, int v);
+extern "C" void Fn00957c20(UIImage* img, int v) throw(...);
 struct cSPPlayModePhotoBrowser {
     virtual void v0();
     SPVec<AutoRef<cPlayModePhoto> > mPhotos;   // +0x04
@@ -202,7 +202,7 @@ extern "C" void  __cdecl FUN_00f47380(void*);   // 0x00f47380 operator delete[]
 extern void* gVt13fe518;    // 0x13fe518
 extern void* gVt13fe528;    // 0x13fe528
 extern void* gVt13ec458;    // 0x13ec458
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b);
+extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b) throw(...);
 extern short gEmpty16[];          // 0x01667bac eastl::gEmptyString16 (1 wchar + sentinel)
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
 extern void* g_015f7cf4;          // 0x015f7cf4 photo-browser UI stats singleton
@@ -963,7 +963,7 @@ void __fastcall FUN_00630930(void* self)
 }
 
 // @ 0x006309e0
-extern "C" void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs)
+extern "C" void* __cdecl FUN_006309e0(void* out, const short* lhs, const WStr* rhs) throw(...)
 {
   const short* p = lhs;
   while (*p) ++p;
@@ -1330,12 +1330,12 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* s, const char* fmt, ...);
 extern const char g_013fe61c[] = "0x%08x:0x%08x";            // 0x013fe61c  "0x%08x:0x%08x"
 extern const char g_013f5b98[];            // 0x013f5b98
-extern const char g_013fe618[];            // 0x013fe618
-extern const wchar_t g_013f5c04[];         // 0x013f5c04
+extern "C" const char g_013fe618[];            // 0x013fe618
+extern "C" const wchar_t g_13f5c04[];         // 0x013f5c04
 extern const wchar_t g_013ec468[];         // 0x013ec468
-extern const unsigned char g_013f8f14[];   // 0x013f8f14
+extern "C" const unsigned char g_013f8f14[];   // 0x013f8f14
 extern void* gVt13eb898;                   // 0x013eb898 photo-query filter vtable
-extern void* vtbl_013eb90c;                // 0x013eb90c
+extern void* gVtbl_13eb90c;                // 0x013eb90c
 extern void* vtbl_013fe50c;                // 0x013fe50c
 extern void* vtbl_013f1ab0;                // 0x013f1ab0
 extern void* vtbl_013ef094;                // 0x013ef094
@@ -1414,7 +1414,7 @@ struct JobManagerSlots {
 };
 extern "C" void __cdecl FUN_00633890();                                         // 0x00633890 job callback
 JobManagerSlots* __cdecl FUN_0068f4d0();                                        // 0x0068f4d0 job manager
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                   // 0x009512c0 allocator
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0 allocator
 void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id, const wchar_t* text, float* pos, unsigned a, const void* vtbl, unsigned b);   // 0x00835e30 tooltip ctor
 void __fastcall FUN_006338a0(void* self);
 
@@ -1631,9 +1631,9 @@ bool cSPPlayModePhotoBrowser_s0063_2780::GetPhotoDir(uint32_t guid, wstring16_s0
         } while (range.mpBegin + index != range.mpEnd);
     }
     if (found)
-        WStr_Format(out, g_013f5c04, wrap);
+        WStr_Format(out, g_13f5c04, wrap);
     else
-        WStr_Format(out, g_013f5c04, g_013ec468);
+        WStr_Format(out, g_13f5c04, g_013ec468);
     wrap.destroy();
     FreeArray(range.mpBegin);
     return found;
@@ -2227,7 +2227,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
         PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new[](0x38, kEditorAllocName, 0, 0, 0, 0);
         if (msg) {
             msg->f28 = 0;
-            msg->vptr = &vtbl_013eb90c;
+            msg->vptr = &gVtbl_13eb90c;
             _InterlockedExchange(&msg->mRefCount, 0);
             msg->f30 = 0;
             msg->vptr = &vtbl_013fe50c;

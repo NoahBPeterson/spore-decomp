@@ -126,3 +126,6 @@ void __cdecl FUN_01329420(void)
     ROWF(&g_156d2a8[7], g_14669bc, 0x4bfec58, 0x38, FUN_00ac8750, FUN_00ac8780, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatBool8, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlBool)
     ROWF(&g_156d2a8[8], g_14669a8, 0x4bfec59, 0x2c, FUN_00b6e3a0, (void (__cdecl*)())&Simulator::WriteInt32x3, (void (__cdecl*)())&ParseVector3, (void (__cdecl*)())&FormatVector3, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlInt32x3)
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { SimAttr g_156d2a8[9]; }  // 0x0156d2a8

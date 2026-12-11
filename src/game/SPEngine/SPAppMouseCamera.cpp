@@ -44,7 +44,7 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 // ---- items of slice s007d85b0 end
 
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EulerFromMatrix(void* out, const float* m);          // matrix assignment
+extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 void  Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
 struct Vec3 { float x, y, z; };
@@ -533,7 +533,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 }
 
 // @ 0x007da790
-extern "C" void* SP_CreateMouseCameraController(void* arg)
+extern "C" void* SP_CreateMouseCameraController(void* arg) throw(...)
 {
     return new ("App", 0, 0, 0, 0) ControllerCtor(arg);
 }

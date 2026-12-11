@@ -234,3 +234,6 @@ u8 __thiscall cSPUILaunchScreenWinProc::DoMessage(IWin* window, WinMsg* msg)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+int gChildNodeOff = -4;  // 0x01440aec

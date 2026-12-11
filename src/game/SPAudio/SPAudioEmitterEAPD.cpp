@@ -29,9 +29,9 @@ typedef unsigned int   u32;
 struct AudioSystem;    // EA::Audio::System (vtable)
 struct EapdSystem;     // EA::Audio::Eapd::ISystem
 struct SASystem;       // SP::Audio::cSystem
-extern "C" AudioSystem* GetSystemAT();                 // 0x00a206f0
-extern "C" EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
-extern "C" SASystem*    SPGetSystem();                 // 0x00a421f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                 // 0x00a206f0
+extern "C" EapdSystem*  EapdGetSingletonPtr() throw(...);         // 0x00a67c60
+extern "C" SASystem*    SPGetSystem() throw(...);                 // 0x00a421f0
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
 struct SoundEffect {
     void* vtbl0;      // +0x00
@@ -127,7 +127,7 @@ struct EmitterSub {
 extern char  g_0155332c;        // 0x155332c RB key base
 extern char  g_01553330;        // 0x1553330 RB loop end sentinel
 extern char  g_01553334;        // 0x1553334 RB loop head
-extern float f_01485720;        // 0x1485720  1.0f
+extern "C" float DAT_01485720;        // 0x1485720  1.0f
 typedef unsigned short u16;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void* __cdecl GetSingletonPtr();          // 0xa67c60 EA::Audio::Eapd::ISystem::GetSingletonPtr
@@ -370,7 +370,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 u32 d = t - 1;
                 if (d == 0) {
                     char* p = FUN_00a37ae0();
-                    val = (*p == 0) ? 0.0f : f_01485720;
+                    val = (*p == 0) ? 0.0f : DAT_01485720;
                 } else {
                     if (d - 0xc != 0) {
                         it = RBTreeIncrement((RBNode*)it);
@@ -404,3 +404,6 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     return true;
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char g_0155332c = 0;  // 0x0155332c

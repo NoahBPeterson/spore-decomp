@@ -7,7 +7,7 @@ namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 struct Atom;
 float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
-extern "C" void pd_send_bang(unsigned int, unsigned int);  // 0x00a67210
+extern "C" void pd_send_bang(unsigned int, unsigned int) throw(...);  // 0x00a67210
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
@@ -61,7 +61,7 @@ struct Toggle : t_iemgui {        // 0x44
     float     mValue;             // +0x40
 };
 
-extern int       gOutletCount;    // 0x0167545c
+extern "C" int       gOutletCount;    // 0x0167545c
 extern t_symbol  gFloatSymbol;    // 0x016758c4
 extern t_symbol  gBangSymbol;     // 0x016758b4
 t_symbol sGuiEmptySymbol; // 0x0167580c
@@ -84,13 +84,13 @@ bool      class_addbang(t_class* c, void* fn);                                 /
 bool      class_addsymbol(t_class* c, void* fn);                               // 0x00a47f50
 bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addanything(t_class* c, void* fn);                             // 0x00a47f90
-extern "C" void*     pd_new(t_class* c);                                                  // 0x00a49390
+extern "C" void*     pd_new(t_class* c) throw(...);                                                  // 0x00a49390
 void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
-extern "C" void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
+extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
 void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
 void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
-extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv);                     // 0x00a46920
-extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv);   // 0x00a46950
+extern "C" int       atom_getint_at(int idx, int argc, t_atom* argv) throw(...);                     // 0x00a46920
+extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv) throw(...);   // 0x00a46950
 
 // @ 0x00a60aa0
 void* bng_new(void* a, void* b, int argc, t_atom* argv)
@@ -250,7 +250,7 @@ void slider_float(TX* x);
 void slider_setfloat(TX* x, float v);
 
 // @ 0x00a60ef0
-extern "C" uint8_t g_toggle_setup(void)
+extern "C" uint8_t g_toggle_setup(void) throw(...)
 {
     t_symbol s;
     t_symbol* p = gensym(&s, "empty");
@@ -343,7 +343,7 @@ void slider_setfloat(TX* x, float v)
 }
 
 // @ 0x00a61250
-extern "C" uint8_t g_hslider_setup(void)
+extern "C" uint8_t g_hslider_setup(void) throw(...)
 {
     t_symbol s;
     t_symbol* p = gensym(&s, "empty");

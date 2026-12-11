@@ -216,10 +216,10 @@ class cPackageManager {
 };
 }
 namespace SP {
-extern "C" cPackageManager* PackageManager();  // FUN_0067dea0
+extern "C" cPackageManager* PackageManager() throw(...);  // FUN_0067dea0
 }
 namespace SP {
-extern "C" bool FUN_004eb930(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b);  // FUN_004eb930
+extern "C" bool FUN_004eb930(const EA::ResourceMan::Key_s005c_1d70* a, const EA::ResourceMan::Key_s005c_1d70* b) throw(...);  // FUN_004eb930
 }
 namespace SP {
 class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<int>, public EA::COM::IUnknown32_s005c_1d70 {
@@ -251,6 +251,7 @@ class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<in
   void AddPage(cSPPalettePage_s005c_1d70* page);
   unsigned int GetNumPages() { return mPages.size(); }
   cSPPalettePage_s005c_1d70* GetPage(int index);           // FUN_005c1ce0
+  int CountPagesInCategory(uint32_t packID);    // FUN_005c1d10
 };
 }
 namespace SP {
@@ -436,6 +437,7 @@ struct Property {
   unsigned short mType;  // +0x12
   bool* GetBool();       // 0x0041e920
   uint32_t* GetUInt();   // 0x0041ea00
+  float* GetFloat();     // 0x0041ea70
 };
 namespace SP {
 class cString_s005c_2d30 {
@@ -523,7 +525,7 @@ struct cSPColorRGB {
 };
 }
 namespace SP {
-extern cSPColorRGB kDefaultPaintColor;  // 0x015150b0
+extern "C" cSPColorRGB kDefaultPaintColor;  // 0x015150b0
 }
 namespace SP {
 cSPColorRGB kWhiteColor;         // 0x015ebbf8 (guessed)
@@ -536,7 +538,7 @@ struct tSPEditorPaint_s005c_2d30 {
 };
 }
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result);                // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(cPropertyList_s005c_2d30* list, uint32_t id, cSPColorRGB* result) throw(...);                // 0x006a11b0
 }
 namespace SP {
 bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
@@ -577,6 +579,7 @@ class cSPEditorColorPicker_s005c_2d30 {
   void SetArea(EA::RectT_s005c_2d30 area);             // FUN_005a4800
   void SetPaletteColor(const cSPColorRGB& color);  // FUN_005a4920
   void SetColor(const cSPColorRGB& color);  // FUN_005a4e20
+  void SetDefault();                        // FUN_005a4fb0
 };
 }
 namespace SP {
@@ -614,13 +617,13 @@ class cSwatchMaterial {
 };
 }
 namespace SP {
-extern cSPColorRGB kSwatchColor;  // 0x01514eb8
+extern "C" cSPColorRGB kSwatchColor;  // 0x01514eb8
 }
 namespace SP {
 struct cSwatchMaterialSlot;
 }
 namespace SP {
-extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index);  // 0x0067cad0
+extern "C" cSwatchMaterialSlot* Canvas_0067cad0(cSwatchMaterial* material, int index) throw(...);  // 0x0067cad0
 }
 namespace SP {
 class cSwatchMaterialSlot { public: void* GetModel(); /* FUN_006c10e0 */ };
@@ -697,7 +700,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" IAudioSystem* GetSystemAT();
+extern "C" IAudioSystem* GetSystemAT() throw(...);
 }
 }
 namespace EA {
@@ -727,8 +730,8 @@ struct MessageBasicRC5 {
   uint32_t mResult;              // +0x38
   uint32_t pad3c;                // +0x3c
 };
-extern char vtbl_MsgBase_s005c_2d30[];   // program-order vptr of the message bases
-extern char vtbl_MsgRC5_s005c_2d30[];    // final MessageBasicRC5 vptr
+extern "C" char vtbl_UI_BehaviorMessage[];   // program-order vptr of the message bases 0x013eb90c
+extern "C" char vtbl_SlotMessage[];    // final MessageBasicRC5 vptr 0x013eb844
 }
 }
 namespace EA {
@@ -794,6 +797,7 @@ class cSPPaletteCategoryUI_s005c_2d30 {
   bool mIsColor1Default;                         // +0xe4
   bool mIsColor2Default;                         // +0xe5
 
+  int GetNumUniquePacks();  // 0x005c2aa0
   tSPEditorPaint_s005c_2d30 GetSelectedPaint();
   uint32_t GetSkinPaintIndex();
   bool IsColor1Default();
@@ -805,6 +809,7 @@ class cSPPaletteCategoryUI_s005c_2d30 {
   void OnPageChanged(int oldIndex, int newIndex);
   bool SetPageIndex(int index);
   bool CyclePage(int direction);  // 0x005c3c20 (SP::cSPPaletteCategoryUI::CyclePage)
+  void SetSelectedPack(uint32_t packID);  // FUN_005c3cb0
   cSPPaletteCategory_s005c_2d30* GetPaletteCategoryData() { return mData; }
   cSPPaletteSubCategoryUI_s005c_2d30* GetSubCategoryUI() { return mSubCategoryUI; }
   cSPPalettePageUI_s005c_2d30* GetPageUI(int index) {
@@ -845,7 +850,7 @@ cSPColorRGB ColorFromID(uint32_t colorID);  // 0x00576ab0
 extern wchar_t g_EmptyString[2];  // 0x1667bac
 static const float g_PackPaneGap = 5.0f;  // 0x1486110 (5.0f)
 static const float g_TooltipOffsetY = 10.0f;  // 0x1473c70 (10.0f)
-extern const char g_TooltipFlag[];  // 0x13f7f24
+extern "C" const char g_TooltipFlag[];  // 0x13f7f24
 typedef int(__thiscall* VF0)(void*);
 typedef int(__thiscall* VF1)(void*, int);
 typedef int(__thiscall* VF2)(void*, int, int);
@@ -885,6 +890,7 @@ struct cSPUILayout_s005c_4500 {
   ~cSPUILayout_s005c_4500();  // 0x811fe0
   bool Init(const uint32_t* key, int a, uint32_t b);  // 0x8120d0
   void SetParentWin(void* win, int a, uint32_t b);  // 0x8121b0
+  void* FindWindowByID(uint32_t id, int recursive);  // 0x8105b0
   void Shutdown(int a);  // 0x811ad0
 };
 struct PackInfo_s005c_4500 {
@@ -915,7 +921,7 @@ bool __cdecl CreateImageFromResource(const void* key, void** image, int a, int b
 namespace SPUIHelpers {
 void __cdecl SetWindowAreaToParent(void* win);  // 0x806bf0
 }
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();  // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);  // 0x9512c0
 struct AppProps {
   char pad[0x118];
   int mFlag118;
@@ -926,6 +932,7 @@ struct AppPropsHolder {
 };
 extern AppPropsHolder* g_AppProps;  // 0x15fd918
 struct SwatchHelper {
+  void Release(void* swatch);  // 0x5f0a60
 };
 namespace EA {
 namespace Messaging {
@@ -987,6 +994,7 @@ class cSPEditorColorPicker_s005c_4500 {
 namespace SP {
 class cSPEditorPageControls_s005c_4500 {
  public:
+  void Shutdown();  // 0x5c0990
 };
 }
 namespace SP {
@@ -1002,6 +1010,7 @@ struct PaletteVec {
   PaletteRef* mpBegin;
   PaletteRef* mpEnd;
   PaletteRef* mpCapacity;
+  void erase(PaletteRef* first, PaletteRef* last);  // FUN_005c4330
   void DoPushBack(PaletteRef* where, PaletteRef* value);  // FUN_005c4390 (grow + insert)
 };
 }
@@ -1049,6 +1058,11 @@ class cSPPaletteCategoryUI_s005c_4500 {
   void** mPaintLikeBegin;  // +0xe8
   void** mPaintLikeEnd;  // +0xec
 
+  int GetPageCount();  // 0x5c2aa0
+  bool IsPackVisible(int index);  // 0x5c2bc0
+  void SetButtonPositions();  // 0x5c2660
+  void SetWindowPositions();  // 0x5c3000
+  void ShowPage(uint32_t paintId);  // 0x5c3cb0
 
   void PopulateExpansionPackPane(cSPPaletteCategory_s005c_4500* unused);  // 0x005c4500 (SP::cSPPaletteCategoryUI::PopulateExpansionPackPane)
   void ClearPalettes();
@@ -1453,6 +1467,7 @@ class cSPPaletteCategoryUI_s005c_53c0 {
   void Init(cSPPaletteCategory_s005c_53c0* data, IWindow* parent, uint32_t arg3);   // 0x005c53c0
   void SetData(cSPPaletteCategory_s005c_53c0* data, uint32_t arg3);                 // 0x005c51e0
   void GetWindowsWithMatchingID(IWindow* root, uint32_t id, WinVec* out);  // 0x005c4210
+  void SetVisibleChunk(int chunk);                                       // 0x005c2590
   int FUN_005c2a30(void* btn);                                           // 0x005c2a30
   void OnChunkChanged(int oldIdx, int newIdx);                           // 0x005c3a50
   void SetChunkIndex(int idx) {
@@ -1810,8 +1825,11 @@ class cSPPaletteCategoryUI_s005c_3cb0 : public IHandlerRC, public IWinProc, publ
   virtual ~cSPPaletteCategoryUI_s005c_3cb0();
   virtual bool HandleUIMessage(EA::UTFWin::IWindow_s005c_3cb0* window, const EA::UTFWin::Message_s005c_3cb0& msg);
 
+  void SetVisibleChunk(int chunkIndex);                    // 0x005c2590
+  int GetPageIndexForPackID(uint32_t packID);              // 0x005c29e0
   int GetChunkIndexForPackID(uint32_t packID);             // 0x005c2a30
   cSPPalettePageUI_s005c_3cb0* GetPageUI(int index);                  // 0x005c2e50
+  bool SetPageIndex(int index);                            // 0x005c3bd0
   void SetSelectedPack(uint32_t packID);
   void GetWindowsWithMatchingID(EA::UTFWin::IWindow_s005c_3cb0* window, uint32_t id, IWindowPtrVec* out);  // 0x005c4210 (SP::cSPPaletteCategoryUI::GetWindowsWithMatchingID)
 };
@@ -2066,6 +2084,22 @@ uint32_t cSPPaletteCategoryUI_s005c_2d30::GetSkinPaintIndex()
   return 0;
 }
 }  // namespace SP
+
+// @ 0x005c2e50
+struct E_005c2e50 { int v; int p; };
+struct V_005c2e50 {
+    E_005c2e50* b;
+    E_005c2e50* e;
+    int size() const { return e - b; }
+    E_005c2e50& operator[](int i) { return b[i]; }
+};
+struct C_005c2e50 { unsigned pad0[34]; V_005c2e50 m; int At(int i); };
+int C_005c2e50::At(int i)
+{
+    if (i >= 0 && i < m.size())
+        return m[i].v;
+    return 0;
+}
 
 // @ 0x005c2e80
 namespace SP {
@@ -2363,9 +2397,9 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
     ((SP::cSPPaletteCategoryUI_s005c_3cb0*)this)->SetSelectedPack(GetPageUI(mCurrentPageIndex)->GetPackID());
   EA::Messaging::MessageBasicRC5 msg;
   msg.mID = 0x8292e7f;
-  msg.mpVtbl = EA::Messaging::vtbl_MsgBase_s005c_2d30;
+  msg.mpVtbl = EA::Messaging::vtbl_UI_BehaviorMessage;
   _InterlockedExchange(&msg.mRefCount, 0);
-  msg.mpVtbl = EA::Messaging::vtbl_MsgRC5_s005c_2d30;
+  msg.mpVtbl = EA::Messaging::vtbl_SlotMessage;
   msg.mResult = 0;
   msg.mData[0].mUint32 = (uint32_t)this;
   msg.mData[1].mUint32 = newIndex;
@@ -2561,11 +2595,11 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
   PackVec* packs = GetPackManager()->GetPacks();
   int n = (int)(packs->mpEnd - packs->mpBegin);
   bool noPacks = false;
-  if (g_AppProps->mpProps->mFlag118 != 0 && ((SP::cSPPaletteCategoryUI*)this)->GetNumPages() < 1) noPacks = true;
+  if (g_AppProps->mpProps->mFlag118 != 0 && GetPageCount() < 1) noPacks = true;
   bool any = false;
   for (int i = 0; i < n; i++) {
     PackInfo_s005c_4500* p = packs->mpBegin[i];
-    if (((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->IsPackUnique(i) && p->id != 1 && ((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) {
+    if (IsPackVisible(i) && p->id != 1 && ((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) {
       any = !noPacks;
       break;
     }
@@ -2594,21 +2628,21 @@ void cSPPaletteCategoryUI_s005c_4500::PopulateExpansionPackPane(cSPPaletteCatego
   uint32_t layoutKey[3] = {0x9ec201c3, 0x510a95b, 0x40464100};
   if (mExpansionPackLayout->Init(layoutKey, 1, 0x5b598fa)) {
     mExpansionPackLayout->SetParentWin(mWinEPUIHolder, 1, 0x5b598fa);
-    void* w = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d29758, 1);
+    void* w = mExpansionPackLayout->FindWindowByID(0x5d29758, 1);
     if (w) SPUIHelpers::SetWindowAreaToParent(w);
   }
-  void* container = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad4a, 1);
+  void* container = mExpansionPackLayout->FindWindowByID(0x5d1ad4a, 1);
   if (!container) return;
   bool filtered = g_AppProps->mpProps->mFlag118 != 0;
   for (int i = 0; i < n; i++) {
     PackInfo_s005c_4500* p = packs->mpBegin[i];
-    if (filtered && !((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->IsPackUnique(i)) continue;
+    if (filtered && !IsPackVisible(i)) continue;
     if (((SP::cSPPaletteCategory_s005c_0c00*)mData)->CountPagesInCategory(p->id) > 0) AddPackButton(this, container, p);
   }
-  ((SP::cSPPaletteCategoryUI_s005c_1d70*)this)->SetButtonPositions();
+  SetButtonPositions();
   if (n <= mExpansionPacksPerPage) return;
-  void* w1 = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad44, 1);
-  void* w2 = ((cSPUILayout*)mExpansionPackLayout)->FindWindowByID(0x5d1ad3f, 1);
+  void* w1 = mExpansionPackLayout->FindWindowByID(0x5d1ad44, 1);
+  void* w2 = mExpansionPackLayout->FindWindowByID(0x5d1ad3f, 1);
   if (w1) vc1(w1, 0x104, (int)this + 4);
   if (w2) vc1(w2, 0x104, (int)this + 4);
 }

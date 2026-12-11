@@ -103,3 +103,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcb90@TObj@@QAEDHPAUPlanetRecord@@@Z  00bbcb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010678e0@cSPUISpace_s0106_78e0@@QAEXXZ  010678e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067f60@cSPUISpace_s0106_78e0@@QAEXI@Z  01067f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00b18e00@@YAPAXPAUVObj_00b18e00@@@Z  00b18e00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

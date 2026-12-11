@@ -55,7 +55,7 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];                                              // 0x013f6b3c
 
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
 extern float sDefaultModelRot[9];
@@ -86,7 +86,7 @@ bool __cdecl IsLayerUsed(unsigned layer);                                   // 0
 typedef uint8_t (__cdecl *WindowTreeVisitor)(void* win, uint8_t* ctx);
 uint8_t __cdecl sApplyLayerShift(void* win, uint8_t* ctx);                  // 0x0080d670
 uint8_t __cdecl sCollectLayerBounds(void* win, uint8_t* ctx);               // 0x0080d6d0
-extern "C" void __cdecl VisitWindowTreeDepthFirst(void* win, WindowTreeVisitor fn, void* ctx);   // 0x00807d30
+extern "C" void __cdecl VisitWindowTreeDepthFirst(void* win, WindowTreeVisitor fn, void* ctx) throw(...);   // 0x00807d30
 
 struct IRefObject {
     virtual void AddRef();                                                  // slot 0 (+0x00)
@@ -104,7 +104,7 @@ struct IModelMgr {
     virtual uint32_t GetModelGroup(uint32_t id, const char* name);          // slot 10 (+0x28)
 };
 
-extern "C" EA::UTFWin::WindowMgr* __cdecl GetManager_00957f30();               // 0x00957f30
+extern "C" EA::UTFWin::WindowMgr* __cdecl GetManager_00957f30() throw(...);               // 0x00957f30
 extern IModelMgr* __cdecl SP_ModelManager();                                // 0x0067dd80
 
 struct IRefSlot12 {
@@ -138,7 +138,7 @@ struct IDisplayRaster {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void UnregisterLayer(int id);                                   // slot 20 (+0x50)
 };
-extern "C" IDisplayRaster* __cdecl Renderer_0067dd50();                          // 0x0067dd50
+extern "C" IDisplayRaster* __cdecl Renderer_0067dd50() throw(...);                          // 0x0067dd50
 
 struct ILightingWorldObj : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -490,7 +490,7 @@ struct RefPtrVec {
     void Insert1(IRefObject** pos, IRefObject** val);                       // 0x0080efe0
 };
 
-extern "C" cSPUILayerManager* __cdecl Canvas_0067cad0();                             // 0x0067cad0
+extern "C" cSPUILayerManager* __cdecl Canvas_0067cad0() throw(...);                             // 0x0067cad0
 void __cdecl GrowModelVector(RetailMWModel** pos, RetailMWModel** val);     // 0x0080efe0
 
 struct ILayerWindowHolder {
@@ -1224,7 +1224,7 @@ void RefPtrVec::Insert1(IRefObject** pos, IRefObject** val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, sUiAllocTag, 0, 0, 0, 0)) : 0;
+    IRefObject** mem = nc ? static_cast<IRefObject**>(operator new[](nc * 4, g_allocName_13f6b3c, 0, 0, 0, 0)) : 0;
     mpBegin = mem;
     mpEnd = mpBegin;
     mpCap = mem + nc;
@@ -1250,7 +1250,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
+    void* mem = nc ? operator new[](nc * sizeof(LayerEntry), g_allocName_13f6b3c, 0, 0, 0, 0) : 0;
     (void)mem;
 }
 

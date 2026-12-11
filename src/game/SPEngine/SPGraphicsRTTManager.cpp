@@ -286,8 +286,8 @@ struct CursorObj {
 };
 
 IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
-extern "C" IRTTMgrLock* __cdecl Renderer_0067dd50();             // 0x0067dd50 (SP::Renderer_0067dd50)
-extern "C" IIDGenerator* __cdecl IDGenerator_0067de60();           // 0x0067de60
+extern "C" IRTTMgrLock* __cdecl Renderer_0067dd50() throw(...);             // 0x0067dd50 (SP::Renderer_0067dd50)
+extern "C" IIDGenerator* __cdecl IDGenerator_0067de60() throw(...);           // 0x0067de60
 struct CaptureJobMsg;
 // the 0x18-byte rect-clear job object RegisterCaptureJob builds (a member function: thiscall, the capture rect on the stack)
 struct RectClearJob {
@@ -617,7 +617,7 @@ bool cRTTManager::FindPage(int a, int b, int c, int* out)
 }
 
 // @ 0x0076de20
-extern "C" PageRecord* __cdecl UninitCopyPageRecords(PageRecord** out, PageRecord* first, PageRecord* last, PageRecord* dst)
+extern "C" PageRecord* __cdecl UninitCopyPageRecords(PageRecord** out, PageRecord* first, PageRecord* last, PageRecord* dst) throw(...)
 {
     *out = dst;
     if (first != last) {

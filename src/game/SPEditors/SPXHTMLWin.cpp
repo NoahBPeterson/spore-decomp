@@ -591,7 +591,7 @@ struct PropListNode {  // SP::cPropertyList
 }
 namespace SP {
 namespace Pollen {
-extern const float gDefaultFloat;  // 0x015d9c6c
+extern "C" const float DAT_015d9c6c_s00d8_f7a0;  // 0x015d9c6c
 }
 }
 namespace SP {
@@ -695,7 +695,7 @@ IPropertyMgr* PropertyManager();  // 0x0067de30
 }
 namespace SP {
 namespace Pollen {
-extern PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
+extern "C" PropChangeNotifier gHoverPropNotifier;  // 0x015215a4
 }
 }
 namespace SP {
@@ -768,7 +768,7 @@ struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline def
     ~WStringLocal();   // 0x933960 (SP::QualifyNameWithGroup in the name table: really the string dtor)
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);
 struct IQuery {
     virtual void q0();
     virtual void q1();
@@ -1171,7 +1171,7 @@ bool cFloatPropWatch::Refresh(IPropertyListV* pProps)
       else
         pData = pValue->mType ? (const float*)pValue : 0;
     } else {
-      pData = &gDefaultFloat;
+      pData = &DAT_015d9c6c_s00d8_f7a0;
     }
     float f = *pData;
     if (mValue != f) {

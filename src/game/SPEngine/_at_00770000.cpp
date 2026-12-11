@@ -38,12 +38,12 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
 };
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct Rec20;
-extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
+extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
 using rw::graphics::CompiledState;
 
 // ---- items of slice s0076fdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -474,7 +474,7 @@ struct Inst {
     ArenaRes* sub_73d160();                                   // GetArenaResource
     void sub_73ba50(void (*fn)());                            // ret 4
 };
-extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b);
+extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b) throw(...);
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
@@ -570,7 +570,7 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 extern char g_matDesc[];                 // 0x1631058
 float g_xfInit[3];                // 0x1630df8
 float g_vec4[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                   // 0x1539bc8
-extern float g_one;                       // 0x1485720 (1.0f)
+extern "C" float DAT_01485720;                       // 0x1485720 (1.0f)
 extern float g_two;                       // 0x1470f1c (2.0f)
 float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
@@ -726,7 +726,7 @@ virtual void m10();
     virtual void Register(int id, const void* desc, void* data);                    // +0x2c
 };
 extern "C" IMaterialManager* __cdecl GetMaterialManager();    // 0x67dd70
-extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0();         // 0x67dda0
+extern "C" IResSource*       __cdecl GraphicsSystem_0067dda0() throw(...);         // 0x67dda0
 extern "C" IResSource*       __cdecl GetResSourceB();         // 0x67dd40
 extern Matrix3_s0077_6730 g_identityB;              // 0x1630f38
 struct cRefObjBase {
@@ -753,7 +753,7 @@ struct cShaderBase : cRefObjBase, cListenerBase {
     cShaderBase() {
         slots.mpBegin = 0; slots.mpEnd = 0; slots.mpCap = 0;
         hash.mpBuckets = g_emptyBuckets; hash.mnBuckets = 1; hash.mnCount = 0;
-        hash.mfLoad = g_one; hash.mfGrow = g_two; hash.mnRehash = 0;
+        hash.mfLoad = DAT_01485720; hash.mfGrow = g_two; hash.mnRehash = 0;
         texVec.mpBegin = 0; texVec.mpEnd = 0; texVec.mpCap = 0;
     }
     bool LoadTexture(ResKey key);         // 0x777290
@@ -828,7 +828,7 @@ void* g_pData6df0 = 0;                       // 0x016f6df0
 void* g_pData6e28 = 0;                       // 0x016f6e28
 float* gpShaderTime;                            // 0x016f6ec8  seconds counter the shaders animate with
 extern char g_emptyString16[];                  // 0x01667bac
-extern void* g_graphicsAllocator;               // 0x013ebb38
+extern "C" void* kEastlAllocFile;               // 0x013ebb38
 extern "C" void* memset(void* dst, int value, unsigned int count);
 extern void* BuildStateLookupShader(void* key);                          // 0x011fa000
 extern void RemoveShader(void* key);                                     // 0x011fa050
@@ -848,7 +848,7 @@ struct ShaderStackEntry {
     short pad;
     int value;
 };
-extern ShaderStackEntry g_shaderStack[];  // 0x016312f0
+extern "C" ShaderStackEntry g_shaderStack[];  // 0x016312f0
 struct D3DDevice;
 struct D3DVtbl {
     void* m_pad0[0x178 / 4];
@@ -952,7 +952,7 @@ float*         gpCameraLightParams; // 0x16f6e38  LightParams of the camera ligh
 float          gFallbackShaderVec4[4];  // 0x1632c08  vec4 used when no source is set
 extern void*   FUN_011fca60(void* out, const void* in);
 extern void*   FUN_011f1120();
-extern "C" void*   Renderer_0067dd50();
+extern "C" void*   Renderer_0067dd50() throw(...);
 struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
@@ -1633,7 +1633,7 @@ void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare
 }
 
 // @ 0x007740f0
-extern "C" void FUN_007740f0(unsigned int param_1, int* param_2)
+extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
 {
     ((Unk770320*)&g_1630b68)->Method(param_1, (BakeJob*)param_2);
 }
@@ -1705,7 +1705,7 @@ inline Size SortLog2(Size n)
 }
 
 // @ 0x007749e0
-extern "C" void sort_range(SortElem* first, SortElem* last, SortCompare compare)
+extern "C" void sort_range(SortElem* first, SortElem* last, SortCompare compare) throw(...)
 {
     if (first != last) {
         introsort_loop(first, last, 2 * SortLog2(last - first), compare);
@@ -1808,7 +1808,7 @@ Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
 }
 
 // @ 0x007760a0
-extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8)
+extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
 {
     RefVec meshes;
     void* out3 = 0;
@@ -1925,9 +1925,9 @@ cShaderPreviewA::cShaderPreviewA()
     g.a.has = 0; g.a.flagB = 0; g.a.viewer = 0; g.a.mode = 0;
     imgRes.p = 0; scaleFlags = 0; pad17a = 0;
     v17c[0] = g_vec3[0]; v17c[1] = g_vec3[1]; v17c[2] = g_vec3[2];
-    scale = g_one;
+    scale = DAT_01485720;
     mat.Assign(&g_identity3);
-    f1b8 = g_one;
+    f1b8 = DAT_01485720;
     res1b0 = 0; res1b4 = 0;
     mode1bc = -1;
     f1c0 = 0.0f; f1c4 = 0.0f;
@@ -1938,7 +1938,7 @@ cShaderPreviewB::cShaderPreviewB()
 {
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
     g.b.mode = 0;
-    g.b.vec[0] = g_one; g.b.vec[1] = g_one; g.b.vec[2] = g_one; g.b.vec[3] = g_one;
+    g.b.vec[0] = DAT_01485720; g.b.vec[1] = DAT_01485720; g.b.vec[2] = DAT_01485720; g.b.vec[3] = DAT_01485720;
     g.b.flagA = 0; g.b.flagB = 0;
     flag174 = 0; res178 = 0; res17c = 0;
 }
@@ -1980,8 +1980,8 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         cImageInfo* info = imgRes.p->GetInfo();
         float w = (float)info->width;
         float h = (float)info->height;
-        float invW = g_one / w;
-        float invH = g_one / h;
+        float invW = DAT_01485720 / w;
+        float invH = DAT_01485720 / h;
         Transform tf;
         tf.Init();
         float aux = 0.0f;
@@ -2265,7 +2265,7 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
         if (cap <= 1)
             buf = g_emptyString16;
         else
-            buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)g_graphicsAllocator, 0xd1);
+            buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)kEastlAllocFile, 0xd1);
         memset(buf, 0x20, (unsigned int)len);
         buf[len] = 0;
         gfxRead(io, buf, len);
@@ -2548,7 +2548,7 @@ void FUN_007790a0(unsigned reg, unsigned p2, int isVS)
         v[0] = *(float*)(p + 4);
         v[1] = *(float*)(p + 8);
         v[2] = *(float*)(p + 0xc);
-        v[3] = g_one;
+        v[3] = DAT_01485720;
         if (p[1] == '\\' && p[2] == 'D' && p[3] == '&')
             v[3] = *(float*)(p + 0x10);
         if (isVS)
@@ -2864,9 +2864,9 @@ void FUN_00779f20(unsigned reg, unsigned count, int isVS)
         m[8] = r[6]; m[9] = r[7]; m[10] = r[8];
         m[11] = -((r[8] * dir[2] + r[7] * dir[1]) + r[6] * dir[0]);
     } else {
-        m[0] = g_one;  m[1] = 0.0f;   m[2] = 0.0f;   m[3] = -dir[0];
-        m[4] = 0.0f;   m[5] = g_one;  m[6] = 0.0f;   m[7] = -dir[1];
-        m[8] = 0.0f;   m[9] = 0.0f;   m[10] = g_one; m[11] = -dir[2];
+        m[0] = DAT_01485720;  m[1] = 0.0f;   m[2] = 0.0f;   m[3] = -dir[0];
+        m[4] = 0.0f;   m[5] = DAT_01485720;  m[6] = 0.0f;   m[7] = -dir[1];
+        m[8] = 0.0f;   m[9] = 0.0f;   m[10] = DAT_01485720; m[11] = -dir[2];
     }
     if (isVS)
         SETVS(g_pDevice, reg, m, count);
@@ -3110,7 +3110,7 @@ float* __fastcall FUN_0077d170(float* m)
 }
 
 // @ 0x0077d1d0
-extern "C" CtorObj* __fastcall FUN_0077d1d0(CtorObj* p)
+extern "C" CtorObj* __fastcall FUN_0077d1d0(CtorObj* p) throw(...)
 {
     p->vtbl = &g_vtbl_13ef094;
     _InterlockedExchange(&p->refcount, 0);
@@ -3245,7 +3245,7 @@ void* __stdcall FUN_0077d6c0(unsigned n, const void* first, const void* last)
 }
 
 // @ 0x0077d710
-extern "C" void* __cdecl FUN_0077d710(DescObj* desc)
+extern "C" void* __cdecl FUN_0077d710(DescObj* desc) throw(...)
 {
     unsigned short kind = desc->kind;
     if (kind == 0x200)
@@ -3276,3 +3276,16 @@ void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int fl
 {
     mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
+
+// globals this file uses, with the values the game starts with
+Matrix3_s0077_6730 g_identityB;  // 0x01630f38
+Matrix3_s0077_6730 g_identity3;  // 0x01630ff4
+char g_matDesc[656];  // 0x01631058
+char g_shaderStackRaw[8];  // 0x016312e8
+int g_table1631ef0[832];  // 0x01631ef0
+float g_1632e28 = 0.0f;  // 0x01632e28
+float g_1632e2c = 0.0f;  // 0x01632e2c
+float g_1632e30 = 0.0f;  // 0x01632e30
+float g_1632e34 = 0.0f;  // 0x01632e34
+unsigned char g_buf_1632ea0[164];  // 0x01632ea0
+unsigned int g_shaderDirty[65];  // 0x016f89f8

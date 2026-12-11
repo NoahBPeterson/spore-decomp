@@ -83,11 +83,11 @@ struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
 struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
     bool RemoveObject(LayeredObject*);  // 0x0080f7c0
 };
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct AssetRef;
 struct ExtCall;
 bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
@@ -103,7 +103,7 @@ UIWindowInterface* CreateDefaultWindow(UIWindowInterface*);  // 0x00806370
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 bool FUN_00efc9c0();  // 0x00efc9c0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s005f16d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -328,7 +328,7 @@ namespace SW {
 uint32_t g_ModelGroup = 0x40600100;                                                   // 0x0151c614
 }
 namespace SW {
-extern "C" void GetPropertyListForResource(Key key, cPropertyList*& out);
+extern "C" void GetPropertyListForResource(Key key, cPropertyList*& out) throw(...);
 }
 namespace SW {
 }
@@ -524,10 +524,10 @@ class cSwatch3DView {
 };
 }
 namespace SW {
-extern "C" IAnimWorldManager* ShadowWorld();             // 0x0067cb20
+extern "C" IAnimWorldManager* ShadowWorld() throw(...);             // 0x0067cb20
 }
 namespace SW {
-extern "C" IEffectWorld* TextureManager_0067ddc0();                       // 0x0067ddc0
+extern "C" IEffectWorld* TextureManager_0067ddc0() throw(...);                       // 0x0067ddc0
 }
 namespace SW {
 class cUIViewport {
@@ -879,13 +879,13 @@ namespace SP {
 void SetWindowImageInfo(IWindow_s005f_2780* window, cImageInfo* image, int index);  // 0x008068d0
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialNormal;   // 0x0151c41c
+extern "C" const wchar_t* const kSwatchMaterialNormal;   // 0x0151c41c
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialCost;     // 0x0151c414
+extern "C" const wchar_t* const kSwatchMaterialCost;     // 0x0151c414
 }
 namespace SP {
-extern const wchar_t* const kSwatchMaterialLocked;   // 0x0151c418
+extern "C" const wchar_t* const kSwatchMaterialLocked;   // 0x0151c418
 }
 namespace SP {
 extern const wchar_t* const kSwatchParamsBlink;      // 0x0151c420
@@ -1702,7 +1702,7 @@ namespace SP {
 float DAT_0151c568 = 3.1415927f;
 }
 namespace SP {
-extern uint32_t DAT_0151c5f8;
+extern "C" uint32_t DAT_0151c5f8;  // 0x0151c5f8
 }
 namespace SP {
 float DAT_015f1ce4 = 0.0f;
@@ -1712,7 +1712,7 @@ namespace SP {
 float DAT_015f1ce8 = 0.0f;
 }
 namespace SP {
-extern float DAT_015f1cec;
+extern "C" float DAT_015f1cec;  // 0x015f1cec
 }
 namespace SP {
 struct cEditorModelObj_s005f_36d0 {
@@ -1728,10 +1728,10 @@ struct cSPTransformX_s005f_36d0 : ::cSPTransform {
 };
 }
 namespace SP {
-extern "C" bool ApplyPaintThemeStub(const Key_s005f_36d0* key, void* theme);  // 0x004badd0
+extern "C" bool ApplyPaintThemeStub(const Key_s005f_36d0* key, void* theme) throw(...);  // 0x004badd0
 }
 namespace SP {
-extern "C" void* Canvas_0067cad0();                      // 0x0067cad0
+extern "C" void* Canvas_0067cad0() throw(...);                      // 0x0067cad0
 struct cBoundingBoxHolder_s005f_36d0 { void* FUN_006c10e0(); };   // 0x006c10e0
 cBoundingBoxHolder_s005f_36d0* cSPBoundingBox_AddBoundingBoxHolder();   // 0x0067cad0
 }
@@ -2833,7 +2833,7 @@ class ISystemAT {
 }
 namespace SP {
 namespace Audio {
-extern "C" ISystemAT* GetSystemAT();  // 0x00a206f0
+extern "C" ISystemAT* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 namespace SP {
@@ -3055,7 +3055,7 @@ using EA::UTFWin::IWindow_s005f_5f20;
 using EA::UTFWin::IWinProc_s005f_5f20;
 using EA::UTFWin::Message_s005f_5f20;
 namespace SPUIHelpers {
-extern "C" void SetWindowImage_00807bb0(IWindow_s005f_5f20* window, const Key_s005f_5f20* key, int index);  // 0x00807bb0
+extern "C" void SetWindowImage_00807bb0(IWindow_s005f_5f20* window, const Key_s005f_5f20* key, int index) throw(...);  // 0x00807bb0
 }
 using EA::Point2D_s005f_5f20;
 using EA::RectT_s005f_5f20;
@@ -3426,16 +3426,16 @@ namespace SP {
 void  FUN_010171e0(void* a, float f);                       // 0x010171e0
 }
 namespace SP {
-extern "C" void  SetCenterCameraOffset(void* a);                                // 0x005a2370
+extern "C" void  SetCenterCameraOffset(void* a) throw(...);                                // 0x005a2370
 }
 namespace SP {
-extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c);              // 0x005f4e10
+extern "C" void* copy_refs_005f4e10(void* a, void* b, void* c) throw(...);              // 0x005f4e10
 }
 namespace SP {
 void* FUN_00572790(void* a);                                // 0x00572790
 }
 namespace SP {
-extern "C" void* Canvas_0067cad0();                                   // 0x0067cad0 (no arguments)
+extern "C" void* Canvas_0067cad0() throw(...);                                   // 0x0067cad0 (no arguments)
 }
 namespace SP {
 void  MatrixFromQuaternion(void* out, const void* quat);    // 0x00698650
@@ -3623,7 +3623,7 @@ typedef void* (__thiscall* FV_i_s00ed_1880)(void*, int);
 typedef void* (__thiscall* FV_ii)(void*, int, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
 typedef void* (__thiscall* FV_fff)(void*, void*, void*);
-extern "C" void* __cdecl GetDefaultAllocator_009512c0(void);                                  // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0(void) throw(...);                                  // 0x009512c0
 void* __cdecl FUN_00ed1120(void*, void*, void*, int, int, int, int); // 0x00ed1120
 void* __cdecl FUN_00ed0c30(void*);                                 // 0x00ed0c30
 struct Container;
@@ -6085,3 +6085,8 @@ float const SP::cSPSwatch::GetViewportMaxScale() const
 {
     return 1.0f;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { char DAT_0151c590[104] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63, 0, 0, -128, 63 }; }  // 0x0151c590
+extern "C" uint32_t DAT_0151c5f8 = 0;  // 0x0151c5f8
+extern "C" float DAT_015f1cec = 0.0f;  // 0x015f1cec

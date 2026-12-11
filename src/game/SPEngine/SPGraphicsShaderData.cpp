@@ -16,7 +16,7 @@ struct ShaderRecord13 {                     // header of one shader-data record 
     unsigned short mSize;                   // +0x04
     unsigned short mPad;                    // +0x06
 };
-extern ShaderStackEntry13 g_16312f0[];      // 0x016312f0
+extern "C" ShaderStackEntry13 g_shaderStack[];      // 0x016312f0
 int g_1632bf0 = 0;                       // 0x01632bf0
 extern void* g_16f65a8[];                   // 0x016f65a8
 
@@ -43,8 +43,8 @@ void SetShaderData(rw::graphics::EmbeddedState * a)
             next += rec->mSize + rec->mOffset;
         else
             next += 4;
-        g_16312f0[top].mKey = key;
-        g_16312f0[top].mValue = g_16f65a8[rec->mKey];
+        g_shaderStack[top].mKey = key;
+        g_shaderStack[top].mValue = g_16f65a8[rec->mKey];
         ++top;
         rec = reinterpret_cast<ShaderRecord13*>(next);
         g_1632bf0 = top;

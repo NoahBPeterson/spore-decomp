@@ -49,7 +49,7 @@ struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
 };
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -63,7 +63,7 @@ extern "C" void __cdecl FUN_013c4150();
 extern float g_13eb1bc;   // 0x013eb1bc
 void* FUN_01021260();                                                      // 0x01021260
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
-extern "C" void* GetSpaceCombatTuning();                                              // 0x01029940
+extern "C" void* GetSpaceCombatTuning() throw(...);                                              // 0x01029940
 struct SpaceCombatTuning { float GetColonyObjectHealth(); };               // 0x0102a7f0
 struct cCombatant { void TakeHit(float d, int a, int b, int c, int e); };  // 0x00bfcdd0
 struct NounMgr {                   // SP::NounManager() result
@@ -220,7 +220,7 @@ virtual void s35();
     virtual void s36();
     virtual void SetModelKey(ArtifactKey const&);                  // slot 37, retail 0x94
 };
-extern u32 gItemPropertyListIDByType[];                        // 0x01578c1c
+extern "C" u32 gItemPropertyListIDByType[];                        // 0x01578c1c
 struct cArtifact {
     u8  mPad0000[0x34];
     ArtifactModel mModel;                  // 0x034 (embedded, virtual)
@@ -416,3 +416,10 @@ void cArtifact::Set(int itemType, ArtifactKey const &itemID, int chargeCount, bo
     SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mPropertyList, 0xfadf5aadu, (EA::ResourceMan::Key*)&modelKey);
     mModel.SetModelKey(modelKey);
 }
+
+// globals this file uses, with the values the game starts with
+int g_data1693dec[3];  // 0x01693dec
+int g_guard1693e00 = 0;  // 0x01693e00
+extern "C" { char g_1694514[4]; }  // 0x01694514
+extern "C" { char g_1694518[4]; }  // 0x01694518
+extern "C" { char g_169451c[1680]; }  // 0x0169451c

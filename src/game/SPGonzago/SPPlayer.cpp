@@ -1066,7 +1066,7 @@ struct W {
 // ---- items of slice s00ba2590 end
 
 // ---- items of slice s00c75e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char  g_szAllocator[];        // 0x013ebb38 eastl allocator.h path
+extern "C" const char  kEastlAllocFile[];        // 0x013ebb38 eastl allocator.h path
 float g_f0p001 = 0.001f;               // 0x013f9428, 0.001f
 typedef unsigned int   U32;
 typedef unsigned char  U8;
@@ -1365,7 +1365,7 @@ struct cSpacePlayerWarData {
 // ---- items of slice s00c75e70 end
 
 // ---- items of slice s00c77380 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char    g_szSimulator[];                 // 0x013f09b4  "Simulator"
+extern "C" char    g_simulatorName_13f09b4[];                 // 0x013f09b4  "Simulator"
 extern char    g_szAllocatorH[];                // 0x013ebb38  "...EASTL/allocator.h"
 extern float   g_fMilliToSeconds;               // 0x013f9428  0.001f
 float g_fTwoTo32 = 4.2949673e+09f;                      // 0x013f4fd0  4.2949673e+09f
@@ -1380,7 +1380,7 @@ extern uint32_t g_nUFOInventoryArg;             // 0x0150d6dc
 extern uint32_t g_nCheatFlagKey;                // 0x061f1454
 extern uint8_t g_vtblPlayerPlanetData[];        // 0x01465d64  vtable object
 extern uint8_t g_vtblSpacePlayerWarData[];      // 0x01472cc8  vtable object
-extern wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
+extern "C" wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
 extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyString16
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
 void*   __cdecl eastlMoveRange(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
@@ -5366,3 +5366,7 @@ void FUN_01351e60(void)
     gPropEnemyStarsCaptured = d;
 }
 
+// globals this file uses, with the values the game starts with
+char g_szAllocatorH[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+wchar_t g_wstrEmpty[] = L"map";  // 0x013f6254
+uint32_t g_nUFOInventoryArg = 0x40626000u;  // 0x0150d6dc

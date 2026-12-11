@@ -59,7 +59,7 @@ void FreeRenderableListChunks(RLChunk*, RLChunk*);  // 0x00956e30
 void FreeDisplayListEntry(int*);  // 0x00956e90
 struct DLNode;
 void FreeDisplayListEntries(DLNode*);  // 0x00956fa0
-extern "C" void ListUnlink(int*, int*);  // 0x0075d8d0
+extern "C" void ListUnlink(int*, int*) throw(...);  // 0x0075d8d0
 struct DisplayList;
 DisplayList* AllocDisplayListEntry();  // 0x00956ff0
 
@@ -72,10 +72,10 @@ typedef eastl::intrusive_list_node ListNode;
 // External constants and free helpers (retail address in comment).
 extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
 static const float g_zeroFloat = -1.0f;                       // 0x013eb1bc (0.0f)
-extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
+extern const float g_01470f1c;                        // 0x01470f1c (2.0f)
 uint32_t g_messageMaskTable[29] = { 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 64, 64, 2, 4, 8, 8, 264, 1024, 1024, 16, 32, 512, 32, 1, 1, 1, 1, 64, 64 };               // 0x01440748
 
-extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0();                                             // 0x009512c0
+extern "C" EA::Allocator::ICoreAllocator* __cdecl GetDefaultAllocator_009512c0() throw(...);                                             // 0x009512c0
 extern void __cdecl ProcessPendingTextures();                                                                   // 0x00957d30
 extern uint32_t __cdecl ModulateARGB32(uint32_t a, uint32_t b);                                                 // 0x0095f8c0
 
@@ -2392,8 +2392,8 @@ bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
         EA::RectT<float> area;
         area.mLeft = 0.0f;
         area.mTop = 0.0f;
-        area.mRight = mHalfViewportW * g_twoFloat;
-        area.mBottom = mHalfViewportH * g_twoFloat;
+        area.mRight = mHalfViewportW * g_01470f1c;
+        area.mBottom = mHalfViewportH * g_01470f1c;
         iw->SetArea(area);
         for (int i = 0; i < 10; i++)
             SetFocusSlot(i, iw);
@@ -2690,7 +2690,7 @@ void EA::UTFWin::RenderableListChunk::Swap(EA::UTFWin::RenderableListChunk& othe
 
 namespace EA { namespace UTFWin { class IWindowMgr; }}
 EA::UTFWin::IWindowMgr* gUTFWinManager;  // 0x0166b18c
-namespace EA { namespace UTFWin { extern "C" EA::UTFWin::IWindowMgr* GetManager_00957f30(); }}
+namespace EA { namespace UTFWin { extern "C" EA::UTFWin::IWindowMgr* GetManager_00957f30() throw(...); }}
 
 // @ 0x00957f30
 EA::UTFWin::IWindowMgr* EA::UTFWin::GetManager_00957f30()

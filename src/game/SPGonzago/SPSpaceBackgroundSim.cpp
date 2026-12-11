@@ -32,12 +32,12 @@ namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // unnamed retail callees and globals (address in the comment)
-extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
+extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
 extern float DAT_013f9428, DAT_013ec4b8;
 
 // ---- items of slice s01020e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
+extern "C" void* DAT_016dda8c;                 // gspBackgroundSimManager singleton 0x016dda8c
 extern float DAT_013f9428, DAT_013ec4b8;
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
 struct Ext {
@@ -56,7 +56,7 @@ void  FUN_00ad92d0();
     void  FUN_0140efa0();
 };
 struct Obj;
-extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet
+extern "C" Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);  // 0x00c31730 cEmpire::GetHomePlanet
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
@@ -190,11 +190,11 @@ extern "C" void FUN_00b6f860();
 extern "C" void FUN_00bca960();
 extern "C" void FUN_00bdd350();
 struct IStreamWrite; struct SpatialObjectVector;
-extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
-extern "C" void FUN_00c6c390();
+extern "C" void __cdecl WriteSTLSequenceT_00c43790(IStreamWrite* stream, SpatialObjectVector* objects) throw(...);  // 0x00c43790
+extern "C" void FUN_00c6c390() throw(...);
 void FUN_00c86560();
 class cSpaceInventoryItem;
-extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
+extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 void FUN_010213f0();
 void FUN_00c3b930();
 void FUN_01021b70();
@@ -260,7 +260,7 @@ struct PlanetRef {
 };
 
 // @ 0x01021180
-extern "C" int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int))
+extern "C" int* FUN_01021180(int* a, int* b, int* c, int (*cmp)(int, int)) throw(...)
 {    if (cmp(*a, *b) != 0) {
         int vc1 = *c;
         int vb1 = *b;
@@ -301,7 +301,7 @@ void SP::cSPLivingUniverse::PostUpdateTick(unsigned int nTick, unsigned int nDel
 }
 
 // @ 0x01021240
-extern "C" int FUN_01021240()
+extern "C" int FUN_01021240() throw(...)
 {
     int* p = *(int**)((char*)DAT_016dda8c + 8);
     if (p) return *(int*)((char*)p + 0x48);
@@ -570,7 +570,7 @@ void ShutdownBackgroundSimulator()
 }
 
 // @ 0x01022510
-extern "C" void SortPlanetsByDistance(cPlanetRange* pRange)
+extern "C" void SortPlanetsByDistance(cPlanetRange* pRange) throw(...)
 {
     SwapPlanetsByDistance(pRange->mpBegin, pRange->mpEnd, ComparePlanetsByDistance);
 }
@@ -685,3 +685,6 @@ void PropTableInit_1150()
     d.offset = 0x20u;
     g_props_1150[7] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropDesc g_props_1150[8];  // 0x015b70d0

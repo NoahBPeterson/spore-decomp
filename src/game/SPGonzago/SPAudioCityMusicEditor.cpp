@@ -6,7 +6,7 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
+extern "C" const float  DAT_01485720;         // 0x01485720 (_HK_REAL_ONE)
 static const float gConst1486110 = 5.0f;    // 0x01486110
 uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
 uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
@@ -62,7 +62,7 @@ using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float  gConst13ec478;    // 0x013ec478
+extern "C" const float  kRotateStepAngle;    // 0x013ec478
 static const double gConst140ebb0 = 10.0;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
@@ -157,7 +157,7 @@ struct cAmbienceLayerManager {
     uint8_t         mCurveB[0x364];               // +0x450 (ResponseCurve)
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
-extern "C" void*       GetSystemAT(void);                       // 0x00a206f0
+extern "C" void*       GetSystemAT(void) throw(...);                       // 0x00a206f0
 void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); // 0x00435f40
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {
@@ -178,7 +178,7 @@ struct Thiscall {
     void  FUN_0095ea30(void* vec);               // 0x0095ea30
 };
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
-extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
+extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...);
 #define VU_BLOCK(WINID, COMP)                                                    \
     do {                                                                         \
         IWnd* wv = (IWnd*)self->mpLayout->FindWindowByID(WINID, 1);              \
@@ -211,8 +211,8 @@ extern char vtbl_Reporter_04[];          // 0x014871b4
 extern char vtbl_ContentValidationSummarizer[];
 extern char vtbl_PaintSystem[];
 extern char vtbl_ITracerBase[];
-extern char DAT_015a8ba8;                // layout resource key
-extern char DAT_0148730c;                // handler key
+extern "C" char DAT_015a8ba8;                // layout resource key 0x015a8ba8
+extern "C" char DAT_0148730c;                // handler key 0x0148730c
 typedef unsigned int u32;
 typedef unsigned char u8;
 struct ReloadArgs { int a, b, c; };
@@ -522,7 +522,7 @@ float __cdecl FUN_00e9ff20(int param_1, int param_2, int param_3)
     if (param_2 < 0 && param_3 == 0) {
         if (param_1 == param_2)
             return 0.0f;
-        return (float)pow((double)param_1 * (double)gConst13ec478, gConst140ebb0);
+        return (float)pow((double)param_1 * (double)kRotateStepAngle, gConst140ebb0);
     }
     float v = (float)(param_1 - param_2) / (float)(param_3 - param_2);
     float r = 1.0f;
@@ -634,7 +634,7 @@ void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
             sys = (AudioSystem*)GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
-            float v = (b + a) * gConst1486110 + gRealOne;
+            float v = (b + a) * gConst1486110 + DAT_01485720;
             if (v != e->mValue) {
                 e->mValue = v;
                 if (e->mpWindow)
@@ -665,7 +665,7 @@ void __cdecl FUN_00ea0350(void** begin, void** end, void** src)
 }
 
 // @ 0x00ea03e0
-extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx)
+extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx) throw(...)
 {
     IWnd* obj = (IWnd*)wnd;
     void* itEnd;
@@ -1257,3 +1257,5 @@ char cCityMusicEditor_s00ea_0910::Init()
     FUN_00ea1570(this);
     return 1;
 }
+extern "C" char DAT_015a8ba8 = -5;  // 0x015a8ba8
+extern "C" char DAT_0148730c = -17;  // 0x0148730c

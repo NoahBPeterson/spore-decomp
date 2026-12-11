@@ -65,14 +65,14 @@ extern "C" char vtbl_Prim1Main[];                                               
 extern "C" char vtbl_Prim2Main[];                                                     // 0x0148741c
 extern "C" char vtbl_PrimRef[];                                                       // 0x01487628
 extern "C" char vtbl_PrimGme[];                                                       // 0x01487a48
-extern "C" char kOneFloat[];                                                          // 0x01485720 (1.0f)
+extern "C" char DAT_01485720[];                                                          // 0x01485720 (1.0f)
 extern "C" char kFiveFloat[];                                                         // 0x01486110 (5.0f)
 extern "C" char kTenFloat[];                                                          // 0x01487370 (10.0f)
 extern "C" char kZeroFloat[];                                                         // 0x01485378 (0.0f)
 extern "C" char kNegOneFloat[];                                                       // 0x013eb1bc (-1.0f)
 extern "C" char kMaxFloat[];                                                          // 0x01487378 (FLT_MAX)
 extern "C" char g_13f09b4[];   // 0x013f09b4 ("Simulator")
-extern "C" char g_13ebb38[];   // 0x013ebb38 (allocator)
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 (allocator)
 extern "C" char g_emptyString16;                                                      // 0x01667bac
 extern "C" char g_EditorState;                                                        // 0x015e4ef0
 extern "C" char kDefaultPosX;                                                         // 0x016c6adc
@@ -81,13 +81,13 @@ extern "C" char kDefaultPosZ;                                                   
 
 struct Server;
 Server* GetServer();                                                                  // 0x00883860
-extern "C" float VectorLength(float v);                                                          // 0x0040ae50
+extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
 void* GetPlayerEmpire();                                                              // 0x01021300
 void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
-extern "C" void* __cdecl GetSystemAT();                                                          // 0x00a206f0
+extern "C" void* __cdecl GetSystemAT() throw(...);                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
@@ -426,6 +426,25 @@ bool PrimBase::HandleMessage(int id, void* arg)
     return true;
 }
 
+// @ 0x00a16f40
+struct IPrimitive_00a16f40 {
+    virtual void v00();
+    virtual int v04();
+};
+struct AutoRefCount {
+    void* mp;
+    AutoRefCount* AsPPTypeParam();
+};
+AutoRefCount* AutoRefCount::AsPPTypeParam()
+{
+    void* p = mp;
+    if (p != 0) {
+        mp = 0;
+        ((IPrimitive_00a16f40*)p)->v04();
+    }
+    return this;
+}
+
 // @ 0x00ea4fd0
 namespace SP { namespace Audio {
 IEventModifier::IEventModifier()
@@ -711,7 +730,7 @@ bool Prim::Init2()
         void** vtbl = *(void***)srv;
         ((void (__thiscall*)(void*, void*, u32))vtbl[0x20 / 4])(srv, self, (u32)0x1959007);
     }
-    float one = *(float*)&kOneFloat;
+    float one = *(float*)&DAT_01485720;
     this->m3c = one;
     this->m38 = one;
     this->m40 = 0.0f;
@@ -731,7 +750,7 @@ void Prim::Update1(float dt, u32 id)
     this->BaseUpdate(dt, id);
     if (this->m3c != this->m38) {
         float delta = this->m38 - this->m3c;
-        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&kOneFloat : *(float*)&kNegOneFloat;
+        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&DAT_01485720 : *(float*)&kNegOneFloat;
         float ad = (float)fabs(delta);
         float step = this->m40 * dt;
         if (step > ad)
@@ -885,7 +904,7 @@ void Prim::Update5(float dt, u32 id)
     if (planet == 0 || planet->m24 == 0)
         v = 0.0f;
     else
-        v = *(float*)&kOneFloat;
+        v = *(float*)&DAT_01485720;
     SetValueDispatch(this, v);
 }
 
@@ -1146,7 +1165,7 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     u32* dst = 0;
     if (newCap)
         dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
-                               (char const*)((int)(size_t)g_13ebb38), 0xd1);
+                               (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
     u32* slot = (u32*)MemCopyBytes(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
               + (u32)(pos - mBegin);
     if (slot)
@@ -1181,3 +1200,12 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
     }
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+extern "C" char kNegOneFloat[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" char kFiveFloat[4] = { 0, 0, -96, 64 };  // 0x01486110
+extern "C" char kTenFloat[8] = { 0, 0, 32, 65, -37, 15, 73, 63 };  // 0x01487370
+extern "C" char kMaxFloat[4] = { -1, -1, 127, 127 };  // 0x01487378
+extern "C" char kDefaultPosX = 0;  // 0x016c6adc
+extern "C" char kDefaultPosY = 0;  // 0x016c6ae0
+extern "C" char kDefaultPosZ = 0;  // 0x016c6ae4

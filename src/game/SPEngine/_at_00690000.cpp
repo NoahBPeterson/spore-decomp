@@ -8,7 +8,7 @@ struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 struct Quad16;
 
 // Retail callees with no canonical header yet (addresses in the comments).
@@ -184,7 +184,7 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
 }
 
 // @ 0x00697960
-extern "C" void* __fastcall ZeroLocalInputState(void* p)
+extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...)
 {
     enum { kLocalInputStateSize = 0x48 };
     memset(p, 0, kLocalInputStateSize);

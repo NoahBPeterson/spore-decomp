@@ -27,9 +27,9 @@ struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
     int MapFindB(char const*, int);  // 0x00a6eb60
     __int64 LookupRes(int, char const*);  // 0x00a6ec40
 }; } }
-extern "C" int ParseEnum(char const*, int*);  // 0x00840bb0
+extern "C" int ParseEnum(char const*, int*) throw(...);  // 0x00840bb0
 namespace eastl { struct string8_s0084_0250; }
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*);  // 0x008409b0
+extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 
 // ---- items of slice s00a6f110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;

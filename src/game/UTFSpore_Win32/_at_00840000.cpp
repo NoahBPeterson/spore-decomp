@@ -454,7 +454,7 @@ extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c
 // ---- items of slice s0084faf0 end
 
 // @ 0x008407c0
-extern "C" unsigned char __cdecl LookupName8(const char* name, int* table, int* out)
+extern "C" unsigned char __cdecl LookupName8(const char* name, int* table, int* out) throw(...)
 {
     int key = *table;
     for (;;) {
@@ -470,7 +470,7 @@ extern "C" unsigned char __cdecl LookupName8(const char* name, int* table, int* 
 }
 
 // @ 0x00840810
-extern "C" int __cdecl LookupInt8(int key, int* table)
+extern "C" int __cdecl LookupInt8(int key, int* table) throw(...)
 {
     int k = *table;
     while (k) {
@@ -698,7 +698,7 @@ bool IMEServerWin32::SetConversion(bool b)
 }
 
 // @ 0x0084dc90
-extern "C" void __cdecl PNG_read_data(void* png, void* buf, int len)
+extern "C" void __cdecl PNG_read_data(void* png, void* buf, int len) throw(...)
 {
     void* io = png_get_io_ptr(png);
     if (gread(io, buf, len) != len)
@@ -723,7 +723,7 @@ int __stdcall TGA_free(void* p)
 }
 
 // @ 0x0084fa60
-extern "C" int TGA_display_check(u8* arr, int count, int elemsize)
+extern "C" int TGA_display_check(u8* arr, int count, int elemsize) throw(...)
 {
     int i = 0;
     const u8* base = arr;

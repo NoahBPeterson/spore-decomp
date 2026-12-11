@@ -478,10 +478,10 @@ struct MorphObj70 {
 extern "C" {
   bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
   void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
-  extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag); // 0x00729c60
+  extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
-  extern "C" void __cdecl FUN_0072fff0(void* in, void* out);                   // 0x0072fff0
+  extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
@@ -1031,7 +1031,7 @@ struct MorphMeshInfo {
   int* mpValue;              // +0x24
 };
 
-extern "C" void __cdecl BuildMeshRenderware(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
+extern "C" void __cdecl BuildMeshRenderware(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e) throw(...);  // 0x0072b630
 void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
 
 // @ 0x0075a140
@@ -1165,3 +1165,6 @@ void* MorphDrawOwner::New70()
 {
   return new (g_GraphicsTag, 0, 0, 0, 0) MorphObj70(&vec0);
 }
+
+// globals this file uses, with the values the game starts with
+M3 g_m3MorphIdentity;  // 0x0162f16c

@@ -32,10 +32,10 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 
 // Retail globals and external helpers (address in comment)
 extern "C" char gEmptyString16[];                                   // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
-extern "C" char gEmptyString16End[];                                // 0x01667bad
+extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
-extern "C" char gAllocatorTag[];                                    // 0x013ebb38 ("Simulator")
+extern "C" char kEastlAllocFile[];                                    // 0x013ebb38 ("Simulator")
 extern "C" char gAllocatorFile[] = "EASTL";                                   // 0x013f2150
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
@@ -56,8 +56,8 @@ extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e85
 extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
 extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
 
-extern "C" const char* __cdecl HeaderFieldToFieldString(int field);
-extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int);
+extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
+extern "C" __int64 __cdecl ParseInt64_00692fd0(const char* s, int, int) throw(...);
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -93,7 +93,7 @@ struct String8 {
     void appendFixed(const char* first, const char* last);          // 0x0060a150
 
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, gAllocatorTag, 0xd1));
+        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, kEastlAllocFile, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
@@ -138,11 +138,11 @@ struct TempServerString {
         unsigned n = static_cast<unsigned>(last - first);
         unsigned n1 = n + 1;
         if (n1 > 1) {
-            mpBegin = static_cast<char*>(operator new(n1, gAllocatorTag, 0, 0, gAllocatorFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new(n1, kEastlAllocFile, 0, 0, gAllocatorFile, 0xd1));
             mpCapacity = n1 + mpBegin;
         } else {
             mpBegin = gEmptyString16;
-            mpCapacity = gEmptyString16End;
+            mpCapacity = g_1667bad;
         }
         char* ptr = mpBegin;
         MemMoveImpl(ptr, first, n);
@@ -218,7 +218,7 @@ struct EmptyString8 : RawString8 {
     EmptyString8() {
         mpBegin = gEmptyString16;
         mpEnd = gEmptyString16;
-        mpCapacity = gEmptyString16End;
+        mpCapacity = g_1667bad;
     }
     void Destroy() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -2092,7 +2092,7 @@ bool RetailHTTPRequest::CreateHTTPPostRequest(const char* url, void* body, EA::I
     eastl::RawString8 s;
     s.mpBegin = gEmptyString16;
     s.mpEnd = gEmptyString16;
-    s.mpCapacity = gEmptyString16End;
+    s.mpCapacity = g_1667bad;
 
     if (bodyStream->GetContentType(&s)) {
         req->mRequestHeaders.AddHeaderPtr(0x2a, &s);
@@ -2528,3 +2528,7 @@ unsigned HTTPClientImpl::AddNewJob(RetailHTTPRequest* req, void* customData, boo
     CreateWorkerThreadIfNeeded();
     return id;
 }
+
+// globals this file uses, with the values the game starts with
+char kIID_SockQI[145];  // 0x0164c507
+char gLogBuffer[176];  // 0x0166a9d8

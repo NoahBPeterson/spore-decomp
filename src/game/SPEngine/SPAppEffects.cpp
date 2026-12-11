@@ -21,7 +21,7 @@ uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* SampleUnitSphere();                                            // 0x00a816d0
-extern "C" float* FUN_00a817c0(float* out, float* params, float rad);  // 0x00a817c0
+extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
@@ -173,7 +173,7 @@ extern "C" void RegisterEffectPhysics(int, void (*)()); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
 // @ 0x007cdb90
-extern "C" void cConfigManagerUnnamedB90(void*)
+extern "C" void cConfigManagerUnnamedB90(void*) throw(...)
 {}
 
 // @ 0x007cdcd0
@@ -239,7 +239,7 @@ void GroundCoverTransform::TransformVectorByMatrix(float* v)
 }
 
 // @ 0x007cdff0
-extern "C" void UpdateFloatAnim(void*, void*, float)
+extern "C" void UpdateFloatAnim(void*, void*, float) throw(...)
 {}
 
 // @ 0x007ce500
@@ -382,3 +382,6 @@ void InitAppEffects()
         UpdateFromGroundCoverConfig();
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+AutoRefT<GroundCoverConfig> sGroundCoverConfig;  // 0x01636e18

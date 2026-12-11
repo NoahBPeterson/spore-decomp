@@ -86,12 +86,12 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
-extern "C" bool MapLookup(unsigned int, String8*);  // 0x00621460
+extern "C" bool MapLookup(unsigned int, String8*) throw(...);  // 0x00621460
 namespace SP { namespace Pollen { class PollinatorAssetMetadata; } }
 namespace SP { namespace Pollen { bool GetParentServerID(SP::Pollen::PollinatorAssetMetadata*, unsigned __int64*, unsigned __int64*); } }  // 0x00552080
-extern "C" bool FUN_006ad010(char*);  // 0x006ad010
+extern "C" bool FUN_006ad010(char*) throw(...);  // 0x006ad010
 struct CacheHolder;
-extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct IAddRef;
 struct ResourceKey_s0061_6360;
 struct SubOwner_s0061_6360;
@@ -483,7 +483,7 @@ void* gFreeListA = 0;   // 0x015f52e4
 void* gFreeListB = 0;   // 0x015f5194
 void* gFreeListC = 0;   // 0x015f51d8 (cAssetUploadTransaction pool)
 void* gFreeListD = 0;   // 0x015f5590 (cModelUploadTransaction pool)
-extern "C" void InvokeJobCallback();                // 0x0068f5a0
+extern "C" void InvokeJobCallback() throw(...);                // 0x0068f5a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct ResourceKey_s0061_6360 { uint32_t instanceID, typeID, groupID; };
 struct IAddRef {                      // refcounted: AddRef at +0, Release at +4
@@ -961,7 +961,7 @@ struct KeyVec { ResourceKey_s0061_7130* mpBegin; ResourceKey_s0061_7130* mpEnd; 
 struct sTemplateDB {
     void** vtbl;
 };
-extern "C" sTemplateDB* ObjectTemplateDB_0067cb40();                  // 0x0067cb40
+extern "C" sTemplateDB* ObjectTemplateDB_0067cb40() throw(...);                  // 0x0067cb40
 typedef void (__cdecl *QueryFn)(sTemplateDB*, KeyVec*, FunctionalMatch::Constraint, FunctionalMatch::Constraint);
 struct cGetAssetFeedTransaction {
     void** vtbl; int mnRef;
@@ -3013,7 +3013,7 @@ struct cPollenMgr {
 }
 namespace SP {
 namespace Pollen {
-extern "C" cPollenMgr* Pollinator_0067cb30();                                   // 0x67cb30
+extern "C" cPollenMgr* Pollinator_0067cb30() throw(...);                                   // 0x67cb30
 }
 }
 namespace SP {
@@ -3037,7 +3037,7 @@ namespace Pollen {
 }
 namespace SP {
 namespace Pollen {
-extern "C" void* IDGenerator_0067de60();                                          // 0x67de60
+extern "C" void* IDGenerator_0067de60() throw(...);                                          // 0x67de60
 }
 }
 namespace SP {
@@ -3227,7 +3227,7 @@ struct IndexVec { unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void
 }
 namespace SP {
 namespace Pollen {
-extern "C" bool IsBakeableType(void* list, int a);                                  // 0x4bbe20 (cSPAssetDataList::IsBakeableType)
+extern "C" bool IsBakeableType(void* list, int a) throw(...);                                  // 0x4bbe20 (cSPAssetDataList::IsBakeableType)
 }
 }
 namespace SP {
@@ -4682,7 +4682,7 @@ void partial_sort(unsigned int* first, unsigned int* middle, unsigned int* last,
 struct FeedRevIter_s0061_9150 { FeedDescription* mIt; };
 
 // @ 0x006195d0
-extern "C" FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest)
+extern "C" FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, FeedRevIter_s0061_9150 last, FeedRevIter_s0061_9150 first, FeedDescription* dest) throw(...)
 {  *ppResult = dest;
   while (last.mIt != first.mIt) {
     if (*ppResult) new (*ppResult) FeedDescription(*(last.mIt - 1));
@@ -4692,7 +4692,7 @@ extern "C" FeedDescription** uninitialized_copy_rev(FeedDescription** ppResult, 
   return ppResult;}
 
 // @ 0x00619650
-extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest)
+extern "C" FeedDescription* copy_rev(FeedRevIter_s0061_9150 first, FeedRevIter_s0061_9150 last, FeedDescription* dest) throw(...)
 {  while (first.mIt != last.mIt) {
     *dest = *(first.mIt - 1);
     --first.mIt;
@@ -5624,7 +5624,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
 
 // @ 0x0061dea0
 namespace SP { namespace Pollen {
-extern "C" int PollenWrapper(int a, int b)
+extern "C" int PollenWrapper(int a, int b) throw(...)
 {
   SubHelper(a, b, -1, 0);
   return a;

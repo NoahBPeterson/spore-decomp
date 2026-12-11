@@ -13,7 +13,7 @@ namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a4a1e0(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_inlet*); } } }  // 0x00a4a1e0
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(::EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -205,14 +205,14 @@ extern t_symbol* gEmptySymbol;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_symbol* gInletSym = 0;                    // 0x16758a0
+extern "C" t_symbol* gEmptyA = 0;                    // 0x16758a0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_text* pd_checkobject_00a4a1c0(t_class** x);
+extern "C" t_text* pd_checkobject_00a4a1c0(t_class** x) throw(...);
 }
 }
 }
@@ -225,7 +225,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void*   getbytes(int n, const char* tag);
+extern "C" void*   getbytes(int n, const char* tag) throw(...);
 }
 }
 }
@@ -329,7 +329,7 @@ void    outlet_free(t_outlet* x);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol* s1, t_symbol* s2, t_symbol* e, t_symbol* f);
+extern "C" t_inlet*  inlet_new(t_glist* owner, t_class** dest, t_symbol* s1, t_symbol* s2, t_symbol* e, t_symbol* f) throw(...);
 }
 }
 }
@@ -356,14 +356,14 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void    FUN_00a4a220(t_glist* x, t_outlet* o);
+extern "C" void    FUN_00a4a220(t_glist* x, t_outlet* o) throw(...);
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y);
+extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y) throw(...);
 }
 }
 }
@@ -391,7 +391,7 @@ void    sys_gui(const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int     text_shouldvis(t_text* x, t_glist* g);
+extern "C" int     text_shouldvis(t_text* x, t_glist* g) throw(...);
 }
 }
 }
@@ -410,7 +410,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void    text_eraseborder(t_gobj* y, t_glist* x, const char* tag);
+extern "C" void    text_eraseborder(t_gobj* y, t_glist* x, const char* tag) throw(...);
 }
 }
 }
@@ -766,7 +766,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void rtext_erase(t_rtext_s00a4_e2e0* x);                                            // 0xa4f080
+extern "C" void rtext_erase(t_rtext_s00a4_e2e0* x) throw(...);                                            // 0xa4f080
 }
 }
 }
@@ -784,7 +784,7 @@ __declspec(noinline) t_glist* glist_getcanvas(t_glist* x)
 
 // @ 0x00a4d440
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" void canvas_rminlet(t_glist* x, t_inlet* i)
+extern "C" void canvas_rminlet(t_glist* x, t_inlet* i) throw(...)
 {
     t_glist* canvas = x->gl_owner;
     int redraw = (canvas && glist_isvisible(canvas) && !canvas->gl_isdeleting && glist_istoplevel(canvas));
@@ -842,7 +842,7 @@ void canvas_resortinlets(t_glist* x)
 
 // @ 0x00a4d610
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" void canvas_rmoutlet(t_glist* x, t_outlet* o)
+extern "C" void canvas_rmoutlet(t_glist* x, t_outlet* o) throw(...)
 {
     t_glist* canvas = x->gl_owner;
     int redraw = (canvas && glist_isvisible(canvas) && !canvas->gl_isdeleting && glist_istoplevel(canvas));
@@ -1160,9 +1160,9 @@ void glist_grab(t_glist* x, t_gobj* y, void* motionfn, void* keyfn, int xpos, in
 
 // @ 0x00a4e030
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
+extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c) throw(...)
 {
-    t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gInletSym);
+    t_inlet* ip = inlet_new(x, a, b, c, gEmptySymbol, gEmptyA);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {
         gobj_vis((t_gobj*)x, x->gl_owner, 0);
         gobj_vis((t_gobj*)x, x->gl_owner, 1);
@@ -1176,7 +1176,7 @@ extern "C" t_inlet* canvas_addinlet(t_glist* x, t_class** a, t_symbol* b, t_symb
 
 // @ 0x00a4e0b0
 namespace EA { namespace Audio { namespace Eapd {
-extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c)
+extern "C" t_outlet* canvas_addoutlet(t_glist* x, t_class** a, t_symbol* b, t_symbol* c) throw(...)
 {
     t_outlet* op = outlet_new(x, b, c);
     if (!x->gl_loading && x->gl_owner && glist_isvisible(x->gl_owner)) {

@@ -26,7 +26,7 @@ struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
 }; }
 struct Model;
 struct Stream;
-extern "C" Stream* FindStream_0071de40(Model const*, int, int, int, int);  // 0x0071de40
+extern "C" Stream* FindStream_0071de40(Model const*, int, int, int, int) throw(...);  // 0x0071de40
 struct RuntimeModelBuilder;
 bool CompareModelBuilders(RuntimeModelBuilder*, RuntimeModelBuilder*);  // 0x00774f80
 struct FC20A;
@@ -116,8 +116,8 @@ struct Inst {
 };
 struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
-extern "C" void FUN_007740f0();
-extern "C" int FUN_006ac0a0(int a, void* p);
+extern "C" void FUN_007740f0() throw(...);
+extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 bool FUN_00757d20(void* p);
 void FUN_0072fff0(void* p, RefVec* out);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
@@ -160,14 +160,14 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 // ---- items of slice s0076ed30 end
 
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void sort_range(void* first, void* last, void* compare);  // 0x007749e0
+extern "C" void sort_range(void* first, void* last, void* compare) throw(...);  // 0x007749e0
 extern "C" void* LessPage;   // 0x0076f540
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
 int g_0140e5c8[3] = { 1, 2, 3 };   // 0x0140e5c8 (semantic list)
-extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
+extern "C" int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)
     int m4;              // +0x04 (copied from src+0x04)
@@ -322,7 +322,7 @@ struct Elem20Full {
 // ---- items of slice s00774f80 end
 
 // @ 0x0076fb10
-extern "C" int __cdecl BakeToArena(int baker)
+extern "C" int __cdecl BakeToArena(int baker) throw(...)
 {
     if (baker == 0)
         return 0;
@@ -375,7 +375,7 @@ bool __cdecl HelperFC20(FC20A* a, FC20B* b, int** c)
 }
 
 // @ 0x0076fc90
-extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7)
+extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7) throw(...)
 {
     A_1630b68 = a1; A_1630b6c = a3; A_1630b70 = count; A_1630b74 = a2;
     A_1630b7c = a5; A_1630b80 = a6; A_1630b78 = a7;
@@ -400,6 +400,27 @@ extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, in
         a5 += 0x30;
         a6 += 0xb0;
     }
+}
+
+// @ 0x0076ffd0
+#include <new>
+struct Pair8 {
+    int a, b;
+};
+struct Pair8Iter {
+    Pair8* mp;
+    Pair8Iter(Pair8* p) : mp(p) {}
+    Pair8Iter(const Pair8Iter& o) : mp(o.mp) {}
+    Pair8Iter& operator++() { ++mp; return *this; }
+    bool operator!=(const Pair8Iter& o) const { return mp != o.mp; }
+};
+Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest)
+{
+    Pair8Iter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new (cur.mp) Pair8(*first.mp);
+    }
+    return cur;
 }
 
 // @ 0x00774110
@@ -581,7 +602,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 }
 
 // @ 0x007756b0
-extern "C" void PushElem20(void* self, Elem20* src)
+extern "C" void PushElem20(void* self, Elem20* src) throw(...)
 {
     Elem20Full tmp(src);
     ((Vec20*)((char*)self + 8))->push_back(*(const Elem20*)&tmp);
@@ -715,3 +736,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 // @ 0x01213750
 void __cdecl FUN_01213750()
 {}
+
+// globals this file uses, with the values the game starts with
+int g_0140e5b4[8] = { 872415232, 255, 65535, 16777215, -1, 1, 2, 3 };  // 0x0140e5b4

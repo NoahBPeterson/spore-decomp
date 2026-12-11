@@ -335,15 +335,15 @@ struct cMineralView : cSpatialObjectView {
     void OnMouseDown(void* a, void* b);                                 // 0xe8ec30
     void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
-extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id);                                           // 0xd37cb0
+extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id) throw(...);                                           // 0xd37cb0
 IRefCounted* __cdecl GetToolByKey(uint32_t key);                                  // 0xb6fa60
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
 void __cdecl GetCameraLocation(void* a, float* pOut);                             // 0x7c3d30
-extern uint32_t gNestModelName;          // 0x015a88a8
+extern "C" uint32_t gNestModelName;          // 0x015a88a8
 // ---- items of slice s00e8e0d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern uint32_t gNestModelName;          // 0x015a88a8
+extern "C" uint32_t gNestModelName;          // 0x015a88a8
 
 // ---- items of slice s00e8f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00e8ef10();
@@ -1497,3 +1497,4 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
     if (VCallBool0(this, 0x14) != visible)
         VCallVoidByte(this, 0x10, visible);
 }
+extern "C" uint32_t gNestModelName = 0x3f800000u;  // 0x015a88a8

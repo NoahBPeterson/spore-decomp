@@ -159,7 +159,7 @@ struct Vector2 {
   Vector2(float x_, float y_) : x(x_), y(y_) {}
   Vector2(const Vector2& v) : x(v.x), y(v.y) {}
 };
-extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent);  // 0x00808930
+extern "C" IWinButton* SPUIHelpers_SetButtonImages(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent) throw(...);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
 IWindow_s005c_a070* CreateImageWindow(Key* key, Vector2 offset, IWindow_s005c_a070* parent);    // 0x00807880
 class cSPPaletteCategory;

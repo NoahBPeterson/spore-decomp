@@ -1,0 +1,34 @@
+# source  symbol  va  flags
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a0f980@@YI_NPAX@Z  00a0f980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?get@S_00a0f990@@QBEHXZ  00a0f990  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a103b0@@YAXXZ  00a103b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Set@Props_s00a1_08e0@@QAEXPAURefObj@@@Z  00a108e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Load@Props_s00a1_0920@@QAEXPAURefObj@@@Z  00a10920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetVehicleData@cVehicle_s00a1_10b0@@QAEXH@Z  00a110b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?f@S_00a16a20@@QAEXXZ  00a16a20  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetMessageServer@PAggC_s00a1_6a30@@QAEXH@Z  00a16a30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetMethod@PAggC_s00a1_6a90@@QAEXH@Z  00a16a90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?BaseUpdate@Prim_s00a1_6ed0@@QAEXHH@Z  00a16ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?f@S_00a17060@@QAEHXZ  00a17060  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetCurveData@RetailResponsePrimitive_s00a1_71c0@@QAEXXZ  00a171c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a18440@T00a18440@@QAEPAXPAXH@Z  00a18440  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Span@Obj_s00a1_ad70@@QAEHXZ  00a1ad70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1ad80@SoundObj_s00a1_ad80@@QAEHXZ  00a1ad80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1ad90@SoundObj_s00a1_ad90@@QAEHXZ  00a1ad90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1ada0@SoundObj_s00a1_ada0@@QAEHXZ  00a1ada0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Check@Obj_s00a1_b3f0@@QAEHXZ  00a1b3f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a1b6c0@pool_00a1b6c0@@QAEXPAPAUnode_00a1b6c0@@I@Z  00a1b6c0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?D@NodeDtor_s00a2_1bf0@@QAEXXZ  00a21bf0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ??0T_00a26fa0@@QAE@ABU0@@Z  00a26fa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?GetData@IVerbTray_s00a4_2730@@QAEPAUTrayData@@XZ  00a42730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a42fe0@pool_00a42fe0@@QAEXPAPAUnode_00a42fe0@@I@Z  00a42fe0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a4a470@@YAXXZ  00a4a470  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a4a480@@YAXXZ  00a4a480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Setup@AssetManager_s00a6_3490@@QAEXH@Z  00a63490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a647a0@@YI_NPAX@Z  00a647a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?Handle@InstanceView_s00a6_49a0@@QAEPAXXZ  00a649a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?SetParam@ParamSink_s00a6_49f0@@QAEX_N@Z  00a649f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?GetFlag@InstanceObj_s00a6_4a00@@QAE_NXZ  00a64a00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a67cb0@@YAPADXZ  00a67cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?FUN_00a67ce0@@YAPADXZ  00a67ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?IsRunning@cMixModeDispatch_s00ea_8ec0@@QAE_NXZ  00ea8ec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

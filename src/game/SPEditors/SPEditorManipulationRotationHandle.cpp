@@ -358,10 +358,10 @@ struct Plane {           // n.p + d = 0
     Plane(const Vector3& normal, const Vector3& point) : n(normal), d(-Dot(point, normal)) {}
 };
 extern const Vector3 kZeroVector;       // 0x015e9e64
-extern const Vector3 kUpVector;         // 0x015e9fdc
+extern "C" const Vector3 kUpVector;         // 0x015e9fdc
 extern const Matrix3 kIdentityMatrix;   // 0x015e9f94
-extern const Vector3 kGroundNormal;     // 0x01512d70
-extern const Vector3 kSnapAxes[6];      // 0x01512ee0
+extern "C" const Vector3 kGroundNormal;     // 0x01512d70
+extern "C" const Vector3 kSnapAxes[6];      // 0x01512ee0
 struct Transform {
     uint16_t mFlags;
     uint16_t mChangeCount;
@@ -379,7 +379,7 @@ Vector3 Normalize(const Vector3& v);                                     // 0x00
 Matrix3 RotationBetween(const Vector3& from, const Vector3& to);         // 0x0069b1c0
 float   SignedAngle(const Vector3* a, const Vector3* b, const Vector3* axis);   // 0x0069b760
 Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x004a89e0
-extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m);                                     // 0x0041ded0
+extern "C" Matrix3 Matrix3_Transposed(const Matrix3& m) throw(...);                                     // 0x0041ded0
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 float   WrapAngleToPi(float a);                                          // 0x0059c030
 float   ApproachAngle(float current, float target, float step);          // 0x0069b840
@@ -609,7 +609,7 @@ struct Vector3_s005b_5110 {
     Vector3_s005b_5110 operator*(float s) const { return Vector3_s005b_5110(x * s, y * s, z * s); }
 };
 struct Matrix3_s005b_5110 { Vector3_s005b_5110 row[3]; Matrix3_s005b_5110() {} };
-extern const Matrix3_s005b_5110 kIdentityMatrix_s005b_5110;   // 0x015e9f94
+extern "C" const Matrix3_s005b_5110 kIdentityMatrix_s005b_5110;   // 0x015e9f94
 void  BuildPileList(void* block, void* pile, int flag);                        // 0x0048c790
 void  PileSetup(char* block, void* pile);                                      // 0x004961d0
 Matrix3_s005b_5110* MatMul(Matrix3_s005b_5110* out, const Matrix3_s005b_5110* a, const Matrix3_s005b_5110* b);             // 0x0041de20

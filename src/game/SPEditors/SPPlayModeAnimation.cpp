@@ -20,7 +20,7 @@ struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
@@ -29,7 +29,7 @@ char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
+extern "C" const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 static const float gTooltipX = 5.0f;              // 0x1486110
 static const float gTooltipY = -15.0f;              // 0x13f6ad8
@@ -91,7 +91,7 @@ struct UITooltip {
             const void* b, int c);
 };
 void* operator new(unsigned int size, int align, const char* name, void* alloc);
-extern "C" void* GetDefaultAllocator_009512c0();   // FUN_009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // FUN_009512c0
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
 struct GlobalPageInfo { uint32_t pad[10]; uint32_t pageCount; uint32_t field; };  // +0x28, +0x2c
@@ -608,3 +608,6 @@ void cSPPlayModeAnimation_s0062_e7e0::LoadPanelInfo(const ResourceKey& key)
     if (list != 0) list->AddRef();
   }
 }
+
+// globals this file uses, with the values the game starts with
+GlobalPageInfo* gPageInfo = 0;  // 0x015f7cf4

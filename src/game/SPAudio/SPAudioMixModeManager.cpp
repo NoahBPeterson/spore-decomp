@@ -16,7 +16,7 @@ namespace eastl { struct rbtree_node_base; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
 #pragma warning(disable: 4100)
 
 using EA::Messaging::AutoHandler;

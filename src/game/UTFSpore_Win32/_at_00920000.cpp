@@ -104,8 +104,8 @@ extern "C" char g_154df28[];
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
 wchar_t* g_pNullStr = 0;             // 0x1667b88
 extern "C" char g_143d820[];   // 0x143d820  (lock timeout)
-extern unsigned g_boundLo[];   // 0x143d850
-extern unsigned g_boundHi[];   // 0x143dc50
+extern "C" unsigned g_boundLo[];   // 0x143d850
+extern "C" unsigned g_boundHi[];   // 0x143dc50
 #pragma warning(disable:4035)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 struct EapdLock {
@@ -754,7 +754,7 @@ wchar_t* FindExtension(wchar_t* first, wchar_t* last)
 }
 
 // @ 0x00920ee0
-extern "C" void NormalizeSeparators2(Range* r)
+extern "C" void NormalizeSeparators2(Range* r) throw(...)
 {
     FindExtension(r->begin, r->end);
 }
@@ -875,7 +875,7 @@ Range* FUN_00921150(Range* out, wchar_t* first, wchar_t* last)
 }
 
 // @ 0x00921210
-extern "C" void FUN_00921210(void* out, Range* r)
+extern "C" void FUN_00921210(void* out, Range* r) throw(...)
 {
     FUN_00921150((Range*)out, r->begin, r->end);
     FUN_00920f30((Range*)out, 1);
@@ -926,3 +926,6 @@ int FUN_00921340(unsigned key)
     unsigned* p = UpperBound(g_boundLo, g_boundHi, &key);
     return (int)p[-1];
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_143d820[4] = { -1, -1, -1, -1 };  // 0x0143d820

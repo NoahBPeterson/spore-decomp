@@ -38,7 +38,7 @@ struct WStr {
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 namespace SPUIHelpers {
-extern "C" void AutoSizeWindowForText_00806e40(IWindow* w, bool a, bool b);                 // 0x00806E40
+extern "C" void AutoSizeWindowForText_00806e40(IWindow* w, bool a, bool b) throw(...);                 // 0x00806E40
 }
 struct cPaletteStub { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void SetEnabled(int a); };
 namespace SP {
@@ -66,7 +66,7 @@ public:
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool g_ColorLocalized = false;
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
-extern "C" void* __cdecl StatusDisplay();   // returns resource manager (global 0x15fd8f8)
+extern "C" void* __cdecl StatusDisplay() throw(...);   // returns resource manager (global 0x15fd8f8)
 namespace SP {
 class cStringDetokenizer;
 }
@@ -234,7 +234,7 @@ void __cdecl SP_cString_SetColorLocalized(bool b)
 }
 
 // @ 0x006b5040
-extern "C" void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out)
+extern "C" void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_t* out) throw(...)
 {
     out[0] = a;
     out[1] = b;
@@ -396,7 +396,7 @@ const wchar_t* cString::c_str() const
 }  // namespace SP
 
 // @ 0x006b56d0
-extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out)
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* key, SP::cString* out) throw(...)
 {
     out->Load(key->instanceID, key->typeID, 0);
 }

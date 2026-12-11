@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00edd810.cpp  @FUN_00edd810@8  00edd810  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

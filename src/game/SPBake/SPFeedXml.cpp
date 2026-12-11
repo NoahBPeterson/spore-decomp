@@ -28,7 +28,7 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern wchar_t gEmptyString16[];                                                 // 0x01667bac
 extern char gEmptyString[];                                                      // 0x01667bac
-extern wchar_t gFeedWhitespace[];                                                // 0x013f3ae0
+extern "C" wchar_t gFeedWhitespace[];                                                // 0x013f3ae0
 extern const wchar_t* gAttrRel;                                                  // 0x013f396c  L"rel"
 extern const wchar_t* gAttrTerm;                                                 // 0x013f3970  L"term"
 extern "C" __declspec(dllimport) long wcstol(const wchar_t* s, wchar_t** end, int base);
@@ -99,7 +99,7 @@ namespace SP {
 namespace Feed {
 
 eFeedType GetFeedTypeFromURI(const char* uri);                                   // 0x005419c0
-extern "C" void SP_ConfigManager_Init(const eastl::string16& s, __int64* pTime);                    // 0x00541680
+extern "C" void SP_ConfigManager_Init(const eastl::string16& s, __int64* pTime) throw(...);                    // 0x00541680
 extern const wchar_t* kRelAttr;                                                  // L"rel"
 extern const wchar_t* kTypeAttr;                                                 // L"type"
 extern const wchar_t* kHrefAttr;                                                 // L"href"

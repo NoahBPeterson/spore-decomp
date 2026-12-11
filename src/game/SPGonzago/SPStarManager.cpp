@@ -49,7 +49,7 @@ namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 void operator delete[](void*);  // 0x00f47380
 struct E8;
-extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
+extern "C" E8* UninitCopy8Destruct(E8*, E8*, E8*) throw(...);  // 0x004763a0
 struct E12;
 E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
 void* RelocateCommit(void*, void*, void*);  // 0x00510080
@@ -73,7 +73,7 @@ inline bool KeyLess(Keyed* value, Keyed* cur, uint8_t desc)
     else
         return a > b;
 }
-extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc);   // 0x0050f950
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...);   // 0x0050f950
 Keyed** MedianCmp(Keyed** a, Keyed** b, Keyed** c, uint8_t d1, uint8_t d2);  // 0x005111b0
 Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot);     // 0x005114f0
 void PartialSortCmp(Keyed** first, Keyed** middle, Keyed** last, uint8_t desc);  // 0x00511670
@@ -738,10 +738,10 @@ namespace Simulator {
 bool Read_00badf20(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab080(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab080(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
@@ -750,13 +750,13 @@ namespace Simulator {
 bool Read_00ba7420(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ba8250(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab200(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00ba66d0(ISerializerReadStream* pStream, void* pData);
@@ -790,7 +790,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool WriteU32Vector(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool WriteU32Vector(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 bool Read_00bb19d0(ISerializerReadStream* pStream, void* pData);
@@ -798,7 +798,7 @@ bool Read_00bb19d0(ISerializerReadStream* pStream, void* pData);
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00bab620(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -829,13 +829,13 @@ namespace Simulator {
 void WriteText_00694bd0(char* pBuffer, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();
+extern "C" bool FUN_00b6f860() throw(...);
 }
 namespace Simulator {
 bool Validate_00ba7450();
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool Validate_00ba6690();
@@ -847,7 +847,7 @@ namespace Simulator {
 bool ToXml_00c51440(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
@@ -860,13 +860,13 @@ namespace Simulator {
 bool ToXml_00bab380(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool PlayerMusic_FromString(void* pData, const char* pName, int depth);
+extern "C" bool PlayerMusic_FromString(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 bool ToXml_00bab4d0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" bool FUN_00bab740(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00bab740(void* pData, const char* pName, int depth) throw(...);
 }
 namespace Simulator {
 extern uint32_t cStarManager_sGameTimeManagerContainer;       // 0x01689644
@@ -875,7 +875,7 @@ namespace Simulator {
 uint32_t cStarManager_sRelationshipManagerContainer = 0;   // 0x01689640
 }
 namespace Simulator {
-extern uint32_t cStarManager_sNameCountMap;                   // 0x0156c64c
+extern "C" uint32_t cStarManager_sNameCountMap;                   // 0x0156c64c
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -991,7 +991,7 @@ T12* UninitRelocate12(T12* first, T12* last, T12* dest)
 }
 
 // @ 0x0050f950
-extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc)
+extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...)
 {
     while (((int)(last - first) > 0x1c) && (n > 0)) {
         Keyed** p = MedianCmp(first, first + ((last - first) - ((int)(last - first) >> 31)) / 2, last - 1, desc, desc);
@@ -1022,7 +1022,7 @@ void InsertionSortCmp(Keyed** first, Keyed** last, uint8_t desc)
 }
 
 // @ 0x0050fb30
-extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc)
+extern "C" void InsertionSortSimpleCmp(Keyed** first, Keyed** last, uint8_t desc) throw(...)
 {
     for (Keyed** current = first; current != last; ++current) {
         Keyed** end = current;
@@ -1775,7 +1775,7 @@ extern "C" void FUN_00b26970();
 extern "C" void FUN_00b26990();
 extern "C" void FUN_00b6e3a0();
 extern "C" void FUN_00bb9cd0();
-extern "C" void WriteUint8_00bb9d00();
+extern "C" void WriteUint8_00bb9d00() throw(...);
 extern "C" void FUN_00bc3270();
 extern "C" void FUN_00bc3470();
 extern "C" void sWriteUint16();
@@ -1813,3 +1813,10 @@ void __cdecl FUN_01328ee0(void)
     ROWF(&g_156cfe0[6], g_1466778, 0x5d0f859, 0x18, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32)
     ROWF(&g_156cfe0[7], g_1465750, 0x5de82a2, 0x1c, ReadKey_00ae3430, FUN_00ae3450, (void (__cdecl*)())&ParseColorRGB, (void (__cdecl*)())&FormatColorRGB, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlResourceKey)
 }
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cStarManager_sAttributes[19]; }  // 0x0156c668
+extern "C" { SimAttr g_156cb70[14]; }  // 0x0156cb70
+extern "C" { SimAttr g_156cfe0[8]; }  // 0x0156cfe0
+namespace Simulator { uint32_t cStarManager_sGameTimeManagerContainer = 0; }  // 0x01689644
+extern "C" uint32_t cStarManager_sNameCountMap = 0;  // 0x0156c64c

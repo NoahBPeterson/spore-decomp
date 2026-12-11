@@ -36,7 +36,7 @@ struct Element {  // defined in UTFSpore_Win32/Document.cpp
 void set896(unsigned char);  // 0x00809930
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
@@ -407,17 +407,17 @@ namespace SPUIHelpers {
 bool BeginModal(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IModalWindowCallback_s0061_fbd0* pCallback, bool b);
 }
 namespace SPUIHelpers {
-extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow_s0061_fbd0* pWindow, bool a, bool b);  // 0x00806e40
+extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow_s0061_fbd0* pWindow, bool a, bool b) throw(...);  // 0x00806e40
 }
 namespace SPUIHelpers {
-extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IWindow_s0061_fbd0* pAnchor, uint32_t flags, int a);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow_s0061_fbd0* pWindow, EA::UTFWin::IWindow_s0061_fbd0* pAnchor, uint32_t flags, int a) throw(...);  // 0x00807340
 }
 namespace SP {
 EA::IMessageServer* MessageServer();          // 0x0067dcc0
 }
 namespace SP {
 namespace Pollen {
-extern "C" bool GetURL(uint32_t id, string16& out);  // 0x006214c0
+extern "C" bool GetURL(uint32_t id, string16& out) throw(...);  // 0x006214c0
 }
 }
 namespace SP {
@@ -627,7 +627,7 @@ extern const wchar_t* gRegKeyDefault;         // 0x01520a04
 extern const wchar_t* gRegKeyModal;           // 0x01520a08
 extern const wchar_t gTypeAttr[] = L"type";             // 0x013f36bc L"type"
 extern const wchar_t gNameAttr[] = L"name";             // 0x013f3868 L"name"
-extern const wchar_t gLineBreakSeq[];         // 0x013faf54
+extern "C" const wchar_t gLineBreakSeq[];         // 0x013faf54
 extern const wchar_t gSpaceSeq[];             // 0x013ec468
 uint8_t gFlag1520a24 = 1;      // 0x1520a24
 struct IConfigManager_s0062_0ef0 {
@@ -640,7 +640,7 @@ struct Str8Fmt {                                      // eastl::basic_string<cha
   Str8Fmt(int unused, const char* fmt, ...);          // 0x00472f50
   ~Str8Fmt() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                       // 0x9512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                       // 0x9512c0
 struct cPropertySubList {
   uint32_t mPad00[0x46];        // +0x00..0x117
   uint32_t mModalActive;        // +0x118

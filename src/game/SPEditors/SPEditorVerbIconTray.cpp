@@ -30,7 +30,7 @@ struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.
     float GetHeight(bool);  // 0x005e2910
 }; }
 struct RCObj;
-extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 
 // ---- items of slice s005e5d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void _pv##n();
@@ -574,7 +574,7 @@ namespace SP {
 cPropertyManager_s005e_7830* PropertyManager();  // 0x67de30
 }
 namespace SP {
-extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_7830* list, uint32_t id, Key_s005e_7830& out);                      // 0x6a1250
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_7830* list, uint32_t id, Key_s005e_7830& out) throw(...);                      // 0x6a1250
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_7830* list, uint32_t id, uint32_t& out);         // 0x6a12a0
@@ -1281,7 +1281,7 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
 // @ 0x005e7390
 namespace SP {
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 (memcpy thunk)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);         // 0x011e073e (memset thunk)
 
@@ -1294,7 +1294,7 @@ struct VerbByteVector {
 };
 VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t&)
 {
-  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
   mpBegin = p;
   mpEnd = p;
   mpCapacity = p + n;
@@ -1317,7 +1317,7 @@ struct copy_result_s005e_7400 {
 typedef EA::AutoRefCount_s005e_7830<SP::cSPEditorVerbIcon_s005e_7830> VerbIconRef_s005e_7400;
 // the original returns a one-pointer struct, which is passed as a hidden first argument
 extern "C" void __cdecl UninitCopyRefs_00829110(eastl::copy_result_s005e_7400<VerbIconRef_s005e_7400>* result,
-    const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400);
+    const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400) throw(...);
 extern "C" void __cdecl FUN_00b2ac90(VerbIconRef_s005e_7400* dest, unsigned int n, const VerbIconRef_s005e_7400& value, eastl::false_type_s005e_7400);
 extern "C" void __cdecl FUN_00ea0350(VerbIconRef_s005e_7400* first, VerbIconRef_s005e_7400* last, const VerbIconRef_s005e_7400& value);
 // @ 0x005e7400
@@ -1361,7 +1361,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
   const unsigned int need = size + n;
   if (!(cap > need))
     cap = need;
-  T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
   const int headBytes = (int)((char*)pos - (char*)mpBegin);
   T* insertAt = (T*)FUN_011e0744(buf, mpBegin, headBytes) + (headBytes >> 2);
   FUN_00b2ac90(insertAt, n, value, eastl::false_type_s005e_7400());

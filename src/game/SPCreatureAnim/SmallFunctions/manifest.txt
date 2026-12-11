@@ -1,0 +1,16 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@S_0099c660@@QAEHXZ  0099c660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@S_0099c970@@QAEHXZ  0099c970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@S_009ac2a0@@QAEHXZ  009ac2a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@S_009b3450@@QAEHXZ  009b3450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?Get@C_009ce410@@QAEHXZ  009ce410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?Count@S_009d0c80@@QBEHXZ  009d0c80  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?m@S_00a02b20@@QAEXPAX@Z  00a02b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@S_00a02c30@@QAEHXZ  00a02c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?GetStackCount@cTool_s00a0_2d30@@QAEHXZ  00a02d30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?f@F_a048a0_s00a0_48a0@@QAEPADXZ  00a048a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?SetVisible@cCreature_s00a0_4a90@@QAEXH@Z  00a04a90  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?SetTurnRate@cAnimatingCreature_s00a0_4c80@@QAEXH@Z  00a04c80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?FUN_00a04ce0@cEditorCreature_s00a0_4ce0@@QAEXH@Z  00a04ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?FUN_00a04d00@cEditorCreature_s00a0_4d00@@QAEXH@Z  00a04d00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions.cpp  ?getCylinderRadius@hkCylinderShape_s00a0_ab60@@QAEMXZ  00a0ab60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

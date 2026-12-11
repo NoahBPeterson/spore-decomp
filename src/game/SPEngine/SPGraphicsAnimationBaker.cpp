@@ -23,8 +23,8 @@ extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor 
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
-extern "C" void  FUN_006acfe0(u32, u32);                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32);                          // FUN_006b4b60
+extern "C" void  FUN_006acfe0(u32, u32) throw(...);                          // FUN_006acfe0
+extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 extern void* EAGetManager();
@@ -40,8 +40,8 @@ struct cAnimationBaker {
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern "C" void  FUN_006acfe0(u32, u32);                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32);                          // FUN_006b4b60
+extern "C" void  FUN_006acfe0(u32, u32) throw(...);                          // FUN_006acfe0
+extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 
@@ -54,7 +54,7 @@ u32 VecDtorRange(u32 first, u32 last, u32 out)
 }
 
 extern "C" char g_13eb8a4[] = "Graphics";   // 0x013eb8a4 "Graphics"
-extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 
 // eastl::fixed_vector<Elem38, 16>: the header, then the fixed buffer's address at +0x10
 struct Elem38 {
@@ -99,7 +99,7 @@ void FixedVec38::DoInsertValue(Elem38* pos, const Elem38& value)
     }
     unsigned count = (unsigned)(mpEnd - mpBegin);
     unsigned cap = count ? count * 2 : 1;
-    Elem38* buf = (Elem38*)operator new[](cap * sizeof(Elem38), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    Elem38* buf = (Elem38*)operator new[](cap * sizeof(Elem38), g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1);
     Elem38* head = (Elem38*)sub_f25ea0(mpBegin, pos, buf);
     VecDtorRange((u32)mpBegin, (u32)pos, (u32)buf);
     if (head)
@@ -129,7 +129,7 @@ void FixedVec4::DoInsertValue(u32* pos, const u32& value)
     }
     unsigned count = (unsigned)(mpEnd - mpBegin);
     unsigned cap = count ? count * 2 : 1;
-    u32* buf = (u32*)operator new[](cap * sizeof(u32), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
+    u32* buf = (u32*)operator new[](cap * sizeof(u32), g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1);
     unsigned before = (unsigned)(pos - mpBegin);
     u32* slot = (u32*)sub_11e0744(buf, mpBegin, before * 4) + before;
     if (slot)

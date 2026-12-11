@@ -427,7 +427,7 @@ struct Arg1 {
 extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
 static const float gFloat_147B9F0 = 6.0f;      // 0x147b9f0
 static const float gFloat_1470F1C = 2.0f;      // 0x1470f1c  (2.0f)
-extern float gFloat_1572070;      // 0x1572070
+extern float DAT_01572070;      // 0x1572070
 typedef unsigned char    U8;
 typedef unsigned int     U32;
 struct Vector3_s00d7_8ad0 { float mX; float mY; float mZ; };
@@ -742,7 +742,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
 
         NavigationGoal goal;
         goal.mpBuffer = 0;
-        goal.InitToward(&d, &norm, gFloat_1572070, 2.0f);
+        goal.InitToward(&d, &norm, DAT_01572070, 2.0f);
         ((FnC14750*)pCreature)->f(1);
         ((VT*)&pCreature->mSpatial)->q55(&goal);
         ((FnC0CFF0*)pCreature)->f(2);
@@ -762,3 +762,7 @@ char FUN_00d78ad0(Creature_s00d7_8ad0* pCreature, U32 a2, U32 a3, U32 a4, U32 a5
     }
     return 1;
 }
+
+// globals this file uses, with the values the game starts with
+U8 gTable169EFD4;  // 0x0169efd4
+U8 gTable169EFE0;  // 0x0169efe0

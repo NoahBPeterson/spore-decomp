@@ -179,7 +179,7 @@ public:
     cCityMusicViewer* mpViewer;             // 0x3c
 };
 void* CenterWindowInRect(void* pLayout, void* pArea);
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow);
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow* pWindow) throw(...);
 void ReloadCallback(cCityMusicLargeAssetView_s00ea_1900* pView, cSPUILayout_s00ea_1900* pLayout, bool bBind);
 class IResourceManager_s00ea_1f90 {
 public:

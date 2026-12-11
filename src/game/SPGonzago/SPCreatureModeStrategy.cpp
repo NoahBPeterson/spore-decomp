@@ -448,7 +448,7 @@ namespace SP {
 struct cPlanet_s00b8_c330 { float GetTemperature(); };           // 0xc70a20
 struct cTerraformTuning { float GetIceThreshold(); }; // 0x1049c40
 cPlanet_s00b8_c330* __cdecl GetActivePlanet();                   // 0x1021260
-extern "C" cTerraformTuning* __cdecl GetTerraformTuning();          // 0x1049a10
+extern "C" cTerraformTuning* __cdecl GetTerraformTuning() throw(...);          // 0x1049a10
 struct cCurveParams {         // 20 bytes, copied from a static default
     const char* mpName;
     void* mpA;
@@ -497,9 +497,9 @@ extern cCurveParams g_WaterCurveParams;               // 0x1565b2c ("water", ...
 extern Vector3 g_InvalidPosition;                     // 0x16881f0
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
+extern float g_13f4fd0;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
 float kFloatMax = 3.402823466e+38f;        // 0x0147a528  3.402823466e+38F
-extern float kRealOne;         // 0x01485720  _HK_REAL_ONE
+extern "C" float DAT_01485720;         // 0x01485720  _HK_REAL_ONE
 extern float kRealZero;        // 0x01485378  _HK_REAL_ZERO
 float kTier0Height = 1000.0f;     // 0x01582e38
 float kTier1Height = 2000.0f;     // 0x01582e3c
@@ -717,7 +717,7 @@ public:
     int  FUN_006766e0(unsigned int id);          // 0x006766e0 (pops 4)
     void Award(unsigned int id);                 // 0x00676710 (pops 4)
 };
-extern "C" cAchievements* GetController_00675250();                // 0x00675250 (takes no argument)
+extern "C" cAchievements* GetController_00675250() throw(...);                // 0x00675250 (takes no argument)
 class cModeUi {
 public:
 virtual void v00();
@@ -732,7 +732,7 @@ virtual void v20();
 virtual void v24();
     virtual void FUN_0028(int arg);              // +0x28
 };
-extern "C" cModeUi* GetCreatureMissionManager();                     // 0x00d37cb0
+extern "C" cModeUi* GetCreatureMissionManager() throw(...);                     // 0x00d37cb0
 class cSub128 {
 public:
     void FUN_00d2d560(float value);              // 0x00d2d560
@@ -1104,12 +1104,12 @@ float gCollisionRadiusSq = 25.0f;                                 // 0x01582f38
 // ---- items of slice s00d3a830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cContentValidationSummarizer_0147abec;   // 0x0147abec
 extern void* vtbl_cContentValidationSummarizer_013ec458;   // 0x013ec458
-extern float gPlanetFocusX;      // 0x0167ea30
+extern "C" float gPlanetFocusX;      // 0x0167ea30
 float gPlanetFocusY = 0.0f;      // 0x0167ea34
 float gPlanetFocusZ = 0.0f;      // 0x0167ea38
-float gLastSurfaceX = 0.0f;      // 0x0169e298
-float gLastSurfaceY = 0.0f;      // 0x0169e29c
-float gLastSurfaceZ = 0.0f;      // 0x0169e2a0
+extern "C" float g_fUnlockX = 0.0f;      // 0x0169e298
+extern "C" float g_fUnlockY = 0.0f;      // 0x0169e29c
+extern "C" float g_fUnlockZ = 0.0f;      // 0x0169e2a0
 struct Vec3 { float x, y, z; };
 class CachedObject                    // vtable: +4 release, +8 set, +0xc stop, +0x10 active
 {
@@ -1343,7 +1343,7 @@ public:
     void MapErase(uint32_t low, uint32_t high);                     // 0x00596d70 (pops 8)
 };
 int  __stdcall PropMask(uint32_t key, uint32_t key2);               // 0x00d3a710 (pops 8)
-extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, int side); // 0x009216a0
+extern "C" void RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
 void* AllocSimulatorNode(void* size, const char* name, int flags, int align,
                          const char* file, int line);               // 0x00f473a0
 class RefObj
@@ -1504,7 +1504,7 @@ struct cCreatureModeGlobals {                      // 0x0169e2a8 block
     u16  mPad02c;
     void* mpPreviousAudio;                         // 0x2c (0x0169e2d4)
 };
-extern "C" void* __cdecl   CursorManager_0067caf0();                    // 0x0067caf0
+extern "C" void* __cdecl   CursorManager_0067caf0() throw(...);                    // 0x0067caf0
 void* __stdcall FUN_00b3d240(int a);               // 0x00b3d240
 void  __cdecl   FUN_00d3bea0();                    // 0x00d3bea0
 struct Vec18;
@@ -1513,10 +1513,10 @@ typedef void (__thiscall* RangeDtor)(void* self, Vec18* first, Vec18* last);
 void  __cdecl   FUN_00d3b880(u32** result, cRBNode* node, u32* key, u8 inserted);  // 0x00d3b880
 void FreeButtonTable();  // 0x00d48ae0
 void RefreshUITooltips();  // 0x00b6c280
-extern "C" void* __cdecl   GetSystemAT();            // 0x00a206f0
-extern "C" cDramaManagerStub* __cdecl DramaManagerInstance();         // 0x00d51660 (drama manager singleton)
+extern "C" void* __cdecl   GetSystemAT() throw(...);            // 0x00a206f0
+extern "C" cDramaManagerStub* __cdecl DramaManagerInstance() throw(...);         // 0x00d51660 (drama manager singleton)
 void  __cdecl   FUN_00594ee0();                    // 0x00594ee0
-extern "C" void* __cdecl   GetDefaultAllocator_009512c0();                    // 0x009512c0
+extern "C" void* __cdecl   GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
 struct cPlanetStub { void** FUN_00c707e0(); };            // 0x00c707e0 (cPlanet::GetName, this in ecx)
 cPlanetStub* __cdecl FUN_01021260();                      // 0x01021260 (current planet)
 struct cGonzagoSubsystemBase { void* mpVtable; void* mpRefCountVtable; void ctor(); void dtor(); };   // 0x00b5b960 / 0x00b5b9a0
@@ -1540,12 +1540,12 @@ struct cDeactivateNotifyC { void Notify(); };      // 0x00b33cf0
 // ---- items of slice s00d3b920 end
 
 // ---- items of slice s00d3d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const bool     kDefaultBoolValue; // 0x015d115d
-extern const int      kDefaultInt32Value; // 0x015d1160
+extern "C" const bool     kDefaultBoolValue; // 0x015d115d
+extern "C" const int      kDefaultInt32Value; // 0x015d1160
 extern const uint32_t kDefaultUInt32Value; // 0x015d1164
-extern const float    kDefaultFloatValue;   // 0x015d1168
-extern const char kTerrainTuningKeys[];                                // 0x01654c00
-extern int64_t g_01582df8;
+extern "C" const float    kDefaultFloatValue;   // 0x015d1168
+extern "C" const char g_1654c00[];                                // 0x01654c00
+extern "C" int64_t g_01582df8;  // 0x01582df8
 int g_01582e5c = 10;
 extern int g_01582ec4, g_01582ec8;
 extern float g_01582ecc, g_01582ed0;
@@ -1553,10 +1553,10 @@ float g_01550aa8 = 200.0f;
 float g_01550aac = 1.0f;
 float g_01582df0 = 1.0f;
 bool g_01582df4 = true;
-extern bool g_01582df5;
-extern bool g_01582df6;
+extern "C" bool gByte1582df5;  // 0x01582df5
+extern "C" bool g_01582df6;  // 0x01582df6
 float g_01582e00 = 30.0f;
-extern float g_01582e04;
+extern "C" float kOffsetBase;  // 0x01582e04
 float g_01582e08 = 10.0f;
 extern float g_01582e0c;
 float g_01582e10 = 1.0f;
@@ -1578,11 +1578,11 @@ float g_01582e4c = 10.0f;
 float g_01582e50 = 30.0f;
 extern float g_01582e54;
 int g_01582e58 = 30;
-float g_01582e60 = 1.0f;
+extern "C" float kA_1582e60 = 1.0f;
 float g_01582e64 = 0.5f;
 extern float g_01582e68;
-extern float g_01582e6c;
-extern float g_01582e70;
+extern float gF_1582e6c;  // 0x01582e6c
+extern float gF_1582e70;  // 0x01582e70
 float g_01582e74 = 8.5f;
 float g_01582e78 = 1.5f;
 extern float g_01582e7c;
@@ -1602,17 +1602,17 @@ float g_01582ee0 = 1.5f;
 float g_01582ee4 = 1.0f;
 uint32_t g_01582ee8 = 4;
 float g_01582eec = 1.0f;
-extern float g_01582ef0;
-extern float g_01582ef4;
+extern "C" float g_01582ef0;  // 0x01582ef0
+extern "C" float g_01582ef4;  // 0x01582ef4
 float g_01582ef8 = 3.0f;
 float g_01582efc = 0.2f;
 uint32_t g_01582f00 = 10;
 uint32_t g_01582f04 = 2;
 float g_01582f08 = 60.0f;
 float g_01582f0c = 100.0f;
-extern uint32_t g_01582f10;
-extern uint32_t g_01582f14;
-extern float g_01582f18;
+extern uint32_t gSocialTimeB;  // 0x01582f10
+extern uint32_t gSocialTimeA;  // 0x01582f14
+extern "C" float g_1582f18;  // 0x01582f18
 extern float g_01582f1c;
 float g_01582f20 = 10.0f;
 extern float g_01582f24;
@@ -1629,10 +1629,10 @@ float g_01582f50 = 1.0f;
 float g_01582f54 = 0.1f;
 float g_01582f58 = 0.3f;
 float g_01582f5c = 50.0f;
-extern float g_01582f60;
+extern float gFallbackRange;  // 0x01582f60
 float g_01582f64 = 3.0f;
 float g_01582f80 = 100.0f;
-float g_01582f88 = 5.0f;
+extern "C" float kCheckForMate = 5.0f;
 extern float g_01582f8c;
 float g_01582f90 = 50.0f;
 uint32_t g_01582f94 = 5000;
@@ -1645,26 +1645,26 @@ int g_01582fac = 2;
 int g_01582fb0 = 3;
 int g_01582fb4 = 5;
 float g_01582fb8 = 10.0f;
-extern float g_01582fbc;
+extern float gAirMul;  // 0x01582fbc
 extern float g_01582fc0;
 int g_01582fc4 = 1;
 int g_01582fc8 = 2;
 int g_01582fcc = 3;
 int g_01582fd0 = 4;
 int g_01582fd4 = 5;
-extern float g_01582fd8;
+extern "C" float kLeapRadiusScale;  // 0x01582fd8
 extern float g_01582fdc;
 extern float g_01582fe0;
-extern float g_01582fe4;
-extern float g_01582fe8;
-extern float g_01582fec;
-extern float g_01582ff0;
-extern float g_01582ff4;
+extern float kCharmThreshold;  // 0x01582fe4
+extern float kCharmThresholdEpic;  // 0x01582fe8
+extern float kCharmDuration;  // 0x01582fec
+extern float kHintThresholdLo;  // 0x01582ff0
+extern float kHintThresholdHi;  // 0x01582ff4
 float g_01582ff8 = 15.0f;
 extern float g_0169e278;
 float g_0169e27c = 0.0f;
-extern float g_0169e280;
-extern float g_0169e284;
+extern float gF_169e280;  // 0x0169e280
+extern float gF_169e284;  // 0x0169e284
 extern float g_0169e288;
 float g_0169e28c = 0.0f;
 bool g_0169e290 = false;
@@ -1832,10 +1832,10 @@ inline bool GetFloatOutOfLine(cPropertyList_s00d3_d870* pl, uint32_t id, float& 
 }
 
 struct Vector3_s00d3_d870 { float x, y, z; };
-extern "C" bool TryGetUIntProperty(cPropertyList_s00d3_d870* pl, uint32_t id, int& value);        // 0x00410370
+extern "C" bool TryGetUIntProperty(cPropertyList_s00d3_d870* pl, uint32_t id, int& value) throw(...);        // 0x00410370
 bool GetFloatProperty(cPropertyList_s00d3_d870* pl, uint32_t id, float& value);        // 0x0040cf10
-extern "C" bool GetPropertyAsVector2(cPropertyList_s00d3_d870* pl, uint32_t id, Vector2& value);  // 0x006a10c0
-extern "C" bool GetPropertyAsVector3(cPropertyList_s00d3_d870* pl, uint32_t id, Vector3_s00d3_d870& value);  // 0x006a1110
+extern "C" bool GetPropertyAsVector2(cPropertyList_s00d3_d870* pl, uint32_t id, Vector2& value) throw(...);  // 0x006a10c0
+extern "C" bool GetPropertyAsVector3(cPropertyList_s00d3_d870* pl, uint32_t id, Vector3_s00d3_d870& value) throw(...);  // 0x006a1110
 bool GetPropertyAsFloatArray(cPropertyList_s00d3_d870* pl, uint32_t id, int& count, float*& values); // 0x006a08b0
 template <typename T> inline const T& min_(const T& a, const T& b) { return (b < a) ? b : a; }
 struct FloatVector {                  // eastl::vector<float>
@@ -1859,8 +1859,8 @@ namespace cCreatureModeTuning {
  void LoadPrivateTuningVariables(cPropertyList_s00d3_d870* pl);   // 0x00d39a10
 }
 void ReloadModifierTuning();                                           // 0x00d8b320
-extern Vector2 g_01583330;
-extern Vector3_s00d3_d870 g_01583338;
+extern "C" Vector2 g_01583330;  // 0x01583330
+extern "C" Vector3_s00d3_d870 g_01583338;  // 0x01583338
 extern FloatVector g_0169e35c;
 // ---- items of slice s00d3d870 end
 
@@ -1882,7 +1882,7 @@ extern "C" void*       __cdecl FUN_004a9b40(void*, void*); // QuaternionToMatrix
 extern "C" void*       __cdecl FUN_00472b80(void*, void*, float); // QuaternionFromMatrix33
 extern "C" float       __cdecl FUN_011e08c2(float);     // 0x011e08c2 float helper
 extern "C" float       __cdecl FUN_00c0b440(int);       // 0x00c0b440 (float result in st0)
-extern "C" float       __cdecl GetCurrentDNA();          // 0x00d2e350
+extern "C" float       __cdecl GetCurrentDNA() throw(...);          // 0x00d2e350
 double GetTierHeight(int tier);  // 0x00d2e380
 extern "C" float       __cdecl FUN_00d2e480(float);     // 0x00d2e480
 extern "C" void        __cdecl FUN_00d2e720();          // 0x00d2e720
@@ -2086,7 +2086,7 @@ struct cDOMNode { void* GetParent(); };                          // 0x00ff0420
 
 // ---- items of slice s00d425f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
-extern "C" void* __cdecl CreateGameDataVector();
+extern "C" void* __cdecl CreateGameDataVector() throw(...);
 extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
 extern void* __cdecl FUN_00b1e500();
@@ -2592,9 +2592,9 @@ extern "C" void Fn_00d3c3b0();                                  // 0x00d3c3b0
 extern "C" void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, unsigned int e); // 0x00571db0
 extern int* Fn_00d3b3c0(int* pSrcBegin, int* pSrcEnd, int* pDst);          // 0x00d3b3c0
 extern unsigned char g_bUnlockFlag;                     // 0x0169e290
-extern float g_fUnlockX;                                // 0x0169e298
-extern float g_fUnlockY;                                // 0x0169e29c
-extern float g_fUnlockZ;                                // 0x0169e2a0
+extern "C" float g_fUnlockX;                                // 0x0169e298
+extern "C" float g_fUnlockY;                                // 0x0169e29c
+extern "C" float g_fUnlockZ;                                // 0x0169e2a0
 struct TutorialState {                                          // global at 0x169e230
     virtual void v00();                                         // +0x00
     virtual void v01();                                         // +0x04
@@ -3277,7 +3277,7 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern const float kMsToSec;                        // 0x013f9428 (0.001f)
+extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
@@ -3369,7 +3369,7 @@ static inline void FreeVector(ItemVector& v)
 void operator delete(void* p);                                    // 0x00f47380
 
 cSPUILayout* FUN_00d39000();      // 0x00d39000
-extern "C" cSPUILayout* FUN_00cc8990();      // 0x00cc8990
+extern "C" cSPUILayout* FUN_00cc8990() throw(...);      // 0x00cc8990
 class cUILayoutManager
 {
 public:
@@ -3413,7 +3413,7 @@ extern KeyedEntryList g_keyedEntries;                    // 0x01583298
 // ---- items of slice s00d38f40 end
 
 // ---- items of slice s00d391d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t      g_textureKeys[];                       // 0x015834e0
+extern "C" uint8_t      g_textureKeys[];                       // 0x015834e0
 struct PropKey {
     uint32_t group;                                        // +0x00
     uint32_t x;                                            // +0x04
@@ -3728,7 +3728,7 @@ struct cPropertyHolder {
 namespace SP {
 }
 namespace SP {
-extern "C" void __cdecl GetPropertyAsKey_006a1250(int32_t value, uint32_t key, cStatMessage* out); // 0x006a1250
+extern "C" void __cdecl GetPropertyAsKey_006a1250(int32_t value, uint32_t key, cStatMessage* out) throw(...); // 0x006a1250
 }
 namespace SP {
 struct cTelemetry_s00d3_9670 {
@@ -3736,7 +3736,7 @@ struct cTelemetry_s00d3_9670 {
 };
 }
 namespace SP {
-extern "C" cTelemetry_s00d3_9670* __stdcall OnlineSystem(int flag, unsigned int kind);   // 0x0067de90
+extern "C" cTelemetry_s00d3_9670* __stdcall OnlineSystem(int flag, unsigned int kind) throw(...);   // 0x0067de90
 }
 namespace SP {
 struct cGameTimeManager_s00d3_9670 {
@@ -3752,7 +3752,7 @@ namespace SP {
 float FUN_d2e360();                                        // 0x00d2e360
 }
 namespace SP {
-extern "C" float GetCurrentDNA();                                        // 0x00d2e350
+extern "C" float GetCurrentDNA() throw(...);                                        // 0x00d2e350
 }
 namespace SP {
 uint32_t __cdecl ColorRGBToU32(const float* rgb);          // 0x00458a40
@@ -3924,7 +3924,7 @@ void SetClampedValue(float value)
 }
 
 // @ 0x00d2e4a0
-extern "C" void SetCreatureDisplayMode(int mode, char apply)
+extern "C" void SetCreatureDisplayMode(int mode, char apply) throw(...)
 {
     int prev = gCreatureModeState.mMode;
     gCreatureModeState.mMode = mode;
@@ -3972,7 +3972,7 @@ void RefreshViewScale()
             int radius = GetController_00675250()->FUN_006766e0(0x4913ee1);
             float fr = (float)radius;
             if (radius < 0)
-                fr = fr + kTwoPow32;
+                fr = fr + g_13f4fd0;
             if (fr <= dist)
                 GetController_00675250()->Award(0x4913ee1);
         }
@@ -3985,7 +3985,7 @@ void RefreshViewScale()
 // @ 0x00d2e720
 void RecomputeZoom()
 {
-    gCreatureModeState.mZoom = kRealOne;
+    gCreatureModeState.mZoom = DAT_01485720;
 
     cAvatarProfile* profile = ((cEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
     if (profile == 0)
@@ -4009,7 +4009,7 @@ void RecomputeZoom()
 }
 
 // @ 0x00d2e800
-extern "C" double GetRecomputedZoom(cAvatar* avatar)
+extern "C" double GetRecomputedZoom(cAvatar* avatar) throw(...)
 {
     if (avatar != 0 && ((unsigned char)(avatar->mFlagsB58.mFlag9) & 1))
         RecomputeZoom();
@@ -4379,7 +4379,7 @@ void __stdcall FUN_00d389d0(int param_1, int param_2)
 }
 
 // @ 0x00d38a30
-extern "C" float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
+extern "C" float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature) throw(...)
 {
     float radius = g_1485720;
 
@@ -4487,7 +4487,7 @@ void FUN_00d38ca0(void)
 }
 
 // @ 0x00d38cc0
-extern "C" void FUN_00d38cc0(SP::cSPCreatureBase_s00d3_8930* param_1, int param_2)
+extern "C" void FUN_00d38cc0(SP::cSPCreatureBase_s00d3_8930* param_1, int param_2) throw(...)
 {
   if (g_locatingCallDone != 1) {
     uint32_t n = (uint32_t)(g_locatingSlotsEnd - g_locatingSlotsBegin);
@@ -4912,7 +4912,7 @@ void HandleSimulationUpdate()
     dz *= dInv;
     dy *= dInv;
 
-    if (dx == gLastSurfaceX && dz == gLastSurfaceZ && dy == gLastSurfaceY)
+    if (dx == g_fUnlockX && dz == g_fUnlockZ && dy == g_fUnlockY)
         return;
 
     float basis[9];
@@ -5102,7 +5102,7 @@ void RbtreeMap::DoNukeSubtree(RbtNode* node)
 }
 
 // @ 0x00d3b3c0
-extern "C" void** CopyRefs_00d3b3c0(void** begin, void** end, void** out)
+extern "C" void** CopyRefs_00d3b3c0(void** begin, void** end, void** out) throw(...)
 {
     while (begin != end)
     {
@@ -5607,7 +5607,7 @@ void FUN_00d3c430()
     cMinimapAllocStub* mem = (cMinimapAllocStub*)AllocAligned(0x9a8, 8, g_147acf0, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
     cMinimapWin* created = 0;
     if (mem != 0) {
-        Vec3 dirA = { 0.0f, kRealOne, 0.0f };
+        Vec3 dirA = { 0.0f, DAT_01485720, 0.0f };
         Vec3 dirB = { 0.0f, 0.0f, 0.0f };
         created = mem->FUN_00e0fc90(w, h, &dirB, &dirA, 0.0f, 0);
     }
@@ -5723,7 +5723,7 @@ cIntVector* cIntVector::Assign(cIntVector* pOther)
 }
 
 // @ 0x00d3ca90
-extern "C" void Fn_00d3ca90(cPropertyObject* pObj)
+extern "C" void Fn_00d3ca90(cPropertyObject* pObj) throw(...)
 {
     cProperty* pProp;
     if (pObj) {
@@ -5917,7 +5917,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
 }
 
 // @ 0x00d3d420
-extern "C" void Fn_00d3d420(cLogHolder* p)
+extern "C" void Fn_00d3d420(cLogHolder* p) throw(...)
 {
     cLogVec& list = p->mList;
     list.erase(list.mpBegin, list.mpEnd);
@@ -6032,7 +6032,7 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xbaf251a1u, g_01582df0);
         GetBool(pl, 0x9040f372u, g_01582df4);
         GetFloat(pl, 0x724289feu, g_01582e00);
-        GetFloat(pl, 0xad0d6a72u, g_01582e04);
+        GetFloat(pl, 0xad0d6a72u, kOffsetBase);
         GetFloat(pl, 0xd02942aau, g_01582e08);
         GetFloat(pl, 0x2beb6558u, g_01582e0c);
         GetFloat(pl, 0x2acbad8u, g_01582e10);
@@ -6055,7 +6055,7 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
                 g_0169e35c[i] = values[i];
         }
 
-        GetFloat(pl, 0xb67c4f9au, g_01582f88);
+        GetFloat(pl, 0xb67c4f9au, kCheckForMate);
         GetFloat(pl, 0xf5c2bf12u, g_01582f8c);
         GetFloat(pl, 0x3964a33du, g_01582f90);
         GetFloat(pl, 0x11074694u, kTier0Height);
@@ -6073,13 +6073,13 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         g_01582e5c *= 1000;
 
         GetFloat(pl, 0x7163782eu, g_01582e74);
-        GetFloat(pl, 0x48a66eau, g_01582e60);
+        GetFloat(pl, 0x48a66eau, kA_1582e60);
         GetFloat(pl, 0x48a66eeu, g_01582e64);
         GetFloat(pl, 0x6284c0cu, g_01582e68);
-        GetFloat(pl, 0x1269b5b5u, g_0169e280);
-        GetFloat(pl, 0x7af7926u, g_01582e6c);
-        GetFloat(pl, 0x75bb1b3cu, g_0169e284);
-        GetFloat(pl, 0x284e6c1u, g_01582e70);
+        GetFloat(pl, 0x1269b5b5u, gF_169e280);
+        GetFloat(pl, 0x7af7926u, gF_1582e6c);
+        GetFloat(pl, 0x75bb1b3cu, gF_169e284);
+        GetFloat(pl, 0x284e6c1u, gF_1582e70);
         GetFloat(pl, 0x523a480eu, g_01582e88);
         GetFloat(pl, 0x1ad0639u, g_01582e78);
         GetFloat(pl, 0x1c2301bu, g_01582e84);
@@ -6098,15 +6098,15 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0x687fbcecu, g_01582ef0);
         GetFloat(pl, 0xdf6747c9u, g_01582ef4);
         GetFloat(pl, 0x516e7b63u, g_01582ef8);
-        GetBool(pl, 0xa5e247f0u, g_01582df5);
+        GetBool(pl, 0xa5e247f0u, gByte1582df5);
         GetFloat(pl, 0x18ce7bc3u, g_01582efc);
         GetUInt(pl, 0x3194b523u, g_01582f00);
         GetUInt(pl, 0x2f343a3cu, g_01582f04);
         GetFloat(pl, 0xa5b8d733u, g_01582f08);
         GetFloat(pl, 0xe1532d2du, g_01582f0c);
-        GetUInt(pl, 0x5c68a779u, g_01582f10);
-        GetUInt(pl, 0xfb2020b9u, g_01582f14);
-        GetFloat(pl, 0x95e575c6u, g_01582f18);
+        GetUInt(pl, 0x5c68a779u, gSocialTimeB);
+        GetUInt(pl, 0xfb2020b9u, gSocialTimeA);
+        GetFloat(pl, 0x95e575c6u, g_1582f18);
         GetFloat(pl, 0x770f1ac5u, g_01582f1c);
         GetFloat(pl, 0xa1247843u, g_01582f20);
         GetFloat(pl, 0x93110e94u, g_01582f24);
@@ -6131,7 +6131,7 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xe6f2fce8u, g_01582f54);
         GetFloat(pl, 0xceb65676u, g_01582f58);
         GetFloat(pl, 0xce78e0d8u, g_01582f5c);
-        GetFloat(pl, 0x274fc6e0u, g_01582f60);
+        GetFloat(pl, 0x274fc6e0u, gFallbackRange);
         GetBool(pl, 0xf7e9bdeeu, g_01582df6);
         GetFloat(pl, 0x5e352b93u, g_01582f64);
         GetFloat(pl, 0xa6a4f0bu, g_0169e28c);
@@ -6150,14 +6150,14 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetIntOutOfLine(pl, 0x22e5d268u, g_01582fb0);
         GetIntOutOfLine(pl, 0x22e5d269u, g_01582fb4);
         GetFloat(pl, 0x94a76e85u, g_01582fb8);
-        GetFloat(pl, 0x196c4280u, g_01582fbc);
+        GetFloat(pl, 0x196c4280u, gAirMul);
         GetFloat(pl, 0xdcbc7c1eu, g_01582fc0);
         GetInt(pl, 0xbcfd2a42u, g_01582fc4);
         GetInt(pl, 0xbcfd2a41u, g_01582fc8);
         GetInt(pl, 0xbcfd2a40u, g_01582fcc);
         GetInt(pl, 0xbcfd2a47u, g_01582fd0);
         GetInt(pl, 0xbcfd2a46u, g_01582fd4);
-        GetFloat(pl, 0x9efa4612u, g_01582fd8);
+        GetFloat(pl, 0x9efa4612u, kLeapRadiusScale);
         GetFloat(pl, 0x7195edf1u, g_01582eb0);
         GetUInt(pl, 0xac640ba9u, g_01582eb4);
         GetUInt(pl, 0x1d7441c9u, g_01582eb8);
@@ -6168,12 +6168,12 @@ void SP::LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetBool(pl, 0xc3fff105u, g_0169e290);
         GetFloat(pl, 0x600e59cdu, g_01582fdc);
         GetFloat(pl, 0xa2433d86u, g_01582fe0);
-        GetFloat(pl, 0xdb821babu, g_01582fe4);
-        GetFloat(pl, 0x3d73d3b0u, g_01582fe8);
-        GetFloat(pl, 0x39697de6u, g_01582fec);
+        GetFloat(pl, 0xdb821babu, kCharmThreshold);
+        GetFloat(pl, 0x3d73d3b0u, kCharmThresholdEpic);
+        GetFloat(pl, 0x39697de6u, kCharmDuration);
         GetFloat(pl, 0x89e27397u, g_01582e8c);
-        GetFloat(pl, 0xdec48a8fu, g_01582ff0);
-        GetFloat(pl, 0xdcc9694fu, g_01582ff4);
+        GetFloat(pl, 0xdec48a8fu, kHintThresholdLo);
+        GetFloat(pl, 0xdcc9694fu, kHintThresholdHi);
         GetFloat(pl, 0x7dc0a48au, g_01582ff8);
 
         LoadCreatureModeExtraTuning(pl);
@@ -7962,7 +7962,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
 }
 
 // @ 0x00d48b50
-extern "C" void* GetCreatureGUIWindow(uint32_t windowID)
+extern "C" void* GetCreatureGUIWindow(uint32_t windowID) throw(...)
 {
     cSPUILayout* layout;
     switch (SP::GetCurrentGameMode())
@@ -8027,10 +8027,25 @@ void init_15833f0()
     g_creatureEditorAttributes[2] = a;
 }
 
-namespace SP { extern "C" void* CreatureModeStrategy(); }
+namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }
 
 // @ 0x00d38840
 void* SP::CreatureModeStrategy()
 {
     return gStrategy;
 }
+
+// globals this file uses, with the values the game starts with
+float kRealZero = 0.0f;  // 0x01485378
+int g_01582ec4 = 1000;  // 0x01582ec4
+int g_01582ec8 = 500;  // 0x01582ec8
+float g_01582ecc = 10.0f;  // 0x01582ecc
+float g_01582ed0 = 10.0f;  // 0x01582ed0
+float g_01582f1c = 0.1f;  // 0x01582f1c
+float g_01582f24 = 2.0f;  // 0x01582f24
+MinimapIconState gMinimapIconState;  // 0x01583344
+Attribute g_creatureEditorAttributes[3];  // 0x015833f0
+int g_16881e8 = 0;  // 0x016881e8
+int g_ResourceNodesDirty = 0;  // 0x016881ec
+Vector3 g_InvalidPosition;  // 0x016881f0
+UIntVector g_MatecallSounds;  // 0x0169e2a8

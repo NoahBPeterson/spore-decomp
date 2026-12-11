@@ -9,7 +9,7 @@
 #include <stdarg.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_list(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol, int, void*); } } }  // 0x00a495b0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_list(EA::Audio::Eapd::t_gobj*, EA::Audio::Eapd::t_symbol, int, void*) throw(...); } } }  // 0x00a495b0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
@@ -62,7 +62,7 @@ t_symbol* gensym(t_symbol* out, const char* name);            // 0x00a675f0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* getbytes(int n, const char* tag);                       // 0x00a49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                       // 0x00a49610
 }
 }
 }
@@ -82,7 +82,7 @@ void* resizebytes(void* p, int oldsize, int newsize, const char* tag);   // 0x00
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" int   canvas_getdollarzero();                                 // 0x00a4a4b0
+extern "C" int   canvas_getdollarzero() throw(...);                                 // 0x00a4a4b0
 }
 }
 }
@@ -230,14 +230,14 @@ int   binbuf_realizedollsym(t_symbol s, int ac, const t_atom_s00a4_78b0* av, int
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom_s00a4_78b0* a);                       // 0x00a46790
+extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom_s00a4_78b0* a) throw(...);                       // 0x00a46790
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" t_pd* EapdBindRemove(t_symbol s);                                         // 0x00a671d0
+extern "C" t_pd* EapdBindRemove(t_symbol s) throw(...);                                         // 0x00a671d0
 }
 }
 }

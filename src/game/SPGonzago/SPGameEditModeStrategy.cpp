@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ebc58[];
+extern "C" char DAT_013ebc58[];  // 0x013ebc58
 
 #include "game/types.h"
 #include "SP/cGameEditInputStrategy.h"
@@ -50,7 +50,7 @@ struct BeamMgr2 {  // defined in SPGonzago/SPPlanet.cpp
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
-extern "C" void* SP_GetGameTerrainCursor();  // 0x00b30d70
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
 void FUN_00ba1280();  // 0x00ba1280
 using EA::UTFWin::IWindow;
 
@@ -80,7 +80,7 @@ typedef int            i32;
 typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
 extern "C" void   EA_Messaging_RemoveHandler(void*, void*, void*, u32, u32);//0x00571db0
-extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*);                  // 0x006a1250
+extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*) throw(...);                  // 0x006a1250
 extern "C" void  *FUN_00b3d290(const char*, void*, void*, void*, f32, f32);//0x00b3d290
 extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
@@ -211,8 +211,8 @@ struct cGameEditModeStrategyGz {
 float gDefVec_169dd88 = 0.0f;    // 0x0169dd88  default (1,0,0)-ish vector
 float gDefVec_169dd8c = 0.0f;    // 0x0169dd8c
 float gDefVec_169dd90 = 0.0f;    // 0x0169dd90
-extern "C" void CreateGameDataVector();      // 0x00cd7d10 CreateGameDataVector
-extern "C" void Fn_00d3d420();      // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);      // 0x00cd7d10 CreateGameDataVector
+extern "C" void Fn_00d3d420() throw(...);      // 0x00d3d420
 extern "C" void FUN_00ace070();      // 0x00ace070
 extern "C" void FUN_00b1e500();      // 0x00b1e500
 struct cGameNounManager_s00d1_cdf0 {
@@ -246,7 +246,7 @@ extern void* FUN_00b3d320(void);
 extern cEditorSvcA_s00d1_cdf0* FUN_00b3d3b0(void);   // 0x00b3d3b0
 extern cObstacleManager* FUN_00b3d3c0(void);  // 0x00b3d3c0
 extern cEditorSvcB_s00d1_cdf0* FUN_00b3d440(void);   // 0x00b3d440
-extern "C" void* FUN_00b5b820(void);
+extern "C" void* FUN_00b5b820(void) throw(...);
 extern void* FUN_00bc30b0(void);
 extern char  FUN_00b7ec40(void);
 extern void  FUN_00bc2f00(float, float*);
@@ -259,9 +259,9 @@ extern float gCached_169dd78;
 extern float gCached_169dd7c;
 extern float gCached_169dd80;
 extern void* sLastLoadedScenario;
-extern "C" void* PlanetGenerator(void);                 // 0x00f48a80
+extern "C" void* PlanetGenerator(void) throw(...);                 // 0x00f48a80
 extern void* FUN_00401090(void);                 // 0x00401090
-extern "C" void* Renderer_0067dd50(void);
+extern "C" void* Renderer_0067dd50(void) throw(...);
 typedef unsigned int   uint;
 uint gEditState_169dca4; // 0x0169dca4
 typedef void   (__thiscall *VFn0) (void*);
@@ -706,7 +706,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c2e0(int key, int state)
             local[2] = 0;
             u8 ok = GetPropertyAsKey_006a1250(r, 0x3d03f84, local);
             if (ok) {
-                Msg5* alloc = (Msg5*)operator new[](0x40, (const char*)g_13ebc58, 0, 0, 0, 0);
+                Msg5* alloc = (Msg5*)operator new[](0x40, (const char*)DAT_013ebc58, 0, 0, 0, 0);
                 Msg5* msg = (alloc != 0) ? alloc->ctorRaw(0) : (Msg5*)0;
                 if (msg != 0)
                     ((VFnV)VFN(msg, 4))(msg);
@@ -1020,3 +1020,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     }
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+f32 g_HK_REAL_ZERO = 0.0f;  // 0x01485378
+u32 g1582738 = 0x3d7106au;  // 0x01582738

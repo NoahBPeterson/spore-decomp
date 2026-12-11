@@ -487,7 +487,7 @@ __forceinline cLayerInfo* FindLayerEntry(cLayerInfo* p, cLayerInfo* e, unsigned 
 // ---- Functions ----
 
 // @ 0x0075d8d0
-extern "C" void ListUnlink(int* a, int* b)
+extern "C" void ListUnlink(int* a, int* b) throw(...)
 {
     int v0 = a[0];
     int v1 = a[1];
@@ -955,7 +955,7 @@ void* CopyElemRange(void* dst, void* first, void* last)
 }
 
 // @ 0x0075ef80
-extern "C" void ConstructElemArrayImpl()
+extern "C" void ConstructElemArrayImpl() throw(...)
 {
     // partial placeholder
 }
@@ -992,7 +992,7 @@ Elem* CopyBackward(Elem* first, Elem* last, Elem* dest)
 }
 
 // @ 0x0075f4a0
-extern "C" Elem* CopyForward_0075f4a0(Elem* first, Elem* last, Elem* dest)
+extern "C" Elem* CopyForward_0075f4a0(Elem* first, Elem* last, Elem* dest) throw(...)
 {
     if (first != last) {
         do {

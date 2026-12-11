@@ -320,7 +320,7 @@ struct CursorByteBuffer {
 };
 
 // External callees and vtables (retail addresses in comments)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0();                                                         // 0x009512c0
+extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
@@ -492,6 +492,12 @@ bool cSPUICursorManager::SetCursorAttachment(cISPUICursorAttachment* attachment)
   }
   return true;
 }
+
+// @ 0x00801920
+#pragma pack(push, 1)
+struct C_00801920 { char pad[0x48]; int field; int Get(); };
+#pragma pack(pop)
+int C_00801920::Get() { return field; }
 
 // @ 0x00801950
 bool cSPUICursorManager::RunCustomCursorProc(int arg)

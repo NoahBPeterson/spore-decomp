@@ -438,7 +438,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
 }
 
 // @ 0x00c40e80
-extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec)
+extern "C" void __cdecl FUN_00c40e80(void* stream, SpVecSP3* vec) throw(...)
 {    i32 n = (i32)(vec->mEnd - vec->mBegin);
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     i32 count = n;
@@ -625,3 +625,6 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
     mWidth = scale;
     BuildPath();
 }
+
+// globals this file uses, with the values the game starts with
+PodVec3 g_DefaultPosition;  // 0x0168e690

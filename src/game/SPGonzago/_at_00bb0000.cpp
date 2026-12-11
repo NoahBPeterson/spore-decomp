@@ -46,7 +46,7 @@ struct CubeMapBuffer {  // defined in SPTerrain/SPTerrainMap.cpp
     void SetSize(int, int);  // 0x00f921d0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-extern "C" unsigned int TerraDistClass(float, float);  // 0x00fc2080
+extern "C" unsigned int TerraDistClass(float, float) throw(...);  // 0x00fc2080
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -61,9 +61,9 @@ struct RecordKeyLess {
 // ---- items of slice s00bbca30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
-extern "C" void __cdecl F52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
-extern "C" void  __cdecl CreateGameDataVector();
-extern "C" void  __cdecl Fn_00d3d420();
+extern "C" void __cdecl F52cb0(void*, int, int, int, void*) throw(...);   // 0xd52cb0  push_heap-ish
+extern "C" void  __cdecl CreateGameDataVector() throw(...);
+extern "C" void  __cdecl Fn_00d3d420() throw(...);
 extern "C" void  __cdecl FUN_00ae5ea0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
@@ -106,7 +106,7 @@ public:
 };
 bool __cdecl CompareStarA(int param_1, int param_2);       // 0xbbcd40
 typedef bool (__cdecl *CmpFn)(int, int);
-extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp);   // 0xbbd180
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp) throw(...);   // 0xbbd180
 void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, CmpFn cmp);             // 0xbbd1f0
 static inline int CountFaces(int p) {
     return (*(int*)(p + 0x358) - *(int*)(p + 0x354) >> 2) +
@@ -179,11 +179,11 @@ public:
 // ---- items of slice s00bbd730 end
 
 // ---- items of slice s00bbe5f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* g_EAAllocSite;                                                          // 0x013ebb38
+extern "C" void* kEastlAllocFile;                                                          // 0x013ebb38
 extern "C" void* GetUniverseContext();                 // 0x01021080
 extern "C" void* GetPlayerEmpire();                    // 0x01021300
 extern "C" void* GetSpaceCombatTuning();               // 0x0102940
-extern "C" void* GetTerraformTuning();                       // TerraformTuning getter
+extern "C" void* GetTerraformTuning() throw(...);                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
 extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
 extern "C" int FUN_00c70e00(void* p);
@@ -193,7 +193,7 @@ extern "C" void FUN_00bbd1f0(void* a, int b, int c, void* d, void* e, void* f);
 extern "C" void FUN_00bbcb90(int a, void* b);
 extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
-extern "C" float g_kOne;          // 0x01485720
+extern "C" float DAT_01485720;          // 0x01485720
 extern "C" float g_kTwoThirds2 = 2.0f;   // 0x01470f1c
 extern "C" char g_1466670[];      // 0x01466670
 extern "C" char g_146666c[];      // 0x0146666c
@@ -449,7 +449,7 @@ bool CityLessBuildings(void* a, void* b)
 }
 
 // @ 0x00bbc700
-extern "C" void** RecordMinSelect(void** first, void** last, RecordKeyLess less)
+extern "C" void** RecordMinSelect(void** first, void** last, RecordKeyLess less) throw(...)
 {
     if (first != last) {
         void** best = first;
@@ -481,7 +481,7 @@ void RecordInsertionSort(void** first, void** last, bool (__cdecl* cmp)(void*, v
 }
 
 // @ 0x00bbc7c0
-extern "C" void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*))
+extern "C" void** RecordMedian3(void** a, void** b, void** c, bool (__cdecl* cmp)(void*, void*)) throw(...)
 {
     if (cmp(*a, *b)) {
         if (cmp(*b, *c))
@@ -562,7 +562,7 @@ int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
 }
 
 // @ 0x00bbd180
-extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp)
+extern "C" void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp) throw(...)
 {
     int iVar3;
     int iVar1;
@@ -1150,7 +1150,7 @@ bool SimSelf::FUN_00bbe850(int param_1, int param_2, PlanetRecord* record)
 // @ 0x00bbe8c0
 void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 {
-    Node18* p = (Node18*)operator new[](0x18, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
+    Node18* p = (Node18*)operator new[](0x18, (char const*)("Simulator"), 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     if (p != 0) {
         p->a = src->a;
         p->b = src->b;
@@ -1165,7 +1165,7 @@ void* SimAllocHelper::FUN_00bbe8c0(const Node18* src)
 // @ 0x00bbe910
 void SimListHelper::FUN_00bbe910(int head, int* payload)
 {
-    int* node = (int*)operator new[](0x14, (char const*)("Simulator"), 0, 0, (char const*)&g_EAAllocSite, 0xd1);
+    int* node = (int*)operator new[](0x14, (char const*)("Simulator"), 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     int* dst = node + 2;
     if (dst != 0) {
         dst[0] = payload[0];
@@ -1179,7 +1179,7 @@ void SimListHelper::FUN_00bbe910(int head, int* payload)
 }
 
 // @ 0x00bbe970
-extern "C" void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
+extern "C" void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*)) throw(...)
 {
     for (RefObj** cur = begin + 1; cur != end; ++cur) {
         RefObj* val = *cur;
@@ -1473,7 +1473,7 @@ void* SimSaveGame::FUN_00bbf1f0()
 {
     char* p = (char*)this;
     ((ViewGonzago*)p)->ctor();
-    float kOne = g_kOne;
+    float kOne = DAT_01485720;
     float kTwo = g_kTwoThirds2;
     *(void**)p = (void*)g_1466670;
     *(void**)(p + 4) = (void*)g_146666c;
@@ -1656,7 +1656,7 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
 }
 
 // @ 0x00bbfa30
-extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     if (first != last) {
         for (Elem12* i = first + 1; i != last; ++i) {
@@ -1686,7 +1686,7 @@ extern "C" void insertion_sort_00bbfa30(Elem12* first, Elem12* last, KeyIntern i
 }
 
 // @ 0x00bbfb10
-extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup)
+extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     for (; first != last; ++first) {
         Elem12 value = *first;
@@ -1715,7 +1715,7 @@ extern "C" void insertion_sort_simple(Elem12* first, Elem12* last, KeyIntern int
 }
 
 // @ 0x00bbfbf0
-extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup)
+extern "C" Elem12* median_00bbfbf0(Elem12* a, Elem12* b, Elem12* c, KeyIntern intern, AllocNode* cleanup) throw(...)
 {
     if (*intern.intern(a) > *intern.intern(b)) {
         if (*intern.intern(b) > *intern.intern(c)) {

@@ -36,24 +36,24 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
     bool empty() const;  // 0x00526430
 };
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 struct Mat3Target;
 struct Matrix3;
-extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*);  // 0x0041ded0
+extern "C" Mat3Target* Matrix3_Transposed(Mat3Target*, Matrix3 const*) throw(...);  // 0x0041ded0
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 struct Flags128;
 bool FUN_004eda30(char*, int, Flags128*);  // 0x004eda30
 struct cSPVector3;
-namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 struct IPropertyMap;
-extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+extern "C" bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*) throw(...);  // 0x00410370
 namespace eastl { class allocator; }
-namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 struct cSPVector3_s0049_ecf0;
 struct cSomeTracker;
 void FUN_49ef80(cSomeTracker*, cSPVector3_s0049_ecf0*);  // 0x0049ef80
@@ -67,7 +67,7 @@ int g_15daa00 = 0;                        // 0x015daa00 (property group of the e
 
 struct Vec3G4f { float x, y, z; };
 struct Mat3G4f { float m[9]; };
-extern const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
+extern "C" const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
 extern const float g_13eb1bc;                // -1.0f
 extern const float g_13ec4cc = 0.06f;                // 0.06f
 extern const float g_13ec4c8 = -0.19f;                // -0.19f
@@ -77,7 +77,7 @@ extern const float g_13ec4c0 = 0.19f;                // 0.19f
 extern const float g_13ec4bc = 0.07f;                // 0.07f
 extern const float g_144359c = 0.03f;                // 0.03f
 extern const float g_1485378;                // 0.0f
-extern const float g_1471064;                // 0.5f
+extern const float DAT_01471064;                // 0.5f  // 0x01471064
 extern const float g_13f108c = 1.2f;                // 1.2f
 
 extern const float g_1485720;                // 1.0f
@@ -362,7 +362,7 @@ static inline uint32_t MakeFlags(unsigned a, unsigned b, unsigned c)
 // ---- items of slice s004eb270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_004ea920(int, int, int);
 struct Elem16 { DeclareParam k; int extra; };
-extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b);  // 0x004eb930 (defined below; used by a stub's inline body)
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);  // 0x004eb930 (defined below; used by a stub's inline body)
 static inline bool operator==(const Elem16& a, const Elem16& b)
 {
     return FUN_004eb930(a.k, b.k) && a.extra == b.extra;
@@ -508,7 +508,7 @@ uint32_t sValidityVersion = 0;          // 0x015da6e0
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBits784;              // 0x015da784
+extern "C" { ValidityBits DAT_015da784; }              // 0x015da784
 }
 }
 namespace SP {
@@ -533,12 +533,12 @@ extern ValidityBits sBitsb94;              // 0x015dab94
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBitsa40;              // 0x015daa40
+extern "C" { ValidityBits g_d40; }              // 0x015daa40
 }
 }
 namespace SP {
 namespace EditorValidity {
-ValidityBits sBits7ec;              // 0x015da7ec
+extern "C" { ValidityBits g_mec; }              // 0x015da7ec
 }
 }
 namespace SP {
@@ -558,7 +558,7 @@ extern ValidityBits sBits80c;              // 0x015da80c
 }
 namespace SP {
 namespace EditorValidity {
-extern ValidityBits sBits860;              // 0x015da860
+extern "C" ValidityBits sBits860;              // 0x015da860
 }
 }
 namespace SP {
@@ -840,7 +840,7 @@ struct cEditorModel {
 
 // ---- items of slice s004f01f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float kMinSizeDefault;                  // 0x013f106c (FLT_MIN)
+extern "C" const float kMinSizeDefault;                  // 0x013f106c (FLT_MIN)
 #pragma intrinsic(fabs)
 struct ValidityBits_s004f_01f0 {
     uint32_t mWord[4];
@@ -1043,9 +1043,9 @@ float FUN_004f1ff0(int a);
 // ---- items of slice s004f1ff0 end
 
 // ---- items of slice s004f2d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_150c924[];
+extern "C" int g_150c924[];  // 0x0150c924
 struct Entry { int a; int b; };
-extern Entry g_150c920[];
+extern "C" Entry g_150c920[];  // 0x0150c920
 struct Bits128 {
     uint32_t w[4];
     Bits128() {}
@@ -1455,7 +1455,7 @@ struct PriorityInfo {
 struct PriorityManager {
     PriorityInfo* Find(int id);                        // 0x007DB5E0
 };
-extern "C" PriorityManager* PackageManager();                 // 0x0067DEA0
+extern "C" PriorityManager* PackageManager() throw(...);                 // 0x0067DEA0
 struct GroupTypeKey {
     uint32_t mGroup;
     uint32_t mType;
@@ -1512,7 +1512,7 @@ struct RenderObj {
 };
 extern Matrix33 g_015da458; // 0x015da458
 float*    FUN_0041db10(float* out, float* a, float* b);                         // 0x0041db10  (out = a - b)
-extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m);          // 0x0041daf0
+extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m) throw(...);          // 0x0041daf0
 Matrix33* MulMatrixMatrix(Matrix33* out, const Matrix33* a, const Matrix33* b); // 0x0041de20
 float*    FUN_00453880(float* out, float* a, float* b);                         // 0x00453880
 void      __fastcall Vector3_CopyCtor(void* self, int, const void* src);        // 0x004098a0
@@ -2081,7 +2081,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
 }
 
 // @ 0x004eb930
-extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b)
+extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...)
 {
     int r;
     if (a.key == b.key && a.a == b.a && a.b == b.b)
@@ -2134,12 +2134,12 @@ void InitializeValidityData()
             // scope's locals by a hash of their names, and these reproduce the original frame.
             const uint32_t kL = 0x530593e;      // validity data version -> sValidityVersion
             const uint32_t kC = 0x56c4406;      // declared, never read
-            const uint32_t kQ = 0x56c4407;      // -> sBits784
-            const uint32_t kA = 0x56c4408;      // -> sBits7c4 (-1 = all of sBits784)
+            const uint32_t kQ = 0x56c4407;      // -> DAT_015da784
+            const uint32_t kA = 0x56c4408;      // -> sBits7c4 (-1 = all of DAT_015da784)
             const uint32_t kD = 0x14975ade;     // -> sBits9c8
             const uint32_t kK = 0x56c4409;      // -> sBitsb94 (-1 = all of sBits7c4)
-            const uint32_t kF = 0x56c440a;      // -> sBitsa40 (-1 = all of sBitsb94)
-            const uint32_t kG = 0x56c440b;      // -> sBits7ec
+            const uint32_t kF = 0x56c440a;      // -> g_d40 (-1 = all of sBitsb94)
+            const uint32_t kG = 0x56c440b;      // -> g_mec
             const uint32_t kM = 0x665f744;      // -> sBits8e0
             const uint32_t kB = 0x6779140;      // -> sBitsc10
             const uint32_t kI = 0x6786653;      // -> sBitsb18
@@ -2158,16 +2158,16 @@ void InitializeValidityData()
             for (int i = 0; i < (int)numTypes; i++) {
                 if (pTypes[i] == -1) {     // "all" (-1) is ignored for this set
                 } else {
-                    sBits784.set(pTypes[i]);
+                    DAT_015da784.set(pTypes[i]);
                 }
             }
-            ExpandValidity(&sBits784);
+            ExpandValidity(&DAT_015da784);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kA, &numTypes, &pTypes);
             for (int j = 0; j < (int)numTypes; j++) {
                 if (pTypes[j] == -1)
-                    sBits7c4 |= sBits784;
+                    sBits7c4 |= DAT_015da784;
                 else
                     sBits7c4.set(pTypes[j]);
             }
@@ -2199,21 +2199,21 @@ void InitializeValidityData()
             GetPropertyAsIntArray(pValidityList.mpObject, kF, &numTypes, &pTypes);
             for (int n = 0; n < (int)numTypes; n++) {
                 if (pTypes[n] == -1)
-                    sBitsa40 |= sBitsb94;
+                    g_d40 |= sBitsb94;
                 else
-                    sBitsa40.set(pTypes[n]);
+                    g_d40.set(pTypes[n]);
             }
-            ExpandValidity(&sBitsa40);
+            ExpandValidity(&g_d40);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kG, &numTypes, &pTypes);
             for (int o = 0; o < (int)numTypes; o++) {
                 if (pTypes[o] == -1) {
                 } else {
-                    sBits7ec.set(pTypes[o]);
+                    g_mec.set(pTypes[o]);
                 }
             }
-            ExpandValidity(&sBits7ec);
+            ExpandValidity(&g_mec);
 
             numTypes = 0;
             GetPropertyAsIntArray(pValidityList.mpObject, kB, &numTypes, &pTypes);
@@ -2296,7 +2296,7 @@ void InitializeValidityData()
 }  // namespace SP::EditorValidity
 
 // @ 0x004ecec0
-extern "C" void FUN_004ecec0(void* a)
+extern "C" void FUN_004ecec0(void* a) throw(...)
 {
     (void)a;
 }
@@ -2354,7 +2354,7 @@ bool FUN_004ed320(int a, Flags128* flags)
 }
 
 // @ 0x004ed7f0
-extern "C" void FUN_004ed7f0(void* a, void* b)
+extern "C" void FUN_004ed7f0(void* a, void* b) throw(...)
 {
     (void)a; (void)b;
 }
@@ -2403,7 +2403,7 @@ bool FUN_004eda30(char* res, int need, Flags128* flags)
 }
 
 // @ 0x004edeb0
-extern "C" bool FUN_004edeb0(int unused, Flags128* flags)
+extern "C" bool FUN_004edeb0(int unused, Flags128* flags) throw(...)
 {
     (void)unused;
     if (flags)
@@ -2412,7 +2412,7 @@ extern "C" bool FUN_004edeb0(int unused, Flags128* flags)
 }
 
 // @ 0x004edf40
-extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags)
+extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags) throw(...)
 {
     wchar_t ch = *name;
     if (wcscmp(name, kReservedName) == 0) {
@@ -2441,7 +2441,7 @@ extern "C" bool FUN_004edf40(const wchar_t* name, Flags128* flags)
 }
 
 // @ 0x004ee3b0
-extern "C" bool FUN_004ee3b0(char* res, Flags128* flags)
+extern "C" bool FUN_004ee3b0(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
@@ -2460,7 +2460,7 @@ extern "C" bool FUN_004ee3b0(char* res, Flags128* flags)
 }
 
 // @ 0x004ee560
-extern "C" bool FUN_004ee560(char* res, Flags128* flags)
+extern "C" bool FUN_004ee560(char* res, Flags128* flags) throw(...)
 {
     EntryVec* p15 = (EntryVec*)(res + 0x98);
     int iEntry = 0;
@@ -2663,7 +2663,7 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
 }
 
 // @ 0x004ef880
-extern "C" bool CheckBlockParts(cEditorModel* model, const uint32_t& key, ValidityBits_s004e_f880* validity)
+extern "C" bool CheckBlockParts(cEditorModel* model, const uint32_t& key, ValidityBits_s004e_f880* validity) throw(...)
 {
     bool isValid = true;
     uint32_t modelType = model->mModelType;     // read and dropped, as in the original
@@ -2699,7 +2699,7 @@ struct PMgr_s004ef880 {
     virtual void v10();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, cPropertyList_s004e_f880** ppOut);   // +0x2c
 };
-extern "C" bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity)
+extern "C" bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...)
 {
     bool p13 = true;
     bool prev = false;
@@ -3030,7 +3030,7 @@ bool FUN_004f21e0(int a, int b)
 // @ 0x004f2210
 // Budget test for the model types that have one: bit 1 of *flags is set while the model's metric
 // (FUN_004f21e0) exceeds the type's budget property (0xb1b76a19) and cleared otherwise.
-extern "C" bool FUN_004f2210(int a, Flags128* flags)
+extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
 {
     int typeId = ((ModelG4f*)a)->mTypeId;
     bool gated = false;
@@ -3077,7 +3077,7 @@ bool GetFloatPropG4f(IRef* list, uint32_t id, float* out);        // 0x0040cf10
 // @ 0x004f2610
 // "Vehicle weight" test. The shipped function returns true straight away; the original test (the weighted sums of
 // the entries' three integer properties against the type's limits, bit 12 of *flags) follows as dead code.
-extern "C" bool FUN_004f2610(int a, Flags128* flags)
+extern "C" bool FUN_004f2610(int a, Flags128* flags) throw(...)
 {
     return true;
 
@@ -3110,7 +3110,7 @@ extern "C" bool FUN_004f2610(int a, Flags128* flags)
             return false;
         }
         int idx = vec->mBegin[i].mGroupIndex;
-        float scale = (idx >= 0 && idx < count) ? g_1471064 : g_1485720;
+        float scale = (idx >= 0 && idx < count) ? DAT_01471064 : g_1485720;
         uint32_t x;
         if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a71u, &x))
             sumA = (float)(int)x * scale + sumA;
@@ -3201,7 +3201,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
         Vec3G4f maxOffset = gDefaultSocketOffset;
         SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b3u, (cSPVector3*)&minOffset);
         SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b8u, (cSPVector3*)&maxOffset);
-        float radius = (block->mBaseJointScale + child->mBaseJointScale) * g_1471064;
+        float radius = (block->mBaseJointScale + child->mBaseJointScale) * DAT_01471064;
         float boneLength = g_13eb1bc;
         for (int i = 0; i < block->mNumHandles; i++) {
             if (block->mHandleAnimations[i] == 0x9310d4c0u)
@@ -3241,7 +3241,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
 // @ 0x004f31c0
 // "Intersecting end effectors" test. The shipped function returns true straight away (bit 19 cleared); the original
 // test follows it as dead code, which the compiler still emitted.
-extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags)
+extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
 {
     if (flags)
         flags->set(19, false);
@@ -3292,7 +3292,7 @@ extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags)
 // @ 0x004f3650
 // "Floating parts" test. The shipped function returns true straight away (bit 13 cleared); the original test
 // follows it as dead code, which the compiler still emitted.
-extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags)
+extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
 {
     if (flags)
         flags->set(13, false);
@@ -3377,7 +3377,7 @@ int FUN_004f3b40(Bits128 a, Bits128 b)
 }
 
 // @ 0x004f3c40
-extern "C" int FUN_004f3c40(int i)
+extern "C" int FUN_004f3c40(int i) throw(...)
 {
     return g_150c920[i].a;
 }
@@ -3397,7 +3397,7 @@ struct Handle3c50 {
     void Reset() { if (mp) { RefObj_3c50* t = mp; mp = 0; t->Release(); } }
 };
 ResMgr3c50* GetManager3c50();   // 0x0067dcd0
-extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b);
+extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
 // Resolves the resource named by `a` and reports whether the 128-bit mask (b..e, one by-value Bits128 in retail;
 // the symbols/ row is stale: ?FUN_004f3c50@@YA_NHUBits128@@@Z) has no bit in common with the model's own mask.
@@ -3412,7 +3412,7 @@ bool FUN_004f3c50(int a, int b, int c, int d, int e)
 }
 
 // @ 0x004f3d60
-extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b)
+extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...)
 {
     unsigned int i;
     for (i = 0; i < 4; i++)
@@ -3430,7 +3430,7 @@ struct ResMgr3de0 {
     virtual bool GetResource(const EA::ResourceMan::Key&, EA::ResourceMan::ResourceObject**, int, int, int, int);
 };
 ResMgr3de0* GetResMgr3de0();              // @ 0x67dcd0
-extern "C" cEditorResource* QueryB(ResObjPtr3de0&);   // @ 0x421f60
+extern "C" cEditorResource* QueryB(ResObjPtr3de0&) throw(...);   // @ 0x421f60
 ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity(cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0 tests, bool bStopOnFirstFailure)
 {
     ValidityBits_s004f_3de0 validity;
@@ -3565,7 +3565,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
 }
 
 // @ 0x004f56f0
-extern "C" bool FUN_004f56f0(wchar_t c)
+extern "C" bool FUN_004f56f0(wchar_t c) throw(...)
 {
     if (sInvalidNameChars.find(c, 0) != (unsigned int)-1)
         return false;
@@ -3573,7 +3573,7 @@ extern "C" bool FUN_004f56f0(wchar_t c)
 }
 
 // @ 0x004f5720
-extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out)
+extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
 {
     out->erase(out->mpBegin, out->mpEnd);
     if (model) {
@@ -3785,7 +3785,7 @@ inline PriorityEntry* find(PriorityEntry* first, PriorityEntry* last, const T& v
     return first;
 }
 // @ 0x004f68f0
-extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type)
+extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t group, uint32_t type) throw(...)
 {    PriorityEntry* id;
     int it = 0x7FFFFFFF;
     int minPriority = -1;
@@ -3824,3 +3824,13 @@ int __stdcall _E366(int x)
     if (x == 4) return 0xfa14571d;
     return 0;
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { namespace EditorValidity { ValidityBits sBits80c; } }  // 0x015da80c
+namespace SP { namespace EditorValidity { ValidityBits sBits8e0; } }  // 0x015da8e0
+namespace SP { namespace EditorValidity { ValidityBits sBits9c8; } }  // 0x015da9c8
+namespace SP { namespace EditorValidity { ValidityBits sBitsb18; } }  // 0x015dab18
+namespace SP { namespace EditorValidity { ValidityBits sBitsb94; } }  // 0x015dab94
+DeclareParam g_15dabcc;  // 0x015dabcc
+namespace SP { namespace EditorValidity { ValidityBits sBitsc10; } }  // 0x015dac10
+DeclareParam g_15dacc8;  // 0x015dacc8

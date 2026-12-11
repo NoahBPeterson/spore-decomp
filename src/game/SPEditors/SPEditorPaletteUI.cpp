@@ -427,7 +427,7 @@ class IAudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" IAudioSystem* GetSystemAT();  // 0x00a206f0
+extern "C" IAudioSystem* GetSystemAT() throw(...);  // 0x00a206f0
 }
 }
 using EA::AutoRefCount_s005c_b060;
@@ -496,16 +496,16 @@ class cSPUIAnimatedIconWin : public cCustomWindowBase, public IWindow_s005c_b060
   using cCustomWindowBase::StartAnimation;
 };
 namespace SPUIHelpers {
-extern "C" void AnchorWindowToWindow_00807340(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset);  // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_s005c_b060* anchor, IWindow_s005c_b060* window, uint32_t flags, int offset) throw(...);  // 0x00807340
 }
 namespace SPUIHelpers {
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005c_b060* window);                                             // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005c_b060* window) throw(...);                                             // 0x00806bf0
 }
 namespace SPUIHelpers {
-extern "C" IWinButton_s005c_b060* SPUIHelpers_SetButtonImages(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);  // 0x00808930
+extern "C" IWinButton_s005c_b060* SPUIHelpers_SetButtonImages(Key_s005c_b060* keys, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);  // 0x00808930
 }
 namespace SPUIHelpers {
-extern "C" IWinButton_s005c_b060* CreateImageButton(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent);    // 0x00807a50
+extern "C" IWinButton_s005c_b060* CreateImageButton(Key_s005c_b060* key, int state, int index, Vector2 offset, IWindow_s005c_b060* parent) throw(...);    // 0x00807a50
 }
 namespace UI {
 class Tooltip {
@@ -537,7 +537,7 @@ class FadeEffect {
   uint32_t mData[(0x60 - 0x10) / 4];
 };
 }
-extern "C" void* GetDefaultAllocator_009512c0();                                                     // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                     // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* allocator);  // 0x009512d0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
@@ -599,7 +599,7 @@ struct cCategoryInfo {
 };
 }
 namespace SP {
-extern const Vector3 kDefaultCategoryColor;  // 0x015168c0
+extern "C" const Vector3 kDefaultCategoryColor;  // 0x015168c0
 }
 namespace SP {
 class cSPPaletteCategoryUI_s005c_b060 {
@@ -791,6 +791,22 @@ void cSPPaletteUI::SetVisibleChunk(int value)
   if (w2)
     w2->SetFlag(1, value + 1 < (int)pages);
   UpdateNavigationVisiblity();
+}
+
+// @ 0x005cae30
+struct E_005cae30 { int v; };
+struct V_005cae30 {
+    E_005cae30* b;
+    E_005cae30* e;
+    int size() const { return e - b; }
+    E_005cae30& operator[](int i) { return b[i]; }
+};
+struct C_005cae30 { unsigned pad0[13]; V_005cae30 m; int At(int i); };
+int C_005cae30::At(int i)
+{
+    if (i >= 0 && i < m.size())
+        return m[i].v;
+    return 0;
 }
 
 // @ 0x005cae60

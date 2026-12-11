@@ -21,7 +21,7 @@ namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
 
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00c22e30(void);                       // 0x00c22e30
+extern "C" void  __cdecl FUN_00c22e30(void) throw(...);                       // 0x00c22e30
 void  __cdecl FUN_013c35b0(void);                       // 0x013c35b0  atexit callback
 struct MCFill {
     void f_00bc9e30(float maxValue, int a, int b, void* fn, const char* name);  // 0x00bc9e30
@@ -146,3 +146,6 @@ void FUN_0133ed00()
         g_01575468[4] = a;
     }
 }
+
+// globals this file uses, with the values the game starts with
+namespace SP { cString_s0133_9640 gStringTable[10]; }  // 0x0168ef48

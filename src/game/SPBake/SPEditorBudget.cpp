@@ -138,8 +138,8 @@ struct WinList {
 struct SimpleVectorU {
     void push_back(const unsigned int& v);   // 0x00454860 (thiscall, ret 4)
 };
-extern "C" void* GetDefaultAllocator_009512c0();                                              // 0x009512c0
-extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                              // 0x009512c0
+extern "C" void SetMoneyString_008822e0(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym) throw(...);   // 0x008822e0 (cdecl)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPEditorBudget {
     char pad0[0x14];

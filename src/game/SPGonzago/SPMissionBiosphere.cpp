@@ -296,13 +296,13 @@ public:
 extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
-extern "C" void* __cdecl SpaceGameGet();                   // SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet() throw(...);                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
 extern "C" int   __cdecl FUN_00c17350(void* creature, int eff, int one);
 extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through cCargoManager::FUN_00aca360)
-extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
+extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* prop, int key, void* out) throw(...);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
@@ -1179,3 +1179,6 @@ void cBiosphereHandler_s00c4_cb90::DispatchMessage(u32 msg, void* arg)
     }
     HandleMessage(msg, arg);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13f01bc[192] = { 37, 0, 100, 0, 0, 0, 0, 0, 98, 0, 108, 0, 111, 0, 99, 0, 107, 0, 115, 0, 0, 0, 0, 0, 122, 0, 99, 0, 111, 0, 114, 0, 112, 0, 115, 0, 99, 0, 111, 0, 114, 0, 101, 0, 0, 0, 0, 0, 112, 0, 114, 0, 111, 0, 112, 0, 101, 0, 114, 0, 116, 0, 105, 0, 101, 0, 115, 0, 0, 0, 0, 0, 102, 0, 111, 0, 114, 0, 109, 0, 97, 0, 116, 0, 118, 0, 101, 0, 114, 0, 115, 0, 105, 0, 111, 0, 110, 0, 0, 0, 115, 0, 112, 0, 111, 0, 114, 0, 101, 0, 109, 0, 111, 0, 100, 0, 101, 0, 108, 0, 0, 0, 0, 0, 48, 0, 0, 0, 116, 0, 114, 0, 117, 0, 101, 0, 0, 0, 0, 0, 105, 0, 110, 0, 102, 0, 0, 0, 45, 0, 105, 0, 110, 0, 102, 0, 0, 0, 0, 0, 110, 0, 97, 0, 110, 0, 0, 0, 45, 0, 110, 0, 97, 0, 110, 0, 0, 0, 0, 0, 102, 0, 97, 0, 108, 0, 115, 0, 101, 0, 0, 0 };  // 0x013f01bc

@@ -15,7 +15,7 @@ extern "C" void FUN_00623f40();
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 #include <stdio.h>
 #include <intrin.h>
 #include "SP/cSPUIMissingExpansionPackPage.h"
@@ -28,11 +28,11 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct String8;
-extern "C" bool GetURL(unsigned int, String8*);  // 0x006214c0
+extern "C" bool GetURL(unsigned int, String8*) throw(...);  // 0x006214c0
 struct Key;
 struct KeyVec;
 bool GetListOfUnknownPartsAndPaints(Key const*, KeyVec*, KeyVec*);  // 0x004f5c60
-extern "C" char FUN_00809db0(void*, void const*);  // 0x00809db0
+extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
 // ---- items of slice s006708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -45,7 +45,7 @@ struct FrameSet {
     void  Dtor();                                                // 0x009968a0
 };
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
-extern char     g_key_xhtml_dialog;       // [0x015285a4]
+extern "C" char     g_key_xhtml_dialog;       // [0x015285a4]
 struct MissingPage {
     void** vt;            // +0x00
     void** vt4;           // +0x04
@@ -72,7 +72,7 @@ extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L
 extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
 extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
 extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
-extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
+extern "C" const wchar_t kUrlComma[];                 // 0x013f027c  L","
 struct UrlString {                                // eastl::basic_string<wchar_t>
   wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
   UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
@@ -245,3 +245,4 @@ bool MissingPage::ShowMissingExpansionPacks(const void* key)
     url.Free();
     return handled;
 }
+extern "C" char g_key_xhtml_dialog = -89;  // 0x015285a4

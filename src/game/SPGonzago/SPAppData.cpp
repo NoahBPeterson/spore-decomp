@@ -68,13 +68,13 @@ struct NukeTree {  // defined in SPGonzago/SPCellSlowCompile.cpp
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-extern "C" bool FUN_006ad050(char*);  // 0x006ad050
+extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 struct EntryFindData;
-extern "C" void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+extern "C" void EntryFindFinish(EntryFindData*) throw(...);  // 0x0092e9b0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -131,14 +131,14 @@ extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
-extern "C" void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
-extern "C" int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
+extern "C" void* GetDataDir(void*) throw(...);  // 0x00688cb0  SP::GetDataDir
+extern "C" int ParseEnum(const char* pText, int* pOut) throw(...);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60
 int FUN_00e4a8a0(int type);                                                  // 0x00e4a8a0
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
-extern "C" int FUN_00e82420(int handle, int flags);                                     // 0x00e82420
+extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 using EA::IO::FileStream;
@@ -905,7 +905,7 @@ cEntryNode* FUN_00e4aa60(const wchar_t* pText)
 }
 
 // @ 0x00e4aad0
-extern "C" uintptr_t SP_sStringToData(const void* pValue, const cTypeRecord* pRecord)
+extern "C" uintptr_t SP_sStringToData(const void* pValue, const cTypeRecord* pRecord) throw(...)
 {
     switch (pRecord->mType) {
     case 1: {
@@ -1146,7 +1146,7 @@ void cResourceWriteLock::Release()
 }
 
 // @ 0x00e4b390
-extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
+extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB) throw(...)
 {
     string16 path;
     path.sprintf(L"%s%s", pA, pB);

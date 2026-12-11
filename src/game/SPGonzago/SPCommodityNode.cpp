@@ -144,7 +144,7 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -155,12 +155,12 @@ namespace Simulator {
 bool Read_00bfeca0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
@@ -178,7 +178,7 @@ namespace Simulator {
 bool Validate_00ae3310();
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 }
@@ -189,7 +189,7 @@ namespace Simulator {
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-extern "C" void FUN_00bfe310(Attribute*);
+extern "C" void FUN_00bfe310(Attribute*) throw(...);
 }
 namespace Simulator {
 void SetDefault_00bfe330(Attribute*);
@@ -309,3 +309,6 @@ void InitCommodityNodeAttributes()
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cCommodityNode_sAttributes[15]; }  // 0x01570a60

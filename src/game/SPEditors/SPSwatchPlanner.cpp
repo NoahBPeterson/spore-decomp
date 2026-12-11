@@ -46,12 +46,12 @@ void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICore
 struct UIWindowInterface;
 bool Contains(UIWindowInterface*, UIWindowInterface*);  // 0x00805150
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-extern "C" bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
+extern "C" bool IsMouseButtonDown(unsigned int) throw(...);  // 0x008d2fb0
 
 // ---- items of slice s005f07e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -808,7 +808,7 @@ class cSPUITooltipWinProc : public IWinProc {
 namespace SW {
 }
 namespace SW {
-extern "C" void* GetDefaultAllocator_009512c0();                                                                        // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                                        // 0x009512c0
 }
 namespace SW {
 extern const float kTipOffsetX = 100.0f;  // 0x013ec4d0
@@ -926,7 +926,7 @@ namespace SW {
 namespace SW {
 }
 namespace SW {
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w);                              // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(IWindow* w) throw(...);                              // 0x00806bf0
 }
 namespace SW {
 void SetWindowImage(IWindow* w, const Key* key, int flag);           // 0x00807bb0
@@ -938,7 +938,7 @@ namespace SW {
 namespace SW {
 }
 namespace SW {
-extern "C" void SetMoneyString_008822e0(double v, wchar_t* buf, int size, const wchar_t* fmt, const wchar_t* sym);  // 0x008822e0
+extern "C" void SetMoneyString_008822e0(double v, wchar_t* buf, int size, const wchar_t* fmt, const wchar_t* sym) throw(...);  // 0x008822e0
 }
 namespace SW {
 class cSPPaletteInfo {

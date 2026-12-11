@@ -86,11 +86,11 @@ struct BoundingBoxF {
     bool IsEmpty() const { return mMin[0] > mMax[0]; }
 };
 
-extern const Vector3C kZeroVec;     // 0x015d5a38
-extern const Vector3C kAxisA;       // 0x015d58d0
+extern "C" const Vector3C kZeroVec_15d5a38;     // 0x015d5a38
+extern "C" const Vector3C kAxisA;       // 0x015d58d0
 extern const Vector3C kAxisB;       // 0x015d5888
 extern const Vector3C kAxisC;       // 0x015d5954
-extern const Vector3C kModelColor;  // 0x015d59f8
+extern "C" const Vector3C kModelColor;  // 0x015d59f8
 
 Vector3F operator*(const Vector3F& v, const Matrix3F& m);  // 0x0041daf0
 Vector3F operator*(const Vector3F& v, const float& s);     // 0x0041dca0
@@ -99,7 +99,7 @@ Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
 Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
-extern "C" float VectorLength(const Vector3F& v);                     // 0x0040ae50
+extern "C" float VectorLength(const Vector3F& v) throw(...);                     // 0x0040ae50
 bool IntersectRayBox(const Vector3F& end, const Vector3F& origin, const BoundingBoxF& box, float* t);  // 0x006989d0
 void* EditorTuning();                                      // 0x00401070
 
@@ -472,11 +472,11 @@ void RetailRotationRing::Update()
     BoundingBoxF bbox = mBlock->GetBBox(2, false, false);
     TransformF scaleTransform;
     scaleTransform.SetRotation(Matrix3F::IDENTITY);
-    scaleTransform.SetTranslation(kZeroVec);
+    scaleTransform.SetTranslation(kZeroVec_15d5a38);
     scaleTransform.SetScale(blockScale);
     bbox.Transform(scaleTransform);
     Vector3Copy position(mBlock->GetPosition());
-    Vector3Copy localOffset(kZeroVec);
+    Vector3Copy localOffset(kZeroVec_15d5a38);
     Matrix3F ringRotation(orientation);
     int axisIndex = 0;
     switch (mRotationAxisID) {
@@ -547,12 +547,12 @@ float RetailRotationRing::GetHandleRadiusBasedOnBoundingBox()
     BoundingBoxF worldBox = mBlock->GetBBox(2, false, false);
     TransformF identityTransform;
     identityTransform.SetRotation(Matrix3F::IDENTITY);
-    identityTransform.SetTranslation(kZeroVec);
+    identityTransform.SetTranslation(kZeroVec_15d5a38);
     identityTransform.SetScale(1.0f);
     worldBox.Transform(identityTransform);
     ReserveScratchSlots<40>();
     Vector3C rayDir = GetHandleDirection(false);
-    Vector3C origin = kZeroVec;
+    Vector3C origin = kZeroVec_15d5a38;
     float rayLength = 100.0f;
     Vector3C castEnd = rayDir * rayLength;
     float boxRad = mCustomScale;
@@ -572,13 +572,13 @@ void RetailRotationRing::CalculateBallOffset()
         BoundingBoxF worldBox = mBlock->GetBBox(2, false, false);
         TransformF identityTransform;
         identityTransform.SetRotation(Matrix3F::IDENTITY);
-        identityTransform.SetTranslation(kZeroVec);
+        identityTransform.SetTranslation(kZeroVec_15d5a38);
         identityTransform.SetScale(1.0f);
         worldBox.Transform(identityTransform);
         ReserveScratchSlots<40>();
         Vector3C rayDir = GetHandleDirection(false);
         float rayLength = 100.0f;
-        Vector3C origin = kZeroVec;
+        Vector3C origin = kZeroVec_15d5a38;
         Vector3C castEnd = rayDir * rayLength;
         float hitParam;
         if (IntersectRayBox(castEnd, origin, worldBox, &hitParam))

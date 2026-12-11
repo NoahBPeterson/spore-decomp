@@ -240,6 +240,8 @@ struct RectF {
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)
+    void __thiscall Init(const float* trans, const float* scale);   // 0x95e810
+    void __thiscall Multiply(const Xform* o);                       // 0x95f860
 };
 struct RenderCtx;
 struct IRenderable {
@@ -345,12 +347,12 @@ struct RenderCtx {
     // @ 0x95bd60
     void __thiscall RenderList(Node* lst, const RectF* r);
 };
-extern "C" IRenderMode* __cdecl GetDefaultMode();                        // 0x951d50
+extern "C" IRenderMode* __cdecl GetDefaultMode() throw(...);                        // 0x951d50
 extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 // ---- items of slice s0095b310 end
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* kSerTypeTable[];                                                          // 0x154eea0
+extern "C" void* kSerTypeTable[];                                                          // 0x154eea0
 extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
 extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
 struct WString16 {   // eastl::basic_string<wchar_t, CoreAllocatorAdapter>, 16 bytes
@@ -918,7 +920,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
     s[1] = -sy;
     s[2] = 0.0f;
     Xform xf0;
-    ((Mat4*)&xf0)->SetScaleTranslate(trans, scale);
+    xf0.Init(trans, scale);
     mat = &xf0;
     if (lst->prev == lst)
         return;
@@ -949,7 +951,7 @@ void __thiscall RenderCtx::RenderList(Node* lst, const RectF* r)
         Xform tmpx;
         if (mat) {
             tmpx = d->xf;
-            ((CM*)&tmpx)->Multiply((float const*)mat);
+            tmpx.Multiply(mat);
             xf = &tmpx;
         }
         float cx0, cy0, cx1, cy1;
@@ -1338,3 +1340,8 @@ void CM::Multiply(const float* o)
             ((int*)m)[0x10] = ((const int*)o)[0x10];
     }
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" { char g_154ede4[4]; }  // 0x0154ede4
+extern "C" { char g_154ede8[4]; }  // 0x0154ede8
+extern "C" { char g_154edec[4]; }  // 0x0154edec

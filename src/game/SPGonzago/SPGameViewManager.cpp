@@ -261,11 +261,11 @@ inline void* operator new(unsigned n, const char* name, int a, int b, int c, int
     return operator new[](n, name, a, b, (char const*)c, d);
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
-extern "C" Viewer*      __cdecl Renderer_0067dd50();                        // 0x67dd50
+extern "C" Viewer*      __cdecl Renderer_0067dd50() throw(...);                        // 0x67dd50
 ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
 EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
-extern "C" LightMgr*    __cdecl EffectsRenderer();                      // 0x67de00
-extern "C" NameMgr*     __cdecl ShadowWorld();                       // 0x67cb20
+extern "C" LightMgr*    __cdecl EffectsRenderer() throw(...);                      // 0x67de00
+extern "C" NameMgr*     __cdecl ShadowWorld() throw(...);                       // 0x67cb20
 SceneA*      __cdecl GetSceneA();                        // 0xb3d470
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)

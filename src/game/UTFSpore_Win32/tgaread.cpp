@@ -12,7 +12,7 @@ extern "C" void*        __stdcall galloc(unsigned int size);                    
 extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
 extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
-extern "C" unsigned long long __stdcall glen_0087d560(void* h);                             // 0x0087d560
+extern "C" unsigned long long __stdcall glen_0087d560(void* h) throw(...);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" char* __cdecl strcpy(char* dst, const char* src);                        // 0x011e0744
 #pragma function(memset)
@@ -27,7 +27,7 @@ extern "C" void*        __stdcall galloc(unsigned int size);                    
 extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
 extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
-extern "C" unsigned long long __stdcall glen_0087d560(void* h);                             // 0x0087d560
+extern "C" unsigned long long __stdcall glen_0087d560(void* h) throw(...);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
 extern "C" char* __cdecl strcpy(char* dst, const char* src);                        // 0x011e0744
 // On-disk TGA header: packed, 18 bytes (retail loads cmap_first as a word at +3).

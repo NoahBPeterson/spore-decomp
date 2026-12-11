@@ -48,7 +48,7 @@ struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocato
     void Reset(void*);  // 0x00928c40
     bool AllocateNewBlock(unsigned int);  // 0x00928ba0
 }; } }
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -131,7 +131,7 @@ namespace SPUIHelpers {
 cSPUILayoutManager_s005f_e1d0* GetLayoutManager();                                                // 0x00805070
 }
 namespace SPUIHelpers {
-extern "C" void AnchorWindowToWindow_00807340(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a);    // 0x00807340
+extern "C" void AnchorWindowToWindow_00807340(IWindow_s005f_e1d0* anchor, IWindow_s005f_e1d0* window, uint32_t flags, int a) throw(...);    // 0x00807340
 }
 namespace SPUIHelpers {
 void BeginModal(IWindow_s005f_e1d0* window, void* callback, int a);                              // 0x008099a0
@@ -140,7 +140,7 @@ namespace SPUIHelpers {
 void EndModal(IWindow_s005f_e1d0* window, uint32_t result, int a);                               // 0x00809c50
 }
 namespace SPUIHelpers {
-extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id);                           // 0x008061c0
+extern "C" void* GetImageFromLayout_008061c0(cSPUILayout_s005f_e1d0* layout, uint32_t id) throw(...);                           // 0x008061c0
 }
 namespace SPUIHelpers {
 void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0
@@ -206,7 +206,7 @@ struct cStringKey {  // table/instance pair with an inline text buffer
 };
 }
 namespace SP {
-extern "C" void FUN_006b56d0(const cStringKey& key, cString_s005f_e1d0& out);  // 0x006b56d0
+extern "C" void FUN_006b56d0(const cStringKey& key, cString_s005f_e1d0& out) throw(...);  // 0x006b56d0
 }
 namespace SP {
 struct cLocalizedEntry {  // 12-byte localized string reference
@@ -589,7 +589,7 @@ void cSPUIChoiceDialog::Init(uint32_t imageID, bool bShowExtra)
 }
 
 // @ 0x006abeb0
-extern "C" void FUN_006abeb0(void* p)
+extern "C" void FUN_006abeb0(void* p) throw(...)
 {
     ((CacheManager*)g_cacheManager)->Method(p, 0, 0, 0, 0, 0);
 }
@@ -670,7 +670,7 @@ void* XmlReader::DeletingDtor(char flags)
 }
 
 // @ 0x00900b10
-extern "C" void FUN_00900b10(void* p, uint32 size)
+extern "C" void FUN_00900b10(void* p, uint32 size) throw(...)
 {
     g_memPool->LockedRealloc(p, size, 0);
 }

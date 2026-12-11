@@ -40,8 +40,8 @@ void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac
 
 void  Delete_GlyphClass(void* g);                                   // 0x008b0280
 int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
-extern "C" T1CharStrings* New_hashClass(tsiMemObject* mem, int count, void* callback, T1Class* owner); // 0x008d1a00
-extern "C" void  put_hashClass(T1CharStrings* table, uint32 name, uint16 code, uint16 length); // 0x008d1c50
+extern "C" T1CharStrings* New_hashClass(tsiMemObject* mem, int count, void* callback, T1Class* owner) throw(...); // 0x008d1a00
+extern "C" void  put_hashClass(T1CharStrings* table, uint32 name, uint16 code, uint16 length) throw(...); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
 
 int16 ReadInt16(void*);                                             // 0x008cc190
@@ -1806,7 +1806,7 @@ struct T1Stream {
     char    pad00d[0x238 - 0x00d];
     uint8   flag;
 };
-extern "C" void* GetEntireStreamIntoMemory(void*);                             // 0x008cc2c0
+extern "C" void* GetEntireStreamIntoMemory(void*) throw(...);                             // 0x008cc2c0
 void  BuildMetricsEtc(T1Class*);                                    // 0x008b8890
 
 // @ 0x008b9e10

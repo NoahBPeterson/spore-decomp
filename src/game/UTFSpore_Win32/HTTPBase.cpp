@@ -47,7 +47,7 @@ char const * HTTPMethodToString(HTTPMethod method)
 // @ 0x00941c40
 namespace EA {
 namespace Internet {
-extern "C" char const * HeaderFieldToFieldString(HTTPHeaderField field)
+extern "C" char const * HeaderFieldToFieldString(HTTPHeaderField field) throw(...)
 {
     switch (field) {
     case 1: return "Cache-Control";

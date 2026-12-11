@@ -35,7 +35,7 @@ void operator delete[](void*);  // 0x00f47380
 struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
 
@@ -149,7 +149,7 @@ static inline bool IsPathSeparator(wchar_t c) {
 // ---- items of slice s009323c0 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive);   // defined at 0x00932890, called earlier in the TU
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...);   // defined at 0x00932890, called earlier in the TU
 
 // ---- items of slice s009350f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int   __cdecl _wspawnv(int mode, const wchar_t* path, const wchar_t* const* argv);
@@ -461,7 +461,7 @@ struct HashRehashPolicy {
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
-extern "C" char g_13ebb38[];   // 0x013ebb38  allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocator.h path
 struct HashTable {
     unsigned int  field_0;      // +0x00
     unsigned int* mpBuckets;    // +0x04
@@ -601,12 +601,12 @@ namespace StdC {
 }
 namespace EA {
 namespace StdC {
-extern "C" wchar_t* UInt64ToStrW(int64_t value, wchar_t* buffer, int base);             // 0x0092d060
+extern "C" wchar_t* UInt64ToStrW(int64_t value, wchar_t* buffer, int base) throw(...);             // 0x0092d060
 }
 }
 namespace EA {
 namespace StdC {
-extern "C" wchar_t* UInt64ToStrW2(uint64_t value, wchar_t* buffer, int base);            // 0x0092d0d0
+extern "C" wchar_t* UInt64ToStrW2(uint64_t value, wchar_t* buffer, int base) throw(...);            // 0x0092d0d0
 }
 }
 namespace EA {
@@ -1149,7 +1149,7 @@ bool Create(const wchar_t* path, bool truncate)
 }  // namespace File
 
 // @ 0x009323c0
-extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists)
+extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
 {
     if (type == 1) {
         bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;
@@ -1248,7 +1248,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 }
 
 // @ 0x00932890
-extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive)
+extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
 {
     wchar_t buf[260];
     if (recursive != 0) {
@@ -1961,7 +1961,7 @@ void HashTable::Insert(HashInsertResult* out, int* key, HashTrueType)
         return;
     }
     HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1);
+    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
     if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
     fresh[3] = 0;
     if (rehash.first) {
@@ -2188,3 +2188,6 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
     return false;
 }
 }  // namespace EA
+
+// globals this file uses, with the values the game starts with
+extern "C" uint32_t g_143e6d8[64] = { 0, 0, 0, 0, 0, 0, 10, 0, 20, 0, 0, 0, 16, 25, 25, 16, 26, 35, 35, 26, 5, 46, 46, 5, 13, 53, 53, 13, 2, 23, 23, 2, 0x6c0025u, 0x250073u, 0x73006cu, 0x6c0025u, 0x64006cu, 0x6c0025u, 115, 0x74002eu, 0x70006du, 0, 0x650074u, 0x70006du, 0, 0xa000du, 0, 0x25005bu, 0x5d0073u, 0x730025u, 0, 0x6c0025u, 0x200073u, 0x20003du, 0x6c0025u, 0x250073u, 0x73006cu, 0, 0x730025u, 0, 0x6e494145u, 0x6c694669u, 101, 0 };  // 0x0143e6d8

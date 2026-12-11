@@ -16,7 +16,7 @@ struct Counted {  // defined in SPGonzago/SPFruitManager.cpp
 };
 struct cSPColorRGB;
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*); }  // 0x006a11b0
+namespace SP { extern "C" bool GetPropertyAsColorRGB(SP::cPropertyList const*, unsigned int, cSPColorRGB*) throw(...); }  // 0x006a11b0
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
@@ -83,7 +83,7 @@ struct cSPEditorBlock {
     uint32_t mInstance;           // +0x1c
 };
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
-extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
+extern "C" void   GetPropertyAsKey_006a1250(cPropertyList* pl, uint32_t key, void* out) throw(...);        // @ 0x006a1250
 struct Property {
     char pad[0x12];
     uint16_t mType;               // +0x12

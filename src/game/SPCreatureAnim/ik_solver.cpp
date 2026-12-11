@@ -27,7 +27,7 @@ struct Mat3 {
 // unnamed retail callees and globals (address in the comment)
 extern "C" float __cdecl Smoothstep(float a, float b, float t);                                  // 0x009b01e0
 extern "C" Vec3* __cdecl QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v);     // 0x0099c1a0
-extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m);                         // 0x009a4f10
+extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
 extern "C" void  __cdecl Matrix33Conjugate(Mat3* out, const Mat3* a, const Mat3* b);            // 0x009e5c30
 extern "C" Vec3* __cdecl SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d); // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
@@ -37,7 +37,7 @@ int g_ikUseRatioScale = 0;   // 0x0166bffc
 float g_ikRatioScale = 1.0f;      // 0x01550a58
 float g_ikPushRange = 0.3f;       // 0x01550a08
 float g_ikHeavyWeight = 50.0f;     // 0x01550a04
-extern float g_leashBase;         // 0x01550a10
+extern float kLimbRatioGain;         // 0x01550a10
 float g_leashExtra = 0.12f;        // 0x01550a14
 float g_leashAlt = 0.0f;          // 0x0166bff4
 int g_collideFlag = 1;       // 0x01550a68
@@ -45,8 +45,8 @@ int g_holdEnabled = 1;       // 0x01550ad4
 float g_blend = 0.0f;             // 0x0166c000
 
 static const float g_negOne = -1.0f;      // 0x013eb1bc (-1.0f)
-extern const float HK_REAL_ONE;   // 0x01485720
-extern const float g_IKConst70;   // 0x01470f1c
+extern "C" const float DAT_01485720;   // 0x01485720
+extern const float g_01470f1c;   // 0x01470f1c
 static const float g_IKConst84 = 4.0f;   // 0x014853e0
 static const float g_IKConst1c = -2.0f;   // 0x013ef61c
 
@@ -506,19 +506,19 @@ void IkBonePair::ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target, 
 void IkBonePair::BuildCoefficients(float a, float b, float c, float d)
 {
     mCoef98 = a - c;
-    mCoef9c = HK_REAL_ONE / a;
+    mCoef9c = DAT_01485720 / a;
     float f1 = g_negOne / ((a * c) * g_IKConst84);
     mCoefA4 = f1;
     mCoefAc = (f1 * (c - a)) * (c - a);
     mCoefA0 = a + c;
     mCoefB0 = b - d;
-    float f2 = HK_REAL_ONE / ((b * d) * g_IKConst84);
-    mCoefB8 = ((d - b) * f2) * g_IKConst70;
+    float f2 = DAT_01485720 / ((b * d) * g_IKConst84);
+    mCoefB8 = ((d - b) * f2) * g_01470f1c;
     mCoefB4 = f2;
     mCoefA8 = (f1 * (a + c)) * g_IKConst1c;
     mCoefBc = (f2 * (b + d)) * (b + d);
     mCoefC0 = b + d;
-    mCoefC4 = HK_REAL_ONE / b;
+    mCoefC4 = DAT_01485720 / b;
 }
 
 // @ 0x009e6c60
@@ -552,19 +552,19 @@ void Mat3::BuildOuterProduct(const float* v, float a, float b)
     float vz = v[2];
     float vx = v[0];
 
-    m[0] = (HK_REAL_ONE - vx * vx) * a + vx * vx;
-    float oneMinusA_z = (HK_REAL_ONE - a) * vz;
-    float oneMinusA_xy = ((HK_REAL_ONE - a) * vy) * vx;
+    m[0] = (DAT_01485720 - vx * vx) * a + vx * vx;
+    float oneMinusA_z = (DAT_01485720 - a) * vz;
+    float oneMinusA_xy = ((DAT_01485720 - a) * vy) * vx;
     m[1] = oneMinusA_xy - vz * b;
     float oneMinusA_xz = oneMinusA_z * vx;
     m[2] = vy * b + oneMinusA_xz;
     m[3] = vz * b + oneMinusA_xy;
     float oneMinusA_yz = oneMinusA_z * vy;
     m[7] = vx * b + oneMinusA_yz;
-    m[4] = (HK_REAL_ONE - vy * vy) * a + vy * vy;
+    m[4] = (DAT_01485720 - vy * vy) * a + vy * vy;
     m[5] = oneMinusA_yz - vx * b;
     m[6] = oneMinusA_xz - vy * b;
-    m[8] = (HK_REAL_ONE - vz * vz) * a + vz * vz;
+    m[8] = (DAT_01485720 - vz * vz) * a + vz * vz;
 }
 
 // @ 0x009ec360
@@ -1331,7 +1331,7 @@ void __thiscall IKContext::Update(Body* p)
         p->prev = p->pos;
 
         bool near_ = ((p->goal_mode & 7) == 0) && ((p->static_data->flags & 4) != 0);
-        float lo = g_leashBase;
+        float lo = kLimbRatioGain;
         if (((p->goal_mode & 7) == 0) && ((p->static_data->flags & 2) == 0) && ((parent->static_data->flags & 2) != 0))
             lo = 0.0f;
         float hi = near_ ? g_leashExtra : g_leashAlt;

@@ -230,7 +230,7 @@ struct AudioSystem {                        // EA::Audio::GetSystemAT() result
 }
 namespace EA {
 namespace Audio {
-extern "C" AudioSystem* __cdecl GetSystemAT();         // 0x00a206f0
+extern "C" AudioSystem* __cdecl GetSystemAT() throw(...);         // 0x00a206f0
 }
 }
 namespace EA {

@@ -62,9 +62,9 @@ void*  FUN_00c0f8a0(void*, uint32_t);                 // 0x00c0f8a0 thiscall (Ge
 char   FUN_00c0b860(void*, void*);                    // 0x00c0b860 thiscall
 char   FUN_00c0e8d0(void*, void*, int);               // 0x00c0e8d0 thiscall
 char   FUN_00c02600(void*, void*);                    // 0x00c02600 thiscall (IsValidNeighbourEntry)
-extern "C" void   FUN_00b3d850(void*);                           // 0x00b3d850 thiscall
+extern "C" void   FUN_00b3d850(void*) throw(...);                           // 0x00b3d850 thiscall
 char   FUN_00c03520(void*, void*);                    // 0x00c03520 thiscall (second neighbour filter)
-extern "C" void   FUN_00b3d870(void*);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
+extern "C" void   FUN_00b3d870(void*) throw(...);                           // 0x00b3d870 thiscall (advance with FUN_00c03520)
 char   FUN_00d6e1a0(void*, void*);                    // 0x00d6e1a0 cdecl
 char   FUN_00c12400(void*, int);                      // 0x00c12400 thiscall (AnimationFinished)
 struct PlanetModelStub {

@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb844[];
-extern "C" char g_13eb90c[];
+extern "C" char vtbl_SlotMessage[];  // 0x013eb844
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
 extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
@@ -133,7 +133,7 @@ extern void* g_vtbl_01464450;         // 0x01464450 cGonzagoTimer vtable (set la
 extern char g_szSimulator[];          // 0x013f09b4 "Simulator"
 extern char g_szAllocatorH[];         // 0x013ebb38 "...EASTL/allocator.h"
 void*  __cdecl PropertyManager();                               // 0x0067de30
-extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut);   // 0x006a1250
+extern "C" bool   __cdecl GetPropertyAsKey_006a1250(void* pProp, uint32_t nKey, void* pOut) throw(...);   // 0x006a1250
 bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray);  // 0x006a0840
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
@@ -616,8 +616,8 @@ struct ListAnchor
 Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
 uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
-extern "C" void CreateGameDataVector();  // 0x00cd7d10
-extern "C" void Fn_00d3d420();  // 0x00d3d420
+extern "C" void CreateGameDataVector() throw(...);  // 0x00cd7d10
+extern "C" void Fn_00d3d420() throw(...);  // 0x00d3d420
 void GameData_fed010();  // 0x00fed010
 void GameData_b1e520();  // 0x00b1e500 / 0x00b1e520
 typedef void (*GameDataFn)();
@@ -899,8 +899,8 @@ struct cSPMissionManager_s00fe_d430
 // ---- items of slice s00fed430 end
 
 // ---- items of slice s00fee3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SpaceGameGet();                                                   // 0x01002bd0
-extern "C" void* GetSpaceRelationshipTuning();                                     // 0x010407c0
+extern "C" void* SpaceGameGet() throw(...);                                                   // 0x01002bd0
+extern "C" void* GetSpaceRelationshipTuning() throw(...);                                     // 0x010407c0
 void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
 struct cSPMission_s00fe_e3d0;
@@ -1291,7 +1291,7 @@ void SP::cSPMissionManager::FUN_00feba50()
     mDebugDraw = (mDebugDraw == 0);
 }
 
-extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
+extern "C" SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 
 // @ 0x00febb90
 u8 SP::cSPMissionManager::Write(void* stream)
@@ -1979,7 +1979,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
 void cTimerList::FUN_00fecfc0(const tTimerValue& rValue)
 {
     tTimerNode* pFirst = mpNext;
-    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     tTimerValue* pv = &pNode->mValue;
     if (pv != 0)
         pv->CopyFrom(&rValue);
@@ -2465,9 +2465,9 @@ bool cSPMissionManager_s00fe_d430::RemoveMission(cSPMission_s00fe_d430* mission)
     {
         MessageBasicRC5 msg;
         msg.mId = 0x38cf2ff;
-        msg.vftable0 = (int)g_13eb90c;
+        msg.vftable0 = (int)vtbl_UI_BehaviorMessage;
         _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-        msg.vftable0 = (int)g_13eb844;
+        msg.vftable0 = (int)vtbl_SlotMessage;
         msg.mRCFlags = 0;
         *(void**)&msg.mData = mission;
         cMessageServer* server = MessageServer();
@@ -3472,3 +3472,6 @@ void* SP::GetMissionManager()
 {
     return gMissionManagerInstance;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_14948dc[84] = { 116, 0, 82, 0, 101, 0, 99, 0, 101, 0, 110, 0, 116, 0, 77, 0, 105, 0, 115, 0, 115, 0, 105, 0, 111, 0, 110, 0, 0, 0, 0, 0, 77, 0, 105, 0, 115, 0, 115, 0, 105, 0, 111, 0, 110, 0, 32, 0, 77, 0, 97, 0, 110, 0, 97, 0, 103, 0, 101, 0, 114, 0, 32, 0, 83, 0, 105, 0, 109, 0, 117, 0, 108, 0, 97, 0, 116, 0, 111, 0, 114, 0, 0, 0 };  // 0x014948dc

@@ -22,21 +22,21 @@ namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*,
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 bool FUN_006b4f40(char const*);  // 0x006b4f40
 namespace eastl { class allocator; }
-namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*); }  // 0x006a1400
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const*, unsigned int, eastl::basic_string<wchar_t, eastl::allocator>*) throw(...); }  // 0x006a1400
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 unsigned int FUN_006b8ca0(unsigned int);  // 0x006b8ca0
 using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemsetT(void*, int, uint32_t);                   // 0x011e073e
-extern "C" char  g_allocTag[];                    // 0x013ebc58 "App"
-extern "C" char  g_fileEASTL[];                   // 0x013ebb38
+extern "C" char  DAT_013ebc58[];                    // 0x013ebc58 "App"
+extern "C" char  kEastlAllocFile[];                   // 0x013ebb38
 extern "C" void __cdecl ReadInt32(void*, void*, int, int);        // 0x093a780
 
 // ---- SP/EA intrusive hashtable (shared by the global map at 0x0152b5f8) ----
@@ -537,7 +537,7 @@ WFixed* WFixed::Append(const wchar_t* s)
 int* VecBuf::Init(uint32_t n, void* tag)
 {
     (void)tag;
-    void* p = n ? operator new[](n, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+    void* p = n ? operator new[](n, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
     b = (int*)p;
     e = (int*)p;
     c = (int*)((char*)p + n);
@@ -667,7 +667,7 @@ void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
             const uint32_t nPrevSize = (uint32_t)(e - b);
             const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
             const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
             Elem28* pNewEnd = UninitReloc28(b, position, pNewData);
             DestroyRange28(b, position, pNewData);
             UninitFillN28(pNewEnd, n, value);
@@ -833,3 +833,7 @@ extern "C" int SetCount(int n)
     int count = (int)(g_arrayEnd - g_array) / 0x28;
     if (n < count) r = n;
     return r;}
+
+// globals this file uses, with the values the game starts with
+extern "C" char* g_array = 0;  // 0x015fea00
+extern "C" int g_15fe7b8 = 0;  // 0x015fe7b8

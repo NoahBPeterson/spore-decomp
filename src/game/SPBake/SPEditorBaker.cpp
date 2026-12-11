@@ -147,7 +147,7 @@ struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
 void Obj15_20070(void*);  // 0x00720070
-extern "C" bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);  // 0x004bbe20
 unsigned char GetGlobalExportFlag();  // 0x00461510
 unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
 bool FUN_006b2090(void*, char);  // 0x006b2090
@@ -161,7 +161,7 @@ namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } 
 namespace EA { namespace IO { namespace File { bool Copy(wchar_t const*, wchar_t const*, bool); } } }  // 0x00932030
 void FUN_006b4840();  // 0x006b4840
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 using EA::ResourceMan::Resource;
 using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
@@ -1593,7 +1593,7 @@ namespace ArgScript {
     };
 }
 namespace ArgScript {
-    extern "C" void Output_00841000(void* pOutput, const char* fmt, ...);  // 0x00841000
+    extern "C" void Output_00841000(void* pOutput, const char* fmt, ...) throw(...);  // 0x00841000
 }
 namespace ArgScript {
     class ICommand_s0040_4660 {
@@ -2382,7 +2382,7 @@ extern void  __fastcall FUN_004204d0(void* self, int, const KeyedRecord_s0040_a1
 extern void  __fastcall FUN_00420390(void* self, int, Iter28_s0040_a170 it, void* out);                 // assign (ret 0x20)
 extern "C" Iter28_s0040_a170* FindIf(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
                                        Iter28_s0040_a170 last, const KeyFlags* info,
-                                       const ResourceKey* key);                          // find_if
+                                       const ResourceKey* key) throw(...);                          // find_if
 struct EditorList {
     char pad[0xc4];          // vptr + 0xc4 == slots at +0xc8
     SlotMap slots;
@@ -2499,7 +2499,7 @@ void GetWorldCenter(Vector3_s0040_a9c0* out, World* w);         // 0x46BFD0
 void SetWorldCenter(World* w, Vector3_s0040_a9c0 v, int flag);  // 0x4934D0
 void UpdateWorld(World* w);                          // 0x4B7660
 Vector3_s0040_a9c0 VectorSub(const Vector3_s0040_a9c0& a, const Vector3_s0040_a9c0& b);  // 0x41DB10
-extern "C" float VectorLength(const Vector3_s0040_a9c0* v);
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...);
 struct NearbyObjectList {
     char pad0[0x228]; uint32_t m_unk228;
     char pad1[4];     uint32_t m_unk230;
@@ -2581,7 +2581,7 @@ struct Provider {
     virtual bool GetProp(uint32_t id, Prop** out);                // slot 9 (0x24)
 };
 Sink* GetSink();                  // FUN_0067de30
-extern "C" bool __cdecl GetPropertyAsKeyGroup(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
+extern "C" bool __cdecl GetPropertyAsKeyGroup(Releasable* obj, uint32_t id, void** out) throw(...);   // FUN_006a12e0
 Dir* __cdecl GetDir(void* p);                                               // FUN_006b1f90
 void __cdecl FormatPath(wchar_t* dst, const wchar_t* fmt, ...);             // FUN_0041e050
 void __cdecl ProcessLayout(void*, uint32_t, uint32_t, uint32_t, void*, void*, void*, void*); // FUN_0042ff00
@@ -2665,7 +2665,7 @@ struct Dispatcher {   // this = Obj + 4 (second base)
 // ---- items of slice s0040e5b0 end
 
 // ---- items of slice s0040eb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;                                      // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                                      // 0x01485720 (1.0f)
 #define VS1(p) virtual void p##_a();
 #define VS2(p) VS1(p##0) VS1(p##1)
 #define VS4(p) VS2(p##0) VS2(p##1)
@@ -2827,7 +2827,7 @@ inline void* operator new(unsigned size, const char* name) {
     uint32_t dead[1];
     return EASTL_allocator_allocate(size, name, 0, 0, 0, 0);
 }
-extern "C" void __cdecl BakeMeshTexCoords(Key* key, PartXform38* xf, int mode);     // 0x006DBED0
+extern "C" void __cdecl BakeMeshTexCoords(Key* key, PartXform38* xf, int mode) throw(...);     // 0x006DBED0
 void __cdecl FitPart(PartXform38* xf, Key* key);                 // 0x00734D00
 void __cdecl TouchPart(Key* key, int a, int mode);               // 0x007541B0
 int __cdecl QueryPart(Key* key, int a, int b, int c, int d);     // 0x0071DDC0
@@ -3995,7 +3995,7 @@ struct PropList_s0041_7d60 {
     uint32_t pad[2];
     PropEntry* mpEntries;                            // +0x08
 };
-extern "C" uint32_t* FindStream_0071de40(PropList_s0041_7d60* list, int id, int a, int b, int c);   // FUN_0071de40
+extern "C" uint32_t* FindStream_0071de40(PropList_s0041_7d60* list, int id, int a, int b, int c) throw(...);   // FUN_0071de40
 int FindPropIndex(PropList_s0041_7d60* list, int id, int a, int b, int c);    // FUN_0071ddc0
 struct PropKey { uint32_t a, b, c; };
 class Manager1 {
@@ -5469,7 +5469,7 @@ struct Editor_s0040_aeb0 {
 };
 int   __cdecl FUN_0071dd80(int key, int flag);                       // 0x0071dd80
 void  __cdecl FUN_007387f0(int key);                                 // 0x007387f0
-extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
+extern "C" bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance) throw(...);
 void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
@@ -5482,7 +5482,7 @@ void  __fastcall FUN_0041ccc0(void* self, int, void* value);          // 0x0041c
 bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
 bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
-extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out);  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
 }
 void  __fastcall FUN_0041eb80(void* self);                            // 0x0041eb80 (thiscall, ret)
 void  __cdecl FUN_00732270(void* src, void* out);                     // 0x00732270
@@ -5609,7 +5609,7 @@ public:
 extern const float g_13eb2ac;  // 0x13eb2ac
 int g_KeyA = -382626818;  // 0x13eb2cc
 int g_KeyB = -462660974;  // 0x13eb2d0
-extern int g_KeyC;  // 0x13eb2d4
+extern "C" int g_KeyC;  // 0x13eb2d4
 int g_KeyD = 555744430;  // 0x13eb2c4
 int g_KeyE = -1247775306;  // 0x13eb2c8
 struct RefreshWStr_s0040_d2d0 {                                            // eastl wstring built from a C string
@@ -5746,7 +5746,7 @@ virtual void p4();
 virtual void p5();
     virtual SlotInfo* Lookup(uint32_t lo, uint32_t hi);
 };
-extern "C" SlotTable_s0041_0d70* __cdecl GraphicsSystem_0067dda0();                      // 0x0067dda0
+extern "C" SlotTable_s0041_0d70* __cdecl GraphicsSystem_0067dda0() throw(...);                      // 0x0067dda0
 struct Callback {
     uint32_t d[5];
     Callback(const Callback& o);                        // 0x0041eae0
@@ -6110,7 +6110,7 @@ namespace A {
 Vec3* __cdecl Vec3Transform(Vec3* out, const Vec3* v, const Vec3* m);                 // unchecked helper
 }
 namespace A {
-extern "C" Vec3* __cdecl CatmullRom(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t); // 4224b0
+extern "C" Vec3* __cdecl CatmullRom(Vec3* out, const Vec3* a, const Vec3* b, const Vec3* c, const Vec3* d, float t) throw(...); // 4224b0
 }
 namespace A {
 Vec3* __cdecl Vec3Blend(Vec3* out, const Vec3* a, const Vec3* b, float t, const float* w, const Vec3* c); // 413cc0
@@ -8043,7 +8043,7 @@ void NearbyObjectList::Refresh(void* listener)
 }
 
 // @ 0x0040ae50
-extern "C" float VectorLength(const Vector3_s0040_a9c0* v)
+extern "C" float VectorLength(const Vector3_s0040_a9c0* v) throw(...)
 {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
 }
@@ -8554,7 +8554,7 @@ ColorKey_s0040_ccb0::ColorKey_s0040_ccb0()
     type = 2;
     a = g_1485378;
     b2 = g_1485378;
-    c = kOne;
+    c = DAT_01485720;
     d = g_1485378;
     r = 0x5c;
     g = 0x44;
@@ -8950,7 +8950,7 @@ bool EditorPartList::ProcessBatch()
 // @ 0x0040efa0
 void PartTransform::Invert()
 {
-    mScale = kOne / mScale;
+    mScale = DAT_01485720 / mScale;
     Matrix3_s0040_eb70 tmp;
     mRotation = *Matrix3Inverse(&tmp, &mRotation);
     mPosition *= -mScale;
@@ -9466,7 +9466,7 @@ int Builder::BuildRope(Node* nodes, int count, int idx, uint32_t colA, uint32_t 
 }  // namespace A
 
 // @ 0x00413cc0
-extern "C" Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c)
+extern "C" Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void* a, const void* b, Vector3_s0041_3cc0 c) throw(...)
 {
     Vector3_s0041_3cc0 tmp;
     Vector3_s0041_3cc0 v = *CrossLike(&tmp, b, a);
@@ -9477,7 +9477,7 @@ extern "C" Vector3_s0041_3cc0* ComputeVector(Vector3_s0041_3cc0* ret, const void
 }
 
 // @ 0x00413d60
-extern "C" float MinComponent(Vector3_s0041_3cc0* v)
+extern "C" float MinComponent(Vector3_s0041_3cc0* v) throw(...)
 {
     return min_ref(min_ref((*v)[0], (*v)[1]), (*v)[2]);
 }
@@ -11239,7 +11239,7 @@ bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uin
 }
 
 // @ 0x0042ff00
-extern "C" void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf)
+extern "C" void __cdecl BakeSpritesCreateThunk(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf) throw(...)
 {
     BakeSpritesCreate(vecA, f24, f28, f20, vecB, v8, elems, xf);
 }
@@ -11342,3 +11342,7 @@ int CEditorResourceThunk::f(void* p)
     return 0;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+uint32_t g_ResType5 = 0;  // 0x015d13b8
+extern "C" int g_KeyC = -1359649903;  // 0x013eb2d4

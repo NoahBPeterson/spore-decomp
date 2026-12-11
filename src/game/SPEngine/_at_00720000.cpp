@@ -20,7 +20,7 @@ struct GmeModelPtrVec;
 void MergeMeshesIntoModels(int, GmeBatchItem**, unsigned int*, GmeModelPtrVec*, void*);  // 0x0072d6a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+extern "C" bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*) throw(...);  // 0x006acfe0
 bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 
@@ -509,7 +509,7 @@ namespace resfac {
 // ---- items of slice s0072f830 end
 
 // @ 0x00720200
-extern "C" Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest)
+extern "C" Vertex3D* Obj15_20200(Vertex3D* first, Vertex3D* last, Vertex3D* dest) throw(...)
 {    while (first != last) {
         if (dest)
             *dest = *first;
@@ -626,7 +626,7 @@ void FUN_0072f9b0(palette::RWResource* resource, palette::vector<palette::intrus
 }
 
 // @ 0x0072fff0
-extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out)
+extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out) throw(...)
 {
     using namespace resfac;
 

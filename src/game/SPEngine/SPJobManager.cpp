@@ -60,7 +60,7 @@ namespace Thread {
 void* GetThreadId();                                                // 0x00921cc0
 }
 }
-extern "C" unsigned int GetCurrentThreadPriority();                                // 0x00921d70
+extern "C" unsigned int GetCurrentThreadPriority() throw(...);                                // 0x00921d70
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 
@@ -1153,7 +1153,7 @@ void cJobManagerExt::CheckDependentPriority(cJobData* job, int priority)
 }
 
 // @ 0x00690b80
-extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value)
+extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...)
 {
     (void)vec; (void)pos; (void)value;
 }
@@ -1610,3 +1610,7 @@ bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWai
     MutexScopedLock lock(&mMutex);
     return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
 }
+
+// globals this file uses, with the values the game starts with
+char g_DefaultJobName[4];  // 0x013ec47c
+unsigned int g_MutexFlags = 0xffffffffu;  // 0x01403750

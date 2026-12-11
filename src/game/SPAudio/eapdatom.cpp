@@ -79,7 +79,7 @@ int atom_getint(Atom* a)
 }
 
 // @ 0x00a46790
-extern "C" Sym2 atom_getsymbol(Atom* in)
+extern "C" Sym2 atom_getsymbol(Atom* in) throw(...)
 {
     if (in->type == 2)
         return *(Sym2*)in->v;
@@ -103,7 +103,7 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
 }
 
 // @ 0x00a46830
-extern "C" Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
+extern "C" Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms) throw(...)
 {
     char buf[1008];
     int used = 0;
@@ -139,13 +139,13 @@ inline float atom_getfloat_at(int i, int n, Atom* arr)
 }
 
 // @ 0x00a46920
-extern "C" int atom_getint_at(int i, int n, Atom* arr)
+extern "C" int atom_getint_at(int i, int n, Atom* arr) throw(...)
 {
     return (int)atom_getfloat_at(i, n, arr);
 }
 
 // @ 0x00a46950
-extern "C" Sym2 atom_getsymbol_at(int i, int n, Atom* arr)
+extern "C" Sym2 atom_getsymbol_at(int i, int n, Atom* arr) throw(...)
 {
     if (n <= i)
         return gEmptySymbol;

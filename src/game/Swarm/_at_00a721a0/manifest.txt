@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Swarm/_at_00a721a0.cpp  ?resize@IntVector@@QAEXI@Z  00a730c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

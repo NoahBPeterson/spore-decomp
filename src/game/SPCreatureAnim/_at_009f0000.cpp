@@ -36,7 +36,7 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-extern "C" void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
+extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
 struct Cr_s009fa9a0;
 void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -181,13 +181,13 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 // ---- items of slice s009fa9a0 end
 
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  GetSystemAT();                 // 0x00a206f0
+extern "C" void*  GetSystemAT() throw(...);                 // 0x00a206f0
 float g_166c978 = 0.0f;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
 float g_166ca3c = 0.0f;   // 0x0166ca3c
 float g_166ca40 = 0.0f;   // 0x0166ca40
-extern float  g_1485720;   // 0x01485720 (1.0f)
+extern "C" float  DAT_01485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
@@ -380,7 +380,7 @@ float animLayoutScale(AnimLayout* self)
 }
 
 // @ 0x009f9dc0
-extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self)
+extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 {
     self->m_mat[0] = self->m_src[0];
     self->m_mat[1] = self->m_src[1];
@@ -620,7 +620,7 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa770
-extern "C" void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self)
+extern "C" void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     fn_009fa310(owner, self);
 
@@ -653,7 +653,7 @@ void animLayoutResetOne(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa870
-extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self)
+extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     animLayoutResetOne(owner, self);
 
@@ -1017,7 +1017,7 @@ void AdvanceTimer(void* self, float dt)
 }
 
 // @ 0x009fbc50
-extern "C" void AudioSetListener3(int a1, float b, float c, float d)
+extern "C" void AudioSetListener3(int a1, float b, float c, float d) throw(...)
 {
     void* s = GetSystemAT();
     if (!s)
@@ -1031,14 +1031,14 @@ extern "C" void AudioSetListener3(int a1, float b, float c, float d)
 }
 
 // @ 0x009fbcd0
-extern "C" void AudioSetEvent9(void* p, int v)
+extern "C" void AudioSetEvent9(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x40))(p, 9, v, 1);
 }
 
 // @ 0x009fbcf0
-extern "C" void AudioSetEvent10(void* p, int v)
+extern "C" void AudioSetEvent10(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x44))(p, 10, (int)&v, 1);
@@ -1052,14 +1052,14 @@ void AudioSetFlag(void* p, char v)
 }
 
 // @ 0x009fbd30
-extern "C" void AudioSetEvent5(void* p, int v)
+extern "C" void AudioSetEvent5(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x40))(p, 5, v, 1);
 }
 
 // @ 0x009fbd50
-extern "C" void AudioSetEvent1(void* p, int v)
+extern "C" void AudioSetEvent1(void* p, int v) throw(...)
 {
     if (p)
         ((vt_v_iii)VT(p, 0x44))(p, 1, (int)&v, 1);
@@ -1124,7 +1124,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f04 = g_166ca38;
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
-    desc.f10 = g_1485720;
+    desc.f10 = DAT_01485720;
     ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);
@@ -1177,7 +1177,7 @@ bool EffectsSpawn(void* a, int b, void* c, int d, int e, void** out)
 }
 
 // @ 0x009fc050
-extern "C" bool EffectsSpawnThunk_009fc050(int a, int b, int c, int d, int e)
+extern "C" bool EffectsSpawnThunk_009fc050(int a, int b, int c, int d, int e) throw(...)
 {
     return EffectsSpawn((void*)a, 0, (void*)b, c, d, (void**)e);
 }
@@ -1240,7 +1240,7 @@ void BehaviorTableExpand(int self)
 }
 
 // @ 0x009fc220
-extern "C" void BehaviorTableDedup(int self)
+extern "C" void BehaviorTableDedup(int self) throw(...)
 {
     char* p = (char*)self;
     BehaviorTableExpand(self);
@@ -1362,7 +1362,7 @@ void AnimGoal::CopyFiltersFrom(AnimGoal* o)
 
 // @ 0x009ff880
 #pragma optimize("gt", off)
-extern "C" void __cdecl UpdateGoalWeight(int src, AnimGoal* g)
+extern "C" void __cdecl UpdateGoalWeight(int src, AnimGoal* g) throw(...)
 {
     int state = g->field_c0;
     if (state == 0)
@@ -1474,3 +1474,6 @@ AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
     field_ec = o->field_ec;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+uint8 g_166cb6c;  // 0x0166cb6c

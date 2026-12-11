@@ -48,10 +48,10 @@ struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
 }; }
 void operator delete[](void*);  // 0x00f47380
 class tIWindow;
-extern "C" void SetImageFromKey(tIWindow*, unsigned int*);  // 0x00e2f5c0
+extern "C" void SetImageFromKey(tIWindow*, unsigned int*) throw(...);  // 0x00e2f5c0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void* FUN_010666a0();  // 0x010666a0
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -60,7 +60,7 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
 extern void* g_15b9448;                                        // 0x015b9448
@@ -241,10 +241,10 @@ extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x0
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
-extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
+extern "C" void SetMoneyString_008822e0(double v, void* buf, int n, int a, int b) throw(...);   // 0x008822e0
 extern "C" void SetNumberString(int lo, int hi, void* buf, int n);        // 0x00881ae0
 extern "C" wchar_t* wcsncat_(wchar_t* dst, const wchar_t* src, unsigned n);// 0x13cc380
-extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
+extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 extern void* g_15b9448;                                        // 0x015b9448
 struct cSPUISpaceTrading {
     // The three sub-object vtable slots.  The original constructor and
@@ -300,7 +300,7 @@ struct cSPUISpaceTrading {
 extern "C" cSPUILayout_s0107_59c0*     FUN_00dd1ca0(void);                // 0x00dd1ca0 (global layout getter)
 extern "C" AudioSystem*     GetSystemAT(void);                 // 0x00a206f0
 extern "C" MessageServerT*  MessageServer(void);               // 0x0067dcc0
-extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
+extern "C" Global16E0D08* g_16e0d08;                               // 0x016e0d08
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char __cdecl FUN_008076f0(void* p);        // 0x008076f0
@@ -595,7 +595,7 @@ cSPSpaceTrading_s0107_6540* GetSpaceTrading_s0107_6540();                       
 struct ObjB490 {
     void Fn(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00ae7e10 (ret 0x10)
 };
-extern "C" ObjB490* GetUiCtl();                                           // 0x00b3d490
+extern "C" ObjB490* GetUiCtl() throw(...);                                           // 0x00b3d490
 struct Empire { char pad[0x58]; uint32_t f58; };
 struct StarManager {
     Empire* GetEmpireByID(uint32_t id);   // 0x00ba9370
@@ -603,7 +603,7 @@ struct StarManager {
 struct NounManager {
     uint32_t GetAvatar();   // 0x00b1fdb0
 };
-extern "C" NounManager* FUN_01021240();                                    // 0x01021240 (SP::cSPMission::FUN_01021240)
+extern "C" NounManager* FUN_01021240() throw(...);                                    // 0x01021240 (SP::cSPMission::FUN_01021240)
 struct Planet { char pad[0x13c]; uint32_t f13c; };
 Planet* GetActivePlanet();                                    // 0x01021260
 struct ObjAED4D0 {
@@ -707,7 +707,7 @@ PAD(34);
     virtual uint32_t GetItemCount();                           // +0x8c
 };
 struct SpaceGame { PlayerInventory* GetPlayerInventory(); };       // 0x00a1ad60
-extern "C" SpaceGame* SpaceGameGet();                                         // 0x01002bd0
+extern "C" SpaceGame* SpaceGameGet() throw(...);                                         // 0x01002bd0
 static __forceinline void ItemLoop(cSPUISpaceTrading_s0107_6540* t, uint32_t flag)
 {
     int n = 10;
@@ -770,10 +770,10 @@ struct TradeCtl {
 };
 struct TradeId  { u32 a, b, c; };
 struct TradePos { float x, y, z; };
-extern "C" void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag); // 0x00807600
+extern "C" void* __cdecl FUN_00807600(const wchar_t* name, void* pOut, int flag) throw(...); // 0x00807600
 bool  __cdecl FUN_00807690_s0107_7470(void* p, int flag);                         // 0x00807690
 Obj*  __cdecl SP_GetActivePlanet();                                    // 0x01021260
-extern "C" void* __stdcall CursorManager_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d); // 0x0067caf0
+extern "C" void* __stdcall CursorManager_0067caf0(TradeId ids, int a, int b, float x, float y, float z, int c, int d) throw(...); // 0x0067caf0
 namespace SP {
 struct cSPUISpaceTrading_s0107_7470 {
     u8    mPad00[0x0c];

@@ -27,7 +27,7 @@ struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
 struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     void GatherUnprocessed(void*);  // 0x00838350
 };
-extern "C" int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
+extern "C" int Sprintf16(short*, wchar_t const*, ...) throw(...);  // 0x009399c0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -522,7 +522,7 @@ void Detokenizer_s0067_3c50::Ctor()
 { }
 
 // @ 0x00674170
-extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value)
+extern "C" void* FillN_00674170(unsigned short* first, unsigned n, unsigned short value) throw(...)
 {
     unsigned short* p = first;
     unsigned short* end = first + n;

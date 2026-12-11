@@ -198,7 +198,7 @@ extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
 extern "C" png_structp __cdecl png_create_png_struct(int, png_malloc_ptr, png_voidp);       // 0x0086d690
-extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp);       // 0x0086d710
+extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp) throw(...);       // 0x0086d710
 extern "C" void __cdecl png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr,
                                         png_free_ptr);                                      // 0x0086d7a0
 extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,
@@ -260,7 +260,7 @@ extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);   
 extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
 extern "C" png_structp __cdecl png_create_png_struct(int, png_malloc_ptr, png_voidp);       // 0x0086d690
-extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp);       // 0x0086d710
+extern "C" void __cdecl png_destroy_struct_2(png_structp, png_free_ptr, png_voidp) throw(...);       // 0x0086d710
 extern "C" void __cdecl png_set_mem_fn(png_structp, png_voidp, png_malloc_ptr,
                                         png_free_ptr);                                      // 0x0086d7a0
 extern "C" void __cdecl png_set_error_fn(png_structp, png_voidp, png_error_ptr,

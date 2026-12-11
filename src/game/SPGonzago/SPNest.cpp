@@ -73,9 +73,9 @@ struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
-extern "C" float FUN_00c0b440(unsigned int);  // 0x00c0b440
+extern "C" float FUN_00c0b440(unsigned int) throw(...);  // 0x00c0b440
 class cAvatar;
-extern "C" double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
+extern "C" double GetRecomputedZoom(cAvatar*) throw(...);  // 0x00d2e800
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -92,7 +92,7 @@ struct cVec3 {
     float mZ;                     // 0x08
 };
 u32 __stdcall SP_PlanetModel(u32 a, u32 b, u32 c);            // 0x00b3d350
-extern "C" cCreatureModeStrategy* __stdcall CreatureModeStrategy(u32 key);  // 0x00d38840
+extern "C" cCreatureModeStrategy* __stdcall CreatureModeStrategy(u32 key) throw(...);  // 0x00d38840
 static inline bool VT_2C_0(void* p)
 {
     return ((bool (__thiscall*)(void*))(*(void***)p)[11])(p);
@@ -148,7 +148,7 @@ extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
 static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
-extern float gFiftyF;            // 0x01582f5c  50.0f
+extern float g_01582f5c;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58
 int gViewerGuard = 0;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
@@ -685,13 +685,13 @@ void SetDefault_00c6ae30(Attribute* pAttr);  // 0x00c6ae30
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData);  // 0x00ac8750
+extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 }
 namespace Simulator {
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);  // 0x00acdf10
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData);  // 0x00ae3430
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ae3430
 }
 namespace Simulator {
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);  // 0x00ae3470
@@ -723,15 +723,15 @@ bool Read_00c95780(ISerializerReadStream* pStream, void* pData);  // 0x00c95780
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData);  // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac8780
 }
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);  // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
 }
 namespace Simulator {
-extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData);  // 0x00aca730
+extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00aca730
 }
 namespace Simulator {
 bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3450
@@ -740,10 +740,10 @@ namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);  // 0x00ae3490
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData);  // 0x00bca960
+extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00bca960
 }
 namespace Simulator {
-extern "C" bool FUN_00c40e80(ISerializerWriteStream* pStream, void* pData);  // 0x00c40e80
+extern "C" bool FUN_00c40e80(ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00c40e80
 }
 namespace Simulator {
 bool Write_00c46470(ISerializerWriteStream* pStream, void* pData);  // 0x00c46470
@@ -761,7 +761,7 @@ namespace Simulator {
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" void ParseVector2_006930d0(const string8_s0134_d380& text, void* pData);  // 0x006930d0
+extern "C" void ParseVector2_006930d0(const string8_s0134_d380& text, void* pData) throw(...);  // 0x006930d0
 }
 namespace Simulator {
 }
@@ -792,10 +792,10 @@ bool Validate_00ae3310();  // 0x00ae3310
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();  // 0x00b6f550
+extern "C" bool FUN_00b6f550() throw(...);  // 0x00b6f550
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f860();  // 0x00b6f860
+extern "C" bool FUN_00b6f860() throw(...);  // 0x00b6f860
 }
 namespace Simulator {
 }
@@ -875,7 +875,7 @@ struct Manager_s00c6_99a0 {
     Object_s00c6_99a0* GetCurrent();  // 0x00a1ad10
 };
 int IsRegistered_s00c6_99a0(Object_s00c6_99a0* obj);  // 0x00d99500
-extern "C" Manager_s00c6_99a0* DramaManagerInstance();          // 0x00d51660
+extern "C" Manager_s00c6_99a0* DramaManagerInstance() throw(...);          // 0x00d51660
 // ---- items of slice s00c699a0 end
 
 // ---- items of slice s00c69a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1152,7 +1152,7 @@ namespace Simulator {
 bool Write_00ac8780_s0134_7830(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -1640,7 +1640,7 @@ void __fastcall FUN_00c6ad60(void* ecx_this, void* edx)
 
 // @ 0x00c6adc0
 namespace SP {
-extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec)
+extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec) throw(...)
 {
     int elementCount = (int)((char*)vec[1] - (char*)vec[0]) / 0xc;
     IOStream* stream = (IOStream*)obj;
@@ -1656,7 +1656,7 @@ extern "C" void __cdecl FUN_00c6adc0(void* obj, void** vec)
 
 // @ 0x00c6ae30
 namespace SP {
-extern "C" void __cdecl FUN_00c6ae30(void* obj)
+extern "C" void __cdecl FUN_00c6ae30(void* obj) throw(...)
 {
     struct Cb { char pad[0x20]; u32* (__cdecl* fn)(void*); };
     u32* out = ((Cb*)obj)->fn(obj);
@@ -1707,7 +1707,7 @@ int __cdecl FUN_00c6af40(AnimalNoun* a, void* herdPtr)
             float d2 = dx * dx;
             d2 += dy * dy;
             d2 += dz * dz;
-            if (!(d2 < gFiftyF * gFiftyF))
+            if (!(d2 < g_01582f5c * g_01582f5c))
                 return 0;
         }
         return 1;
@@ -2014,7 +2014,7 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
 }
 
 // @ 0x00c6c390
-extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2052,7 +2052,7 @@ extern "C" u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c4e0
-extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
@@ -2090,7 +2090,7 @@ extern "C" u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 }
 
 // @ 0x00c6c630
-extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
+extern "C" u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list) throw(...)
 {
     struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     u8 ok = 1;
@@ -2207,7 +2207,7 @@ struct Reader_s00c6ce30 {
 };
 
 // @ 0x00c6ce30
-extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec)
+extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec) throw(...)
 {
     Reader_s00c6ce30* stream = (Reader_s00c6ce30*)pstream;
     vec->clear();
@@ -2229,7 +2229,7 @@ struct NounManagerStub_s00c6_cf10 {
 };
 struct RandomGlobalStub_s00c6_cf10 {
 };
-extern "C" int g_150c8d8;                                           // 0x0150c8d8
+extern "C" int sTuning_150c8d8;                                           // 0x0150c8d8
 extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
 extern "C" u32 g_169e370;                                           // 0x0169e370
 #pragma float_control(precise, off, push)
@@ -2267,7 +2267,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
     if (bFixedHatchTime)
         FUN_00c6a100(egg);
-    egg->mTimeToHatch = g_150c8d8;
+    egg->mTimeToHatch = sTuning_150c8d8;
     if (toHatch) {
         SP::RefObj* oldToHatch = egg->mpToHatch;
         SP::RefObj* newToHatch = (SP::RefObj*)toHatch;
@@ -2815,3 +2815,10 @@ void InitHerdAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+float gZeroF = 0.0f;  // 0x01485378
+namespace Simulator { AttrSlot cEgg_sAttributes[6]; }  // 0x015778f0
+u8 gUnknownFlag = 0;  // 0x015d8b55
+extern "C" u32 g_169e370 = 0;  // 0x0169e370
+extern "C" int sTuning_150c8d8 = 60000;  // 0x0150c8d8

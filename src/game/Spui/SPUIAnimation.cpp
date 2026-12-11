@@ -104,13 +104,13 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 };
 
 // External SPUI / EASTL helpers.
-extern "C" void* __cdecl GetDefaultAllocator_009512c0();                                                   // 0x009512c0
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                                   // 0x009512c0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
 void __cdecl WindowAnimRefRelease(IWindowMethods* win);                           // 0x007fcff0
-extern "C" float __cdecl AttrF0c(IWindowMethods* win);                  // 0x00805290
-extern "C" float __cdecl AttrF10(IWindowMethods* win);                  // 0x008052c0
-extern "C" float __cdecl AttrF14(IWindowMethods* win);                   // 0x00805200
-extern "C" float __cdecl AttrF18(IWindowMethods* win);                   // 0x00805230
+extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);                  // 0x00805290
+extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
+extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
+extern "C" float __cdecl AttrF18(IWindowMethods* win) throw(...);                   // 0x00805230
 Vector4f* __cdecl SPUIHelpers_GetWindowRotation(IWindowMethods* win);             // 0x00805260
 void __cdecl SPUIHelpers_SetWindowOffset(IWindowMethods* win, float x, float y);  // 0x008082f0
 void __cdecl SPUIHelpers_SetWindowScale(IWindowMethods* win, float sx, float sy); // 0x00808190
@@ -398,7 +398,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     uint32_t target, AnimationTimerStorage* timer);
 AnimInfoStorage* CopyAnimInfoRange(AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);
 extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
-    AnimationTimerStorage* dest, float duration, float param3, int type);
+    AnimationTimerStorage* dest, float duration, float param3, int type) throw(...);
 
 // @ 0x007f5f70
 void __stdcall DestroyAnimInfoRange(cSPUIAnimationSequence::cAnimInfo* first,
@@ -1365,7 +1365,7 @@ AnimInfoStorage* FillCopyBackwardAnimInfoRange(AnimInfoStorage* first, AnimInfoS
 
 // @ 0x007f7eb0
 extern "C" AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
-    AnimationTimerStorage* dest, float duration, float param3, int type)
+    AnimationTimerStorage* dest, float duration, float param3, int type) throw(...)
 {
     float elapsed = SPUIHelpers::GetElapsedSeconds();
     float remain = duration - elapsed;
@@ -1471,7 +1471,7 @@ struct AnimInfoCopyTag_007f8350 {};
 extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f8350(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
     AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
-extern char g_eastlVectorName_007f8350[];                // 0x013f6b3c
+extern "C" char g_13f6b3c[];                // 0x013f6b3c
 
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
@@ -1479,7 +1479,7 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
         ? static_cast<AnimInfoStorage*>(operator new[](
-            count * static_cast<int>(sizeof(AnimInfoStorage)), g_eastlVectorName_007f8350, 0, 0,
+            count * static_cast<int>(sizeof(AnimInfoStorage)), g_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
     mpBegin = mem;
@@ -1731,7 +1731,7 @@ void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::C
     entry->mType = type;
 }
 
-extern char g_eastlVectorName[]; // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[]; // 0x013f6b3c
 
 // @ 0x007f90f0
 void AnimInfoVector::SetCapacity(uint32_t count)
@@ -1740,7 +1740,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         AnimInfoStorage* mem = count != 0
             ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(count * sizeof(AnimInfoStorage)),
-                g_eastlVectorName, 0, 0,
+                g_allocName_13f6b3c, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
         AnimInfoStorage* oldEnd = mpEnd;

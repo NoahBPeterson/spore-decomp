@@ -92,7 +92,7 @@ bool  u2_00f29410(void*, const char*, int);
 bool  rd_00f293f0(void*, void*);
 bool  wr_00f268b0(void*, void*);
 bool  uk_00f25b60();
-extern "C" bool  fn28880(void*, const char*, int);
+extern "C" bool  fn28880(void*, const char*, int) throw(...);
 bool  rd_00f29560(void*, void*);
 bool  wr_00f269d0(void*, void*);
 bool  uk_00f26a60();
@@ -289,15 +289,15 @@ static char S_5_n[1], S_5_d[1], S_5_e[1], S_5_f[1], S_5_g[1], S_5_h[1], S_5_i[1]
 // ---- attribute callbacks named by retail address (one symbol per record type, as the compiler sees them)
 extern "C" bool FUN_00ac8750(void*, void*);
 bool rd_p14_00ae33d0(void*, void*);
-extern "C" bool ReadKey_00ae3430(void*, void*);
+extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
 bool rd_p10_00aff840(void*, void*);
 bool rd_p12_00b6e3a0(void*, void*);
 bool rd_p13_00c41210(void*, void*);
 bool rd_p26_00c95780(void*, void*);
-extern "C" bool FUN_00ce27a0(void*, void*);
+extern "C" bool FUN_00ce27a0(void*, void*) throw(...);
 bool rd_p4_00f26aa0(void*, void*);
 bool rd_p7_00f26be0(void*, void*);
-extern "C" bool fn27170(void*, void*);
+extern "C" bool fn27170(void*, void*) throw(...);
 bool rd_p6_00f293f0(void*, void*);
 bool rd_p18_00f2ae60(void*, void*);
 bool rd_p23_00f2b8d0(void*, void*);
@@ -308,7 +308,7 @@ bool rd_p21_00f2f1b0(void*, void*);
 bool rd_p20_00f2f4f0(void*, void*);
 bool rd_p25_00f2f5e0(void*, void*);
 bool rd_p19_00f2f6c0(void*, void*);
-extern "C" void ParseInt64_00692fd0(const void*, void*);
+extern "C" void ParseInt64_00692fd0(const void*, void*) throw(...);
 void rt_p1_00692ff0(const void*, void*);
 void rt_p2_00693090(const void*, void*);
 void rt_p9_00693090(const void*, void*);
@@ -322,8 +322,8 @@ void rt_p8_00693150(const void*, void*);
 extern "C" void fn26ac0(Attribute*);
 extern "C" void fn26c60(Attribute*);
 bool u2_p13_00c41b00(void*, const char*, int);
-extern "C" bool FUN_00c6c4e0(void*, const char*, int);
-extern "C" bool fn28880(void*, const char*, int);
+extern "C" bool FUN_00c6c4e0(void*, const char*, int) throw(...);
+extern "C" bool fn28880(void*, const char*, int) throw(...);
 bool u2_p3_00f29410(void*, const char*, int);
 bool u2_p5_00f297a0(void*, const char*, int);
 bool u2_p16_00f298f0(void*, const char*, int);
@@ -341,33 +341,33 @@ bool uk_p3_00f26990();
 bool uk_p5_00f26ba0();
 bool uk_p16_00f26dd0();
 bool uk_p18_00f26f90();
-extern "C" bool fn26fd0();
+extern "C" bool fn26fd0() throw(...);
 bool uk_p20_00f270b0();
-extern "C" bool fn270f0();
+extern "C" bool fn270f0() throw(...);
 bool uk_p25_00f27330();
 extern "C" bool FUN_00ac8780(void*, void*);
 bool wr_p12_00ac88c0(void*, void*);
-extern "C" bool FUN_00ac88f0(void*, void*);
-extern "C" bool FUN_00ac88f0(void*, void*);
-extern "C" bool FUN_00ac88f0(void*, void*);
-extern "C" bool FUN_00ac88f0(void*, void*);
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
+extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 bool wr_p14_00ae3400(void*, void*);
 extern "C" bool FUN_00c40e80(void*, void*);
 extern "C" bool FUN_00c6adc0(void*, void*);
 extern "C" bool fn25d80(void*, void*);
 bool wr_p6_00f268b0(void*, void*);
 bool wr_p3_00f268f0(void*, void*);
-extern "C" bool fn26b00(void*, void*);
+extern "C" bool fn26b00(void*, void*) throw(...);
 bool wr_p7_00f26c20(void*, void*);
-extern "C" bool fn26ca0(void*, void*);
+extern "C" bool fn26ca0(void*, void*) throw(...);
 bool wr_p16_00f26d30(void*, void*);
-extern "C" bool fn26ef0(void*, void*);
-extern "C" bool fn27010(void*, void*);
-extern "C" bool fn27200(void*, void*);
+extern "C" bool fn26ef0(void*, void*) throw(...);
+extern "C" bool fn27010(void*, void*) throw(...);
+extern "C" bool fn27200(void*, void*) throw(...);
 bool wr_p25_00f27290(void*, void*);
 bool wr_p4_00f27ec0(void*, void*);
-extern "C" bool fn27ee0(void*, void*);
-extern "C" bool fn28ce0(void*, void*);
+extern "C" bool fn27ee0(void*, void*) throw(...);
+extern "C" bool fn28ce0(void*, void*) throw(...);
 void wt_00692fb0(char*, void*);
 void wt_p10_00694ec0(char*, void*);
 void wt_p1_00694ee0(char*, void*);
@@ -851,3 +851,9 @@ void init_16c8b40()
     }
     atexit(&FUN_013c9950);
 }
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { MyCaptainLevels g_myCaptainLevels; }  // 0x016c7a18
+ListHead g_spHeadArray[10];  // 0x016c7df0
+extern "C" unsigned g_16c8470 = 0;  // 0x016c8470
+extern "C" unsigned g_16c8478 = 0;  // 0x016c8478

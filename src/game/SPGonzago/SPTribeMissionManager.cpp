@@ -35,8 +35,8 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void fn_00cd36c0();
-extern "C" void FUN_00bca960();
-extern "C" void FUN_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
 extern "C" void fn_00b6fc90();
 extern "C" void fn_00cd36f0();
@@ -62,8 +62,8 @@ struct T {
 };
 T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void fn_00cd36c0();
-extern "C" void FUN_00bca960();
-extern "C" void FUN_00b6f550();
+extern "C" void FUN_00bca960() throw(...);
+extern "C" void FUN_00b6f550() throw(...);
 extern "C" void fn_00cd37b0();
 extern "C" void fn_00b6fc90();
 extern "C" void fn_00cd36f0();
@@ -352,7 +352,7 @@ void TM::F_cd3760(int a)
 }
 
 // @ 0x00cd37b0
-extern "C" void ReadSTLMapT(void* stream, HashTable* map)
+extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...)
 {
     map->F_00961d60(map->mppBuckets, map->mnBucketCount);
     int count = 0;
@@ -408,7 +408,7 @@ extern "C" void ReadSTLMapT(void* stream, HashTable* map)
 }
 
 // @ 0x00cd3920
-extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map)
+extern "C" bool WriteSTLMapT_00cd3920(void* stream, const char* name, HashTable* map) throw(...)
 {
     uint32_t flags = 0;
     bool ok = true;

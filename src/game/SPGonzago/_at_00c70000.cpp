@@ -56,8 +56,8 @@ namespace SP { ::SP::cGamePlantManager* GamePlantManager(); }  // 0x00b3d3b0
 static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c);       // 0x00ba2e50
-extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c);            // 0x00d01260
+extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
+extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
@@ -295,7 +295,7 @@ static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
 float g_13ef61c = -2.0f;     // 0x013ef61c  -2.0f
 float g_13f7344 = 0.95f;     // 0x013f7344  ~0.7f
 void* g_1694b70 = 0;     // 0x01694b70  current selection / query filter
-extern char g_castIdSpatial;   // 0x013f94d4  type-id object passed to Cast
+extern char g_13f94d4;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 struct Vec3_s00c7_d120 {
@@ -353,7 +353,7 @@ bool __cdecl  PredC0C130(void* c);                                            //
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
 void* __cdecl PivotSelect(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
-extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v);                // 0x00b95fe0
+extern "C" void __cdecl  HeapOps(void** a, void** b, void** c, Vec3_s00c7_d120 v) throw(...);                // 0x00b95fe0
 void __cdecl  SortVecImpl(void** a, void** b, Vec3_s00c7_d120 v);                        // 0x00c7dac0
 void __cdecl  SortRec(void** a, void** b, int depth, Vec3_s00c7_d120 v);                 // 0x00c7d940
 void __cdecl  SortRefs(void** a, void** b, Vec3_s00c7_d120 v);                           // 0x00c7d120
@@ -431,7 +431,7 @@ static inline void EraseU32Vec(u32** v)
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CS;
-extern "C" void*   SpaceGameGet();
+extern "C" void*   SpaceGameGet() throw(...);
 void     __fastcall FUN_00bc3170_00(void*);
 void     __fastcall cSPTimer_Start_00bc30f0(void*);
 void     __fastcall cSPTimer_Restart_00bc3130(void*);
@@ -908,7 +908,7 @@ cTargetList::cTargetList()
 void* cTargetList::FindTarget(void* ctx)
 {
     void* sel = this ? ((void* (__thiscall*)(void*, void*))
-                        (*(void***)this)[0x04 / 4])(this, &g_castIdSpatial) : 0;
+                        (*(void***)this)[0x04 / 4])(this, &g_13f94d4) : 0;
 
     void** it  = m68;
     void** end = m6c;
@@ -924,7 +924,7 @@ void* cTargetList::FindTarget(void* ctx)
             continue;
         if (!FUN_00c7d090(c, (int*)ctx))
             continue;
-        void* cb = RefCast2(c, &g_castIdSpatial);
+        void* cb = RefCast2(c, &g_13f94d4);
         if (cb && ((int (__thiscall*)(void*))0x008e7f80)(cb) == 2)
             continue;
         if (!sel || result)
@@ -997,7 +997,7 @@ void cTargetList::ClearOne()
 }
 
 // @ 0x00c7dc70
-extern "C" void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v)
+extern "C" void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v) throw(...)
 {
     SortVecImpl(a, b, v);
 }
@@ -1030,7 +1030,7 @@ void cTargetList::Update()
                 continue;
             add = true;
         } else if (type == 0x70703b3) {
-            void* cb = RefCast2(c, &g_castIdSpatial);
+            void* cb = RefCast2(c, &g_13f94d4);
             add = !PredBFC480(cb);
         } else if (type == 0xf2897537 || type == 0x18c6de8) {
             add = true;

@@ -143,7 +143,7 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 struct WorkerCtx;
 int WorkerThread(WorkerCtx*);  // 0x00a228d0
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }  // 0x00925cb0
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
@@ -572,7 +572,7 @@ struct Query {
 
 // ---- items of slice s00a23360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
-extern float g_1485720;
+extern "C" float DAT_01485720;  // 0x01485720
 struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
     char pad0[8];
     double mTime;                      // +8
@@ -2378,7 +2378,7 @@ namespace rt {
 extern CmdList   gDeferredCmds;     // 0x0166da90
 }
 namespace rt {
-extern uint32_t  gDeferredGuard;    // 0x0166de90
+extern "C" uint32_t  gDeferredGuard;    // 0x0166de90
 }
 namespace rt {
 extern uint32_t  gDeferredStorage[];// 0x0166daa8
@@ -2438,7 +2438,7 @@ extern void* g_vtFactoryA[];            // 0x01452a44
 extern void* g_vtFactoryB[];            // 0x01452a78
 extern void* g_vtFactoryC[];            // 0x01452ac0
 extern const char g_audioName[] = "Audio";        // 0x0140a5a0 "Audio"
-int g_FsAllocatorManager = 0;                            // 0x016f4b10
+extern "C" int DAT_016f4b10 = 0;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
 extern const char g_systemName[] = "system";       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
@@ -3164,7 +3164,7 @@ struct RcPtr {                                              // AutoRefCount<T>
         return *this;
     }
 };
-extern "C" RcPtr* FUN_00ac97a0(RcPtr* first, RcPtr* last, RcPtr* destEnd);     // 0x00ac97a0 (cdecl)
+extern "C" RcPtr* FUN_00ac97a0(RcPtr* first, RcPtr* last, RcPtr* destEnd) throw(...);     // 0x00ac97a0 (cdecl)
 void* memcpy_11e0744(void* dst, const void* src, size_t n);           // 0x011e0744 (memcpy)
 struct RcVector {
     RcPtr* mpBegin;
@@ -3184,7 +3184,7 @@ struct Rec12Vector {
 };
 struct Rec24 { uint32_t d[6]; };
 Rec24* CopyBackwardRec24(Rec24* first, Rec24* last, Rec24* destEnd);   // 0x00cc8b50 (cdecl)
-extern "C" Rec24* Obj15_20200(Rec24* first, Rec24* last, Rec24* dest);          // 0x00720200 (cdecl)
+extern "C" Rec24* Obj15_20200(Rec24* first, Rec24* last, Rec24* dest) throw(...);          // 0x00720200 (cdecl)
 struct Rec24Vector {
     Rec24* mpBegin;
     Rec24* mpEnd;
@@ -3819,8 +3819,8 @@ extern const wchar_t g_wMono[] = L"mono";    // 0x01452c80
 extern const wchar_t g_wStereo[] = L"stereo";  // 0x01452c70
 extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
 extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
-extern const float   g_fQuadVal;   // 0x01470f1c
-extern const float   g_fSurroundVal; // 0x013eb95c
+extern const float   g_01470f1c;   // 0x01470f1c
+extern const float   g_13eb95c; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
@@ -4966,7 +4966,7 @@ bool __stdcall MakeSound(Sound2** out)
 }
 
 // @ 0x00a20df0
-extern "C" bool Less1(SoundOrd* s, bool flag, OrdInfo* info)
+extern "C" bool Less1(SoundOrd* s, bool flag, OrdInfo* info) throw(...)
 {
     if (s->Flag(-1, 0) && !flag)
         return true;
@@ -5994,7 +5994,7 @@ void System::MuteAll(bool bMute, bool bParam)
             void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
             if (plugin) {
                 MuteParams params;
-                params.fMute = bMute ? 0.0f : g_1485720;
+                params.fMute = bMute ? 0.0f : DAT_01485720;
                 params.fParam = bParam ? 0.0f : s400;
                 params.d0 = 0.0;
                 params.f3 = 0.0f;
@@ -6293,7 +6293,7 @@ struct E20_a24750_It {
 };
 
 // @ 0x00a24750
-extern "C" E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest)
+extern "C" E20_a24750_It E20_a24750_UninitCopy(E20_a24750_It first, E20_a24750_It last, E20_a24750_It dest) throw(...)
 {
     E20_a24750_It result(dest);
     for (; first != last; ++first, ++result)
@@ -8499,9 +8499,9 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
         else if (FUN_006ab760(&ws, g_wStereo))
             v = 1.0f;
         else if (FUN_006ab760(&ws, g_wQuad))
-            v = g_fQuadVal;
+            v = g_01470f1c;
         else if (FUN_006ab760(&ws, g_wSurround))
-            v = g_fSurroundVal;
+            v = g_13eb95c;
         else
             v = 1.0f;
         SetProperty(v, 0x435b383);
@@ -10683,7 +10683,7 @@ int FixedMap30e10::ctor(void* a2, void* a3)
                               (void*)&a3, &fb);
     PrimePolicy policy;
     policy.mfMaxLoad = g_13f0620;
-    policy.mfGrowth = g_fQuadVal;
+    policy.mfGrowth = g_01470f1c;
     policy.mnNext = 0;
     *(float*)((char*)this + 0x10) = policy.mfMaxLoad;
     *(float*)((char*)this + 0x14) = policy.mfGrowth;
@@ -10801,7 +10801,7 @@ bool cSystem::InitAT()
     AutoAudioLock lock;
     mpRWAC->SetCallback((void*)0x00b1e4d0);
     Hook1b4();
-    if (g_FsAllocatorManager == 0) {
+    if (DAT_016f4b10 == 0) {
         FsParams fp;
         fp.mpChannel = &mDebugChannel;
         fp.mpAllocator2 = &mAllocator2;
@@ -11636,3 +11636,10 @@ int cSPUIPosse::GetAudioCount()
     }
     return count;
 }
+
+// globals this file uses, with the values the game starts with
+char g_1552da0[4] = { 74, 49, 17, -26 };  // 0x01552da0
+G48 g_g48;  // 0x0166da48
+namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
+namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
+extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90

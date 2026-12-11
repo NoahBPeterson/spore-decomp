@@ -23,15 +23,15 @@ void operator delete[](void*);  // 0x00f47380
 extern const bool     kDefaultBoolValue;
 extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
-extern const float    kDefaultFloatValue;   // 0x015d9c6c
-extern const char kTribeTuningKey[];                                   // 0x01654c02
+extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
+extern "C" const char DAT_01654c02[];                                   // 0x01654c02
 extern const int kMaxMatingTimers;     // 0x01477a78 (= 15)
 
 // ---- items of slice s00ce6af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const bool     kDefaultBoolValue;
 extern const int      kDefaultInt32Value;
 extern const uint32_t kDefaultUInt32Value;
-extern const float    kDefaultFloatValue;   // 0x015d9c6c
+extern "C" const float    kDefaultFloatValue;   // 0x015d9c6c
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -171,7 +171,7 @@ inline float GetFloatOr(cPropertyList_s00ce_6af0* pl, uint32_t id, float default
     return defaultValue;
 }
 struct cSPVector2_s00ce_6af0 { float x, y; };
-extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value);           // 0x006a10c0
+extern "C" bool GetPropertyAsVector2(cPropertyList_s00ce_6af0* pl, uint32_t id, cSPVector2_s00ce_6af0& value) throw(...);           // 0x006a10c0
 bool GetPropertyAsIntArray(cPropertyList_s00ce_6af0* pl, uint32_t id, int& count, int*& values);  // 0x006a07d0
 class cTerrainEditor { };   // 0x00f67d90
 class TerrainMgr { public: cPropertyList_s00ce_6af0* Fn1(const char* key, int sphere); }; // 0x00b1daf0

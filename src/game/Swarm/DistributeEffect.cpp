@@ -387,7 +387,7 @@ namespace EA {
 namespace Swarm {
 
 extern const float kPi;                                      // 0x0156502c
-extern "C" Vec2f SquareToCircle(Vec2f p);                                                                       // 0x00a7c630
+extern "C" Vec2f SquareToCircle(Vec2f p) throw(...);                                                                       // 0x00a7c630
 void CubeToSphereSurface(float* out, const float* p);                                                // 0x00a88400
 void SquareToRing(float* out, float u, float v, float innerRadius);                                  // 0x00a88490
 struct Vec2Sret : public Vec2f {
@@ -2709,7 +2709,7 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
 #pragma warning(pop)
 
 namespace EA { namespace Swarm {
-extern "C" cTransform* CopyElem38(cTransform* out, const cTransform* a, const cTransform* b);                 // 0x007d5590
+extern "C" cTransform* CopyElem38(cTransform* out, const cTransform* a, const cTransform* b) throw(...);                 // 0x007d5590
 }}  // namespace EA::Swarm
 
 struct cSPMatrix3NoAlias : public cSPMatrix3 {

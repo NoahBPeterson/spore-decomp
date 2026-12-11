@@ -21,7 +21,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
 // unnamed retail callees and globals (address in the comment)
 extern char gStrEmpty[];   // 0x1667bac (shared empty eastl string)
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 
 // ---- items of slice s00a3af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -96,7 +96,7 @@ void operator delete(void*);       // 0x00f47380
 #define V4 V V V V
 #define V16 V4 V4 V4 V4
 extern char gMouthNameA[];               // 0x014537e8
-extern char gMouthNameB[];               // 0x014537ec
+extern "C" char gMouthNameB[];               // 0x014537ec
 namespace EA {
 namespace Audio {
 struct ResourceKey;
@@ -140,7 +140,7 @@ struct AudioSystem {
 }
 namespace EA {
 namespace Audio {
-extern "C" AudioSystem* GetSystemAT();                                    // 0x00a206f0
+extern "C" AudioSystem* GetSystemAT() throw(...);                                    // 0x00a206f0
 }
 }
 namespace SP {
@@ -212,3 +212,6 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     if (((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x48def6du, &e) && e != 0) pDst[0] = 'e';
 }
 }}  // namespace SP::Audio
+
+// globals this file uses, with the values the game starts with
+char gMouthNameA[4] = { 67, 114, 0, 0 };  // 0x014537e8

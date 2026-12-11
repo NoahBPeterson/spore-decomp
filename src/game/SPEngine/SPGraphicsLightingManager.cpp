@@ -37,7 +37,7 @@ void CalcAtmosphereZH(int, float const*, int, void*);  // 0x00796420
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
-extern "C" char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+extern "C" char* FUN_0099efa0(char*, char*, char*) throw(...);  // 0x0099efa0
 void CalcConeZH(float, float*);  // 0x007831d0
 void CalcHemisphereZH(float*);  // 0x00783380
 void CalcConeZH(float, float*);  // 0x007831d0
@@ -143,7 +143,7 @@ static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\S
 extern const float g_13f9c6c = -100.0f;                     // 0x013f9c6c
 extern const float g_13ec4d0 = 100.0f;                     // 0x013ec4d0
 extern const float g_13f1cac;                     // 0x013f1cac
-extern const cSPVector3 g_1629858;                // 0x01629858
+extern "C" const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
@@ -159,7 +159,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 
 extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
-extern const float  kOne;                 // 0x01485720  1.0f
+extern "C" const float  DAT_01485720;                 // 0x01485720  1.0f
 static const float g_negOne = -1.0f;             // 0x013eb1bc -1.0f
 static const float g_f13ec480 = 0.2f;           // 0x013ec480
 extern const float kDefaultRiseSetScale = 10.0f;
@@ -255,7 +255,7 @@ virtual void q10();
 };
 struct Q4 { uint32_t x, y, z, w; };
 extern const Vec3f  g_litTriple;          // 0x01629884  (g84,g88,g8c)
-extern const Q4     g_litQuad;            // 0x01629864
+extern "C" const Q4     g_litQuad;            // 0x01629864
 struct LightCfg {
     void* m00; void* m04;            // +0x00 (zeroed as integers, like the two embedded vectors)
     float m08, m0c, m10;             // +0x08
@@ -536,7 +536,7 @@ struct Vec8 {
 };
 void MoveElems8(char* dst, char* src, uint32_t n);          // 0x76ffd0
 void CopyElems8(char* first, char* last, char* dst);        // 0x73fe50
-extern "C" void fill_pair8(char* dst, uint32_t n, const void* value); // 0xa52da0
+extern "C" void fill_pair8(char* dst, uint32_t n, const void* value) throw(...); // 0xa52da0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
 void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value); // 0x7961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
@@ -587,7 +587,7 @@ struct LightElementVector {
     void resize(uint32_t n);
     void DoInsertValues16(char* position, uint32_t n, const void* value);  // 0x77d510
 };
-extern "C" void copy_705250(char* first, char* last, char* result);    // 0x705250
+extern "C" void copy_705250(char* first, char* last, char* result) throw(...);    // 0x705250
 struct ClearVec {
     char pad0[0x4c];
     void** mpBegin;     // +0x4c
@@ -1087,16 +1087,16 @@ inline int VariantCount(EA::Variant* v)
         return static_cast<int>(reinterpret_cast<const uint32_t*>(v)[2]);
     return v->mTypeId != 0;
 }
-extern "C" const cSPVector3& DefaultVector3();          // 0x006BB5E0
+extern "C" const cSPVector3& DefaultVector3() throw(...);          // 0x006BB5E0
 const cSPColorRGB& DefaultColorRGB();        // 0x006BB600
-extern "C" const EA::ResourceMan::Key& DefaultKey();    // 0x006BB640
+extern "C" const EA::ResourceMan::Key& DefaultKey() throw(...);    // 0x006BB640
 extern const cSPColorRGB kColorWhite;        // 0x01629884
 
 inline const float& AsFloat(EA::Variant* p)
 {
     if (p->mTypeId == 0xd || p->mTypeId == 0x10)
         return *static_cast<const float*>(VariantStorage(p));
-    return gDefaultFloat;
+    return kDefaultFloatValue;
 }
 inline const cSPVector3& AsVector3(EA::Variant* p)
 {
@@ -1118,13 +1118,13 @@ inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
 }
 
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
-extern "C" bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out);               // 0x006A10C0
+extern "C" bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out) throw(...);             // 0x006A11B0
+extern "C" bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out) throw(...);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
-extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out);// 0x006A0990
+extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out) throw(...);// 0x006A0990
 bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
 bool GetPropertyArrayVector4(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
-extern "C" void RemoveNormalizationConstants(int numBands, SseVec4* coeffs);                                  // 0x00783830
+extern "C" void RemoveNormalizationConstants(int numBands, SseVec4* coeffs) throw(...);                                  // 0x00783830
 void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
 void FindSHCoeffsFromHemiEnvMap(EA::ResourceMan::IResource* res, int numCoeffs, SseVec4* coeffs);  // 0x00783FB0
 extern "C" void FindSHCoeffsFromHDRCubeMap(EA::ResourceMan::IResource* res, int numBands, SseVec4* coeffs);   // 0x00795EC0
@@ -1847,7 +1847,7 @@ void BigF8::set_7051b0(const Fog98* src)
 { fog = *src; }
 
 // @ 0x007051e0
-extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out)
+extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out) throw(...)
 {
     for (; first != last; ++first, ++out) {
         if (out) {
@@ -1859,7 +1859,7 @@ extern "C" V32* copy_7051e0(const V32* first, const V32* last, V32* out)
 }
 
 // @ 0x00705220
-extern "C" V32* copy_backward_705220(const V32* first, const V32* last, V32* out)
+extern "C" V32* copy_backward_705220(const V32* first, const V32* last, V32* out) throw(...)
 {
     while (last != first) {
         --last;
@@ -2197,14 +2197,14 @@ void CfgPool::Init(unsigned nElements)
 }
 
 // @ 0x00705e90
-extern "C" void fill_705e90(__m128* first, __m128* last, const __m128* value)
+extern "C" void fill_705e90(__m128* first, __m128* last, const __m128* value) throw(...)
 {
     for (; first != last; ++first)
         *first = *value;
 }
 
 // @ 0x00705ec0
-extern "C" void fill_705ec0(__m128* first, unsigned n, const __m128* value)
+extern "C" void fill_705ec0(__m128* first, unsigned n, const __m128* value) throw(...)
 {
     // the cursor copy makes the entry load `first` land in eax before the count test,
     // which is what retail leaves in eax for n == 0
@@ -2486,7 +2486,7 @@ void CfgPool::push(const CfgRec* src)
 }
 
 // @ 0x00706c80
-extern "C" E9** FUN_00706c80(E9** out, E9* first, E9* last, E9* dst)
+extern "C" E9** FUN_00706c80(E9** out, E9* first, E9* last, E9* dst) throw(...)
 {
     *out = dst;
     if (first != last) {
@@ -2527,7 +2527,7 @@ Vec10* Vec10::init(int n, int unused)
 }
 
 // @ 0x00706d60
-extern "C" int FUN_00706d60(E144* first, E144* last, int result)
+extern "C" int FUN_00706d60(E144* first, E144* last, int result) throw(...)
 {
     if (first != last) {
         do {
@@ -2549,7 +2549,7 @@ extern "C" int FUN_00706d60(E144* first, E144* last, int result)
 // @ 0x00706dd0
 LightCfg::LightCfg()
 {
-    const float one = kOne;
+    const float one = DAT_01485720;
     const float negOne = g_negOne;
 
     m00 = 0;
@@ -3144,7 +3144,7 @@ void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100
 }
 
 // @ 0x00708500
-extern "C" void* CopyConstructRange_00708500(void* first, void* last, void* dst)
+extern "C" void* CopyConstructRange_00708500(void* first, void* last, void* dst) throw(...)
 {
     (void)first;
     (void)last;
@@ -3512,7 +3512,7 @@ struct LightingCfgSH {
     Vec4 mSHCoeffs;   // +0xbc
 };
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out);   // 0x006a11b0
+extern "C" bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out) throw(...);   // 0x006a11b0
 bool GetPropertyAsVector3(const cPropertyList* props, unsigned key, cSPVector3* out);     // 0x006a1110
 void MultiplySH(int order, const void* a, const void* b, void* out);                      // 0x00783f40
 }
@@ -4293,12 +4293,12 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mTransform.flags0 = 0;
     self->mTransform.flags2 = 0;
     self->mTransform.pos = g_1629858;
-    self->mTransform.scale = kOne;
+    self->mTransform.scale = DAT_01485720;
     self->mTransform.mat.Assign(g_16299ac);
     self->mInvTransform.flags0 = 0;
     self->mInvTransform.flags2 = 0;
     self->mInvTransform.pos = g_1629858;
-    self->mInvTransform.scale = kOne;
+    self->mInvTransform.scale = DAT_01485720;
     self->mInvTransform.mat.Assign(g_16299ac);
     self->mViewerWorldPosition = g_1629858;
     self->mAtmosphereModelChanged = false;
@@ -4886,3 +4886,14 @@ void MemPool::Release(int param)
         }
     }
 }
+
+// globals this file uses, with the values the game starts with
+float kSHBand1Scale = 0.75f;  // 0x01485544
+uint32_t g_cfgAmbient[3];  // 0x01629884
+float gHemiZH0 = 0.0f;  // 0x01633e4c
+float gHemiZH1 = 0.0f;  // 0x01633e50
+float gHemiZH2 = 0.0f;  // 0x01633e54
+float gHemiZH3 = 0.0f;  // 0x01633e58
+float gHemiZH4 = 0.0f;  // 0x01633e5c
+float gHemiZH5 = 0.0f;  // 0x01633e60
+float gHemiZH6 = 0.0f;  // 0x01633e64

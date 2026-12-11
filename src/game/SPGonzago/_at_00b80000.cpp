@@ -29,7 +29,7 @@ extern SP::cDataSerializerGeneric gPlantCargoSerializerList[]; // 0x0156bd78
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-extern "C" char g_1485720[];          // 0x01485720
+extern "C" char DAT_01485720[];          // 0x01485720
 extern "C" char g_13eb1bc[];          // 0x013eb1bc
 extern "C" char g_16882ac[];          // 0x016882ac
 extern "C" char g_16882b0[];          // 0x016882b0
@@ -411,7 +411,7 @@ public:
     void Shutdown();                                                   // 0x00b8c0f0
     void AddResourceNodes();                                           // 0x00b8bba0
 };
-extern "C" cInputManager* Renderer_0067dd50();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -420,7 +420,7 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 // ---- items of slice s00b8bb70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" cInputManager* Renderer_0067dd50();          // 0x0067dd50
+extern "C" cInputManager* Renderer_0067dd50() throw(...);          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
@@ -434,9 +434,9 @@ namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0
 }
 namespace SP {
-    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out); // 0x006a1250
+    extern "C" void  GetPropertyAsKey_006a1250(uint32_t property, uint32_t key, void* out) throw(...); // 0x006a1250
 }
-extern "C" void* __cdecl PlanetGenerator();                             // 0x00f48a80
+extern "C" void* __cdecl PlanetGenerator() throw(...);                             // 0x00f48a80
 uint32_t __cdecl FUN_0067dd50();                          // 0x0067dd50
 struct cKeyService {                                      // returned by 0x00f48a80
     PV(0)
@@ -1235,7 +1235,7 @@ void cPropertyList::Ctor()
     *((float*)p + 0x27) = *(const float*)0x0156b730;
     *((float*)p + 0x28) = *(const float*)0x0156b734;
     *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)g_1485720;
+    *((float*)p + 0x2a) = *(const float*)DAT_01485720;
     *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
     *((float*)p + 0x2d) = *((float*)p + 0x2c);
     *((float*)p + 0x2e) = *((float*)p + 0x2c);
@@ -1905,3 +1905,9 @@ void* S::FUN_00b8ffd0(char del)
   if (del & 1) operator delete[](self);
   return self;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13eb1bc[4] = { 0, 0, -128, -65 };  // 0x013eb1bc
+extern "C" { char g_16882ac[4]; }  // 0x016882ac
+extern "C" { char g_16882b0[4]; }  // 0x016882b0
+extern "C" { char g_16882b4[1480]; }  // 0x016882b4

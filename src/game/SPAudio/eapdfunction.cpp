@@ -4,7 +4,7 @@
 
 #include "game/types.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
-namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
@@ -104,7 +104,7 @@ struct FuncNode {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int       gOutletCount;             // 0x167545c
+extern "C" int       gOutletCount;             // 0x167545c
 }
 }
 }
@@ -160,7 +160,7 @@ void class_setsavefn(t_class* c, void* fn);                              // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* pd_new(t_class* c);                                                // 0xa49390
+extern "C" void* pd_new(t_class* c) throw(...);                                                // 0xa49390
 }
 }
 }
@@ -173,7 +173,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void* getbytes(int n, const char* tag);                                  // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);                                  // 0xa49610
 }
 }
 }

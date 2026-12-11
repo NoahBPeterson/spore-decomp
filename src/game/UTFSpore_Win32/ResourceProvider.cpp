@@ -12,7 +12,7 @@
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**);  // 0x00d3b3c0
+extern "C" void** CopyRefs_00d3b3c0(void**, void**, void**) throw(...);  // 0x00d3b3c0
 unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
@@ -24,10 +24,10 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 typedef unsigned short wchar16;
 
 extern "C" void* gResourceProvider = 0;  // 0x01667b24
-extern const uint16_t gSep1[];       // 0x01430254
-extern const uint16_t gSep2[];       // 0x01430258
+extern "C" const uint16_t gSep1[];       // 0x01430254
+extern "C" const uint16_t gSep2[];       // 0x01430258
 extern uint16_t gEmptyStr[2];        // 0x01667bac
-extern const uint16_t gDefaultMsg[]; // 0x01439fe4
+extern "C" const uint16_t gDefaultMsg[]; // 0x01439fe4
 extern void* gEmptyBuckets[1];       // 0x0154df28
 
 
@@ -453,7 +453,7 @@ struct UPair {
     ResourceRequest* second;
 };
 
-extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag); // 0x00d01260
+extern "C" UPair* __cdecl LowerBoundId(const UPair* b, const UPair* e, unsigned* key, uint8_t flag) throw(...); // 0x00d01260
 
 struct UMap {
     UPair* mpBegin;    // +0

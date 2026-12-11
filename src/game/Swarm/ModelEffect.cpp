@@ -111,7 +111,7 @@ struct cAnimationCurve {                                   // size 0x28
         return *this;
     }
 };
-extern "C" long double __cdecl cConfigManagerUnnamedB90(cAnimationCurve* curve);          // 0x007cdb90
+extern "C" long double __cdecl cConfigManagerUnnamedB90(cAnimationCurve* curve) throw(...);          // 0x007cdb90
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04

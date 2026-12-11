@@ -27,7 +27,7 @@ struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl GetOrderManager();          // 0x00bc9b00
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 
 // ---- items of slice s00d77360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -79,7 +79,7 @@ struct Holder {
     u32 m0;                  // +0x00
     void* m4;                // +0x04
 };
-extern "C" void* __cdecl GetOrderManager();          // 0x00bc9b00
+extern "C" void* __cdecl GetOrderManager() throw(...);          // 0x00bc9b00
 // ---- items of slice s00d77360 end
 
 // ---- items of slice s00d77680 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -48,14 +48,14 @@ namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, un
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-extern "C" void* CopyElem38(void*, void*, void const*);  // 0x007d5590
+extern "C" void* CopyElem38(void*, void*, void const*) throw(...);  // 0x007d5590
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace Swarm { struct cTransform; } }
 void* Ser1F0(EA::IO::IStream*, EA::Swarm::cTransform const*);  // 0x007d01f0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -116,7 +116,7 @@ struct DescRecVec {                                                     // EASTL
     char*   mpCapacity;
     void    Insert(char* pos, u32 n, const Rec84* value);               // 0x00a84a80
 };
-extern "C" char g_13ebb38[];                                            // EASTL allocator name
+extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
 void  FUN_00a6eab0(void* a, void* b, void* c);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
@@ -300,7 +300,7 @@ float gfa = 0.0f;           // 0x016780dc
 float gfb = 0.0f;           // 0x016780e0
 float gfc = 0.0f;           // 0x016780e4
 float gf_tenth = 0.1f;      // 0x01488874
-float gf_neg_10000 = -10000.0f;  // 0x01418f90
+extern "C" float g1418f90 = -10000.0f;  // 0x01418f90
 float gf_pos_10000 = 10000.0f;  // 0x013f0620
 extern char  g_default_matrix[];   // 0x01678188
 float gf_def3c = -1e+09f;   // 0x01457d54
@@ -423,9 +423,9 @@ extern "C" char g_13f21d4[];
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
+extern "C" const float g_eps_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
 extern const float DAT_01564f38;
-extern "C" void ReadVec3Vec(void* s, void* dst);                          // embed-reader
+extern "C" void ReadVec3Vec(void* s, void* dst) throw(...);                          // embed-reader
 extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -688,7 +688,7 @@ void* __fastcall FUN_00a81530(void* table)
     return table;}
 
 // @ 0x00a81580
-extern "C" float* FUN_00a81580(float* p, float* box)
+extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
 {
     float cx = (box[3] + box[0]) * 0.5f;
     float cy = (box[4] + box[1]) * 0.5f;
@@ -711,7 +711,7 @@ extern "C" float* FUN_00a81580(float* p, float* box)
 }
 
 // @ 0x00a816d0
-extern "C" void FUN_00a816d0(float* out, float* box)
+extern "C" void FUN_00a816d0(float* out, float* box) throw(...)
 {
     float x, y, z;
     do {
@@ -725,7 +725,7 @@ extern "C" void FUN_00a816d0(float* out, float* box)
 }
 
 // @ 0x00a817c0
-extern "C" void FUN_00a817c0(float* out, float* box, float radius)
+extern "C" void FUN_00a817c0(float* out, float* box, float radius) throw(...)
 {
     float x, y, z, len, t;
     do {
@@ -944,7 +944,7 @@ void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
         if (want == 0) want = 1;
         u32 total = have + n;
         if (total >= want) want = total;
-        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
         void* first = FUN_00a6e9a0(begin, pos, mem);
         FUN_00a6e460(begin, pos, mem);
         FUN_00a847f0(first, n, value);
@@ -1621,9 +1621,9 @@ void* cDistributeSimulator::Destroy(uint32 flags)
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
     cDistributeDescInit* d = mDesc;
-    float minSize = kMinDistributeSize;
+    float minSize = g_eps_13ebca0;
     const float* src = &d->mParam30;
-    if (!(d->mParam30 > kMinDistributeSize))
+    if (!(d->mParam30 > g_eps_13ebca0))
         src = &minSize;
     mParam84 = DAT_01485720 / *src;
 
@@ -1855,7 +1855,7 @@ void* __fastcall SimCtor(Sim_s00a8_6b30* self)
     Fld<unsigned>(self, 0x124) = 0xffffffff;
     Fld<unsigned>(self, 0x128) = 0xffffffff;
     Fld<unsigned>(self, 0x12c) = 0xffffffff;
-    Fld<float>(self, 0x130) = gf_neg_10000;
+    Fld<float>(self, 0x130) = g1418f90;
     Fld<float>(self, 0x134) = gf_pos_10000;
     Fld<unsigned>(self, 0x138) = 0xffffffff;
     Fld<unsigned>(self, 0x13c) = 0xffffffff;
@@ -2023,3 +2023,7 @@ void __thiscall SimVector58::Resize(unsigned n)
     }
     EraseRange(mpBegin + n, mpEnd);
 }
+
+// globals this file uses, with the values the game starts with
+float gf_one = 1.0f;  // 0x01485720
+char g_default_matrix[40];  // 0x01678188

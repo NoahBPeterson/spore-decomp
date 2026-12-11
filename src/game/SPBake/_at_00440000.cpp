@@ -140,7 +140,7 @@ struct HandleList {
 };
 }
 namespace SP {
-extern "C" void InitNonDeformAnimations(void* a, void* b, Key3 key, int c);   // 0x00458f60
+extern "C" void InitNonDeformAnimations(void* a, void* b, Key3 key, int c) throw(...);   // 0x00458f60
 }
 namespace SP {
 struct cIModelWorld_s0044_8380 {

@@ -21,7 +21,7 @@ extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
-extern "C" char  __cdecl  FUN_006ddcc0(int, int, void*, void*); // 0x006ddcc0
+extern "C" char  __cdecl  FUN_006ddcc0(int, int, void*, void*) throw(...); // 0x006ddcc0
 void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
 void  __cdecl  FUN_00fceb30(const u8* y, const u8* u, const u8* v, int yPitch, int width, int height,
@@ -412,3 +412,6 @@ void Vid::f9b70(int param_2, int param_3, int param_4, int param_5, u32 param_6)
     b->mHeight = param_4;
     b->mFormat = param_5;
 }
+
+// globals this file uses, with the values the game starts with
+u32 DAT_01485720 = 0x3f800000u;  // 0x01485720

@@ -15,7 +15,7 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
 
 // @ 0x005a2370
-extern "C" void SetCenterCameraOffset(void* self)
+extern "C" void SetCenterCameraOffset(void* self) throw(...)
 {
     (void)self;
 }

@@ -106,12 +106,12 @@ ICheat* __cdecl CheatManager();                                                 
 IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
-extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
-extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg);          // @ 0x00840810
+extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
+extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
-extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out);        // @ 0x00410370
-extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...);                         // @ 0x00841000
+extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out) throw(...);        // @ 0x00410370
+extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
 void __cdecl DoAlert(void* a, void* b, void* c, void* d);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
 void __cdecl cBlockCommandBase_OnRegister();                                    // @ 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
@@ -1156,7 +1156,7 @@ void cInitCommand::Execute(cArguments*)
 }
 
 // @ 0x00541680
-extern "C" char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
+extern "C" char SP_ConfigManager_Init(void* dateStrPtr, int* outPair) throw(...)
 {
     char parsed = 0;
     DateTime_s0092_e3d0 dt;
@@ -1366,7 +1366,7 @@ struct RefPairIt {
 };
 
 // @ 0x007c7d70
-extern "C" RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest)
+extern "C" RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairIt dest) throw(...)
 {
     RefPairIt result(dest);
     for (; first != last; ++first, ++result)
@@ -1375,7 +1375,7 @@ extern "C" RefPairIt UninitCopyRefPair(RefPairIt first, RefPairIt last, RefPairI
 }
 
 // @ 0x007c7e10
-extern "C" AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest)
+extern "C" AutoRef* CopyAutoRef(AutoRef* first, AutoRef* last, AutoRef* dest) throw(...)
 {
     while (first != last) {
         dest->m0 = first->m0;
@@ -1469,7 +1469,7 @@ AutoRefVec::~AutoRefVec()
 }
 
 // @ 0x007c8160
-extern "C" uint32_t* LowerBoundPair_007c8160(uint32_t* first, uint32_t* last, uint32_t* key)
+extern "C" uint32_t* LowerBoundPair_007c8160(uint32_t* first, uint32_t* last, uint32_t* key) throw(...)
 {
     int n = (int)((char*)last - (char*)first) >> 4;
     while (n > 0) {
@@ -2811,3 +2811,7 @@ void SP::cConfigManager::ParseConfigFile()
     }
     cmdLine.fini();
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13fc778[4] = { 48, 0, 0, 0 };  // 0x013fc778
+extern "C" char g_13fc77c[212] = { 49, 0, 0, 0, 95, 37, 100, 0, 44, 32, 48, 120, 37, 48, 56, 120, 0, 0, 0, 0, 37, 108, 108, 117, 0, 0, 0, 0, 48, 120, 37, 48, 56, 120, 0, 0, 37, 108, 108, 100, 0, 0, 0, 0, 114, 97, 116, 105, 110, 103, 0, 0, 65, 100, 100, 79, 110, 75, 101, 121, 115, 0, 0, 0, 44, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 48, 120, 37, 48, 56, 120, 61, 37, 108, 115, 0, 0, 83, 112, 111, 114, 101, 45, 80, 114, 111, 100, 117, 99, 116, 67, 111, 100, 101, 0, 0, 0, 71, 97, 109, 101, 45, 83, 101, 115, 115, 105, 111, 110, 45, 73, 68, 0, 97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 47, 111, 99, 116, 101, 116, 45, 115, 116, 114, 101, 97, 109, 0, 0, 0, 0, 67, 97, 110, 99, 101, 108, 108, 101, 100, 32, 98, 121, 32, 80, 111, 108, 108, 105, 110, 97, 116, 111, 114, 0, 65, 117, 116, 104, 61, 37, 115, 10, 89, 111, 117, 84, 117, 98, 101, 85, 115, 101, 114, 61, 37, 115, 0, 0, 47, 37, 115, 47, 117, 112, 108, 111, 97, 100, 115, 0 };  // 0x013fc77c

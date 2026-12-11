@@ -121,3 +121,6 @@ void init_15b4568()
     d.size = 0x20;
     g_15b4568[4] = d;
 }
+
+// globals this file uses, with the values the game starts with
+PropertyDesc g_15b4568[5];  // 0x015b4568

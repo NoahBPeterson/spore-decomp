@@ -41,7 +41,7 @@ struct EStrWInsert {
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
 
 // @ 0x006baec0
-extern "C" bool __cdecl FUN_006baec0(void* path)
+extern "C" bool __cdecl FUN_006baec0(void* path) throw(...)
 {
     EStrWInsert* str = (EStrWInsert*)path;
     EStrWInsert local;

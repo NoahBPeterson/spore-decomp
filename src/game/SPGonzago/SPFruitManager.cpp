@@ -152,7 +152,7 @@ struct Settings {
 };
 extern Settings* g_pSettings;                                // 0x015FD918
 SelService* GetSelService();         // 0x0067DD40
-extern "C" FactoryService* GraphicsSystem_0067dda0();        // 0x0067DDA0
+extern "C" FactoryService* GraphicsSystem_0067dda0() throw(...);        // 0x0067DDA0
 SinkService* GetSink();              // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
@@ -161,8 +161,8 @@ struct SelectCommand {
 
 // ---- items of slice s0040f4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtMsgBase[];      // 0x013EB918  (base message class vtable)
-extern void* vtMsgRef[];       // 0x013EB90C  (refcounted message vtable)
-extern void* vtMsgOut[];       // 0x013EB844  (concrete 0x40-byte message vtable)
+extern "C" void* vtbl_UI_BehaviorMessage[];       // 0x013EB90C  (refcounted message vtable)
+extern "C" void* vtbl_SlotMessage[];       // 0x013EB844  (concrete 0x40-byte message vtable)
 #pragma intrinsic(_InterlockedExchange)
 void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line) throw();  // EASTL_allocator_allocate
 struct Variant { uint32_t value; uint32_t tag; };       // 8-byte argument slot
@@ -194,7 +194,7 @@ struct MsgCore {
 struct MsgOut : MsgCore {                               // 0x40 bytes
     uint32_t f38;                                       // +0x38
     uint32_t pad3c;
-    MsgOut(uint32_t i) : MsgCore(i) { vptr = vtMsgOut; f38 = 0; }
+    MsgOut(uint32_t i) : MsgCore(i) { vptr = vtbl_SlotMessage; f38 = 0; }
     void AddRef()  { ((void (__thiscall*)(MsgOut*))vptr[1])(this); }
     void Release() { ((void (__thiscall*)(MsgOut*))vptr[2])(this); }
 };
@@ -211,8 +211,8 @@ struct MsgOutInl {
         MsgIdBlock* h = (MsgIdBlock*)((char*)this + 8);
         h->Set(newId);
         ((MsgRefInit*)this)->Ctor();
-        vptr = vtMsgRef;
-        vptr = vtMsgOut;
+        vptr = vtbl_UI_BehaviorMessage;
+        vptr = vtbl_SlotMessage;
         f38 = 0;
     }
     void AddRef()  { ((void (__thiscall*)(MsgOutInl*))vptr[1])(this); }
@@ -313,7 +313,7 @@ virtual void v8();
 };
 Dispatcher* GetDispatcher();                            // FUN_0067dcc0
 SpriteService* GetSpriteService();                      // FUN_0068f4d0
-extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg);   // FUN_007b06c0
+extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
 struct PtrHolder {
     void* p;
     void* get() { return p; }
@@ -577,9 +577,9 @@ IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
 IKeyResolver* GetKeyResolver();         // 0x0067dda0
 IActionSink* GetActionSink();           // 0x0067dd60
 INotifier* GetNotifier();               // 0x0067dcc0
-extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out);    // 0x007aff00
+extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
-extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag);   // 0x007b10d0
+extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag) throw(...);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
     uint32_t mTargetId;                 // +0x228
@@ -609,7 +609,7 @@ struct EditorHandler {
 // ---- items of slice s0040fe00 end
 
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
-extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out);   // defined at 0x00410370, called earlier in the TU
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out) throw(...);   // defined at 0x00410370, called earlier in the TU
 
 // ---- items of slice s00437b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Bits32_s0043_7b00 {
@@ -885,7 +885,7 @@ namespace Simulator {
 bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
 }
 namespace Simulator {
-extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*) throw(...);   // ResourceKey
 }
 namespace Simulator {
 bool Read_00b04d20(ISerializerReadStream*, void*);
@@ -1009,15 +1009,15 @@ namespace Simulator {
 bool Write_00aff810(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*);
+extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*) throw(...);
 }
 namespace Simulator {
 }
 namespace Simulator {
-extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*);
+extern "C" bool WriteU32Vector(ISerializerWriteStream*, void*) throw(...);
 }
 namespace Simulator {
-extern "C" bool FUN_00b6f550();
+extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 }
@@ -1251,7 +1251,7 @@ bool Obj::Fn40fc00(MsgIn* in)
 MsgRefInit* MsgRefInit::Ctor()
 {
     vptr = vtMsgBase;
-    vptr = vtMsgRef;
+    vptr = vtbl_UI_BehaviorMessage;
     volatile long* p = &refs;
     _InterlockedExchange(p, 0);
     return this;
@@ -1268,7 +1268,7 @@ MsgDel* MsgDel::DelBase(uint32_t flags)
 // @ 0x0040fdc0
 MsgDel* MsgDel::DelRef(uint32_t flags)
 {
-    vptr = vtMsgRef;
+    vptr = vtbl_UI_BehaviorMessage;
     vptr = vtMsgBase;
     if (flags & 1) operator delete[](this);
     return this;
@@ -1333,7 +1333,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
 }
 
 // @ 0x00410370
-extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out)
+extern "C" bool TryGetUIntProperty(IPropertyMap* map, uint32_t key, uint32_t* out) throw(...)
 {
     if (map) {
         uint32_t dead[1];
@@ -1354,7 +1354,7 @@ void Model::SetFlag(bool v)
 
 // @ 0x005f4e10
 namespace SP {
-extern "C" AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs_005f4e10(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out)
+extern "C" AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs_005f4e10(AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* first, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* last, AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* out) throw(...)
 {
   for (; first != last; ++first, ++out)
     *out = *first;
@@ -1407,7 +1407,7 @@ void* GetDefaultValue_B(void)
 }
 
 // @ 0x00b02610
-extern "C" void FUN_00b02610(void* obj)
+extern "C" void FUN_00b02610(void* obj) throw(...)
 {
     void* t = (*(void*(*)(void*))(*(void**)((char*)obj + 0x20)))(obj);
     void* d = GetDefaultValue_B();
@@ -1447,3 +1447,7 @@ void InitFruitAttributes()
     new (&cFruit_sAttributes[9]) Attribute("field_name", 0xffffffff, (void*)0, 0, 0, 0, 0, 0);
 }
 }  // namespace Simulator
+
+// globals this file uses, with the values the game starts with
+namespace Simulator { AttrSlot cTreeFruit_sAttributes[8]; }  // 0x01567860
+namespace Simulator { AttrSlot cFruit_sAttributes[10]; }  // 0x0167b858

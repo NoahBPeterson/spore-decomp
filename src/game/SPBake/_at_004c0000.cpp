@@ -38,7 +38,7 @@ int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
 struct RasterFace;
 bool FUN_007b2380(void*, RasterFace*);  // 0x007b2380
 char** FillCharRange(char**, char*, unsigned int, char*);  // 0x004c6ae0
-extern "C" unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 void FUN_00777c10();  // 0x00777c10
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using rw::math::vpu::Vector3;
@@ -457,6 +457,7 @@ struct PairVec {
 struct TexData { int format; int pad4; int pad8; uint16_t w; uint16_t h; };
 struct Tex {
     TexData* mpData; uint8_t mFlags; uint8_t mPad[3]; long mnRefCount;
+    void Release();                             // AtomicRefCounted::Release @ 0x402420
 };
 inline void AddRefA(Tex* p) { _InterlockedIncrement(&p->mnRefCount); }
 struct ARef {
@@ -492,7 +493,7 @@ struct Str {
     void Init();                                // @ 0x4b5540
     void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
 };
-extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b);
+extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b) throw(...);
 inline TexData* DataOf(Tex* t) {
     if (!(t->mFlags & 1)) GetTexMgr()->Load(t);
     return t->mpData;
@@ -542,6 +543,7 @@ struct SkinObj {
     int m5c; int m60; uint8_t pad64; bool f65, f66, f67, f68, f69, f6a, f6b, f6c; uint8_t pad6d[3]; uint32_t pad70[5];
     SkinObj();                                  // @ 0x51df40
     int AddRef() { return mnRefCount++ + 1; }
+    void Release();                             // EA::RefCountTemplate<int>::Release @ 0x453540
 };
 inline SkinRef& SkinRef::operator=(SkinObj* p) {
     if (p != mp) { SkinObj* old = mp; if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
@@ -592,6 +594,8 @@ virtual void v24();
 SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
 SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
 struct AppProps {
+    int GetIntProperty(uint32_t id);            // @ 0x6a2660
+    bool GetDescription(uint32_t id);           // @ 0x6a25a0
 };
 extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
@@ -601,6 +605,8 @@ struct SkinDesc {                               // the descriptor passed to the 
     char pad[0x10]; uint32_t mId; char pad2[0x44]; uint32_t mModelType;
     char pad3[0x30]; uint32_t mAbilA[3]; uint32_t mAbilB[3]; Vec3 mPos[3];
     Vec3 GetPos(int i);                         // @ 0x4adca0 (sret)
+    uint32_t GetAbilA(int i);                   // @ 0x4adc60
+    uint32_t GetAbilB(int i);                   // @ 0x4adc80
     uint32_t ModelType() { return mModelType; }
 };
 template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -610,6 +616,7 @@ struct Ed {
     ThrObj* Thr() { return m1c; }
     Tex* Diffuse() { return m70; }
     Tex* Normal() { return m74; }
+    bool Check58b0();
     bool Update5200(SkinDesc* desc);
     void Get5910(Tex** a, Tex** b);
     void Diag5980(const wchar_t* dir, const wchar_t* name);
@@ -728,10 +735,12 @@ struct NodeVec {
     VecAlloc alloc;
     NodeVec(const AllocTag& tag = AllocTag());    // 0x00540470
     ~NodeVec();                                    // 0x0041E5D0
+    void resize(unsigned n);                       // 0x004C0410
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
 class cTribePlanner {
 public:
+    void Destroy();                                // 0x00453540
 };
 struct PlannerPtr {
     cTribePlanner* mp;
@@ -950,6 +959,7 @@ virtual void v20();
     virtual bool GetProperty(uint32_t key, void** ppOut);            // +0x24
 };
 struct Property {   // the word at +0x12 is the property type
+    float* GetFloat();                                  // 0x0041ea70
 };
 uint32_t InitVerbCollection(uint32_t key);
 class EditorObject {
@@ -1082,7 +1092,7 @@ public:
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
-                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
+                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10) throw(...);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
@@ -1164,6 +1174,8 @@ struct BoneWeightBuilder {                           // cSkinObject +0x7c
 };
 namespace SP {
 struct cDirectPropertyList_s004c_b340 {
+    float GetFloatProperty(uint32_t key);            // 0x006a2710
+    int   GetIntProperty(uint32_t key);              // 0x006a2660
 };
 }
 namespace SP {
@@ -2051,7 +2063,7 @@ SkinObj_s004c_6df0::SkinObj_s004c_6df0(Res* pResource)
     int nodeCount = 0;
     for (int j = 0; j < nBlocks; j++)
         nodeCount += 1 + ((blocks[j].flags & 2) != 0);
-    ((RefVector*)&mNodeBlockMap)->resize(nodeCount);
+    mNodeBlockMap.resize(nodeCount);
 
     int node = 0;
     for (int k = 0; k < nBlocks; k++) {
@@ -2263,3 +2275,6 @@ fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, co
     set_max_load_factor(10000.f);
 }
 }  // namespace eastl
+
+// globals this file uses, with the values the game starts with
+float g_01485378 = 0.0f;  // 0x01485378

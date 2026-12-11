@@ -253,7 +253,7 @@ struct HostileEntry {
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
-extern "C" void*  SpaceGameGet();                                          // 0x01002BD0
+extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
     void*  GetPlayerInventory();                                    // 0x00A1AD60
@@ -263,9 +263,9 @@ struct ThisCall {
     void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
     void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
 };
-extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
+extern "C" void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c) throw(...);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
-extern "C" void   fn24b30(void* o);                                   // 0x00F24B30
+extern "C" void   fn24b30(void* o) throw(...);                                   // 0x00F24B30
 void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
@@ -386,7 +386,7 @@ float SP::cCombatant::GetHealthPointPercent() const
     return mHealthPoints / GetMaxHealthPoints();
 }
 
-extern SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
+extern "C" SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
 // @ 0x00bfc4a0
 bool SP::cCombatant::Write(SP::cIObjectDatabaseOStream& stream) const
 {
@@ -572,7 +572,7 @@ static bool TrikeCheck(VtObj* self, int arg)
 }
 
 // @ 0x00bfca80
-extern "C" void TrikeNotify(void* obj, void* owner, int extra)
+extern "C" void TrikeNotify(void* obj, void* owner, int extra) throw(...)
 {
     if (TrikeCheck((VtObj*)obj, (int)owner) && FUN_00b673c0(obj))
         FUN_00b69930(obj, FUN_00b685e0((Obj*)obj), extra);
@@ -684,7 +684,7 @@ void* __fastcall FUN_00bfcc80(Combatant* self, int, unsigned param_2)
 }
 
 // @ 0x00bfcd00
-extern "C" void __fastcall Combatant_dtor(Combatant* self)
+extern "C" void __fastcall Combatant_dtor(Combatant* self) throw(...)
 {
     self->vftable = (void**)g_14698f0;
     // The three effect handles at +0xbc..+0xc8, released back-to-front.
@@ -899,7 +899,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
 }
 
 // @ 0x00bfd3e0
-extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src)
+extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const HostileEntry* src) throw(...)
 {
     self->vftable = (void*)g_1465d54;
     self->mRefCount4 = 0;
@@ -915,7 +915,7 @@ extern "C" HostileEntry* __fastcall FUN_00bfd3e0(HostileEntry* self, int, const 
 }
 
 // @ 0x00bfd430
-extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEntry* last, HostileEntry* out)
+extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEntry* last, HostileEntry* out) throw(...)
 {
     while (first != last) {
         if (out != 0) {
@@ -937,7 +937,7 @@ extern "C" HostileEntry* FUN_00bfd430(const HostileEntry* first, const HostileEn
 }
 
 // @ 0x00bfd490
-extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, HostileEntry* out)
+extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, HostileEntry* out) throw(...)
 {
     while (last != first)
         *--out = *--last;
@@ -945,7 +945,7 @@ extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, H
 }
 
 // @ 0x00bfd4e0
-extern "C" Combatant* __fastcall Combatant_ctor(Combatant* self)
+extern "C" Combatant* __fastcall Combatant_ctor(Combatant* self) throw(...)
 {
     self->vftable = (void**)0x14698f0;
     self->mIgnoreCombatLineTest = 0;
@@ -990,3 +990,6 @@ extern "C" Combatant* __fastcall Combatant_ctor(Combatant* self)
     self->mSlotsBc[2] = 0;
     return self;
 }
+
+// globals this file uses, with the values the game starts with
+float g_defPoint[3];  // 0x0168cb6c

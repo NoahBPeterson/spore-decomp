@@ -35,7 +35,7 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 };
 struct ARCObj;
 struct IRefLite;
-extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -406,7 +406,7 @@ float FUN_00d386a0()
 }
 
 // @ 0x00d38780
-extern "C" u32 FUN_00d38780()
+extern "C" u32 FUN_00d38780() throw(...)
 {
     float f = FUN_00d386a0();
     if (f >= 0.33333334f)
@@ -415,3 +415,6 @@ extern "C" u32 FUN_00d38780()
         return 0xfd159d91;
     return 0xb9de15f2;
 }
+
+// globals this file uses, with the values the game starts with
+void* g_CreatureMissionManager = 0;  // 0x0169e230

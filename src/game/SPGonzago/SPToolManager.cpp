@@ -115,7 +115,7 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 void* FUN_01021370();  // 0x01021370
@@ -248,7 +248,7 @@ cItemID gShieldItemID;                                 // 0x016e14d0
 cItemID gCloakItemID;                                  // 0x016e15e4
 cItemID gRallyCallItemID;                              // 0x016e17a0
 cItemID gSoothingSongItemID;                           // 0x016e174c
-extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
+extern "C" u8      DAT_013f94d4;                    // 0x013f94d4
 u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
 u32 gToolGlobalDC = 0;                                     // 0x016e12dc
 u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
@@ -763,7 +763,7 @@ public:
     cSpatialObject* mpToolTarget;               // 0x04
 };
 void* PropertyManager();
-extern "C" void* SpaceGameGet();
+extern "C" void* SpaceGameGet() throw(...);
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
 void ReadCameraBasis(float* pForward, float* pUp);
@@ -1050,7 +1050,7 @@ extern EA::Random::RandomLinearCongruential g_RandomLCG;                        
 struct Vec3_s0105_0bb0 { float x, y, z; };
 struct Key3 { uint32_t a, b, c; };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
-extern "C" void* __cdecl SpaceGameGet(void);                 // 0x01002bd0  SpaceGameGet
+extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x01002bd0  SpaceGameGet
 class tHost {
 public:
     void*    __thiscall FUN_00a1ad60();                            // 0x00a1ad60  cSPSimulatorSpaceGame::GetPlayerInventory
@@ -1502,7 +1502,7 @@ struct cSpaceGame_s0105_1850 {
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
 };
-extern "C" cAppModeSpace* AppModeSpace();              // 0x00fd9c60
+extern "C" cAppModeSpace* AppModeSpace() throw(...);              // 0x00fd9c60
 struct cMission {
     cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
@@ -1512,7 +1512,7 @@ struct cMissionManager {
 struct cAchievements {
     void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
-extern "C" cAchievements* GetController_00675250();    // 0x00675250
+extern "C" cAchievements* GetController_00675250() throw(...);    // 0x00675250
 struct ToolMessage {
     uint32_t mID;                                           // +0x00
     uint32_t mField4;
@@ -1564,13 +1564,13 @@ void FUN_00ae3310();
 void FUN_00ae3470();
 extern "C" void FUN_00b6f550();
 void FUN_00bca770();
-extern "C" void FUN_00bca7e0();
-extern "C" void FUN_00bca960();
+extern "C" void FUN_00bca7e0() throw(...);
+extern "C" void FUN_00bca960() throw(...);
 void FUN_00bdc650();
 extern "C" void FUN_00bdd350();
 void FUN_0104e750();
 void FUN_0104e780();
-extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
+extern PropDesc g_015b8850; extern PropDesc g_015b888c; extern PropDesc g_015b88c8; extern PropDesc g_015b8904; extern PropDesc g_015b8940; extern PropDesc g_015b897c; extern PropDesc g_015b89b8; extern PropDesc g_015b89f4; extern PropDesc g_015b8a30; extern PropDesc g_015b8a6c; extern PropDesc g_015b8aa8; extern PropDesc g_015b8ae4; extern PropDesc g_015b8b20; extern PropDesc g_015b8b5c; extern PropDesc g_015b8b98; extern "C" PropDesc g_015b8bd4;  // 0x015b8bd4
 // ---- items of slice s013ac650 end
 
 
@@ -1875,7 +1875,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gShieldItemID.typeID == mItemID.typeID &&
         gShieldItemID.groupID == mItemID.groupID) {
         if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&gChargePropertyId_013f94d4));
+            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
         return FUN_00bfc480(0);
     }
     if (gCloakItemID.instanceID == mItemID.instanceID &&
@@ -3038,7 +3038,7 @@ bool __fastcall FUN_0104ff10(CToolObject* pThis)
 }
 
 // @ 0x0104fff0
-extern "C" int32_t __fastcall FUN_0104fff0(CToolObject* pThis)
+extern "C" int32_t __fastcall FUN_0104fff0(CToolObject* pThis) throw(...)
 {
     if (!IsFlagSet(pThis->mFlags_174, 5) || pThis->mField_07c > 0)
     {
@@ -3993,3 +3993,6 @@ void FUN_013ac650()
     g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)(void (__cdecl*)())&ParseULong, (fp)(void (__cdecl*)())&FormatBool8, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlBool);
 }
+
+// globals this file uses, with the values the game starts with
+u32 gVerbEventIDs[14] = { 0x4a32d09u, 0x5e667a2u, 0x611691fu, 0x6117665u, 0x6255124u, 0x6116922u, 0x612d770u, 0x643d5cbu, 0x643d5ccu, 0x653a95bu, 0x6565534u, 0x66605a6u, 0x668af00u, 0x44f1189u };  // 0x0149acd4

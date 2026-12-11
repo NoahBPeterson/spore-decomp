@@ -12,7 +12,7 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 }; } }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-extern "C" void* ReadIntVector(void*, void*);  // 0x007d27d0
+extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
 
 // unnamed retail callees and globals (address in the comment)
 extern void* const vtbl_14599ec;                  // 0x014599ec
@@ -94,7 +94,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
-extern float g_hkRealOne;    // 0x1485720
+extern "C" float DAT_01485720;    // 0x1485720
 float g_noiseSeed = 0.0f;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {
@@ -469,7 +469,7 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
   cShakeDescription* result = 0;
   if (p) {
     float zero = 0.0f;
-    float one = g_hkRealOne;
+    float one = DAT_01485720;
     p->mpField04 = 0;
     p->mHash = 0xcbb908f4;
     p->mpVtbl = (void*)&g_vtbl_14599a8;
@@ -491,3 +491,8 @@ cShakeDescription* cShakeDescription::create(void* a, void* b)
   return result;
 }
 }}  // namespace EA::Swarm
+
+// globals this file uses, with the values the game starts with
+float* g_tabA_begin = 0;  // 0x01679e5c
+float* g_tabA_end = 0;  // 0x01679e60
+float* g_tabB_begin = 0;  // 0x01679e8c

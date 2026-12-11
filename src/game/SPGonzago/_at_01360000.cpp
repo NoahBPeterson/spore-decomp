@@ -81,7 +81,7 @@ struct FeedbackWriter;
 struct FeedbackMap;
 void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
-extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);  // 0x00de7330
+extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap) throw(...);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
 extern "C" void FUN_00675ca0();
@@ -146,7 +146,7 @@ cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 // @ 0x01363fe0
 void FUN_01363fe0()
 {
-    g_0169defc = g_01582786;
+    g_169defc = g_01582786;
 }
 
 // @ 0x01364240
@@ -346,3 +346,12 @@ void init_15a3a60()
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
+
+// globals this file uses, with the values the game starts with
+T g_015829b8;  // 0x015829b8
+T g_015829f4;  // 0x015829f4
+T g_01582a30;  // 0x01582a30
+T g_01582a6c;  // 0x01582a6c
+T g_01582aa8;  // 0x01582aa8
+Attribute g_spaceGameDataAttributes[6];  // 0x015a38b8
+Attribute g_scenarioTerrainAttributes[4];  // 0x015a3a60

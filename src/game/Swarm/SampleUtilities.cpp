@@ -9,14 +9,14 @@
 static const float kCenterX   = 1.0f;    // 0x01677520
 static const float kCenterY   = 1.0f;    // 0x01677524
 struct SinCos { float sinv, cosv; };
-extern const SinCos kSinCosTable[16];    // 0x01677840
+extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 // ---- items of slice s00a7c630 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const SinCos kSinCosTable[16];    // 0x01677840
+extern "C" const SinCos gSinCosTable[16];    // 0x01677840
 
 // @ 0x00a7c630
-extern "C" void __cdecl SquareToCircle(float* out, float a, float b)
+extern "C" void __cdecl SquareToCircle(float* out, float a, float b) throw(...)
 {
   float x = b * 2.0f - kCenterY;          // -1..1
   float y = a * 2.0f - kCenterX;
@@ -45,8 +45,8 @@ extern "C" void __cdecl SquareToCircle(float* out, float a, float b)
 
   float s = 2.54647899f * t + 12582912.0f;        // bias to integer range
   unsigned e = (unsigned&)s & 0xf;
-  float cs = kSinCosTable[e].sinv;
-  float sn = kSinCosTable[e].cosv;
+  float cs = gSinCosTable[e].sinv;
+  float sn = gSinCosTable[e].cosv;
   float q  = t - (float)((int)s + (int)0xb4c00000) * 0.392699093f;
 
   out[0] = (sn - ((sn * q) * 0.5f + cs) * q) * r;

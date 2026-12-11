@@ -37,7 +37,7 @@ struct RuleVector {  // defined in SPGonzago/SPEmpireGrowthSim.cpp
     Rule* erase(Rule*, Rule*);  // 0x00fea240
 };
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
-extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+extern "C" EA::Text::Typesetter::RunInfo* do_copy_00edba80(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*) throw(...);  // 0x00edba80
 struct Elem16;
 Elem16* UninitMove16(Elem16*, Elem16*, Elem16*);  // 0x00ba7920
 namespace SP { class cAStar; }
@@ -505,7 +505,7 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { struct cDataSerializerGeneric; }
-extern SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime
+extern "C" SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime 0x01574258
 namespace SP {
 struct cRefCounted {
     virtual int AddRef();
@@ -532,8 +532,8 @@ namespace SP {
 // ---- items of slice s00c43c10 end
 
 // ---- items of slice s00c43cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];   // 0x013f09b4 "Simulator"
-extern char g_szAllocatorH[];  // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];  // 0x013ebb38 ".../EASTL/allocator.h"
 struct Elem16_s00c4_3cc0 {
     float a;
     float b;
@@ -822,7 +822,7 @@ int __fastcall FUN_00c41ed0(cRoad* this_, float a, float b)
 }
 
 // @ 0x00c420f0
-extern "C" float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b)
+extern "C" float __cdecl FUN_00c420f0(cRandomGlobal* r, float a, float b) throw(...)
 {
     float r1 = r->RandomDouble();
     float r2 = r->RandomDouble();
@@ -970,7 +970,7 @@ void cLocomotiveObject::ClearGoalAndStop()
 }  // namespace SP
 
 // @ 0x00c43790
-extern "C" void __cdecl WriteSTLSequenceT_00c43790( IStreamWrite* stream, SpatialObjectVector* objects )
+extern "C" void __cdecl WriteSTLSequenceT_00c43790( IStreamWrite* stream, SpatialObjectVector* objects ) throw(...)
 {
     unsigned int count =
         (unsigned int)(objects->mpEnd - objects->mpBegin);
@@ -1073,8 +1073,8 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             n = 1;
         Elem16_s00c4_3cc0* pNew;
         if (n)
-            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_szSimulator, 0, 0,
-                                                    g_szAllocatorH, 0xd1);
+            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_simulatorName_13f09b4, 0, 0,
+                                                    kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem16_s00c4_3cc0* const begin = mpBegin;
@@ -1383,3 +1383,6 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
         v.DoInsertValue(v.mpEnd, marker);
     }
 }
+
+// globals this file uses, with the values the game starts with
+float g_HkRealZero = 0.0f;  // 0x01485378

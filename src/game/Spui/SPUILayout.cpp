@@ -73,16 +73,16 @@ typedef int           i32;
 // External retail globals and callees (addresses in comments).
 u8 g_bUsePackedLayouts = 0;                                         // 0x0164cf58
 cSPUILayoutManager * g_spLayoutManager = 0;                          // 0x0164cf5c
-extern char g_eastlAllocatorName;                                      // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c;                                      // 0x013f6b3c
 extern char vtbl_cConnectionDialog;
 extern char vtbl_cSPUILayoutObjectCollection;                          // 0x014181d8
 extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x014181c0
 extern char vtbl_SimSummarizer;
 extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
 extern char vtbl_EditorResource;
-extern char vtbl_UI_BehaviorMessage;
+extern "C" char vtbl_UI_BehaviorMessage;  // 0x013eb90c
 extern char vtbl_RefBaseA22;                                           // 0x013eb90c
-extern char vtbl_tSPMessage;                                           // 0x013eb844
+extern "C" char vtbl_SlotMessage;                                           // 0x013eb844
 extern char vtbl_Editor_cPropertyList;
 extern char vtbl_PropBaseA22;                                          // 0x013ebcdc
 extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
@@ -102,9 +102,9 @@ extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x0057
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
 extern void __cdecl InsertWorldNode(void *, void *, void *);           // 0x00810b90
 extern void *__stdcall AllocAndCopyPtrRange(u32, void *, void *);      // 0x00810f80
-extern "C" bool __cdecl LayerProc1(cSPUILayoutResource *);    // 0x0082e1d0
+extern "C" bool __cdecl LayerProc1(cSPUILayoutResource *) throw(...);    // 0x0082e1d0
 extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
-extern "C" bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
+extern "C" bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *) throw(...); // 0x00902fc0
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
@@ -489,6 +489,12 @@ void cSPUILayout::SetReloadCallback(void (__cdecl *cb)(void *, cSPUILayout *, bo
         c->mpReloadCallbackContext = ctx;
     }
 }
+
+// @ 0x008100c0
+#pragma pack(push, 1)
+struct C_008100c0 { char pad[0x14]; char* field; char* Get(); };
+#pragma pack(pop)
+char* C_008100c0::Get() { return field + 0x64; }
 
 // @ 0x008100d0
 void *__thiscall LayoutCollectionHelper::ConstructCollection()
@@ -880,7 +886,7 @@ struct LayoutStreamRefOps {
     void __thiscall Assign(MemoryStream *p); // 0x00572620
 };
 
-extern "C" bool __cdecl ReadTokenList(IStream *, Token **, u32, TokenIOContext *); // 0x00902d40
+extern "C" bool __cdecl ReadTokenList(IStream *, Token **, u32, TokenIOContext *) throw(...); // 0x00902d40
 
 // @ 0x008108a0
 bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *ctx, unsigned int type)
@@ -903,7 +909,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
             stream->AddRef();
         u32 size = stream->GetSize();
         LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
-            ZoneNew(sizeof(LayoutSharedPtr), &g_eastlAllocatorName, 0, 0, 0, 0));
+            ZoneNew(sizeof(LayoutSharedPtr), &g_allocName_13f6b3c, 0, 0, 0, 0));
         LayoutSharedPtr *ref = buf ? buf->Init(size, "UI/UILayoutBinary/SharedPointer") : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
@@ -986,7 +992,7 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
             m->vtbl = &vtbl_RefBaseA22;
             _InterlockedExchange(&m->mRef, 0);
             m->mFlags38 = 0;
-            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_tSPMessage;
+            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_SlotMessage;
             reinterpret_cast<RefCountedObj *>(m)->AddRef();
             node = m;
         }
@@ -1090,7 +1096,7 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
         msg.mData[10] = 0x22568e7;
         msg.vtbl = &vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.mRef, 0);
-        msg.vtbl = &vtbl_tSPMessage;
+        msg.vtbl = &vtbl_SlotMessage;
         msg.mFlags38 = 0;
         msg.mData[0] = 1;
         msg.mData[2] = reinterpret_cast<u32>(coll);

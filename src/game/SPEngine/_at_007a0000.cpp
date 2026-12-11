@@ -32,7 +32,7 @@ struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cp
     bool GetMeshes(void*);  // 0x0073eb90
 }; }
 struct Quad16;
-extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
@@ -470,7 +470,7 @@ struct cStaticBuffer {
 };
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
-extern RendererFns* gRendererFns;   // 0x016f6568
+extern "C" RendererFns* gRendererFns;   // 0x016f6568
 IndexInfo* gDefaultIndexSet = 0; // 0x016079a4
 extern D3DDevice* gDevice;          // 0x016f89d0
 // ---- items of slice s007a3260 end
@@ -528,9 +528,9 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a41c0 end
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
-extern "C" void* uninitialized_copy_Rec20(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
+extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
@@ -949,7 +949,7 @@ void cStaticBuffer::Dispatch(DrawStats* stats, ShaderData* sd)
 }
 
 // @ 0x007a41a0
-extern "C" void __fastcall FreeArrayBlock(void** pp)
+void __fastcall FreeArrayBlock(void** pp)
 {
     void* p = *pp;
     if (p && ((int*)p)[-1] != 0)
@@ -1015,8 +1015,8 @@ void GlyphVec::InsertAt(void* position, void* value)
     int newCap = (count == 0) ? 1 : count * 2;
     void* newBegin = 0;
     if (newCap != 0)
-        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
-    void* newEnd = uninitialized_copy_Rec20(begin, position, newBegin);
+        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    void* newEnd = FUN_00951bb0(begin, position, newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
         *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
@@ -1024,7 +1024,7 @@ void GlyphVec::InsertAt(void* position, void* value)
         *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
         *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
     }
-    void* r = uninitialized_copy_Rec20(position, end, (char*)newEnd + 0x14);
+    void* r = FUN_00951bb0(position, end, (char*)newEnd + 0x14);
     void* old = begin;
     if (old && old != mInline)
         operator delete[](old);
@@ -1051,3 +1051,7 @@ bool TextureListOwner::FindAndErase(int* obj)
     }
     return false;
 }
+
+// globals this file uses, with the values the game starts with
+Stream gStream0;  // 0x016f9138
+Stream gStreams[3];  // 0x016f9144

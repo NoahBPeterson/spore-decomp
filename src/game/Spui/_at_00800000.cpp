@@ -28,7 +28,7 @@ void operator delete[](void*);  // 0x00f47380
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0();
+void* __stdcall f_9512c0();
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
@@ -57,9 +57,9 @@ struct C_802890 { void* f(void* want); };
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_15446cc, g_15446d0, g_15446d4;
-extern char g_obj_15446c8;
-extern "C" void*  GetManager_00957f30();                         // 0x00957f30
-extern "C" void*  GetDefaultAllocator_009512c0();                        // 0x009512c0
+extern "C" char g_15446c8;  // 0x015446c8
+extern "C" void*  GetUTFManager();                         // 0x00957f30
+extern "C" void*  GetUIAllocator();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 static const float g_half_1471064 = 0.5f;   // 0x01471064
 static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
@@ -698,7 +698,7 @@ void* C_800060::ScalarDtor(uint8_t flags)
 void* __stdcall f_800ea0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator_009512c0();
+    alloc = f_9512c0();
   cSPUIBehaviorWinEventBase* p =
       (cSPUIBehaviorWinEventBase*)f_9512d0(0x8c, 4, "UTFWin/cSPUIBehaviorWinEventBase", alloc);
   if (p) {
@@ -713,7 +713,7 @@ void* __stdcall f_800ea0(int unused, void* alloc)
 void* __stdcall f_800ef0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator_009512c0();
+    alloc = f_9512c0();
   cSPUIBehaviorWinBoolStateEvent* p =
       (cSPUIBehaviorWinBoolStateEvent*)f_9512d0(0x90, 4, "UTFWin/cSPUIBehaviorWinBoolStateEvent", alloc);
   if (p) {
@@ -728,7 +728,7 @@ void* __stdcall f_800ef0(int unused, void* alloc)
 void* __stdcall f_8010a0(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator_009512c0();
+    alloc = f_9512c0();
   cSPUIBehaviorTimeFunctionSmoothRamp* p =
       (cSPUIBehaviorTimeFunctionSmoothRamp*)f_9512d0(0x48, 4, "UTFWin/cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
   if (p) {
@@ -743,7 +743,7 @@ void* __stdcall f_8010a0(int unused, void* alloc)
 void* __stdcall f_801100(int unused, void* alloc)
 {
   if (!alloc)
-    alloc = GetDefaultAllocator_009512c0();
+    alloc = f_9512c0();
   cSPUIBehaviorTimeFunctionDampedPeriodic* p =
       (cSPUIBehaviorTimeFunctionDampedPeriodic*)f_9512d0(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
   if (p) {
@@ -781,7 +781,7 @@ bool __fastcall Sub_8028e0(void* self)
 }
 
 // @ 0x00809db0
-extern "C" char __cdecl FUN_00809db0(void* where, const void* key)
+char __cdecl FUN_00809db0(void* where, const void* key)
 {
     MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
@@ -838,11 +838,11 @@ void __cdecl FUN_00809ff0(void* self)
     args.kind = 6;
     args.a = 8;
     args.b = 0x3e8;
-    void* mgr = GetManager_00957f30();
+    void* mgr = GetUTFManager();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
     args.kind = 7;
     args.a = 0;
-    mgr = GetManager_00957f30();
+    mgr = GetUTFManager();
     vcall4(mgr, 0x10, 0, (IWin*)vp0(self, 0x10), &args, 0);
 }
 
@@ -850,11 +850,11 @@ void __cdecl FUN_00809ff0(void* self)
 void ModalBind::Fn(IWin* w)
 {
     if (m4) m4->Fn0(w);
-    WM* mgr = (WM*)GetManager_00957f30();
+    WM* mgr = (WM*)GetUTFManager();
     if (mgr->w1())
         mgr->w19(0, mgr->w1());
     mgr->w19(0, w);
-    void* alloc = GetDefaultAllocator_009512c0();
+    void* alloc = GetUIAllocator();
     int* raw = (int*)op_new(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {
@@ -878,7 +878,7 @@ void ModalBind::Fn(IWin* w)
 // @ 0x0080a5f0
 void FUN_0080a5f0()
 {
-    ((G*)&g_obj_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
+    ((G*)&g_15446c8)->FUN_0080a4f0(g_15446cc, g_15446d0);
     g_15446d4 = 0;
 }
 
@@ -908,11 +908,11 @@ bool FUN_0080aa90(void* p)
 }
 
 // @ 0x0080ab00
-extern "C" void FUN_0080ab00()
+void FUN_0080ab00()
 { /* not reconstructed */ }
 
 // @ 0x0080acb0
-extern "C" void FUN_0080acb0()
+void FUN_0080acb0()
 { /* not reconstructed */ }
 
 // @ 0x0080b000
@@ -949,7 +949,7 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
 }
 
 // @ 0x0080b2d0
-extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
+RecC* copyBack(RecC* begin, RecC* end, RecC* dst)
 {
     if (end != begin) {
         do {
@@ -1079,7 +1079,7 @@ void* Big3::method(int a)
 }
 
 // @ 0x0080b8f0
-extern "C" void __fastcall Vec34Dtor(int* v)
+void __fastcall Vec34Dtor(int* v)
 {
     E34* p = (E34*)v[0];
     E34* e = (E34*)v[1];
@@ -1091,7 +1091,7 @@ extern "C" void __fastcall Vec34Dtor(int* v)
 }
 
 // @ 0x0080b930
-extern "C" void __fastcall Vec42CDtor(int* v)
+void __fastcall Vec42CDtor(int* v)
 {
     E42C* p = (E42C*)v[0];
     E42C* e = (E42C*)v[1];
@@ -1642,3 +1642,7 @@ cSPUILaunchScreenWinProc* __thiscall cSPUILaunchScreenWinProc::ctor()
     f10 = -1;
     return this;
 }
+
+// globals this file uses, with the values the game starts with
+int g_15446d0 = 1;  // 0x015446d0
+int g_15446d4 = 0;  // 0x015446d4

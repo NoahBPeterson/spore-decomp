@@ -61,3 +61,4 @@
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?Erase@AssetIdSetFindTable@Pollen@SP@@QAEIAB_K@Z  00553620  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ??0PollinatorAssetMetadata@Pollen@SP@@QAE@XZ  00550450  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?RestoreMappings@PollinatorAssetDirectory@Pollen@SP@@QAE_NXZ  0054fb00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPPollinatorAssetDirectory.cpp  ?f@S_005507a0@@QAEPAXXZ  005507a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

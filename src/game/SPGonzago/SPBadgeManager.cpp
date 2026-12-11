@@ -57,20 +57,20 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace SP { class cString; }
-namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
-namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
-extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
+extern "C" const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked badge event ids)
 // The locale string block sits at a fixed address outside the loaded image: the shipped
 // function embeds that address as an immediate (retail has no relocation there), so the
 // source spells the base the same way.
 #define kStatStrings ((const char*)0x063bb6d0)
-extern const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
+extern "C" const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
 void* g_pSpaceTokenTranslator = 0;           // 0x016e0d08 (its +0x44 holds the badge being named)
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1103,7 +1103,7 @@ uint8_t FUN_00fe4aa0(cOutStream* pStream, const char* pszName, tU32Tree* pMap)
 }
 
 // @ 0x00fe4be0
-extern "C" void __cdecl FUN_00fe4be0()
+extern "C" void __cdecl FUN_00fe4be0() throw(...)
 {
 }
 
@@ -1118,7 +1118,7 @@ void __cdecl FUN_00fe4e80()
 }
 
 // @ 0x00fe4fa0
-extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused)
+extern "C" void __fastcall cSPBadgeManagerCtor(void* this_, int unused) throw(...)
 {
     (void)this_;
 }

@@ -196,8 +196,8 @@ Vector3* __cdecl FUN_00699600(Vector3* out, const Vector3* a, const Vector3* b, 
 void __cdecl FUN_0069b840(float a, float b, float c);
 void __cdecl FUN_0069b760(int a, int b, int c);
 void __cdecl FUN_00699730(float a, float b);
-extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up);
-extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f);
+extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(Quaternion* out, const Vector3* facing, const Vector3* up) throw(...);
+extern "C" Quaternion* __cdecl Slerp_005b2500(Quaternion* tmp, const Vector3* axis, const Vector3* b, float f) throw(...);
 struct T9f0 { };
 // ---- items of slice s00623f90 end
 
@@ -1011,3 +1011,6 @@ const char* RFindFirstOf(const char* last, const char* first, const char* s, con
                 return last;
     return first;
 }
+
+// globals this file uses, with the values the game starts with
+void* gAppearance1520f9c = 0;  // 0x015f5f9c

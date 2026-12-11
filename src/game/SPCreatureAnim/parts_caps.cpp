@@ -13,27 +13,27 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-extern "C" int* ErrorStringCtor(int*, char const*, ...);  // 0x0052df30
+extern "C" int* ErrorStringCtor(int*, char const*, ...) throw(...);  // 0x0052df30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using EA::ResourceMan::KeyFilter;
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
+extern "C" char kEastlAllocFile[];                                                // 0x013ebb38
 extern "C" char kAllocTagPartsCaps[] = "Anim/partscaps/untagged";                                                 // 0x01448758
 
 typedef unsigned char uint8;
 typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32 g_DeformTable[];                                                        // 0x015506c8
+extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
 extern void   DoInsertValue(void* dst, void* src, int size);                          // 0x011e0744
-extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left);            // 0x009216a0
+extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left) throw(...);            // 0x009216a0
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
 extern void   operator delete[](void* p);                                             // 0x00f47380
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
-extern void*  g_TI_cError;                                                            // 0x014f9174
+extern "C" void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
 float g_ThresholdLimit = -0.1f;                                                       // 0x01550b84
 void* g_CapabilitiesVec = 0;                                                      // 0x0166c070
@@ -436,7 +436,7 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 {
     RBTreeNode* whereNode = (RBTreeNode*)where;
     int left = (hint == 0 && where != mHead && *key >= whereNode->keys[0]) ? 1 : 0;
-    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     uint32* dst = node->keys;
     if (dst) {
         dst[0] = key[0];

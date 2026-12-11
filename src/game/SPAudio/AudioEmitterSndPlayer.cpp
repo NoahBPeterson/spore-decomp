@@ -266,7 +266,7 @@ struct AudioSystemAT {
 
 };
 
-extern "C" AudioSystemAT* __cdecl GetSystemAT();                                                         // 0x00a206f0 (EA::Audio::GetSystemAT)
+extern "C" AudioSystemAT* __cdecl GetSystemAT() throw(...);                                                         // 0x00a206f0 (EA::Audio::GetSystemAT)
 
 // Retail vtable interface for EA::Audio::IConfiguration (EA/Audio/IConfiguration.h has unnamed slots).
 struct AudioConfiguration {

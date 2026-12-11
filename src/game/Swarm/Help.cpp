@@ -249,7 +249,7 @@ struct RandomLinearCongruential_s00a7_3110 {
 };
 extern RandomLinearCongruential_s00a7_3110 sRandom_s00a7_3110;                       // 0x016778dc
 struct cFormatParser;
-extern "C" void __cdecl Output_00841000(cFormatParser* p, const char* fmt, ...);   // 0x00841000 EA::ArgScript::Output_00841000
+extern "C" void __cdecl Output_00841000(cFormatParser* p, const char* fmt, ...) throw(...);   // 0x00841000 EA::ArgScript::Output_00841000
 struct cArguments_s00a7_3110 {
 };
 struct cArgumentSpec_s00a7_3110 {
@@ -423,11 +423,11 @@ struct EAString {
 };
 namespace EA {
 namespace ArgScript {
-extern "C" void __cdecl Sprintf(EAString* out, const char* fmt, ...);                        // 0x00840c20
+extern "C" void __cdecl Sprintf(EAString* out, const char* fmt, ...) throw(...);                        // 0x00840c20
 }
 }
 struct EnumName { const char* mpName; int mValue; };
-extern "C" const char* __cdecl LookupInt8(int value, const EnumName* table);               // 0x00840810
+extern "C" const char* __cdecl LookupInt8(int value, const EnumName* table) throw(...);               // 0x00840810
 extern const EnumName kWorldStateNames[];                                         // 0x01554938 (active, paused, ...)
 bool __cdecl OpenEffectFile(const char* path);                                    // 0x00a72f70
 struct cEffectStats {                       // 0x4c bytes, filled by IEffectStats::GetStats

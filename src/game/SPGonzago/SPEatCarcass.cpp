@@ -197,7 +197,7 @@ namespace SP {
 extern const float kA_1687a40 = 0.0f;     // 0x1687a40
 }
 namespace SP {
-extern const float kA_1582e60;     // 0x1582e60
+extern "C" const float kA_1582e60;     // 0x1582e60
 }
 namespace SP {
 extern const float kZero;          // 0x1485378
@@ -484,8 +484,8 @@ void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-extern "C" void*  GetController_00675250();                                   // 0x00675250
-extern "C" void*  FUN_00675370(void* c);                    // 0x00675370
+extern "C" void*  GetController_00675250() throw(...);                                   // 0x00675250
+extern "C" void*  FUN_00675370(void* c) throw(...);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
 void   AchievementsClear(void* c);                       // 0x00675770
 void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90

@@ -130,7 +130,7 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-extern "C" void  __cdecl CivModeStrategy();                                         // 0x00cf74c0
+extern "C" void  __cdecl CivModeStrategy() throw(...);                                         // 0x00cf74c0
 void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
 u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
 u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e7c0
@@ -319,7 +319,7 @@ struct cAoEAreaView {                                // SP::cDefaultAoEArea as t
     u32  FUN_00cb6020();                             // 0x00cb6020
     u32  FUN_00cb6060();                             // 0x00cb6060
 };
-extern "C" char GetCreatureColorProperty(void* pObject, void* pOut);   // 0x0102c720
+extern "C" char GetCreatureColorProperty(void* pObject, void* pOut) throw(...);   // 0x0102c720
 struct cViewSourceData {                             // what an object's Query(0x24270c4 / 0x24270c6) returns
     char  pad000[0x504];
     void* mSubObj;                                   // 0x504  embedded sub-object (its vtable pointer): slot 0x18 = its owner, 0x1c = a float
@@ -1473,3 +1473,6 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
     mbHittingPlayer = hittingPlayer;
 }
 }  // namespace SP
+
+// globals this file uses, with the values the game starts with
+float g_013f999c = 0.0005f;  // 0x013f999c

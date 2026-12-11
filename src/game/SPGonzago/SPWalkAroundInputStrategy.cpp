@@ -175,11 +175,11 @@ struct cWalkAroundInputStrategy
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
 CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
-extern "C" SimGame*       SpaceGameGet();                          // 0x01002bd0
+extern "C" SimGame*       SpaceGameGet() throw(...);                          // 0x01002bd0
 CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
 CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
-extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
+extern "C" void CreateMultiDeliveryObject(Vec3 key, CToolRef* pOut) throw(...);            // 0x00c878d0 (cdecl)
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
@@ -385,7 +385,7 @@ class cUniverseContext {
 public:
     bool IsAvailable();          // 0x00a98020
 };
-extern "C" cUniverseContext* GetHud(); // 0x01015df0
+extern "C" cUniverseContext* GetHud() throw(...); // 0x01015df0
 // ---- items of slice s0107b260 end
 
 // ---- items of slice s0107d6a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -628,3 +628,7 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
         ((void(__thiscall*)(void*))VFN(obj, 4))(obj);
     }
 }
+
+// globals this file uses, with the values the game starts with
+char g_BoolVecDefault[4];  // 0x013ec47c
+char g_ConnName[248] = { -5, -82, 125, 1, 104, -52, 45, -48, -13, -36, -98, 1, 116, 81, -99, 1, -14, 1, -33, 2, 5, 55, -91, 1, 63, -85, 125, 1, 44, -21, -13, 3, -38, -65, -60, 2, -34, -65, -60, 2, -95, 29, -60, 1, 61, 118, 50, -77, 69, 118, 50, -13, -101, -109, 57, 6, -36, 99, 38, 6, -35, 99, 38, 6, -109, -86, 78, 4, -54, -32, 82, 4, 43, 34, 32, 6, 28, 39, 32, 6, 124, -124, 116, 2, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 105, 110, 115, 112, 101, 99, 116, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 98, 97, 110, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 109, 111, 117, 115, 101, 32, 109, 111, 118, 105, 110, 103, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 110, 101, 117, 116, 114, 97, 108, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, 127, 127, 0, 0, 64, 75 };  // 0x0149c750

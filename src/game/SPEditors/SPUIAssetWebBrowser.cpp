@@ -23,7 +23,7 @@ struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirecto
     bool IsPending(unsigned __int64) const;  // 0x0054e740
 }; } }
 struct UIWindowInterface;
-extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*);  // 0x00806bf0
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);  // 0x00806bf0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
@@ -266,7 +266,7 @@ class FeedKeyObj {
   unsigned char  f14, f15;    // +0x14/+0x15
 };
 void FUN_00997140();
-extern "C" void* Pollinator_0067cb30();
+extern "C" void* Pollinator_0067cb30() throw(...);
 void* FUN_00ef4470(void* tbl);
 int FUN_005467e0();
 void __fastcall FUN_00666af0(FeedKeyObj* self, int edx, void* p);  // 0x666af0 (this in ecx, ret 4)
@@ -791,7 +791,7 @@ bool cSPUIAssetWebBrowser::HandleMessage(int id, void* data)
 }
 
 // @ 0x0065be20
-extern "C" bool ExtractFeedPath(const wchar_t* p, eastl::wstring* out)
+extern "C" bool ExtractFeedPath(const wchar_t* p, eastl::wstring* out) throw(...)
 {
   eastl::wstring local(p);
   if (local.find(g_user, 0) != 0xffffffffu) {
@@ -819,12 +819,12 @@ unsigned int g_15fa3f4 = 0;     // length of g_1526590
 extern "C" char g_13ef064[];       // "%ls"
 extern "C" char g_13ffec4[];       // "/"
 extern "C" wchar_t g_01667bac;     // eastl empty wstring begin
-extern "C" wchar_t g_01667bae;     // eastl empty wstring capacity
+extern "C" wchar_t g_1667bae;     // eastl empty wstring capacity 0x01667bae
 extern "C" char g_015268fc, g_01526908, g_01526914, g_01526920, g_0152692c, g_01526938;  // callout texts
 char FUN_0065be20(const wchar_t* path, void* out);                  // 0x0065be20 ExtractFeedPath
 int FUN_00472fe0(void* str, const char* fmt, const wchar_t* w);     // 0x00472fe0 sprintf
-extern "C" char FUN_00809db0(void* owner, const void* text);                   // 0x00809db0 callout message box
-extern "C" void* StatusDisplay();                                               // 0x0067de40
+extern "C" char FUN_00809db0(void* owner, const void* text) throw(...);                   // 0x00809db0 callout message box
+extern "C" void* StatusDisplay() throw(...);                                               // 0x0067de40
 unsigned long long FUN_0092d710(const wchar_t* p, int a, int b);    // 0x0092d710 StrtoU64
 struct FeedEditWStr {                                               // 12-byte eastl wstring
   void* a; void* b; void* c;
@@ -889,7 +889,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
             FeedEditClear(str);
             FUN_00472fe0(str, g_13ef064, dst);
             FeedEditWStr tmp;
-            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+            tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
             *(int*)(p + 0xa8) = 2;
             if (!FUN_0065be20(dst, &tmp)) {
               bool r = FUN_00809db0(owner, &g_01526914) != 0;
@@ -914,7 +914,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
           FeedEditClear(str);
           FUN_00472fe0(str, g_13ef064, rest);
           FeedEditWStr tmp;
-          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_01667bae;
+          tmp.a = &g_01667bac; tmp.b = &g_01667bac; tmp.c = &g_1667bae;
           *(int*)(p + 0xa8) = 1;
           if (!FUN_0065be20(rest, &tmp)) {
             bool r = FUN_00809db0(owner, &g_01526908) != 0;
@@ -973,3 +973,13 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
   }
   return false;
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_13ef064[] = "%ls";  // 0x013ef064
+extern "C" char g_13ffec4[104] = { 47, 0, 0, 0, 37, 0, 108, 0, 108, 0, 100, 0, 0, 0, 0, 0, 46, 0, 112, 0, 110, 0, 103, 0, 0, 0, 0, 0, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 0, 0, 0, 0, -16, 127, 0, 0, 127, 67, -1, -1, 127, 127, -1, -1, -1, -1, 0, 0, 0, 63, 111, 18, -125, 58, -37, 15, 73, 64, 0, 0, 0, 52 };  // 0x013ffec4
+extern "C" char g_015268fc = -89;  // 0x015268fc
+extern "C" char g_01526908 = -121;  // 0x01526908
+extern "C" char g_01526914 = 59;  // 0x01526914
+extern "C" char g_01526920 = -121;  // 0x01526920
+extern "C" char g_0152692c = 100;  // 0x0152692c
+extern "C" char g_01526938 = 59;  // 0x01526938

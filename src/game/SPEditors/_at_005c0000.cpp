@@ -50,9 +50,9 @@ struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPalett
     void Update(int);  // 0x005c28b0
 }; }
 namespace EA { namespace ResourceMan { class Key; } }
-extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, EA::ResourceMan::Key const*, int) throw(...);  // 0x00807bb0
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float); }  // 0x00804fc0
+namespace SPUIHelpers { extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...); }  // 0x00804fc0
 struct UIWindowInterface;
 float GetAlpha(UIWindowInterface*);  // 0x00805040
 
@@ -604,7 +604,7 @@ static const float kRealOne = 1.0f;   // 0x01485720  _HK_REAL_ONE
 static const float kScrollRate = 0.01f;   // 0x013eb960
 float kMinRatio = 0.001f;           // 0x013f9428
 static const float kHalf = 0.5f;               // 0x01471064
-extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
+extern "C" char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
 namespace EA {
   // namespace EA
 }

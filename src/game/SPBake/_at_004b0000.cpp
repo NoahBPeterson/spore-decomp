@@ -226,12 +226,12 @@ namespace eastl {
 void FillN32(uint32_t* first, uint32_t n, const uint32_t* value);                 // 0x0042E240
 }
 namespace eastl {
-extern "C" generic_iterator<uint32_t*> FillU32(generic_iterator<uint32_t*> first, uint32_t n, const uint32_t& value);  // 0x004AB450
+generic_iterator<uint32_t*> uninitialized_fill_n_raw(generic_iterator<uint32_t*> first, uint32_t n, const uint32_t& value);  // 0x004AB450
 }
 namespace eastl {
 inline uint32_t* uninitialized_fill_n_it(uint32_t* first, uint32_t n, const uint32_t& value)
 {
-    const generic_iterator<uint32_t*> r(FillU32(generic_iterator<uint32_t*>(first), n, value));
+    const generic_iterator<uint32_t*> r(uninitialized_fill_n_raw(generic_iterator<uint32_t*>(first), n, value));
     return r.base();
 }
 }
@@ -529,7 +529,7 @@ void** UninitCopyAutoRef(void** out, void** first, void** last, void** dest)
 }
 
 // @ 0x004b22b0
-extern "C" void FillAutoRef_004b22b0(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** value)
+void FillAutoRef(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** value)
 {
     void* old;
     for (; first != last; ++first) {

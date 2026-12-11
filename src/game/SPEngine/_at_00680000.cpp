@@ -48,7 +48,7 @@ struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
+namespace EA { namespace IO { extern "C" wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int) throw(...); } }  // 0x009309b0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
@@ -60,7 +60,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -74,7 +74,7 @@ extern "C" char g_allocTag[];                                            // 0x01
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
+extern "C" void __cdecl RBTreeInsert_009216a0(void* nodeNew, void* pos, void* anchor, int canInsert) throw(...); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
 extern "C" void* __cdecl CopyN_1a0(void* first, void* last, void* dest); // 0x006801a0
@@ -774,7 +774,7 @@ struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
-extern "C" int __cdecl SetCount(int id);          // clamp id against table size (0x687bc0)
+extern "C" int __cdecl SetCount(int id) throw(...);          // clamp id against table size (0x687bc0)
 extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
 struct WStr {
@@ -917,7 +917,7 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068c330 end
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_008dd8d0(void* a, void* b);                  // 0x08dd8d0
+extern "C" void FUN_008dd8d0(void* a, void* b) throw(...);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
@@ -928,7 +928,7 @@ typedef unsigned char  u8;
 typedef wchar_t        wch;
 extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
 extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
-extern "C" void  GetUptime(u32* out);                                                      // 0x091ff50
+extern "C" void  GetUptime(u32* out) throw(...);                                                      // 0x091ff50
 extern "C" u8    gSerTag[];                                                    // 0x140369c
 typedef bool (__thiscall *StreamFn2)(void* self, const void* p, int n);
 extern "C" u32  gMaskTable[];        // 0x1403618
@@ -2804,7 +2804,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         canInsert = 1;
     else
         canInsert = 0;
-    SetNode* n = (SetNode*)operator new[](0x18, (char const*)gAllocTag, 0, 0, (char const*)gEASTLFile, 0xd1);
+    SetNode* n = (SetNode*)operator new[](0x18, (char const*)DAT_013ebc58, 0, 0, (char const*)kEastlAllocFile, 0xd1);
     int* pKey = (int*)((char*)n + 0x10);
     if (pKey) {
         pKey[0] = val[0];
@@ -3587,3 +3587,11 @@ JobLockView_68f1d0::JobLockView_68f1d0(JlRecord_68f1d0* out, void* job, void* re
     out->mpLock = this;
     out->Lock(this);
 }
+
+// globals this file uses, with the values the game starts with
+extern "C" char g_fileEASTL[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
+extern "C" char g_allocTag[] = "App";  // 0x013ebc58
+extern "C" u32 gMaskTable[33] = { 0, 0, 3, 6, 12, 20, 48, 96, 184, 272, 576, 1280, 3232, 6912, 13568, 24576, 46080, 0x12000u, 0x20400u, 0x72000u, 0x90000u, 0x140000u, 0x300000u, 0x400000u, 0xd80000u, 0x1200000u, 0x3880000u, 0x7200000u, 0x9000000u, 0x14000000u, 0x32800000u, 0x48000000u, 0xa3000000u };  // 0x01403618
+extern "C" u8 gSerTag[4] = { 115, 112, 79, 114 };  // 0x0140369c
+extern "C" u8 gMagicA[8] = { 206, 199, 173, 230, 0, 0, 0, 0 };  // 0x014036a0
+extern "C" u8 gMagicB[72] = { 92, 163, 241, 230, 0, 0, 0, 0, 0, 0, 0, 0, 92, 163, 241, 230, 0, 0, 128, 0, 255, 255, 127, 127, 53, 250, 142, 60, 225, 46, 101, 66, 84, 248, 45, 64, 219, 15, 73, 64, 219, 15, 201, 63, 219, 15, 73, 63, 0, 0, 0, 52, 0, 0, 128, 127, 0, 0, 0, 0, 0, 0, 240, 127, 0, 0, 127, 67, 255, 255, 127, 127 };  // 0x014036a8

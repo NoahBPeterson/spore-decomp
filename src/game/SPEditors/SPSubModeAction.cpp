@@ -76,7 +76,7 @@ struct QueuedBlender {  // defined in SPCreatureAnim/_at_00a00000.cpp
     void SelectPending(unsigned int);  // 0x00a006f0
 };
 struct Vector3_s0040_a9c0;
-extern "C" float VectorLength(Vector3_s0040_a9c0 const*);  // 0x0040ae50
+extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
@@ -122,6 +122,7 @@ struct cCreatureStructure {
 class cSPEditorAnimatedCreatureManager_s0063_7f80 {
 public:
     cCreatureStructure* GetCreatureStructure(uint32_t id);              // 0x0059CAC0
+    void SetCreatureSpeeds(uint32_t id, float a, float b);              // 0x0059D0B0
 };
 struct cAnimatingCreatureSub { };             // 0x00A006F0
 class cAnimatingCreature_s0063_7f80 {
@@ -168,6 +169,7 @@ public:
     bool OnMouseMove(float x, float y, int flags);  // 0x00638770 (SP::cSPPlayModeSubModeAction::OnMouseMove)
     void UpdateBabyCelebrationTimes(uint32_t dtMs);
     bool ReachedMomTargetAngle(uint32_t dtMs);  // 0x00638810 (SP::cSPPlayModeSubModeAction::ReachedMomTargetAngle)
+    bool IsLookAroundIdle(uint32_t animID);  // 0x00638890 (SP::cSPPlayModeSubModeAction::IsLookAroundIdle)
     void SetWalkAnimation(cAnimatingCreature_s0063_7f80* creature, uint32_t id);  // 0x006388e0 (SP::cSPPlayModeSubModeAction::SetWalkAnimation)
     bool AnyKeyDown();
     void HandleExpansionAnim(uint32_t id);  // 0x00638a00 (SP::cSPPlayModeSubModeAction::HandleExpansionAnim)
@@ -252,6 +254,7 @@ struct cCreatureAnimMgr {
     cCreatureStructure_s0063_9bd0* GetCreatureStructure(uint32_t id);                    // 0x0059CAC0
     void GetCreaturePosition(uint32_t id, Vector3* out);                      // 0x0059D110
     void SetCreatureTargetPosition(uint32_t id, Vector3 pos, int a, int b);   // 0x0059CF00
+    void SetCreatureSpeeds(uint32_t id, float a, float b);                   // 0x0059D0B0
     cAnimatingCreature* GetCreature(uint32_t id);                            // 0x0059CA70
 };
 struct Vector3 {
@@ -270,13 +273,14 @@ struct Vector3 {
 };
 Vector3 gZeroVector3;                                   // 0x01523E7C
 bool RayPlaneIntersectZ(const Vector3* start, const Vector3* dir, Vector3* hit, float z);  // 0x00638E10
-extern "C" void __stdcall FUN_00629d90(void* creature, uint32_t id);   // 0x00629D90
+extern "C" void __stdcall FUN_00629d90(void* creature, uint32_t id) throw(...);   // 0x00629D90
 namespace EA {
 struct Stopwatch_s0063_9bd0 {
     uint64_t mnStartTime;
     uint64_t mnTotalElapsedTime;
     int      mnUnits;
     float    mfStopwatchCyclesToUnitsCoefficient;
+    void Stop();                                               // 0x0093A2E0
     uint64_t GetElapsedTimeCycles() const;                     // 0x0093A3A0
     void Reset() { mnStartTime = 0; mnTotalElapsedTime = 0; }
     float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTimeCycles() * mfStopwatchCyclesToUnitsCoefficient; }
@@ -286,6 +290,9 @@ namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s0063_9bd0 {
     uint32_t mnSeed;
+    void SetSeed(uint32_t seed);                               // 0x00936090
+    uint32_t RandomUint32Uniform(uint32_t limit);              // 0x00A68FB0
+    double RandomDoubleUniform();                              // 0x009360D0
     RandomLinearCongruential_s0063_9bd0(uint32_t seed = 0xffffffff) { ((EA::Random::RandomLinearCongruential*)this)->SetSeed(seed); }
 };
 }
@@ -387,6 +394,7 @@ struct cSPPlayMode_Creature {
     void AddPathTarget(cPlayModePath* p, int a);               // 0x0062CE00
 };
 struct cPlayModeUI_s0063_9a10 {
+    void SetEnabled(uint32_t id, bool enabled);                // 0x00634EF0
 };
 struct cSPPlayMode {
     char pad00[0xc];
@@ -485,7 +493,7 @@ struct cLayerMgr_s0063_9bd0 {
     virtual void SetRoot(void* root);                          // +0x4C
 };
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
-extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50();                           // 0x0067DD50
+extern "C" cLayerMgr_s0063_9bd0* Renderer_0067dd50() throw(...);                           // 0x0067DD50
 struct CursorTable_s0063_9bd0 {
     uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
 };
@@ -548,9 +556,15 @@ struct cSPPlayModeSubModeAction_s0063_9bd0 {
     void BaseInit(SubModeParams_s0063_9bd0* params);  // 0x0063B270 (cSPPlayModeSubModeBase::Init)
     bool OnKeyDown(int keyCode, int arg2);  // 0x00639ec0 (cSPPlayModeSubModeAction::OnKeyDown)
     void Update(uint32_t deltaTime);  // 0x0063a0a0 (cSPPlayModeSubModeAction::Update)
+    void UpdateKeyInput();               // 0x00639350
     bool ReachedMomTargetAngle(uint32_t dt);       // 0x00638810
     void UpdateBabyCelebrationTimes(uint32_t dt);  // 0x00638790
+    bool IsIdle();                       // 0x00638D90
+    void StartBoredAnimation(uint32_t id);         // 0x006392E0
+    float SetIdleAnimation(cAnimatingCreature* c, uint32_t id, int a, int b);  // 0x00638FD0
     void MarkKeyInputKeyDown(uint32_t idx);   // 0x006398F0
+    bool HasRequiredPart(int part);      // 0x00638E90
+    void SetWalkAnimation(cAnimatingCreature* creature, uint32_t id);  // 0x006388E0
     void CaptureGIF();                   // 0x00639A10
 };
 // ---- items of slice s00639bd0 end
@@ -566,7 +580,7 @@ struct Stopwatch {
 int GetRecorderState();                                                 // 0x00435E90
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
-extern "C" cAudioSys* GetSystemAT();                                               // 0x00A206F0
+extern "C" cAudioSys* GetSystemAT() throw(...);                                               // 0x00A206F0
 struct cRandom { };                     // 0x00A68FB0
 extern cRandom sMathRandom;                                             // 0x01601760
 class cEditorMode2 {
@@ -582,6 +596,8 @@ class cPlayModeUI2 { };   // 0x00634EF0
 class cSPPlayMode_s0063_aa90 {
 public:
     void WakeupCreature();                                              // 0x0062A760
+    void FUN_00628810();                                                // 0x00628810
+    void SetAllBabySitUp();                                             // 0x00629220
     char pad0[0xc]; cPlayModeUI2* mpUI;                                 // +0xc
     char pad1[0x1d - 0x10]; uint8_t mB1d, mB1e;                         // +0x1d, +0x1e
     char pad2[0x28 - 0x1f]; float mF28, mF2c, mF30;                     // +0x28..
@@ -607,6 +623,8 @@ class cSPPlayModeSubModeAction_s0063_aa90 : public cSPPlayModeSubModeBase {
 public:
     cSPPlayModeSubModeAction_s0063_aa90();
     bool HandleButton(int id);  // 0x0063aa90 (cSPPlayModeSubModeAction::HandleButton)
+    void HandleExpansionAnim(uint32_t id);                              // 0x00638A00
+    void CaptureGIF();                                                  // 0x00639A10
 
     char pad14[0x16 - 0x14];
     bool mIsPickingUp;                                                  // +0x16
@@ -995,10 +1013,10 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
     mAnimCreatureMgr = mEditorBase->mCreatureMgr;
     mCreatureID = mEditorBase->mCreatureID;
     mAnimCreature = mAnimCreatureMgr->GetCreature(mCreatureID);
-    if (((SP::cSPPlayModeSubModeAction*)this)->HasRequiredPart(1))
-        ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x3e99d8c, true);
+    if (HasRequiredPart(1))
+        mPlayMode->mpUI->SetEnabled(0x3e99d8c, true);
     else
-        ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x3e99d8c, false);
+        mPlayMode->mpUI->SetEnabled(0x3e99d8c, false);
     mSocCallEffectID = mPlayMode->GetMouthPartIdx();
     mLastLookAroundIdleID = (uint32_t)-1;
     mCurrIdleAnimState = 0;
@@ -1100,14 +1118,14 @@ bool cSPPlayModeSubModeAction_s0063_9bd0::OnKeyDown(int keyCode, int arg2)
 // @ 0x0063a0a0
 void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
 {
-    ((cSPPlayModeSubModeAction*)this)->FUN_00639350();
+    UpdateKeyInput();
     float fDeltaTime = (float)deltaTime;
     float dt = fDeltaTime * 0.001f;
     mPlayMode->mSleepTimer = dt + mPlayMode->mSleepTimer;
     mRandomIdleTimer = dt + mRandomIdleTimer;
 
     if (mFaceUserTimer.GetElapsedTimeFloat() > 0.5f) {
-        ((EA::Stopwatch*)&mFaceUserTimer)->Stop();
+        mFaceUserTimer.Stop();
         mFaceUserTimer.Reset();
         mPlayMode->MakeCreaturesFaceCamera();
     }
@@ -1254,7 +1272,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
                                ((cAnimatingCreature_s00a0_3da0*)mAnimCreature)->FUN_00a04990(0))) ||
                ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
         mIsWalking = false;
-        ((SP::cSPPlayModeSubModeAction*)this)->SetIdleAnimation((SP::cAnimatingCreature*)mAnimCreature, mCreatureID, 0, 0);
+        SetIdleAnimation(mAnimCreature, mCreatureID, 0, 0);
         if (mMouthBidx || ((cAssetBrowser*)SP::AssetBrowser())->mActive || SporeGuide()->mActive) {
             Vector3 pos;
             mAnimCreatureMgr->GetCreaturePosition(mCreatureID, &pos);
@@ -1265,7 +1283,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
             mAnimCreature->m164 = gZeroVector3;
             mMouthBidx = false;
         }
-    } else if (!((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->IsIdle()) {
+    } else if (!IsIdle()) {
         mRandomIdleSwitchTimer = 0.0f;
         mRandomIdleTimer = 0.0f;
     } else if (mRandomIdleSwitchTimer > 0.0f) {
@@ -1274,23 +1292,23 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
             mRandomIdleSwitchTimer = 0.0f;
             mRandomIdleTimer = 0.0f;
             if (mQueuedBoredAnimID != 0xffffffff) {
-                ((SP::cSPPlayModeSubModeAction*)this)->StartBoredAnimation(mQueuedBoredAnimID);
+                StartBoredAnimation(mQueuedBoredAnimID);
                 mQueuedBoredAnimID = 0xffffffff;
             } else {
-                ((SP::cSPPlayModeSubModeAction*)this)->SetIdleAnimation((SP::cAnimatingCreature*)mAnimCreature, mCreatureID, 0, 0);
+                SetIdleAnimation(mAnimCreature, mCreatureID, 0, 0);
             }
         }
     } else if (mRandomIdleTimer > mNextRandomIdleTime) {
         EA::Random::RandomLinearCongruential_s0063_9bd0 rng;
         if (!mPlayMode->SwitchToCrouchAnim()) {
-            float animLength = ((SP::cSPPlayModeSubModeAction*)this)->SetIdleAnimation((SP::cAnimatingCreature*)mAnimCreature, mCreatureID, 1, 1);
-            uint32_t loops = ((EA::Random::RandomLinearCongruential*)&rng)->RandomUint32Uniform(2);
+            float animLength = SetIdleAnimation(mAnimCreature, mCreatureID, 1, 1);
+            uint32_t loops = rng.RandomUint32Uniform(2);
             if (loops == 0)
                 loops = 1;
             mRandomIdleSwitchTimer = (float)loops * animLength;
         }
         mRandomIdleTimer = 0.0f;
-        mNextRandomIdleTime = (float)(((EA::Random::RandomLinearCongruential*)&rng)->RandomDoubleUniform() * 1.5) + 0.5f;
+        mNextRandomIdleTime = (float)(rng.RandomDoubleUniform() * 1.5) + 0.5f;
     }
     mAnimCreature->m14c = 0;
 }
