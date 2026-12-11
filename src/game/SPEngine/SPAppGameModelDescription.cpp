@@ -1764,3 +1764,6 @@ void* MakeState(void* a, int b)
 
 // @ 0x007d1230
 template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);
+
+// @ 0x007d11b0
+template eastl::generic_iterator<S1140> eastl::uninitialized_copy<S1140>(eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>);

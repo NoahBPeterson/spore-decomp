@@ -30,6 +30,32 @@ T* copy_backward(T* first, T* last, T* dest)
     return dest;
 }
 
+// a pointer wrapped as an iterator: the copies that take their ranges by value as iterators use it
+template <typename T>
+struct generic_iterator {
+    T* mIterator;
+    generic_iterator() {}
+    generic_iterator(const generic_iterator& x) : mIterator(x.mIterator) {}
+    T& operator*() const { return *mIterator; }
+    generic_iterator& operator++() { ++mIterator; return *this; }
+    bool operator!=(const generic_iterator& x) const { return mIterator != x.mIterator; }
+};
+
+template <typename T>
+inline void construct_copy(T* p, const T& value)
+{
+    ::new ((void*)p) T(value);
+}
+
+template <typename T>
+generic_iterator<T> uninitialized_copy(generic_iterator<T> first, generic_iterator<T> last, generic_iterator<T> dest)
+{
+    generic_iterator<T> currentDest = dest;
+    for (; first != last; ++first, ++currentDest)
+        construct_copy(&*currentDest, *first);
+    return currentDest;
+}
+
 }  // namespace eastl
 
 #endif
