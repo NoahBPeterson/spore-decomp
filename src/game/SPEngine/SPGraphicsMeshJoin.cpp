@@ -43,7 +43,6 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
-#include "eastl/memory.h"
 #include <string.h>
 #include <xmmintrin.h>
 
@@ -3448,6 +3447,8 @@ void QuadricVectorResize(void* self, uint32_t n)
 {
     (void)self; (void)n;
 }
+
+#include "eastl/memory.h"
 
 // @ 0x00723c20
 template ChartRec* eastl::uninitialized_copy_ptr<ChartRec>(ChartRec*, ChartRec*, ChartRec*);
