@@ -115,3 +115,103 @@ EA::ResourceMan::Key const & EA::ResourceMan::DefaultKey()
 {
     return g_1531cdc;
 }
+
+// Singletons the link pass reads (relocated addresses; the types behind them are not recovered).
+extern "C" void * g_164cf5c;
+extern "C" void * g_167eb40;
+extern "C" void * g_16a15fc;
+extern "C" void * g_16c8eac;
+extern "C" void * g_16c8eb4;
+extern "C" void * g_15f5628;
+extern "C" void * g_15fd914;
+extern "C" void * g_166ae74;
+extern "C" void * g_166f118;
+extern "C" void * g_169dca8;
+extern "C" int g_169e394;      // HUD hidden flag
+extern "C" float g_1606d44[];  // default colour
+namespace SP {
+void * SPUILayoutManager();
+void * GetUiCtl();
+void * PollenManager();
+void * CubemapState();
+void * PlanetGenerator();
+void * EditorModelCache();
+void * PackageManager();
+void * GetDefaultMode();
+void * SPGetSystem();
+void * GetEditMode();
+int IsHUDHidden();
+float const * DefaultColor();
+}
+
+// @ 0x0080fee0
+void * SP::SPUILayoutManager()
+{
+    return g_164cf5c;
+}
+
+// @ 0x00b3d490
+void * SP::GetUiCtl()
+{
+    return g_167eb40;
+}
+
+// @ 0x00df5f40
+void * SP::PollenManager()
+{
+    return g_16a15fc;
+}
+
+// @ 0x00f48a60
+void * SP::CubemapState()
+{
+    return g_16c8eac;
+}
+
+// @ 0x00f48a80
+void * SP::PlanetGenerator()
+{
+    return g_16c8eb4;
+}
+
+// @ 0x0061df20
+void * SP::EditorModelCache()
+{
+    return g_15f5628;
+}
+
+// @ 0x0067dea0
+void * SP::PackageManager()
+{
+    return g_15fd914;
+}
+
+// @ 0x00951d50
+void * SP::GetDefaultMode()
+{
+    return g_166ae74;
+}
+
+// @ 0x00a421f0
+void * SP::SPGetSystem()
+{
+    return g_166f118;
+}
+
+// @ 0x00d1bf00
+void * SP::GetEditMode()
+{
+    return g_169dca8;
+}
+
+// @ 0x00d2e490
+int SP::IsHUDHidden()
+{
+    return g_169e394;
+}
+
+// @ 0x006bb610
+float const * SP::DefaultColor()
+{
+    return g_1606d44;
+}

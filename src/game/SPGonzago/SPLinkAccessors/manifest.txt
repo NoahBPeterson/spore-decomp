@@ -9,3 +9,15 @@
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetImportExport@SP@@YAPAXXZ  005f7930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?DefaultVector3@SP@@YAABUcSPVector3@@XZ  006bb5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLinkAccessors.cpp  ?DefaultKey@ResourceMan@EA@@YAABVKey@12@XZ  006bb640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?SPUILayoutManager@SP@@YAPAXXZ  0080fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetUiCtl@SP@@YAPAXXZ  00b3d490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?PollenManager@SP@@YAPAXXZ  00df5f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?CubemapState@SP@@YAPAXXZ  00f48a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?PlanetGenerator@SP@@YAPAXXZ  00f48a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?EditorModelCache@SP@@YAPAXXZ  0061df20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?PackageManager@SP@@YAPAXXZ  0067dea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetDefaultMode@SP@@YAPAXXZ  00951d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?SPGetSystem@SP@@YAPAXXZ  00a421f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?GetEditMode@SP@@YAPAXXZ  00d1bf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?IsHUDHidden@SP@@YAHXZ  00d2e490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLinkAccessors.cpp  ?DefaultColor@SP@@YAPBMXZ  006bb610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
