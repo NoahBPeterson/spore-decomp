@@ -51,7 +51,8 @@ struct cObjectPool {  // defined in SPGonzago/_at_00b70000.cpp
     unsigned int Alloc();  // 0x00b72160
     void Init(int, int);  // 0x00b72080
 };
-namespace SP { class cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
 public:
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
     SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
@@ -60,10 +61,12 @@ struct cTribe {  // defined in SPGonzago/SPTribe.cpp
     int GetAdultPopulation();  // 0x00c8f370
     int FUN_00c8f3a0();  // 0x00c8f3a0
 };
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
 }; }
-namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool GetMeshes(void*);  // 0x0073eb90
 }; }
 struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp

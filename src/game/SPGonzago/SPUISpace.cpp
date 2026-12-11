@@ -78,7 +78,8 @@ struct cUITimedTooltip {  // defined in SPGonzago/_at_00e30000.cpp
     void UpdateLayout();  // 0x00e369f0
     void UpdateTimeoutA();  // 0x00e36540
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void GetBadgeName(unsigned int, cWString&) const;  // 0x00fe4710
     int FUN_00fe42a0() const;  // 0x00fe42a0
 }; }
@@ -86,7 +87,8 @@ struct cUIHints {  // defined in Spui/SPHints.cpp
     void TriggerHint(unsigned int);  // 0x0067c830
     int SetEnabled(char, int);  // 0x0067c420
 };
-namespace SP { struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
 }; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -120,13 +122,15 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct cCivRefTable {  // defined in SPGonzago/SPCivComm.cpp
     SP::cCivilization_s00cf_e160* SetField0C(SP::cCivilization_s00cf_e160*);  // 0x00cfe780
 };
-namespace SP { struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
+namespace SP {
+struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
     void FUN_00dd2800(void*);  // 0x00dd2800
 }; }
 struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e10000.cpp
@@ -157,13 +161,15 @@ struct CBr {  // defined in SPGonzago/_at_00fe0000.cpp
 struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
     void DebugDraw();  // 0x00fee8d0
 };
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     bool CanReach(ICiv*);  // 0x00ffc8d0
 }; }
 struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
     void FUN_01034880();  // 0x01034880
 };
-namespace SP { class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
 public:
     void* PopValue();  // 0x0103a060
 }; }

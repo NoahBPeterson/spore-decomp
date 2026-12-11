@@ -51,7 +51,8 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
 }; }
 struct PageRecord;

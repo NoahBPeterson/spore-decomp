@@ -50,14 +50,16 @@ extern "C" char g_146c56c[];
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { struct cMWModel_s005f_4310; }
 namespace SP { EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>* copy_refs(EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*, EA::AutoRefCount_s005f_4310<SP::cMWModel_s005f_4310>*); }  // 0x005f4e10
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

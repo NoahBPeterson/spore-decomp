@@ -27,7 +27,8 @@ namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600
 struct behavior_stimuli;
 struct IStream;
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cOwner {  // defined in SPGonzago/_at_00b70000.cpp

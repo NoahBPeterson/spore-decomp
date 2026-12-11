@@ -48,12 +48,14 @@ extern "C" char g_14683d0[];
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
 struct Brush_s00fe_8630;
 float* Brush_f8780(float*, float const*, float const*, Brush_s00fe_8630*, float);  // 0x00fe8780
-namespace SP { struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
+namespace SP {
+struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20

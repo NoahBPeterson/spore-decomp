@@ -16,7 +16,8 @@
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
 #include "SP/Accessor.h"
-namespace SP { namespace Pollen { struct CookieHandler_s0060_a720 {  // defined in SPEditors/SPCookie.cpp
+namespace SP { namespace Pollen {
+struct CookieHandler_s0060_a720 {  // defined in SPEditors/SPCookie.cpp
     void Clear();  // 0x0060a960
 }; } }
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp

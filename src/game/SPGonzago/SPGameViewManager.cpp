@@ -13,16 +13,20 @@
 #include <math.h>
 #include <new.h>
 #include "SP/GonzagoSystems.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace SP { struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
+namespace SP {
+struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
     unsigned int GetModificationCount() const;  // 0x006237a0
 }; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Init(bool);  // 0x007c4dd0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

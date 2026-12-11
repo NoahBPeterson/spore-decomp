@@ -32,7 +32,8 @@ extern void* g_pMutexTag;                            // 0x01493900
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { class cArguments; } }
 namespace EA { namespace ArgScript { class cIParser; } }
-namespace EA { namespace ArgScript { struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
+namespace EA { namespace ArgScript {
+struct cArgumentSpec {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
     void Parse(EA::ArgScript::cArguments*, EA::ArgScript::cIParser*);  // 0x0083b9d0
 }; } }
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
@@ -41,7 +42,8 @@ struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 struct ResKey;
 bool SPKeyFromName(ResKey*, char const*, unsigned int, unsigned int);  // 0x0068d5a0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace rw { namespace movie { struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
+namespace rw { namespace movie {
+struct MoviePlayer_s00fc_b210 {  // defined in SPMovie/movieplayer.cpp
     void Decode();  // 0x00fcb490
     void Tick();  // 0x00fcb6e0
 }; } }

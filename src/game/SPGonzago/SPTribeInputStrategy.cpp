@@ -13,13 +13,15 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 namespace SP { class cTribe; }
-namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetTribe() const;  // 0x00c22f50
 }; }
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -888,7 +890,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
         if (((Goal*)pTameState)->Resolve(0, 0, 0) == 6) {
             cTribe_s00cd_0aa0* pTribe = ((cGameNounManager_s00cd_0aa0*)SP::NounManager())->GetPlayerTribe();
-            if (!DomesticateAnimal(pAnimal, pTribe))
+            if (!FUN_00db5e80(pAnimal, pTribe))
                 return;
             SetTribeMode(0x19, pAnimal, 0);
             return;

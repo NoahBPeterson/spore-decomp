@@ -26,7 +26,8 @@ namespace nSPCreatureAnim { struct GaitVector4; }
 struct AnimDyn {  // defined in SPCreatureAnim/_at_009d0000.cpp
     void FUN_009d3b50(float);  // 0x009d3b50
 };
-namespace nSPCreatureAnim { struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void UpdateStance();  // 0x009cf3c0
 }; }
 struct Locomotion {  // defined in SPCreatureAnim/_at_009d0000.cpp
@@ -35,7 +36,8 @@ struct Locomotion {  // defined in SPCreatureAnim/_at_009d0000.cpp
 struct Anim {  // defined in SPCreatureAnim/_at_009d0000.cpp
     void m63e0(float);  // 0x009d63e0
 };
-namespace nSPCreatureAnim { struct TOwner {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct TOwner {  // defined in SPCreatureAnim/gait_dynamics.cpp
     int AddElem(void*, nSPCreatureAnim::GaitVector3 const*, nSPCreatureAnim::GaitVector4 const*);  // 0x009d7d10
 }; }
 struct GaitTable {  // defined in SPCreatureAnim/gait_record.cpp

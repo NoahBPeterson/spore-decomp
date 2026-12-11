@@ -27,7 +27,8 @@ extern "C" int strcmp(const char*, const char*);
 #include <math.h>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-namespace rw { namespace audio { namespace core { class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
+namespace rw { namespace audio { namespace core {
+class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp.cpp
 public:
     rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }

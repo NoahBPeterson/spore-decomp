@@ -27,7 +27,8 @@ struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }
 struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp

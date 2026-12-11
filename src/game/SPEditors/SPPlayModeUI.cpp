@@ -31,18 +31,22 @@
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace SP { struct cCreatureCameraBase {  // defined in SPEditors/SPCreatureCameraBase.cpp
+namespace SP {
+struct cCreatureCameraBase {  // defined in SPEditors/SPCreatureCameraBase.cpp
     void Zoom(float);  // 0x00625270
     void RotateLeftRight(float);  // 0x006252a0
 }; }
-namespace SP { struct cSPPlayMode {  // defined in SPEditors/SPPlayMode.cpp
+namespace SP {
+struct cSPPlayMode {  // defined in SPEditors/SPPlayMode.cpp
     void SwitchToNextSetAnims(bool);  // 0x006288d0
     void ResetExpansionAnimWindow();  // 0x006288f0
 }; }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }
-namespace SP { struct cSPPlayModeSubModePhoto {  // defined in SPEditors/SPSubModePhoto.cpp
+namespace SP {
+struct cSPPlayModeSubModePhoto {  // defined in SPEditors/SPSubModePhoto.cpp
     void ShowErrorDialog(unsigned int, wchar_t const*);  // 0x0063eb30
 }; }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp

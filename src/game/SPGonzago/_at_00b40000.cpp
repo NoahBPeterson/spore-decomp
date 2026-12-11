@@ -62,7 +62,8 @@ struct cSPTransform {  // defined in SPGonzago/SPDynamicRouter.cpp
 struct DirtyState {  // defined in SPGonzago/SPCinematicManager.cpp
     void SetKey(DirtyStateKey const&);  // 0x00571d40
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp

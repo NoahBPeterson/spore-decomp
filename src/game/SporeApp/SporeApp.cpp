@@ -13,7 +13,8 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0

@@ -19,7 +19,8 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp

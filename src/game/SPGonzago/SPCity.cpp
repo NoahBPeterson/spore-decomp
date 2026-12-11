@@ -80,15 +80,18 @@ class cVector3;
 struct IRef;
 namespace SP { class cCivilization_s00cf_e160; }
 namespace SP { class cGameData_s00af_ab70; }
-namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+namespace SP {
+struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     float GetMoney();  // 0x00bef6d0
     void SpendMoney(float);  // 0x00bef710
     void RestartTimer378();  // 0x00bef830
 }; }
-namespace SP { struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     int FindSlotByAgent(SP::cGameData_s00af_ab70*);  // 0x00afad30
 }; }
-namespace SP { struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetRingSlots(float, float, int);  // 0x00afd6d0
 }; }
 struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
@@ -97,10 +100,12 @@ struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
 struct cSurfaceDecalManager {  // defined in SPGonzago/SurfaceDecalManager.cpp
     void SortDecals(cVector3 const*, cIntVector*);  // 0x00afeff0
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void SetOwner(IRef*);  // 0x00b18550
 }; }
-namespace SP { class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
@@ -128,10 +133,12 @@ struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
-namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void ContinueAngryCrowdAttack(bool);  // 0x00ca8120
 }; }
 struct cCivRefTable {  // defined in SPGonzago/SPCivComm.cpp
@@ -140,7 +147,8 @@ struct cCivRefTable {  // defined in SPGonzago/SPCivComm.cpp
 struct cSPUICursorLayoutWidget {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
     void SetShown(bool);  // 0x00e2a600
 };
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0

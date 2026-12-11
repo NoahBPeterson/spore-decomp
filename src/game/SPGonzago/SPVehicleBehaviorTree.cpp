@@ -60,11 +60,13 @@ float DAT_0169fa70 = 0.0f;   // 0x0169fa70
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetWeaponRange();  // 0x00bfc400
 }; }
 namespace SP { class cRelationshipManager; }

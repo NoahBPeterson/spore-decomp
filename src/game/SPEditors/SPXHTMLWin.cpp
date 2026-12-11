@@ -30,7 +30,8 @@ struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetVisibility(bool);  // 0x00810590
     bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
 };
-namespace EA { namespace XHTML { namespace DOM { struct Document {  // defined in UTFSpore_Win32/Document.cpp
+namespace EA { namespace XHTML { namespace DOM {
+struct Document {  // defined in UTFSpore_Win32/Document.cpp
     void DestroyFormControls();  // 0x008e2890
 }; } } }
 struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp

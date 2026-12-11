@@ -35,7 +35,8 @@
 void operator delete[](void*);  // 0x00f47380
 struct cSPUITooltipWinProc_s0063_4490_b;
 namespace eastl { class allocator; }
-namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetUIGroupVisible(unsigned int, bool);  // 0x00635760
 }; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

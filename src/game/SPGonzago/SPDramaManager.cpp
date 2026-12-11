@@ -39,17 +39,21 @@ void operator delete[](void*);  // 0x00f47380
 struct ControlDrawable;
 struct cSPVector3;
 namespace SP { class cGameData; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
-namespace eastl { struct vector_s0062_1830 {  // defined in SPEditors/SPXHTMLControlAppearance.cpp
+namespace eastl {
+struct vector_s0062_1830 {  // defined in SPEditors/SPXHTMLControlAppearance.cpp
     ControlDrawable* erase(ControlDrawable*, ControlDrawable*);  // 0x00621f50
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

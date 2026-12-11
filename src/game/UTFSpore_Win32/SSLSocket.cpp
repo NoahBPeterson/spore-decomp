@@ -25,7 +25,8 @@ extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace SSL { struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
+namespace EA { namespace SSL {
+struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
     void* GetSession(char const*, bool);  // 0x0094f870
 }; } }
 struct ssl_ctx_st;

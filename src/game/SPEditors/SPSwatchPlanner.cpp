@@ -31,14 +31,16 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
 #include "SP/Accessor.h"
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 struct cSPUIPropertyLayout {  // defined in Spui/SPUIPropertyLayout.cpp
     void SetPositionAndOffset(float, float, float, float);  // 0x008283a0
 };
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }

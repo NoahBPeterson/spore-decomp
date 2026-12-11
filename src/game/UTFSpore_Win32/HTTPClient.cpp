@@ -8,10 +8,12 @@
 #include <new>
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Unlock();  // 0x00922270
 }; } }
-namespace EA { namespace Internet { struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
+namespace EA { namespace Internet {
+struct URL_s0094_9cc0 {  // defined in UTFSpore_Win32/_at_00940000.cpp
     unsigned int GetPort();  // 0x0094a4a0
 }; } }
 struct URL_s0094_bb50 {  // defined in UTFSpore_Win32/URL.cpp

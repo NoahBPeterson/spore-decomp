@@ -8,7 +8,8 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
-namespace nSPCreatureAnim { struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
+namespace nSPCreatureAnim {
+struct creature_instance_data_s009b_8720 {  // defined in SPCreatureAnim/creature.cpp
     void FUN_009b9090();  // 0x009b9090
 }; }
 void UpdateGoalWeight(int, AnimGoal*);  // 0x009ff880

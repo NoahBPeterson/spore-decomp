@@ -29,14 +29,16 @@ struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cp
     void SetMusic(cPlayerCityMusic*);  // 0x00ea23a0
 };
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { namespace Audio { struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
+namespace SP { namespace Audio {
+struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
     void LoopMelody();  // 0x00ea3120
     void RedrawMelody(int);  // 0x00ea3420
     void Shutdown();  // 0x00ea3ed0
     void ReloadConfig();  // 0x00ea3f10
     void Update();  // 0x00ea3b50
 }; } }
-namespace SP { namespace Audio { struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
+namespace SP { namespace Audio {
+struct cPlayerCityMusic {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void PlayMelody(unsigned int);  // 0x00eaceb0
     void PlayNote(unsigned int);  // 0x00eacf10
     void FUN_00ead090(int, float);  // 0x00ead090
@@ -44,7 +46,8 @@ namespace SP { namespace Audio { struct cPlayerCityMusic {  // defined in SPGonz
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Scale(float const*);  // 0x0095ea30
 };
-namespace RetailCityMusic { struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
+namespace RetailCityMusic {
+struct cCityMusicLoadSave {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp
     void Load();  // 0x00ea20a0
 }; }
 struct cCityMusicLoadSave_s00ea_28f0 {  // defined in SPGonzago/SPAudioCityMusicLoadSave.cpp

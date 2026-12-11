@@ -16,7 +16,8 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp

@@ -15,7 +15,8 @@
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
 }; }

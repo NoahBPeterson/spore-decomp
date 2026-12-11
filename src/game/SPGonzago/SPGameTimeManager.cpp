@@ -12,7 +12,8 @@
 #include <intrin.h>
 #include <new>
 #include "SP/Accessor.h"
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
 }; }
 using SP::cGonzagoSubsystem;

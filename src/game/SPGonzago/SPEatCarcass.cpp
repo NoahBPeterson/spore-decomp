@@ -17,7 +17,8 @@
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
 class cSPCreatureBase_s00d8_4c50;

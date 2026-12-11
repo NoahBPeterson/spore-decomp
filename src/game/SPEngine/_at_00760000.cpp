@@ -24,7 +24,8 @@ extern const float kDepthBiasStep;
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
 struct cSPTransform;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetViewWindow(float*, float*);  // 0x007c40c0
     void SetNearClip(float);  // 0x007c4ba0
     void GetTransform(cSPTransform*) const;  // 0x007c40f0
@@ -32,7 +33,8 @@ namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
 }; }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp

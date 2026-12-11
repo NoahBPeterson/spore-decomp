@@ -66,7 +66,8 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 struct NodeCursor {  // defined in SPGonzago/_at_00420000.cpp

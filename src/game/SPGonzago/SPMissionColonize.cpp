@@ -5,14 +5,17 @@
 #include "game/types.h"
 #include "SP/cSPMission.h"
 namespace SP { class cPlanet; }
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
     unsigned int ReadTargetPlanetType() const;  // 0x00c45b40
 }; }
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
 }; }
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
 struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp

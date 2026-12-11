@@ -47,7 +47,8 @@
 #include <xmmintrin.h>
 #include "SP/Accessor.h"
 namespace Math { struct Rectangle; }
-namespace SP { struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
+namespace SP {
+struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
     float GetHeight();  // 0x005e6390
     void SetMaxArea(Math::Rectangle const&);  // 0x005e63b0
 }; }

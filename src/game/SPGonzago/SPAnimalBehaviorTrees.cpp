@@ -85,7 +85,8 @@ struct FloatArray {  // defined in SPGonzago/_at_00bc0000.cpp
     void Set(int, float);  // 0x00bc9bc0
     void SetWord(int, unsigned int);  // 0x00bc9bf0
 };
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     bool CheckTargetA(void*);  // 0x00c0b7c0
     bool CheckTargetD(void*);  // 0x00c0b8a0
     bool CheckTargetB(void*);  // 0x00c0b810
@@ -123,10 +124,12 @@ struct PB_s00f1_ae10 {  // defined in SPGonzago/_at_00f10000.cpp
 struct cSPMissionManager_s00fe_e3d0 {  // defined in SPGonzago/SPMissionManager.cpp
     cSPMission_s00fe_e3d0* GetActiveMissionForEmpireAndPlanet(void*, void*);  // 0x00fee4f0
 };
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
-namespace SP { class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+namespace SP {
+class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
 public:
     void IgnoreCollisions(SP::cSpatialObject*, SP::cSpatialObject*, float);  // 0x00b4c600
 }; }
@@ -164,20 +167,23 @@ struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
     void* CreateBodyEffectByIndex(int, unsigned int, unsigned int);  // 0x00c14f70
 };
-namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace sl_s00c1_e460 { namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
 }; } }
 struct cInteractiveOrnament_s00c4_04c0 {  // defined in SPGonzago/SPOrnament.cpp
     void SetLifetime_00c40830(float, unsigned char);  // 0x00c40830
 };
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     bool UnbrokenEggsInNest();  // 0x00c6ac40
     int ClearLocationStatus(int);  // 0x00c6ac90
 }; }
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cTribe_s00c9_82a0 {  // defined in SPGonzago/SPTribeGameBehaviorFish.cpp
+namespace SP {
+struct cTribe_s00c9_82a0 {  // defined in SPGonzago/SPTribeGameBehaviorFish.cpp
     void FindSpot(int, int);  // 0x00c98750
 }; }
 struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
@@ -190,7 +196,8 @@ struct cSPDramaManager_s00d4_d5c0 {  // defined in SPGonzago/SPDramaManager.cpp
 struct PosseSim {  // defined in SPGonzago/SPPosseSimulator.cpp
     void removeSlot(RefObj*);  // 0x00d53330
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
 }; }
 struct cSpaceTuning {  // defined in SPGonzago/SPSpaceTuning.cpp

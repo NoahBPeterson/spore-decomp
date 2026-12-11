@@ -26,7 +26,8 @@ extern "C" char g_1473354[];
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPCreatureAnimal; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
 }; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0

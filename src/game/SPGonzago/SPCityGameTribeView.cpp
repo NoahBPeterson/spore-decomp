@@ -21,7 +21,8 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
     void Reset();  // 0x00bc3170
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190

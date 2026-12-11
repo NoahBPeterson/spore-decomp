@@ -47,13 +47,16 @@ using SP::cInteraction;
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPPaletteItem; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
-namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
 }; }
 struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
@@ -725,7 +728,7 @@ struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
     int mnCharges;                           // +0x7c
 };
 extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
-void __fastcall MakeInventoryItemFromSpecies(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
+void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
@@ -2295,7 +2298,7 @@ void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, 
         return;
 
     IToolSelection_s0104_e570* pSelection = nullptr;
-    MakeInventoryItemFromSpecies(SP::AnimalSpeciesManager(), nArg4, &pSelection, pKey, nArg4, 0);
+    FUN_00ac0cb0(SP::AnimalSpeciesManager(), nArg4, &pSelection, pKey, nArg4, 0);
     if (pSelection != nullptr) {
         bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
         if (*pnCount > 0 || bHandled) {

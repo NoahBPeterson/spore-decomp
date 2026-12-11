@@ -33,14 +33,17 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
-namespace EA { namespace ResourceMan { struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
+namespace EA { namespace ResourceMan {
+struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile.cpp
     bool ReadFileSpan(void*, long, unsigned int);  // 0x008d9050
 }; } }
-namespace EA { namespace IO { class GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+class GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
 public:
     void SetProperty(int, float);  // 0x0093bb40
 }; } }
-namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+namespace EA { namespace IO {
+struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 }; } }
 namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }

@@ -39,16 +39,20 @@ class cInteractable;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cGameData; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
-namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }

@@ -26,7 +26,8 @@ struct WindowOps;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace UTFWinExtras { class WinXHTML; } }
 namespace EA { namespace XHTML { namespace DOM { class Form; } } }
-namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+namespace EA { namespace UTFWinExtras {
+struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
     void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
     EA::UTFWinExtras::WinXHTML* GetFrame(wchar_t const*);  // 0x00996d40
     bool HandleLocationChange(EA::UTFWin::IWindow*, wchar_t const*, wchar_t const*, bool);  // 0x00997730

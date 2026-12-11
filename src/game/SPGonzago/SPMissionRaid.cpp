@@ -23,10 +23,12 @@ extern "C" char g_146f688[];
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory;
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetMissionID() const;  // 0x01030e10
 }; }
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp

@@ -14,7 +14,8 @@ using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
 struct cTribeTool {  // defined in SPGonzago/SPTribeTool.cpp

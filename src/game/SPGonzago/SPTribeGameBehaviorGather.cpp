@@ -14,66 +14,6 @@
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
-struct Scatter;
-struct cCombatantSlot;
-namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    bool IsLeader() const;  // 0x00c232d0
-    bool ApplyToolOrder(unsigned int, bool);  // 0x00c26c90
-}; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
-    float GetHealthPointPercent() const;  // 0x00bfc490
-    void PartialRepair(float);  // 0x00bfd1a0
-}; }
-struct cStateObject {  // defined in SPGonzago/SPPlanet.cpp
-    void SetState(int, bool);  // 0x00b00080
-};
-struct cFruitGroupSlots {  // defined in SPGonzago/SPPlanet.cpp
-    void GetFruitPos(float*, int);  // 0x00b02b90
-};
-struct Mgr {  // defined in SPGonzago/SPPlanet.cpp
-    Scatter* PlaceIndexed(Scatter*, unsigned int, unsigned int);  // 0x00b09b80
-    void QueryTrees(float*, void**, unsigned int, float, int, float*, int);  // 0x00b0a0c0
-};
-struct S {  // defined in SPGonzago/_at_00b90000.cpp
-    void* FUN_00b90410(void*);  // 0x00b90410
-};
-struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void d1e0(int);  // 0x00c0d1e0
-};
-struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    cCombatantSlot* FindSlotByCombatant(int, unsigned int*);  // 0x00c0fa10
-};
-struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    void FUN_00c22870();  // 0x00c22870
-};
-void SP_BindFruitNode(cGameObject*, FruitState*, cGameObject*);  // 0x00d754b0
-namespace SP { class cSPCreatureBase; }
-struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* CreateBodyEffectByIndex(int, unsigned int, unsigned int);  // 0x00c14f70
-    void UpdateLocomotion(int);  // 0x00c14750
-};
-struct MapUU {  // defined in SPGonzago/SPGameTimeManager.cpp
-    unsigned int* operator_idx(unsigned int const*);  // 0x00643a40
-};
-struct LayoutTableManager {  // defined in SPGonzago/LayoutTables.cpp
-    bool LookupB(SP::cSPCreatureBase*, int, float*);  // 0x00af0bd0
-};
-struct SimObj {  // defined in SPGonzago/SPPlanet.cpp
-    void* curEntry();  // 0x00b058a0
-};
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    void ClampHunger(float);  // 0x00c0b9d0
-}; }
-struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
-    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
-};
-struct cSPCreatureBase_s00c2_2fc0 {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    void PerformSocialAction(int, unsigned int);  // 0x00c23300
-};
-struct cSPCreatureCitizen_s00c2_5a50 {  // defined in SPGonzago/SPCreatureCitizen.cpp
-    bool FUN_00c25a50(void*);  // 0x00c25a50
-    void FUN_00c25f80();  // 0x00c25f80
-};
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 struct cSPCreatureCitizen_s00da_5900;
@@ -209,7 +149,7 @@ class cTargetInfo {                                          // pv09(0x2ffd8df3)
 };
 class cSpecies;
 class cModelWorld;
-class cSpeciesMgr  { };    // 0x00b90410
+class cSpeciesMgr  { public: cSpecies* FUN_00b90410(void* key); };    // 0x00b90410
 class cSpecies     { public: cModelWorld* GetModelWorld(); };// 0x00ad2830
 class cModelWorld  { public: uint32_t FUN_004d9070(); };     // 0x004d9070
 class cObject {                                              // generic engine handle
@@ -222,6 +162,8 @@ class cObject {                                              // generic engine h
 class cTreeQuery {
  public:
     void FUN_00b06bd0(float radius, void** out);             // 0x00b06bd0
+    void FUN_00b0a0c0(void** out, void* buf, void* ctx, float d,
+                      int a, int b, int c);                  // 0x00b0a0c0
 };
 class cPlanetModel {
  public:
@@ -257,6 +199,7 @@ class cGameObject : public IWin {
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
     cObject*       GetTribe();                               // 0x00c22f50
     void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
+    void           GetFruitPos(float* out, uint32_t index);  // 0x00b02b90
     double         GetFruitHeight();                         // 0x00aff240
     cGameObject*   FUN_00b058a0();                           // 0x00b058a0
     char           FUN_00c1ac70(float* pos, int kind, int a, int b,
@@ -318,7 +261,7 @@ extern float g_f1687a10;      // 0x1687A10
 extern float g_f1687a14;      // 0x1687A14
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 #define V4(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
-struct IRefObj { virtual void v0(); virtual void Release(); };  // ret 8      // slot at +4
+struct IRefObj { virtual void v0(); virtual void Release(); void __thiscall FUN_00b00080(int a, int b); };  // ret 8      // slot at +4
 struct Spatial {
 virtual void v00();
 virtual void v01();
@@ -369,6 +312,7 @@ virtual void k2();
     void __thiscall FindSpot(int a, int b);                           // 0xC98750, ret 8
 };
 struct ResourceNode {
+    void __thiscall GetSpotPosition(Vec3* out, int idx);          // 0xB02B90
 };
 struct Positionable {   // sub-object at +0x34 of the spawned effect; slot +0x38
 V4(a) V4(b) V4(c) virtual void d0();
@@ -386,6 +330,7 @@ struct Mgr1 {  // returned by 0xB3D2B0
     void  __thiscall FUN_00ac7eb0(void* a, void* b);                  // ret 8
 };
 struct Mgr2 {  // returned by 0xB3D440
+    void __thiscall FUN_00b09b80(void* node, int idx, int zero);      // ret 0xC
     void __thiscall FUN_00b06bd0(float* pos, float radius, void* out); // 0x00b06bd0, ret 0xC
 };
 namespace SP {
@@ -418,6 +363,8 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     cTribe_s00d7_6000* __thiscall GetTribe();                                     // 0xC22F50
     bool    __thiscall HasSpecializedTool(int tool);                   // 0xC236E0
     int     __thiscall GetToolEffect(int tool);                        // 0xC235E0
+    bool    __thiscall IsLeader();                                     // 0xC232D0
+    void    __thiscall PlayAnimation(unsigned guid, int a, int b);     // 0xC12190
     void    __thiscall PlayAnimationWithTarget(unsigned guid, const Vec3* t, int b);              // 0xC14910
     void    __thiscall PlayAnimationWithTarget2(unsigned guid, void* t, int b, void* other);      // 0xC14940
     unsigned __thiscall GetCurrentAnimationGUID();                     // 0xC0E040
@@ -427,9 +374,11 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     void    __thiscall CreateBodyEffect(unsigned t, unsigned a, unsigned b);                      // 0xC14F70
     void    __thiscall MoveToPointAtSpeed(int kind, const Vec3* p, float a, float b);             // 0xC1C1D0
     void    __thiscall MoveToPointAndFacingAtSpeed(int kind, const Vec3* p, const Vec3* f, float a, float b); // 0xC1C5C0
+    bool    __thiscall FUN_00c26c90(unsigned a, int b);
     int     __thiscall FUN_00c22a70();
     char    __thiscall FUN_00c22850();
     void    __thiscall FUN_00c22860(int a);
+    void    __thiscall FUN_00c22870();
     void    __thiscall FUN_00c227f0(Vec3 v);
     void    __thiscall FUN_00c234a0(Vec3 v);
     float   __thiscall FUN_00c0b9c0();
@@ -438,6 +387,8 @@ class cSPCreatureCitizen_s00d7_6000 { public:
     bool    __thiscall FUN_00c25a50(void* a);
     int     __thiscall FUN_00c0dfd0(unsigned a);
     void    __thiscall FUN_00c15150(unsigned a, int b);
+    void    __thiscall FUN_00c0d1e0(Vec3* v);
+    unsigned* __thiscall FUN_00c0fa10(void* a, int b);
 };
 }
 namespace SP {
@@ -451,10 +402,13 @@ namespace SP {
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);   // 0x449C20
 }
 struct CombatantPart {  // at c+0x5a8
+    float __thiscall FUN_00bfc490();
+    void __thiscall PartialRepair(float v);  // 0x00bfd1a0
 };
 Mgr1* __cdecl FUN_00b3d2b0();
 Mgr2* __cdecl FUN_00b3d440();
 bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
+void __cdecl FUN_00d754b0(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st, int a);
 bool __cdecl FUN_00d75870(SP::cSPCreatureCitizen_s00d7_6000* c, ResourceNode* r);
 int  __cdecl FUN_00dba630(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
 void __cdecl FUN_00e398e0(unsigned id, void* a, void* b, void* d, int e, int f, int g);
@@ -623,7 +577,7 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
     uint32_t index = 0xffffffff;
     float    best  = kFloatMax;
 
-    cSpecies*    sp = ((S*)FUN_00b3d420())->FUN_00b90410((void*)&a2->mSub5c);
+    cSpecies*    sp = FUN_00b3d420()->FUN_00b90410((void*)&a2->mSub5c);
     cModelWorld* mw = sp->GetModelWorld();
     uint32_t     i  = 0;
     uint32_t     n  = mw->FUN_004d9070();
@@ -636,7 +590,7 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
             p.x = kZeroX;
             p.y = kZeroY;
             p.z = kZeroZ;
-            ((cFruitGroupSlots*)a2)->GetFruitPos((float*)&p, i);
+            a2->GetFruitPos((float*)&p, i);
 
             float* q = a1->mLoco_c0.pv11();
             float dx = q[0] - p.x;
@@ -831,7 +785,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
     void** end   = begin;
 
     cTreeQuery* q = FUN_00b3d440_8((void*)&pos, &dist, &end, &begin, 0, 0, 0, 0);
-    ((Mgr*)q)->QueryTrees((void**)&begin, aStack, g_pTreeQueryCtx, dist, 1, 0, 1);
+    q->FUN_00b0a0c0((void**)&begin, aStack, g_pTreeQueryCtx, dist, 1, 0, 1);
 
     if (begin == end)
     {
@@ -997,7 +951,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         if (st->mState != 0)
             return true;
-        if (!bundle->FUN_00cee330() && !((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0))
+        if (!bundle->FUN_00cee330() && !c->FUN_00c26c90(0x30000, 0))
             return true;
         if (st->mpTarget) {
             ReleaseRef(*(IRefObj**)((char*)st->mpTarget + 0x108));
@@ -1012,7 +966,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             }
             Vec3 dirTmp;
             Vec3 surf;
-            ((cFruitGroupSlots*)st->mpResource)->GetFruitPos(&dirTmp, st->mSpotIndex);
+            st->mpResource->GetSpotPosition(&dirTmp, st->mSpotIndex);
             pm->DirectionToSurfacePosition(&surf, &dirTmp);
             float radius = ((float*)st->mpResource)[0x6c / 4];
             float h = loco->GetRadius();
@@ -1091,7 +1045,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         Spatial* bundle = BundleOf(c);
         char* cc = (char*)c;
         if (!bundle->FUN_00cee330() || *(int*)(cc + 0xfc8) != *(int*)(cc + 0xfc4)) {
-            if (!((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0))
+            if (!c->FUN_00c26c90(0x30000, 0))
                 return true;
         }
         if (LocoOf(c)->IsNearGoal()) {
@@ -1107,7 +1061,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     }
     case 2: {
         Spatial* bundle = BundleOf(c);
-        if (!(((bundle->FUN_00cee330() != 0) && c->FUN_00c22850() == 1) || ((SP::cSPCreatureCitizen*)c)->ApplyToolOrder(0x30000, 0)))
+        if (!(((bundle->FUN_00cee330() != 0) && c->FUN_00c22850() == 1) || c->FUN_00c26c90(0x30000, 0)))
             return true;
         if (!LocoOf(c)->IsNearGoal())
             return true;
@@ -1124,7 +1078,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             return true;
         }
         {
-            bool leader = ((SP::cSPCreatureCitizen*)c)->IsLeader();
+            bool leader = c->IsLeader();
             unsigned anim = (leader ? 0x299bd0a : 0) + 0x2df4b12;
             char* obj = (char*)st->mpResource;
             if (!obj) {
@@ -1148,7 +1102,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 3: {
         Vec3 v = g_v169ef40;
         if (st->mpResource)
-            ((cFruitGroupSlots*)st->mpResource)->GetFruitPos(&v, st->mSpotIndex);
+            st->mpResource->GetSpotPosition(&v, st->mSpotIndex);
         if (!(v != g_v169ef40))
             c->PlayAnimation(0x2df4b0a, 1, -1);
         else
@@ -1160,8 +1114,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (c->GetCurrentAnimationGUID() == 0x2df4b0a) {
             if (st->mpResource) {
                 Vec3 tmp;
-                ((cFruitGroupSlots*)st->mpResource)->GetFruitPos(&tmp, st->mSpotIndex);
-                ((CCB_s00c0_ce80*)c)->d1e0(&tmp);
+                st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
+                c->FUN_00c0d1e0(&tmp);
             } else {
                 c->IsAnimationQueuedOrCurrent();
             }
@@ -1172,8 +1126,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         c->IsAnimationQueuedOrCurrent();
         if (t != (unsigned)-1 && !st->mFlag1c) {
             st->mFlag1c = true;
-            ((Mgr*)FUN_00b3d440())->PlaceIndexed(st->mpResource, st->mSpotIndex, 0);
-            ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
+            FUN_00b3d440()->FUN_00b09b80(st->mpResource, st->mSpotIndex, 0);
+            c->CreateBodyEffect(t, 0xae024c94, 0x2735294);
             st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
         }
         exitTo = kBeginDrop;
@@ -1204,7 +1158,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 7: {
         st->mCount++;
         Vec3 tmp;
-        ((cFruitGroupSlots*)st->mpResource)->GetFruitPos(&tmp, st->mSpotIndex);
+        st->mpResource->GetSpotPosition(&tmp, st->mSpotIndex);
         c->PlayAnimationWithTarget(0x2df4b10, &tmp, -1);
         st->mState = 8;
         return true;
@@ -1212,7 +1166,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 8:
         if (!c->AnimationFinished(0))
             return true;
-        SP_BindFruitNode(c, st, 0);
+        FUN_00d754b0(c, st, 0);
         st->mState = 0;
         return true;
     case 0xb: {
@@ -1224,7 +1178,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             return true;
         int effect = c->GetToolEffect(7);
         if (c->FUN_00c22a70() == effect) {
-            ((Mgr*)FUN_00b3d440())->PlaceIndexed(st->mpResource, st->mSpotIndex, 0);
+            FUN_00b3d440()->FUN_00b09b80(st->mpResource, st->mSpotIndex, 0);
             char* res = (char*)st->mpResource;
             int n = (int)(float)(int)g_map15812a4.operator_idx(*(unsigned*)(res + 0x58)) - 1;
             unsigned long long mask = *(unsigned long long*)(res + 0x48);
@@ -1237,7 +1191,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                     char* r2 = (char*)st->mpResource;
                     unsigned long long m2 = *(unsigned long long*)(r2 + 0x48);
                     if (((1ULL << i) & m2) != 0) {
-                        ((Mgr*)FUN_00b3d440())->PlaceIndexed(r2, i, 0);
+                        FUN_00b3d440()->FUN_00b09b80(r2, i, 0);
                         n--;
                     }
                     i++;
@@ -1333,8 +1287,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (!c->FUN_00c0dfd0(0x2735294)) {
             unsigned t;
             if (c->WaitForAnimEventOrEnd(0xbfa50b5a, &t, -1, 0, 1)) {
-                ((cStateObject*)st->mpTarget)->SetState(5, 1);
-                ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(t, 0xae024c94, 0x2735294);
+                st->mpTarget->FUN_00b00080(5, 1);
+                c->CreateBodyEffect(t, 0xae024c94, 0x2735294);
                 st->mTimer = SP::GetPropertyFloat((SP::cPropertyList const*)g_pProps, 0x6da643bd, 1.0f);
             }
         }
@@ -1361,7 +1315,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         char* cc = (char*)c;
         void* other = *(void**)(cc + 0xfc8);
         char* owner = BundleOf(c)->FUN_00cee330();
-        unsigned* found = ((Simulator_cCreatureBase*)c)->FindSlotByCombatant(owner ? owner + 0x34 : (char*)0, 0);
+        unsigned* found = c->FUN_00c0fa10(owner ? owner + 0x34 : (char*)0, 0);
         if (found)
             other = (void*)*found;
         char* t260 = *(char**)((char*)tribe + 0x260);
@@ -1389,7 +1343,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             st->mAccum = *(float*)(owner + 0x134) + st->mAccum;
             c->FUN_00c22860(1);
             c->FUN_00c227f0(g_v169ef40);
-            ((cSPCreatureBase*)c)->FUN_00c22870();
+            c->FUN_00c22870();
             FUN_00b3d2b0()->FUN_00ac7eb0(owner, (char*)tribe + 0x20c);
         }
         st->mState = 0x16;
@@ -1399,7 +1353,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         if (!c->AnimationFinished(0))
             return true;
         tribe->FindSpot(0xd, st->mFoundSpot);
-        if (LocoOf(c)->vf58() && g_f1687a10 <= ((SP::cCombatant*)((char*)c + 0x5a8))->GetHealthPointPercent() * 100.0f) {
+        if (LocoOf(c)->vf58() && g_f1687a10 <= ((CombatantPart*)((char*)c + 0x5a8))->FUN_00bfc490() * 100.0f) {
             if (!st->mFlag1d) {
                 exitTo = kIdle;
                 break;
@@ -1439,8 +1393,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         float* pf = &st->mTimer;
         float* pick = (g > st->mTimer) ? pf : &g;
         float m = *pick;
-        ((Simulator::cCreatureBase*)c)->ClampHunger((float)(g * g_f158129c + c->FUN_00c0b9c0()));
-        ((SP::cCombatant*)((char*)c + 0x5a8))->PartialRepair(g * g_f15812a0);
+        c->FUN_00c0b9d0((float)(g * g_f158129c + c->FUN_00c0b9c0()));
+        ((CombatantPart*)((char*)c + 0x5a8))->PartialRepair(g * g_f15812a0);
         float f = *pf - m;
         *pf = f;
         if (0.01f > f) {

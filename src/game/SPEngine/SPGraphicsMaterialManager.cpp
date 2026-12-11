@@ -21,7 +21,8 @@
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "SP/Accessor.h"
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Unlock();  // 0x00922270
 }; } }
 struct StreamCtx {  // defined in SPEngine/_at_006f0000.cpp

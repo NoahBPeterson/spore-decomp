@@ -15,7 +15,8 @@ extern "C" const float    g_imdct36Win[];      // 0x014cb7d0 IMDCT36 windows / t
 #include "rw/audio/core/System.h"
 #include <malloc.h>     // _alloca
 namespace EA { namespace Allocator { class ICoreAllocator; } }
-namespace rw { namespace audio { namespace core { struct System {  // defined in cmn/system.cpp.cpp
+namespace rw { namespace audio { namespace core {
+struct System {  // defined in cmn/system.cpp.cpp
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
 }; } } }
 

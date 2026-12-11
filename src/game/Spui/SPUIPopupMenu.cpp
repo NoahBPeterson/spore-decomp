@@ -12,7 +12,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPUILayout.h"
 namespace SP { class cPropertyList; }
-namespace SP { namespace Pollen { struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
+namespace SP { namespace Pollen {
+struct PropChangeNotifier {  // defined in SPGonzago/SPProcLevelGen.cpp
     bool Notify(SP::cPropertyList*);  // 0x006237d0
 }; } }
 namespace EA { namespace UTFWin { class IWindow; } }

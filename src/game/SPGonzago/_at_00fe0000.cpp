@@ -45,7 +45,8 @@ char gBrushVarListTable[0xec];
 #include "SP/Accessor.h"
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP { class cTribe; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -54,11 +55,13 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetUnits(int);  // 0x0093a1a0
     void Stop();  // 0x0093a2e0
 }; }
-namespace SP { class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
+namespace SP {
+class cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
 public:
     int IncPauseGate(unsigned int);  // 0x00b32220
 }; }
@@ -77,7 +80,8 @@ struct PartHolder {  // defined in SPGonzago/_at_00f10000.cpp
 struct cScenarioPaletteOwner {  // defined in SPGonzago/_at_00f10000.cpp
     void Shutdown();  // 0x00f16fd0
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     int FUN_00fe42a0() const;  // 0x00fe42a0
 }; }
 struct cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp

@@ -29,7 +29,8 @@
 #include "hkTransform.h"
 #include "hkVector4.h"
 namespace SP { struct cSPVector3; }
-namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
     void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
 }; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -40,7 +41,8 @@ void SnapBlockToSocket(cSPEditorBlock_s004a_29a0*, int, cSPEditorBlock_s004a_29a
 namespace SP { namespace EditorUtils { float GetSkinRadius(SP::cSPEditorBlock_s004a_5970*); } }  // 0x004a5c40
 struct X982;
 bool FUN_004982b0(X982*, char, float, char);  // 0x004982b0
-namespace SP { struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     bool F_43bbc0(int);  // 0x0043bbc0
 }; }
 namespace SP {

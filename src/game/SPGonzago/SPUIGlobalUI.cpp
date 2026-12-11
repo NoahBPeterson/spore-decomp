@@ -30,10 +30,12 @@ struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
     void SetWorldVisibility(unsigned int, bool);  // 0x00810660
     void SetAllWorldsVisibility(bool);  // 0x008106a0
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

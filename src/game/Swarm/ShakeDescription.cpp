@@ -13,7 +13,8 @@ struct SimpleVec<Vec2> {  // defined in UTFSpore_Win32/ArgumentSpec.cpp
 namespace EA { namespace IO { bool ReadBytes(EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 float* FUN_00abda70(float*, int, float*, float*);  // 0x00abda70
 void FUN_00abd9c0(int*, int, char*);  // 0x00abd9c0
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
 namespace EA { namespace IO { class IStream; } }

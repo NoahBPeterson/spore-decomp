@@ -37,7 +37,8 @@ namespace SP { struct cRenderTargetRectID; }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetVisibility(bool);  // 0x00810590
 };
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
     void Stop();  // 0x0093a2e0
 }; }
@@ -47,7 +48,8 @@ namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0
 struct Variant_s0042_7fd0 {  // defined in SPGonzago/SPGonzagoSystem.cpp
     Variant_s0042_7fd0* SetFloat(float const*);  // 0x00428060
 };
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
 }; }
 struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp

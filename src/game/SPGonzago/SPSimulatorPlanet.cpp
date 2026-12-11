@@ -51,12 +51,14 @@ using SP::cEmpire;
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { class cPlanet; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
     void OnIdle();  // 0x00b22960
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
 }; }
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
     unsigned int GetMissionID() const;  // 0x01030e10
 }; }

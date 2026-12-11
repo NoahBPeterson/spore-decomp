@@ -11,7 +11,8 @@
 #include <math.h>
 struct Matrix3_s0044_8fa0;
 namespace SP { struct cSPVector3; }
-namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
     void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
 }; }
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp

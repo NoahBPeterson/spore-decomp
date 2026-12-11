@@ -41,12 +41,14 @@ namespace SP { void* OnlineSystem(); }  // 0x0067de90
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
-namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     unsigned __int64 GetAuthorB(unsigned int);  // 0x0054e9a0
     void PurgePendingAssets();  // 0x005502b0
     bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
 }; } }
-namespace SP { namespace Pollen { struct GuardedFlag {  // defined in SPEditors/_at_00610000.cpp
+namespace SP { namespace Pollen {
+struct GuardedFlag {  // defined in SPEditors/_at_00610000.cpp
     bool Get() const;  // 0x0061e180
 }; } }
 struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp

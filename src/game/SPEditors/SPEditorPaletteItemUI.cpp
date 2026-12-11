@@ -29,13 +29,16 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "SP/cString.h"
 #include "SP/Accessor.h"
 struct cSPQuaternion;
-namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
-namespace SP { struct cActionCircle {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cActionCircle {  // defined in SPGonzago/SPClassGetters.cpp
     cSPQuaternion const& GetOrientation() const;  // 0x00b7e380
 }; }
-namespace SP { struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
+namespace SP {
+struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
 }; }

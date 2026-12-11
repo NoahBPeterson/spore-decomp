@@ -44,7 +44,8 @@ struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
 struct FeedItem {  // defined in SPEditors/SPUIFeedListItem.cpp
     bool FUN_00668be0(wchar_t*);  // 0x00668be0
 };
-namespace SP { struct cSPUISearchBox {  // defined in SPEditors/SPUISearchBox.cpp
+namespace SP {
+struct cSPUISearchBox {  // defined in SPEditors/SPUISearchBox.cpp
     void Shutdown();  // 0x00671c00
 }; }
 struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp

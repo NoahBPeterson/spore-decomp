@@ -15,7 +15,8 @@
 #include "SP/cJob.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 bool SP_cAppSystem_CreateHTTPServer(unsigned int, wchar_t const*, IRef6**, IRef6**, unsigned int, unsigned int);  // 0x006b27f0

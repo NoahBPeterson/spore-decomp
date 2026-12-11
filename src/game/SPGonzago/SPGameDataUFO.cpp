@@ -51,7 +51,8 @@ using EA::Messaging::IHandler;
 void operator delete[](void*);  // 0x00f47380
 struct FieldVec;
 namespace eastl { class allocator; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Reset();  // 0x00bc3170
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }
@@ -74,7 +75,8 @@ struct CollisionInfo;
 namespace eastl { struct ListNodeBase; }
 void __stdcall FUN_00c3c810(eastl::ListNodeBase*, CollisionInfo const*);  // 0x00c3c810
 namespace SP { void* GetUFOKinestheticsTuning(); }  // 0x00c37360
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp

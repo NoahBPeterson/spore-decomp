@@ -34,7 +34,8 @@ struct BodyVertex28;
 BodyVertex28* FUN_009bed40(BodyVertex28 const*, BodyVertex28 const*, BodyVertex28*);  // 0x009bed40
 void AudioSetEvent9(void*, int);  // 0x009fbcd0
 void BehaviorTableDedup(int);  // 0x009fc220
-namespace nSPCreatureAnim { struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
+namespace nSPCreatureAnim {
+struct ChannelAccum {  // defined in SPCreatureAnim/animation.cpp
     bool Add(unsigned int, unsigned int, float, float);  // 0x0099c4a0
 }; }
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90

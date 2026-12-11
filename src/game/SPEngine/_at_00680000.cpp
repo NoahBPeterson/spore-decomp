@@ -28,10 +28,12 @@ void operator delete[](void*);  // 0x00f47380
 struct ContC;
 struct IRd12;
 namespace eastl { class allocator; }
-namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Unlock();  // 0x00922270
 }; } }
-namespace EA { namespace ArgScript { struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
     int NumArguments() const;  // 0x00837f30
 }; } }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

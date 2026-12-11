@@ -13,10 +13,12 @@
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0

@@ -89,7 +89,8 @@ namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 namespace eastl { struct rbtree_node_base; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void SetAvatarProfile(SP::cSpeciesProfile_s004d_f2d0*);  // 0x004df3e0
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
     SP::cSpeciesArchetype_s004d_f2d0* GetDefaultArchetype();  // 0x004e01b0
@@ -99,14 +100,16 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     int Selector();  // 0x00a02bd0
     bool Detach(int);  // 0x00a02b00
 };
-namespace nSPCreatureAnim { struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
+namespace nSPCreatureAnim {
+struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
     void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
 }; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool FUN_00a04990(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
 };
-namespace SP { class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+namespace SP {
+class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
 public:
     void EnableCreatureCollisions(SP::cSpatialObject*);  // 0x00b453a0
 }; }
@@ -125,13 +128,16 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
 };
-namespace CA { struct Creature {  // defined in SPCreatureAnim/creature.cpp
+namespace CA {
+struct Creature {  // defined in SPCreatureAnim/creature.cpp
     CA::Vec3* get_workspace_origin(CA::Vec3*, unsigned int);  // 0x009b61f0
 }; }
-namespace nSPCreatureAnim { struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
+namespace nSPCreatureAnim {
+struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
     void Init(EA::Swarm::cIVisualEffect*, unsigned long, unsigned long);  // 0x009caa40
 }; }
-namespace nSPCreatureAnim { struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
+namespace nSPCreatureAnim {
+struct RetailDynamicsFoot {  // defined in SPCreatureAnim/gait_dynamics.cpp
     void GetPositionXYBits(int*, int*);  // 0x009ce720
 }; }
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -140,7 +146,8 @@ struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureA
 struct PHTable {  // defined in SPAudio/AudioSystem.cpp
     void FreeBuckets(PHNode**, unsigned int);  // 0x00a24480
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
 struct cSim_s00b4_8110 {  // defined in SPGonzago/_at_00b40000.cpp
@@ -168,7 +175,8 @@ struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
 struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
     void* Sub4750();  // 0x00c04750
 };
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void OnAnimalRemoved(void*);  // 0x00c6b440
 }; }
 struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
@@ -183,7 +191,8 @@ struct cCommunity {  // defined in SPGonzago/_at_00c80000.cpp
 struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void OnCreatureEvent(unsigned int, cKillInfo*);  // 0x00d39360
 };
-namespace SP { struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+namespace SP {
+struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void SignalCreatureEvent(unsigned int);  // 0x00d3cdc0
 }; }
 unsigned int* FUN_00bc4030(unsigned int const*, unsigned int const*, unsigned int*);  // 0x00bc4030

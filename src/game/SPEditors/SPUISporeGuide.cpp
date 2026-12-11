@@ -19,7 +19,8 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 struct WindowOps;
 namespace EA { namespace UTFWinExtras { class WinXHTML; } }
 namespace eastl { class allocator; }
-namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+namespace EA { namespace UTFWinExtras {
+struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
     void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
     EA::UTFWinExtras::WinXHTML* GetFrame(wchar_t const*);  // 0x00996d40
     bool Reset();  // 0x00997140
@@ -29,10 +30,12 @@ namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined i
     void resize(unsigned int);  // 0x00429520
     eastl::basic_string<wchar_t, eastl::allocator>& assign(eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x0057cb60
 }; }
-namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
+namespace EA { namespace UTFWinExtras {
+struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetXHTMLFlag(unsigned int, bool);  // 0x00992dc0
 }; } }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp

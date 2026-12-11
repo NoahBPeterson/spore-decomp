@@ -41,13 +41,16 @@ void operator delete[](void*);  // 0x00f47380
 struct Vector3Vec;
 namespace EA { namespace Internet { class HTTPHeaders; } }
 namespace SP { class cGameData; }
-namespace EA { namespace Internet { struct HTTPRequest {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace Internet {
+struct HTTPRequest {  // defined in SPGonzago/SPClassGetters.cpp
     EA::Internet::HTTPHeaders& GetHeaders();  // 0x00644a70
 }; } }
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct PathObj_s00c6_7560__g7 {  // defined in SPGonzago/_at_00c60000.cpp

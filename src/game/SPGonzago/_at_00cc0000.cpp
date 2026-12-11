@@ -17,13 +17,15 @@
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860

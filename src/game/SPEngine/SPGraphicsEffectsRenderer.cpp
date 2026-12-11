@@ -34,11 +34,13 @@ extern "C" char g_13ef094[];
 void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 namespace SP { struct cRenderTargetRectID; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
     void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
 }; }

@@ -12,7 +12,8 @@ extern "C" char g_1667bad[];
 #include <stdlib.h>
 #include "EA/Sockets/Address.h"
 #include "EA/Sockets/NameLookup.h"
-namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Lock(unsigned int const&);  // 0x009221b0
     int Unlock();  // 0x00922270
 }; } }

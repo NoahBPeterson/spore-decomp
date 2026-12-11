@@ -21,7 +21,8 @@ namespace EA { namespace IO { class IStream; } }
 struct ParserBlockOps {  // defined in SPBake/SPEditorResourceFactory.cpp
     void AddBlock(int);  // 0x004be420
 };
-namespace EA { namespace XML { struct XmlTextWriter {  // defined in UTFSpore_Win32/XmlTextWriter.cpp
+namespace EA { namespace XML {
+struct XmlTextWriter {  // defined in UTFSpore_Win32/XmlTextWriter.cpp
     void SetOutputStream(EA::IO::IStream*, bool);  // 0x00901d30
 }; } }
 bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0

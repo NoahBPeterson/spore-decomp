@@ -9,7 +9,8 @@
 #include "EA/Variant.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 namespace SP { class cString; }

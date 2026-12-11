@@ -2131,7 +2131,7 @@ void __thiscall VecHdr::FreeNodes(void* arr, unsigned n)
 }
 
 // @ 0x00ba2e50
-void* __cdecl FUN_00ba2e50(int lo, int hi, uint32_t* key)
+void* __cdecl eastl_lower_bound(int lo, int hi, uint32_t* key)
 {
   int n = (hi - lo) >> 4;
   int left = n;

@@ -8,16 +8,19 @@
 #include "SP/cString.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cJob.h"
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void AddDependency(SP::cJob*);  // 0x00691380
     void AddWeakDependency(SP::cJob*);  // 0x006913c0
 }; }
-namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
+namespace EA { namespace IO {
+struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
     bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
 }; } }
 struct ObjSec6;
 unsigned int FUN_006b4390(ObjSec6**);  // 0x006b4390
-namespace EA { namespace IO { struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace IO {
+struct GraphicsFactoryAsyncRequest {  // defined in UTFSpore_Win32/_at_00930000.cpp
     void SetProperty(int, float);  // 0x0093bb40
     bool Attach(void*, unsigned int);  // 0x0093bf70
 }; } }

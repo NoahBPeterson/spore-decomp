@@ -10,7 +10,8 @@
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { class LineLayout; } }
-namespace EA { namespace Text { struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace Text {
+struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
     EA::Text::LineLayout& GetLineLayout();  // 0x008976a0
 }; } }
 namespace EA { namespace Messaging { class Server; } }

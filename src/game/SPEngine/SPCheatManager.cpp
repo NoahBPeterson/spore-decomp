@@ -15,7 +15,8 @@ extern "C" void __cdecl Output(void*, const char*, ...);                // 0x008
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
-namespace EA { namespace ArgScript { struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     bool HasFlag(char const*);  // 0x008380b0
 }; } }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp

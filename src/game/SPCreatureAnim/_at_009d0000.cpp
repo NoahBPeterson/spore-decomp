@@ -21,7 +21,8 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
-namespace nSPCreatureAnim { struct Solver {  // defined in SPCreatureAnim/creature.cpp
+namespace nSPCreatureAnim {
+struct Solver {  // defined in SPCreatureAnim/creature.cpp
     int FindMinIndex(int*, int*);  // 0x009b57b0
 }; }
 Item* CopyItems(Item*, Item*, Item*);  // 0x009d7f20

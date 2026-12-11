@@ -23,7 +23,8 @@
 #include "eastl/string.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }

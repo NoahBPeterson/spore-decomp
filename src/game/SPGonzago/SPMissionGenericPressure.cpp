@@ -18,7 +18,8 @@
 #include "SP/cTerrainSphere.h"
 #include "SP/cHerd.h"
 struct cSPPlayerInventory;
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp

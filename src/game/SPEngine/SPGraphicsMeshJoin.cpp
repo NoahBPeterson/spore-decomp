@@ -46,7 +46,8 @@
 #include <string.h>
 #include <xmmintrin.h>
 namespace SP { struct cFaceCluster; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct Element68;

@@ -34,7 +34,7 @@ using SP::cEmpire;
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_01002bd0(void);          // SP::SpaceGameGet()
 extern "C" void* __cdecl FUN_00ffbe50(void);          // SP::GetUFOSimulator()
-int FUN_010299c0();                                   // SP::PlayerHasAnyAutoblaster
+int PlayerHasAnyAutoblaster();                                   // SP::PlayerHasAnyAutoblaster
 extern "C" void* __cdecl FUN_00b3d2a0(int);          // SP::StarManager()
 extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetUniverseContext
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
@@ -77,7 +77,7 @@ extern "C" float sqrtf(float);
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern "C" void* __cdecl FUN_01002bd0(void);          // SP::SpaceGameGet()
 extern "C" void* __cdecl FUN_00ffbe50(void);          // SP::GetUFOSimulator()
-int FUN_010299c0();                                   // SP::PlayerHasAnyAutoblaster
+int PlayerHasAnyAutoblaster();                                   // SP::PlayerHasAnyAutoblaster
 extern "C" void* __cdecl FUN_00b3d2a0(int);          // SP::StarManager()
 extern "C" int   __cdecl FUN_01021080(void);          // cSPLivingUniverse::GetUniverseContext
 extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetPlayerEmpireID
@@ -543,7 +543,7 @@ struct Planet_s0102_97e0_fp {
 // ---- items of slice s010297e0fp end
 
 // @ 0x01029950
-bool FUN_01029950(Planet_s0102_97e0_fp* p)
+bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp* p)
 {
     Obj4c* emp = ((cStarManager_s0102_97e0_fp*)SP::StarManager())->GetEmpireByID(p->base.v4c());
     Obj4c* player = (Obj4c*)GetPlayerEmpire();
@@ -555,7 +555,7 @@ bool FUN_01029950(Planet_s0102_97e0_fp* p)
 }
 
 // @ 0x010299c0
-int FUN_010299c0()
+int PlayerHasAnyAutoblaster()
 {
     Inventory* inv = ((SpaceGame*)SpaceGameGet())->GetPlayerInventory();
     return inv->HasItem(&k_autoblaster) || inv->HasItem(&k_autoblaster2) ||
@@ -977,7 +977,7 @@ bool __cdecl FUN_0102af80(void* p1, void* p2)
     }
     bool result = false;
     ((Obj*)FUN_01002bd0())->F_inv();
-    if (FUN_010299c0()) {
+    if (PlayerHasAnyAutoblaster()) {
         void* v = ((VObj*)((char*)((Obj*)FUN_00ffbe50())->F_inv() + 0x508))->v14();
         if (v != 0) {
             if (((Obj*)v)->F_cce0()) {

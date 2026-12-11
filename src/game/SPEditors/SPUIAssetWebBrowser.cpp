@@ -16,7 +16,8 @@ void operator delete[](void*);  // 0x00f47380
 struct WindowOps;
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace EA { namespace XHTML { namespace DOM { class Form; } } }
-namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+namespace EA { namespace UTFWinExtras {
+struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
     void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
     bool Attach(WindowOps*, unsigned int);  // 0x009979f0
     bool HandleFormSubmit(EA::UTFWin::IWindow*, EA::XHTML::DOM::Form*);  // 0x009978b0

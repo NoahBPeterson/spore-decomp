@@ -42,7 +42,8 @@ namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defi
 struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     int GetFields(FieldVec&);  // 0x00695960
 };
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void* f5180(int);  // 0x01005180
 }; }
 namespace SP { void* GetSpaceEconomyTuning(); }  // 0x0102f810

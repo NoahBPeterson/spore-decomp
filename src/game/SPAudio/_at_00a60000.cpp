@@ -11,9 +11,6 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
-struct Sym2;
-Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
-int atom_getint_at(int, int, Atom*);  // 0x00a46920
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace eastl { struct rbtree_node_base; }
@@ -119,8 +116,10 @@ namespace Eapd {
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
 }
 namespace Eapd {
+void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
 }
 namespace Eapd {
+int       atom_getint_at(int idx, int argc, t_atom* argv);            // 0x00a46920
 }
 namespace Eapd {
 void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
@@ -1249,15 +1248,6 @@ void __cdecl fx_array_set_range(FXTableBase* self, int start, int end, const voi
             e->state = 1;
             e->value = 0.0f;
         }
-    }
-}
-
-// @ 0x00a62050
-void __cdecl fx_array_set_from_args(FXTableBase* self, uint32 a, uint32 b, int argc, Eapd::AtomWords* argv)
-{
-    if (argc >= 2) {
-        int start = Eapd::atom_getint_at(0, argc, (Eapd::t_atom*)argv);
-        fx_array_set_range(self, start, argc - 1, argv + 1);
     }
 }
 

@@ -17,7 +17,8 @@
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
-namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+namespace EA { namespace Audio {
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     float GetOutputValue(float) const;  // 0x00a1a110
 }; } }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

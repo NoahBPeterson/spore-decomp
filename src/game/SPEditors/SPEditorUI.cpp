@@ -35,52 +35,6 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
-#include "SP/Accessor.h"
-namespace EA { namespace UTFWin { class IWindow; } }
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    EA::UTFWin::IWindow* GetWorldMainWindow(unsigned int);  // 0x00810620
-};
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
-namespace SP { class cSPEditorEffects; }
-namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
-namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
-struct ResourceKeyRec;
-namespace SP { class cSPEditorResourceFactory_s0057_44b0; }
-struct cEditor {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    bool IsLimitAllowed();  // 0x00573050
-    bool CanUseModel(ResourceKeyRec const*);  // 0x00573070
-};
-struct Cam {  // defined in SPEditors/_at_005a0000.cpp
-    void ZoomBy(float);  // 0x005a2200
-};
-struct cSPUIChoiceDialog {  // defined in SPGonzago/MemoryMan.cpp
-    void Show();  // 0x005fe6c0
-    void Init(unsigned int, bool);  // 0x005fea60
-    void Close();  // 0x005fe650
-};
-struct cUIHints {  // defined in Spui/SPHints.cpp
-    void TriggerHint(unsigned int);  // 0x0067c830
-};
-namespace SP { struct cAppModeEditorBase_s0057_18f0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void StopFade();  // 0x005724a0
-}; }
-namespace SP { struct cAppModeEditorBase_s0057_3520 {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    bool IsOverLimit();  // 0x00573950
-    void OnEnter();  // 0x00573fb0
-}; }
-namespace SP { struct cAppModeEditorBase_s0057_44b0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    int FlushFactory(SP::cSPEditorResourceFactory_s0057_44b0*);  // 0x00574a20
-}; }
-namespace SP { struct cAppModeEditorBase_s0058_9ce0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void LoadModel(int, int, int);  // 0x0058a350
-}; }
-namespace SP { struct cAppModeEditorBase_s0058_cee0 {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void NewModel(bool);  // 0x0058d1c0
-}; }
-struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
-    bool SetLocalCursor(unsigned int);  // 0x00801bb0
-};
 struct Unknown;
 void* QueryA(Unknown**);  // 0x00421eb0
 namespace SP { SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
@@ -263,6 +217,7 @@ template <class T> struct AutoRefCount_s005d_bd20 {
 };
 }
 namespace SP {
+EA::Messaging::IMessageServer* MessageServer_s005d_bd20();   // 0x0067DCC0
 }
 namespace SP {
 class cSPUILayout {
@@ -360,6 +315,7 @@ public:
 };
 }
 namespace SP {
+cEditorTypeRegistry* EditorTypeRegistry();        // 0x0067DE40
 }
 namespace SP {
 struct cEditorPaletteEntry {
@@ -782,6 +738,7 @@ class IGameCamera {
 };
 }
 namespace SP {
+IGameCamera* CameraManager();  // FUN_0067dd50
 }
 namespace SP {
 class cRenderer_s005d_cd80 {
@@ -800,6 +757,7 @@ class cAudioState {
 };
 }
 namespace SP {
+cAudioState* AudioState();  // FUN_00401050
 }
 namespace SP {
 }
@@ -1044,7 +1002,8 @@ struct TooltipProc {
 void* AllocTooltip(int size, const char* name, int a, void* pool);   // 0x009512d0 (cdecl)
 void* GetTooltipPool();                                // 0x009512c0
 struct WMgr { virtual void v0(); virtual Widget* GetRoot(); };
-struct LayoutMgr { };    // 0x00810620
+WMgr* WindowManager_s005d_dd60();                                 // 0x0067caa0
+struct LayoutMgr { Widget* GetWorldMainWindow(unsigned id); };    // 0x00810620
 LayoutMgr* GetLayoutManager();    // 0x00805070
 struct CursorMgr { void SetLocalCursor(unsigned id); };           // 0x00801bb0
 CursorMgr* GetCursorManager();         // 0x0067cab0
@@ -1306,9 +1265,14 @@ struct AppBase {
     void LoadModelKey(const Key12* k, Key16 k16, int f);   // 0x58cee0
     void LoadModel(int a, int b, int c);                   // 0x58a350
 };
-struct Obj67 { };
+ResMgr* __cdecl GetManager();   // 0x67dcd0
+MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
+ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
+AudioSys* __cdecl GetSystemAT();   // 0xa206f0
+struct Obj67 { void FUN_0067c830(uint32_t id); };
 Obj67* FUN_0067cac0();
 struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
+Obj45* FUN_00401050();
 bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
 extern Key12 g1519958, g1519964, g1519970, g151997c, g1519988, g15199a0, g15199b8, g15199c4,
     g15199dc, g15199e8, g15199f4, g1519a0c, g1519a3c, g15199d0, g15199ec, g1519994, g1519a00;
@@ -1418,6 +1382,7 @@ struct cAchievementsController {
     bool IsDisabled();                                                   // 0x005c0dd0
     void AwardAchievement(uint32_t id);                                   // 0x00676710
 };
+cAchievementsController* AchievementsController();                       // 0x00675250
 struct cStarManager {
     void SaveState();                                                    // 0x00bb6650
     void LoadStarDatabase();                                             // 0x00bb8b20
@@ -1569,7 +1534,7 @@ bool SP::cSPEditorUI_s005d_bd20::OnPaletteDrop(SP::cRect16 a, SP::cRect16 b, EA:
     if (region != 0x1c) {
         SP::cEditorPaletteEntry* pEntry = SP::EditorPaletteDB()->FindEntry(FUN_004f3c40(region));
         if (pEntry) {
-            SP::StatusDisplay()->GetProvider()->SetName(pEntry->mName.GetText(0));
+            SP::EditorTypeRegistry()->GetProvider()->SetName(pEntry->mName.GetText(0));
             FUN_00809db0(&mKeyToLoad, &key);
             return true;
         }
@@ -1605,7 +1570,7 @@ void SP::cSPEditorUI_s005d_bd20::SetWindowVisibility(uint32_t id, bool bVisible)
 void SP::cSPEditorUI_s005d_bd20::StartListeningToMessages()
 {
     if (!mHandlerInstalled) {
-        EA::Messaging::IMessageServer* const pServer = SP::MessageServer();
+        EA::Messaging::IMessageServer* const pServer = SP::MessageServer_s005d_bd20();
         mAutoMsgHandler.Register(pServer, this, SP::kEditorUIMessageIDs, 7, 0);
         mHandlerInstalled = true;
     }
@@ -2041,8 +2006,8 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
     Renderer()->SetPaused(!paint, true);
     SPUIHelpers::GetLayoutManager();
     if (paint) {
-      SP::Renderer()->PushInputMode(0x16, 2);
-      SP::EditorEffects()->Push(0x4c4ba0a9, 1, 0, 0x4c4ba0a9);
+      CameraManager()->PushInputMode(0x16, 2);
+      AudioState()->Push(0x4c4ba0a9, 1, 0, 0x4c4ba0a9);
       SetWindowVisibility(0x47bc920, true);
       SetWindowVisibility(0x65e561d, true);
       SetWindowVisibility(0x65e4ef4, false);
@@ -2052,8 +2017,8 @@ void cSPEditorUI_s005d_cd80::SetPaintMode(bool paint)
       SetWindowVisibility(0x65e4ef4, true);
       SetWindowVisibility(0x47bc920, false);
       SetWindowVisibility(0x65e561d, false);
-      SP::EditorEffects()->Pop(0x4c4ba0a9);
-      SP::Renderer()->PopInputMode(0x16, 2);
+      AudioState()->Pop(0x4c4ba0a9);
+      CameraManager()->PopInputMode(0x16, 2);
     }
   }
 }
@@ -2229,8 +2194,8 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         f80 = FindWindow(this, 0x908891a7);
         f84 = FindWindow(this, 0xf383c97d);
 
-        SP::WindowManager();
-        Widget* world = ((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa);
+        WindowManager_s005d_dd60();
+        Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
         mClick.Set((Widget*)CreateDefaultWindow((UIWindowInterface*)world));
         mClick.p->SetFlag(0x40, 1);
         mClick.p->SetFlag(2, 1);
@@ -2311,7 +2276,7 @@ bool EditorUI::Init(AppMode* app, int a2, unsigned a3, int a4)
         mPalette.SetVisibility(0);
     }
     SetSelected(0xf019c2e7, 1, 1);
-    SP::WindowManager()->GetRoot()->AddWinProc((char*)this + 4);
+    WindowManager_s005d_dd60()->GetRoot()->AddWinProc((char*)this + 4);
     FUN_005dd090(1);
     StartListeningToMessages();
     return a4 != 0;
@@ -2403,8 +2368,8 @@ bool EditorUI::Shutdown()
             o->Release();
         }
     }
-    SP::WindowManager();
-    Widget* world = ((cSPUILayoutManager*)GetLayoutManager())->GetWorldMainWindow(0x5b598fa);
+    WindowManager_s005d_dd60();
+    Widget* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
     FUN_005dd090(1);
     world->RemoveWinProc((char*)this + 4);
     StopListeningToMessages();
@@ -2465,7 +2430,7 @@ void EUI::FUN_005dec10(uint32_t a)
 {
     switch (a) {
     case 0x100: {
-        ResMgr* mgr = (ResMgr*)SP::ResourceManager();
+        ResMgr* mgr = GetManager();
         Res* res = 0;
         if (mgr && mgr->GetResource(&mkey, &res, 0, 0, 0, 0)) {
             EditorRes* er = (EditorRes*)QueryA((Unknown**)&res);
@@ -2486,7 +2451,7 @@ void EUI::FUN_005dec10(uint32_t a)
         Key16 tmp;
         Key16* k = app->FUN_00572160(&tmp);
         app->LoadModelKey(&mkey, *k, 1);
-        SP::EditorEffects()->FUN_0045ae10(0x3f1bf54, 0);
+        FUN_00401050()->FUN_0045ae10(0x3f1bf54, 0);
         if (res) res->Release();
         return;
     }
@@ -2508,7 +2473,7 @@ void EUI::FUN_005dec10(uint32_t a)
         FUN_005de9e0();
         return;
     case 0x107:
-        SP::MessageServer()->Post(0x153c326, 0, 0, 0);
+        GetMessageServer()->Post(0x153c326, 0, 0, 0);
         return;
     }
 }
@@ -2549,9 +2514,9 @@ void EUI::FUN_005def30(uint32_t param)
 {
     void* volatile self = this;
     (void)self;
-    AudioSys* au = (AudioSys*)EA::Audio::GetSystemAT();
+    AudioSys* au = GetSystemAT();
     uint32_t v = au ? au->GetValue() : 0;
-    au = (AudioSys*)EA::Audio::GetSystemAT();
+    au = GetSystemAT();
     if (au) {
         au->Begin(0x3475365);
         au->SetParam(0x3475381, 0xa03e74b2);
@@ -2578,8 +2543,8 @@ void EUI::FUN_005def30(uint32_t param)
     case 0x604fa6b:
     case 0x604fab1:
         if (param == 0x5107b17) {
-            SP::ConfigManager()->SetValue(0x604a51a, 0);
-            SP::ConfigManager()->Commit();
+            GetConfigManager()->SetValue(0x604a51a, 0);
+            GetConfigManager()->Commit();
         }
         if (mc8 == 0x604fa6b) {
             mcc = 0x100;
@@ -2807,7 +2772,7 @@ void EditorFrame::FUN_005df8d0()
 // @ 0x005df8f0
 bool EUI::FUN_005df8f0(Key12 key)
 {
-    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
+    ResMgr* mgr = GetManager();
     Res* res = 0;
     md0 = 1;
     if (mgr && mgr->GetResource(&key, &res, 0, 0, 0, 0) && res) {
@@ -3132,7 +3097,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x6579712:
-        if (!mbAchievementSent && !((cAchievementsController*)SP::Achievements::GetController())->IsDisabled()) {
+        if (!mbAchievementSent && !AchievementsController()->IsDisabled()) {
             mPendingMessages.insert((cMessage*)pMessage);
             if (!gbSkipSave)
                 ShowSaveDialog();
@@ -3152,7 +3117,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
     case 0x7ca274b:
         ++mUndoCount;
         if (mUndoCount == 10)
-            ((cAchievementsController*)SP::Achievements::GetController())->AwardAchievement(0xb5e59f);
+            AchievementsController()->AwardAchievement(0xb5e59f);
         break;
 
     case 0x8085c4c:

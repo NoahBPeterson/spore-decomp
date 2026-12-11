@@ -25,10 +25,12 @@ struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
 struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
     void RangeInitialize(wchar_t const*);  // 0x00579a90
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-namespace SP { struct cSPIdentity {  // defined in SPGonzago/_at_00b60000.cpp
+namespace SP {
+struct cSPIdentity {  // defined in SPGonzago/_at_00b60000.cpp
     unsigned int GetIDColorAsPackARGB() const;  // 0x00b6f310
 }; }
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp

@@ -44,11 +44,13 @@ using SP::cSPMission;
 namespace SP { class cGameData; }
 namespace SP { class cTribe; }
 namespace SP { struct cSpeciesProfile; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
-namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSpeciesProfile const* GetSpeciesProfile() const;  // 0x00c0bbd0
 }; }
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
@@ -57,10 +59,12 @@ namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0
 struct SimSelf {  // defined in SPGonzago/_at_00bb0000.cpp
     void FUN_00bbec40(int, float);  // 0x00bbec40
 };
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Stop();  // 0x00bc3110
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     void PartialRepair(float);  // 0x00bfd1a0
 }; }
 struct cDefaultBeamProjectile {  // defined in SPGonzago/SPWeapons.cpp

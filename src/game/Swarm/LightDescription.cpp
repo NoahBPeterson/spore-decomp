@@ -6,7 +6,8 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
-namespace EA { namespace Swarm { struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
+namespace EA { namespace Swarm {
+struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
     int GetInheritedA(int, int, void*);  // 0x00a6f090
 }; } }
 namespace EA { namespace IO { class IStream; } }

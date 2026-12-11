@@ -13,11 +13,13 @@
 #include <intrin.h>
 #include <new>
 namespace EA { namespace Text { class LineLayout; } }
-namespace EA { namespace Text { struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace Text {
+struct Typesetter {  // defined in SPGonzago/SPClassGetters.cpp
     EA::Text::LineLayout& GetLineLayout();  // 0x008976a0
     void FinalizeLine();  // 0x0089d9a0
 }; } }
-namespace SP { struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
 }; }
 namespace EA { namespace Text { struct RectSet; } }

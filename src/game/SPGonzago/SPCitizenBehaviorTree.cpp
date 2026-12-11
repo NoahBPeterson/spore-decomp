@@ -36,6 +36,10 @@ extern "C" char g_1601760[];
 #include <intrin.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1212,7 +1216,7 @@ public:
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-bool  FUN_00acca00(int* vec, int* val);
+bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 struct AutoRefObj_acca00 { virtual void f0(); virtual void Release(); };
@@ -1225,7 +1229,7 @@ struct CopyImpl {
                                        AutoRef_s0067_75f0* dest);   // 0x006782c0
 };
 // @ 0x00acca00
-bool FUN_00acca00(int* vec, int* val)
+bool remove_1st(int* vec, int* val)
 {
     AutoRef_s0067_75f0* p = (AutoRef_s0067_75f0*)vec[0];
     AutoRef_s0067_75f0* end = (AutoRef_s0067_75f0*)vec[1];

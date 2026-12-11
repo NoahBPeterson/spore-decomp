@@ -19,10 +19,12 @@
 void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace SP { class cPlanet; }
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cPlanet* GetSourcePlanet() const;  // 0x00c45ce0
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp

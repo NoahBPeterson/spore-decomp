@@ -53,7 +53,8 @@ struct Vector3;
 Vector3* ScaleInPlace(Vector3*, float const*);  // 0x0041dba0
 namespace SP { class cPropertyList; }
 namespace SP { bool GetFloatProperty(SP::cPropertyList const*, unsigned int, float&); }  // 0x0040cf10
-namespace nSPSkinner { struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
+namespace nSPSkinner {
+struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
 }; }
 struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp

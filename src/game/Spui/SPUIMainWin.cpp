@@ -40,7 +40,8 @@ struct LayoutManagerStorage {  // defined in Spui/SPUILayout.cpp
 struct CalloutMessageBox {  // defined in Spui/SPUIMessageBox.cpp
     bool sub816990();  // 0x00816990
 };
-namespace SP { struct cSPUIPropertyEditor {  // defined in Spui/SPUIPropertyEditor.cpp
+namespace SP {
+struct cSPUIPropertyEditor {  // defined in Spui/SPUIPropertyEditor.cpp
     void Init();  // 0x00823a00
 }; }
 struct TooltipManager {  // defined in Spui/SPUITooltip.cpp

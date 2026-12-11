@@ -17,7 +17,8 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 namespace SP { class cString; }

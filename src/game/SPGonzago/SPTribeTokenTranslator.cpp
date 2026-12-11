@@ -81,7 +81,8 @@ extern "C" float gTokenValue;                                                   
 // @ 0x00ce6660
 #include "sse_helpers.h"
 namespace eastl { class allocator; }
-namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
 }; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30

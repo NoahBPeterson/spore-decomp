@@ -66,7 +66,8 @@
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
-namespace nSPSkinner { struct cRTTBuffer {  // defined in SPBake/SPSkinnerPaintRender.cpp
+namespace nSPSkinner {
+struct cRTTBuffer {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Swap(nSPSkinner::cRTTBuffer*);  // 0x00518b00
     void EndTriangles();  // 0x00529690
 }; }

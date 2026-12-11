@@ -38,7 +38,8 @@ namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl
 }; }
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 char SetWindowIconImage(UIWindowInterface*, int, void*);  // 0x00806aa0
-namespace SP { struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
+namespace SP {
+struct cSPSwatchPlanner {  // defined in SPEditors/SPSwatchStrategies.cpp
     int Contains(float const*);  // 0x005f2350
 }; }
 struct SPUIStdDrawable {  // defined in Spui/SPUIStdDrawable.cpp

@@ -63,7 +63,8 @@ struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
 };
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
     float* GetFloat() const;  // 0x0041ea70
     void Destruct(bool);  // 0x0093db80
@@ -74,7 +75,8 @@ struct AtomicRefVector {  // defined in SPGonzago/_at_00420000.cpp
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
     eastl::basic_string<wchar_t, eastl::allocator>& assign(eastl::basic_string<wchar_t, eastl::allocator> const&);  // 0x0057cb60
 }; }
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0

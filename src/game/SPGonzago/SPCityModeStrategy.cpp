@@ -28,16 +28,20 @@ extern "C" void FUN_00d3d420();
 void operator delete[](void*);  // 0x00f47380
 class cGameData_s00b2_5c30;
 namespace eastl { class allocator; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void OnIdle();  // 0x00b22960
 }; }
-namespace Simulator { struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+namespace Simulator {
+struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
     void ShutdownAll();  // 0x00ce97e0
 }; }
-namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp

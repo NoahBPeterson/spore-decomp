@@ -8,7 +8,8 @@ struct MissionWideString;
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void GetText(MissionWideString*, int);  // 0x00c487d0
 };
-namespace SP { struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
 }; }

@@ -46,7 +46,8 @@ struct VecBase {  // defined in SPEngine/SPGraphicsMaterialManager.cpp
 struct C20 {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void clear();  // 0x007b1950
 };
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp

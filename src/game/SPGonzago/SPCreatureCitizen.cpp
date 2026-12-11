@@ -58,7 +58,8 @@ struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int* UpdateStimuli(float);  // 0x00bc9980
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
     void PartialRepair(float);  // 0x00bfd1a0
 }; }
@@ -69,13 +70,15 @@ struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
     unsigned int FindField8(int);  // 0x004d46d0
 };
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Stop();  // 0x00bc3110
 }; }
 struct IntArray {  // defined in SPGonzago/_at_00bc0000.cpp

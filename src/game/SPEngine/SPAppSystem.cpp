@@ -36,21 +36,26 @@ using EA::Messaging::Server;
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
 namespace EA { namespace SSL { class FileSystem; } }
-namespace EA { namespace SSL { struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
+namespace EA { namespace SSL {
+struct SSLManager {  // defined in UTFSpore_Win32/SSLManager.cpp
     void RegisterFileSystem(EA::SSL::FileSystem*, bool);  // 0x0094f080
     bool AddCAFile(char const*);  // 0x0094f0b0
 }; } }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     unsigned int GetFileName(wchar_t*, unsigned int);  // 0x00930cb0
     unsigned int GetDriveAndDirectory(wchar_t*, unsigned int);  // 0x00930d20
 }; } }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct bio_method_st;

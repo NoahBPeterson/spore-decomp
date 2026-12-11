@@ -13,7 +13,8 @@
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cGameData; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Stop();  // 0x00bc3110
     void Restart();  // 0x00bc3130
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
@@ -21,10 +22,12 @@ namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct S {  // defined in SPGonzago/_at_00b90000.cpp

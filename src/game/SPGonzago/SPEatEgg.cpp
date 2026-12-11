@@ -4,13 +4,15 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace sl_s00c1_e460 { namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
 }; } }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
 class cSPCreatureBase_s00d8_4c50;
 void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp

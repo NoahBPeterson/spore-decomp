@@ -32,10 +32,12 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
 namespace EA { namespace COM { class IUnknown32; } }
-namespace SP { struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
 }; }
-namespace EA { namespace XHTML { namespace Layout { struct Page {  // defined in UTFSpore_Win32/Page.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct Page {  // defined in UTFSpore_Win32/Page.cpp
     void SetResource(unsigned int, EA::COM::IUnknown32*);  // 0x008eb910
 }; } } }
 struct ValueFlagPair;

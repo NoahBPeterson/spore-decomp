@@ -19,7 +19,8 @@
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
-namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
     void RemoveFromEffectsMask();  // 0x00448a80
 }; }
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp

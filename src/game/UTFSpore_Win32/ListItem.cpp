@@ -16,7 +16,8 @@
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include <string.h>
-namespace Style { struct StyleState {  // defined in UTFSpore_Win32/Form.cpp
+namespace Style {
+struct StyleState {  // defined in UTFSpore_Win32/Form.cpp
     int GetCounter(wchar_t const*);  // 0x008fbda0
 }; }
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp

@@ -38,10 +38,12 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void AddWeakDependency(SP::cJob*);  // 0x006913c0
 }; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct StarDeque {  // defined in SPGonzago/SPStarmap.cpp

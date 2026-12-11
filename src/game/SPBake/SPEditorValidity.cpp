@@ -28,13 +28,15 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 struct Bits {  // defined in SPBake/SPEditorValidity.cpp
     Bits* Flip();  // 0x004f65d0
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct ModelG4f;

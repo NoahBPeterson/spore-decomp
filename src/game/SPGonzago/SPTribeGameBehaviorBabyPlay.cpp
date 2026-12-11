@@ -24,10 +24,12 @@ extern const float kRotConstF;     // 0x01471064
 struct cAnimatingCreature_s00a0_4d20 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool ClosestBodyPosition(rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0>&);  // 0x00a04d20
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
-namespace sl_s00c1_e460 { namespace SP { struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace sl_s00c1_e460 { namespace SP {
+struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int Attack(unsigned int, unsigned int*);  // 0x00c1e460
 }; } }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0

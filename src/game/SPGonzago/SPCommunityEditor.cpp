@@ -51,7 +51,8 @@ struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
     void PushVec340(void*, int);  // 0x00be1ef0
     void* MakeNoun();  // 0x00be1fb0
 };
-namespace SP { namespace cActionCircle_s00af_9aa0 { struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP { namespace cActionCircle_s00af_9aa0 {
+struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
     void Reserve(SP::cGameData_s00af_9aa0*);  // 0x00afa030
     void Clear();  // 0x00afa0a0
 }; } }
@@ -64,19 +65,24 @@ struct cTextHolder {  // defined in SPGonzago/SPPlanetSim.cpp
     void SetText40(cWString const*);  // 0x00ff14f0
     void SetText50(cWString const*);  // 0x00ff1510
 };
-namespace SP { struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
+namespace SP {
+struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
     void Shutdown();  // 0x005bfb90
 }; }
-namespace SP { struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
+namespace SP {
+struct cSPPalette_s005c_53c0 {  // defined in SPEditors/_at_005c0000.cpp
     void ShutdownChildren();  // 0x005c5c20
 }; }
-namespace SP { struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
+namespace SP {
+struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
     void Shutdown();  // 0x005cba90
 }; }
-namespace SP { struct cSPPaletteSwatch_s005f_2780 {  // defined in SPEditors/SPSwatchStrategies.cpp
+namespace SP {
+struct cSPPaletteSwatch_s005f_2780 {  // defined in SPEditors/SPSwatchStrategies.cpp
     bool IsItemAvailable();  // 0x005f33c0
 }; }
-namespace SP { struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
+namespace SP {
+struct cTelemetryItem {  // defined in SPEngine/SPAppTelemetry.cpp
     void SetDataSize(int);  // 0x007eb820
 }; }
 struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
@@ -88,7 +94,8 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 struct cCity_s00be_6310 {  // defined in SPGonzago/SPCity.cpp
     void FUN_00be6f40();  // 0x00be6f40
 };
-namespace SP { struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
+namespace SP {
+struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     void* GetSpeciesProfile();  // 0x00bef950
 }; }
 struct cSPSimulatorSpaceGame_s00bf_1ba0 {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
@@ -100,17 +107,20 @@ struct cCivilization_s00bf_1ba0 {  // defined in SPGonzago/_at_00bf0000.cpp
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
     void SetUFOKey(int*);  // 0x00c35740
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
     void AddToSet(unsigned int const*);  // 0x00c78420
 }; }
-namespace Simulator { struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
+namespace Simulator {
+struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
 }; }
 struct Strat {  // defined in SPGonzago/SPCityModeStrategy.cpp
     void DoNext(int, char);  // 0x00cfa990
 };
-namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUIMissions.cpp
     void SetCardsVisibility(bool);  // 0x00e14c10
 }; }
 struct cPanel {  // defined in SPGonzago/_at_00e10000.cpp

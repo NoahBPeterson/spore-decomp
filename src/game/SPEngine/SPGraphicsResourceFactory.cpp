@@ -53,14 +53,16 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { namespace ResourceMan { class Resource; } }
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
     void AddDependency(SP::cJob*);  // 0x00691380
 }; }
 struct Hash262b00 {  // defined in SPEngine/_at_00760000.cpp
     int findInsert(unsigned int*);  // 0x00762b00
 };
-namespace SP { struct cGraphicsResourceFactory {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
+namespace SP {
+struct cGraphicsResourceFactory {  // defined in SPEngine/SPGraphicsResourceFactory.cpp
     bool ReadResourceGameModel_Main(EA::IO::IStream*, EA::ResourceMan::Resource*, EA::ResourceMan::Key const&, unsigned int);  // 0x00769310
 }; }
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp

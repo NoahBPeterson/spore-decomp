@@ -8,7 +8,8 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include <math.h>
-namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+namespace EA { namespace Audio {
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     float GetOutputValue(float) const;  // 0x00a1a110
 }; } }
 struct RetailAudioSound {  // defined in SPAudio/AudioSound.cpp

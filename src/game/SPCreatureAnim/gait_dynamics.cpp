@@ -18,10 +18,12 @@
 #include "rw/math/fpu/VectorTemplates.h"
 struct cSPVector3;
 namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
-namespace SP { struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
+namespace SP {
+struct cSPEditorLimbStructure_s0048_a4e0 {  // defined in SPBake/_at_00480000.cpp
     void CollectLimbJoints(vector_s0048_a4e0<SP::cSPEditorLimbJoint_s0048_a4e0*>*);  // 0x0048b1e0
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp

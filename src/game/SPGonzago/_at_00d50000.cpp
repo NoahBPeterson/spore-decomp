@@ -7,7 +7,8 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 void FUN_00c0d3a0(int);  // 0x00c0d3a0

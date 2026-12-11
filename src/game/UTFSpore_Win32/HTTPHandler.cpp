@@ -16,10 +16,12 @@ extern "C" int __cdecl strcmp(const char*, const char*);
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
-namespace SP { struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetStarterWorldID() const;  // 0x00989360
 }; }
-namespace EA { namespace Internet { struct HTTPClient {  // defined in UTFSpore_Win32/HTTPClient.cpp
+namespace EA { namespace Internet {
+struct HTTPClient {  // defined in UTFSpore_Win32/HTTPClient.cpp
     void SetUserAgent(char const*);  // 0x00942fb0
 }; } }
 namespace EA { namespace Messaging { class Server; } }

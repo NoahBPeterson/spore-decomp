@@ -56,7 +56,8 @@ namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
 struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
     bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
 };
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 namespace SP { void* IDGenerator(); }  // 0x0067de60

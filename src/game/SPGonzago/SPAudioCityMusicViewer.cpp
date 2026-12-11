@@ -15,7 +15,8 @@ struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
 namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
     EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
 }; }
-namespace SP { namespace Audio { struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
+namespace SP { namespace Audio {
+struct cCityMusicNoteEditor {  // defined in SPGonzago/SPAudioCityMusicNoteEditor.cpp
     void SetMusic(SP::Audio::cCityMusicNoteEditor::cPlayerCityMusic*);  // 0x00ea2d50
     void LoopMelody();  // 0x00ea3120
     void Shutdown();  // 0x00ea3ed0

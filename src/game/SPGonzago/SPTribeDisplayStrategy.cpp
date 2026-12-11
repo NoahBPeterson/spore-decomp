@@ -32,13 +32,16 @@ void operator delete[](void*);  // 0x00f47380
 struct cIconInfo;
 namespace SP { class cTribe; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
     bool GetIsHighlighting() const;  // 0x00bfc5d0
 }; }
-namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetTribe() const;  // 0x00c22f50
 }; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp

@@ -19,57 +19,6 @@ extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-struct cHint;
-namespace EA { namespace Trace { class ILogReporter; } }
-namespace Simulator { struct SpatialEffect; }
-namespace eastl { struct sp_vector_allocator; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
-    void F00(int, float);  // 0x00c88a00
-    void DestroyEffect(int, int);  // 0x00c8ad30
-    Simulator::SpatialEffect* CreateAndStartEffect(void*, int, void*);  // 0x00c8b130
-}; }
-struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
-    bool Empty();  // 0x007f6340
-};
-namespace SP { struct cSPPaletteUI_s005c_b060 {  // defined in SPEditors/SPEditorPaletteUI.cpp
-    void UpdateCategories(int);  // 0x005ca980
-}; }
-namespace eastl { struct vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> {  // defined in SPGonzago/SPUIPosse.cpp
-    EA::AutoRefCount<EA::Trace::ILogReporter>* erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*);  // 0x00e25bd0
-}; }
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
-void FUN_00f01e60(unsigned int);  // 0x00f01e60
-namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-void SetTooltipText(UIWindowInterface*, void*);  // 0x00806de0
-char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
-namespace SP { void* StatusDisplay(); }  // 0x0067de40
-void LogEvent_3475331(unsigned int, unsigned int, unsigned int);  // 0x00657240
-int GetRecorderState();  // 0x00435e90
-namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
-class cSPUIPopupMenuItemWin;
-namespace SP { struct cSPEditorNaming_s005b_fb90 {  // defined in SPEditors/SPEditorNaming.cpp
-    void SetPrompt(wchar_t const*);  // 0x005c0320
-}; }
-namespace SP { struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
-    void SetPageVisible(int, bool);  // 0x005c29a0
-}; }
-class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
-public:
-    void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
-};
-struct Huge {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
-    void Destroy();  // 0x00dfbba0
-};
-struct V4e0 {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
-    V4e0* AssignWrap(V4e0*);  // 0x00dfed90
-};
-struct C40 {  // defined in SPEditors/_at_00ee0000.cpp
-    void Update();  // 0x00ee9260
-};
-struct CEditor_s00ef_7d90 {  // defined in SPEditors/_at_00ef0000.cpp
-    void FUN_00ef8860();  // 0x00ef8860
-};
 struct XGet;
 int f_00eebf80(XGet*);  // 0x00eebf80
 struct cGameObject;
@@ -321,6 +270,7 @@ struct System {
     ResDB* mp74; // +0x74
 };
 struct PaletteUI {
+    void UpdateCategories(void* arg);  // 0x005ca980
     int  GetCurrentCategoryIndex();    // 0x005ca9c0
     void* GetSubCategory(int index);   // 0x005cae30
 };
@@ -774,7 +724,7 @@ struct cUIHint {
     cText mText;                                     // +0x78
 };
 class cUIHints { public:
-    cHint* FindHint(int);                  // 0x0067aee0
+    cUIHint* FindByID(uint32_t id);                  // 0x0067aee0
     void     ShowHint(uint32_t id);                  // 0x0067c830
 };
 struct cNode;
@@ -804,6 +754,7 @@ struct cGlobals {
 };
 extern cGlobals* g_16c7aa4_s00ed_74f0;                          // 0x016c7aa4
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
+cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -840,6 +791,9 @@ struct cStoreObj;
 struct cPropStore {                                  // first argument of the two wrappers
     bool          Find(void* key);                   // 0x00c88940
     cStoreObj*    FindObj(void* key);                // 0x00c888e0
+    void          Remove(void* key, int value);      // 0x00c8ad30
+    void          Set3(void* a, void* b, void* c);   // 0x00c8b130
+    void          SetMax(void* key, float value);    // 0x00c88a00
     void          SetA(void* key, float value);      // 0x00c8a200
     void          SetB(void* key, char value);       // 0x00c8a110
 };
@@ -987,6 +941,7 @@ void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
+void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
 char  __fastcall FUN_00b5ca60(void*, int);     // 0xb5ca60 (edx = dummy)
 void* __cdecl FUN_00b18e00(void*);             // 0xb18e00
 char  __cdecl FUN_00dd18b0(void*);             // 0xdd18b0
@@ -999,11 +954,14 @@ char  __fastcall FUN_00f25530(void*, int);     // 0xf25530 (edx = dummy)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
+extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 int HasActiveModalWindow();  // 0x00809970
 extern "C" void* GetRecorderState();                  // 0x00435e90
+extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 extern "C" void  FUN_00f03ff0(int, void*, int);       // 0x00f03ff0
+extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
 extern "C" void  cUIBanningContent_ShowConfirmationDialog(int); // 0x00dd1aa0
 struct Menu2 { private: char mPad[1]; };
 struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
@@ -1112,6 +1070,7 @@ struct NamingBase {
 // ---- items of slice s00edaf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void cSPEditorNaming_ctor();        // 0x005bfff0
 extern int   FUN_00edabf0(int);            // 0x00edabf0
+extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
 extern int   FUN_0067dd60();                                         // 0x0067dd60
 extern void  FUN_00edaca0();               // 0x00edaca0
 extern void  FUN_00edad00();               // 0x00edad00
@@ -1167,9 +1126,11 @@ struct cSPActsBarOps  { void FUN_00edadd0(); };          // 0x00edadd0
 struct cSPRecorder    { int  FUN_006c0200(); };          // 0x006c0200
 struct cSPRecording   { int  FUN_00ee31d0(); };          // 0x00ee31d0
 struct ERefVec {
+    void erase(void* begin, void* end);
     void DoInsertValue(void* pos, void** pValue);   // 0x00edafd0
 };
 class cSPUIAnimator_s00ed_af10 { public:
+    bool Empty();    // 0x007f6340
     void Update();   // 0x007f63b0
     void ctor();     // 0x007f83e0
     void dtor();     // 0x007f8c20
@@ -1197,6 +1158,7 @@ struct cScenarioEditModeScriptActsBarUI {
     void FUN_00edbe60();
 };
 extern uint32_t SPUIHelpers_GetImageFromTexture(int, int, int, int); // 0x008060d0
+extern void SPUIHelpers_SetDrawableImage(void*, uint32_t, int);      // 0x008068d0
 struct MsgServer_00edbd30 {
 virtual void v0();
 virtual void v1();
@@ -1954,7 +1916,7 @@ void SimPalette::RemoveCategory(int unused, void* arg)
     if (!ui)
         return;
 
-    ((SP::cSPPaletteUI_s005c_b060*)ui)->UpdateCategories(arg);
+    ui->UpdateCategories(arg);
     if (!mMap.mSize)
         return;
 
@@ -2444,8 +2406,8 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
             if (!sim->f3b920()) {
                 ShowCallout();
             } else if (key.a != 0) {
-                cUIHint* h = UIHints()->FindHint(hint);
-                cNotifyTarget* t = SP::StatusDisplay()->GetTarget();
+                cUIHint* h = UIHints()->FindByID(hint);
+                cNotifyTarget* t = NotifyHost()->GetTarget();
                 if (h == 0) t->SetText(g_13ec468, 0);
                 else        t->SetText(h->mText.GetText(), 0);
                 FUN_00809db0(&mCallout, &key);
@@ -2463,13 +2425,13 @@ void FUN_00ed82e0(cPropStore* store, void* key, void* extra, char remove, float 
     bool found = store->Find(key);
     if (remove == 0) {
         if (found)
-            ((Simulator::cSpatialObject*)store)->DestroyEffect(key, 0);
+            store->Remove(key, 0);
         return;
     }
     if (found)
         return;
-    ((Simulator::cSpatialObject*)store)->CreateAndStartEffect(key, extra, key);
-    ((Simulator::cSpatialObject*)store)->F00(key, g_148a228);
+    store->Set3(key, extra, key);
+    store->SetMax(key, g_148a228);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -2490,15 +2452,15 @@ void FUN_00ed8350(cPropStore* store, void* key, unsigned idLo, unsigned idHi, ch
     }
 
     if (changed || (!flag && obj != 0))
-        ((Simulator::cSpatialObject*)store)->DestroyEffect(key, 0);
+        store->Remove(key, 0);
 
     if (!flag)
         return;
     if (!changed && obj != 0)
         return;
 
-    ((Simulator::cSpatialObject*)store)->CreateAndStartEffect((void*)idLo, (void*)idHi, key);
-    ((Simulator::cSpatialObject*)store)->F00(key, g_148a228);
+    store->Set3((void*)idLo, (void*)idHi, key);
+    store->SetMax(key, g_148a228);
     store->SetA(key, a);
     store->SetB(key, b);
 }
@@ -2966,7 +2928,7 @@ tail:
 bool __stdcall FUN_00ed9cd0(int unused)
 {
     (void)unused;
-    void* p = SP::TribeRelationshipManager();
+    void* p = FUN_00b3d4d0();
     int t = *(int*)((char*)p + 0x2c);
     if (t == 1 || t == 2)
         return false;
@@ -3091,13 +3053,15 @@ struct AudioListener14 { virtual void v0(); virtual void v1(); virtual void v2()
     virtual const float* GetPosition(int index); };   // +0x10
 struct AudioSystem14 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
     virtual AudioListener14* GetListener(); };       // +0x1c
+extern "C" ResourceMan* GetResourceManager();                                              // 0x008de1a0
 extern bool __cdecl GetPropertyAsUint32_14(TriggerPropList14* p, uint32_t id, uint32_t* out);   // 0x004af210
 extern bool __cdecl GetFloatProperty_14(TriggerPropList14* p, uint32_t id, float* out);          // 0x0040cf10
+extern void __cdecl LogEvent_3475331_14(uint32_t id, uint32_t state, float* position);          // 0x00657240
 
 // @ 0x00ed9f10
 void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
 {
-    if (!EA::Audio::GetSystemAT())
+    if (!EA_Audio_GetSystemAT())
         return;
     if (!pMsg->mpObject)
         return;
@@ -3108,7 +3072,7 @@ void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
     if (key[1] != 0xb1b104u)
         return;
     TriggerPropList14* props = 0;
-    EA::ResourceMan::GetManager()->Load(key, (int)&props, 0, 0, 0, 0);
+    GetResourceManager()->Load(key, (int)&props, 0, 0, 0, 0);
     if (!props)
         return;
     uint32_t eventId = 0;
@@ -3118,10 +3082,10 @@ void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
         bool bHasPosition = GetFloatProperty_14(props, 0x66ef9aba, &x) && GetFloatProperty_14(props, 0xe4dd1818, &y) &&
                             GetFloatProperty_14(props, 0x0cd928a9, &z);
         SetGlobalProperty(0x8dff6314, 1.0f);
-        mCursorState6c = GetRecorderState();
+        mCursorState6c = GetRecorderState_s00ed_af10();
         const float* pos = ((AudioSystem14*)SP::AudioSystem())->GetListener()->GetPosition(0);
         float listener[3] = { pos[0], pos[1], pos[2] };
-        LogEvent_3475331(eventId, mCursorState6c, listener);
+        LogEvent_3475331_14(eventId, mCursorState6c, listener);
         RecordEvent4(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
         RecordEvent4(mCursorState6c, 0xba134192, 0.0f, 0);
         if (bHasPosition) {
@@ -3220,7 +3184,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0x44eaa93:
     case 0x452e0ca:
-        RecordEvent2(0xe76c9b4fu, GetRecorderState());
+        RecordEvent2(0xe76c9b4fu, GetRecorderState_s00ed_af10());
         ((InputStrategy*)self)->FUN_00ed9b80();
         return true;
     case 0x522f9cd:
@@ -3254,7 +3218,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86390:
         if (allow) {
             if (g_modeObj.FUN_00ed4840()) {
-                RecordEvent2(0x5416f867u, GetRecorderState());
+                RecordEvent2(0x5416f867u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c20();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3263,7 +3227,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     case 0xc9d86391:
         if (allow) {
             if (g_modeObj.FUN_00ed48b0()) {
-                RecordEvent2(0x370d9c35u, GetRecorderState());
+                RecordEvent2(0x370d9c35u, GetRecorderState_s00ed_af10());
                 g_modeObj.FUN_00ed9c60();
                 ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
@@ -3575,16 +3539,16 @@ void ActsBarUI::FUN_00edb120(int idx)
             char* sys = (char*)FUN_0067dd60();
             (*(FnII)(*(void**)(*(char**)sys + 0x2c)))(sys, pid, 0);
             uint32_t tex = SPUIHelpers_GetImageFromTexture(q[0], q[2], -1, -1);
-            SetWindowDrawableImage(icon, tex, -1);
+            SPUIHelpers_SetDrawableImage(icon, tex, -1);
         }
     } else {
         *(int*)(self + 0xbc + idx * 4) = 1;
         int* q = (int*)(self + 0x8c + idx * 0xc);
         uint32_t tex = SPUIHelpers_GetImageFromTexture(q[0], q[1], -1, -1);
-        SetWindowDrawableImage(icon, tex, -1);
+        SPUIHelpers_SetDrawableImage(icon, tex, -1);
     }
     (*(FnII)(*(void**)(*(char**)layout + 0xf0)))(layout, 0x7e08150, 1);
-    SetTooltipText(0, -1);
+    SPUIHelpers_SetTooltipText(0, -1);
 }
 
 // @ 0x00edb4c0
@@ -3656,7 +3620,7 @@ void ActsBarUI::FUN_00edb6c0()
         *(void**)(self + 0x38) = 0;
         (*(FnV)(*(void**)(*(char**)p + 4)))(p);
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)(self + 0x3c))->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(*(void**)(self + 0x3c)), (EA::AutoRefCount<EA::Trace::ILogReporter>*)(*(void**)(self + 0x40)));
+    ((ERefVec*)(self + 0x3c))->erase(*(void**)(self + 0x3c), *(void**)(self + 0x40));
     int h = *(int*)(self + 0xcc);
     if (h) {
         *(int*)(self + 0xcc) = 0;
@@ -3685,7 +3649,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
             char* gd = *(char**)(g_pMagic + 0x74);
             (*(FnI)(*(void**)(*(char**)gd + 0xc)))(gd, (int)g_acts[n].a);
         }
-        char* snd = (char*)EA::Audio::GetSystemAT();
+        char* snd = (char*)EA_Audio_GetSystemAT();
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
@@ -3693,7 +3657,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
         return true;
     }
     if (id == 0x685a2b9) {
-        char* snd = (char*)EA::Audio::GetSystemAT();
+        char* snd = (char*)EA_Audio_GetSystemAT();
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
@@ -3739,7 +3703,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
                     g2->FUN_00f03ff0(*other, self + 0x8c + i * 0xc, 0);
                 }
             }
-            char* snd2 = (char*)EA::Audio::GetSystemAT();
+            char* snd2 = (char*)EA_Audio_GetSystemAT();
             void* ar2 = 0;
             if (snd2)
                 ar2 = (*(FnP)(*(void**)(*(char**)snd2 + 0x20)))(snd2);
@@ -3755,7 +3719,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
             cSPGuardMgr* g3 = (cSPGuardMgr*)*(void**)(g_pMagic + 0xd8);
             g3->FUN_00f03ff0(v, self + 0x8c + idx * 0xc, 0);
         }
-        int rs = GetRecorderState();
+        int rs = GetRecorderState_s00ed_af10();
         RecordEvent2(0xe10deda0, rs);
         FUN_00edb730();
         return true;
@@ -3916,7 +3880,7 @@ void cScenarioEditModeScriptActsBarUI::FUN_00edbdd0(int a)
     char* c = *(char**)(s + 0x4c);
     if (c)
         (*(FnI)(*(void**)(*(char**)c + 0x18)))(c, a);
-    if (!((cSPUIAnimator*)(s + 0x2c))->Empty())
+    if (!((cSPUIAnimator_s00ed_af10*)(s + 0x2c))->Empty())
         ((cSPUIAnimator_s00ed_af10*)(s + 0x2c))->Update();
 }
 
@@ -3986,7 +3950,7 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
             int r = ((cSPGuardMgr*)*(void**)(g_pMagic + 0x74))->FUN_00f3be60(idx);
             if (r) {
                 FUN_00edfda0(r + 0x78, &a);
-                char* snd = (char*)EA::Audio::GetSystemAT();
+                char* snd = (char*)EA_Audio_GetSystemAT();
                 void* ar = 0;
                 if (snd)
                     ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);

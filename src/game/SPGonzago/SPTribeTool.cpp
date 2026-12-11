@@ -39,18 +39,22 @@ extern "C" char g_14747c0[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
     void Stop();  // 0x00bc3110
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     void ReleaseSlots();  // 0x00bfc720
 }; }
-namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 namespace EA { namespace IO { class IStream; } }

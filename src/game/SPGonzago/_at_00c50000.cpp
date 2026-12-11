@@ -33,7 +33,8 @@ extern "C" char g_16925c8[];
 #include "SP/GonzagoSystems.h"
 struct cSPPlayerInventory;
 namespace eastl { class allocator; }
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

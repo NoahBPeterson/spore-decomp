@@ -6,7 +6,8 @@
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 void FUN_00a817c0(float*, float*, float);  // 0x00a817c0

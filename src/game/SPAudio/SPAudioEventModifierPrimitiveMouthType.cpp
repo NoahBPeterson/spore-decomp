@@ -9,7 +9,8 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include "SP/Audio/cListener.h"
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
 }; } }
 

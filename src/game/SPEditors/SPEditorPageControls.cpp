@@ -18,7 +18,8 @@ struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     EA::UTFWin::IWindow* FindWindowByID(unsigned int, bool) const;  // 0x008105b0
     bool SetParentWin(EA::UTFWin::IWindow*, bool, unsigned int);  // 0x008121b0
 };
-namespace SP { struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_2d30 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool CyclePage(int);  // 0x005c3c20
 }; }
 

@@ -11,7 +11,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/GonzagoSystems.h"
-namespace SP { struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
+namespace SP {
+struct cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
     void OnNotify(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00e186d0
 }; }
 namespace EA { namespace Messaging { class IHandler; } }

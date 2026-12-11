@@ -45,18 +45,21 @@ extern "C" char g_145c748[];
 void operator delete[](void*);  // 0x00f47380
 struct Vector3;
 namespace SP { class cSpatialObject; }
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/_at_00ff0000.cpp
     void AddValue(float);  // 0x00ff0350
     int GetPercent() const;  // 0x00ff0400
     int GetNumTurrets() const;  // 0x00ff0760
     int GetNumBuildings() const;  // 0x00ff0870
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
     double RandomDoubleUniform();  // 0x009360d0
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     float* GetFloat() const;  // 0x0041ea70
 }; }
@@ -64,23 +67,27 @@ struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     unsigned int Save(void*);  // 0x006b9190
     unsigned int Load(void*);  // 0x006b9230
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
-namespace SP { class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
+namespace SP {
+class cGonzagoPhysics {  // defined in SPGonzago/_at_00b40000.cpp
 public:
     void EnableCreatureCollisions(SP::cSpatialObject*);  // 0x00b453a0
 }; }
 struct cRegNode {  // defined in SPEngine/SPLoadSaveHelp.cpp
     cRegNode* Construct(void*);  // 0x00692f60
 };
-namespace EA { namespace Swarm { struct cDistributeEffect {  // defined in Swarm/DistributeEffect.cpp
+namespace EA { namespace Swarm {
+struct cDistributeEffect {  // defined in Swarm/DistributeEffect.cpp
     void SetSampleAlpha(int, float);  // 0x00a887b0
 }; } }
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0520();  // 0x00ac0520
 };
-namespace SP { struct cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
+namespace SP {
+struct cPlanetModel_s00b8_7dc0 {  // defined in SPGonzago/SPPlanetModel.cpp
     void Refresh();  // 0x00b88420
 }; }
 struct S {  // defined in SPGonzago/_at_00b80000.cpp

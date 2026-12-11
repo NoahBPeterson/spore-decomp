@@ -30,7 +30,8 @@
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "SP/Accessor.h"
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
-namespace SP { struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+namespace SP {
+struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

@@ -32,7 +32,8 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 struct cSPPlayerInventory;
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp

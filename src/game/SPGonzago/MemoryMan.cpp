@@ -53,7 +53,8 @@ namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 struct UIWindowInterface;
 void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
-namespace EA { namespace Allocator { struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
+namespace EA { namespace Allocator {
+struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
     void Reset(void*);  // 0x00928c40
 }; } }
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0

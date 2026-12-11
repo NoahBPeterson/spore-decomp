@@ -12,7 +12,8 @@
 #include <math.h>
 #include "SP/GonzagoSystems.h"
 struct Vec3f;
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     void PartialRepair(float);  // 0x00bfd1a0
 }; }
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp

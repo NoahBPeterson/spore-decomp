@@ -37,10 +37,12 @@ struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
-namespace Simulator { struct cFruit {  // defined in SPGonzago/SPPlanet.cpp
+namespace Simulator {
+struct cFruit {  // defined in SPGonzago/SPPlanet.cpp
     float GetObstacleValue();  // 0x00aff550
 }; }
 struct CreatureBase_s00c0_45a0 {  // defined in SPGonzago/_at_00c00000.cpp
@@ -52,10 +54,12 @@ struct CCM {  // defined in SPGonzago/SPCreatureBase.cpp
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     void UpdateLocomotion(int);  // 0x00c14750
 };
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
-namespace SP { struct cSPDramaManager_s00d4_bc60 {  // defined in SPGonzago/SPDramaManager.cpp
+namespace SP {
+struct cSPDramaManager_s00d4_bc60 {  // defined in SPGonzago/SPDramaManager.cpp
     bool IsDramaEventActive(unsigned int);  // 0x00d4cb30
 }; }
 struct cSPVector3;

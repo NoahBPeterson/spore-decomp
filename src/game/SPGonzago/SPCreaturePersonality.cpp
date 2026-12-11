@@ -15,7 +15,8 @@
 struct Vec3f;
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { struct Vec3; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
 }; }
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -27,11 +28,13 @@ struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);  // 0x00c1c5c0
 };
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp

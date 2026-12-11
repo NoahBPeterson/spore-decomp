@@ -39,10 +39,12 @@ using SP::cSPMission;
 #include "SP/Accessor.h"
 struct cSPVector3;
 namespace SP { class cPlanet; }
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cPlanet* GetTargetPlanet() const;  // 0x00970b30
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 struct Matrix33T;

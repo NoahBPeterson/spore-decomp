@@ -38,7 +38,8 @@ extern "C" char g_13ff800[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 struct Vec;
-namespace SP { namespace Thumbnail { struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
+namespace SP { namespace Thumbnail {
+struct cImportExport_s005f_a8d0 {  // defined in SPEditors/SPThumbnailImportExport.cpp
     bool CreateExportThumb(void*, void*, void*, int, bool);  // 0x005fa8d0
 }; } }
 Ent20* DestroyRange(Ent20*, Ent20*, Ent20*);  // 0x006454c0

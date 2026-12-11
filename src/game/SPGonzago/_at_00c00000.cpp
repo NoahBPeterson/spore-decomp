@@ -16,13 +16,16 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90
 }; }
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530
 }; }
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void OnAnimalRemoved(void*);  // 0x00c6b440
 }; }
 struct Matrix33T;

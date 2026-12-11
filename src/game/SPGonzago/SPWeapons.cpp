@@ -70,17 +70,20 @@ struct OwnerObj;
 struct cGameData_s00bd_a190;
 namespace SP { class cCivilization; }
 namespace SP { class cGameData; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
     SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
 }; }
-namespace SP { struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetMuzzleEffectID() const;  // 0x0104bf10
 }; }
 struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0450();  // 0x00ac0450
 };
-namespace SP { struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+namespace SP {
+struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
 }; }
 struct cTribeTool {  // defined in SPGonzago/SPBuildings.cpp
@@ -98,7 +101,8 @@ struct SimData {  // defined in SPGonzago/SPCity.cpp
 struct VecThing {  // defined in SPGonzago/_at_00c80000.cpp
     void Set3(float*);  // 0x00c88670
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void sub_b2e0();  // 0x00c8b2e0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

@@ -25,7 +25,8 @@ void operator delete[](void*);  // 0x00f47380
 class hkVector4_s0108_8960;
 struct Matrix3_s0044_8fa0;
 namespace SP { struct cSPVector3; }
-namespace SP { struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
     void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
 }; }
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
@@ -40,19 +41,23 @@ struct hkPhantom_s0108_3400;
 namespace SP { class cSPEditorBlock_s004a_c610; }
 namespace SP { struct cSPMatrix3; }
 namespace SP { struct cSPVector3; }
-namespace SP { struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
     void Shutdown2();  // 0x00451400
 }; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
-namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
     bool DeleteBlock(SP::cSPEditorBlock_s004a_c610*, bool);  // 0x004acab0
 }; }
-namespace SP { struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
     void ClearBlocks();  // 0x004ad280
 }; }
-namespace SP { struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
+namespace SP {
+struct cSPEditorHandleSpine_s005a_7d00 {  // defined in SPEditors/SPEditorHandleSpine.cpp
     void Init(void*, SP::cSPVector3 const*, SP::cSPMatrix3 const*);  // 0x005a8970
 }; }
 struct hkThreadMemory {  // defined in Havok/hkThreadMemory.cpp

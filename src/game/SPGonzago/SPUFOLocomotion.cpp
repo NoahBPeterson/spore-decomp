@@ -32,14 +32,16 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 namespace SP { class cSPCreatureAnimal; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90
     void Stop();  // 0x00bc3110
     void Restart();  // 0x00bc3130
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
     void Reset();  // 0x00bc3170
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
 }; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0

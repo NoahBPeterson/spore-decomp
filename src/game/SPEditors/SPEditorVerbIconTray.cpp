@@ -30,7 +30,8 @@ namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned 
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
-namespace SP { struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
+namespace SP {
+struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
     float GetLevel(bool);  // 0x005e2860
     void SetEnabled(bool);  // 0x005e2cc0
 }; }

@@ -53,7 +53,8 @@ struct cDebugBehavior {  // defined in SPGonzago/_at_00ae0000.cpp
     void ReleaseOwner();  // 0x00aef2f0
     void AddVelocity(Vec4 const*);  // 0x00aef570
 };
-namespace SP { struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
+namespace SP {
+struct cHavokLocomotiveController {  // defined in SPGonzago/_at_00ae0000.cpp
     void FUN_00aefae0();  // 0x00aefae0
 }; }
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp

@@ -16,7 +16,8 @@
 #include <math.h>
 #include <new>
 namespace SP { void* TerrainEditor(); }  // 0x00f48a70
-namespace TE { struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
+namespace TE {
+struct cTerrainEditor {  // defined in SPTerrain/SPTerrainEditor.cpp
     void ResetEditor();  // 0x00f6bc10
 }; }
 struct TerrainStateMgrLayout {  // defined in SPTerrain/SPTerrainStateMgr.cpp

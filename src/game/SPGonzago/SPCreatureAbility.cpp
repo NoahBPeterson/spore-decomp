@@ -31,10 +31,12 @@ struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
     void* Find(unsigned int, unsigned int);  // 0x00bc96a0
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
 };
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp

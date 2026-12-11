@@ -29,7 +29,8 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPPaletteCategory_s005c_1d70 {  // defined in SPEditors/_at_005c0000.cpp
+namespace SP {
+struct cSPPaletteCategory_s005c_1d70 {  // defined in SPEditors/_at_005c0000.cpp
     SP::cSPPaletteCategory_s005c_1d70* FindSubCategory(unsigned int);  // 0x005c1d70
 }; }
 

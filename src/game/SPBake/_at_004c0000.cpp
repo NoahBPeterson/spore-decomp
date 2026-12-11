@@ -18,11 +18,13 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
 #include "SP/Accessor.h"
-namespace SP { struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
+namespace SP {
+struct cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
     unsigned int GetSkinEffect(unsigned int) const;  // 0x004adc60
     unsigned int GetSkinEffectSeed(unsigned int) const;  // 0x004adc80
 }; }
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
     float GetFloatProperty(unsigned int) const;  // 0x006a2710
 }; }

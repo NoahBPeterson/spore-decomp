@@ -32,7 +32,8 @@ extern "C" char g_1470128[];
 namespace SP { class cSPCreatureAnimal; }
 namespace SP { class cTribe; }
 namespace eastl { class allocator; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }

@@ -18,11 +18,13 @@ extern char gStrSurfaceB[];              // 0x141c53c
 #include <ctype.h>
 #include <string.h>
 #include "SP/Audio/cListener.h"
-namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+namespace EA { namespace Audio {
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     float GetOutputValue(float) const;  // 0x00a1a110
     bool SetResponseCurveData(float const*, int);  // 0x00a1a590
 }; } }
-namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetFloat(int, float*);  // 0x00a0fa70
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetFloat(int, float);  // 0x00a0fd30

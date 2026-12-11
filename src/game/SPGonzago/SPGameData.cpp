@@ -9,7 +9,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
 

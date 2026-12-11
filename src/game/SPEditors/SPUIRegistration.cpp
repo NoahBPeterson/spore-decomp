@@ -28,7 +28,8 @@ extern "C" void FUN_00623f40();
 #include "Spui/SPUIHelpers.h"
 #include "SP/Accessor.h"
 struct WindowOps;
-namespace EA { namespace UTFWinExtras { struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
+namespace EA { namespace UTFWinExtras {
+struct cXHTMLFrameSet {  // defined in UTFSpore_Win32/XHTMLFrameSet.cpp
     void SetCursors(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00996280
     bool Attach(WindowOps*, unsigned int);  // 0x009979f0
 }; } }
@@ -38,7 +39,8 @@ namespace eastl { struct basic_string_s0060_68c0<wchar_t> {  // defined in SPEdi
 void set8a0(unsigned int);  // 0x00809950
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
-namespace EA { namespace XHTML { namespace DOM { struct Element {  // defined in UTFSpore_Win32/Document.cpp
+namespace EA { namespace XHTML { namespace DOM {
+struct Element {  // defined in UTFSpore_Win32/Document.cpp
     void ReleaseChildren();  // 0x008e48a0
     void ReleaseChildren2();  // 0x008e48f0
 }; } } }

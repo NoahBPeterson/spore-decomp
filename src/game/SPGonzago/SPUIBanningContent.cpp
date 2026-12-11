@@ -39,7 +39,8 @@ struct cSortTriple;
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool SetVisibility(bool);  // 0x00810590
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp

@@ -20,10 +20,12 @@ struct cUIHints {  // defined in Spui/SPHints.cpp
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
     eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
 }; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
 }; }
-namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     bool SetMetadataFromFields(EA::ResourceMan::Key const&, wchar_t const*, wchar_t const*, wchar_t const*, EA::ResourceMan::Key const&, bool);  // 0x00551240
 }; } }
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
@@ -44,7 +46,8 @@ namespace EA { namespace Swarm { class cIVisualEffect; } }
 struct UIntHashTable {  // defined in SPGonzago/SPAStar.cpp
     HashInsertResult* DoInsertValue(HashInsertResult*, unsigned int const*, bool);  // 0x006758a0
 };
-namespace nSPCreatureAnim { struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
+namespace nSPCreatureAnim {
+struct CreatureEffect {  // defined in SPCreatureAnim/creature_spore.cpp
     void Init(EA::Swarm::cIVisualEffect*, unsigned long, unsigned long);  // 0x009caa40
 }; }
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80

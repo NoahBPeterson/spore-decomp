@@ -13,11 +13,13 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
-namespace EA { namespace Audio { struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
+namespace EA { namespace Audio {
+struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetString8(int, char*, unsigned int*);  // 0x00a0faf0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
 }; } }
-namespace EA { namespace Audio { struct Command {  // defined in SPAudio/AudioCommandQueue.cpp
+namespace EA { namespace Audio {
+struct Command {  // defined in SPAudio/AudioCommandQueue.cpp
     void DeleteParameter(unsigned int);  // 0x00a0fd70
 }; } }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

@@ -34,7 +34,8 @@ struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct cUITimedTooltip {  // defined in SPGonzago/_at_00e30000.cpp

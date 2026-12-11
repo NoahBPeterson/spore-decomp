@@ -19,7 +19,8 @@ extern "C" char g_1418dd4[];
 #include "SP/cString.h"
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
 struct WindowListener;

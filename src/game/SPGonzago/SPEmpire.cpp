@@ -21,12 +21,14 @@
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Stop();  // 0x00bc3110
     void Reset();  // 0x00bc3170
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }
-namespace SP { class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
 public:
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }

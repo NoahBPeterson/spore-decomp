@@ -9,7 +9,8 @@
 #include <stdarg.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Debug { struct ReportWriter {  // defined in UTFSpore_Win32/ReportWriter.cpp
+namespace EA { namespace Debug {
+struct ReportWriter {  // defined in UTFSpore_Win32/ReportWriter.cpp
     bool WriteRegisterValues(void const*);  // 0x0091fa10
     bool WriteRegisterMemoryView(void const*);  // 0x0091fbd0
 }; } }

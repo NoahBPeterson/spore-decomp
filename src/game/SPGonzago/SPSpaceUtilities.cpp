@@ -28,13 +28,15 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cGameData; }
 namespace SP { class cTextureInstance; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct EastlVector<RefPtr<SP::cTextureInstance>> {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void reserve(unsigned int);  // 0x004e0880
 };
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct MinimapWin {  // defined in SPGonzago/SPUIMinimapWin.cpp

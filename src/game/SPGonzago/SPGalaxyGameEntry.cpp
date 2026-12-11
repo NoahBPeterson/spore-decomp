@@ -66,40 +66,6 @@ using SP::cSPUIAssetBrowserCallback;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
-struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
-    void Activate(char, void const*, char);  // 0x00e3e350
-};
-class cSPUIPopupMenuItemWin;
-struct Key;
-struct cSPUILayerManager {  // defined in Spui/SPUILayers.cpp
-    unsigned int GetLightingState();  // 0x0080dc90
-};
-struct CFeedbackStore {  // defined in SPGonzago/_at_00de0000.cpp
-    void FUN_00de6f20(unsigned int*, unsigned int*);  // 0x00de6f20
-    void FUN_00de7010();  // 0x00de7010
-};
-struct cWString {  // defined in SPEditors/SPAppModeEditorBase.cpp
-    void RangeInitialize(wchar_t const*);  // 0x00579a90
-};
-struct cSPUILayoutManager {  // defined in Spui/SPUILayout.cpp
-    void SetWorldVisibility(unsigned int, bool);  // 0x00810660
-};
-class cSPUIPopupMenuWin {  // defined in Spui/SPUIPopupMenu.cpp
-public:
-    void OnMenuItemSelected(cSPUIPopupMenuWin*, cSPUIPopupMenuItemWin*);  // 0x0081bef0
-};
-namespace SP { struct cGameTimeManager {  // defined in SPGonzago/SPGameTimeManager.cpp
-    void ClearPauseGates();  // 0x00b32110
-}; }
-struct FeedbackMap {  // defined in SPGonzago/_at_00de0000.cpp
-    void* FindOrInsertKey(Key const*);  // 0x00de7590
-};
-struct Ctl {  // defined in SPGonzago/_at_00de0000.cpp
-    void Ctor();  // 0x00de76b0
-};
-struct SimTeardown {  // defined in SPGonzago/_at_00de0000.cpp
-    void Teardown();  // 0x00de7eb0
-};
 using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
@@ -8724,6 +8690,7 @@ struct Obj_s00df_a5c0 {
     unsigned char M_ec5a60(int* pos, int a, int b); // 0x00ec5a60
     void* M_8105b0(int id, int flag);               // 0x008105b0
     unsigned char M_810590(int v);                  // 0x00810590
+    void  M_e3e350(int a, void* b, int c);          // 0x00e3e350
     void  M_93db80(int a);                          // 0x0093db80
     void  M_422e20(void* p);                        // 0x00422e20
     char* M_41e920();                               // 0x0041e920
@@ -17818,7 +17785,7 @@ void UI_s00df_a5c0::FUN_ad50(int* pos)
     e->f[5] = pos[2];
     V3 z6 = { 0, 0, 0 };
     *(V3*)&e->f[6] = z6;
-    ((cBigEditorObject_s00e3_dca0*)F_b3d410())->Activate(1, (void*)g_d1654c10, 1);
+    ((Obj_s00df_a5c0*)F_b3d410())->M_e3e350(1, (void*)g_d1654c10, 1);
 }
 
 // @ 0x00dfae00

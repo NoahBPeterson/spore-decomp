@@ -18,7 +18,8 @@ using eastl::vector;
 typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
-namespace EA { namespace ArgScript { struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
     int NumArguments() const;  // 0x00837f30
 }; } }
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70

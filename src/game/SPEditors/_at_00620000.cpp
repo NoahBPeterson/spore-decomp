@@ -47,7 +47,8 @@ using SP::cSPPlayModeAnimLoadInfo;
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IDrawable; } }
-namespace EA { namespace UTFWinExtras { struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
+namespace EA { namespace UTFWinExtras {
+struct WinXHTML {  // defined in UTFSpore_Win32/winxhtml.cpp
     void SetFormControlDrawable(int, EA::UTFWin::IDrawable*);  // 0x00993ba0
 }; } }
 namespace SP { rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromFacingAndUp(rw::math::fpu::QuaternionTemplate<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const&, rw::math::fpu::Vector3Template<float, 0> const&); }  // 0x0069b600

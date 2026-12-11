@@ -28,12 +28,14 @@ extern "C" char g_140e698[];
 void operator delete[](void*);  // 0x00f47380
 struct cSPTransform;
 namespace rw { namespace graphics { class Raster; } }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetTransform(cSPTransform*) const;  // 0x007c40f0
     bool BeginUpdate() const;  // 0x007c4fd0
     bool Copy(SP::cViewer const*, bool, bool);  // 0x007c50b0
 }; }
-namespace SP { struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
+namespace SP {
+struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
     rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
 }; }
 void FUN_00761f90(int, unsigned int, int);  // 0x00761f90

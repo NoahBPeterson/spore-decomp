@@ -145,7 +145,8 @@ inline bool IsNaNF(float f)
 #include "SP/EditorStandInBase.h"
 struct RCObj;
 namespace SP { struct cSPEditorHandleDeform_s0043_bbc0; }
-namespace SP { struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_bbc0 {  // defined in SPBake/SPEditorBlock.cpp
     SP::cSPEditorHandleDeform_s0043_bbc0* F_43c1a0();  // 0x0043c1a0
     bool F_43c450(SP::cSPEditorHandleDeform_s0043_bbc0*, float, float*, bool);  // 0x0043c450
     bool F_43bc70(float, float);  // 0x0043bc70
@@ -155,7 +156,8 @@ struct Blk_s0044_bcf0 {  // defined in SPBake/SPEditorBlock.cpp
     void Abcf0(bool, bool);  // 0x0044bcf0
     void C0e0(int&, int&, int&);  // 0x0044c0e0
 };
-namespace SP { struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
     void F_43eb50(float);  // 0x0043eb50
     float F_43f250();  // 0x0043f250
 }; }

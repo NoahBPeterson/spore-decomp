@@ -50,7 +50,8 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 namespace eastl { struct vector_s004c_d1b0<void*> {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void resize(unsigned int);  // 0x004cd3c0
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct HashTable {  // defined in SPGonzago/SPFormationUtilities.cpp

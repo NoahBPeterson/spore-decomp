@@ -2,7 +2,8 @@
 #include "game/types.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp

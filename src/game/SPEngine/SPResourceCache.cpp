@@ -16,7 +16,8 @@
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
 }; }
 struct RBTreeHead {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp

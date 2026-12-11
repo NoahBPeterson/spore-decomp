@@ -14,7 +14,8 @@ extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
 struct cSPVector3;
-namespace SP { struct cSPEditorAnimatedCreatureData {  // defined in SPEditors/SPEditorAnimatedCreatureData.cpp
+namespace SP {
+struct cSPEditorAnimatedCreatureData {  // defined in SPEditors/SPEditorAnimatedCreatureData.cpp
     void SetTargetPosition(cSPVector3 const*, bool, bool);  // 0x0059b0f0
 }; }
 namespace App { struct intrusive_ptr; }

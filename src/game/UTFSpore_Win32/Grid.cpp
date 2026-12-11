@@ -27,7 +27,8 @@ void operator delete[](void*);  // 0x00f47380
 struct string16 {  // defined in SPEditors/SPPollinatorServerResponse.cpp
     int compare_out(wchar_t const*) const;  // 0x00614950
 };
-namespace SP { struct HashMap {  // defined in SPEngine/SPString.cpp
+namespace SP {
+struct HashMap {  // defined in SPEngine/SPString.cpp
     void erase_key(unsigned int*);  // 0x006b5110
 }; }
 struct RBNode;

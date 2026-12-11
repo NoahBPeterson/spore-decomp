@@ -41,14 +41,17 @@ namespace SP { class cCivilization; }
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
     void SetUnits(int);  // 0x0093a1a0
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     SP::cCivilization* GetPlayerCivilization();  // 0x00b25fb0
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetWeaponRange();  // 0x00bfc400
 }; }
 namespace SP { void* StatusDisplay(); }  // 0x0067de40

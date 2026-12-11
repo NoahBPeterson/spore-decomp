@@ -20,7 +20,8 @@ extern "C" char g_16c45b4[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
+namespace SP {
+struct cPropertyList {  // defined in SPGonzago/SPCastingManager.cpp
     unsigned int GetModificationCount() const;  // 0x006237a0
 }; }
 struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
@@ -44,7 +45,8 @@ struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     int Selector();  // 0x00a02bd0
 };
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void UpdateEffects();  // 0x00c8aa60
 }; }
 float SseClamp01(float);  // 0x005a6e00

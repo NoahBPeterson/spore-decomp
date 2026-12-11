@@ -29,22 +29,27 @@ extern "C" char g_14771e0[];
 #include "SP/GonzagoSystems.h"
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cTribe; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
 }; }
-namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPCreatureCitizen {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetTribe() const;  // 0x00c22f50
 }; }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }
-namespace SP { struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
+namespace SP {
+struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
     void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
 }; }
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
     char* FindOrAdd(unsigned int*);  // 0x00ba4e60
 };
-namespace Simulator { struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
+namespace Simulator {
+struct cCityDisplayStrategy {  // defined in SPGonzago/SPCityDisplayStrategy.cpp
     void SetReticlesVisible(unsigned char);  // 0x00ce96b0
 }; }
 struct cToolButton {  // defined in SPGonzago/SPCityInputStrategy.cpp

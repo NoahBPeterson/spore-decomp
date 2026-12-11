@@ -35,7 +35,8 @@
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
 namespace SP { struct BoundingBoxF; }
-namespace SP { struct RetailRotationRing {  // defined in SPBake/SPEditorHandleRotationRing.cpp
+namespace SP {
+struct RetailRotationRing {  // defined in SPBake/SPEditorHandleRotationRing.cpp
     void SetBoundingBox(SP::BoundingBoxF const&);  // 0x00485200
 }; }
 struct IPropertyMap;

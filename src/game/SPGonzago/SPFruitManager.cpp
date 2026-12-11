@@ -33,13 +33,15 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/TextStyle.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x00421bf0
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 

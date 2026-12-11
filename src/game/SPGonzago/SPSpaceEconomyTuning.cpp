@@ -11,13 +11,15 @@ extern "C" char g_14996d4[];
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 struct SimCivObject_c7;
 void GetTurretAndBuildingCounts(SimCivObject_c7*, int*, int*);  // 0x00c70380
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
     float* GetFloat() const;  // 0x0041ea70
 }; }

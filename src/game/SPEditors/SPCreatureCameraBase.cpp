@@ -34,7 +34,8 @@
 #include <intrin.h>
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     float GetFieldOfView() const;  // 0x007c40a0
     float GetAspectRatio() const;  // 0x007c40e0
     void SetNearClip(float);  // 0x007c4ba0

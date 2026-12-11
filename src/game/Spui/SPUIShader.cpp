@@ -15,11 +15,13 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
 struct SkinOut;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool BeginUpdate() const;  // 0x007c4fd0
 }; }
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp

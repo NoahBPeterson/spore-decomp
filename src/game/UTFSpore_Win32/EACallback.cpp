@@ -18,14 +18,17 @@ extern unsigned g_timeNone;                                // 0x143e340
 static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
-namespace EA { namespace Thread { struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct Mutex {  // defined in UTFSpore_Win32/eathread_mutex.cpp
     int Lock(unsigned int const&);  // 0x009221b0
     int Unlock();  // 0x00922270
 }; } }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     unsigned __int64 GetElapsedTime() const;  // 0x0093a5e0
 }; }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0

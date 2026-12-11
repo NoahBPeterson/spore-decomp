@@ -35,7 +35,8 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
-namespace SP { struct cSPPlayModePhotoBrowser {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
+namespace SP {
+struct cSPPlayModePhotoBrowser {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp
     void EnterMoveMode();  // 0x0062fda0
     void EnterDeleteMode();  // 0x0062fe40
     void SelectAll(bool);  // 0x00630090
@@ -44,7 +45,8 @@ namespace SP { struct cSPPlayModePhotoBrowser {  // defined in SPEditors/SPPlayM
     void DeleteSelected();  // 0x00632660
     void MoveSelected();  // 0x006326f0
 }; }
-namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
     bool GetItemVisible(unsigned int);  // 0x00634e60
     void SetSelected(unsigned int, bool);  // 0x00634ec0
     void SetUIGroupVisible(unsigned int, bool);  // 0x00635760
@@ -52,16 +54,19 @@ namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
     bool IsUIGroupEnabled(unsigned int);  // 0x00635890
     void SetHighlight(unsigned int, bool);  // 0x00634e90
 }; }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
 }; }
-namespace SP { struct cSPPlayMode {  // defined in SPEditors/SPPlayMode.cpp
+namespace SP {
+struct cSPPlayMode {  // defined in SPEditors/SPPlayMode.cpp
     void ClearMomStates();  // 0x00628810
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* IDGenerator(); }  // 0x0067de60
 namespace SP { namespace Achievements { void* GetController(); } }  // 0x00675250
-namespace SP { struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEditorUIGroupVisible(unsigned int, bool);  // 0x00635790
 }; }
 struct PhotoBrowser {  // defined in SPEditors/SPPlayModePhotoBrowser.cpp

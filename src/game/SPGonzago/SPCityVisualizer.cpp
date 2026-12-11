@@ -121,7 +121,8 @@ struct Vec3f;
 struct cGameObject;
 namespace SP { class cGameData_s00af_ab70; }
 namespace SP { class cHerd; }
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void SetEnabled(unsigned char);  // 0x00c6ace0
     void SpawnAnimalsIfUnderfilled();  // 0x00c6b540
 }; }
@@ -131,7 +132,8 @@ struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
 struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int);  // 0x00a02b00
 };
-namespace SP { struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
+namespace SP {
+struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     int FindSlotByAgent(SP::cGameData_s00af_ab70*);  // 0x00afad30
 }; }
 struct cSurfaceDecal {  // defined in SPGonzago/SurfaceDecalManager.cpp
@@ -173,7 +175,8 @@ struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
 struct cHerd {  // defined in SPGonzago/SPNest.cpp
     bool ShouldActivate();  // 0x00c6a030
 };
-namespace SP { struct cTribeToolView {  // defined in SPGonzago/SPTribe.cpp
+namespace SP {
+struct cTribeToolView {  // defined in SPGonzago/SPTribe.cpp
     float GetWaterOrHeight();  // 0x00c91c80
 }; }
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp

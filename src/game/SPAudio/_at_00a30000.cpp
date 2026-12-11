@@ -27,13 +27,16 @@ struct Serializer {  // defined in SPAudio/_at_00a10000.cpp
     void BeginTree(unsigned int);  // 0x00a102e0
     void WriteFloat(int, float);  // 0x00a10390
 };
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
-namespace EA { namespace ArgScript { struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     char const* const const* MainArguments(int*, int, int) const;  // 0x00838020
 }; } }
-namespace EA { namespace Audio { struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
+namespace EA { namespace Audio {
+struct ResponseCurve {  // defined in SPAudio/AudioResponseCurve.cpp
     float GetOutputValue(float) const;  // 0x00a1a110
 }; } }
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }

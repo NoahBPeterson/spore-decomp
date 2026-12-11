@@ -45,7 +45,8 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 void operator delete[](void*);  // 0x00f47380
 class cInteractable;
 namespace SP { class cGameData; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp
@@ -1481,7 +1482,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
             behavior = (char*)unit + 0x5d0;
         }
         ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
-        RefreshCityStatistics(unit);
+        FUN_00bf3b50(unit);
         ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
     }

@@ -154,7 +154,8 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 namespace EA { namespace Messaging { class IHandler; } }

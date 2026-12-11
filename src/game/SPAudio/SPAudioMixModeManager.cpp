@@ -11,7 +11,8 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
-namespace SP { namespace Audio { struct cMixMode {  // defined in SPAudio/SPAudioMixMode.cpp
+namespace SP { namespace Audio {
+struct cMixMode {  // defined in SPAudio/SPAudioMixMode.cpp
     bool Stop(bool);  // 0x00ea9260
 }; } }
 namespace EA { namespace Messaging { class Server; } }

@@ -38,13 +38,16 @@ void operator delete[](void*);  // 0x00f47380
 class cInteractable;
 namespace SP { class cGameData; }
 namespace SP { class cIObjectDatabaseOStream; }
-namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct cListenerBase {  // defined in SPGonzago/SPGameNounManager.cpp

@@ -28,7 +28,8 @@ void operator delete[](void*);  // 0x00f47380
 struct Elem20;
 struct cJobRef;
 struct cSrcModel;
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     void Resume();  // 0x006909b0
     void AddWeakDependency(SP::cJob*);  // 0x006913c0
 }; }
@@ -37,7 +38,8 @@ struct ShaderState {  // defined in SPEngine/_at_00770000.cpp
     void setSlotU1(int, char);  // 0x00777a80
     void setSlotV0(int, char);  // 0x00777aa0
 };
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
 struct Vec<Elem20> {  // defined in SPGonzago/_at_00410000.cpp
@@ -46,7 +48,8 @@ struct Vec<Elem20> {  // defined in SPGonzago/_at_00410000.cpp
 struct RefPtr {  // defined in SPEngine/_at_006d0000.cpp
     RefPtr& AssignRefPtr(RefPtr const*);  // 0x006df280
 };
-namespace SP { struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
+namespace SP {
+struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool ConstructFromArenaResource(cSrcModel*);  // 0x00741a40
 }; }
 struct X_7565a0 {  // defined in SPEngine/_at_00750000.cpp

@@ -6,7 +6,8 @@
 #include <math.h>
 #include <intrin.h>
 struct cSPVector3;
-namespace SP { struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
+namespace SP {
+struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
     float GetHeightAt(cSPVector3 const&) const;  // 0x00f927c0
 }; }
 struct VarMap {  // defined in SPEngine/SPArithmetica.cpp

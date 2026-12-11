@@ -49,7 +49,8 @@ struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     bool FUN_00b8d8a0(unsigned int, bool, unsigned int);  // 0x00b8d8a0
 };
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30

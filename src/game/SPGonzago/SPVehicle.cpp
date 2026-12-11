@@ -73,21 +73,25 @@ struct cSPVector3;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cCivilization; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Stop();  // 0x00bc3110
     void Restart();  // 0x00bc3130
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
     SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
 }; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
 struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
     Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetWeaponRange();  // 0x00bfc400
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }

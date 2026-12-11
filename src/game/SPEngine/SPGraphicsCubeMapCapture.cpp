@@ -9,7 +9,8 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetFarClip(float);  // 0x007c4bc0
 }; }
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp

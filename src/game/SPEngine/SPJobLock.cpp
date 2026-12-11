@@ -11,7 +11,8 @@
 extern "C" int  Release_690120(void* job);         // 0x0690120  cJob::Release
 #include <intrin.h>
 #include <string.h>
-namespace SP { struct cJob {  // defined in SPEngine/SPJobManager.cpp
+namespace SP {
+struct cJob {  // defined in SPEngine/SPJobManager.cpp
     int Release();  // 0x00690120
 }; }
 

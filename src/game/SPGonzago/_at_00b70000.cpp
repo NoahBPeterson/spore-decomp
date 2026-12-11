@@ -42,6 +42,7 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
@@ -3311,7 +3312,7 @@ K12* FUN_00b72dc0(K12* first, K12* last, Pred12 pred)
 }
 
 // @ 0x00b72f10
-LNode* __stdcall FUN_00b72f10(LNode* p, const uint* key, uint)
+LNode* __stdcall FindNode(LNode* p, const uint* key, uint)
 {
     if (p) {
         do {
@@ -3640,7 +3641,7 @@ void cObstacle::SetFlag(bool b)
 }
 
 // @ 0x00b73e70
-void* __fastcall FUN_00b73e70(int self)
+void* __fastcall GetTransform(int self)
 {
     int mode = *(int*)(self + 0x88);
     if (mode >= 0 && (mode <= 3 || mode == 4)) {
@@ -3805,7 +3806,7 @@ struct SpawnedEffectObj {                 // the effect object the model world c
     char     mPad4c[0x58 - 0x4c];
     float    mAlpha;                      // +0x58
 };
-struct EffectDesc {                       // what FUN_00b73e70 hands back
+struct EffectDesc {                       // what GetTransform hands back
     char mPad00[4];
     char mSub04[0x10 - 0x04];             // +0x04
     int  mScale;                          // +0x10
@@ -3836,7 +3837,7 @@ unsigned char __stdcall SpawnEffectModel(int self)
                 if (bit < 0x40) {
                     obj->mTypeBits[bit >> 5] |= 1u << (bit & 0x1f);
                 }
-                EffectDesc* d = (EffectDesc*)FUN_00b73e70(self);
+                EffectDesc* d = (EffectDesc*)GetTransform(self);
                 FUN_00571d40(d->mSub04);
                 FUN_00571d20(d->mSub14);
                 result = 1;

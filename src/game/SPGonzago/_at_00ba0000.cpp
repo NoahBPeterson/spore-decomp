@@ -41,7 +41,8 @@ struct Region;
 struct Vec3;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { struct cInt3; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
@@ -49,10 +50,12 @@ struct cCubeGrid {  // defined in SPGonzago/_at_00b90000.cpp
     void MarkSphere(Vec3 const*, float, unsigned int);  // 0x00b91320
     void GrowRegion(int const*, Region*);  // 0x00b91810
 };
-namespace SP { struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
+namespace SP {
+struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
     void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
 }; }
-namespace EA { namespace IO { struct FixedMemoryStream {  // defined in UTFSpore_Win32/EAStreamfixedmemory.cpp
+namespace EA { namespace IO {
+struct FixedMemoryStream {  // defined in UTFSpore_Win32/EAStreamfixedmemory.cpp
     bool SetData(void const*, unsigned int);  // 0x0093b8e0
 }; } }
 struct cSpawnTable {  // defined in SPGonzago/_at_00b90000.cpp
@@ -67,13 +70,16 @@ struct cStarRecord {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
 struct TerraformingManager {  // defined in SPGonzago/_at_00bb0000.cpp
     int unlocked_count(int);  // 0x00bbe470
 };
-namespace Simulator { struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+namespace Simulator {
+struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int TimerDelta(Simulator::cCreatureBase*);  // 0x00c0b8e0
 }; }
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
     void SetEnabled();  // 0x00c6ad30
 }; }
-namespace SP { struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
+namespace SP {
+struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     void SetKey(SP::cInt3 const*);  // 0x00ff0430
 }; }
 float GetStarTuning(int);  // 0x00c841a0

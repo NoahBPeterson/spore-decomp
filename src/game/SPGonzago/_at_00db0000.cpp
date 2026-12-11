@@ -11,10 +11,12 @@
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 namespace SP { class cSPCreatureAnimal; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940
@@ -23,7 +25,8 @@ struct cTribe;
 cCombatant_s00cc_15b0* GetBestCityTarget(cTribe*, cCombatant_s00cc_15b0*);  // 0x00cc15b0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     double RandomDoubleUniform();  // 0x009360d0
 }; } }
 struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp

@@ -19,7 +19,8 @@
 #include <new>
 #include <intrin.h>
 namespace EA { namespace UTFWin { class IWindow; } }
-namespace EA { struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
+namespace EA {
+struct Stopwatch {  // defined in SPGonzago/SPAStar.cpp
     void Restart();  // 0x00571e80
     void SetUnits(int);  // 0x0093a1a0
     void Stop();  // 0x0093a2e0

@@ -46,7 +46,8 @@ using SP::cDirectPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 struct T12;
-namespace SP { struct cTerrainSphereQuad_s00fa_e800 {  // defined in SPTerrain/_at_00fa0000.cpp
+namespace SP {
+struct cTerrainSphereQuad_s00fa_e800 {  // defined in SPTerrain/_at_00fa0000.cpp
     void MarkVerticesDirty(int, float const*);  // 0x00faf140
     void MarkIndicesDirty(int, float const*);  // 0x00faf400
 }; }
@@ -67,10 +68,12 @@ struct RectF {  // defined in SPEditors/SPUIAssetGrid.cpp
 struct VertexCtx {  // defined in SPEngine/_at_006f0000.cpp
     void SubClip(float);  // 0x006ffa80
 };
-namespace SP { struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+namespace SP {
+struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00
 }; }
-namespace SP { struct cFrustumCull_s006f_fe00 {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
+namespace SP {
+struct cFrustumCull_s006f_fe00 {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     unsigned int FrustumTestSphere(int*, int*, unsigned int);  // 0x00700120
 }; }
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp

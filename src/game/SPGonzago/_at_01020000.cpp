@@ -16,7 +16,8 @@ void operator delete[](void*);  // 0x00f47380
 struct cSolarSystem_s00c8_5a30 {  // defined in SPGonzago/SPSolarSystem.cpp
     void UpdateBodies(float);  // 0x00c86390
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0

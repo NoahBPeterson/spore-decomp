@@ -17,7 +17,8 @@
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
 struct Transform;
-namespace SP { struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
     bool F_43e8d0(int);  // 0x0043e8d0
     bool F_43e920();  // 0x0043e920
 }; }
@@ -27,7 +28,8 @@ struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
 struct cSPBoundingBox_s0043_e3f0 {  // defined in SPBake/SPEditorBlock.cpp
     void Add(cSPBoundingBox_s0043_e3f0 const&);  // 0x0043f050
 };
-namespace SP { struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
+namespace SP {
+struct cSPEditorBlock_s0045_0f70 {  // defined in SPBake/SPEditorBlock.cpp
     void Shutdown2();  // 0x00451400
 }; }
 struct BoundingBox {  // defined in SPBake/SPEditorBaker.cpp

@@ -39,7 +39,8 @@
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cSPPalettePage_s005c_1d70; }
 namespace SP { struct cAnimatingCreature; }
-namespace SP { struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+namespace SP {
+struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool IsRestIdleAnim(unsigned int);  // 0x00a02800
     bool IsMoveIdleAnim(unsigned int);  // 0x00a02840
     bool IsOrientIdleAnim(unsigned int);  // 0x00a027a0
@@ -47,10 +48,12 @@ namespace SP { struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreat
 namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
     EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>* erase(EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*, EA::AutoRefCount_s005c_1d70<SP::cSPPalettePage_s005c_1d70>*);  // 0x005c2170
 }; }
-namespace SP { struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
+namespace SP {
+struct cSPPlayModeUI {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEnabled(unsigned int, bool);  // 0x00634ef0
 }; }
-namespace SP { struct cSPPlayModeSubModeAction {  // defined in SPEditors/SPSubModeAction.cpp
+namespace SP {
+struct cSPPlayModeSubModeAction {  // defined in SPEditors/SPSubModeAction.cpp
     float SetIdleAnimation(SP::cAnimatingCreature*, unsigned int, bool, bool);  // 0x00638fd0
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

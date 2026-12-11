@@ -29,7 +29,8 @@ char gLanePayloadVarList[0xb8];
 #include <float.h>
 #include "SP/GameMode.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     unsigned __int64 GetElapsedTime() const;  // 0x00bc3190
 }; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940

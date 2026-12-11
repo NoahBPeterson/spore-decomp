@@ -48,7 +48,8 @@ using nSPCreatureAnim::queued_blender;
 #include "rw/math/fpu/VectorTemplates.h"
 void operator delete[](void*);  // 0x00f47380
 namespace CA { struct Vec3; }
-namespace CA { struct Creature {  // defined in SPCreatureAnim/creature.cpp
+namespace CA {
+struct Creature {  // defined in SPCreatureAnim/creature.cpp
     float set_workspace_dir(CA::Vec3 const*, CA::Vec3*);  // 0x009b6220
     CA::Vec3* workspace_origin_for(CA::Vec3*, CA::Vec3 const*);  // 0x009b62c0
 }; }

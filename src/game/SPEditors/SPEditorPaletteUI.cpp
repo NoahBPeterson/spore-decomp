@@ -30,7 +30,8 @@ struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
 struct UIWindowInterface;
 void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
-namespace SP { struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
+namespace SP {
+struct cSPPaletteCategoryUI_s005c_1d70 {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     bool IsVisible();  // 0x005c2940
     void SetVisibility(bool);  // 0x005c2960
 }; }

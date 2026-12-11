@@ -35,7 +35,8 @@
 void operator delete[](void*);  // 0x00f47380
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-namespace EA { namespace Trace { struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
+namespace EA { namespace Trace {
+struct TempTraceHelperMap_s0092_5770 {  // defined in UTFSpore_Win32/eatrace_imp.cpp
     void Destroy();  // 0x009257a0
 }; } }
 struct VString {  // defined in UTFSpore_Win32/EAAddressRep.cpp

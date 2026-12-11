@@ -32,7 +32,8 @@ using SP::cSPSpaceToolData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 namespace SP { class cCivilization; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void CreateEffect3(void*, void*, void*);  // 0x00c8b060
     void DestroyAllEffects(int);  // 0x00c8b0a0
     bool HasEffect(int);  // 0x00c88910
@@ -45,7 +46,8 @@ struct cDefaultAoEArea {  // defined in SPGonzago/SPWeapons.cpp
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     SP::cCivilization* GetCivilizationById(unsigned int);  // 0x00b25f40
 }; }
 struct Matrix33T;

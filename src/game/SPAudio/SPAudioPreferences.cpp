@@ -9,7 +9,8 @@
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
 #include "SP/Accessor.h"
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAVariant.cpp
     void Destruct(bool);  // 0x0093db80
 }; }
 struct Variant {  // defined in SPGonzago/SPGameInputManager.cpp

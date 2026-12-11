@@ -17,7 +17,8 @@
 #include "SP/Traits/cClassifierFactory.h"
 void operator delete[](void*);  // 0x00f47380
 struct Transform;
-namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     __int64 GetAuthorServerID();  // 0x005508a0
     char const* GetFeedURI(unsigned int);  // 0x00550910
     wchar_t const* GetTag(unsigned int);  // 0x005509e0

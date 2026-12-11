@@ -14,7 +14,8 @@
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { struct cRenderTargetRectID; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetRenderTarget(SP::cRenderTargetRectID const&, bool);  // 0x007c4be0
 }; }
 namespace SP { void* IDGenerator(); }  // 0x0067de60

@@ -22,7 +22,8 @@ void operator delete[](void*);  // 0x00f47380
 struct Batch2D;
 struct IRenderMode;
 namespace EA { namespace UTFWin { struct IRenderable_s0095_4a00; } }
-namespace EA { namespace UTFWin { struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
+namespace EA { namespace UTFWin {
+struct Draw2D_s0095_4a00 {  // defined in UTFSpore_Win32/Draw2D.cpp
     EA::UTFWin::IRenderable_s0095_4a00* Flush();  // 0x009557c0
 }; } }
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp

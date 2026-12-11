@@ -32,12 +32,14 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 struct Vec3;
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPClassGetters.cpp
     bool IsRunning() const;  // 0x00feba90
     void Stop();  // 0x00bc3110
     void Start();  // 0x00bc30f0
 }; }
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPClassGetters.cpp
     bool GetIsHighlighting() const;  // 0x00bfc5d0
     float GetHealthPointPercent() const;  // 0x00bfc490
 }; }
@@ -47,10 +49,12 @@ struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp
     rw::math::fpu::Matrix33Template<float, 0>& Assign(rw::math::fpu::Matrix33Template<float, 0> const&);  // 0x0041cb40
 }; } } }
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
 }; } }
 struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
@@ -61,7 +65,8 @@ Matrix33T& Matrix3FromQuaternion(Matrix33T&, rw::math::fpu::QuaternionTemplate<f
 class IEffect;
 class cTargetObject;
 void FUN_01043a50(cTargetObject*, AutoRefCount<IEffect>*, bool);  // 0x01043a50
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     void StartEffect(int, int);  // 0x00c88980
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30

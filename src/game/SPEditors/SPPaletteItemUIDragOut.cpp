@@ -3,7 +3,8 @@
 
 #include "game/types.h"
 namespace SP { class cSPSwatch_s005f_07e0; }
-namespace SP { struct cSPSwatchManager {  // defined in SPEditors/_at_005f0000.cpp
+namespace SP {
+struct cSPSwatchManager {  // defined in SPEditors/_at_005f0000.cpp
     void ReleaseSwatch(SP::cSPSwatch_s005f_07e0*);  // 0x005f0a60
 }; }
 

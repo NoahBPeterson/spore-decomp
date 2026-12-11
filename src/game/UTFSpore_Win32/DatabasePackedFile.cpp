@@ -27,7 +27,8 @@ void operator delete[](void*);  // 0x00f47380
 int Sprintf16(short*, wchar_t const*, ...);  // 0x009399c0
 struct SortNode;
 void FUN_008dadd0(SortNode**, int, int, int, SortNode*, int);  // 0x008dadd0
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     void AppendDirectory();  // 0x00930f90
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0

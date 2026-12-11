@@ -36,10 +36,12 @@
 struct CountedRef;
 struct cSPVector3;
 namespace SP { class cMWModel_s005f_2780; }
-namespace SP { struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
+namespace SP {
+struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
     void Restart();  // 0x00bc3130
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
     float* GetFloat() const;  // 0x0041ea70
 }; }
@@ -49,14 +51,16 @@ struct RefCountVector<CountedRef, 4> {  // defined in SPBake/SPEditorExportUtili
 namespace eastl { struct vector_s005f_2780<EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>> {  // defined in SPEditors/SPSwatchStrategies.cpp
     void DoDestroyValues(EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>*, EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780>*);  // 0x005f3680
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
     bool GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const;  // 0x007c46f0
 }; }
 struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
     int Resolve(void const*, void*, void*);  // 0x00ba3f90
 };
-namespace SP { struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+namespace SP {
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
     void PartialRepair(float);  // 0x00bfd1a0
 }; }
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0

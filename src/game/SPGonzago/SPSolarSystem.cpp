@@ -56,7 +56,8 @@ extern "C" char g_1579e2c[];
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-namespace SP { struct cCelestialBody_s00bd_5ea0 {  // defined in SPGonzago/SPCelestialBody.cpp
+namespace SP {
+struct cCelestialBody_s00bd_5ea0 {  // defined in SPGonzago/SPCelestialBody.cpp
     void UpdateOrbit();  // 0x00bd6300
     void UpdatePosition(float);  // 0x00bd6590
 }; }

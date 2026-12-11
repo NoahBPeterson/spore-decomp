@@ -20,7 +20,8 @@
 #include <string.h>
 #include "SP/Accessor.h"
 void AudioSetEvent9(void*, int);  // 0x009fbcd0
-namespace EA { namespace Random { struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
+namespace EA { namespace Random {
+struct RandomMersenneTwister_s0093_6090 {  // defined in UTFSpore_Win32/_at_00930000.cpp
     double GenerateDouble();  // 0x009362d0
 }; } }
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }

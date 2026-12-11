@@ -29,7 +29,8 @@ class RbtNode;
 struct RbtreeMap {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void DoNukeSubtree(RbtNode*);  // 0x00d3b370
 };
-namespace EA { namespace XHTML { namespace Layout { struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct PickingContext {  // defined in UTFSpore_Win32/PickingContext.cpp
     void PickTextItem(void*, int);  // 0x008ee400
 }; } } }
 namespace EA { namespace XHTML { namespace Layout {

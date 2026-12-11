@@ -45,10 +45,12 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPCommParser.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPCommParser.cpp
     float* GetFloat() const;  // 0x0041ea70
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 namespace SP { void* GetSpaceCombatTuning(); }  // 0x01029940

@@ -32,18 +32,21 @@ namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0
 namespace EA { namespace Audio { void* (AudioSystem*)EA::Audio::GetSystemAT(); } }  // 0x00a206f0
 struct cSpaceInventoryItem;
-namespace SP { class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+class cSPSpaceTrading {  // defined in SPGonzago/SPSpaceTrading.cpp
 public:
     int GetItemValue(cSpaceInventoryItem*);  // 0x01039b70
     cSpaceInventoryItem* FindStoreItem(cSpaceInventoryItem*);  // 0x01039c00
 }; }
-namespace SP { struct cSPSpaceTrading_s0103_b3e0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+struct cSPSpaceTrading_s0103_b3e0 {  // defined in SPGonzago/SPSpaceTrading.cpp
     int ModifyTrade(bool, bool, cSpaceInventoryItem*, bool);  // 0x0103b950
 }; }
 struct cPaletteHost {  // defined in SPGonzago/SPSpaceTrading.cpp
     void FUN_0103dbd0(unsigned char);  // 0x0103dbd0
 };
-namespace SP { struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
     void PerformTrade();  // 0x0103eff0
 }; }
 class tIWindow;

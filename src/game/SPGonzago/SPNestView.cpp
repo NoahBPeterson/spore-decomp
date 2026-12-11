@@ -13,7 +13,8 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
-namespace SP { struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPEditorPaintTheme {  // defined in SPGonzago/SPClassGetters.cpp
     unsigned int GetPropThemeID();  // 0x0113ae10
 }; }
 namespace rw { namespace math { namespace fpu { struct Matrix33Template<float, 0> {  // defined in SPGonzago/SPBlobShadow.cpp

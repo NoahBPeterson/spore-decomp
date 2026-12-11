@@ -4,7 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
-namespace EA { namespace Audio { namespace Eapd { struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
+namespace EA { namespace Audio { namespace Eapd {
+struct EapdAssetManager_s00a6_3dd0 {  // defined in SPAudio/_at_00a60000.cpp
     void* RealizeDollar(void*);  // 0x00a649d0
 }; } } }
 namespace EA { namespace Audio { namespace Eapd { class AnyGroup; } } }

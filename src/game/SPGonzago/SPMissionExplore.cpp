@@ -16,7 +16,8 @@ struct cIconInfo;
 struct cSPUIMinimapWin_s00e1_00e0 {  // defined in SPGonzago/SPUIMinimapWin.cpp
     bool AddIcon(unsigned int, cIconInfo const*, int, bool);  // 0x00e10580
 };
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 void* FUN_010666a0();  // 0x010666a0

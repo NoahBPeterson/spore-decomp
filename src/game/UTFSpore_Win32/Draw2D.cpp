@@ -27,7 +27,8 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include "EA/UTFWin/Renderable2DBuilder.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Text { namespace FontSelection { struct Node; } } }
-namespace EA { namespace Text { struct FontSelection {  // defined in UTFSpore_Win32/EATextLayout.cpp
+namespace EA { namespace Text {
+struct FontSelection {  // defined in UTFSpore_Win32/EATextLayout.cpp
     void DoNukeSubtree(EA::Text::FontSelection::Node*);  // 0x0088fda0
 }; } }
 namespace EA { namespace SP { struct CellData_s0095_59a0; } }

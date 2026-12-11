@@ -65,7 +65,8 @@ extern "C" char g_15ac738[];
 #include "SP/GonzagoSystems.h"
 void operator delete[](void*);  // 0x00f47380
 struct cRegNode;
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/_at_00c80000.cpp
     void F00(int, float);  // 0x00c88a00
     void DestroyEffect(int, int);  // 0x00c8ad30
 }; }
@@ -80,19 +81,23 @@ struct cUIHints {  // defined in Spui/SPHints.cpp
 struct cSerializerLazy {  // defined in SPEngine/_at_00690000.cpp
     bool Resolve();  // 0x00692850
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
-namespace SP { struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
+namespace SP {
+struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
     void SetEnabled(unsigned char);  // 0x00c6ace0
 }; }
-namespace SP { struct cSimPlanetLowLOD_s00c8_29e0 {  // defined in SPGonzago/SPSimPlanetLowLOD.cpp
+namespace SP {
+struct cSimPlanetLowLOD_s00c8_29e0 {  // defined in SPGonzago/SPSimPlanetLowLOD.cpp
     void FUN_00c82f80();  // 0x00c82f80
 }; }
 struct Big {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     void DestroyVec18();  // 0x00dfbb60
 };
-namespace SP { namespace Audio { struct cPlayerCityMusic {  // defined in SPGonzago/_at_00ea0000.cpp
+namespace SP { namespace Audio {
+struct cPlayerCityMusic {  // defined in SPGonzago/_at_00ea0000.cpp
     void FUN_00eac530();  // 0x00eac530
 }; } }
 struct cScenarioEditModeScriptActsBarUI {  // defined in SPEditors/_at_00ed0000.cpp

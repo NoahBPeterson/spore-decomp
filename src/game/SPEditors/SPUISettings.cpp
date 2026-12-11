@@ -38,13 +38,15 @@ namespace EA { namespace ResourceMan { class Key; } }
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool Init(EA::ResourceMan::Key const&, bool, unsigned int);  // 0x008120d0
 };
-namespace EA { struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct LimitStopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetTimeLimit(unsigned int, bool);  // 0x0093a480
 }; }
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 void Pollinator(UIWindowInterface*, float*);  // 0x00806d10
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90

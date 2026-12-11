@@ -23,7 +23,8 @@ extern "C" char g_147f604[];
 #include "cRefObject.h"
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { class allocator; }
-namespace SP { struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSpeciesProfile {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>&) const;  // 0x004da330
 }; }
 namespace EA { namespace Messaging { class IHandler; } }

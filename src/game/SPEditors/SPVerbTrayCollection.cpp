@@ -19,13 +19,15 @@
 #include "cSPUITooltipWinProc.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cSettingsTab.h"
-namespace SP { struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
+namespace SP {
+struct cSPEditorVerbIconTray_s005e_5d40 {  // defined in SPEditors/SPEditorVerbIconTray.cpp
     void SetLayoutID(unsigned int);  // 0x005e5e80
     void SetHaveChargeDials(bool);  // 0x005e5ea0
     void SetForceEnabled(bool);  // 0x005e5ec0
     float GetHeight();  // 0x005e6390
 }; }
-namespace SP { struct cSPEditorVerbIconTray {  // defined in SPEditors/SPEditorVerbIconTray.cpp
+namespace SP {
+struct cSPEditorVerbIconTray {  // defined in SPEditors/SPEditorVerbIconTray.cpp
     void SetShowRollover(bool);  // 0x005e6170
 }; }
 

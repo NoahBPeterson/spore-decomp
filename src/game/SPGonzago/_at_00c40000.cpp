@@ -32,13 +32,16 @@ using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cTribe; }
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPMission.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPMission.cpp
     void PickRewards();  // 0x00c4a0c0
 }; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
 }; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 namespace SP { void* SpaceGameGet(); }  // 0x01002bd0

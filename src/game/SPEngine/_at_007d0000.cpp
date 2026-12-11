@@ -25,7 +25,8 @@ using EA::Swarm::cEffectParams;
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/SerializeHelpers.h"
 namespace EA { namespace ArgScript { class cArguments; } }
-namespace EA { namespace Random { struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
+namespace EA { namespace Random {
+struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
     void SetSeed(unsigned int);  // 0x00936090
 }; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp

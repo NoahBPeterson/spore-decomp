@@ -8,10 +8,12 @@
 #include <intrin.h>
 struct GaitFoot;
 namespace EA { namespace Text { struct TextStyle; } }
-namespace SP { struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
 }; }
-namespace EA { namespace Text { struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+namespace EA { namespace Text {
+struct Typesetter {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
     void AddStyleChange(EA::Text::TextStyle const*);  // 0x0089b360
 }; } }
 struct GaitVec<GaitFoot> {  // defined in SPCreatureAnim/gait_record.cpp

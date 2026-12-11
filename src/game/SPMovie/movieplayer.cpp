@@ -11,7 +11,8 @@ extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
-namespace rw { namespace movie { struct MovieDecoder {  // defined in SPMovie/moviedecoder.cpp
+namespace rw { namespace movie {
+struct MovieDecoder {  // defined in SPMovie/moviedecoder.cpp
     void SetStreamTaps(void*, void*);  // 0x00fc91f0
     void SetOverlayStreamTap(void*);  // 0x00fc9210
 }; } }

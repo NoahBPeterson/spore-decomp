@@ -18,7 +18,8 @@
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 namespace Simulator { struct SpatialEffect; }
-namespace Simulator { struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
+namespace Simulator {
+struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
     Simulator::SpatialEffect* CreateAndStartEffect(void*, int, void*);  // 0x00c8b130
 }; }
 int FUN_00efc8f0();  // 0x00efc8f0

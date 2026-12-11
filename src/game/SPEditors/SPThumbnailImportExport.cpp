@@ -14,17 +14,20 @@
 #include "SP/cString.h"
 #include "SP/Accessor.h"
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { namespace Pollen { struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     bool GetLocalKey(unsigned __int64, EA::ResourceMan::Key*) const;  // 0x0054e460
     bool PurgeAssetById(unsigned __int64, bool);  // 0x0054ed50
 }; } }
-namespace SP { namespace Pollen { struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { namespace Pollen {
+struct PollinatorAssetMetadata {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
     wchar_t const* GetTag(unsigned int);  // 0x005509e0
     unsigned int GetConsequenceTrait(unsigned int);  // 0x00550a60
     void AddConsequenceTrait(unsigned int);  // 0x00550b00
     void SetParentAssetID(unsigned __int64);  // 0x00551b60
 }; } }
-namespace EA { namespace IO { struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
     bool FUN_00930da0(wchar_t const*);  // 0x00930da0
     void FUN_00931100(wchar_t const*, bool);  // 0x00931100
 }; } }

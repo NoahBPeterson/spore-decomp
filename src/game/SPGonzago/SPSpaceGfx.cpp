@@ -23,10 +23,12 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 namespace SP { class cSPPaletteItem; }
-namespace SP { struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Init(bool);  // 0x007c4dd0
 }; }
 struct cSPVector3;

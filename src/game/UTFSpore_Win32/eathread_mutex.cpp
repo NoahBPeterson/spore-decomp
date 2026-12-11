@@ -16,7 +16,8 @@
 #include "EA/Thread/Thread.h"
 #include <intrin.h>
 #include <new>
-namespace EA { namespace Thread { struct Semaphore {  // defined in UTFSpore_Win32/eathread_semaphore.cpp
+namespace EA { namespace Thread {
+struct Semaphore {  // defined in UTFSpore_Win32/eathread_semaphore.cpp
     int Post(int);  // 0x00922740
 }; } }
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const&); } }  // 0x00921df0

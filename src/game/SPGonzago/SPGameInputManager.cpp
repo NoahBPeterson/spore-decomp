@@ -3,7 +3,8 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include <string.h>
-namespace EA { namespace ArgScript { struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in SPGonzago/SPClassGetters.cpp
     int NumArguments() const;  // 0x00837f30
 }; } }
 

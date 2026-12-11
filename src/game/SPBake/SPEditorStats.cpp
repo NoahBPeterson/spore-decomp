@@ -14,7 +14,8 @@ struct VerbSink;
 void BuildDispatch6c10(void*, VerbSink*);  // 0x004e6c10
 struct VerbSink_s004e_7990;
 void BuildAndDispatch3(void*, VerbSink_s004e_7990*, void*, float);  // 0x004e87f0
-namespace EA { struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
+namespace EA {
+struct Variant {  // defined in UTFSpore_Win32/EAHashString.cpp
     int* GetInt() const;  // 0x0041e990
 }; }
 struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp

@@ -26,7 +26,8 @@ extern void* vtStarAux[];        // 0x0147397c
 void operator delete[](void*);  // 0x00f47380
 struct cStar_s00c8_5a30;
 namespace eastl { class allocator; }
-namespace SP { struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetSize() const;  // 0x00a1ad10
 }; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp

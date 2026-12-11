@@ -47,7 +47,8 @@ struct ResourceKey;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cTribe; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPSimulatorSpaceGame.cpp
     void GalaxyContextActivate();  // 0x01003490
     void PlanetContextDeactivate();  // 0x0100a960
     void ChangeCameraByOffset(float, float);  // 0x01003c60
@@ -59,17 +60,20 @@ struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c74280();  // 0x00c74280
     bool FUN_00c73250();  // 0x00c73250
 };
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTribe* GetPlayerTribe() const;  // 0x00bfc5f0
     void OnIdle();  // 0x00b22960
 }; }
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void SetAvatarProfile(SP::cSpeciesProfile_s004d_f2d0*);  // 0x004df3e0
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
     void SetAvatarSpecies(EA::ResourceMan::Key const&);  // 0x004df310
     SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
 }; }
-namespace SP { struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
+namespace SP {
+struct cSPSimulatorPlayerUFO_s00ff_c230 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
     void CalcMaxTravelDistance();  // 0x00ffc6d0
 }; }
 struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
@@ -79,14 +83,16 @@ struct Behavior {  // defined in SPGonzago/_at_01030000.cpp
 struct cUIHints {  // defined in Spui/SPHints.cpp
     void UnTriggerHint(unsigned int, bool);  // 0x0067c8c0
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     void Hide();  // 0x00801380
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
 };
-namespace SP { struct cTerrainCameraController {  // defined in SPTerrain/SPTerrainCameraController.cpp
+namespace SP {
+struct cTerrainCameraController {  // defined in SPTerrain/SPTerrainCameraController.cpp
     void SetFloats5(float, float, float, float, float);  // 0x00b0f720
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
@@ -113,7 +119,8 @@ struct SimPlanet {  // defined in SPGonzago/SPPlanet.cpp
 struct cHashTableD {  // defined in SPGonzago/SPPlayer.cpp
     bool Contains(unsigned int);  // 0x00c772c0
 };
-namespace SP { struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+namespace SP {
+struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
 }; }
 struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
@@ -128,7 +135,8 @@ struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
 struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
     void Activate(char, void const*, char);  // 0x00e3e350
 };
-namespace SP { struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+namespace SP {
+struct cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
     void FUN_00fe5430(unsigned int, int);  // 0x00fe5430
 }; }
 struct cSPSimulatorPlayerUFO_s00ff_d220 {  // defined in SPGonzago/SPSimulatorPlayerUFO.cpp
@@ -140,11 +148,13 @@ struct cSPSimulatorSpaceGame_s0100_77e0 {  // defined in SPGonzago/SPSimulatorSp
     void ChaseFromPlanetToSolar();  // 0x01007ed0
     void ChaseFromSolarToGalaxy();  // 0x01008100
 };
-namespace SP { struct cSPCameraControllerSolarSystem_s0101_bd10 {  // defined in SPGonzago/SPSolarSystemCameraController.cpp
+namespace SP {
+struct cSPCameraControllerSolarSystem_s0101_bd10 {  // defined in SPGonzago/SPSolarSystemCameraController.cpp
     void snapToHome();  // 0x0101bd10
     void restoreSavedView();  // 0x0101bf40
 }; }
-namespace SP { struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
+namespace SP {
+struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
     void FUN_0103fba0(ResourceKey const*, int);  // 0x0103fba0
 }; }
 struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp

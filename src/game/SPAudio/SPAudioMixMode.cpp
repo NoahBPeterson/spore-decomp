@@ -15,7 +15,8 @@
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Audio { class Command_s00a0_f350; } }
 namespace SP { class cSPCreatureAnimal; }
-namespace SP { class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+class cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
 public:
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
 }; }

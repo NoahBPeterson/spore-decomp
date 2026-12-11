@@ -12,7 +12,8 @@
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
 void operator delete[](void*);  // 0x00f47380
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool Init(bool);  // 0x007c4dd0
     bool BeginUpdate() const;  // 0x007c4fd0
     void GetViewWindow(float*, float*);  // 0x007c40c0
@@ -24,7 +25,8 @@ struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewWindowArgs(float, float);  // 0x007c4b00
     void SetBasisPtr(void*);  // 0x007c4d00
 };
-namespace SP { struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+namespace SP {
+struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0

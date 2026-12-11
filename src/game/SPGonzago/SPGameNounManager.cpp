@@ -54,7 +54,8 @@ struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
 struct cSerializerLazy {  // defined in SPEngine/_at_00690000.cpp
     bool Resolve();  // 0x00692850
 };
-namespace SP { struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+namespace SP {
+struct cVarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool Serialize(SP::cIObjectDatabaseOStream&);  // 0x00692900
 }; }
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp

@@ -4294,7 +4294,7 @@ void __stdcall FUN_00d38930(int param_1)
 }
 
 // @ 0x00d38980
-int __stdcall FUN_00d38980(int param_1)
+int __stdcall HasCreatureTutorialOccurred(int param_1)
 {
   SP::cGameNounManager_s00d3_8930* editor = SP::NounManager_s00d3_8930();
   SP::TSphere*        sphere = editor->GetCurrentTerrainSphere();

@@ -21,7 +21,8 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/GonzagoSystems.h"
-namespace SP { struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+namespace SP {
+struct cSPCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
     bool IsLeader() const;  // 0x00c232d0
 }; }
 struct cTribePlannerContext_s00ce_2330;

@@ -19,7 +19,8 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
-namespace EA { namespace ArgScript { struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
+namespace EA { namespace ArgScript {
+struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
     bool HasFlag(char const*);  // 0x008380b0
 }; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780

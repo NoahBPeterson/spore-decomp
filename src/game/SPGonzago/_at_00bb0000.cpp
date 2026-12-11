@@ -17,7 +17,8 @@
 void operator delete[](void*);  // 0x00f47380
 namespace SP { class cGameData; }
 namespace SP { class cSPCreatureAnimal; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPCreatureAnimal* GetAvatar();  // 0x00b1fdb0
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }

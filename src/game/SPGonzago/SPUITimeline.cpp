@@ -50,13 +50,15 @@ namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicActions.cpp
     void Destruct();  // 0x00421cf0
 };
-namespace SP { struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+namespace SP {
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
 }; }
 struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
     bool Empty();  // 0x007f6340
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
 }; }
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp

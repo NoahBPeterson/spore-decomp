@@ -11,7 +11,8 @@
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     unsigned int GetPlayerPoliticalID();  // 0x00b1f9d0
 }; }
 namespace SP { class cGameNounManager; }

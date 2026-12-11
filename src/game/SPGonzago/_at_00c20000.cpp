@@ -37,7 +37,8 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
+namespace SP {
+struct cAnimatingCreature {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool IsOrientStartAnim(unsigned int);  // 0x00a02710
 }; }
 struct cCreatureFactory {  // defined in SPGonzago/SPCreatureBase.cpp

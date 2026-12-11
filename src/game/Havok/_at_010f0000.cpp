@@ -19,7 +19,7 @@ struct hkRotation_s0108_2350 {  // defined in Havok/hkRotation.cpp
 struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000.cpp
     void calcManifold(hkBoxBoxManifold_s0110_b3a0&) const;  // 0x0110b3a0
 };
-int hkGsk_closestPoints(int*, unsigned char*, float*, float*);  // 0x0110fa20
+int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
 void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
 void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70

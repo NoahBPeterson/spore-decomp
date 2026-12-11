@@ -18,11 +18,13 @@
 #include "eastl/list.h"
 #include "eastl/vector.h"
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
-namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void SubStyleSetValue(EA::XHTML::Layout::Vec2 const*);  // 0x008ee740
 }; } } }
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
-namespace EA { namespace XHTML { namespace Layout { struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct RenderingContext_s008e_dc30 {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     void SubStyleGet(EA::XHTML::Layout::Vec2*);  // 0x008ee770
     void ScrollViewport(float, float, float, float);  // 0x008ee7b0
 }; } } }

@@ -21,7 +21,8 @@ void operator delete[](void*);  // 0x00f47380
 struct Any;
 struct V3;
 struct cSPPlayerInventory;
-namespace SP { struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct V3Map {  // defined in SPGonzago/SPCommunityEditor.cpp

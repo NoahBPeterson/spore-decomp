@@ -44,7 +44,8 @@ extern "C" void FUN_00c87630();
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
 namespace SP { class cSPPalettePage_s005c_1d70; }
-namespace EA { struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
+namespace EA {
+struct Variant {  // defined in SPGonzago/SPBreakpoints.cpp
     unsigned int* GetUint32() const;  // 0x0041ea00
 }; }
 namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defined in UTFSpore_Win32/EASharedLibrary.cpp
@@ -52,7 +53,8 @@ namespace eastl { struct sp_ref_vector<SP::cSPPalettePage_s005c_1d70> {  // defi
 }; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+namespace SP {
+struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
     void FUN_0104cc00(int);  // 0x0104cc00
 }; }

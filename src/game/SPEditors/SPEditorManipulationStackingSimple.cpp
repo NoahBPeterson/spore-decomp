@@ -21,13 +21,15 @@
 #include <string.h>
 void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     bool GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const;  // 0x007c4730
 }; }
 struct cSPEditorBlock_s0049_cfd0;
 void FUN_49cfd0(cSPEditorBlock_s0049_cfd0*);  // 0x0049cfd0
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);  // 0x004a7f30
-namespace SP { struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+namespace SP {
+struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void SetIndices(int);  // 0x004ad470
 }; }
 struct cUIHints {  // defined in Spui/SPHints.cpp

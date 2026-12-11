@@ -873,7 +873,7 @@ struct S : cPlantCargoInfo {
   void  FUN_00b8f9b0(int* out);                                             // 0x00b8f9b0
   bool  FUN_00b8fa40(void* stream);                                         // 0x00b8fa40
   bool  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
-  char  FUN_00b8fb70();                                                     // 0x00b8fb70
+  char  IsAvailableInCurrentPlanet();                                                     // 0x00b8fb70
   int   FUN_00b8fbb0(void* src);                                            // 0x00b8fbb0
   void* FUN_00b8fdd0(void** out, TreeNode* pos, int* key);                  // 0x00b8fdd0
   void  FUN_00b8ff60();                                                     // 0x00b8ff60
@@ -1761,7 +1761,7 @@ bool S::FUN_00b8fad0(void* stream)
 }
 
 // @ 0x00b8fb70
-char S::FUN_00b8fb70()
+char S::IsAvailableInCurrentPlanet()
 {
   char* self = (char*)this;
   char result = 0;

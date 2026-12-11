@@ -10,7 +10,8 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
 void operator delete[](void*);  // 0x00f47380
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetUnits(int);  // 0x0093a1a0
 }; }
 namespace EA { namespace Allocator { class ICoreAllocator; } }

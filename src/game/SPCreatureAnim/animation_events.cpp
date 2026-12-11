@@ -11,7 +11,8 @@
 #include <math.h>
 #include "SP/Accessor.h"
 namespace SP { struct cTerrainSphereConfig; }
-namespace SP { struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
 }; }
 namespace EA { namespace Audio { void* GetSystemAT(); } }  // 0x00a206f0

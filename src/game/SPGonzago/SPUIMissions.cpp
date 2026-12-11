@@ -45,13 +45,15 @@ namespace eastl { class allocator; }
 struct cSPUIFeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void ReloadCallback(void*, int, int, void*);  // 0x00663860
 };
-namespace SP { struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
+namespace SP {
+struct cSPMission {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cPlanet* GetSourcePlanet() const;  // 0x00c45ce0
 }; }
 namespace eastl { struct basic_string<wchar_t, eastl::allocator> {  // defined in SPGonzago/SPCinematicManager.cpp
     eastl::basic_string<wchar_t, eastl::allocator>& assign(wchar_t const*, wchar_t const*);  // 0x00423650
 }; }
-namespace SP { struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
+namespace SP {
+struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
@@ -60,10 +62,12 @@ struct cSPUIAnimator {  // defined in Spui/SPUIAnimation.cpp
 struct cSPUILayout {  // defined in Spui/SPUILayout.cpp
     bool IsVisible() const;  // 0x00810070
 };
-namespace EA { struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
+namespace EA {
+struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void Stop();  // 0x0093a2e0
 }; }
-namespace SP { struct cSPCreatureMission {  // defined in SPGonzago/SPCreatureMissions.cpp
+namespace SP {
+struct cSPCreatureMission {  // defined in SPGonzago/SPCreatureMissions.cpp
     unsigned int GetProgressLayoutID();  // 0x00c2ec30
 }; }
 struct cSPMission {  // defined in SPGonzago/SPMission.cpp

@@ -19,7 +19,8 @@ void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace SP { class cGameData; }
 namespace eastl { struct sp_vector_allocator; }
-namespace SP { struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
+namespace SP {
+struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
     void RemoveNoun(SP::cGameData*);  // 0x00b225d0
 }; }
 struct cGameNounManager {  // defined in SPGonzago/SPGameNounManager.cpp
