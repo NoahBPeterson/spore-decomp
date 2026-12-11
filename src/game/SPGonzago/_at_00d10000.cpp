@@ -807,17 +807,19 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
     uint32_t nameA;
     uint32_t nameB;
 
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == SP::kCreatureMode) {
-        nameA = 0x5ff7927;
-        nameB = 0x5ff7928;
-        FUN_00555e80(sphere->mpListA, &vec);
-    } else if (mode == SP::kTribeMode) {
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kTribeMode:
         nameA = 0x5ff7baf;
         nameB = 0x5ff7bb6;
         FUN_00555e80(sphere->mpListA, &vec);
         FUN_00555e80(sphere->mpListB, &vec);
-    } else {
+        break;
+    case SP::kCreatureMode:
+        nameA = 0x5ff7927;
+        nameB = 0x5ff7928;
+        FUN_00555e80(sphere->mpListA, &vec);
+        break;
+    default:
         if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
             operator delete[](vec.mpBegin);
         return false;
@@ -825,27 +827,32 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 
     bool okA = sphere->GetFlagValue(nameA, (int*)&foundA);
     if (okA == 0 || sphere->GetFlagValue(nameB, (int*)&foundB) == 0) {
-        SP::eGameMode mode2 = SP::GetCurrentGameMode();
-        uint32_t n = (uint32_t)(vec.mpEnd - vec.mpBegin);
+        uint32_t n;
         uint32_t flags = 0;
-        if (mode2 == SP::kCreatureMode) {
+        switch (SP::GetCurrentGameMode()) {
+        case SP::kTribeMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
             for (uint32_t i = 0; i < n; i++) {
-                uint32_t id = vec.mpBegin[i];
-                if (id == 0xe4237bd6)          flags |= 0x20000;
-                else if (id == 0x03419db6)     flags |= 0x40000;
-                else if (id == 0x630ad0eb)     flags |= 0x80000;
+                switch ((int)vec.mpBegin[i]) {
+                case 0xe5f355b3: flags |= 0x100000; break;
+                case 0xc7981631: flags |= 0x1000000; break;
+                case 0xb6295724: flags |= 0x800000; break;
+                case 0xee0c1239: flags |= 0x200000; break;
+                case 0x5961d110: flags |= 0x400000; break;
+                case 0x27cb4512: flags |= 0x2000000; break;
+                }
             }
-        } else if (mode2 == SP::kTribeMode) {
+            break;
+        case SP::kCreatureMode:
+            n = (uint32_t)(vec.mpEnd - vec.mpBegin);
             for (uint32_t i = 0; i < n; i++) {
-                int id = (int)vec.mpBegin[i];
-                if (id < -0x11f3edc6) {
-                    if (id == -0x11f3edc7)         flags |= 0x200000;
-                    else if (id == -0x49d6a8dc)    flags |= 0x800000;
-                    else if (id == -0x3867e9cf)    flags |= 0x1000000;
-                    else if (id == -0x1a0caa4d)    flags |= 0x100000;
-                } else if (id == 0x27cb4512)       flags |= 0x2000000;
-                else if (id == 0x5961d110)         flags |= 0x400000;
+                switch ((int)vec.mpBegin[i]) {
+                case 0x630ad0eb: flags |= 0x80000; break;
+                case 0x03419db6: flags |= 0x40000; break;
+                case 0xe4237bd6: flags |= 0x20000; break;
+                }
             }
+            break;
         }
         foundA = flags;
         foundB = 0;
