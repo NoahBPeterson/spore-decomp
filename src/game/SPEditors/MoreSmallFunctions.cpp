@@ -346,13 +346,6 @@ void URLString_s0067_8ff0::assignCStr(const wchar_t* s) {
   const wchar_t* e = s; while (*e) ++e;
   G(s, s + (e - s)); }
 
-// @ 0x006794e0
-struct W006794e0 { int pad; P4* b; P4* e;
-  void Ins(P4* pos, const P4& v);
-  void FUN_006794e0(const P4& v);
-};
-void W006794e0::FUN_006794e0(const P4& v) { if (b < e) { new (b++) P4(v); } else Ins(b, v); }
-
 // @ 0x00ed4b60
 struct M_00ed4b60_00e02e80 { void FUN_00e02e80(); };
 struct Panel_s00ed_4b60 { char pad[68]; M_00ed4b60_00e02e80* p; void FUN_00ed4b60(); };

@@ -31,7 +31,6 @@
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00671ba0@T00671ba0@@QAEPAU1@H@Z  00671ba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?f@S_00672750@@QAEAAU1@PB_W0@Z  00672750  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?assignCStr@URLString_s0067_8ff0@@QAEXPB_W@Z  00678ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_006794e0@W006794e0@@QAEXABUP4@@@Z  006794e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00ed4b60@Panel_s00ed_4b60@@QAEXXZ  00ed4b60  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?FUN_00ef4470@FeedList_s00ef_4470@@QAEXXZ  00ef4470  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEditors/MoreSmallFunctions.cpp  ?SetCaption@cSPEditorVerbIconTray_s00ef_5da0@@QAEXPB_W@Z  00ef5da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

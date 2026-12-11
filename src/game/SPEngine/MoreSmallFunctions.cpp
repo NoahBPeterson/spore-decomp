@@ -432,13 +432,6 @@ void Fns_s006e_c1c0::g6ec1c0(const wchar_t* s) {
   const wchar_t* e = s; while (*e) ++e;
   G(s, s + (e - s)); }
 
-// @ 0x006ed500
-struct W006ed500 { int pad; P* b; P* e;
-  void Ins(P* pos, const P& v);
-  void FUN_006ed500(const P& v);
-};
-void W006ed500::FUN_006ed500(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }
-
 // @ 0x006f3f00
 #pragma pack(push, 1)
 struct Inner_s006f_3f00 { char pad[0x170]; float field; void F1(float a0); };
@@ -561,9 +554,3 @@ struct cUFOKinestheticsTuning_s007d_bd40 { char pad[0xd8]; float field; float Ge
 #pragma pack(pop)
 float cUFOKinestheticsTuning_s007d_bd40::GetNoseTiltRate() { return field; }
 
-// @ 0x007e9350
-struct W007e9350 { int pad; P* b; P* e;
-  void Ins(P* pos, const P& v);
-  void FUN_007e9350(const P& v);
-};
-void W007e9350::FUN_007e9350(const P& v) { if (b < e) { new (b++) P(v); } else Ins(b, v); }

@@ -67,7 +67,6 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_006df090@@YAXPAI0USynthPred@@@Z  006df090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_006df120@@YAXPAI0USynthPred@@@Z  006df120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?g6ec1c0@Fns_s006e_c1c0@@QAEXPB_W@Z  006ec1c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_006ed500@W006ed500@@QAEXABUP@@@Z  006ed500  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?F1@Inner_s006f_3f00@@QAEXM@Z  006f3f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?ins@V_0074cd70@@QAEPAUE_0074cd70@@PAU2@ABU2@@Z  0074cd70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_00767760@V_00767760@@QAEXI@Z  00767760  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
@@ -84,4 +83,3 @@
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ??0T_007d0ac0@@QAE@ABU0@@Z  007d0ac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_007dad70@@YAPAXXZ  007dad70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/MoreSmallFunctions.cpp  ?GetNoseTiltRate@cUFOKinestheticsTuning_s007d_bd40@@QAEMXZ  007dbd40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/MoreSmallFunctions.cpp  ?FUN_007e9350@W007e9350@@QAEXABUP@@@Z  007e9350  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
