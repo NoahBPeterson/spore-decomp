@@ -1,4 +1,3 @@
-00b51bb0  90  FUN_00b51bb0 find(key); complete behavior (bucket walk, end-bucket fallback); returns out in eax (caller 00b57840 reads eax); equiv=PASS 251/251 100% /O2 /MD /Gy /EHsc /TP --require-all
 00b51cc0  137  FUN_00b51cc0 erase-one->iterator; complete behavior (bucket/prev-chain unlink + recycle); equiv=UNSUPPORTED (0/400 synthetic inputs valid: this-object deref faults for both)
 00b51d50  150  FUN_00b51d50 tick/expire over embedded table at +0x1858; complete behavior (dt decrement + erase<=0); equiv=PASS 241/241
 00b51ee0  313  FUN_00b51ee0 intrusive-ptr release; complete behavior (refcount==1 gate, recursive +0x70 release, conditional map unlink via 0xb51e30/0xb4f8a0); equiv=WEAK 353 valid, 50.4% cov

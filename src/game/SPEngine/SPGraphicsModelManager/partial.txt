@@ -15,7 +15,6 @@
 00748530 327 FilterModelSphere approximated (transform/pick protocol guessed)
 00748ad0 241 model pick/distance helper approximated
 0074b390  -  partial: eastl::partial_sort<cOccluder*> (254B template) stubbed.
-0074c020  -  partial: vector::insert element 0x18B (334B) stubbed.
 00750180  -  partial: helper (386B) stubbed. match/slices/s00750180/s00750180.cpp mentions this address and may hold an earlier draft.
 007503a0  -  partial: SP::cModelWorld::~cModelWorld (415B) stubbed.
 007505a0  -  partial: SP::cModelWorld::PreloadModels (479B) stubbed.

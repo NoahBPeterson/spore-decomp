@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-00820bb0 193 complete eastl::vector<T*>::DoInsertValue (generic ptr vec); register assignment esi/edi swapped, ebp save placement

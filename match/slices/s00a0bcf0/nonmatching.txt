@@ -11,7 +11,6 @@
 # Gate verdicts for the four non-exact rows are the ones recorded in the difftest runs below;
 # the slice's equivalence gate was not re-run at these flags.
 
-00a0bcf0 375 ItemVec::DoInsertValue; inlined Rec ctor and EASTL grow bookkeeping diverge (sibling 00a08b00 insertAt / 00a093b0 nonmatching for the same reason); equiv FAIL 5/5 valid inputs
 
 00a0be60 553 ItemVec::DoInsertValues; EASTL range-insert reallocation dance (FUN_00a09560 / FUN_00a09cc0 argument-slot mapping) not reproducible; equiv WEAK 180/400 valid, 13.3% coverage
 

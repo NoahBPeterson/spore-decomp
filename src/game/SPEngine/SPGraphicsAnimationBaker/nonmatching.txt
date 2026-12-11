@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-006c13f0 369 other: fixed_vector<38-byte element>::DoInsertValue(pos, value) (__thiscall ret 8, was a free function): complete; element copies and the tail differ from retail in register choice
 006c1680 149 arena skin-sink collection; complete, size 193 vs 1110. Object-vector build (0x38-stride arena entries seeded by sub_11e0b85) plus FUN_006c24b0 merge; equiv UNSUPPORTED (only 0/400 inputs valid: import _decode_pointer + faults). flags: /O2 /MD /Gy /EHsc /TP
 006c1ae0 204 SP::cAnimationBaker::GetBakedAnimations; complete, size 236 vs 333. Bit-field gate on the +0x10 pool handle, manager lookup, arena collection and caching-type set; equiv UNSUPPORTED (2 unresolved references: EAGetManager, IDGenerator). flags: /O2 /MD /Gy /EHsc /TP

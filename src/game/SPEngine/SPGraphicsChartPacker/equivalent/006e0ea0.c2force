@@ -1,6 +1,0 @@
-# 0x006e0ea0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsChartPacker.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?FillVertices@ChartSet@@QAEXPAH@Z newRef ebp
-scratch ?FillVertices@ChartSet@@QAEXPAH@Z t302 eax
-scratch ?FillVertices@ChartSet@@QAEXPAH@Z t309 edx
-order ?FillVertices@ChartSet@@QAEXPAH@Z 2 15 < 17
