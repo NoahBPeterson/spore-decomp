@@ -54,6 +54,9 @@ using SP::cStarRecord;
 using SP::cGameInfo;
 using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void DestroyConnectingDialog(bool);  // 0x0063c060
 wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
 namespace EA { namespace Process { bool OpenBrowser(wchar_t const*, bool); } }  // 0x00935fb0
@@ -1445,7 +1448,6 @@ struct cEditorYouTubeVideoUploadMessage_s0063_d9e0 {
 };
 void __cdecl CString_Sprintf(eastl::string_s0063_d9e0* str, const char* fmt, ...);      // 0x472fe0
 int  __cdecl FNV1_String16A(uint32_t seed, const void* s, int n);            // 0x932f30
-void* __cdecl GetPropertyManager_s0063_d9e0();                                          // 0x67de30
 void __cdecl SaveNamedResource(eastl::string_s0063_d9e0* dst, const void* a, void* b);        // 0x6b4010
 void* __cdecl operator_new_ea(unsigned int size, const char* tag, int, int, int, int);  // 0x0F473A0
 struct IReleasable { virtual void r0(); virtual void Release(); virtual void r2(); };
@@ -2135,13 +2137,9 @@ extern "C" const char gEmptyString16[];              // 0x1667bac
 extern "C" void* __cdecl Audio_GetSystemAT();                      // 0xa206f0
 extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
-extern "C" void* __cdecl SP_GetSaveArea(int id);                   // 0x6b1f90
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
-extern "C" void* __cdecl WindowManager();              // 0x67caa0
-extern "C" void* __cdecl GameTimeManager();            // 0xb3d380
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
 extern "C" void __cdecl AutoSizeWindowForText(void* win, int a, int b); // 0x806e40
-extern "C" void* __cdecl PropertyManager();                       // 0x67de30
 extern "C" void* g_ytLoginKey;                                     // 0x15ad36c
 typedef unsigned char  uchar;
 typedef unsigned short ushort;
@@ -2256,7 +2254,6 @@ struct MovieHandler { void* mVtbl; u32 mSrv;                   // IHandler subob
 struct VtblPart { void* mVtbl0; };                            // primary vtable at +0x00
 int   __cdecl sprintfA(void* str, const char* fmt, ...);      // 0x00472fe0
 int   __cdecl sprintfW(void* str, const wchar_t* fmt, ...);   // 0x0041e050
-void* __cdecl GetSaveArea_s00f0_5ee0(u32 id);                            // 0x006b1f90
 void* __cdecl ConvertToString8(void* out, void* in, int a3);  // 0x0093c570
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, u32 n); // 0x0093c440
 struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
@@ -2267,7 +2264,6 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
 char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name);          // 0x006375e0 (string by value, freed by the callee)
 void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
-void* __cdecl FUN_0067dcc0();                                 // 0x0067dcc0 MessageServer
 void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00809db0(MovieHandler* obj, u32 msg);       // 0x00809db0 UI::CalloutMessageBox
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
@@ -2381,21 +2377,14 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
 // ---- items of slice s00f05ee0 end
 
 // ---- items of slice s00f06d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*        F_0067dd30();               // 0x0067dd30 ConfigManager
 extern void*        F_00607a60();               // 0x00607a60 Pollen::AuthManager
 extern void         F_00809db0(void* ctx, const wchar_t* text);      // 0x00809db0 CalloutMessageBox
 extern unsigned char F_0063b890();              // 0x0063b890 GetYTPrompt
 extern unsigned char F_0063c0a0();              // 0x0063c0a0 IsLocaleEnglish
 extern void*        F_00a206f0();               // 0x00a206f0 EA::Audio::GetSystemAT
-extern void*        F_0067cb10();               // 0x0067cb10 MovieSystem
-extern void*        F_006b1f90(int area);       // 0x006b1f90 SP_GetSaveArea
 extern void         F_004af210(void* props, int key, unsigned int* out); // 0x004af210
 extern void         F_00472fe0(void* dest, const char* fmt, ...);    // 0x00472fe0 string::sprintf
 extern void*        F_00f04530(bool b);         // 0x00f04530
-extern void*        F_0067ddd0();               // 0x0067ddd0 EffectsManager
-extern void*        F_0067caa0();               // 0x0067caa0 WindowManager
-extern void*        F_0067dcc0();               // 0x0067dcc0 MessageServer
-extern void*        F_00b3d380();               // 0x00b3d380 GameTimeManager
 extern const wchar_t g_01667bac[];              // 0x01667bac eastl::gEmptyString16
 extern void*         g_015fd918;                // 0x015fd918 app properties
 struct Msg;
@@ -3415,7 +3404,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
 {
     // 1. Look up / create the property list that carries the YouTube credentials.
     uint32_t key = FNV1_String16A(0x811c9dc5, gYTPropName, 1);  // 0x932f30
-    IPropertyList_s0063_d9e0* pm = (IPropertyList_s0063_d9e0*)GetPropertyManager_s0063_d9e0(); // 0x67de30
+    IPropertyList_s0063_d9e0* pm = (IPropertyList_s0063_d9e0*)SP::PropertyManager(); // 0x67de30
 
     void* pl = 0;                                             // [esp+0x10]
     if (pl)
@@ -4110,7 +4099,7 @@ void Movie::LayoutYouTube()
 // @ 0x00f055c0
 void Movie::SaveUploadSettings()
 {
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     void* pl = 0;
     ((void (__thiscall*)(void*, int, int, void**))
      ((void**)*(void**)pm)[0x2c / 4])(pm, 0x3a39cb0d, 0x11ac192, &pl);
@@ -4207,10 +4196,10 @@ void Movie::RefreshPanel()
     }
 
     void* dialog = lay->FindWindowByID(0xffffffff, 1);
-    void* wm = WindowManager();
+    void* wm = SP::WindowManager();
     if (!((uchar (__thiscall*)(void*, void*))((void**)*(void**)wm)[0x80 / 4])(wm, dialog)) {
         SPUIHelpers_BeginModal(dialog, 0, 0);
-        void* gt = GameTimeManager();
+        void* gt = SP::GameTimeManager();
         ((SpGameTime*)gt)->IncPauseGate(0x4bf38a4);
     }
     at<int>(this, 0x28) = 1;
@@ -4345,7 +4334,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
     *((void**) (wbuf + 0x04)) = (void*) 0x1667bae;
     sprintfW(wbuf, L"%s.avi", p54);
 
-    void* area = GetSaveArea_s00f0_5ee0(0x11ac197);
+    void* area = SP_GetSaveArea(0x11ac197);
     void* obj;
     if (area == 0)
         obj = 0;
@@ -4371,7 +4360,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
     }
     sprintfA(msg + 0x60, "%s", *((void**) (msg + 0x68)));
 
-    void* msvr = FUN_0067dcc0();
+    void* msvr = SP::MessageServer();
     ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x55e8bc8, msg + 0x10, (void*) 0);
 
     ((::cEditorYouTubeVideoUploadMessage*)msg)->::cEditorYouTubeVideoUploadMessage::~cEditorYouTubeVideoUploadMessage();   // 0x0063c750
@@ -4450,7 +4439,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         sprintfA(s2, "%s", *((void**) s));
     }
     if (!failed) {
-        void* msvr = FUN_0067dcc0();
+        void* msvr = SP::MessageServer();
         ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x56cd8c4, s1, (void*) 0);
     }
     {
@@ -4643,9 +4632,9 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             F_00f06660();
             return true;
         case 0x5665f58: {                               // toggle a config value
-            void* cm = F_0067dd30();
+            void* cm = SP::ConfigManager();
             bool on = ((int (__thiscall*)(void*, int))((*(void***)cm)[0x30 / 4]))(cm, 0x5664a8b) != 0;
-            void* cm2 = F_0067dd30();
+            void* cm2 = SP::ConfigManager();
             ((void (__thiscall*)(void*, int, int))((*(void***)cm2)[0x2c / 4]))(cm2, 0x5664a8b, on ? 0 : 1);
             return true;
         }
@@ -4716,7 +4705,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
         case 0x78d57d0:
         case 0x78ec978: {
             // ---- media capture / YouTube metadata ---------------------------
-            void* msys = F_0067cb10();
+            void* msys = SP::MovieSystem();
             if (((unsigned char (__thiscall*)(void*))((*(void***)msys)[0x30 / 4]))(msys)) {
                 ((void (__thiscall*)(void*))((*(void***)msys)[0x38 / 4]))(msys);
                 return true;
@@ -4748,7 +4737,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
 
             cs.Ctor(0x7518573e, 0x5dbc9ee, 0);
             m54.append(cs.GetText());
-            void* area = F_006b1f90(0x11ac197);
+            void* area = SP_GetSaveArea(0x11ac197);
             const wchar_t* name =
                 (const wchar_t*)((unsigned int (__thiscall*)(void*))((*(void***)area)[0x28 / 4]))(area);
             m64.append(name);
@@ -4796,7 +4785,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
 
     switch (msgId) {
     case 0x7c651b1: {
-        void* gtm = F_00b3d380();
+        void* gtm = SP::GameTimeManager();
         ((GameTime*)gtm)->F_00b32250(0x4bf38a7);
 
         void* q = m_c4;
@@ -4810,7 +4799,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         }
 
         if (!m_f1) {
-            void* em = F_0067ddd0();
+            void* em = SP::EffectsManager();
             unsigned char (__thiscall* play)(void*, int, int, void*) =
                 (unsigned char (__thiscall*)(void*, int, int, void*))((*(void***)em)[0x2c / 4]);
             void* param = ((AutoRef_s00f0_6d40*)&m_c4)->F_00a16f40();
@@ -4822,7 +4811,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         }
 
         if (m_f1) {
-            void* wm = F_0067caa0();
+            void* wm = SP::WindowManager();
             void* w = ((void* (__thiscall*)(void*))((*(void***)wm)[0x04 / 4]))(wm);
             if (w)
                 ((MainWin*)((char*)w - 4))->F_008143a0();
@@ -4952,7 +4941,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         F_00809db0(ctx, (const wchar_t*)0x15ad4b0);
         m20 = 0xb;
         tmp.mPtr = (void*)0x55e7aed;
-        void* ms = F_0067dcc0();
+        void* ms = SP::MessageServer();
         ((void (__thiscall*)(void*, int, void**, int))((*(void***)ms)[0x14 / 4]))
             (ms, 0x5d313c7, &tmp.mPtr, 0);
         return true;

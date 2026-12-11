@@ -4,6 +4,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+void __fastcall SerCollection_RemoveAll(char*);  // 0x00999000
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
@@ -66,7 +67,6 @@ extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 extern void* FUN_008de1a0();                                             // service-manager singleton accessor
 extern wchar_t g_emptyWStr[2];     // 0x1667bac (empty string literal storage)
 extern void __fastcall FUN_00999050_(char*) throw();       // SerCollection::ClearObjects helper (0x999050)
-extern void __fastcall FUN_00999000_(char*) throw();       // SerCollection::RemoveAll (0x999000)
 typedef unsigned int uint;
 struct PluginVecRaw { void FUN_004b5440(); };   // eastl::vector<T*> dtor body, thiscall
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
@@ -234,7 +234,7 @@ SerCollection_s0099_9110::~SerCollection_s0099_9110()
     mAutoUpdate = 0;
   }
   ((IClearSlot*)(void*)this)->Clear();
-  FUN_00999000_((char*)this);
+  SerCollection_RemoveAll((char*)this);
   if (((int)((char*)mName.c - (char*)mName.b) & -2) > 2 && mName.b != 0)
     operator_delete(mName.b);
   if (mObjects.b != 0 && ((int*)mObjects.b)[-1] != 0)
@@ -252,7 +252,7 @@ void SerCollection_s0099_9110::Shutdown()
     mAutoUpdate = 0;
   }
   ((IListener*)(void*)this)->ClearObjects();
-  FUN_00999000_((char*)this);
+  SerCollection_RemoveAll((char*)this);
   mImports.clear();
   mExports.clear();
 }

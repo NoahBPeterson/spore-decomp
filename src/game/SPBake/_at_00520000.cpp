@@ -6,6 +6,8 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+void* UninitCopy1c(void*, void*, void*);  // 0x00527a70
+void* UninitCopy18(void*, void*, void*);  // 0x00527b70
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
@@ -202,7 +204,6 @@ struct VectorElem38 : VectorBase_s0052_66f0<Elem38_s0052_66f0> {
 struct Elem18 {
     uint32_t data[6];
 };
-Elem18* UninitCopy18(Elem18* first, Elem18* last, Elem18* dest);      // 0x00527b70
 struct VectorElem18 : VectorBase_s0052_66f0<Elem18> {
     typedef Elem18 value_type;
     typedef uint32_t size_type;
@@ -212,7 +213,6 @@ struct VectorElem18 : VectorBase_s0052_66f0<Elem18> {
 struct Elem1c {
     uint32_t data[7];
 };
-Elem1c* UninitCopy1c(Elem1c* first, Elem1c* last, Elem1c* dest);      // 0x00527a70
 struct VectorElem1c : VectorBase_s0052_66f0<Elem1c> {
     typedef Elem1c value_type;
     typedef uint32_t size_type;

@@ -27,6 +27,8 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+struct AnimInfoStorage;
+AnimInfoStorage* FillCopyAnimInfoRange(AnimInfoStorage*, AnimInfoStorage*, AnimInfoStorage const*);  // 0x007f7ce0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 #pragma intrinsic(_ReadWriteBarrier)
@@ -340,8 +342,6 @@ extern "C" void __cdecl UninitializedMoveCommitAnimInfo(
     AnimInfoStorage* first, AnimInfoStorage* last, void* alloc);                              // 0x007f5fa0
 extern "C" AnimInfoStorage* __cdecl UninitializedFillNAnimInfo(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value);                          // 0x007f7a30
-extern "C" void __cdecl FillAnimInfo(
-    AnimInfoStorage* first, AnimInfoStorage* last, const AnimInfoStorage* value);             // 0x007f7ce0
 extern "C" void __cdecl CopyBackwardAnimInfo(
     AnimInfoStorage* first, AnimInfoStorage* last, AnimInfoStorage* dst);                     // 0x007f7db0
 extern "C" void __cdecl UninitializedCopyAnimInfoIter(
@@ -1554,7 +1554,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
                 UninitializedCopyAnimInfoTag(&unusedOut1, mid, oldEnd, oldEnd, tag1);
                 mpEnd += count;
                 CopyBackwardAnimInfo(pos, mid, oldEnd);
-                FillAnimInfo(pos, pos + count, &tmp);
+                FillCopyAnimInfoRange(pos, pos + count, &tmp);
             } else {
                 UninitializedFillNAnimInfoVoid(oldEnd, count - tail, &tmp);
                 mpEnd += count - tail;
@@ -1562,7 +1562,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
                 AnimInfoStorage* unusedOut2;
                 UninitializedCopyAnimInfoTag(&unusedOut2, pos, oldEnd, mpEnd, tag2);
                 mpEnd += tail;
-                FillAnimInfo(pos, oldEnd, &tmp);
+                FillCopyAnimInfoRange(pos, oldEnd, &tmp);
             }
             ReleaseRef(tmp.mpObject);
             ReleaseRef(tmp.mAnimation.mTimer.mpTimeFunction);

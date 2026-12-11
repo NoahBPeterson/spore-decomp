@@ -34,6 +34,10 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include "sse_helpers.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "eastl/allocator.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+float RandomRange(float, float);  // 0x00572a10
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -238,7 +242,6 @@ int __cdecl GetUniverseContext();                                    // 0x102108
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
-void* __cdecl NounManager();                                         // 0x00b3d300
 struct GameNounManagerObj {
     void* GetPlayerCivilization();                                   // 0x00b25fb0 (thiscall)
 };
@@ -325,8 +328,6 @@ struct IHaveProp12 {
     virtual void GetPropertyAt12(void* a, void* b, int c);   // +0x30 (slot 12)
 };
 void* __cdecl Mgr67de40();                              // 0x0067de40
-void* __cdecl ResourceManager();                        // 0x0067dcd0
-void* __cdecl PropertyManager();                        // 0x0067de30
 void* __cdecl GetPropertyAsKey(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
@@ -523,7 +524,6 @@ extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 float DAT_016a0b28[9];
 extern void* FUN_0067dd50();                            // 0x0067dd50
-extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
@@ -689,7 +689,6 @@ struct RandomLinearCongruential
     double RandomDoubleUniform();                                      // 0x009360d0
 };
 extern RandomLinearCongruential g_Random;                              // 0x01601760
-float RandomFloatRange(float lo, float hi);                            // 0x00572a10 (cdecl)
 static __forceinline float RandInline(float lo, float hi)
 {
     double dlo = lo;
@@ -749,7 +748,6 @@ virtual void v24();
     virtual void Find(uint hash, int zero, IEff** out);                // +0x2c (ret 0xc)
 };
 EffectsMgr* EffectsManager();                                          // 0x0067ddd0
-uint FNV1_String16(const wchar_t* s, uint seed, int mode);             // 0x00932f30 (cdecl)
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 extern StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
@@ -1316,7 +1314,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (CivModeStrategy()->IsValid()) {
-        void* pPlayerCity = ((GameNounManagerObj*)NounManager())->GetPlayerCivilization();
+        void* pPlayerCity = ((GameNounManagerObj*)SP::NounManager())->GetPlayerCivilization();
         if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
             return false;
     }
@@ -1564,10 +1562,10 @@ uint32_t* AssetDiscovery_Data::GetSceneKeyOut(uint32_t* pOut)
         pk->mId = 0x2f7d0004u;
         pk->mFlags = (pk->mFlags & 0xffffff01u) | 1u;
     }
-    IResourceManager* pMgr = (IResourceManager*)ResourceManager();
+    IResourceManager* pMgr = (IResourceManager*)SP::ResourceManager();
     if (!pMgr->LoadKey(pOut, 0, 0, 0, 0, 0)) {
         IPropertyHandle* prop = 0;
-        IPropertyManager* pm = (IPropertyManager*)PropertyManager();
+        IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
         if (prop != 0) {
             IPropertyHandle* pOld = prop;
             prop = 0;
@@ -1585,7 +1583,7 @@ uint32_t* AssetDiscovery_Data::GetSceneKeyOut(uint32_t* pOut)
 uint32_t* AssetDiscovery_Data::GetStatKeyOut(uint32_t* pOut)
 {
     IPropertyHandle* prop = 0;
-    IPropertyManager* pm = (IPropertyManager*)PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     if (prop != 0) {
         IPropertyHandle* pOld = prop;
         prop = 0;
@@ -1786,7 +1784,7 @@ bool AssetDiscovery_Data::CollectTerrainKeys(eastl_u32vec* pOut)
 {
     if (mEnumValue == 0x7fffffff) {
         if (mField_08 == 0x2b978c46u) {
-            void* pSphere = ((NounObj*)NounManager())->GetTerrainSphere();
+            void* pSphere = ((NounObj*)SP::NounManager())->GetTerrainSphere();
             uint32_t v;
             if ((int)mField_84 >= 1)
                 v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xa426730bu);
@@ -2156,7 +2154,7 @@ void CB::m3b0(char param_2)
 // @ 0x00dda500
 void FUN_00dda500(void* edi)
 {
-    void* p = FUN_0067dd10();
+    void* p = SP::App();
     p = vc0_ret(p, 0x50);
     p = vc0_ret(p, 0x38);
     int iv = 0;
@@ -2461,7 +2459,7 @@ void Swarm_s00dd_be40::SpawnOne()
             if (g_effectName.mpBegin != g_effectName.mpEnd)
             {
                 EffectsMgr* em = EffectsManager();
-                em->Find(FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
+                em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
                 if (eff)
                 {
                     eff->Slot0();
@@ -2475,7 +2473,7 @@ void Swarm_s00dd_be40::SpawnOne()
             float c = cosf(half);
             boid->mRot = MakeQuat(s * g_axis.x, s * g_axis.y, s * g_axis.z, c);
 
-            float half2 = RandomFloatRange(0.0f, g_maxAngle) * 0.5f;
+            float half2 = RandomRange(0.0f, g_maxAngle) * 0.5f;
             float s2 = sinf(half2);
             float c2 = cosf(half2);
             Quat q2 = MakeQuat(boid->mAxis.x * s2, boid->mAxis.y * s2, boid->mAxis.z * s2, c2);
@@ -2492,12 +2490,12 @@ void Swarm_s00dd_be40::SpawnOne()
                 boid->mPos.z = RandInline(-600.0f, boid->mE0);
             } while (len < k_min35 && FindNearest(&boid->mPos, 0) < 30.0f && cnt++ < 1000);
 
-            boid->mE0 = RandomFloatRange(0.0f, g_maxE0);
-            float r = RandomFloatRange(g_scaleLo, g_scaleHi);
+            boid->mE0 = RandomRange(0.0f, g_maxE0);
+            float r = RandomRange(g_scaleLo, g_scaleHi);
             boid->mA8 = r;
             boid->m98 = r;
             boid->mD4 = 0;
-            boid->mDC = RandomFloatRange(g_dLo, g_dHi);
+            boid->mDC = RandomRange(g_dLo, g_dHi);
             boid->mV18.x = 0.0f; boid->mV18.y = 0.0f; boid->mV18.z = g_z;
             push_back(pBoid);
         }

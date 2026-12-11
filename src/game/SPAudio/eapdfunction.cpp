@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class* class_new(EA::Audio::Eapd::t_symbol, void*, void*, int, int, int, int); } } }  // 0x00a48ea0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
@@ -123,8 +126,6 @@ t_symbol* gensym(t_symbol* out, const char* s);                          // 0xa6
 namespace EA {
 namespace Audio {
 namespace Eapd {
-t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
-                     int size, int flags, int a1, int a2);               // 0xa48ea0
 }
 }
 }
@@ -417,7 +418,7 @@ bool g_function_setup()
     t_symbol* sym;
 
     sym = gensym(&s, "function");
-    spFunctionClass = class_new7(*sym, (void*)function_new, (void*)function_free, 0x70, 0, 9, 0);
+    spFunctionClass = EA::Audio::Eapd::class_new(*sym, (void*)function_new, (void*)function_free, 0x70, 0, 9, 0);
     bool ok = spFunctionClass != 0;
     ok &= class_doaddfloat(spFunctionClass, (void*)function_float);
     sym = gensym(&s, "inrange");

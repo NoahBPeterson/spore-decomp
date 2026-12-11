@@ -10,7 +10,6 @@
 extern "C" void* __cdecl FUN_00921580(void*);      // eastl::RBTreeIncrement
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
-extern "C" void* __cdecl EA_Trace_GetServer();           // 0x9234c0
 extern "C" const char* __cdecl Tokenize(const char* s, const char** end, const char* delims);   // 0x840890
 extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
 extern "C" void __cdecl Output(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output
@@ -18,6 +17,7 @@ extern "C" void __cdecl Output(void*, const char*, ...);                // 0x008
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
+namespace EA { namespace Trace { void* GetServer(); } }  // 0x009234c0
 #pragma intrinsic(memcpy)
 
 // ---- items of slice s0067eae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -860,7 +860,7 @@ bool CheatMgr::Init()
     AppCheatHandler* h = new("App/CheatManager", 0, 0, 0, 0) AppCheatHandler(this);
     TC1(void, mParser.p, 0xbc, AppCheatHandler*, h);
     TC0(void, mParser.p, 0x30);
-    void* tr = EA_Trace_GetServer();
+    void* tr = EA::Trace::GetServer();
     if (tr) {
         AppCheatConsole* c = new("App/CheatManager", 0, 0, 0, 0) AppCheatConsole("AppConsole", this);
         TC1(void, tr, 0x1c, AppCheatConsole*, c);
@@ -1017,7 +1017,7 @@ bool CheatMgr::Shutdown()
 {
     if (!mParser.p)
         return false;
-    void* tr = EA_Trace_GetServer();
+    void* tr = EA::Trace::GetServer();
     if (tr) {
         IRef* c = 0;
         if (TC2(bool, tr, 0x2c, const char*, "AppConsole", IRef**, &c))

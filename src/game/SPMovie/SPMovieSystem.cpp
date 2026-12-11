@@ -28,6 +28,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "sse_helpers.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -324,10 +325,8 @@ struct EAMutex_s00fd_8190 {  // 0x009221b0 / 0x00922270
 void* GetSaveArea(const char* name);                        // 0x006b1f90
 int   FUN_009309b0(void* buf, int a, int b, int c);         // 0x009309b0
 void* GetDefaultAllocator();                                // 0x0041df40
-void* SP_MessageServer_s00fd_8190();                                   // 0x0067dcc0
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
-void* EA_ResourceMan_GetManager();                          // 0x0067dcd0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
 struct MovieEncoderAvi {
@@ -482,9 +481,6 @@ extern u32   DAT_01493980;
 extern u32   DAT_01493990;
 extern u8    DAT_013eb8a4[];  // "Graphics"
 extern u8    DAT_013ebc58[];  // "App"
-void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
-void* __cdecl  FUN_0067dcc0();                       // SP::MessageServer
-void* __cdecl  FUN_0067de20();                       // SP::CheatManager
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
@@ -1126,7 +1122,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     }
 
     ((EAMutex_s00fd_8190*)mx)->Unlock();
-    ((F3)Vt(SP_MessageServer_s00fd_8190())[0x14 / 4])(SP_MessageServer_s00fd_8190(), 0x062ff413, 0, 0);
+    ((F3)Vt(SP::MessageServer())[0x14 / 4])(SP::MessageServer(), 0x062ff413, 0, 0);
     ((EAMutex_s00fd_8190*)mx)->Lock((void*)0x01493900);
     ((EAMutex_s00fd_8190*)mx)->Unlock();
     return true;
@@ -1168,7 +1164,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     char* p = (char*)this;
     if (*(void**)(p + 0x34) != 0) return false;
 
-    void* rm = EA_ResourceMan_GetManager();
+    void* rm = SP::ResourceManager();
     void* res = ((Fp1)Vt(rm)[0x58 / 4])(rm, (int)pInfo);
     if (!res) return false;
 
@@ -1298,7 +1294,7 @@ void cMovieCheat::Execute(int argc)
 // @ 0x00fd90c0
 bool MovieSys::Init()
 {
-    void* mm = FUN_0067dd70();
+    void* mm = SP::MaterialManager();
     ((void(__thiscall*)(void*, u32, void*, void*))VTP(mm)[0x2c / 4])(
         mm, 4, &DAT_01493980, raw + 0x24);
 
@@ -1357,21 +1353,21 @@ bool MovieSys::Init()
 
     p = operator new[](0x110, (const char*)DAT_013ebc58, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd8c40(this) : 0;
-    void* cheat = FUN_0067de20();
+    void* cheat = SP::CheatManager();
     ((void(__thiscall*)(void*, const char*, void*, int))VTP(cheat)[0x18 / 4])(
         cheat, "movie", p, 0);
 
     void* param = raw + 8;
     void* ms;
-    ms = FUN_0067dcc0();
+    ms = SP::MessageServer();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee1008);
-    ms = FUN_0067dcc0();
+    ms = SP::MessageServer();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100e);
-    ms = FUN_0067dcc0();
+    ms = SP::MessageServer();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100f);
-    ms = FUN_0067dcc0();
+    ms = SP::MessageServer();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9a);
-    ms = FUN_0067dcc0();
+    ms = SP::MessageServer();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9c);
     return true;
 }

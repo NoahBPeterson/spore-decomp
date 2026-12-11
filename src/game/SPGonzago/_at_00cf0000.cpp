@@ -2,6 +2,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
 #pragma warning(disable: 4100)
 
 // This module rebuilds the SPGonzago city input/display strategy entry points
@@ -19,7 +21,6 @@ typedef signed int     i32;
 u8    __cdecl FUN_00b7c780();                                     // 0x00b7c780
 u32   __cdecl FUN_00b7c770();                                     // 0x00b7c770
 void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound);  // 0x00b7c810
-void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
 
 // COps: opaque manager reached through FUN_00cf74c0(); the member list mirrors the
@@ -117,19 +118,15 @@ struct cCityInputStrategy
 };
 
 // Accessors, singleton getters and constructors defined in sibling modules.
-extern "C" SP::cGameNounManager *SP_NounManager();                         // 0x00b3d300
 extern const float kOne;        // 0x1485720 == 1.0f
-extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
-extern "C" void *GameInputManager();    // 0x00b3d250
 extern const float kCivRatioConst;      // 0x1471064
 extern const float kZero;               // 0x1485378
 struct CivRatioT {
     float GetResourceRatio(u32 key);   // 0x00bf1880 cCivilization method, thiscall ret 4
 };
-extern "C" void *SP_ConfigManager();        // 0x0067dd30
 extern "C" void  *g_opNew();                 // 0x00f473a0 operator new
 extern "C" void  *FUN_00cf4ca0();            // 0x00cf4ca0 cCityInputStrategy ctor (thiscall)
 extern "C" void  *FUN_00ceb090();            // 0x00ceb090 cCityDisplayStrategy ctor (thiscall)
@@ -139,9 +136,7 @@ extern "C" void   FUN_00cf4c00();            // 0x00cf4c00 (thiscall)
 extern "C" void   FUN_00cf1500();            // 0x00cf1500 (thiscall)
 extern "C" void  *FUN_0067cab0();            // 0x0067cab0
 extern "C" void   FUN_00801bb0();            // 0x00801bb0 CurMgr::FindLocal (thiscall)
-extern "C" void  *FUN_00b3d230();            // 0x00b3d230
 extern "C" void   FUN_00b5cde0();            // 0x00b5cde0 (thiscall)
-extern "C" void  *SP_GetCameraCtl();         // 0x00b3d280
 extern "C" void   FUN_00cf28f0();            // 0x00cf28f0 cCityInputStrategy::SetDefaultPickPriorities
 extern "C" void   FUN_00b316d0();            // 0x00b316d0 (thiscall)
 extern const float k42c80000;                // 0x13ec4d0 == 100.0f
@@ -193,7 +188,7 @@ void __stdcall FUN_00cf0eb0(u32 param_1)
 // @ 0x00cf0ed0
 void cCityInputStrategy::FUN_00cf0ed0()
 {
-    void* gim = FUN_00b3d250();
+    void* gim = SP::GameInputManager();
     mField12c = ((u32 (__thiscall*)(void*))VT(gim)[0x34 / 4])(gim);
 }
 
@@ -228,7 +223,7 @@ void __stdcall FUN_00cf0f40(void* param_1, u32 param_2)
 // @ 0x00cf6df0
 void FUN_00cf6df0()
 {
-    void *gtm = GameTimeManager();
+    void *gtm = SP::GameTimeManager();
     typedef void (__thiscall *DecPauseFn)(void *self, u32 hash);
     ((DecPauseFn)FUN_00b32250)(gtm, kGameTimeCityGate);
     while (*(u32 *)((u8 *)FUN_00b3d4f0() + 0x54) != 0) {
@@ -243,7 +238,7 @@ void FUN_00cf6df0()
 float FUN_00cf6e70()
 {
     float local = 0.0f;
-    void *civ = SP_NounManager()->GetPlayerCivilization();
+    void *civ = SP::NounManager()->GetPlayerCivilization();
     if (civ != 0) {
         float military = ((CivRatioT*)civ)->GetResourceRatio(kResMilitary);
         float religious = ((CivRatioT*)civ)->GetResourceRatio(kResReligious);
@@ -288,7 +283,7 @@ inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
 float FUN_00cf7090()
 {
     float result = kCivRatioConst;
-    void *civ = SP_NounManager()->GetPlayerCivilization();
+    void *civ = SP::NounManager()->GetPlayerCivilization();
     if (civ == 0) {
         return result;
     }
@@ -322,14 +317,14 @@ void __fastcall FUN_00cf71d0(void *self, void * /*edx*/, u32 arg)
         if (arg == kCityEntryId) {
             ((void (__thiscall *)(void *))FUN_00cf14d0)(*(void **)(s + 0xe8));
         }
-        void *cfg = SP_ConfigManager();
+        void *cfg = SP::ConfigManager();
         u32 q = ((u32 (__thiscall *)(void *, u32))(*(void ***)cfg)[0x30 / 4])(cfg, 0x679b873);
         ((void (__thiscall *)(void *, u32))FUN_00cf4c00)(*(void **)(s + 0xe8), q);
     }
-    void *gim = GameInputManager();
+    void *gim = SP::GameInputManager();
     ((void (__thiscall *)(void *, void *, int, int))(*(void ***)gim)[0x20 / 4])(
         gim, (u8 *)*(void **)(s + 0xe8) + 4, 0, 0);
-    SP_NounManager()->OnIdle();
+    SP::NounManager()->OnIdle();
     if (*(void **)(s + 0xec) == 0) {
         void *p = ((void *(__cdecl *)(u32, const char *, int, int, int, int))g_opNew)(
             0x120, "Simulator/cCityDisplayStrategy", 0, 0, 0, 0);
@@ -345,13 +340,13 @@ void __fastcall FUN_00cf71d0(void *self, void * /*edx*/, u32 arg)
     }
     void *cm = FUN_0067cab0();
     ((void (__thiscall *)(void *, u32))FUN_00801bb0)(cm, 0x1002);
-    void *v = FUN_00b3d230();
+    void *v = SP::GonzagoSystem();
     ((void (__thiscall *)(void *, u32))FUN_00b5cde0)(v, 0xe3057616);
-    void *cam = SP_GetCameraCtl();
+    void *cam = SP::ActiveGameCamera();
     *(float *)((u8 *)cam + 0x380) = k42c80000;
-    cam = SP_GetCameraCtl();
+    cam = SP::ActiveGameCamera();
     *(u32 *)((u8 *)cam + 0x384) = kCityCameraPitch;
     ((void (__thiscall *)(void *))FUN_00cf28f0)(*(void **)(s + 0xe8));
     ((void (__thiscall *)(void *, float, float, float, float))FUN_00b316d0)(
-        GameTimeManager(), kCamPitch789, kCamPitch77c, kCamPitch780, kCamPitch784);
+        SP::GameTimeManager(), kCamPitch789, kCamPitch77c, kCamPitch780, kCamPitch784);
 }

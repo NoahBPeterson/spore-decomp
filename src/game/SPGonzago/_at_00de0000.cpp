@@ -5,6 +5,13 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+void FUN_00ddc8d0();  // 0x00ddc8d0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+bool IsKeyDown(unsigned int, unsigned int);  // 0x008d3200
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gInterfaceBlend;
@@ -792,21 +799,12 @@ void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cac0();   // 0x67cac0  SP::UIHints
 extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
-extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
-extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
-extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
-extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
-extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
-extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
-extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
-extern "C" void* __cdecl FUN_00921580(void* node);                // 0x921580  RBTreeIncrement
-extern "C" void  __cdecl FUN_00ddc8d0();                          // 0xddc8d0  final teardown
 extern "C" void  __fastcall FUN_0067c3b0(void* self, int, int hint, char flag);      // 0x67c3b0  UIHints::Next
 extern "C" void  __fastcall FUN_007c4010(void* self, int, uint32_t* out);            // 0x7c4010  cViewer::GetRect
 extern "C" void  __fastcall FUN_0080dc50(void* self, int, void* arg);                // 0x80dc50
@@ -1833,7 +1831,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     }
 
     // Release every handler stored in the map at +0x124.
-    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = FUN_00921580(node)) {
+    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = RBTreeIncrement(node)) {
         void* handler = *(void**)((char*)node + 0x14);
         VCall0(handler, 0xf);                    // vt +0x3c
     }
@@ -1884,7 +1882,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         void* world = self->mpEffectsWorld;
         void* arg = VCallP(fx, 7);               // vt +0x1c
         VCall1(world, 7, (int)arg);              // vt +0x1c(world's world)
@@ -1943,14 +1941,14 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             0x8085c4c,
         };
         for (int i = 0; i < 13; ++i) {
-            void* server = FUN_0067dcc0();
+            void* server = SP::MessageServer();
             ((void (__thiscall*)(void*, void*, uint32_t, int))VT(server)[0xb])(
                 server, base + 8, kModeMsgs[i], 0xffffd8f1);
         }
     }
 
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         VCall1(fx, 0x26, 0);                     // vt +0x98(10, 0)
     }
     {
@@ -1958,7 +1956,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall0(world, 0xd);                      // vt +0x34
     }
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         VCall1(fx, 0x14, 0x2dda976);             // vt +0x50(0x2dda976)
     }
 
@@ -1967,7 +1965,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     self->mbC9 = 0;
 
     {
-        void* movie = FUN_0067cb10();
+        void* movie = SP::MovieSystem();
         if (movie)
             VCall1(movie, 0x10, 1);              // vt +0x40(1)
     }
@@ -2025,7 +2023,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         self->mb103 = 0;
 
         uint32_t rect[4] = { 0, 0, 0, 0 };
-        void* app = FUN_0067dd10();
+        void* app = SP::App();
         void* viewer = VCallP(app, 0x16);                    // vt +0x58
         FUN_007c4010(viewer, 0, rect);
 
@@ -2055,7 +2053,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float v = FUN_00dde5c0(self->mp198, 0);
         float av = v < 0 ? -v : v;
         void* p;
-        if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
+        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
             p = self->mp170;
             if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)
@@ -2070,13 +2068,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = FUN_00b3d340();
+                void* galaxy = SP::GamePersistenceManager();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
+                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

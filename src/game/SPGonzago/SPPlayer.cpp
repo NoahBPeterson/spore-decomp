@@ -39,6 +39,11 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+struct CElemTimer;
+CElemTimer* FUN_00c771e0(CElemTimer const*, CElemTimer const*, CElemTimer*);  // 0x00c771e0
+void* DestroyTimerRange(void*, void*, void*);  // 0x0100daa0
+float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
+void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cSPSpaceGfx; }
@@ -1237,7 +1242,6 @@ void* __fastcall FUN_00c308d0(void* pEmpire);               // 0x00c308d0 (cEmpi
 void* __cdecl RelationshipManager();                        // 0x00b3d2c0
 void* __cdecl StarManager(void* p);                         // 0x00b3d2a0
 void* __fastcall FUN_00baf700(void* pThis);                 // 0x00baf700
-float __cdecl FUN_010307a0(void* p, U32 a, U32 b);          // 0x010307a0
 struct IEconTuning {
 virtual void e0();
 virtual void e1();
@@ -1583,7 +1587,6 @@ struct cNatElem {                      // 0x14 bytes
     uint32_t mId;                      // +0x00
     uint8_t  mPad04[0x10];             // +0x04
 };
-uint8_t* eastlCopyImpl(void* dst, void* src, void* last);                                 // 0x00c771e0
 struct cGonzagoTimer_s00c7_a1f0 { void Dtor(); };                                                     // 0x00b638b0
 struct cNatTarget {
     void AssignElement(void* elem);        // 0x00db5b30
@@ -1658,7 +1661,7 @@ void cPlayer_s00c7_a1f0::RemoveStarFromPlayerCaptureProgressList(cStarRecordRefV
         }
     }
     if ((cTimerElem*)((char*)begin + 0x28) < mCaptureEnd) {
-        eastlCopyImpl((char*)begin + 0x28, mCaptureEnd, begin);
+        FUN_00c771e0((char*)begin + 0x28, mCaptureEnd, begin);
     }
     mCaptureEnd = (cTimerElem*)((char*)mCaptureEnd - 0x28);
     ((cGonzagoTimer_s00c7_a1f0*)((char*)mCaptureEnd + 8))->Dtor();
@@ -1683,7 +1686,7 @@ void SP::cPlayer_s00c7_a1f0::UpdatePlayerCaptureProgressDecay()
         int32_t  value  = BannerListFun(::StarManager(handle), handle);
         FUN_00c8c9d0(value);
         if ((cTimerElem*)((char*)begin + 0x28) < mCaptureEnd) {
-            eastlCopyImpl((char*)begin + 0x28, mCaptureEnd, begin);
+            FUN_00c771e0((char*)begin + 0x28, mCaptureEnd, begin);
         }
         mCaptureEnd = (cTimerElem*)((char*)mCaptureEnd - 0x28);
         ((cGonzagoTimer_s00c7_a1f0*)((char*)mCaptureEnd + 8))->Dtor();
@@ -1731,7 +1734,6 @@ void U32Vector::PushBack(const uint32_t& value)
 }
 cTimerElem* TimerConstructRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst); // 0x00c77160
 cTimerElem* TimerCopyBackward(cTimerElem* first, cTimerElem* last, cTimerElem* dst);  // 0x00c77250
-void TimerDestroyRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst);         // 0x0100daa0
 void* EastlAllocate(unsigned size, const char* name, int flags, unsigned debugFlags,
                     const char* file, int line);                        // 0x00f473a0
 void  EastlFree(void* p);                                               // 0x00f47380
@@ -1843,7 +1845,6 @@ public:
 };
 IResourceManager* ResourceManager();
 IModelManager* ModelManager();
-void ApplyFilterConstraints(const ResourceKey* key, char second);
 class cPlanet {
 public:
     bool LoadPlanetAsset();
@@ -2711,7 +2712,7 @@ int __thiscall cPlayer_s00c7_5e70::GetPeacePriceForPlayer(cPlayer_s00c7_5e70* pE
     int nTotal = nRelationshipPrice + nCapturePrice + nEnemySizePrice + nMySizePrice + nElapsedPrice;
 
     void* pStarRec = FUN_00baf700(::StarManager(pEnemy));
-    float fScale = FUN_010307a0(pStarRec, 0x686e2a4, 0x686e2a8) * nTotal;
+    float fScale = f010307a0(pStarRec, 0x686e2a4, 0x686e2a8) * nTotal;
     return RoundFloat(fScale);
 }
 
@@ -4263,12 +4264,12 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
         0xd1);
 haveBuffer:
     cTimerElem* mid = TimerConstructRange(mpBegin, position, buffer);
-    TimerDestroyRange(mpBegin, position, buffer);
+    DestroyTimerRange(mpBegin, position, buffer);
     if (mid)
         mid->Construct(&value);
 
     cTimerElem* newEnd = TimerConstructRange(position, mpEnd, mid + 1);
-    TimerDestroyRange(position, mpEnd, mid + 1);
+    DestroyTimerRange(position, mpEnd, mid + 1);
 
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
         EastlFree(mpBegin);

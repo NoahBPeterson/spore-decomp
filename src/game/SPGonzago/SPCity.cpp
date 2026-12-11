@@ -72,6 +72,12 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+unsigned int GetClassId(int, int);  // 0x00bebc90
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void FUN_00c004a0();  // 0x00c004a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -872,8 +878,6 @@ typedef unsigned long long u64;
 SP::cGameNounManager* __cdecl SP_NounManager();         // 0x00b3d300
 struct PlanetObjStub;
 PlanetObjStub* __cdecl GetPlanetObj();                 // 0x00b3d350
-void* __cdecl SP_PropertyManager();                    // 0x0067de30
-void* __cdecl SP_EffectsManager();                     // 0x0067ddd0
 struct MissionMgrStub;
 struct SimGameStub;
 MissionMgrStub* __cdecl SP_GetMissionManager();        // 0x00feb9f0
@@ -921,7 +925,6 @@ struct PropObjStub {
 struct ToolMgrStub {
     char UseToolStart(void* tool, void* slot, float* pos, int a, int b, int c, int d); // 0x01050070 ret 0x1c
 };
-void* __cdecl SP_RelationshipManager();                // 0x00b3d2c0
 struct CivStub {
     int* FUN_00bf9770(int key);                        // 0x00bf9770 GetModelTypeKey ret 4
     void FUN_00bf9780(int key);                        // 0x00bf9780 ret 4
@@ -2741,7 +2744,6 @@ EffectsMgr* __cdecl EffectsManager();                    // 0x0067ddd0
 Matrix3& __cdecl Matrix3FromQuaternion(Matrix3& out, const Quaternion_s00bd_c350& q); // 0x0059c190
 int __cdecl GetPlayerEmpireID_s00bd_c350();                         // 0x01021090
 void __cdecl DoCommunityReaction(void* self, float f, const Vector3& pos); // 0x00ff5270
-void* __cdecl RelationshipManager();                     // 0x00b3d2c0
 struct RelationshipMgr {
     float __thiscall RecordEvent(int a, int b, u32 ev, float amount); // 0x00d06240
 };
@@ -3733,7 +3735,6 @@ struct Ceeder { void ceed50(void* a, u32* out); };                  // 0xceed50
 #define kCeeder ((Ceeder*)0x169c255)
 void  __cdecl FUN_00e3c7c0(u32 nKey, const void* pProfileA, const void* pProfileB, const Vector3* pZero, int nKeyA, int nKeyB, int nZero);   // 0xe3c7c0
 void  FUN_00bd2310(void* noun, void* self);                         // 0xbd2310
-void* FUN_00921580(void* node);                                     // 0x921580 RBTreeIncrement
 namespace rw { namespace math { namespace fpu {
 bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); // 0x0041dd30 (SPBlobShadow.cpp)
 } } }
@@ -4655,7 +4656,6 @@ struct Thing590 {
     void Fn(void* owner);                            // 0x00bf2660 (ret 4)
 };
 PlanetRec* __cdecl Fn1021260();                      // 0x01021260
-u32 __cdecl FnBebc90(u32 a, u32 b);                  // 0x00bebc90
 struct City {
     char pad[0x29c];
     u32  f29c;
@@ -5022,7 +5022,6 @@ struct Noun590 {                                // object at Sim::p590
     float f0cc;                                 // +0xcc
     void FUN_00bef890();                        // 0x00bef890
 };
-void* FUN_0067ddd0();                           // 0x0067ddd0  EffectsManagerPtr
 class Sim_s00be_a930 {
 public:
     char       pad0[0x120];
@@ -6913,7 +6912,7 @@ float CStub::FUN_00bdb960()
     float fBase = 10.0f;
     float fPer = 30.0f;
     PropObjStub* prop = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if ((**(u8(__thiscall**)(void*, int, PropObjStub**))(vpt(pm) + 0x30))(pm, 0x6b3f727b, &prop) != 0
         && prop != 0) {
         int* got;
@@ -7036,7 +7035,7 @@ void CStub::FUN_00bdbf10()
         SP_SpaceGameGet()->f5180(0x13);
         if (m220 <= 0.0f) {
             PropObjStub* eff = 0;
-            void* em = SP_EffectsManager();
+            void* em = SP::EffectsManager();
             u8 found = (**(u8(__thiscall**)(void*, int, int, PropObjStub**))(vpt(em) + 0x2c))(em, 0x4dbd616, 0, &eff);
             if (found) {
                 XformMsg msg;
@@ -7067,7 +7066,7 @@ void CStub::FUN_00bdbf10()
 void CStub::FUN_00bdc050()
 {
     PropObjStub* eff = 0;
-    void* em = SP_EffectsManager();
+    void* em = SP::EffectsManager();
     u8 found = (**(u8(__thiscall**)(void*, int, PropObjStub**))(vpt(em) + 0x2c))(em, 0x3d6fa45, &eff);
     if (!found)
         return;
@@ -7130,7 +7129,7 @@ void CStub::FUN_00bdc1a0(int kind, int param)
                 continue;
             int id1 = (**(int(__thiscall**)(void*))(vpt(m590) + 0x4c))(m590);
             int id2 = (**(int(__thiscall**)(void*))(vpt(civ) + 0x4c))(civ);
-            ((RelMgrStub*)SP_RelationshipManager())->FUN_00d06240(id2, id1, 0x5776d99, 1.0f);
+            ((RelMgrStub*)SP::RelationshipManager())->FUN_00d06240(id2, id1, 0x5776d99, 1.0f);
         }
     }
 }
@@ -7225,7 +7224,7 @@ void __thiscall SelfB::FUN_00bdc8a0(u64 delta)
             int empire = ((int (__thiscall*)(void*))
                           (*(void***)self)[0x4c / 4])(self);
             if (empire != GetPlayerEmpireID_s00bd_c350()) {
-                float f = ((RelationshipMgr*)RelationshipManager())
+                float f = ((RelationshipMgr*)SP::RelationshipManager())
                           ->RecordEvent(((int (__thiscall*)(void*))
                                          (*(void***)self)[0x4c / 4])(self),
                                         GetPlayerEmpireID_s00bd_c350(), 0x526e52d, 1.0f);
@@ -8951,7 +8950,7 @@ void cSPPlanetNoun::Tick1()
     int base = VGETID(mpLog590);
     IntMapNode* anchor = (IntMapNode*)&map1.mAnchor;     // +0x5a4
     for (IntMapNode* node = (IntMapNode*)map1.mAnchor.mpNodeLeft; node != anchor;
-         node = (IntMapNode*)FUN_00921580(node)) {
+         node = (IntMapNode*)RBTreeIncrement(node)) {
         int key = node->mKey;
         int* val = &node->mValue;
         if (key != base && *val >= 1) {
@@ -9675,7 +9674,7 @@ void S::FUN_00be41b0()
     if (civ != me) {
       int a = ((int (__thiscall*)(void*))VFn(me, 0x4c))(me);
       int b = ((int (__thiscall*)(void*))VFn(civ, 0x4c))(civ);
-      ((RelMgrStub*)SP_RelationshipManager())->FUN_00d06240(b, a, 0x5776d99, 1.0f);
+      ((RelMgrStub*)SP::RelationshipManager())->FUN_00d06240(b, a, 0x5776d99, 1.0f);
     }
   }
   char c = ((char (__thiscall*)(void*))VFn((char*)self + 0x120, 0x58))((char*)self + 0x120);
@@ -10336,7 +10335,7 @@ void __thiscall City::F73d0(u32 planet, u8 flag)
         if (f324) {
             f324->f108 = flag;
             Thing324* p = f324;
-            p->Fn60(FnBebc90(planet, p->f34c));
+            p->Fn60(GetClassId(planet, p->f34c));
         }
         FnBe5180();
         FnBe5dd0();
@@ -10886,7 +10885,7 @@ void Sim_s00be_a930::sub_beabb0()
                 if (0.0f < d * dx * negnx + dz * d * negnz + dy * d * negny) {
                     v->f762 = 1;
                     void* listener = 0;
-                    void* fxmgr = FUN_0067ddd0();
+                    void* fxmgr = SP::EffectsManager();
                     char ok = ((char(__thiscall*)(void*, unsigned, int, void**))VCALL(fxmgr, 0x2c))
                                   (fxmgr, 0xbbc37988, 0, &listener);
                     if (ok) {

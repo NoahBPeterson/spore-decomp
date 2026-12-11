@@ -13,6 +13,8 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void FUN_00956a30();  // 0x00956a30
 class cSPUIShaderProxy;
 bool LayerProcRelease(cSPUIShaderProxy*);  // 0x0082e6c0
@@ -88,8 +90,6 @@ extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                 
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
 extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
-extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t basis, int lower);       // 0x932e80
-extern "C" uint32_t __cdecl FNV1_String16(const wchar_t*, uint32_t basis, int lower);   // 0x932f30
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
 extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
@@ -1178,13 +1178,13 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                 PropertyListPtr list; list.p = 0;
                 PropertyManager* mgr = GetPropertyManager();
                 list.reset();
-                uint32_t h = FNV1_String8(argv[0], 0x811c9dc5, 1);
+                uint32_t h = EA::Hash::FNV1_String8(argv[0], 0x811c9dc5, 1);
                 mgr->GetPropertyList(h, &list.p);
                 if (!list.p)
                 {
                     mgr = GetPropertyManager();
                     list.reset();
-                    h = FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
+                    h = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
                     mgr->GetPropertyList(h, &list.p);
                 }
                 if (list.p)
@@ -1227,7 +1227,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
                             {
                                 uint32_t tmp = 0x10;
                                 off = 0x10;
-                                uint32_t h2 = FNV1_String8(arg + 1, 0x811c9dc5, 1);
+                                uint32_t h2 = EA::Hash::FNV1_String8(arg + 1, 0x811c9dc5, 1);
                                 if (GetShaderProxyParam(self, 0, h2, &tmp, 0, &type)) off = tmp;
                                 continue;
                             }
@@ -1264,7 +1264,7 @@ bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const 
             nameStr->assign(g_defaultMaterialName, g_defaultMaterialName + (p - g_defaultMaterialName));
         }
         if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
-        else self->mMaterialID = FNV1_String16(nameStr->b, 0x811c9dc5, 1);
+        else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
     if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator_delete__(fs.b);
     if (s8.c - s8.b > 1 && s8.b) operator_delete__(s8.b);

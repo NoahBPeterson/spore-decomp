@@ -37,6 +37,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "SP/cSolarSystem.h"
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/GonzagoSystems.h"
 int FUN_00ff5930(void*);  // 0x00ff5930
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::UTFWin::Transform;
@@ -288,8 +289,6 @@ struct SpatialModel {
     uint32_t m98;   // 0x98
     void SetModelKey3(uint32_t* key);
 };
-void* SP_PlanetModel();            // 0x00b3d350
-void* FUN_00b3d310();    // 0x00b3d310
 struct PlanetCall { void v(void* obj); };   // 0x00b3e810 (ret 4)
 struct SpatialPos {
     char  pad00[4];
@@ -993,9 +992,9 @@ void SpatialModel::SetModelKey3(uint32_t* key)
 // @ 0x00c88870
 void SpatialPos::Fn()
 {
-    if (SP_PlanetModel()) {
+    if (SP::PlanetModel()) {
         if (x * x + y * y + z * z > 0.001f)
-            ((PlanetCall*)FUN_00b3d310())->v(this);
+            ((PlanetCall*)SP::GonzagoPhysics())->v(this);
     }
 }
 

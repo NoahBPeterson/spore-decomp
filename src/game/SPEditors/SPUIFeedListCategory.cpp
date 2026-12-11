@@ -13,6 +13,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cIConfigManager; }
@@ -156,7 +157,6 @@ struct D4Obj {
 struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
 bool  __cdecl FUN_00805150(void* a, void* b);                 // 0x00805150
-bool  __cdecl StartBanMode(uint32_t id);                      // 0x008d2fb0
 struct PredObj { bool FUN_00a98020(); };
 void* __cdecl SP_GetSystemAT();                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
@@ -455,9 +455,9 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
         if (mcc) return false;
         void* q = *(void**)((char*)msg + 0x18);
         if (!FUN_00805150(m70, q)) return false;
-        bool b1 = StartBanMode(0x3e8);
-        bool b2 = StartBanMode(0x3ea);
-        bool b3 = StartBanMode(0x3e9);
+        bool b1 = IsMouseButtonDown(0x3e8);
+        bool b2 = IsMouseButtonDown(0x3ea);
+        bool b3 = IsMouseButtonDown(0x3e9);
         if (b1 || b2 || b3) return false;
         mcc = 1;
         return false;

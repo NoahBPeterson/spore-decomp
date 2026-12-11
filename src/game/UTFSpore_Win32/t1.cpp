@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+void tsi_Error(int, int);  // 0x008d10c0
 struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
 struct GlyphClass;
@@ -32,7 +33,6 @@ extern "C" unsigned int __cdecl strlen(const char*);
 void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d1260
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
-void  T1Error(tsiMemObject* mem, int code);                         // 0x008d10c0
 void  tsi_Error(void*, int);                                        // 0x008d10c0
 void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
 
@@ -1462,7 +1462,7 @@ void ParseT1CharStrings(T1Class* t)
 
     uint8* charStrings = FindString(base, "/CharStrings ", (int)size, t->off);
     if (!charStrings) {
-        T1Error(t->mem, 0x2729);
+        tsi_Error(t->mem, 0x2729);
         return;
     }
     t->limit = (int32)(charStrings - base);

@@ -46,6 +46,7 @@ extern "C" char g_14683d0[];
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 namespace SP { class cGameBehaviorManager; }
 namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 namespace SP { class cStarManager; }
@@ -152,7 +153,6 @@ void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3
 void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
 void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
-void* NounManager();                                                   // 0x00b3d300
 extern "C" void _ReadWriteBarrier(void);
 struct cWString {
     wchar_t* mpBegin;    // +0x00
@@ -1035,7 +1035,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     }
 
     {
-        void* pNounMgr = NounManager();
+        void* pNounMgr = SP::NounManager();
         cCitizenData* pRef = 0;
         cNoun* pNoun = (cNoun*)CreateNoun(pNounMgr, 0, 0x2e72caeu);
         if (pNoun != 0)

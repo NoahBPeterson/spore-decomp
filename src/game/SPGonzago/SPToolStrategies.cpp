@@ -40,6 +40,10 @@ using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+void ReleaseCreaturePosse(void*);  // 0x0102c0c0
 namespace SP { class cGameNounManager; class cGamePlantManager; }
 namespace SP {
 cGameNounManager* NounManager();  // 0x00b3d300
@@ -300,7 +304,6 @@ extern void*  SP_GetUniverseContext(void);            // 0x1021080
 extern void   FUN_00bebb10(void);                     // 0xbebb10
 extern void*  SP_GetGameTerrainCursor(void);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
-extern void*  SP_GonzagoModelWorld(void);             // 0xb3d520
 extern void*  FUN_0067cab0(int a);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 extern void*  FUN_00b3d3c0(void);                     // 0xb3d3c0
@@ -1160,7 +1163,6 @@ void* __cdecl FUN_00b67740(void* pObject);                        // 0x00b67740
 void* __cdecl FUN_00bd8460(void* pObject);                        // 0x00bd8460
 void* __cdecl FUN_00b3d390();                                     // 0x00b3d390
 void* __cdecl FUN_01030e60(void* pObject);                        // 0x01030e60
-cMessageServer* __cdecl MessageServer();                          // 0x0067dcc0
 cBehaviorManager* __cdecl BehaviorManager();                      // 0x00b3d260
 void* __cdecl FUN_00b3d420();                                     // 0x00b3d420
 void* __cdecl FUN_00b3d450();                                     // 0x00b3d450
@@ -2265,7 +2267,6 @@ public:
     void Accept();                                                  // 0x00c485b0
 };
 cRaidEvent* CastToRaidEvent(void* mission);                         // 0x00b67700
-void PreparePlanetForRaid(cPlanet_s0105_93e0* planet);                         // 0x0102c0c0
 class cGameDataOwner {
 public:
     void Notify(int what, int flag);                                // 0x00fe5430
@@ -3244,7 +3245,7 @@ char PlaceColonyTool::DeactivateTool(int param_1)
 char __stdcall FUN_010541f0(int param_1)
 {
     (void)param_1;
-    Obj* world = (Obj*)SP_GonzagoModelWorld();
+    Obj* world = (Obj*)SP::GonzagoModelWorld();
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 5);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
@@ -3276,7 +3277,7 @@ char __stdcall FUN_010541f0(int param_1)
 char __stdcall FUN_010542a0(int param_1)
 {
     (void)param_1;
-    Obj* world = (Obj*)SP_GonzagoModelWorld();
+    Obj* world = (Obj*)SP::GonzagoModelWorld();
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 4);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
@@ -4635,7 +4636,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
     } else if (pTool->GetToolID() == kToolRaiderRally) {
         cRaidEvent* pRaid = CastToRaidEvent(GetMissionManager()->CreateMissionFromID(0xbe436935, GetActivePlanetRecord(), 0, 0));
         if (pRaid) {
-            PreparePlanetForRaid((cPlanet_s0105_93e0*)GetActivePlanet());
+            ReleaseCreaturePosse((cPlanet_s0105_93e0*)GetActivePlanet());
             pRaid->SetIsPlanetOwned(0);
             pRaid->SetIsRallied(1);
             pRaid->SetTargetPlanet(GetActivePlanetRecord());
@@ -5013,7 +5014,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
             ToolHitMessage msg;
             msg.Construct(0);
             msg.mData[0].mpData = pArtifact;
-            cMessageServer* pServer = (cMessageServer*)MessageServer();
+            cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
             pServer->MessageSend(0xf46092d3, &msg, 0);
             msg.Destruct();
         }
@@ -5023,7 +5024,7 @@ bool cSPScanToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const V
                 ToolHitMessage msg;
                 msg.Construct(0);
                 msg.mData[0].mpData = pOther;
-                cMessageServer* pServer = (cMessageServer*)MessageServer();
+                cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
                 pServer->MessageSend(0xf46093da, &msg, 0);
                 msg.Destruct();
             }

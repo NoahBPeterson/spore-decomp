@@ -30,6 +30,7 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
+#include "SP/Accessor.h"
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { ::eastl::rbtree_node_base* RBTreeDecrement(::eastl::rbtree_node_base const*); }  // 0x009215c0
 void FUN_006adc60(int, int);  // 0x006adc60
@@ -101,7 +102,6 @@ extern u8   __cdecl ReadTokenList(IStream *);                          // 0x0090
 extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
-extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
 static const char kEastlAllocFile[] =
@@ -1575,7 +1575,7 @@ void cSPUILayoutCheat::Execute(cArguments *args)
     if (unload)
         return;
     if (args->HasFlag("textures"))
-        SP_CheatManager();
+        SP::CheatManager();
 }
 
 // @ 0x009a9600

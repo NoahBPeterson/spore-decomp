@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "hkVector4.h"
 #include <math.h>
+class hkVector8;
+struct hkPoweredChainSolverInfo;
+void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo*, hkVector8*);  // 0x010aef10
 
 // ---- items of slice s010b0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define HK_FORCE_INLINE __forceinline
@@ -367,7 +370,6 @@ extern "C" void hkPoweredChain_CalculateVelocities(hkPoweredChainSolverInfo* inf
 extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                                     hkVector8* rhs);
-extern "C" void FUN_010aef10(hkPoweredChainSolverInfo* info, hkVector8* velocities);
 extern "C" void hkPoweredChain_ScanAndEnableMotors(hkPoweredChainSolverInfo* info, int* constraintIndexOut,
                                                    int* motorIndexOut, hkReal* maxError,
                                                    hkPoweredChainMotorInfo_s010b_3b20* motorInfo);
@@ -1147,7 +1149,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
     int motorIndex;
     hkReal maxError;
 
-    FUN_010aef10(&info, info.m_velocities);
+    _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
     constraintIndex = -1;
     motorIndex = -1;
     maxError = 0.0f;
@@ -1156,14 +1158,14 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
         hkPoweredChain_UpdateLuDecomposition(constraintIndex, info.m_numConstraints, info.m_motorInfo,
                                              info.m_matrices);
         hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, &info, info.m_rhs);
-        FUN_010aef10(&info, info.m_velocities);
+        _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
         constraintIndex = -1;
         motorIndex = -1;
         maxError = 0.0f;
         hkPoweredChain_ScanAndEnableMotors(&info, &constraintIndex, &motorIndex, &maxError, info.m_motorInfo);
     }
 
-    FUN_010aef10(&info, info.m_velocities);
+    _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
     constraintIndex = -1;
     motorIndex = -1;
     maxError = 0.0f;
@@ -1173,7 +1175,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
                                              info.m_matrices);
         hkPoweredChain_OverwriteVelocityWithExplicitImpulse(constraintIndex, motorIndex, info.m_motorInfo,
                                                             info.m_rhs);
-        FUN_010aef10(&info, info.m_velocities);
+        _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
         constraintIndex = -1;
         motorIndex = -1;
         maxError = 0.0f;

@@ -19,6 +19,9 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+#include "SP/Accessor.h"
+namespace SP { void RegisterInvalidShader(); }  // 0x00713f20
+void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 void ReadVSFragments(void*);  // 0x006ff3f0
 namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
 void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
@@ -76,7 +79,6 @@ void __cdecl EastlFree(void* p) throw();
 void __cdecl operator delete[](void*);
 void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
 
-void* __cdecl PropertyManager(void);
 // the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)
 struct HtFind70f690 {
     void* find(void* out, const void* key);   // 0x0070f690
@@ -91,7 +93,6 @@ void __cdecl ResCopy(void* dst, int n, void* out);
 void __cdecl ActiveStateFlushX(void);
 int __cdecl CreateVertexBuffer(unsigned flags, int b);
 void* __cdecl CreateCompiledState(void* vb);
-void __cdecl RegisterInvalidShader();
 void* __cdecl PropGetBoolStub();
 void* __cdecl PropGetIntStub();
 void __cdecl FreeStreamStub(void* s);
@@ -159,7 +160,6 @@ void __cdecl AssignRange(void* first, void* last, const void* tag);
 void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag);
 void FUN_006fd7a0();
 void __cdecl ClearVertexFragmentInfo(int idx);  // 0x006ff680
-void FUN_006f43e0(void** first, void** last, void** dest);
 
 extern "C" {
 void FUN_006e5bd0(void* p);
@@ -1570,7 +1570,7 @@ void** CopyBackwardWeak14(void** first, void** last, void** dstEnd)
 char cMaterialManager_Init(void* self)
 {
     ActiveStateFlushX();
-    unsigned* props = (unsigned*)PropertyManager();
+    unsigned* props = (unsigned*)SP::PropertyManager();
     if (props != 0)
     {
         char* out;
@@ -1582,7 +1582,7 @@ char cMaterialManager_Init(void* self)
         {
             if (*(char*)PropGetBoolStub() != 0)
             {
-                RegisterInvalidShader();
+                SP::RegisterInvalidShader();
                 make_the_buffer(self, 0x7ffffffe);
                 return 1;
             }
@@ -2943,7 +2943,6 @@ uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id
 
 // @ 0x00712f50
 // eastl intrusive-pointer copy dispatch (first,last,dest); AddRefs each copied handle.
-void FUN_006f43e0(void** first, void** last, void** dest);   // 0x006f43e0
 
 void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes)
 {
@@ -2956,7 +2955,7 @@ void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint3
     e->mnId = key;
     e->mTextures.resize(nTex);
     // eastl::copy of the texture resources into the (just resized) texture vector
-    FUN_006f43e0((void**)texRes, (void**)(texRes + nTex), (void**)e->mTextures.mpBegin);
+    CopyRefPtrRange((void**)texRes, (void**)(texRes + nTex), (void**)e->mTextures.mpBegin);
     {
         EntryRef ref(e);
         mRegistered.push_back(ref);

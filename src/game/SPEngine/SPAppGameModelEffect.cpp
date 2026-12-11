@@ -21,6 +21,8 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+struct cSplitController;
+cSplitController* CopyElemRange40(cSplitController const*, cSplitController const*, cSplitController*);  // 0x007d53a0
 
 using EA::AutoRefCount;
 using EA::COM::IUnknown32;
@@ -238,11 +240,10 @@ struct cSplitController {
     }
     ~cSplitController() { GmeIComponent* c = mComponent; if (c) c->Release(); }
 };
-cSplitController* __cdecl CtrlMoveRange(cSplitController* first, cSplitController* last, cSplitController* dest);      // 0x007d53a0
 cSplitController* __cdecl CtrlCopyBackward(cSplitController* first, cSplitController* last, cSplitController* dest);   // 0x007d5520
 void __cdecl CtrlDestroyRange(cSplitController* first, cSplitController* last, cSplitController* dest);                // 0x007d48a0
 inline cSplitController* CtrlRelocate(cSplitController* f, cSplitController* l, cSplitController* d) {
-    cSplitController* r = CtrlMoveRange(f, l, d);
+    cSplitController* r = CopyElemRange40(f, l, d);
     CtrlDestroyRange(f, l, d);
     return r;
 }

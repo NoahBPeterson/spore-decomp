@@ -8,6 +8,7 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 
 using EA::Text::LineLayout;
 
@@ -143,7 +144,6 @@ static inline uint32_t WLen(const wchar16* s)
 }
 
 extern "C" void* __cdecl FUN_0067de40();                          // 0x0067de40 locale manager
-extern "C" bool __cdecl FUN_006ab760(void* key, const wchar_t* s); // 0x006ab760
 extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
 struct RefHolder {
     void* mp;

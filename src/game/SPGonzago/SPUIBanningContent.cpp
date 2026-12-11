@@ -33,6 +33,7 @@ extern "C" char g_147f5f4[];
 #include "SP/cGrid.h"
 #include "cRefObject.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -437,7 +438,6 @@ struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
 struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
-void* __cdecl FUN_00b3d2a0();                           // 0x00b3d2a0
 }
 namespace SP {
 }
@@ -817,7 +817,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         if (bBanned)
             result = 3;
     }
-    if (((cStarPickState_s00ba9f80*)FUN_00b3d2a0())->FUN_00ba9f80(pKey))
+    if (((cStarPickState_s00ba9f80*)SP::StarManager())->FUN_00ba9f80(pKey))
         return 3;
     return result;
 }

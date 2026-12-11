@@ -41,6 +41,9 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cCombatant.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cGameBehaviorManager; }
@@ -482,8 +485,6 @@ public:
 
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-void* __cdecl SP_NounManager();                        // 0x00b3d300
-void* __cdecl SP_RelationshipManager();                // 0x00b3d2c0
 void  __cdecl FUN_00be9850(int a, int b);              // 0x00be9850 ret 8
 extern float g_1485720;                                // 0x1485720 1.0f
 extern float g_146935c;                                // 0x146935c 1200.0f
@@ -1441,7 +1442,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         cCity_s00bf_78d0* city = mCities.mpEnd[-1];
         if (city) city->AddRef();
         FUN_00bf45f0(city, 1);
-        ((cGameNounManager_s00bf_78d0*)SP_NounManager())->RemoveNoun(city);
+        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(city);
         if (city) city->Release();
     }
     mp274.Set(0);
@@ -1454,12 +1455,12 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         }
         ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
         FUN_00bf3b50(unit);
-        ((cGameNounManager_s00bf_78d0*)SP_NounManager())->RemoveNoun(unit);
+        ((cGameNounManager_s00bf_78d0*)SP::NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
     }
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
 
-    void* pNounManager = SP_NounManager();
+    void* pNounManager = SP::NounManager();
     int owner = GetPoliticalID();
     cGameDataVector* v1 = ((cGameNounManager_s00bf_78d0*)pNounManager)->GetGameDataVector(
         (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00bf6d80,
@@ -1496,7 +1497,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
     }
 
     ((Base3C*)((char*)this + 0x3c))->FUN_00b6ee10();
-    ((cGameNounManager_s00bf_78d0*)SP_NounManager())->FUN_00b21410(this);
+    ((cGameNounManager_s00bf_78d0*)SP::NounManager())->FUN_00b21410(this);
     mp468 = 0;
     mp464 = 0;
 
@@ -1524,7 +1525,7 @@ char cCivilization_s00bf_78d0::cGameData_func3Ch(int param)
 // @ 0x00bf8170
 void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int key, char flag)
 {
-    cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP_NounManager();
+    cGameNounManager_s00bf_78d0* pNounManager = (cGameNounManager_s00bf_78d0*)SP::NounManager();
     pNounManager->GetCivilizationList();
     pNounManager->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
         (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
@@ -1600,7 +1601,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
 {
     if (m89) {
         TerrainSphere* sphere =
-            (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP_NounManager())->GetCurrentTerrainSphere();
+            (TerrainSphere*)((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere->FUN_00c75420() <= 0)
             return;
     }
@@ -1616,7 +1617,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
     float bestScore = 0.0f;
 
     if (mCities.mpEnd - mCities.mpBegin > 1) {
-        cCivList* list = ((cGameNounManager_s00bf_78d0*)SP_NounManager())->GetCivilizationList();
+        cCivList* list = ((cGameNounManager_s00bf_78d0*)SP::NounManager())->GetCivilizationList();
         cCivilization_s00bf_78d0** it = list->mpBegin;
         cCivilization_s00bf_78d0** end = list->mpEnd;
         if (it != end) {
@@ -1625,9 +1626,9 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
                 if (other != this && other->m8A == 0 && other->m89 == 0) {
                     int myId = GetPoliticalID();
                     int hisId = other->GetPoliticalID();
-                    if (((cRelationshipManager*)SP_RelationshipManager())->FUN_00d00a70(hisId, myId, 1) < 4
+                    if (((cRelationshipManager*)SP::RelationshipManager())->FUN_00d00a70(hisId, myId, 1) < 4
                         && other->mCities.mpEnd - other->mCities.mpBegin > 1) {
-                        float score = -((cRelationshipManager*)SP_RelationshipManager())
+                        float score = -((cRelationshipManager*)SP::RelationshipManager())
                                             ->CalculateRelationshipPersonality(other, this);
                         score += (float)(other->mCities.mpEnd - other->mCities.mpBegin) * 2.0f;
                         score += (float)other->CommunityScoreSum() * 0.5f;

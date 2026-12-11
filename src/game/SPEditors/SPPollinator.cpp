@@ -32,6 +32,7 @@
 #include "SP/Pollen/cYouTubeVideoURLTransaction.h"
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using SP::Pollen::cITransaction;
 
@@ -76,7 +77,6 @@ class IMessageServer {
   virtual void RemoveListener(IMessageListener* pListener, uint32_t messageID, int priority);  // +0x2c
 };
 namespace SP {
-IMessageServer* MessageServer();           // 0x0067dcc0
 }
 struct ResourceKey {
   uint32_t instanceID;
@@ -1879,7 +1879,7 @@ void cPollinator_s0060_c780::SetEnabledState(int nState)
       mbShutdownInProgress = false;
       break;
   }
-  if (!bWasEnabled && mbPollinationEnabled) MessageServer()->MessageSend(0x3743e04, 0, 0);
+  if (!bWasEnabled && mbPollinationEnabled) SP::MessageServer()->MessageSend(0x3743e04, 0, 0);
 }
 }  // namespace SP
 
@@ -1969,7 +1969,7 @@ cPollinatorCheat_s0060_c780* cPollinatorCheat_s0060_c780::DeletingDtor(unsigned 
 // @ 0x0060d1e0
 namespace SP {
 void __stdcall SendNotificationMessage(void*)
-{ MessageServer()->MessageSend(0x6299932, 0, 0); }
+{ SP::MessageServer()->MessageSend(0x6299932, 0, 0); }
 }  // namespace SP
 
 // @ 0x0060d210

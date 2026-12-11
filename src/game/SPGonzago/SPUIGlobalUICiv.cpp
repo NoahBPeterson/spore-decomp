@@ -155,6 +155,9 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/GonzagoSystems.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
 void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
@@ -581,7 +584,6 @@ void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);        
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                               // 0x00f473a0
 void* __cdecl MessageServer();                                                       // 0x0067dcc0
-void* __cdecl NounManagerInstance();                                                 // 0x00b3d300
 int   __cdecl GameTime();                                                            // 0x011e0810
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
 int   __cdecl ProgressLookup(int value);                                             // 0x00b6f0c0
@@ -863,7 +865,6 @@ struct cCivIndexMap {
     uint32_t mnSize;                // +0x14
     void find(const uint32_t& key, sCivIndexNode** ppResult);   // 0x00e5c780 ret 8
 };
-sCivIndexNode* RBTreeIncrement_s00e0_52d0(sCivIndexNode* pNode);                 // 0x00921580
 void RBTreeErase(sCivIndexNode* pAnchor, sCivIndexNode* pNode);       // 0x00921880
 class cMessage {
 public:
@@ -2460,7 +2461,7 @@ void __stdcall FlashCivCommButton(int unused1, void* window, int unused3)
 // @ 0x00e04aa0
 void cSPUIGlobalUICiv_s00e0_43c0::OnPlayerCivChanged()
 {
-    void* civ = ((void* (__thiscall*)(void*))0x00b25fb0)(NounManagerInstance());
+    void* civ = ((void* (__thiscall*)(void*))0x00b25fb0)(SP::NounManager());
     if (civ == 0)
         return;
 
@@ -2734,7 +2735,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
             pObject->Release();
         }
         --mCivToIndex.mnSize;
-        RBTreeIncrement_s00e0_52d0(pNode);
+        RBTreeIncrement(pNode);
         RBTreeErase(pAnchor, pNode);
         EASTL_allocator_deallocate(pNode);
     }

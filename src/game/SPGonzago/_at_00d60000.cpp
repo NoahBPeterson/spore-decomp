@@ -14,6 +14,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/GonzagoSystems.h"
 using SP::cGameNounManager;
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,7 +68,6 @@ struct cDramaManager {
     char mPad00[0x6c];
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
-cGameNounManager* __cdecl NounManager();                  // 0x00b3d300
 void*             __cdecl FUN_00d51660();                 // 0x00d51660
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
 cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
@@ -324,7 +324,7 @@ float FUN_00d61be0(void* a1)
 // @ 0x00d61c20
 bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
 {
-    cGameNounManager* nouns = NounManager();
+    cGameNounManager* nouns = SP::NounManager();
     nouns->GetAvatar();
     cDramaManager* dm = (cDramaManager*)FUN_00d51660();
     if (((u8)(dm->mMode6c >> 4) & 1) == 0)

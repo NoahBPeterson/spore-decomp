@@ -13,6 +13,7 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/GameMode.h"
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }
@@ -367,7 +368,6 @@ public:
     void HandleSimulationUpdate(int a, int b);           // 0x00e939c0
 };
 void*    GonzagoModelWorld(void* key);                // 0x00b3d520
-void*    GetGameTerrainCursor();                      // 0x00b30d70
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
@@ -671,7 +671,7 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
 
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
         uint8_t s = 0;
-        void* cur = GetGameTerrainCursor();
+        void* cur = SP_GetGameTerrainCursor();
         if (cur)
             s = VC0(uint8_t, cur, 0xa8);
         bool cond = (vis != 0 && s == 0);
