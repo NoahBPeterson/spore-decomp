@@ -253,7 +253,7 @@ void* __cdecl FUN_00761c00()
 }
 
 // @ 0x007625d0
-extern "C" void* __cdecl FUN_007625d0(const char* s)
+void* __cdecl FUN_007625d0(const char* s)
 {
     struct Ent { short semantic; char type; char pad5; char pad6; char pad7; int value; };
     Ent ents[32];

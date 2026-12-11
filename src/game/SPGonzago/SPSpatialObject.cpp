@@ -960,7 +960,7 @@ cSPBoundingBox_s00c8_9d60* __fastcall GetWorldExtents(Spatial* s, int, cSPBoundi
 }
 
 // @ 0x00c8a550
-extern "C" bool __fastcall LoadModel_00c8a550(Spatial* s, void*, void* model)
+bool __fastcall LoadModel(Spatial* s, void*, void* model)
 {
     bool loaded = false;
     if (model == 0) goto finish;
