@@ -302,9 +302,9 @@ static bool VariantBool(const Variant* pValue)
 extern unsigned g_defaultUInt;      // 0x015d1164
 extern bool     g_bool_01581374;    // 0x01581374
 extern float    g_zero;             // 0x01485378
-extern float    g_two;              // 0x01470f1c
+extern float    g_1470f1c;              // 0x01470f1c
 float g_f_01473c70 = 10.0f;       // 0x01473c70
-extern float    g_f_01485720;       // 0x01485720 (1.0f)
+extern "C" float    DAT_01485720;       // 0x01485720 (1.0f)
 float g_fltMax = 3.402823466e+38f;           // 0x01477928
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -711,7 +711,7 @@ uint32_t g_planCfgBucketCount = 0;       // 0x0169b3b8
 void** g_planCfgBuckets = 0;           // 0x0169b3b4
 uint32_t g_planCfgBuilt = 0;             // 0x0169b3bc
 uint32_t g_planCfgZero = 0;              // 0x0169b3c8
-extern void*    g_planCfgEmptyBucket;       // 0x0154df28
+extern void*    g_154df28;       // 0x0154df28
 char g_planTable[1];             // 0x0169b3b0 (cTribePlanData plan table)
 extern "C" int  __cdecl atexit(void (__cdecl*)(void));
 // ---- items of slice s00ce2330 end
@@ -1309,7 +1309,7 @@ float FUN_00ce09b0(cTribePlannerContext* pContext)
     typedef cOrderObject* (__thiscall* FirstPendingFn)(void* pOrderManager);
     cOrderObject* pOrder = ((FirstPendingFn)FUN_00bca2c0)(pContext->mpTribePlanner->mpOrderManager);
     if (pOrder)
-        return (*((Variant_s00ce_2330*)&pOrder->mTargetVariant)->GetUInt() == 3) ? g_f_01485720 : 0.0f;
+        return (*((Variant_s00ce_2330*)&pOrder->mTargetVariant)->GetUInt() == 3) ? DAT_01485720 : 0.0f;
     return 0.0f;
 }
 
@@ -1688,7 +1688,7 @@ bool PLANNER_STEAL_CONGREGATE_Tick(cTribePlannerContext* ctx, int, int, int, int
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (!ctx->mpTribePlanner->mpOrderManager->FirstPending()) return true;
     cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
     switch (st->mPhase) {
@@ -1793,7 +1793,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (!order) return false;
     return HasPendingOrder((cTribePlanData_s00ce_1390*)0, 8);
 }
@@ -1851,7 +1851,7 @@ bool PLANNER_GIFTING_Tick(cTribePlannerContext* ctx, int, int, int, int, GiftSta
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
         return HasPendingOrder(plan, 9);
@@ -1868,7 +1868,7 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (!ctx->mpTribePlanner->mpOrderManager->FirstPending()) return false;
     cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
     if (!plan) return false;
@@ -1931,7 +1931,7 @@ bool PLANNER_GATHERING_Tick(cTribePlannerContext* ctx, int, int, int, int, Gathe
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
         return HasPendingOrder(plan, 2);
@@ -1948,7 +1948,7 @@ bool PLANNER_WATERING_Tick(cTribePlannerContext* ctx, int, int, int, int, WaterS
         return true;
     }
     st->mTimer = t;
-    st->mTimer = g_two;
+    st->mTimer = g_1470f1c;
     if (ctx->mpTribePlanner->mpOrderManager->FirstPending()) {
         cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
         return HasPendingOrder(plan, 1);
@@ -2193,7 +2193,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
         g_planCfgLoadFactor = 1.0f;
         g_planCfgGrowthFactor = 2.0f;
         g_planCfgBucketCount = 1;
-        g_planCfgBuckets = (void**)&g_planCfgEmptyBucket;
+        g_planCfgBuckets = (void**)&g_154df28;
         g_planCfgBuilt = 0;
         g_planCfgZero = 0;
         atexit(g_planCfgTableDtor);

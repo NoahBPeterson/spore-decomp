@@ -376,7 +376,7 @@ struct cTerrainRenderer {
 // ---- items of slice s00e0c2a0 end
 
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, g_13f2100;
+extern float g_1485720, g_13ec4b8, g_13f1160, g_141021c, kColourScale;  // 0x013f2100
 unsigned char g_16a40b8 = 0;
 int g_16a40bc = 0;
 unsigned g_16a40c0 = 0;
@@ -386,7 +386,7 @@ extern const char g_147d84e[] = "itorButtonBounceDuration";                     
 extern const wchar_t g_147fb74[] = L"MinimapIcons";                    // L"MinimapIcons"
 extern const wchar_t g_147fb4c[] = L"ui_material_minimap";                    // L"ui_material_minimap"
 extern const unsigned g_147f678[];                   // message id table
-extern const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_13f6b3c[];
+extern "C" const char g_147fad0[], g_147fabc[], g_147fb90[], g_147fb38[], g_allocName_13f6b3c[];  // 0x013f6b3c
 static inline void Release(void* p) {
     if (p) ((void(__thiscall*)(void*))(*(void***)p)[4 / 4])(p);
 }
@@ -1138,7 +1138,7 @@ extern void* g_vtDrawable2[];           // 0x0141785c
 extern const char g_cityIconName[];     // "UI/CivMinimap/CityIcon"
 extern const char g_cityIconDrawableName[];
 extern const float g_epsilon;           // 0x013ec4b8
-extern const float g_half;              // 0x01471064 = 0.5
+extern const float DAT_01471064;              // 0x01471064 = 0.5
 inline void* operator new(unsigned int, void* p) { return p; }
 namespace Math {
 struct Rectangle {
@@ -1737,7 +1737,7 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 // ---- items of slice s00e10e30 end
 
 // ---- items of slice s00e100e0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_allocator;              // 0x013ebb38
+extern "C" void* kEastlAllocFile;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 void* g_feedbackEnd = 0;             // 0x016a2050
 extern const float g_halfConst;         // 0x01471064 (=0.5f)
@@ -2926,18 +2926,18 @@ void MinimapWin::Update()
             int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
             const float* fp = DebugDrawGrid()->f51();
-            int r = FtoI(fp[0] * g_13f2100);
-            int g = FtoI(fp[1] * g_13f2100);
-            int b = FtoI(fp[2] * g_13f2100);
+            int r = FtoI(fp[0] * kColourScale);
+            int g = FtoI(fp[1] * kColourScale);
+            int b = FtoI(fp[2] * kColourScale);
             unsigned col1 = (((unsigned)r << 8) | g) << 8 | b;
             unsigned col2;
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
                 const float* fp2 = DebugDrawGrid()->f52();
-                int r2 = FtoI(fp2[0] * g_13f2100);
-                int g2 = FtoI(fp2[1] * g_13f2100);
-                int b2 = FtoI(fp2[2] * g_13f2100);
+                int r2 = FtoI(fp2[0] * kColourScale);
+                int g2 = FtoI(fp2[1] * kColourScale);
+                int b2 = FtoI(fp2[2] * kColourScale);
                 col2 = (((unsigned)r2 << 8) | g2) << 8 | b2;
             }
             UpdatePallete(g_16a38b8, pv, col1, col2, pcol, m358);
@@ -3090,7 +3090,7 @@ RefHolder* RefHolder::Assign(const RefHolder& o)
 // @ 0x00e0eab0
 bool MinimapWin::Init()
 {
-    CursorAttachment* ca = new(g_13f6b3c, 0, 0, 0, 0) CursorAttachment();
+    CursorAttachment* ca = new(g_allocName_13f6b3c, 0, 0, 0, 0) CursorAttachment();
     {
         IRef0* old = mCursor;
         if ((IRef0*)ca != old) {
@@ -3317,7 +3317,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
     cRec14_s00e1_00e0__g7* newBuf = 0;
     if (newCap != 0)
         newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
-                                       g_allocator, 0xd1);
+                                       kEastlAllocFile, 0xd1);
     {
         cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
         cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
@@ -3510,7 +3510,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         if (mode == 0x1654c02) {
             mbTradeRoutesDirty = true;
         } else {
-            win->SetSize(size[0] * g_half, size[1] * g_half);
+            win->SetSize(size[0] * DAT_01471064, size[1] * DAT_01471064);
         }
     }
     float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_epsilon));

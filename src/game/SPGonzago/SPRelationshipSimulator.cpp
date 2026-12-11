@@ -1611,8 +1611,8 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-extern const char kRelationshipAllocatorName[]; // 0x013f09b4
-extern const char kRelationshipAllocatorFile[]; // 0x013ebb38
+extern "C" const char g_simulatorName_13f09b4[]; // 0x013f09b4
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 struct RelationshipEventTree {
     void Copy(const RelationshipEventTree* source); // 0x00d01a40
 };
@@ -1630,7 +1630,7 @@ struct RelationshipNodeFactory {
 // @ 0x00d03e90
 void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
 {
-    char* node = static_cast<char*>(operator new[](0x3c, kRelationshipAllocatorName, 0, 0, kRelationshipAllocatorFile, 0xd1));
+    char* node = static_cast<char*>(operator new[](0x3c, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1));
     RelationshipNodePayload* payload = reinterpret_cast<RelationshipNodePayload*>(node + 0x10);
     if (payload) {
         payload->first = value->first;

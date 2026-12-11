@@ -32,7 +32,7 @@ extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
 float g_kTwoThirds = 2.0f;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
-extern float g_kOne;                        // 0x01485720
+extern "C" float DAT_01485720;                        // 0x01485720
 float g_kOneThird = 0.33333334f;                   // 0x013f26dc (1/3)
 float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
@@ -781,7 +781,7 @@ void WinComboBox::Refresh()
 
     VCALL1(this, 0x8c, 0);
 
-    float fPad = (this->mComboFlags & 1) ? g_kOne : 0.0f;
+    float fPad = (this->mComboFlags & 1) ? DAT_01485720 : 0.0f;
 
     float aSize[3][2];
     for (int i = 0; i < 3; ++i) {

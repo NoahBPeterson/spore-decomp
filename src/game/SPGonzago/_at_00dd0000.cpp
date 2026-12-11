@@ -961,7 +961,7 @@ extern const char* gName15a2dd0;     // 0x015a2dd0
 extern const char* gName15a2dd4;     // 0x015a2dd4
 extern const char* gName15a2dd8;     // 0x015a2dd8
 extern const char* gName15a2ddc;     // 0x015a2ddc
-extern uint32_t gPropKey;            // 0x015a2df8
+extern uint32_t gNewGameFlowPropListID;            // 0x015a2df8
 #pragma intrinsic(memcpy)
 #define V1(n) virtual void n();
 #define V4(p) V1(p##0) V1(p##1) V1(p##2) V1(p##3)
@@ -2623,7 +2623,7 @@ void cModelSetup::Setup()
     ObjectTemplateDB()->FindAssets(results, query);
 
     AutoRef<IRef> propList;
-    if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gPropKey, 0, propList.AsOutParam())) {
+    if (((IPropertyManager_s00dd_cdc0*)SP::PropertyManager())->GetPropertyList(gNewGameFlowPropListID, 0, propList.AsOutParam())) {
         int count;
         uint32_t* data;
         if (GetPropertyAsUint32Array(propList.mp, 0x7a35112f, &count, &data)) {

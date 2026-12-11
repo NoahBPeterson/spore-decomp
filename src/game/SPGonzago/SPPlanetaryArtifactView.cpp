@@ -6,7 +6,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_one;             // 0x01485720  (1.0f)
+extern "C" float DAT_01485720;             // 0x01485720  (1.0f)
 extern float g_thr;             // 0x01485378
 float g_defR = 0.0f;            // 0x016c5a60
 float g_defG = 0.0f;            // 0x016c5a64
@@ -217,7 +217,7 @@ unsigned __int64 __stdcall FUN_011e0970(unsigned __int64 dividend, unsigned __in
 void cSpatialObjectView::Update_90e00(int a, int b)
 {
     cModel* model = GetModel();
-    float f1c = model ? model->mField18 : g_one;
+    float f1c = model ? model->mField18 : DAT_01485720;
     HandleSimulationUpdate(a, b);
 
     cSpatialObject* o = mpObject;
@@ -228,7 +228,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     if (model == 0)
         return;
 
-    float f3c = g_one;
+    float f3c = DAT_01485720;
     if (m->mField648 > g_thr)
         f3c = m->mField648;
 
@@ -293,9 +293,9 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     if (v != 0) {
         v->BaseInit();
         V3 c;
-        c.x = g_one;
-        c.y = g_one;
-        c.z = g_one;
+        c.x = DAT_01485720;
+        c.y = DAT_01485720;
+        c.z = DAT_01485720;
         v->mColor = c;
         *(void**)v = (void*)0x14869bc;
     } else {
@@ -323,7 +323,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
     cModel* m = (cModel*)((void*(__thiscall*)(void*))VF(v, 0x2c))(v);
     if (m != 0) {
         m->mField0a++;
-        m->mField18 = g_one;
+        m->mField18 = DAT_01485720;
         m->mFlags |= 4;
         V3 col = ((EmpireOps*)FUN_01021300())->GetColor();
         m->mColor.x = col.x;
@@ -359,9 +359,9 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     if (v != 0) {
         v->BaseInit();
         V3 c;
-        c.x = g_one;
-        c.y = g_one;
-        c.z = g_one;
+        c.x = DAT_01485720;
+        c.y = DAT_01485720;
+        c.z = DAT_01485720;
         v->mColor = c;
         *(void**)v = (void*)0x14869f0;
     } else {
@@ -389,7 +389,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
     cModel* m = (cModel*)((void*(__thiscall*)(void*))VF(v, 0x2c))(v);
     if (m != 0) {
         m->mField0a++;
-        m->mField18 = g_one;
+        m->mField18 = DAT_01485720;
         m->mFlags |= 2;
     }
     if (m != 0) {

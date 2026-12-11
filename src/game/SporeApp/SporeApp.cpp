@@ -111,8 +111,8 @@ extern "C" void* memcpy(void* d, const void* s, unsigned n);
 extern char gUnk148d7c8;                                            // 0x0148d7c8
 extern char gUnk148d7e0;                                            // 0x0148d7e0
 extern char gUnk15b0834;                                            // 0x015b0834
-extern float gF1000;                                                // 0x013ec5b4
-extern float gF0001;                                                // 0x013f9428
+extern float g_13ec5b4;                                                // 0x013ec5b4
+extern float gk_13f9428;                                                // 0x013f9428
 #pragma intrinsic(memcpy)
 struct WString_s00f4_7ed0;
 struct CommandLine {
@@ -1181,9 +1181,9 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     props->SetBoolProperty(0x2a, false);
     mReferenceCycle = GetStopwatchCycle();
     double freq1 = (double)GetStopwatchFrequency();
-    mMSPerCycle = (float)(gF1000 / freq1);
+    mMSPerCycle = (float)(g_13ec5b4 / freq1);
     double freq2 = (double)GetStopwatchFrequency();
-    mCyclesPerMS = (float)(freq2 * gF0001);
+    mCyclesPerMS = (float)(freq2 * gk_13f9428);
 
     WString_s00f4_7ed0 hostIP;
     WString_s00f4_7ed0 clientIP;

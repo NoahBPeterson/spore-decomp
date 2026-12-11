@@ -194,7 +194,7 @@ float g_fVec88 = 1.0f;           // 0x01567388
 extern float    g_f8c5448;          // 0x01485548
 extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
 int32_t g_nSlots = 1;           // 0x0156734c
-extern void*    g_pSlotVtable;      // 0x0154df28
+extern void*    g_154df28;      // 0x0154df28
 static const float g_f1_48 = 1.0f;            // 0x01485720  (1.0f)
 struct tFloat4 {
     float       x;
@@ -1347,7 +1347,7 @@ cActionCircle::cActionCircle()
     mfField4c = g_f2f1c;
     mfField48 = g_f1_48;
     mnField40 = 1;
-    mpField3c = &g_pSlotVtable;
+    mpField3c = &g_154df28;
     mnField44 = 0;
     mSlots2.mpBegin = 0;
     mSlots2.mpCap = 0;

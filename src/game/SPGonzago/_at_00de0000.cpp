@@ -828,11 +828,11 @@ extern "C" void* __fastcall FUN_00de7630(void* self, int, int* key);            
 extern "C" void  __fastcall FUN_00df6db0(void* self, int, int state);               // 0xdf6db0  cGameUIData::SetUIState
 extern "C" void  __fastcall FUN_00df9510(void* self, int);                          // 0xdf9510
 extern "C" void* __fastcall FUN_00e012b0(void* self, int, uint32_t id);             // 0xe012b0  cSPUIGlobalUI::FindWindowByID
-extern uint8_t  g_CBEnabled;      // 0x16a1348
+extern uint8_t  g_bGalaxyActive;      // 0x16a1348
 uint8_t g_CBIndex = 0;        // 0x16a0fa8
 extern float    g_fAbsThreshold;  // 0x16a0f68
 uint8_t g_bSomeFlag = 0;      // 0x16a0e78
-extern void*    kGUI_PanelIDs_s00de_81b0;    // 0x16a1344
+extern void*    g_16a1344_s00dd_dd20;    // 0x16a1344
 static const float kfMsScale = 1000.0f;   // 0x13ec5b4
 static const float kfHalf    = 0.5f;      // 0x1471064
 typedef void (__thiscall* VFn0)(void*);
@@ -1923,7 +1923,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     }
 
     {
-        uint8_t* panels = (uint8_t*)kGUI_PanelIDs_s00de_81b0;
+        uint8_t* panels = (uint8_t*)g_16a1344_s00dd_dd20;
         if (panels[0x104] != 0 || *(int32_t*)(panels + 0x108) != 4) {
             void* scene = FUN_00df5f40();
             VCall1(scene, 0x18, 0);              // vt +0x60(0, 0)
@@ -2002,10 +2002,10 @@ void __fastcall FUN_00de86d0(GalaxyEntry* self, int /*edx*/, int value, char fla
 // @ 0x00de8760
 void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float total)
 {
-    if (g_CBEnabled != 0) {
+    if (g_bGalaxyActive != 0) {
         FUN_00dda3b0(FUN_00dd9190(), 0, 0);
         FUN_00dda3b0(FUN_00dd9190(), 0, 1);
-        g_CBEnabled = 0;
+        g_bGalaxyActive = 0;
     }
     FUN_00dda3b0(FUN_00dd9190(), 0, (char)g_CBIndex);
 

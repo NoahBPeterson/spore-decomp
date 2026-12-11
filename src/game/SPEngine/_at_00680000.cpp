@@ -903,8 +903,8 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
-extern "C" char gAllocTag[];         // 0x13ebc58 "App"
-extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
+extern "C" char DAT_013ebc58[];         // 0x13ebc58 "App"
+extern "C" char kEastlAllocFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
 extern "C" void  MemcpyT2(void*, const void*, unsigned);
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
@@ -2794,7 +2794,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         canInsert = 1;
     else
         canInsert = 0;
-    SetNode* n = (SetNode*)operator new[](0x18, (char const*)gAllocTag, 0, 0, (char const*)gEASTLFile, 0xd1);
+    SetNode* n = (SetNode*)operator new[](0x18, (char const*)DAT_013ebc58, 0, 0, (char const*)kEastlAllocFile, 0xd1);
     int* pKey = (int*)((char*)n + 0x10);
     if (pKey) {
         pKey[0] = val[0];

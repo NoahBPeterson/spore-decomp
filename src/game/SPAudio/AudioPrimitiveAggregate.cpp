@@ -146,7 +146,7 @@ extern char g_01453124;         // 0x1453124
 extern char g_01453120;         // 0x1453120
 extern char g_013ef094;         // 0x13ef094
 extern char g_013eb938;         // 0x13eb938
-extern char c_013ebb38[];       // 0x13ebb38 EASTL allocator.h path
+extern "C" char kEastlAllocFile[];       // 0x13ebb38 EASTL allocator.h path
 char c_013f2150[] = "EASTL";       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
@@ -452,7 +452,7 @@ void S106::vecInsert(void** pos, void** value)
     else newcap = count * 2;
     int* buf = 0;
     if (newcap != 0)
-        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, c_013ebb38, 0xd1);
+        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, kEastlAllocFile, 0xd1);
     int before = (int)((char*)pos - (char*)begin);
     void* r1 = VecDoInsertValue(buf, begin, before);
     int* mid = (int*)((char*)r1 + before);

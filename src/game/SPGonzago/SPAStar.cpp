@@ -35,7 +35,7 @@ extern void* gpEmptyBucketArray[2];   // 0x0154DF28
 extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
 extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
-extern "C" const char g_eastlAllocatorFile_13ebb38[];   // ".../EASTL/allocator.h"
+extern "C" const char kEastlAllocFile[];   // ".../EASTL/allocator.h"  // 0x013ebb38
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -189,7 +189,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     RehashResult rehashResult;
     ((PrimeRehashPolicy*)(void*)((char*)this + 0x10))->GetNextBucketCount(&rehashResult, nBucketCount, mnElementCount, 1);
 
-    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, g_eastlAllocatorFile_13ebb38, 0xd1);
+    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, kEastlAllocFile, 0xd1);
     if (pNew != 0)
         pNew[0] = *pKey;     // read again after the call
     pNew[1] = 0;
@@ -283,7 +283,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     Elem16*  pNewBegin = 0;
     if (nNewSize != 0)
         pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
-                                        g_eastlAllocatorFile_13ebb38, 0xd1);
+                                        kEastlAllocFile, 0xd1);
 
     Elem16* pMid = (Elem16*)FUN_00c7ea30((int*)mpBegin, (int*)pPos, (int*)pNewBegin);
     if (pMid != 0)

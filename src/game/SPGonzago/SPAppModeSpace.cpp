@@ -1160,7 +1160,7 @@ namespace SP {
 }
 class cTerraformingManager;
 class cGameNounManager_s00fd_f9f0;
-extern f32  DAT_013ec4d0;              // 0x013ec4d0  planet-grid scale
+extern f32  kFloat100;              // 0x013ec4d0  planet-grid scale
 extern u8   DAT_018c43e8;              // 0x018c43e8
 extern "C" i32   FUN_01021230_s00fd_f9f0();                                               // 0x01021230
 extern "C" void  FUN_00fdc340(Vec3_s00fd_f9f0 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
@@ -2897,8 +2897,8 @@ class cAppModeSpace_s00fd_eac0 { public:
 // ---- items of slice s00fdeac0 end
 
 // ---- items of slice s00fe0570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_slotMsgVtbl0;                                  // 0x013eb90c
-extern void* g_slotMsgVtbl1;                                  // 0x013eb844
+extern void* gVtbl_13eb90c;                                  // 0x013eb90c
+extern void* gVtbl_13eb844;                                  // 0x013eb844
 extern char kInterstellarDrive[];                             // 0x016d99a0
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -3092,9 +3092,9 @@ struct SlotMessage {
     SlotMessage()
     {
         mData30 = 0;
-        vptr = &g_slotMsgVtbl0;
+        vptr = &gVtbl_13eb90c;
         _InterlockedExchange(&mRef, 0);
-        vptr = &g_slotMsgVtbl1;
+        vptr = &gVtbl_13eb844;
         mData38 = 0;
     }
     void Destruct();                                          // 0x00421cf0
@@ -4877,9 +4877,9 @@ struct SlotMessage_00fdc710 {
     SlotMessage_00fdc710()
     {
         mData30 = 0;
-        vptr = &g_slotMsgVtbl0;
+        vptr = &gVtbl_13eb90c;
         _InterlockedExchange(&mRef, 0);
-        vptr = &g_slotMsgVtbl1;
+        vptr = &gVtbl_13eb844;
         mData38 = 0;
     }
 };
@@ -6068,7 +6068,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
     void*** pB = &dv->mpBegin;
     for (u32 i = 0; i < (u32)(pB[1] - pB[0]); ++i) {
         cSpaceObj* o = (cSpaceObj*)pB[0][i];
-        FUN_00fdc340(o->mSub_120.s2c(), DAT_013ec4d0);
+        FUN_00fdc340(o->mSub_120.s2c(), kFloat100);
     }
 }
 

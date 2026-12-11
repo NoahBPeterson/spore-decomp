@@ -4,7 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 extern "C" char g_13ef094[];
 extern "C" char g_13effa8[];
 extern "C" char g_13f2150[];
@@ -213,7 +213,7 @@ void UShortVec::swap(UShortVec& x)
         UShortVec temp;
         unsigned int n = (unsigned int)(mpEnd - mpBegin);
         unsigned short* const pNew = n ? static_cast<unsigned short*>(
-            operator new[](n * sizeof(unsigned short), g_13ebb38, 0, 0, g_13f2150, 0xd1)) : 0;
+            operator new[](n * sizeof(unsigned short), kEastlAllocFile, 0, 0, g_13f2150, 0xd1)) : 0;
         unsigned short* const pCap = pNew + n;
         temp.mpBegin = pNew;
         temp.mpCapacity = pCap;

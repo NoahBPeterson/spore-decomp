@@ -1207,7 +1207,7 @@ __declspec(noinline) void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self);
 // ---- items of slice s0064bc50 end
 
 // ---- items of slice s006470b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_allocTag[];                       // 0x13f6b3c
+extern "C" char DAT_013ebc58[];                       // 0x13f6b3c
 extern char g_animTargetVtbl[];                 // 0x13f6400
 extern char g_animTargetVtbl2[];                // 0x13f63fc
 void* __cdecl operator new(unsigned size, const void* tag, int, int, int, int);   // 0xf473a0
@@ -1384,9 +1384,9 @@ void __cdecl SetScale(IWindowS* win, float sx, float sy);                       
     void* operator new(unsigned int, void*, int, int, int, int); // 0x00f473a0
 extern "C" const float g_13eb8c8;   // 0.3f
 extern "C" const float g_13ef74c;   // 0.15f
-extern "C" const float g_1471064;   // 0.5f
+extern "C" const float DAT_01471064;   // 0.5f  // 0x01471064
 extern "C" const float g_13f9428;   // 0.001f
-extern "C" const float g_1488874;   // 0.1f
+extern "C" const float k1488874;   // 0.1f  // 0x01488874
 // ---- items of slice s006470b0 end
 
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2781,7 +2781,7 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::CreateLargeAssetViews()
     LargeAssetView* volatile view;
     LargeAssetView* v;
     cISPLargeAssetView* p;
-    void* mem = operator new(0xd0, g_allocTag, 0, 0, 0, 0);
+    void* mem = operator new(0xd0, DAT_013ebc58, 0, 0, 0, 0);
     if (mem == 0) {
         view = 0;
         p = 0;
@@ -2877,14 +2877,14 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
                 float centre[2];
                 IWindowS* parent = mWinLargeCard->GetParent();
                 if (parent) {
-                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * g_1471064, (rect[3] + rect[1]) * g_1471064);
+                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * DAT_01471064, (rect[3] + rect[1]) * DAT_01471064);
                 } else {
-                    centre[0] = (rect[2] + rect[0]) * g_1471064;
-                    centre[1] = (rect[3] + rect[1]) * g_1471064;
+                    centre[0] = (rect[2] + rect[0]) * DAT_01471064;
+                    centre[1] = (rect[3] + rect[1]) * DAT_01471064;
                     pt = centre;
                 }
-                float px = pt[0] - cw * g_1471064;
-                float py = pt[1] - ch * g_1471064;
+                float px = pt[0] - cw * DAT_01471064;
+                float py = pt[1] - ch * DAT_01471064;
                 mWinLargeCard->SetLocation(px, py);
                 AnimTarget t;
                 anim->AddAnimation(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 1);
@@ -2924,12 +2924,12 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
     }
     if (anim && !immediate) {
         { AnimTarget t;
-          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 0); }
+          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(k1488874, 0)), mWinLargeCard, 0); }
         { AnimTarget t;
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 2); }
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(k1488874, 0)), mWinLargeCard, 2); }
         { AnimTarget t;
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCardInputBlocker, 2); }
-        mLargeCardHideTime = g_1488874;
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(k1488874, 0)), mWinLargeCardInputBlocker, 2); }
+        mLargeCardHideTime = k1488874;
     } else {
         if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, 0);
     }

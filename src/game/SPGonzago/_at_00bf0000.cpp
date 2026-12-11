@@ -1573,11 +1573,11 @@ float g_168cb70 = 0.0f;                                          // 0x168cb70
 float g_168cb74 = 0.0f;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 unsigned char g_168d181 = 0;                                  // 0x168d181
-extern float g_13ec4d0;                                          // 0x13ec4d0
+extern float kFloat100;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
-extern float g_14007f4;                                          // 0x14007f4
-extern unsigned char g_13ebb38;                                  // 0x13ebb38 allocator
-extern char g_13f09b4;                                           // 0x13f09b4 "Simulator"
+extern float g_scale15;                                          // 0x14007f4
+extern "C" unsigned char kEastlAllocFile;                                  // 0x13ebb38 allocator
+extern "C" char g_simulatorName_13f09b4;                                           // 0x13f09b4 "Simulator"
 extern char g_169c253;                                           // 0x169c253
 extern void* g_1570a60;                                          // 0x1570a60
 void* __cdecl Alloc(unsigned size, void* allocator, int a, int b, const char* tag, unsigned n); // 0xf473a0 EAAllocate
@@ -5519,7 +5519,7 @@ void cCommunity_s00bf_d9f0::Push(void* lo, void* hi)
     int n = (int)(end - *(char**)vec) / 0x28;
     int cap = n ? 2 * n : 1;
     char* mem = 0;
-    if (cap) mem = (char*)Alloc(0xd1, &g_13ebb38, 0, 0, &g_13f09b4, cap * 0x28);
+    if (cap) mem = (char*)Alloc(0xd1, &kEastlAllocFile, 0, 0, &g_simulatorName_13f09b4, cap * 0x28);
     char* begin = *(char**)vec;
     char* e2 = (char*)FUN_00bfd430(0, mem, begin);
     (void)FUN_00bfc6e0(0, mem, begin);
@@ -5653,8 +5653,8 @@ float cCommunity_s00bf_d9f0::GetProgress()
   double frac = (double)t / (float)(unsigned)this->m210;
   _ReadWriteBarrier();
   float lo = 0.0f;
-  float hi = g_13ec4d0;
-  float f = (float)(frac * g_13ec4d0);
+  float hi = kFloat100;
+  float f = (float)(frac * kFloat100);
   return SseClamp(f, lo, hi);
 }
 
@@ -5692,7 +5692,7 @@ unsigned char cCommunity_s00bf_d9f0::Write(SP::cIObjectDatabaseOStream* stream)
 void CStub230::FUN_00bfe230(char* a, char* b)
 {
   ((CStub899a0*)this)->FUN_00c899a0(a, b);
-  *(float*)(b + 4) = *(float*)(b + 4) - g_14007f4;
+  *(float*)(b + 4) = *(float*)(b + 4) - g_scale15;
 }
 
 // @ 0x00bfe260

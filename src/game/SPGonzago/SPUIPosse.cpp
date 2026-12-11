@@ -87,7 +87,7 @@ public:
 // ---- items of slice s00e20860 end
 
 // ---- items of slice s00e21880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;                                   // 0x01485720
+extern "C" const float DAT_01485720;                                   // 0x01485720
 extern const double kTwo = 2.0;                                  // 0x013f1298
 extern const double kHalf = 0.5;                                 // 0x0140c4f0
 static const float kNegOne = -1.0f;                                // 0x013eb1bc
@@ -1535,8 +1535,8 @@ void SPUIComputeCirclePoint(float fAngle, float* pSin, float* pCos)
 
     float fCos = *pCos * fScale;
     *pCos = fCos;
-    if (fCos >= kOne) {
-        *pCos = kOne;
+    if (fCos >= DAT_01485720) {
+        *pCos = DAT_01485720;
         *pSin = *pSin / (fCos * kSqrtHalf);
         return;
     }
@@ -1546,8 +1546,8 @@ void SPUIComputeCirclePoint(float fAngle, float* pSin, float* pCos)
         return;
     }
     float fSin = *pSin;
-    if (fSin >= kOne) {
-        *pSin = kOne;
+    if (fSin >= DAT_01485720) {
+        *pSin = DAT_01485720;
         *pCos = *pCos / (fSin * kSqrtHalf);
         return;
     }

@@ -1512,7 +1512,7 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
 
 // ---- items of slice s00ef5dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kViewMessages[3] = { 0x7a43c598, 0x9818ab6c, 0x1dd7bda9 };                           // 0x0148b43c
-extern uint8_t g_allocTag13f6b3c;                       // 0x013f6b3c
+extern "C" uint8_t g_allocName_13f6b3c;                       // 0x013f6b3c
 uint32_t g_dw15ace34 = 0x41464100;                            // 0x015ace34
 extern const uint32_t g_textGroups[6] = { 0x34000000, 0x7d86c6a, 0x7d86c7c, 0x7d86c87, 0x7d86c9f, 0x7d86ca8 };                   // 0x0148b39c
 template <class T> struct ARef {
@@ -3377,7 +3377,7 @@ void* __cdecl FUN_007c4010(void*);
 void* g_mgr = 0;           // 0x016c7b88 (singleton pointer variable)
 float g_016c7d20 = 0.0f;       // 0x016c7d20
 float gAudioMuteFlag;             // toggled between 0 and 1
-extern uint8_t g_016065f8;       // 0x016065f8
+extern uint8_t g_16065f8;       // 0x016065f8
 extern uint8_t g_015ad298[];     // 0x015ad298
 extern "C" void* __cdecl FUN_00f3e8a0(int);                 // 0x00f3e8a0
 extern "C" void* __cdecl FUN_00ae66d0(void*);               // 0x00ae66d0
@@ -5674,7 +5674,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
 void cLargeAssetView::ClearSelection()
 {
     {
-        void* mem = operator new[](0x18, (char const*)&g_allocTag13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, (char const*)&g_allocName_13f6b3c, 0, 0, 0, 0);
         IOwned* pNew;
         if (mem)
             pNew = (IOwned*)DialogCtor(mem);
@@ -7302,7 +7302,7 @@ void CUI::f_ef8a10(int key)   // ret 4
     }
 }
 
-extern "C" char g_13ebb38[];   // 0x013ebb38 (source file name string of the allocation)
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 (source file name string of the allocation)
 
 // @ 0x00ef8cc0
 StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // ret 0xc (hidden result, key, tag)
@@ -7323,7 +7323,7 @@ StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // r
     if (pNodeNew)
         mAllocator.mPool.mpHead = mAllocator.mPool.mpHead->mpNext;
     else
-        pNodeNew = (StepNode*)operator new[](mAllocator.mPool.mnNodeSize, (char const*)("Simulator"), 0, 0, (char const*)((int)g_13ebb38), 0xd1);
+        pNodeNew = (StepNode*)operator new[](mAllocator.mPool.mnNodeSize, (char const*)("Simulator"), 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     if (pNodeNew)
         pNodeNew->mKey = key;
     pNodeNew->mpNext = 0;
@@ -9710,7 +9710,7 @@ void* UI_s00ef_ee60::f_eff590()
 // @ 0x00eff600
 void UI_s00ef_ee60::f_eff600(int arg)
 {
-    if (g_016065f8 == 0)
+    if (g_16065f8 == 0)
         return;
 
     void* m = *(void**)&g_015ad298;

@@ -500,7 +500,7 @@ struct GridEntry_s0065_0630 {
 // ---- items of slice s006515a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
 unsigned int g_layoutKeyId = 0x41464100;                                      // 0x01525e7c
-extern const char g_assetViewName[];                                    // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];                                    // 0x013f6b3c
 extern const unsigned int g_msgIds[3] = { 0xd4937185, 0xd4937186, 0xd43aca3c };                                  // 0x013ffaec
 struct EntryView_s0065_15a0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
 struct EntryData_s0065_15a0 : IRefCount {};
@@ -2459,7 +2459,7 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
 
 extern "C" const float g_147b9f0 = 6.0f;   // default scroll speed (6.0f)
 extern "C" const float g_13f9428 = 0.001f;   // milliseconds to seconds (0.001f)
-extern "C" const float g_1485720;   // 1.0f
+extern "C" const float DAT_01485720;   // 1.0f  // 0x01485720
 
 // @ 0x0064fa20
 void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
@@ -2476,7 +2476,7 @@ void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
 
     if (mpWinFeedHeader && mpGridBegin != mpGridEnd && mfScrollTarget != mfScrollActual) {
-        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, g_1485720);
+        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, DAT_01485720);
         mnScrollDir = (mfScrollTarget > mfScrollActual) ? 1 : 0;
         ScrollFrame_fa20* sf = mpScrollFrame;
         float na = (mfScrollTarget - mfScrollActual) * c + mfScrollActual;
@@ -2798,7 +2798,7 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             hit = (m->mId == (uint32_t)sf->mpChild->GetId());
         }
         if (hit) {
-            EventPayload_fa20* ev = (EventPayload_fa20*)operator new[](0x1c, g_assetViewName, 0, 0, 0, 0);
+            EventPayload_fa20* ev = (EventPayload_fa20*)operator new[](0x1c, g_allocName_13f6b3c, 0, 0, 0, 0);
             if (ev) {
                 ev->m08 = 0;
                 ev->mpVtbl0 = (void**)g_13ff800;
@@ -3218,7 +3218,7 @@ void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s006
     w20.Set(b);
     w24.Set(c);
 
-    void* mem = operator new[](0x108, g_assetViewName, 0, 0, 0, 0);
+    void* mem = operator new[](0x108, g_allocName_13f6b3c, 0, 0, 0, 0);
     AssetView* view = mem ? AssetView_ctor(mem) : 0;
     if (view) view->AddRef();
     view->Attach((IWindow_s0065_15a0*)w1c.mpObject, 0, 0, 0);
@@ -4371,7 +4371,7 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
                     if (it == r.second)
                         it = cont->mpEnd;
                     if (it != cont->mpEnd) {
-                        void* mem = operator new[](0x1c, g_assetViewName, 0, 0, 0, 0);
+                        void* mem = operator new[](0x1c, g_allocName_13f6b3c, 0, 0, 0, 0);
                         IMsg* msg;
                         if (mem) {
                             msg = AssetMsg_ctor(mem, 0, mGridEntries.mpBegin[i].mView.mpObject, 0, 0, 1, 0);

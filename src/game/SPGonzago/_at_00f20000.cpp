@@ -475,7 +475,7 @@ struct CombatList {
 // ---- items of slice s00f20a60 end
 
 // ---- items of slice s00f22630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefault;
+extern "C" float DAT_01485720;  // 0x01485720
 float gScale = 0.6f;
 extern const char gKeyName[];
 struct Vec3 { float x, y, z; };
@@ -487,7 +487,7 @@ struct Msg {
   float x, y, z;
   float value;
   Key key;
-  Msg() : id(0), count(0), x(gOrigin.x), y(gOrigin.y), z(gOrigin.z), value(gDefault), key(gKeyName) {}
+  Msg() : id(0), count(0), x(gOrigin.x), y(gOrigin.y), z(gOrigin.z), value(DAT_01485720), key(gKeyName) {}
 };
 struct Target {
   virtual void v0();

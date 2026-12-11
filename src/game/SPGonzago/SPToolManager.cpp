@@ -185,7 +185,7 @@ cItemID gShieldItemID;                                 // 0x016e14d0
 cItemID gCloakItemID;                                  // 0x016e15e4
 cItemID gRallyCallItemID;                              // 0x016e17a0
 cItemID gSoothingSongItemID;                           // 0x016e174c
-extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
+extern "C" u8      DAT_013f94d4;                    // 0x013f94d4
 u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
 u32 gToolGlobalDC = 0;                                     // 0x016e12dc
 u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
@@ -1856,7 +1856,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
         gShieldItemID.typeID == mItemID.typeID &&
         gShieldItemID.groupID == mItemID.groupID) {
         if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&gChargePropertyId_013f94d4));
+            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
         return FUN_00bfc480(0);
     }
     if (gCloakItemID.instanceID == mItemID.instanceID &&

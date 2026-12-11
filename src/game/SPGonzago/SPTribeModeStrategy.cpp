@@ -254,7 +254,7 @@ struct cRefBase {
 // ---- items of slice s00cd5550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_fltmax = 3.4028234663852886e+38f;         // 0x01477430
 extern const float   g_flt_158133c;    // 0x0158133c
-extern const float   g_flt_1473c70;    // 0x01473c70
+extern const float   kFlagellaTurnSpeed;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
 extern const float   g_flt_15812dc;    // 0x015812dc
 extern float         g_1559bdc[];      // 0x01559bdc float table (stride 2 floats)
@@ -1043,10 +1043,10 @@ void  __cdecl FUN_00cd6030(void*, void*);           // 0x00cd6030 eastl::wstring
 void  __cdecl FUN_00cd7d60(void*, u32, void*);      // 0x00cd7d60 uninitialized_fill_n
 f32   __cdecl FUN_00cdb8b0();                       // 0x00cdb8b0
 void* __cdecl FUN_00b3d410(u32);                    // 0x00b3d410
-extern f32 gF_013f26dc;   // 0x013f26dc  ( 1/3)
+extern f32 g_k13f26dc;   // 0x013f26dc  ( 1/3)
 extern f32 gF_0140d0cc;   // 0x0140d0cc  (-1/3)
 extern f32 gF_013eb1bc;   // 0x013eb1bc  (-1.0)
-extern f32 gF_01485720;   // 0x01485720  ( 1.0)
+extern "C" f32 DAT_01485720;   // 0x01485720  ( 1.0)
 struct Global169b41c {
     u8    pad000[0x1c];
     void* mpObj;          // 0x1c
@@ -1877,8 +1877,8 @@ void FUN_00cde2f0();
 extern "C" void FUN_00cd7d10(); extern "C" void FUN_00d3d420(); extern "C" void FUN_00accbb0();
 extern "C" void FUN_00b1e500(); extern "C" void FUN_00b1e520(); extern "C" void FUN_00cdb110();
 extern "C" void FUN_00accc30(); extern "C" void FUN_00cdb620();
-extern "C" char g_18c6d19[];   // 0x018c6d19
-extern char DAT_01654c02;
+extern "C" char DAT_018c6d19[];   // 0x018c6d19
+extern char g_1654c02;  // 0x01654c02
 __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 inline float MinF(float a, float b)
 {
@@ -5535,7 +5535,7 @@ void FUN_00cd5b80()
     unsigned char* sys = (unsigned char*)FUN_00d1e660();
     void* holder = ((SysObj*)sys)->mp24;
     void* props = ((Holder*)holder)->mp130;
-    float cnt = SP_GetPropertyT_float(props, 0xb2aa8e19, g_flt_1473c70);
+    float cnt = SP_GetPropertyT_float(props, 0xb2aa8e19, kFlagellaTurnSpeed);
     float scale = SP_GetPropertyT_float(props, 0xed219018, g_flt_1486110);
     int icnt = (int)cnt;
     uint32_t r = ((RandLCG*)g_rand_1601760)->Uniform((uint32_t)(0x400 - icnt));
@@ -7009,7 +7009,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdb3a0(u32 a1, u32 a2)
         void* obj = rec->mpObj;
         if (obj != 0)
             ((void (__thiscall*)(void*))VT(obj)[1])(obj);
-        ts->mF_10f0 += gF_01485720;
+        ts->mF_10f0 += DAT_01485720;
         mTimer.Restart();
     }
 }
@@ -7185,8 +7185,8 @@ f32 __cdecl FUN_00cdb8b0()
 
     if (sum < gF_013eb1bc)
         sum = gF_013eb1bc;
-    if (sum > gF_01485720)
-        sum = gF_01485720;
+    if (sum > DAT_01485720)
+        sum = DAT_01485720;
     return sum;
 }
 
@@ -7194,7 +7194,7 @@ f32 __cdecl FUN_00cdb8b0()
 u32 cTribeModeStrategy_s00cd_ab10::FUN_00cdba50()
 {
     f32 v = FUN_00cdb8b0();
-    if (v >= gF_013f26dc)
+    if (v >= g_k13f26dc)
         return 0x0cac124d;
     if (v >= gF_0140d0cc)
         return 0xc2ca9495;
@@ -7216,7 +7216,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdba90()
                                                      (void*)FUN_00d3d420,
                                                      (void*)FUN_00accbb0,
                                                      (void*)FUN_00b1e500,
-                                                     (void*)g_18c6d19);
+                                                     (void*)DAT_018c6d19);
     const PtrVecView_s00cd_ba90& items = *(const PtrVecView_s00cd_ba90*)&vec->mpBegin;
     u32 count = items.size();
     for (u32 i = 0; i < count; i++) {
@@ -8272,7 +8272,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         FUN_00b3d230_s00cd_ef00()->f_00b5e9a0(msGame);
         return;
     }
-    if (GetCurrentGameMode_00b5b800() != &DAT_01654c02)
+    if (GetCurrentGameMode_00b5b800() != &g_1654c02)
         return;
     if (mState != 0xb) {
         mWaitFrames++;

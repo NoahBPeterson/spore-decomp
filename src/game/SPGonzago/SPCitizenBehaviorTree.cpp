@@ -785,7 +785,7 @@ extern float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
 float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
 float g147c0f4 = 3.402823466e+38f;   // 0x0147c0f4  FLT_MAX
-extern float g1485720;   // 0x01485720  1.0f
+extern "C" float DAT_01485720;   // 0x01485720  1.0f
 #define nullptr 0
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -2891,7 +2891,7 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
         request.m_f060 = g1470f1c;
         request.m_f018 = g169f210;
         request.m_f01C = g169f214;
-        request.m_f020 = g1485720;
+        request.m_f020 = DAT_01485720;
         request.m_f064 = g13ec4b4;
         request.m_buffer.m_pData = nullptr;
         request.m_n004 = 0;

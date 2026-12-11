@@ -529,7 +529,7 @@ extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
 extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
 extern int   DAT_01565cec, DAT_01565cf0, DAT_01565cf8;
 extern int   DAT_01565d54, DAT_01565d58, DAT_01565d5c, DAT_01565d60;
-extern int   DAT_01565d00, DAT_01565d04, DAT_01565d08;
+extern int   DAT_01565d00, DAT_01565d04, g_1565d08;  // 0x01565d08
 extern int   DAT_015d9c6c, DAT_015d9c68;
 struct Vec;
 struct Vec3;
@@ -1923,7 +1923,7 @@ void FUN_00ac98e0(int* p)
             else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
             else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
         }
-        DAT_01565d08 = v;
+        g_1565d08 = v;
     }
 }
 

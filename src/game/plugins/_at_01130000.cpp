@@ -213,7 +213,7 @@ struct RevObj {
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_015bc9e4 = 45.0f;                 // 0x15bc9e4  Pan3D default angle X (degrees)
 float g_negmask = -0.0f;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
-extern float g_real_one;                 // 0x1485720  _HK_REAL_ONE (1.0f)
+extern "C" float DAT_01485720;                 // 0x1485720  _HK_REAL_ONE (1.0f)
 float g_015bc9e8 = 135.0f;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
 float g_015bc9ec = 2.0f;                 // 0x15bc9ec  Pan3D default spread mode
 float g_015bcd9c = 45.0f;                 // 0x15bcd9c  rotator default angle X
@@ -785,7 +785,7 @@ void FUN_0113ae50(uint8_t* p)
     // when it stores the float (fstp dword).  /arch:SSE is needed only for the cvttss2si
     // conversion, so the arithmetic stays x87; the addend is the image's own 1.0f constant
     // (0x1485720) so the relocation lands on the same address the original uses.
-    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + g_real_one;
+    float fv = ((Ctx*)P(p, 8))->VoiceDecayRate() * F((uint8_t*)P(p, 4), 0xc0) + DAT_01485720;
     // The original's `cvtss2si eax, [esp+8]` rounds to nearest-even (MXCSR), while our xmm-free
     // conversion is `cvttss2si` (truncate); on half-integer inputs the two differ (e.g. -1.5 -> -2
     // vs -1).  Use the rounding SSE convert, which reproduces the original instruction exactly.

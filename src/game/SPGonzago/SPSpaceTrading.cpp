@@ -709,7 +709,7 @@ struct RBNode_s0103_d380 {
 // ---- items of slice s0103d380 end
 
 // ---- items of slice s0103e8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;                                                   // 0x01471064
+extern const float DAT_01471064;                                                   // 0x01471064
 struct PropertyList_s0103_e8e0 {
     virtual int AddRef();
     virtual int Release();
@@ -1321,8 +1321,8 @@ struct InvItems {
 
 // ---- items of slice s0103c3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* memcpy(void*, const void*, unsigned int);
-extern const char kEastlAllocatorName[];     // 0x013f09b4 "Simulator"
-extern const int kEastlAllocatorDesc;        // 0x013ebb38 eastl allocator description
+extern "C" const char g_simulatorName_13f09b4[];     // 0x013f09b4 "Simulator"
+extern "C" const int kEastlAllocFile;        // 0x013ebb38 eastl allocator description
 struct ResourceKey_s0103_c3a0 {
     uint32_t instance;      // +0x00
     uint32_t type;          // +0x04
@@ -3426,8 +3426,8 @@ void StoreVec::DoInsertValue(NPCStorePtr_s0103_c3a0* position, const NPCStorePtr
         nNewSize = 1;
     NPCStorePtr_s0103_c3a0* pNewData = 0;
     if (nNewSize)
-        pNewData = (NPCStorePtr_s0103_c3a0*)::operator new(nNewSize * sizeof(NPCStorePtr_s0103_c3a0), kEastlAllocatorName,
-                                                0, 0, &kEastlAllocatorDesc, 0xd1);
+        pNewData = (NPCStorePtr_s0103_c3a0*)::operator new(nNewSize * sizeof(NPCStorePtr_s0103_c3a0), g_simulatorName_13f09b4,
+                                                0, 0, &kEastlAllocFile, 0xd1);
 
     // Elements are relocatable pointers, so the old range is block-copied around the new slot.
     memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin);
@@ -4221,7 +4221,7 @@ void SP::cSPSpaceTrading_s0103_e8e0::CreateNPCInventory(cPlanetRef* planet, int 
 
     if (text) {
         intrusive_ptr_s0103_e8e0<PropertyList_s0103_e8e0> props;
-        if (sMathRandom.RandomDoubleUniform() < kHalf) {
+        if (sMathRandom.RandomDoubleUniform() < DAT_01471064) {
             PropertyManager_Get()->GetPropertyList(mCommodities.mpBegin[spiceOfStore].instance, 0x34d97fa, props.AsOutParam());
             GetPropertyAsText(props.get(), 0x36801e9, text);
         } else {

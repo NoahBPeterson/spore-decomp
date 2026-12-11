@@ -118,7 +118,7 @@ extern float gDefVec_169dd8c;    // 0x0169dd8c
 extern float gDefVec_169dd90;    // 0x0169dd90
 extern float gDefUp_169dd94;     // 0x0169dd94
 extern float g_c5_1486110;       // 0x01486110  5.0f
-extern float g_c1_1485720;       // 0x01485720  1.0f
+extern "C" float DAT_01485720;       // 0x01485720  1.0f
 float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
@@ -579,7 +579,7 @@ bool SP::cRotationRing::GetIsHighlightedManipulator() const
 double cRotationBall::GetRadius()
 {
     cGameModel* m = mpModel_108;
-    float r = m ? (float)((*(VFnD)VSLOT(m, 0x74))(m) + g_c5_1486110) : g_c1_1485720;
+    float r = m ? (float)((*(VFnD)VSLOT(m, 0x74))(m) + g_c5_1486110) : DAT_01485720;
     return r;
 }
 

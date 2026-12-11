@@ -454,7 +454,7 @@ extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 
 // ---- items of slice s01056f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gProjectileMinDistance2 = 1.5258789e-05f;       // 0x0149af90
-extern uint32_t gAimHandleName;             // 0x013f94d4
+extern "C" uint32_t DAT_013f94d4;             // 0x013f94d4
 extern uint32_t gMissileHandleName;         // 0x017f243b
 struct Matrix3Rows {
     float m[9];
@@ -707,7 +707,7 @@ void* __cdecl Text_GetText(void* strObj);                                  // 0x
 // ---- items of slice s01058b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gEmptyBubbleFade = 1000.0f;                                      // 0x013ec5b4
 extern const void* gDataFilter;                                     // 0x018c43e8
-extern const void* gTribeDataFilter;                                // 0x018c6d19
+extern "C" const void* DAT_018c6d19;                                // 0x018c6d19
 inline void* operator new(unsigned int, void* pWhere) { return pWhere; }
 float sqrtf_c(float fValue);
 class cGameNounManager_s0105_8b60 {
@@ -2434,7 +2434,7 @@ __forceinline bool IsWithinToolRadius(cSpaceToolData_s0105_93e0* pTool, cLocatab
 // ---- items of slice s010593e0 end
 
 // ---- items of slice s0105aa50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_oneF;                                                   // 0x01485720
+extern "C" float DAT_01485720;                                                   // 0x01485720
 #define P(n) virtual void pad##n();
 #define P4(a) P(a##0) P(a##1) P(a##2) P(a##3)
 #define P8(a) P4(a##x) P4(a##y)
@@ -3979,7 +3979,7 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     cSPAimObject* pAimer = pSelf->mpAimer;
     Vector3 position = *pAimer->GetPosition();
     Vector3 local;
-    cSPNoun* pAimHandle = (cSPNoun*)pAimer->Slotb8(&gAimHandleName);
+    cSPNoun* pAimHandle = (cSPNoun*)pAimer->Slotb8(&DAT_013f94d4);
     if (pAimHandle != nullptr)
         position = *pAimHandle->Slot30(&local);
 
@@ -4058,7 +4058,7 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
 
     cSPNoun* pTargetObject = nullptr;
     if (pSelf->mpTarget != nullptr)
-        pTargetObject = (cSPNoun*)pSelf->mpTarget->Slotb8(&gAimHandleName);
+        pTargetObject = (cSPNoun*)pSelf->mpTarget->Slotb8(&DAT_013f94d4);
 
     float fLifetime = pAimer->Slot70() * 0.9f;
 
@@ -4111,12 +4111,12 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
 
     cSPAimObject* pAimer = pSelf->mpAimer;
     if (pAimer != nullptr)
-        pAimer->Slotb8(&gAimHandleName);
+        pAimer->Slotb8(&DAT_013f94d4);
 
     cSPNoun* pTargetBase = nullptr;
     void* pConfig = nullptr;
     if (pSelf->mpTarget != nullptr) {
-        pTargetBase = (cSPNoun*)pSelf->mpTarget->Slotb8(&gAimHandleName);
+        pTargetBase = (cSPNoun*)pSelf->mpTarget->Slotb8(&DAT_013f94d4);
         if (pTargetBase != nullptr)
             pConfig = pTargetBase->Slot5c(0xb033b403);
     }
@@ -4440,7 +4440,7 @@ void CreatePanicBubbleForTool(uint32_t nTool, float fX, float fY, float fZ)
     }
     pNounManager = NounManager_s0105_8b60();
     pData = (cGameDataList*)pNounManager->GetGameDataVector(
-        0x00cd7d10, 0x00d3d420, 0x00accbb0, 0x00b1e500, &gTribeDataFilter);
+        0x00cd7d10, 0x00d3d420, 0x00accbb0, 0x00b1e500, &DAT_018c6d19);
     nCount = (int)((char*)pData->mpEnd - (char*)pData->mpBegin) >> 2;
     for (int i = 0; i < nCount; ++i) {
         cTribe* pTribe = (cTribe*)pData->mpBegin[i];
@@ -5135,7 +5135,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vec3_s0105_aa50* 
     }
     GameDataVec* vec2 = NounManager_s0105_aa50()->GetGameDataVector(0xcd7d10, 0xd3d420, 0xae5ea0, 0xb1e500, (void*)0x403df5c);
     float r = obj->sub.Radius();
-    float radius = r * obj->sub.Radius() - g_oneF;
+    float radius = r * obj->sub.Radius() - DAT_01485720;
     bool found = false;
     GDElem** it2 = (GDElem**)vec2->mBegin;
     GDElem** end2 = (GDElem**)vec2->mEnd;

@@ -466,8 +466,8 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 // ---- items of slice s00c38d00 end
 
 // ---- items of slice s00c3bfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char    g_sz_Simulator[];        // 0x13f09b4  "Simulator"
-extern char          g_allocator_13ebb38[];   // 0x13ebb38  EASTL allocator
+extern "C" const char    g_simulatorName_13f09b4[];        // 0x13f09b4  "Simulator"
+extern "C" char          kEastlAllocFile[];   // 0x13ebb38  EASTL allocator
 extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x146be08  L"UNINITIALIZED UFO NAME"
 extern float gF_1470f1c;   // 2.0
 extern float gF_1485720;   // HK_REAL_ONE (1.0)
@@ -1686,7 +1686,7 @@ float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
 float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
 float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
 float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
-extern float g_one;                              // 0x01485720 = 1.0f
+extern "C" float DAT_01485720;                              // 0x01485720 = 1.0f
 float g_ratio0p2 = 0.2f;                         // 0x015b8ddc = 0.2f
 float g_ratio0p5 = 0.5f;                         // 0x015b8dd8 = 0.5f
 #pragma intrinsic(sqrt)
@@ -1962,10 +1962,10 @@ extern const float kDirDot;                             // 0x015b8de4 = -0.8
 extern const float kLead;                               // 0x015b8de0 = 2.0
 extern void* g_vtCVS[];                 // 0x013ec458
 extern void* g_vtD180Class[];           // 0x0149bfc8
-extern void* g_vtD180Base[];            // 0x01475114
+extern void* g_vft_1475114[];            // 0x01475114
 extern void* g_vtD1D0Class[];           // 0x0149bfd8
 extern uint32_t g_warpAxisKey;                          // 0x016e2160
-extern const float kMsToSeconds;                        // 0x013f9428 (0.001f)
+extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
 extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
 #define VPAD(n) virtual void vpad##n()
@@ -3051,8 +3051,8 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)
 {
-    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_sz_Simulator, 0, 0,
-                                                        g_allocator_13ebb38, 0xd1);
+    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_simulatorName_13f09b4, 0, 0,
+                                                        kEastlAllocFile, 0xd1);
     CollisionInfo* pDst = &pNode->mValue;
     if (pDst != 0) {
         pDst->mNounID      = pValue->mNounID;
@@ -3204,7 +3204,7 @@ cSPGameDataUFO::cSPGameDataUFO()
     mf03c = gF_15731c0;
     mf040 = gF_15731c4;
 
-    void* p = operator new[](0x10, g_sz_Simulator, 0, 0, 0, 0);
+    void* p = operator new[](0x10, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (p != 0)
         p = ((Fn105D1D0*)p)->f();
     else
@@ -3720,12 +3720,12 @@ void FUN_0105c5d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
     float radius;
     int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
     if (mode == 1 || mode == 2) {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
+        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, DAT_01485720);
         float scaled = g_ratio0p2 * base;
         const float& limit = (g_ratio0p5 > scaled) ? scaled : g_ratio0p5;
         radius = (t + 1.0f) * limit;
     } else {
-        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_one);
+        float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, DAT_01485720);
         float* tuning = (float*)FUN_00c37360();
         float low = tuning[0x164 / 4];
         float probeA = FUN_01017030(2);
@@ -3892,7 +3892,7 @@ void* __fastcall FUN_0105d180(cSummarizerD180* s)
     s->mBaseVt = g_vtCVS;
     s->mField0C = 0;
     s->mClassVt = g_vtD180Class;
-    s->mBaseVt = g_vtD180Base;
+    s->mBaseVt = g_vft_1475114;
     s->mExtents.x = kDefaultSummarizerExtents.x;
     s->mExtents.y = kDefaultSummarizerExtents.y;
     s->mExtents.z = kDefaultSummarizerExtents.z;
@@ -3905,7 +3905,7 @@ void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s)
     s->mBaseVt = g_vtCVS;
     s->mField0C = 0;
     s->mClassVt = g_vtD1D0Class;
-    s->mBaseVt = g_vtD180Base;
+    s->mBaseVt = g_vft_1475114;
     return s;
 }
 
@@ -3931,7 +3931,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
 
     if (ufo->mWarpState == 4) {
         float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
+        float ms = (Distance(ufo->mPos, *dest) / reach) * g_13f9428;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (ms > warpTime * 2.0f)
             ufo->mWarpState = 0;
@@ -3947,7 +3947,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             float m3 = cfg->GetGalaxyWarpMultiplier(3, ufo->mMode) * plump;
             float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
             float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
-            if ((dist / m3) * kMsToSeconds + warpTime < (dist / m1) * kMsToSeconds) {
+            if ((dist / m3) * g_13f9428 + warpTime < (dist / m1) * g_13f9428) {
                 ufo->mWarpState = 2;
                 ufo->mWarpClock.Restart();
             }
@@ -3957,7 +3957,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
     if (ufo->mWarpState == 2) {
         if (!ufo->mWarpClock.IsRunning())
             ufo->mWarpClock.Restart();
-        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * kMsToSeconds;
+        float elapsed = (float)ufo->mWarpClock.GetElapsedTime() * g_13f9428;
         float dist = Distance(ufo->mPos, *dest);
         float travel = GetUFOSimulator_s0105_c8d0()->GetMaxTravelDistance();
         float warpTime = cfg->GetGalaxyWarpTime(2, ufo->mMode, dist / travel);
@@ -3983,7 +3983,7 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
 
     if (ufo->mWarpState == 3) {
         float reach = cfg->GetGalaxyWarpMultiplier(4, ufo->mMode) * cfg->mGalaxyMaxPlumpDistance;
-        float ms = (Distance(ufo->mPos, *dest) / reach) * kMsToSeconds;
+        float ms = (Distance(ufo->mPos, *dest) / reach) * g_13f9428;
         float warpTime = cfg->GetGalaxyWarpTime(4, ufo->mMode, 0.0f);
         if (!(ms < warpTime))
             return;

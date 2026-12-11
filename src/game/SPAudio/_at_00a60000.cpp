@@ -862,7 +862,7 @@ uint32_t EapdHashString(const char* s);                           // 0xa66970
 // ---- items of slice s00a65f90 end
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 1000)
+extern int g_outletCount_167545c;        // 0x0167545c  (recursion guard, limit 1000)
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
@@ -1328,12 +1328,12 @@ float __cdecl fx_array_sum_pos(FXTableBase* self)
         total = FUN_00a68fe0(self, total);
         total = total * *(float*)&self;  // scaled by the component's rate
         if (total >= 0.0f) {
-            ++g_refDepth_167545c;
-            if (g_refDepth_167545c < 1000) {
+            ++g_outletCount_167545c;
+            if (g_outletCount_167545c < 1000) {
                 for (void* it = *(void**)((char*)self + 8); it != 0; it = *(void**)it)
                     EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)it, total);
             }
-            --g_refDepth_167545c;
+            --g_outletCount_167545c;
         }
     }
     return total;

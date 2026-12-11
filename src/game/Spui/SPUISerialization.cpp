@@ -568,15 +568,15 @@ void SerializeHelperProcessTokens2()
 {
 }
 
-extern char g_013f6b3c[];
-extern char g_013ebb38[];
+extern "C" char g_allocName_13f6b3c[];  // 0x013f6b3c
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 // @ 0x0082bfa0
 U16Vec* U16Vec::Setup(unsigned n, const void*)
 {
   unsigned short* p;
   if (n != 0) {
-    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_013f6b3c, 0, 0, (int)g_013ebb38, 0xd1));
+    p = static_cast<unsigned short*>(::operator new(n * sizeof(unsigned short), g_allocName_13f6b3c, 0, 0, (int)kEastlAllocFile, 0xd1));
   } else {
     p = 0;
   }

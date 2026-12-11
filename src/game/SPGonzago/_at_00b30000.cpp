@@ -188,7 +188,7 @@ extern "C" void  operator_delete(void* p);                                      
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
-extern const char g_str_Simulator[];   // 0x13f09b4
+extern "C" const char g_simulatorName_13f09b4[];   // 0x13f09b4
 extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
@@ -1485,7 +1485,7 @@ void MapInsert::Insert(void** out, void* parent, const int* key, char flag)
     else
         side = 0;
 
-    char* node = (char*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+    char* node = (char*)EAAllocate(0x14, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (node + 0x10)
         *(int*)(node + 0x10) = *key;
     RBTreeInsert(node, parent, &header, side);

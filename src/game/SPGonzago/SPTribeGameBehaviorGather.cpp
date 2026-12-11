@@ -33,10 +33,10 @@ static const float kFloatMax = 3.4028234663852886e+38f;       // 0x0147bef4
 static const float kTwo = 2.0f;            // 0x01470f1c
 extern const float kTwoB;           // 0x0146a308
 static const float kTen = 10.0f;            // 0x01473c70
-extern const float kThirty;         // 0x014853bc
+extern const float g_14853bc;         // 0x014853bc
 static const float kFive = 5.0f;           // 0x01486110
 extern const float kSqrtEps;        // 0x013ec4b8  (1e-08)
-extern const float kGroundSearch;   // 0x015d9c6c
+extern "C" const float DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
 extern void*      g_pTreeQueryCtx;  // 0x0158427c
 extern "C" double __cdecl sqrt(double x);
 #pragma intrinsic(sqrt)
@@ -759,7 +759,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
         }
         else
         {
-            const float* pGround = &kGroundSearch;   // 0x015d9c6c
+            const float* pGround = &DAT_015d9c6c_s00d8_f7a0;   // 0x015d9c6c
             dist = *pGround;
         }
     }
@@ -778,7 +778,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
     pos.z = rec->mZ34;
 
     if (!a1->mLoco_c0.pv22())
-        dist = (float)GetPropFloat(g_pPropertyMgr, 0x8c8f9f71u, kThirty);
+        dist = (float)GetPropFloat(g_pPropertyMgr, 0x8c8f9f71u, g_14853bc);
 
     void* aStack[256];
     void** begin = aStack;

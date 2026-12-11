@@ -668,7 +668,7 @@ struct Timeline {
 // ---- items of slice s00e46600 end
 
 // ---- items of slice s00e47520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char DAT_013f6b3c[];                                // 0x13f6b3c "UI"
+extern "C" const char g_allocName_13f6b3c[];                                // 0x13f6b3c "UI"
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -3112,7 +3112,7 @@ void PL::FUN_00e47700(PtrVec* src)
         return;
 
     PL* p;
-    if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+    if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
         p = t->Fn471e0();
     else
         p = 0;
@@ -3140,7 +3140,7 @@ void PL::FUN_00e47700(PtrVec* src)
     int n = (int)(mVec.mEnd - mVec.mBegin);
     for (int i = 0; i < n; ++i) {
         PL* q;
-        if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+        if (PL* t = (PL*)operator new[](0x10c, g_allocName_13f6b3c, 0, 0, 0, 0))
             q = t->Fn471e0();
         else
             q = 0;
@@ -3678,7 +3678,7 @@ void C::Setup()
 {
     if (!mbSetup) {
         if (mpParentWin && mLayoutKey) {
-            void* mem = operator new[](0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+            void* mem = operator new[](0x18, (const char*)&g_allocName_13f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
             mLayout.Set(lay);
 

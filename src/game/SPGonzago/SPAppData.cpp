@@ -442,8 +442,8 @@ struct cMyMagicCommand {
 void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5);  // 0x00e4b5f0 (stays in the slice: not this object's)
 
 // ---- items of slice s00e4ba40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_allocName[];   // 0x013ebb38  allocation category string
-extern char g_allocSim[];    // 0x013f09b4  "Simulator"
+extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocation category string
+extern "C" char g_simulatorName_13f09b4[];    // 0x013f09b4  "Simulator"
 char g_allocEASTL[] = "EASTL";  // 0x013f2150  ".../EASTL/allocator.h"
 extern char g_emptyStr[];    // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA  (shared empty)
 extern char g_emptyStr1[];   // 0x01667bad  &g_emptyStr + 1
@@ -1346,7 +1346,7 @@ void FUN_00e4bc70(void)
 // @ 0x00e4bca0
 void FUN_00e4bca0(void* param_1, void* param_2)
 {
-    cMyMagicCommand_s00e4_ba40* cmd = (cMyMagicCommand_s00e4_ba40*)operator new[](0xa0, g_allocSim, 0, 0, 0, 0);
+    cMyMagicCommand_s00e4_ba40* cmd = (cMyMagicCommand_s00e4_ba40*)operator new[](0xa0, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (cmd != 0) {
         cmd->mpVptr_00     = (void*)0x148256c;
         cmd->mpVecBegin_04 = 0;
@@ -1356,7 +1356,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
     } else {
         cmd = 0;
     }
-    void* item = operator new[](0x28, g_allocSim, 0, 0, 0, 0);
+    void* item = operator new[](0x28, g_simulatorName_13f09b4, 0, 0, 0, 0);
     *(void**)((char*)item + 0x10) = param_2;
     *(uint*)((char*)item + 0x14) = 0;
     *(uint*)((char*)item + 0x08) = 0;
@@ -1426,7 +1426,7 @@ void* FUN_00e4be50(const char* s)
     uint len = (uint)(p - q);
     char* dst;
     if (len + 1 > 1) {
-        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, g_allocName, 0xd1);
+        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
     } else {
         dst = g_emptyStr;
     }
@@ -1740,7 +1740,7 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
 // @ 0x00e4c8c0
 void FUN_00e4c8c0(void)
 {
-    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)operator new[](0x58, g_allocSim, 0, 0, 0, 0);
+    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)operator new[](0x58, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (g != 0) {
         g->mPoolList_44.clear();
         g->mFieldMap_28.mAnchorL_04 = &g->mFieldMap_28.mAnchorL_04;

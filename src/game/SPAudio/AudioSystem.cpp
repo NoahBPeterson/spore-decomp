@@ -502,7 +502,7 @@ struct Query {
 
 // ---- items of slice s00a23360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
-extern float g_1485720;
+extern "C" float DAT_01485720;  // 0x01485720
 struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
     char pad0[8];
     double mTime;                      // +8
@@ -3822,8 +3822,8 @@ extern const wchar_t g_wMono[] = L"mono";    // 0x01452c80
 extern const wchar_t g_wStereo[] = L"stereo";  // 0x01452c70
 extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
 extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
-extern const float   g_fQuadVal;   // 0x01470f1c
-extern const float   g_fSurroundVal; // 0x013eb95c
+extern const float   g_01470f1c;   // 0x01470f1c
+extern const float   g_13eb95c; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };
@@ -6006,7 +6006,7 @@ void System::MuteAll(bool bMute, bool bParam)
             void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
             if (plugin) {
                 MuteParams params;
-                params.fMute = bMute ? 0.0f : g_1485720;
+                params.fMute = bMute ? 0.0f : DAT_01485720;
                 params.fParam = bParam ? 0.0f : s400;
                 params.d0 = 0.0;
                 params.f3 = 0.0f;
@@ -8511,9 +8511,9 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
         else if (FUN_006ab760(&ws, g_wStereo))
             v = 1.0f;
         else if (FUN_006ab760(&ws, g_wQuad))
-            v = g_fQuadVal;
+            v = g_01470f1c;
         else if (FUN_006ab760(&ws, g_wSurround))
-            v = g_fSurroundVal;
+            v = g_13eb95c;
         else
             v = 1.0f;
         SetProperty(v, 0x435b383);
@@ -10697,7 +10697,7 @@ int FixedMap30e10::ctor(void* a2, void* a3)
                               (void*)&a3, &fb);
     PrimePolicy policy;
     policy.mfMaxLoad = g_13f0620;
-    policy.mfGrowth = g_fQuadVal;
+    policy.mfGrowth = g_01470f1c;
     policy.mnNext = 0;
     *(float*)((char*)this + 0x10) = policy.mfMaxLoad;
     *(float*)((char*)this + 0x14) = policy.mfGrowth;

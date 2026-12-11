@@ -815,7 +815,7 @@ struct cSPMissionEradicate
 // ---- items of slice s00e9a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kRadarTimerHandlers[2] = { 0x604c6f4, 0x6834927 };                            // 0x01486fb0
 extern const uint32_t kUfoDefaultKeyGroup;                               // 0x015a8b3c
-extern const char kEastlAllocatorFile[];                                 // 0x013ebb38
+extern "C" const char kEastlAllocFile[];                                 // 0x013ebb38
 #pragma warning(disable: 4100 4355)
 void operator delete[](void* p);                                         // 0x00f47380
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
@@ -3335,7 +3335,7 @@ void AssetInfoVector::Insert(AssetInfo* pos, const AssetInfo* value)
     AssetInfo* pNew = 0;
     if (nNewCapacity != 0)
         pNew = (AssetInfo*)operator new(nNewCapacity * sizeof(AssetInfo), "Simulator", 0, 0,
-                                        kEastlAllocatorFile, 0xd1);
+                                        kEastlAllocFile, 0xd1);
 
     AssetInfo* pNewPos = FUN_00e990f0(mpBegin, pos, pNew);
     FUN_0065c750(mpBegin, pos, pNew);

@@ -208,8 +208,8 @@ float DAT_014659c8 = 55.0f;      // 55.0f
 float DAT_01465a04 = 48.5f;      // 0x42420000
 float DAT_01465a08 = 65.573f;      // 0x42832560
 extern float DAT_013ec4b8;      // 1e-08f
-extern float DAT_01470f1c;      // 2.0f
-extern float DAT_01471064;      // 0.5f
+extern float g_1470f1c;      // 2.0f  // 0x01470f1c
+extern float gk_1471064;      // 0.5f  // 0x01471064
 extern float DAT_01488874;      // 0.1f
 extern float DAT_013eecd8;      // 20.0f
 extern float DAT_0168894c;      // direction vector base
@@ -322,7 +322,7 @@ int g_169ca74 = 0;                                  // 0x169ca74
 extern float g_1688890;                                  // 0x1688890  Vec3 sentinel .x
 float g_1688894 = 0.0f;                                  // 0x1688894  Vec3 sentinel .y
 float g_1688898 = 0.0f;                                  // 0x1688898  Vec3 sentinel .z
-extern float g_1485720;                                  // 0x1485720  1.0f
+extern "C" float DAT_01485720;                                  // 0x1485720  1.0f
 extern char  g_1688924[];                                // 0x1688924  Matrix33 const
 float g_1688948 = 0.0f;                                  // 0x1688948  RandomRange hi
 int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                              // 0x1465a0c  tool type ids
@@ -422,8 +422,8 @@ struct CB : VBaseB {
 // ---- items of slice s00b94150 end
 
 // ---- items of slice s00b95160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_str_Simulator[];   // 0x13f09b4 ("Simulator")
-extern void* g_allocator_13ebb38;      // 0x13ebb38 (EASTL allocator)
+extern "C" const char g_simulatorName_13f09b4[];   // 0x13f09b4 ("Simulator")
+extern "C" void* kEastlAllocFile;      // 0x13ebb38 (EASTL allocator)
 extern void __stdcall HeapFixdown(void* base, int i, int n, int extra);   // 0xb93a90
 extern void __stdcall SwapElems(void* a, void* b);   // 0xb2af00
 extern unsigned char __stdcall SP_GetPropertyAsKey(void* p); // 0x6a1250
@@ -1859,7 +1859,7 @@ struct SimSingleton {
     void FUN_00ae3230(int v);                     // 0x00ae3230
 };
 void* operator new(unsigned int sz, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-extern SimSingleton* g_SimSingleton;              // 0x0167a60c
+extern SimSingleton* gSimSingleton;              // 0x0167a60c
 extern "C" NounMgr* FUN_00b3d300();
 extern "C" Settings* FUN_00401090_s00b9_9ed0();
 struct FixedSlotVector
@@ -2526,14 +2526,14 @@ void FUN_00b932a0(float* pos, float* outQuat, float range)
                                    (double)buf[1] * buf[1] + DAT_013ec4b8));
     float ux = -(inv * buf[0]);
     float uy = -(inv * buf[1]);
-    float hi = range * DAT_01470f1c;
+    float hi = range * g_1470f1c;
     float lo = range;
     float uz = -(inv * buf[2]);
 
     float t;
     int iter = 0;
     do {
-        t = (hi - lo) * DAT_01471064 + lo;
+        t = (hi - lo) * gk_1471064 + lo;
 
         buf[0] = pos[0] + ux * t;
         buf[1] = pos[1] + uy * t;
@@ -3064,7 +3064,7 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
       m.x = g_1688890;
       m.y = g_1688894;
       m.z = g_1688898;
-      m.w = g_1485720;
+      m.w = DAT_01485720;
       ((M3Op*)&m.mat)->Assign(g_1688924);
 
       char* sub = (char*)tribe + 0x120;
@@ -3362,7 +3362,7 @@ Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key)
 // @ 0x00b953a0
 RbNode* RbClone(RbNode* src, RbNode* parent)
 {
-    RbNode* node = (RbNode*)operator new[](0x14, (char const*)g_str_Simulator, 0, 0, 0, 0);
+    RbNode* node = (RbNode*)operator new[](0x14, (char const*)g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (node) node->key = src->key;
     node->left = 0;
     node->right = 0;
@@ -3374,7 +3374,7 @@ RbNode* RbClone(RbNode* src, RbNode* parent)
     }
     RbNode* prev = node;
     for (RbNode* cur = src->right; cur != 0; cur = cur->right) {
-        RbNode* nn = (RbNode*)operator new[](0x14, (char const*)g_str_Simulator, 0, 0, 0, 0);
+        RbNode* nn = (RbNode*)operator new[](0x14, (char const*)g_simulatorName_13f09b4, 0, 0, 0, 0);
         if (nn) nn->key = cur->key;
         nn->left = 0;
         nn->right = 0;
@@ -3572,7 +3572,7 @@ void Vec16::Realloc(unsigned int n)
     if (n > (unsigned int)(((char*)cap - (char*)begin) >> 4)) {
         char* nb;
         if (n != 0) {
-            nb = (char*)operator new[](n << 4, (char const*)g_str_Simulator, 0, 0, (char const*)((int)&g_allocator_13ebb38), 0xd1);
+            nb = (char*)operator new[](n << 4, (char const*)g_simulatorName_13f09b4, 0, 0, (char const*)((int)&kEastlAllocFile), 0xd1);
         } else {
             nb = 0;
         }
@@ -4613,11 +4613,11 @@ City* CreateCivCity(Req* req, Vector3_s00b9_9ed0* pos, Quat* rot)
     req->out = city->f324->f110[city->f324->f254];
     req->pos = Vector3_s00b9_9ed0(*pos);
     req->rot = Quat(*rot);
-    if (!g_SimSingleton) {
+    if (!gSimSingleton) {
         void* mem = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-        g_SimSingleton = (SimSingleton*)mem;
+        gSimSingleton = (SimSingleton*)mem;
     }
-    g_SimSingleton->FUN_00ae3230(1);
+    gSimSingleton->FUN_00ae3230(1);
     uint32_t key2 = 0xb;
     city->f34.v0(civ->f44.find(key2).node->value);
     FUN_00cf74c0()->FUN_00cf7500()->FUN_00ce8de0(city);
@@ -4766,12 +4766,12 @@ int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
 // @ 0x00b9a8d0
 void FUN_00b9a8d0(City* city, bool npc)
 {
-    if (!g_SimSingleton) {
+    if (!gSimSingleton) {
         void* mem = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-        g_SimSingleton = (SimSingleton*)mem;
+        gSimSingleton = (SimSingleton*)mem;
     }
 
-    CityInfoVector* infos = &g_SimSingleton->m_cityInfos;
+    CityInfoVector* infos = &gSimSingleton->m_cityInfos;
     if (infos->m_end < infos->m_capacity) {
         CityInfo* slot = infos->m_end;
         infos->m_end = slot + 1;
@@ -4784,12 +4784,12 @@ void FUN_00b9a8d0(City* city, bool npc)
         temp.FUN_00ae42a0();
     }
 
-    if (!g_SimSingleton) {
+    if (!gSimSingleton) {
         void* mem = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-        g_SimSingleton = (SimSingleton*)mem;
+        gSimSingleton = (SimSingleton*)mem;
     }
 
-    CityInfo* info = g_SimSingleton->m_cityInfos.m_end - 1;
+    CityInfo* info = gSimSingleton->m_cityInfos.m_end - 1;
     info->mContinent = PlanetModel_s00b9_9ed0()->GetContinent(city->f34.v11());
     info->mFlag26 = (unsigned char)npc;
     info->pad24 = 0;

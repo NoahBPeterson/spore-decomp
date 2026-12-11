@@ -33,8 +33,8 @@ extern "C" double   __cdecl sub_11e08f0(double base, double e);   // pow
 extern "C" double   __fastcall sub_9360d0(void* self);    // cRandomGlobal::RandomDouble
 extern "C" char     g_01601760[];                         // EA::Random::cRandomGlobal
 extern bool ArithReadThing(void* self, void* reader);
-extern "C" char g_13ebc58[];   // 0x013ebc58 "App"
-extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern "C" char DAT_013ebc58[];   // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const void* last);  // 0x007f1980 allocate 8-byte elements and copy
 extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
 extern "C" void*    __cdecl sub_555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
@@ -47,7 +47,7 @@ extern "C" void*    __cdecl sub_88f820(void* first, unsigned n, const void* valu
 // EASTL's allocation of `bytes` bytes, and its free of a buffer from it
 static inline void* EastlAlloc(unsigned bytes)
 {
-  return operator new[]((int)bytes, g_13ebc58, 0, 0, g_13ebb38, 0xd1);
+  return operator new[]((int)bytes, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
 }
 static inline void EastlFree(void* p)
 {

@@ -34,7 +34,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long
 
 unsigned int g_MutexLockTimeout = 0xffffffff;     // 0x01427918
 extern void*        g_ServerVftable;        // 0x01427920
-extern void*        g_EmptyBucketArray;     // 0x0154df28
+extern void*        g_154df28;     // 0x0154df28
 extern float        g_DefaultMaxLoadFactor; // 0x01485720 (1.0f)
 extern float        g_DefaultGrowthFactor;  // 0x01470f1c (2.0f)
 
@@ -758,7 +758,7 @@ EA::Messaging::Server* ServerCtorHelper::ctor_impl()
     self->mnQueueProcessedMessageCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
     self->mHandlerInfoMap.mnBucketCount = 1;
-    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_EmptyBucketArray);
+    self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
     self->mHandlerInfoMap.mnElementCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
     static_cast<MutexCtorOps&>(self->mHandlerInfoMapMutex).construct(0, true);

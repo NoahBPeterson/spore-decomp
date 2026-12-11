@@ -483,7 +483,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
 extern "C" void CALLEE_62ffd0(...);
-extern float gHalf;              // 0x1471064
+extern float gk_1471064;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
 typedef void  (__thiscall *TF2)(void*, int, int);
@@ -1406,7 +1406,7 @@ void cSPPlayMode_s0062_9c50::SetBabyPath(uint32_t id, float x, float y, float z)
     return;
   }
   FUN_0062cb90(c);
-  PathT* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, gHalf);
+  PathT* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, gk_1471064);
   t->mPriority = 1;
   mCreaturesBegin[i]->AddPathTarget(t, false);
 }

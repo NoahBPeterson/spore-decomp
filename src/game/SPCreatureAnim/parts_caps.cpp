@@ -16,7 +16,7 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 using EA::ResourceMan::KeyFilter;
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
+extern "C" char kEastlAllocFile[];                                                // 0x013ebb38
 extern "C" char kAllocTagPartsCaps[] = "Anim/partscaps/untagged";                                                 // 0x01448758
 
 typedef unsigned char uint8;
@@ -435,7 +435,7 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 {
     RBTreeNode* whereNode = (RBTreeNode*)where;
     int left = (hint == 0 && where != mHead && *key >= whereNode->keys[0]) ? 1 : 0;
-    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     uint32* dst = node->keys;
     if (dst) {
         dst[0] = key[0];

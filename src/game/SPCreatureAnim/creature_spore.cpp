@@ -123,9 +123,9 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
 }
 
 // Retail constants (SPCreatureAnim/creature_spore)
-extern const float kFloatOne;             // 0x01485720 (1.0f)
-extern const float kFloatHalf;            // 0x01471064 (0.5f)
-extern const float kFloatTwo;             // 0x01470f1c (2.0f)
+extern "C" const float DAT_01485720;             // 0x01485720 (1.0f)
+extern const float DAT_01471064;            // 0x01471064 (0.5f)
+extern const float g_01470f1c;             // 0x01470f1c (2.0f)
 extern const float kFloatSmall;           // 0x013eb960 (0.01f)
 extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
 extern const float kFootClearanceRatio;   // 0x0155123c
@@ -878,20 +878,20 @@ static __forceinline Vec3f QuatVecTransInvFast(const Quat4f& q, const Vec3f& v, 
         float yx = qy * qx, zx = qz * qx;
         float nyy = -(qy * qy);
         float zy = qz * qy, nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * kFloatTwo + v.x;
-        r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * kFloatTwo + v.y;
-        r.z = (((zy + nxw) * v.y + (nyy + nxx) * v.z) + (zx - nyw) * v.x) * kFloatTwo + v.z;
+        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
+        r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
+        r.z = (((zy + nxw) * v.y + (nyy + nxx) * v.z) + (zx - nyw) * v.x) * g_01470f1c + v.z;
     } else {
         float nxw = -(qx * qw);
         float qz = q.z;
         float nzw = -(qz * qw), nxx = -(qx * qx);
         float yx = qy * qx, zy = qz * qy, nyw = -(qy * qw), zx = qz * qx;
         float nyy = -(qy * qy), nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * kFloatTwo + v.x;
+        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
         float p_yy = (nzz + nxx) * v.y;
-        r.y = ((p_yy + (zy - nxw) * v.z) + (yx + nzw) * v.x) * kFloatTwo + v.y;
+        r.y = ((p_yy + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
         scratch->y = r.y;
-        r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * kFloatTwo + v.z;
+        r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * g_01470f1c + v.z;
     }
     return r;
 }
@@ -1891,12 +1891,12 @@ void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* 
         e->Clear();
         Snprintf8(e->name, 0x104, kFormatString, kDefaultFootName);
         Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, count);
-        e->block_scale = kFloatOne;
+        e->block_scale = DAT_01485720;
         e->group_id = 0x40600000;
         e->instance_id = 0x6b2c0771;
         e->bidx = count;
         e->bone_idx = 0xffffffff;
-        e->block_scale_fraction = kFloatHalf;
+        e->block_scale_fraction = DAT_01471064;
         if (sym == 0xffffffff) {
             e->symmetric_bidx = -1;
             e->parent_bidx = *idx;

@@ -196,9 +196,9 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00da6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_f147c218;          // 0x0147c218
 extern const float g_f147c21c;          // 0x0147c21c
-extern const float g_f1473c70;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
-extern const float g_f13ec4d0;          // 0x013ec4d0 (100.0f)
-extern const float g_f13eecd8;          // 0x013eecd8 (20.0f)
+extern const float kFlagellaTurnSpeed;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
+extern const float g_13ec4d0;          // 0x013ec4d0 (100.0f)
+extern "C" const float DAT_013eecd8;          // 0x013eecd8 (20.0f)
 extern const float g_f1486110;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
 extern const float g_f1687a10;          // 0x01687a10
@@ -721,7 +721,7 @@ struct Creature {
     u8    FUN_00c04710();
     void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
-extern f32 g_14007f4;
+extern f32 g_scale15;  // 0x014007f4
 extern f32 g_14853bc;
 extern f32 g_1485720;
 extern f32 g_13eb95c;
@@ -1851,7 +1851,7 @@ Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kDot01;        // 0x013eb960  0.01f
-extern const float kDot001;       // 0x013f9428  0.001f
+extern "C" const float g_13f9428;       // 0x013f9428  0.001f
 extern const float kTwo;          // 0x01470f1c  2.0f
 extern const float kFive;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
@@ -2153,10 +2153,10 @@ struct EffectBlock {
 extern const float kPropDefaultA;                                // 0x013ec5b4
 extern const float kPropDefaultB;                                // 0x01473c70
 extern const float kSpeedScale;                                  // 0x0140e968
-extern const float kProbeStep;                                  // 0x01470f1c
+extern const float g_01470f1c;                                  // 0x01470f1c
 extern const float kInvalidPos;                                  // 0x0169f3b8
-extern const char  kAllocFile[];                                 // 0x013ebb38
-extern const char  kAllocTag[];                                  // 0x013f09b4
+extern "C" const char  kEastlAllocFile[];                                 // 0x013ebb38
+extern "C" const char  g_simulatorName_13f09b4[];                                  // 0x013f09b4
 #define PV_s00db_2fd0(n) virtual void pv##n();
 struct Vector3f { float x, y, z; };
 class cPropSet;
@@ -4098,7 +4098,7 @@ struct OrderValueBlock {
 
 // ---- items of slice s00db0130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_pProps1581288;                          // 0x1581288
-extern const float kF13ebc5c;                          // 0x013ebc5c
+extern const float kDefaultFeedbackTimerLimit;                          // 0x013ebc5c
 extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
 #define PV_s00db_0130(n) virtual void pv##n();
@@ -5334,7 +5334,7 @@ static inline uint8_t TagIsNegative(int32_t tag)
 extern const float kF1572070;   // 0x01572070
 extern const float kF147c21c;   // 0x0147c21c
 extern const float kF1485720;   // 0x01485720
-extern const float kF1471064;   // 0x01471064
+extern const float DAT_01471064;   // 0x01471064
 extern const float kF13eedb8;   // 0x013eedb8
 char kMoveName[] = "Move";        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
@@ -6429,7 +6429,7 @@ float __cdecl FUN_00da6cb0(cSPCreatureCitizen* c)
     cSPCreatureCitizen* citizen = c;
     if (citizen->FUN_c0b9c0() < g_f147c21c)
         return 0.0f;
-    return citizen->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a14 ? 1.0f : 0.0f;
+    return citizen->mCombat.GetHealthPct() * g_13ec4d0 < g_f1687a14 ? 1.0f : 0.0f;
 }
 
 // @ 0x00da6d10
@@ -6438,7 +6438,7 @@ float __cdecl FUN_00da6d10(cSPCreatureCitizen* c)
     cSPCreatureCitizen* citizen = c;
     if (citizen->FUN_c0b9c0() < g_f147c21c)
         return 0.0f;
-    return citizen->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a10 ? 1.0f : 0.0f;
+    return citizen->mCombat.GetHealthPct() * g_13ec4d0 < g_f1687a10 ? 1.0f : 0.0f;
 }
 
 // @ 0x00da6d70
@@ -6517,7 +6517,7 @@ float __cdecl FUN_00da6fe0(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavi
     AnimPlayRes* play = c->mpBTree->mStimuli.Play(0, 0x80);
     cSPCreatureCitizen* s = (cSPCreatureCitizen*)FUN_00d999d0(play);
     if (s != 0 && s->mbDead == 0) {
-        if (c->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a10) {
+        if (c->mCombat.GetHealthPct() * g_13ec4d0 < g_f1687a10) {
             if (stim != 0)
                 stim->GetAny();
             stim->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(s));
@@ -6685,14 +6685,14 @@ u32 __cdecl FUN_00da73e0(cSPCreatureCitizen* c)
 // @ 0x00da7410
 void __cdecl FUN_00da7410(cSPCreatureCitizen* c)
 {
-    c->mpBTree->mStimuli.PlayWith(0, 0x8000, g_f1473c70, 0);
+    c->mpBTree->mStimuli.PlayWith(0, 0x8000, kFlagellaTurnSpeed, 0);
     c->FUN_c14750(0);
 }
 
 // @ 0x00da7450
 u8 __cdecl FUN_00da7450(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavior_stimuli* stim, float* out)
 {
-    *out = g_f13eecd8;
+    *out = DAT_013eecd8;
     return 1;
 }
 
@@ -6925,7 +6925,7 @@ bool FUN_00da7970(Creature* p, i32, i32, i32, i32, Out9* out)
         if (st != 0 && st->V_6c_a() != 0)
             st->V_6c_b(p)->FUN_00ccbb60();
     }
-    out->f0 = (p->mObjC0.V_58() != 0) ? g_14853bc : g_14007f4;
+    out->f0 = (p->mObjC0.V_58() != 0) ? g_14853bc : g_scale15;
     f32 c = g_13eb95c;
     out->f4 = c;
     out->f8 = c;
@@ -9748,7 +9748,7 @@ char SP_TRIBE_HEAL_SELF_Tick(cCreature* a1, void* a2, void* a3, void* a4, void* 
             uint32_t id;
             if (tool != 0) { def = kFive; id = 0xf3faac05u; }
             else           { def = kTwo;  id = 0xa1b01538u; }
-            a6->m08 = (float)(GetPropFloat(g_pPropertyMgr, id, def) * t1 * kDot001);
+            a6->m08 = (float)(GetPropFloat(g_pPropertyMgr, id, def) * t1 * g_13f9428);
         }
         a1->FUN_00c12310(0x2796b22, -1, 0);
         a1->FUN_00c12190(0x2796b25, 1, -1);
@@ -9882,7 +9882,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
             g->mpTribe = 0;
             g->mpOther = 0;
         }
-        float dflt = kF13ebc5c;
+        float dflt = kDefaultFeedbackTimerLimit;
         g->mbFlag = false;
         g->mi18 = 0;
         g->f1c = GetPropertyFloat(g_pProps1581288, 0xd9471e5f, dflt);
@@ -11178,7 +11178,7 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
                 state->mPos_08[1] = back.y * v2 + hit.y;
                 state->mPos_08[2] = back.z * v2 + hit.z;
 
-                void* p = loco->pv11(1.0f, &back.x, kProbeStep, 0, 0);
+                void* p = loco->pv11(1.0f, &back.x, g_01470f1c, 0, 0);
                 creature->MoveToPointAndFacingAtSpeed(2, p, 1.0f, 2.0f);
             }
         }
@@ -11418,7 +11418,7 @@ void cResizableObjectPoolT::AllocNode(cPoolNode* src)
     else
     {
         uint32_t size = mNodeSize_2c;
-        node = (cPoolNode*)operator new[](size, kAllocTag, 0, 0, kAllocFile, 0xd1);
+        node = (cPoolNode*)operator new[](size, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     }
 
     if (node != 0)
@@ -13818,7 +13818,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             if (citizen) tribe = citizen->GetTribe();
             float spd;
             if (tribe)
-                spd = tribe->mField268 * kF1471064;
+                spd = tribe->mField268 * DAT_01471064;
             else
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;
@@ -13850,7 +13850,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             MoveState* gm = gMovePool.GetObject(h);
             float spd;
             if (citizen)
-                spd = citizen->GetTribe()->mField268 * kF1471064;
+                spd = citizen->GetTribe()->mField268 * DAT_01471064;
             else
                 spd = self->mLoco.GetRadius() * kF13eedb8;
             gm->mF1b4 = spd + kF1485720;

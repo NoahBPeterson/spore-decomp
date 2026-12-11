@@ -39,16 +39,16 @@ extern int   g_Unk153a2e8;          // 0x0153a2e8
 int g_table1633e34[6];      // 0x01633e34
 extern const float g_1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
-extern const float g_1485720;       // 0x01485720
+extern "C" const float DAT_01485720;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
-extern const float g_1488874;       // 0x01488874
+extern "C" const float k1488874;       // 0x01488874
 extern const float g_140e968;       // 0x0140e968
 extern const float g_140e964;       // 0x0140e964  1/32
 extern const float g_153a108;       // 0x0153a108  pi
 extern const float g_13eb95c;       // 0x013eb95c  3.0
 extern const float g_13f8698;       // 0x013f8698  7.0
-extern const float g_1471064;       // 0x01471064
+extern const float DAT_01471064;       // 0x01471064
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
@@ -1019,7 +1019,7 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
 {
     self->mF1c8 = g_1486110;
     self->mF1cc = g_13ec4d0;
-    self->mF1d8 = g_1485720;
+    self->mF1d8 = DAT_01485720;
     self->mI1d0 = 0;
     self->mI1d4 = 0;
     self->mI1dc = 2;
@@ -1033,10 +1033,10 @@ void __fastcall FUN_0077f6a0(ShadowWorld* self)
     self->mI1fc = 1;
     self->mI200 = 0x140e914;
     self->mF204 = g_13ef61c;
-    self->mF208 = g_1485720;
+    self->mF208 = DAT_01485720;
     self->mF20c = g_13eb1bc;
-    self->mF210 = g_1485720;
-    self->mF214 = g_1488874;
+    self->mF210 = DAT_01485720;
+    self->mF214 = k1488874;
     self->mF218 = 0.0f;
     self->mF21c = 0.0f;
     self->mReady = 0;
@@ -1191,24 +1191,24 @@ void __cdecl FUN_0077fbb0()
         unsigned int* row0 = (unsigned int*)locked.pixelData;
         unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + g_1471064) * g_140e964;
+            float t = ((float)(int)i + DAT_01471064) * g_140e964;
             float a = g_153a108 * t;
             float b = a * g_13eb95c;
 
             float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * g_1471064;
-            c0[1] = (cosf(b) + 1.0f) * g_1471064;
-            c0[2] = (sinf(a) + 1.0f) * g_1471064;
-            c0[3] = (sinf(b) + 1.0f) * g_1471064;
+            c0[0] = (cosf(a) + 1.0f) * DAT_01471064;
+            c0[1] = (cosf(b) + 1.0f) * DAT_01471064;
+            c0[2] = (sinf(a) + 1.0f) * DAT_01471064;
+            c0[3] = (sinf(b) + 1.0f) * DAT_01471064;
             row0[i] = SP::ColorRGBAToU32(c0);
 
             float d = a * g_1486110;
             float e = a * g_13f8698;
             float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * g_1471064;
-            c1[1] = (cosf(e) + 1.0f) * g_1471064;
-            c1[2] = (sinf(d) + 1.0f) * g_1471064;
-            c1[3] = (sinf(e) + 1.0f) * g_1471064;
+            c1[0] = (cosf(d) + 1.0f) * DAT_01471064;
+            c1[1] = (cosf(e) + 1.0f) * DAT_01471064;
+            c1[2] = (sinf(d) + 1.0f) * DAT_01471064;
+            c1[3] = (sinf(e) + 1.0f) * DAT_01471064;
             row1[i] = SP::ColorRGBAToU32(c1);
         }
 
@@ -1244,7 +1244,7 @@ void __cdecl FUN_0077fde0()
     if (ref->mRaster->Lock(2, 0, locked)) {
         unsigned int* row = (unsigned int*)locked.pixelData;
         for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + g_1471064) * g_140e968;
+            float t = ((float)i + DAT_01471064) * g_140e968;
             float c[4];
             c[0] = t;
             c[1] = t * t;

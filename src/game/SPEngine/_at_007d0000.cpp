@@ -68,7 +68,7 @@ extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_vecInit[3];                      // 0x16371dc
 extern const float g_vecInitB[3];                     // 0x1637118
-extern const float g_one;                             // 0x1485720
+extern "C" const float DAT_01485720;                             // 0x1485720
 void* operator new[](size_t size);
 void  operator delete[](void* p) throw();                // 0xf47380
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
@@ -1213,7 +1213,7 @@ cSplitManager::cSplitManager()
     mComponentTransform.mTranslation[0] = g_vecInitB[0];
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];
-    mComponentTransform.mScale = g_one;
+    mComponentTransform.mScale = DAT_01485720;
     mComponentTransform.mRotation.Assign(&g_matIdentityB);
     mSplitClientList.mpBegin = 0;
     mSplitClientList.mpEnd = 0;

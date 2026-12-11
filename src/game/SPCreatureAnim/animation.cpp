@@ -239,8 +239,8 @@ struct S99f090 { S99f090* f(); };
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
 int g_animSerial = 0;                        // 0x0166b260
-extern const float g_one;                       // 0x01485720
-extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
+extern "C" const float DAT_01485720;                       // 0x01485720
+extern const float g_13f11c8;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
 static inline int Strlen(const char* s)
 {
@@ -894,10 +894,10 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
   float a3 = a[3];
   float b0 = *b;
   float d = ((b0 * a0 + b1 * a1) + b2 * a2) + b3 * a3;
-  float sign = g_one;
+  float sign = DAT_01485720;
   if (g_negone < d) {
-    if (g_one < d) {
-      d = g_one;
+    if (DAT_01485720 < d) {
+      d = DAT_01485720;
     } else if (d < g_zero) {
       d = -d;
       sign = g_negone;
@@ -910,8 +910,8 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
     }
   }
   float s0;
-  if (g_one - d <= g_eps) {
-    s0 = g_one - t;
+  if (DAT_01485720 - d <= g_eps) {
+    s0 = DAT_01485720 - t;
   } else {
     double theta = acos((double)d);
     double inv = 1.0 / sin(theta);
@@ -1659,11 +1659,11 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
                 memcpy(data, sg->frameData + sc->stride * f + sc->offset, sz);
                 if ((sc->flags & 0xf) == 2) {
                     float* q = (float*)data;
-                    if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < kQuatEpsilon) {
+                    if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < g_13f11c8) {
                         q[0] = 0.0f;
                         q[1] = 0.0f;
                         q[2] = 0.0f;
-                        q[3] = g_one;
+                        q[3] = DAT_01485720;
                     }
                 }
                 char* elem = data;

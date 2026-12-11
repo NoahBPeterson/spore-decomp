@@ -120,7 +120,7 @@ extern "C" void FUN_009804c0(void);
 extern "C" void FUN_009806f0(void);
 extern "C" void FUN_0097d9e0(void);
 extern "C" void* FUN_00c033a0(void* a, void* b, void* c);        // 0xc033a0 uninitialized_copy-ish
-extern char g_13ebb38[];   // 0x13ebb38 EASTL allocator
+extern "C" char kEastlAllocFile[];   // 0x13ebb38 EASTL allocator
 extern "C" void  FUN_00898550(void* a, unsigned n, void* v);     // uninitialized_fill_n
 extern "C" void  FUN_00c04920(void* sret, void* a, void* b, void* c, void* d); // uninitialized_copy
 extern "C" void  FUN_00898520(void* a, void* b, void* v);        // fill
@@ -423,7 +423,7 @@ void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
         if (want == 0)
             nb = 0;
         else
-            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, g_13ebb38, 0xd1);
+            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
         unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
         FUN_00898550(mid, n, val);
         unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);

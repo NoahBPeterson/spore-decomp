@@ -70,7 +70,7 @@ extern const float g_13ec4c0 = 0.19f;                // 0.19f
 extern const float g_13ec4bc = 0.07f;                // 0.07f
 extern const float g_144359c = 0.03f;                // 0.03f
 extern const float g_1485378;                // 0.0f
-extern const float g_1471064;                // 0.5f
+extern const float DAT_01471064;                // 0.5f  // 0x01471064
 extern const float g_13f108c = 1.2f;                // 1.2f
 
 extern const float g_1485720;                // 1.0f
@@ -3115,7 +3115,7 @@ bool FUN_004f2610(int a, Flags128* flags)
             return false;
         }
         int idx = vec->mBegin[i].mGroupIndex;
-        float scale = (idx >= 0 && idx < count) ? g_1471064 : g_1485720;
+        float scale = (idx >= 0 && idx < count) ? DAT_01471064 : g_1485720;
         uint32_t x;
         if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a71u, &x))
             sumA = (float)(int)x * scale + sumA;
@@ -3206,7 +3206,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
         Vec3G4f maxOffset = gDefaultSocketOffset;
         SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b3u, (cSPVector3*)&minOffset);
         SP::GetPropertyAsVector3((SP::cPropertyList const*)props, 0x3061e2b8u, (cSPVector3*)&maxOffset);
-        float radius = (block->mBaseJointScale + child->mBaseJointScale) * g_1471064;
+        float radius = (block->mBaseJointScale + child->mBaseJointScale) * DAT_01471064;
         float boneLength = g_13eb1bc;
         for (int i = 0; i < block->mNumHandles; i++) {
             if (block->mHandleAnimations[i] == 0x9310d4c0u)

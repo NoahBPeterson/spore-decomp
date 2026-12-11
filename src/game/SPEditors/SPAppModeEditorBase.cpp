@@ -3657,7 +3657,7 @@ struct CharVec { char* mpBegin; char* mpEnd; };
 
 // ---- items of slice s0057f6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];   // 0x01667bac
-extern const float kPainterRangeMin;   // 0x013ec478
+extern "C" const float kRotateStepAngle;   // 0x013ec478
 extern const float kPainterRangeMax;   // 0x013f0318
 template <class T> inline void intrusive_ptr_add_ref(T* p) { p->AddRef(); }
 template <class T> inline void intrusive_ptr_release(T* p) { p->Release(); }
@@ -11525,7 +11525,7 @@ void cAppModeEditorBase_s0057_f6c0::SaveModel(const ResourceKey& key, int saveMo
         if (mpSkinManager) {
             bool bUpToDate = mpSkinManager->IsSkinUpToDate();
             mpPainter->Init(this, mpEditorModel, mpSaveModelWorld);
-            float rangeMin = kPainterRangeMin;
+            float rangeMin = kRotateStepAngle;
             float rangeMax = kPainterRangeMax;
             GetFloatProperty(mpConfigProperties, 0x711306cd, rangeMin);
             GetFloatProperty(mpConfigProperties, 0x711306ce, rangeMax);

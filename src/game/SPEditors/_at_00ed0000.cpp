@@ -140,7 +140,7 @@ struct Container {
 // ---- items of slice s00ed1880 end
 
 // ---- items of slice s00ed2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 extern char* g_16c7aa4;   // 0x016c7aa4
 extern unsigned g_015da7c4; // 0x015da7c4
 unsigned g_015da7c8 = 0; // 0x015da7c8
@@ -333,7 +333,7 @@ struct BigVector {
 };
 BigElem* FUN_00ed3520(BigElem* first, BigElem* last, BigElem* dst);        // 0x00ed3520
 int   FUN_00ed34a0(int a, int b, int c);                                  // 0x00ed34a0
-inline void* SpNew(size_t n) { return operator new[]((unsigned)n, "Simulator", 0, 0, (const char*)&g_13ebb38, 0xd1); }
+inline void* SpNew(size_t n) { return operator new[]((unsigned)n, "Simulator", 0, 0, (const char*)&kEastlAllocFile, 0xd1); }
 void  FUN_00ed3570(BigElem* first, BigElem* last, BigElem* dst);           // 0x00ed3570
 struct SimPalette {
     void*    mpVtbl00;    // +0x00
@@ -1721,7 +1721,7 @@ void SimPalette::Launch(void* resource, char flag)
 void** RefMap::InsertUnique(void** result, RBNode* pos, void** key, char flag)
 {
     int side = (flag == 0 && pos != (RBNode*)&mAnchor && *key >= pos->mpValue) ? 1 : 0;
-    RBNode* node = (RBNode*)operator new[](0x14, "Simulator", 0, 0, (const char*)g_13ebb38, 0xd1);
+    RBNode* node = (RBNode*)operator new[](0x14, "Simulator", 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (&node->mpValue) {
         node->mpValue = *key;
         if (node->mpValue)

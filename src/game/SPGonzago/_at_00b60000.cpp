@@ -864,7 +864,7 @@ extern "C"
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float kColourScale = 255.0f;              // 0x013f2100  255.0f
-extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
+extern char g_13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 struct cCreatureInvuln {
     bool IsInvulnerable();                                      // 0x00bfc480 (thiscall)
 };
@@ -3950,7 +3950,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 {
     void* pWin = 0;
     if (pOwner != 0)
-        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&gVtbl13f94d4);
+        pWin = (*(void*(__thiscall**)(void*, void*))(*(int*)pOwner + 0x0c))(pOwner, (void*)&g_13f94d4);
     self->m34 = 0;
     if (pWin == 0)
         return;

@@ -512,8 +512,8 @@ extern const float kMinLength;           // 0x0149bfc0 = 1.5258789e-05
 extern float __cdecl GetVelocityLimit();
 extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
 extern const float kHalf;                  // 0x01471064: 0.5f
-extern const float kSpeedScale;            // 0x013ebc5c: 25.0f
-extern const float kOne;                   // 0x01485720: 1.0f
+extern const float kDefaultFeedbackTimerLimit;            // 0x013ebc5c: 25.0f
+extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
 extern const float kNormalSpeed;           // 0x015b8d8c
 extern const float kBoostSpeed;            // 0x015b8d90
 typedef unsigned char uchar;
@@ -850,8 +850,8 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     }
 
     float turnAmount = out->mTurnAmount * kHalf;
-    if (turnAmount > kOne)
-        turnAmount = kOne;
+    if (turnAmount > DAT_01485720)
+        turnAmount = DAT_01485720;
 
     Vector3_s0105_e6d0 rotated;
     RotateTowards(&rotated, &local, &mFacing, turnAmount);
@@ -866,7 +866,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     void* currentPlanet = starManager->GetCurrentPlanet();
     if (ufo->GetPlanet() == currentPlanet)
         speed = kBoostSpeed;
-    speed *= kSpeedScale;
+    speed *= kDefaultFeedbackTimerLimit;
 
     out->mVelocity.x = local.x * speed;
     out->mVelocity.y = local.y * speed;

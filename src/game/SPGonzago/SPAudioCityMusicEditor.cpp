@@ -6,7 +6,7 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
+extern "C" const float  DAT_01485720;         // 0x01485720 (_HK_REAL_ONE)
 static const float gConst1486110 = 5.0f;    // 0x01486110
 uint32_t gEditorSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };   // 0x01487198
 uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
@@ -25,7 +25,7 @@ using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float  gConst13ec478;    // 0x013ec478
+extern "C" const float  kRotateStepAngle;    // 0x013ec478
 static const double gConst140ebb0 = 10.0;    // 0x0140ebb0
 typedef unsigned int uintptr_t;
 typedef unsigned int uint;
@@ -487,7 +487,7 @@ float __cdecl FUN_00e9ff20(int param_1, int param_2, int param_3)
     if (param_2 < 0 && param_3 == 0) {
         if (param_1 == param_2)
             return 0.0f;
-        return (float)pow((double)param_1 * (double)gConst13ec478, gConst140ebb0);
+        return (float)pow((double)param_1 * (double)kRotateStepAngle, gConst140ebb0);
     }
     float v = (float)(param_1 - param_2) / (float)(param_3 - param_2);
     float r = 1.0f;
@@ -599,7 +599,7 @@ void __fastcall FUN_00ea0200(cCityMusicEditor* self, void* edx)
             sys = (AudioSystem*)EA_GetSystemAT();
             if (sys)
                 sys->Slot30((void*)(uintptr_t)gEditorSoundHandles[i], 0xdf08e251, (void**)&b);
-            float v = (b + a) * gConst1486110 + gRealOne;
+            float v = (b + a) * gConst1486110 + DAT_01485720;
             if (v != e->mValue) {
                 e->mValue = v;
                 if (e->mpWindow)

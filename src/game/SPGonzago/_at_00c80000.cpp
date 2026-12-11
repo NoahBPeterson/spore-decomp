@@ -692,8 +692,8 @@ float* FloatMap::Insert(const u32& key)
 float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays in the slice: not this object's)
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_nounListPlanet[];     // 0x018c43e8
 extern char g_nounListTribe[];      // 0x018c816a
 void __cdecl FUN_00cd7d10();       // 0x00cd7d10
@@ -1401,7 +1401,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
             int32_t nEntries = (int32_t)(pData->mpEnd - pData->mpBegin);
             void** pNew = 0;
             if (nEntries != 0)
-                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
             void* pNewEnd = 0;
             FUN_00829110(&pNewEnd, pData->mpBegin, pData->mpEnd, pNew, i);
             int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);

@@ -34,7 +34,7 @@
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70;          // 0x01473c70
+extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
@@ -570,7 +570,7 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
         return true;
     case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        float d = ConstrainDistanceAlongCurve(f - (f + g_1473c70) * mKeyboardZoomScale * g_13ef580);
+        float d = ConstrainDistanceAlongCurve(f - (f + kFlagellaTurnSpeed) * mKeyboardZoomScale * g_13ef580);
         mContinuousZoomDistance = d;
         unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
         unsigned int i = 0;

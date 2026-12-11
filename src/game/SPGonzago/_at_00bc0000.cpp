@@ -448,7 +448,7 @@ static void VecAppendKey(KeyVector* v, ResourceKey* k)
 // ---- items of slice s00bc1690 end
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_one;          // 0x1485720   (1.0f)
+extern "C" float DAT_01485720;          // 0x1485720   (1.0f)
 extern "C" float  __cdecl FUN_0069b760(float* a, float* b, float* dir);
 #pragma warning(disable: 4100)
 #define SP_NOINLINE __declspec(noinline)
@@ -7074,7 +7074,7 @@ void cAnimalTrap::Update()
     ep.mFlags |= 2;
     ep.mRefCount++;
     ep.mRefCount++;
-    ep.mScale = g_one;
+    ep.mScale = DAT_01485720;
 
     void* em = SP::EffectsManager();
     if (mp114) {

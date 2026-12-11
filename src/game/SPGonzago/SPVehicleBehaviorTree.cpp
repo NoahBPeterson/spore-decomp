@@ -16,7 +16,7 @@ extern "C" char g_147c4d8[];
 #include "SP/cLocomotiveObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float   DAT_013ec4d0;   // 0x013ec4d0
+extern float   kFloat100;   // 0x013ec4d0
 float DAT_01473c70 = 10.0f;   // 0x01473c70
 float DAT_0169fa68 = 0.0f;   // 0x0169fa68
 float DAT_0169fa6c = 0.0f;   // 0x0169fa6c
@@ -73,7 +73,7 @@ using SP::cCombatant;
 extern float   DAT_013eb1bc;   // 0x013eb1bc
 extern float   DAT_013ec4b8;   // 0x013ec4b8
 float DAT_013eecd8 = 20.0f;   // 0x013eecd8
-extern float   DAT_01470f1c;   // 0x01470f1c
+extern float   g_1470f1c;   // 0x01470f1c
 float DAT_014763b0 = 16.0f;   // 0x014763b0
 float DAT_0147c368 = 4.0f;   // 0x0147c368
 float DAT_0147c36c = 8.0f;   // 0x0147c36c
@@ -712,7 +712,7 @@ extern "C" void  __cdecl FUN_00dcd590(void*);
 extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
-extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
+extern "C" const char kEastlAllocFile[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ace0f0();
@@ -2577,7 +2577,7 @@ char IsValidFireTarget(Obj* ctx, Obj* target)
     unsigned int hv = ((VfnR)h->mSub108.mpVtbl->mSlots[kVt10])(&h->mSub108);
     if (hv == (unsigned int)-1)
         return 0;
-    if (h->mF224 >= DAT_013ec4d0)
+    if (h->mF224 >= kFloat100)
         return 0;
     return 1;
 }
@@ -2700,7 +2700,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
             dir[0] = q[0];
             dir[1] = q[1];
             dir[2] = q[2];
-            step -= DAT_01470f1c;
+            step -= g_1470f1c;
             pm = (PlanetModel*)SP_PlanetModel(dir);
             if (pm->Cb7e3e0(dir))
                 break;
@@ -4664,7 +4664,7 @@ void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
     }
     void* buf = 0;
     if (cap2 != 0) {
-        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, g_alloc_13ebb38, 0xd1);
+        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     }
     uint32_t first = v[0];
     uint32_t iVar3 = (uint32_t)FUN_00dcd6e0((void*)first, param_2, buf);

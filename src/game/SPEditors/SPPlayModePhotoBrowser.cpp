@@ -1332,7 +1332,7 @@ extern const wchar_t g_013f5c04[];         // 0x013f5c04
 extern const wchar_t g_013ec468[];         // 0x013ec468
 extern const unsigned char g_013f8f14[];   // 0x013f8f14
 extern void* gVt13eb898;                   // 0x013eb898 photo-query filter vtable
-extern void* vtbl_013eb90c;                // 0x013eb90c
+extern void* gVtbl_13eb90c;                // 0x013eb90c
 extern void* vtbl_013fe50c;                // 0x013fe50c
 extern void* vtbl_013f1ab0;                // 0x013f1ab0
 extern void* vtbl_013ef094;                // 0x013ef094
@@ -2224,7 +2224,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
         PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new[](0x38, kEditorAllocName, 0, 0, 0, 0);
         if (msg) {
             msg->f28 = 0;
-            msg->vptr = &vtbl_013eb90c;
+            msg->vptr = &gVtbl_13eb90c;
             _InterlockedExchange(&msg->mRefCount, 0);
             msg->f30 = 0;
             msg->vptr = &vtbl_013fe50c;

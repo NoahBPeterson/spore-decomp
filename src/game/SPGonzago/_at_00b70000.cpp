@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -931,8 +931,8 @@ struct ResSink {
 // ---- items of slice s00b75f70 end
 
 // ---- items of slice s00b76f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_TableMaxLoadFactor;    // 0x013f0620
-extern const float g_TableGrowthFactor;     // 0x01470f1c
+extern "C" const float g_13f0620;    // 0x013f0620
+extern const float g_01470f1c;     // 0x01470f1c
 #pragma intrinsic(sqrt)
 typedef uint32_t u32;
 typedef uint64_t u64;
@@ -1567,7 +1567,7 @@ struct cSpawner {
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  DAT_01485720;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
-extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
+extern float  gk_13f9428;                                   // 0.001f seconds-per-millisecond  // 0x013f9428
 extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
@@ -4022,7 +4022,7 @@ void* Simulator_cObstacle::AllocNode3(int* src)
         mpFreeNode = (void*)node->f0;
     } else {
         const int nodeSize = mNodeSize;
-        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
+        node = (Node3View*)EAAllocate(nodeSize, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4045,7 +4045,7 @@ void* Simulator_cObstacle::AllocNode2(int* src)
         mpFreeNode = (void*)node->f0;
     } else {
         uint32_t nodeSize = mNodeSize;
-        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, g_13ebb38, 0xd1);
+        node = (Node2View*)EAAllocate(nodeSize, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     }
     if (node != 0) {
         node->f0 = src[0];
@@ -4622,7 +4622,7 @@ void E18Vector::Insert(E18_s00b7_4f80* pos, E18_s00b7_4f80* value)
     unsigned size = cap2 != 0 ? cap2 : 0;
 
     E18_s00b7_4f80* nb = size != 0
-        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, g_13ebb38, 0xd1)
+        ? (E18_s00b7_4f80*)EAAllocate(size * 0x18, "Simulator", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
 
     E18_s00b7_4f80* mid = (E18_s00b7_4f80*)FUN_00b73780((char*)mBegin, (char*)pos, (char*)nb);
@@ -4730,7 +4730,7 @@ void E16Vector::Insert(char* at, unsigned n, const void* value)
         unsigned cap2 = n0 != 0 ? n0 * 2 : 1;
         unsigned size = (n0 + n < cap2) ? cap2 : (n0 + n);
         char* nb = size != 0
-            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, g_13ebb38, 0xd1)
+            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, kEastlAllocFile, 0xd1)
             : 0;
         char* mid = FUN_00b739f0(mBegin, at, nb);
         FUN_00b738e0(mid, n, value);
@@ -5053,7 +5053,7 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
 {
     int n = (int)((char*)last - (char*)first) / 0xc;
     if (n > 1) {
-        char* buf = (char*)EAAllocate(n * 0xc, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        char* buf = (char*)EAAllocate(n * 0xc, "Simulator", 0, 0, (int)kEastlAllocFile, 0xd1);
         char uninit[12];
         FUN_00b74c20(buf, buf + n * 0xc, uninit);
         FUN_00b75c60(first, last, buf, a4);
@@ -5400,8 +5400,8 @@ SpawnTable::SpawnTable(const void* pHasher, const void* pEqual)
     }
 
     PrimeRehashPolicy policy;
-    policy.mMaxLoadFactor = g_TableMaxLoadFactor;
-    policy.mGrowthFactor  = g_TableGrowthFactor;
+    policy.mMaxLoadFactor = g_13f0620;
+    policy.mGrowthFactor  = g_01470f1c;
     policy.mNextResize    = 0;
     mMaxLoadFactor = policy.mMaxLoadFactor;
     mGrowthFactor  = policy.mGrowthFactor;
@@ -6825,7 +6825,7 @@ void Mgr::UpdatePooled(int a, int b)
     HtNode_s00b7_b070**  slot;
 
     (void)b;
-    loc.sec = (float)(uint32)a * DAT_013f9428;
+    loc.sec = (float)(uint32)a * gk_13f9428;
 
     ((Ext*)&spawn)->FUN_00b77780(&dummy, &dummy);
     loc.mgr = (Mgr*)((char*)this - 4);

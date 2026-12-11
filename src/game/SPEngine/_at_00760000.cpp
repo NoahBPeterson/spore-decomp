@@ -57,12 +57,12 @@ extern float g_16f8c0c, g_16f8c00, g_16f8c1c, g_16f8c10;
 extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
 extern float g_16f8be4, g_16f8bf4, g_16f8c04, g_16f8c14;
 extern float g_16f8c80, g_16f8c84, g_16f8c88, g_16f8c8c;
-extern float g_13eb1bc, g_1485720;
+extern "C" float g_13eb1bc, DAT_01485720;  // 0x01485720
 extern int g_15fd918, g_16fa5b8;
 extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
 extern float g_neg1;         // 0x013eb1bc  == -1.0f
-extern float g_two;          // 0x01470f1c  ==  2.0f
+extern float g_1470f1c;          // 0x01470f1c  ==  2.0f
 extern float g_one;          // 0x01485720  ==  1.0f
 extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
@@ -1111,7 +1111,7 @@ void __cdecl FUN_00761dc0()
     if (*(int*)(*(int*)(g_15fd918 + 0x3c) + 0x110) != 0 && g_16fa5b8 != 0 &&
         *(int*)(g_16fa5b8 + 0x40) != 0) {
         float f1 = g_13eb1bc / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xc);
-        float f2 = g_1485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
+        float f2 = DAT_01485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
         g_16f8be0 = g_16f8bec * f1 + g_16f8be0;
         g_16f8c70 = g_16f8bec * f1 + g_16f8c70;
         g_16f8bf0 = g_16f8bfc * f1 + g_16f8bf0;
@@ -1150,8 +1150,8 @@ void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
         float fh = (float)h;
         float fc;
         *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_two) / fw;
-        float dy = (g_16077c8 * g_two) / fh;
+        float dx = (g_16077c4 * g_1470f1c) / fw;
+        float dy = (g_16077c8 * g_1470f1c) / fh;
         out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
         out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
         out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
@@ -2222,8 +2222,8 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
                 mViewer->GetSize(&fw, &fh);
-                fw = fw * g_two;
-                fh = fh * g_two;
+                fw = fw * g_1470f1c;
+                fh = fh * g_1470f1c;
                 mViewer->SetOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
                 mViewer->FUN_007c3c50(7);

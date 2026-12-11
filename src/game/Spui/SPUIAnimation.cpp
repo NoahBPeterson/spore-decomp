@@ -1731,7 +1731,7 @@ void SPUIAnimationSequenceImpl::AddAnimation(const AnimationStorage* anim, EA::C
     entry->mType = type;
 }
 
-extern char g_eastlVectorName[]; // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[]; // 0x013f6b3c
 
 // @ 0x007f90f0
 void AnimInfoVector::SetCapacity(uint32_t count)
@@ -1740,7 +1740,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         AnimInfoStorage* mem = count != 0
             ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(count * sizeof(AnimInfoStorage)),
-                g_eastlVectorName, 0, 0,
+                g_allocName_13f6b3c, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
         AnimInfoStorage* oldEnd = mpEnd;

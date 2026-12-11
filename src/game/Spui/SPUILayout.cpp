@@ -62,7 +62,7 @@ typedef int           i32;
 // External retail globals and callees (addresses in comments).
 u8 g_bUsePackedLayouts = 0;                                         // 0x0164cf58
 cSPUILayoutManager * g_spLayoutManager = 0;                          // 0x0164cf5c
-extern char g_eastlAllocatorName;                                      // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c;                                      // 0x013f6b3c
 extern char vtbl_cConnectionDialog;
 extern char vtbl_cSPUILayoutObjectCollection;                          // 0x014181d8
 extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x014181c0
@@ -681,7 +681,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
 CollTreeNode *__thiscall EastlNodeBuilder::alloc(CollEntry *entry)
 {
     CollTreeNode *node = static_cast<CollTreeNode *>(
-        operator_new(sizeof(CollTreeNode), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1));
+        operator_new(sizeof(CollTreeNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
     CollEntry *dst = &node->mEntry;
     if (dst) {
         cSPUILayoutObjectCollection *coll = entry->mpCollection;
@@ -899,14 +899,14 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
             stream->AddRef();
         u32 size = stream->GetSize();
         LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
-            ZoneNew(sizeof(LayoutSharedPtr), &g_eastlAllocatorName, 0, 0, 0, 0));
+            ZoneNew(sizeof(LayoutSharedPtr), &g_allocName_13f6b3c, 0, 0, 0, 0));
         LayoutSharedPtr *ref = buf ? buf->Init(size, "UI/UILayoutBinary/SharedPointer") : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
         u32 got = stream->Read(ref->mpData, size);
         if (got == size) {
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
-                operator_new(sizeof(MemoryStream), &g_eastlAllocatorName, 0, 0, 0, 0));
+                operator_new(sizeof(MemoryStream), &g_allocName_13f6b3c, 0, 0, 0, 0));
             MemoryStream *ms = msMem ? msMem->Construct(ref, size, "UI/UILayoutBinary/MemoryStream") : 0;
             reinterpret_cast<LayoutStreamRefOps *>(&res->mpBinaryStream)->Assign(ms);
             ret = true;
@@ -952,7 +952,7 @@ void __thiscall RBTree::insertNode(WorldRBNode **out, WorldRBNode *hint, u32 *ke
     else
         created = 0;
     WorldRBNode *n = static_cast<WorldRBNode *>(
-        operator_new(sizeof(WorldRBNode), &g_eastlAllocatorName, 0, 0, kEastlAllocFile, 0xd1));
+        operator_new(sizeof(WorldRBNode), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1));
     if (n->mPayload) {
         n->mPayload[0] = key[0];
         n->mPayload[1] = key[1];
@@ -1035,7 +1035,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
     u32 n = static_cast<u32>(mEnd - mBegin);
     u32 newCap = (n > 0) ? (n * 2) : 1;
     RefCountedObj **nb = newCap ? static_cast<RefCountedObj **>(
-        operator_new(newCap * sizeof(RefCountedObj *), &g_eastlAllocatorName, 0, 0,
+        operator_new(newCap * sizeof(RefCountedObj *), &g_allocName_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1)) : 0;
     RefCountedObj **np = CopyPtrRange(mBegin, pos, nb);

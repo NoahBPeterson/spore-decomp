@@ -265,8 +265,8 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* g_16dda8c = 0;   // 0x016dda8c
 void* g_16e0d08 = 0;   // 0x016e0d08
-extern char     g_13ebb38[]; // 0x013ebb38  allocator name
-extern const float g_1471064;   // 0x01471064  (0.5f)
+extern "C" char     kEastlAllocFile[]; // 0x013ebb38  allocator name
+extern const float DAT_01471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 void* __cdecl FUN_01021240(void);                              // 0x01021240
@@ -2163,7 +2163,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
                     MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80();
                     float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
+                    float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], DAT_01471064, DAT_01471064);
                     mIdentity.mColor.r = res[0];
                     mIdentity.mColor.g = res[1];
                     mIdentity.mColor.b = res[2];
@@ -2425,7 +2425,7 @@ void __cdecl FUN_00c33820(void* stream, ListAnchor* list)
         int v;
         EA::IO::IStream* w2 = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
         EA::IO::ReadInt32(w2, &v, 1, 0);
-        ListNode_s00c3_2980* node = (ListNode_s00c3_2980*)operator new[](0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
+        ListNode_s00c3_2980* node = (ListNode_s00c3_2980*)operator new[](0xc, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
         if ((char*)node + 8) node->mValue = (u32)v;
         node->mpNext = (ListNode_s00c3_2980*)list;
         node->mpPrev = (ListNode_s00c3_2980*)list->mpPrev;
@@ -2516,7 +2516,7 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
             operator delete[](del);
         }
     }
-    ListNode* p = (ListNode*)operator new[](0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    ListNode* p = (ListNode*)operator new[](0xc, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
     if ((char*)p + 8 != 0) *(uint32_t*)((char*)p + 8) = (uint32_t)v;
     p->mpNext = anchor;
     p->mpPrev = anchor->mpPrev;

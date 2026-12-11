@@ -457,7 +457,7 @@ struct HashRehashPolicy {
 };
 }
 extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
-extern "C" char g_13ebb38[];   // 0x013ebb38  allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38  allocator.h path
 struct HashTable {
     unsigned int  field_0;      // +0x00
     unsigned int* mpBuckets;    // +0x04
@@ -1957,7 +1957,7 @@ void HashTable::Insert(HashInsertResult* out, int* key, HashTrueType)
         return;
     }
     HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1);
+    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
     if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
     fresh[3] = 0;
     if (rehash.first) {

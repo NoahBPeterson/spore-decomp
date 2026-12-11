@@ -196,7 +196,7 @@ extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_bodyF = 0.1f;                                           // 0x1488874
 extern float g_t0, g_t1, g_t2, g_t3, g_t4, g_t5, g_t6, g_t7, g_t8, g_t9;
-extern const char g_ehFile[];                                   // 0x13ebb38
+extern "C" const char kEastlAllocFile[];                                   // 0x13ebb38
 typedef uint8_t  u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
@@ -641,8 +641,8 @@ extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
 extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
-extern "C" const float F_013f0620;                    // 0x013f0620
-extern "C" const float F_01470f1c;                    // 0x01470f1c
+extern "C" const float g_13f0620;                    // 0x013f0620
+extern "C" const float DAT_01470f1c;                    // 0x01470f1c
 extern "C" char g_154df28[];
 extern "C" char g_14614f4[];                          // 0x014614f4                          // 0x0154df28
 typedef unsigned int uint;
@@ -2404,7 +2404,7 @@ void* TblA::DoInsertValue(void* outp, const void* vp, int tag)
         DoRehash(rr.newCount);
     u32 code = v[2] ^ v[0];
     u32 idx = code % bucketCount;
-    NodeA* nn = (NodeA*)operator_new_a(0xa0, 0x10, 0, "Simulator", 0, 0, g_ehFile, 0xe5);
+    NodeA* nn = (NodeA*)operator_new_a(0xa0, 0x10, 0, "Simulator", 0, 0, kEastlAllocFile, 0xe5);
     if (nn)
         new (nn) NodeA(vp);
     nn->next = 0;
@@ -2437,7 +2437,7 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
     if (!p) {
         RehashResult rr;
         policy.GetRehashRequired(&rr, bucketCount, count, 1);
-        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, g_ehFile, 0xd1);
+        NodeB* nn = (NodeB*)operator_new_b(0x14, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
         if (nn) {
             nn->key[0] = key[0];
             nn->key[1] = key[1];
@@ -2468,7 +2468,7 @@ int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5
     mnBucketCount = 0;
     mnElementCount = 0;
     mRehashPolicy.mfMaxLoadFactor = kOne;
-    mRehashPolicy.mfGrowthFactor = F_01470f1c;
+    mRehashPolicy.mfGrowthFactor = DAT_01470f1c;
     mRehashPolicy.mnNextResize = 0;
     char* n = (char*)a6[0];
 
@@ -3718,10 +3718,10 @@ int C54640::FUN_00b54640(int a2)
     void* v = FUN_00921340(0x101);
     FUN_00b516d0(v, &a2, &a2, &a2, &a2, &a2, pool);
 
-    *(float*)(pool + 0) = F_013f0620;
-    *(float*)(pool + 4) = F_01470f1c;
-    m10 = F_013f0620;
-    m14 = F_01470f1c;
+    *(float*)(pool + 0) = g_13f0620;
+    *(float*)(pool + 4) = DAT_01470f1c;
+    m10 = g_13f0620;
+    m14 = DAT_01470f1c;
     *(void**)(hdr + 0x00) = 0;
     m18 = 0.0f;
 
@@ -3757,8 +3757,8 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3788,8 +3788,8 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;
@@ -3819,8 +3819,8 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     }
     {
     PoolScratch scratch;
-    scratch.mfMaxLoadFactorF = F_013f0620;
-    scratch.mfGrowthFactorF = F_01470f1c;
+    scratch.mfMaxLoadFactorF = g_13f0620;
+    scratch.mfGrowthFactorF = DAT_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
     scratch.mnNextResize = 0;

@@ -1668,7 +1668,7 @@ inline T* CopyRemainingOrnaments(T* first, T* last, T* destination) {
 // ---- items of slice s00ff1840 end
 
 // ---- items of slice s00ff18a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char kEastlAllocFile[];  // 0x013ebb38
 struct TElement_s00ff_18a0 {
     float mf00, mf04, mf08, mf0c;   // +0x00
     float mf10, mf14, mf18, mf1c;   // +0x10
@@ -1690,7 +1690,7 @@ struct OrnamentVec {
     }
     TElement_s00ff_18a0* DoAllocate(uint n)
     {
-        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)g_013ebb38), 0xd1) : 0;
+        return n ? (TElement_s00ff_18a0*)operator new[](n * 0x34, "EASTL", 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
     }
     void DoFree(TElement_s00ff_18a0* p)
     {

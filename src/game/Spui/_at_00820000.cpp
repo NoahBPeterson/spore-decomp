@@ -261,7 +261,7 @@ void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_wrapAllocName[];   // 0x013f6b3c
+extern "C" char g_allocName_13f6b3c[];   // 0x013f6b3c
 struct C25c {
   char pad0[0x10];
   void* m10;          // +0x10
@@ -1031,7 +1031,7 @@ void C25b::Do(int arg)
 cRender2D* __cdecl BeginRender(RenderContext* ctx, IProv* prov, cWrap** out)
 {
   ctx->End2D();
-  cWrap* w = new (g_wrapAllocName, 0, 0, 0, 0) cWrap(prov, 0);
+  cWrap* w = new (g_allocName_13f6b3c, 0, 0, 0, 0) cWrap(prov, 0);
   *out = w;
   ((IRef*)(*out))->AddRef();
   IText* target = (*out)->mC.p;

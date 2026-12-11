@@ -12,8 +12,8 @@ void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_164bee8 = 0.0f;
-extern float g_1485720;  // 0x01485720
-extern float g_13f2100;  // 0x013f2100
+extern "C" float DAT_01485720;  // 0x01485720
+extern float kColourScale;  // 0x013f2100
 extern float g_1471064;  // 0x01471064
 extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
@@ -137,13 +137,13 @@ bool Dbg_s0080_2a30::IsEnabled()
 // @ 0x00802b80
 void C_802b80::f()
 {
-  if (g_164bee8 == g_1485720)
+  if (g_164bee8 == DAT_01485720)
     return;
-  g_164bee8 = g_1485720;
+  g_164bee8 = DAT_01485720;
   char* p = (char*)this;
   int* win0 = *(int**)(p + 0x2c);
   uint32_t col = ((uint32_t(__thiscall*)(void*))VFN(win0, 0xa4))(win0);
-  uint32_t packed = (((((SseTruncToInt(g_164bee8 * g_13f2100) & 0xff) << 8) | ((col >> 0x10) & 0xff)) << 8 |
+  uint32_t packed = (((((SseTruncToInt(g_164bee8 * kColourScale) & 0xff) << 8) | ((col >> 0x10) & 0xff)) << 8 |
                       ((col >> 8) & 0xff)) << 8) | (col & 0xff);
   ((void (__thiscall*)(void*, uint32_t))VFN(win0, 0xac))(win0, packed);
   ((void (__thiscall*)(void*))VFN(win0, 0x90))(win0);

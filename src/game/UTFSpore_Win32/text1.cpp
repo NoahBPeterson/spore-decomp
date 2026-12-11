@@ -40,11 +40,11 @@ extern char g_vtblSubWin0;                   // 0x01414b10
 extern char g_vtblSubWin4;                   // 0x014431f8
 extern char g_vtblMsg0;                      // 0x013eb90c (UI::BehaviorMessage)
 extern char g_vtblMsg1;                      // 0x013eb844
-extern char g_allocTag;                      // 0x013f6b3c (EASTL allocator name)
+extern "C" char g_allocName_13f6b3c;                      // 0x013f6b3c (EASTL allocator name)
 static const float g_calcSizeScale = 30.0f;          // 0x014853bc
 static const float g_calcSizeMaxBound = 100000.0f;       // 0x013f6d90
 static const float g_calcSizeMinExtent = 14.0f;      // 0x013f7674
-extern const float g_uint32ToFloatAdjust;    // 0x013f4fd0
+extern "C" const float DAT_013f4fd0;    // 0x013f4fd0
 
 struct TextStyleManager {
     EA::Text::TextStyle* __thiscall GetStyle(uint32_t styleId, void* fallback); // 0x00894670
@@ -428,7 +428,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
 
         EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
         GetMessagingServer()->AddHandler(handler, 0x61dd1b7);
-        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
+        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocName_13f6b3c, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;
         EA::Messaging::Server* srv = GetMessagingServer();
         srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);
@@ -653,7 +653,7 @@ uint8_t WinText::GetCalcSize(EA::RectT<float>* out, uint8_t fitWidth, uint8_t ri
         float right = mArea.mRight;
         float lineCount = static_cast<float>(static_cast<int>(mLineLayout.mLineCount));
         if (static_cast<int>(mLineLayout.mLineCount) < 0) {
-            lineCount += g_uint32ToFloatAdjust;
+            lineCount += DAT_013f4fd0;
         }
         out->mLeft = mArea.mLeft;
         out->mTop = top;

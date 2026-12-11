@@ -60,7 +60,7 @@ u32 gNoteLayoutKeys[3] = { 0xb4d7a4c9, 0x9e5eaf7d, 0xf1839789 };    // 0x014872a
 // ---- items of slice s00ea34f0 end
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char* gNoteLayoutTable;                                  // 0x01440aec
+extern "C" char* g_listNodeOffset;                                  // 0x01440aec
 static inline void** VTP(void* p) { return *(void***)p; }
 void __cdecl RecursiveButtonSelect(void* window, s32 select);   // 0x00ea03e0
 struct NoteLayoutRow {
@@ -164,7 +164,7 @@ void __cdecl RedrawNoteDuration(cUILayout* p, s32 value)
     ((NoteLayoutVt*)p)->FirstChild(&first);
     ((NoteLayoutVt*)p)->LastChild(&last);
     for (; first.mp != last.mp; first.mp = (s32*)*first.mp)
-        RedrawNoteDuration((cUILayout*)(gNoteLayoutTable + (s32)first.mp), value);
+        RedrawNoteDuration((cUILayout*)(g_listNodeOffset + (s32)first.mp), value);
     ((NoteLayoutVt*)p)->SetDuration(2, value);
 }
 

@@ -338,7 +338,7 @@ struct BindPool {
     void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
-extern "C" char g_13ebb38[];                                // EASTL allocator name
+extern "C" char kEastlAllocFile[];                                // EASTL allocator name  // 0x013ebb38
 // eastl::list<int> node and sentinel.
 struct PacketListNode {
     PacketListNode* mpNext;     // +0x00
@@ -479,7 +479,7 @@ typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern u32   DAT_01493980;
 extern u32   DAT_01493990;
-extern u8    DAT_013eb8a4[];  // "Graphics"
+extern "C" u8    g_13eb8a4[];  // "Graphics"  // 0x013eb8a4
 extern u8    DAT_013ebc58[];  // "App"
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
@@ -1144,7 +1144,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
 
         PacketList* list = &mPackets;
         PacketListNode* node = (PacketListNode*)operator new[](sizeof(PacketListNode), "EASTL", 0, 0,
-                                                             (char const*)((int)g_13ebb38), 0xd1);
+                                                             (char const*)((int)kEastlAllocFile), 0xd1);
         int* value = &node->mValue;
         if (value != 0)
             *value = param;
@@ -1299,23 +1299,23 @@ bool MovieSys::Init()
         mm, 4, &DAT_01493980, raw + 0x24);
 
     void* p;
-    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fcd940(4) : 0;
     *(void**)(raw + 0x0c) = p;
 
-    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd9680() : 0;
     *(void**)(raw + 0x10) = p;
 
-    p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x1c, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc7dd0(EA::Trace::GetDefaultAllocatorX()) : 0;
     *(void**)(raw + 0x18) = p;
 
-    p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x24, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fc8080() : 0;
     *(void**)(raw + 0x1c) = p;
 
-    p = operator new[](0x0c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x0c, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd95e0() : 0;
     *(void**)(raw + 0x14) = p;
 
@@ -1326,7 +1326,7 @@ bool MovieSys::Init()
         FUN_011e5cd0(&tmp);
     }
 
-    p = operator new[](0x3c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x3c, (const char*)g_13eb8a4, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fcde80() : 0;
     *(void**)(raw + 0x64) = p;
     ((void(__thiscall*)(void*, float))VTP(p)[0x34 / 4])(p, DAT_014007f4);
@@ -1340,7 +1340,7 @@ bool MovieSys::Init()
         if (v > 0x5622) *(u32*)(raw + 0x328) = v >> 1;
     }
 
-    p = operator new[](0x20, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
+    p = operator new[](0x20, (const char*)g_13eb8a4, 0, 0, 0, 0);
     if (p) {
         E(p)->FUN_00fc7f30();
         *(void**)p = &DAT_01493990;

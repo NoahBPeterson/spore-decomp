@@ -2587,8 +2587,8 @@ extern int  gvtbl_notify;      // 0x0147e618
 extern int  gvtbl_base;        // 0x0147dba8
 int gDAT_16a1570 = 0;      // 0x016a1570
 extern int  gDAT_16a1580;      // 0x016a1580
-extern int  gDAT_13ebc58;      // 0x013ebc58  "App"
-extern int  gDAT_13f09b4;      // 0x013f09b4  "Simulator"
+extern "C" int  DAT_013ebc58;      // 0x013ebc58  "App"
+extern "C" int  g_simulatorName_13f09b4;      // 0x013f09b4  "Simulator"
 extern "C" int iswctype(int ch, int type);                   // import
 typedef unsigned char  byte;
 typedef unsigned short wchar16;
@@ -3314,7 +3314,7 @@ extern const float DAT_016a0e98;   // 0x016a0e98
 extern const float DAT_016a0ea8;   // 0x016a0ea8
 extern const float DAT_016a0eb8;   // 0x016a0eb8
 extern const float DAT_016a0ec8;   // 0x016a0ec8
-extern const float DAT_014007f4;   // 0x014007f4
+extern "C" const float g_14007f4;   // 0x014007f4
 extern char* kGUI;                 // 0x016a1344
 extern char vtbl_UI_cDownloadDialog_A[];   // 0x0147e9d0
 extern char vtbl_UI_cDownloadDialog_B[];   // 0x0147e9b4
@@ -8636,7 +8636,7 @@ extern int  g_15da7c4;           // 0x015da7c4
 extern int  g_15da7c8;           // 0x015da7c8
 extern int  g_15da7cc;           // 0x015da7cc
 extern int  g_15da7d0;           // 0x015da7d0
-extern char g_d1654c10[];        // 0x01654c10
+extern "C" char DAT_01654c10[];        // 0x01654c10
 extern void* g_appPrefs;         // 0x015fd91c
 extern char vtbl_147dc04, vtbl_149bad8, vtbl_13ec458, LAB_ad0e52;
 void  WString_Assign(void* a, void* b);     // 0x00423650
@@ -14113,8 +14113,8 @@ char SP::GalaxyUI::FUN_00dee450(int msg, void* ctx)
                     obj->f8c = ((VFI)(*(void***)app)[0x0c / 4])(app);
                     if (obj->f8c != 0)
                         ((VF0)(*(void***)(size_t)obj->f8c)[1])((void*)(size_t)obj->f8c);
-                    obj->f94 = (uint32_t)(size_t)&gDAT_13f09b4;   // "Simulator"
-                    obj->f98 = (uint32_t)(size_t)&gDAT_13ebc58;   // "App"
+                    obj->f94 = (uint32_t)(size_t)&g_simulatorName_13f09b4;   // "Simulator"
+                    obj->f98 = (uint32_t)(size_t)&DAT_013ebc58;   // "App"
                     obj->f9c = 0;
                     Editor_Launch();
                     ((VF0)(*(void***)obj)[1])(obj);
@@ -16194,7 +16194,7 @@ void cDownloadDialog::FUN_00df65e0(void* a, void* b, float c)
 {
     if (*(char*)(kGUI + 0x17c) != 0)
         return;
-    int r = FUN_00df64c0(*(float*)&a, *(float*)&b, DAT_014007f4);
+    int r = FUN_00df64c0(*(float*)&a, *(float*)&b, g_14007f4);
     int cur = *(int*)(kGUI + 0xf8);
     if (cur == 0 || cur == r) {
         ((IWinNode*)this)->v5c((void*)r);
@@ -17785,7 +17785,7 @@ void UI_s00df_a5c0::FUN_ad50(int* pos)
     e->f[5] = pos[2];
     V3 z6 = { 0, 0, 0 };
     *(V3*)&e->f[6] = z6;
-    ((Obj_s00df_a5c0*)F_b3d410())->M_e3e350(1, (void*)g_d1654c10, 1);
+    ((Obj_s00df_a5c0*)F_b3d410())->M_e3e350(1, (void*)DAT_01654c10, 1);
 }
 
 // @ 0x00dfae00

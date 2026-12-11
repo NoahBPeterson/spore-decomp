@@ -458,7 +458,7 @@ extern float g_016dd434;
 extern float g_016dd438;
 extern float g_016dd43c;
 extern bool g_016dd440;
-extern bool g_016dd441;
+extern bool gViewFlagA;  // 0x016dd441
 
 float kCameraEpsilon = 1.52587891e-5f;   // not const: cl would fold the value into the code, and retail loads it
 float gSolarMinZoomDistance;
@@ -688,9 +688,9 @@ extern const float kFloatOne;           // 0x01485720 (_HK_REAL_ONE)
 extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-extern const float kCamDistance;        // 0x01465544 (1000.0f)
+extern "C" const float g_1465544;        // 0x01465544 (1000.0f)
 extern const float kCamFOV;             // 0x013f1cac (50.0f)
-extern const float kCamMaxZoom;         // 0x01488874 (0.1f)
+extern "C" const float k1488874;         // 0x01488874 (0.1f)
 extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
 extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)
@@ -2328,7 +2328,7 @@ cSPSpaceCameraController::cSPSpaceCameraController(IRefCounted* target)
 // @ 0x0101a9d0
 cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_9f50(IRefCounted* target)
 : cCameraControllerBase(target) {
-    float dist = kCamDistance;
+    float dist = g_1465544;
     mDistance = dist;
     mSurfaceDistance = dist;
     mPullOut = dist;
@@ -2337,7 +2337,7 @@ cSPSpacePlanetCameraController_s0101_9f50::cSPSpacePlanetCameraController_s0101_
     mLookAtHeight = 0.0f;
     mPullOutRight = 0.0f;
     mPullOutUp = 0.0f;
-    float maxZoom = kCamMaxZoom;
+    float maxZoom = k1488874;
     mMaxZoom = maxZoom;
     mPitch = maxZoom;
     mSnapTuning = false;
@@ -3322,7 +3322,7 @@ void SP::cDefaultCameraController::ReadProperties()
     READ_F(g_016dd400, 1.0f, 0x48775e8);
     READ_F(g_016dd3d8, 0.0500000007f, 0x5baf74f);
     READ_F(g_016dd3d4, 0.00100000005f, 0x5baf750);
-    READ_BOOL(g_016dd441, 1, 0x4a0b118);
+    READ_BOOL(gViewFlagA, 1, 0x4a0b118);
     READ_BOOL(g_016dd440, 0, 0x4a4bb05);
     READ_BOOL(g_016dd3ff, 0, 0x4a4bb09);
     READ_BOOL(g_016dd3fc, 0, 0x4a4bb1c);

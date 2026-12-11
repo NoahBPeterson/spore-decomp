@@ -244,7 +244,7 @@ extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s,
 uint32_t kFeedLayoutGroupID = 0x41464100;     // group of the feed layout resource keys
 extern wchar_t g_01667bac;
 extern wchar_t g_01667bae;
-extern void* g_0154df28;
+extern void* g_154df28;  // 0x0154df28
 extern "C" void FUN_00623f40();  // 0x00623f40 (LAB_00623f40 callback)
 extern const wchar_t* g_0152694c;
 unsigned long long __cdecl StrtoU6416(const wchar_t* s, wchar_t** end, int base);  // 0x0092d710
@@ -412,7 +412,7 @@ struct FEHashTab {  // eastl::hashtable<uint64> after the allocator word
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
     mnBucketCount = 1;
-    mpBucketArray = &g_0154df28;
+    mpBucketArray = &g_154df28;
   }
   ~FEHashTab() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -1779,7 +1779,7 @@ char __cdecl FUN_00ed48a0(void* a, int* c);  // 0x00ed48a0 (stays in the slice: 
 // ---- items of slice s00ed57e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
 extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
-extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
+extern "C" const char g_allocName_13f6b3c[];                 // 0x013f6b3c  "UI"
 extern const char kComplexityWorldName[] = "UI/cScenarioComplexityMeter/World";        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
 extern const char kComplexityTerraName[] = "UI/cScenarioComplexityMeter/Terra";        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
 extern const char kChecklistUIName[] = "UI/cScenarioTutorialsChecklistUI";            // 0x01489f34  "UI/cScenarioTutorialsChecklistUI"
@@ -4762,7 +4762,7 @@ bool Panel_s00ed_57e0::SyncState()
 {
     SyncKey key = { 0x396f69f5, 0x510a95b, 0x40464100 };
 
-    mLayout = new (kUITagAlloc, 0, 0, 0, 0) SyncLayout();
+    mLayout = new (g_allocName_13f6b3c, 0, 0, 0, 0) SyncLayout();
     if (!mLayout->Init(&key, true, 0x2edd95ca)) {
         mLayout->Shutdown(1);
         mLayout = 0;
@@ -4797,11 +4797,11 @@ bool Panel_s00ed_57e0::SyncState()
         mCheck2->SelectCategory(w, 1);
     }
 
-    mScn = new (kUITagAlloc, 0, 0, 0, 0) SyncScenarioObj();
+    mScn = new (g_allocName_13f6b3c, 0, 0, 0, 0) SyncScenarioObj();
     if (!mScn->Setup())
         mScn = 0;
 
-    mC40 = new (kUITagAlloc, 0, 0, 0, 0) SyncC40();
+    mC40 = new (g_allocName_13f6b3c, 0, 0, 0, 0) SyncC40();
     if (!mC40->Init(0))
         mC40 = 0;
 
@@ -4814,7 +4814,7 @@ bool Panel_s00ed_57e0::SyncState()
 
     w = mLayout->FindWindowByID(0x272eb68e, 1);
     if (w) {
-        mMeter = new (kUITagAlloc, 0, 0, 0, 0) SyncMeter();
+        mMeter = new (g_allocName_13f6b3c, 0, 0, 0, 0) SyncMeter();
         mMeter->SetWindow(w);
     }
 

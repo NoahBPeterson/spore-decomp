@@ -115,7 +115,7 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_eastlName[] = "EASTL";                                                 // 0x013f2150 "EASTL"
-extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
+extern "C" const char kEastlAllocFile[];                                                 // 0x013ebb38 allocator.h
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -735,7 +735,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, g_eastlFile, 0xd1);
+        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, kEastlAllocFile, 0xd1);
         cAnimationCurve* pNewEnd = uninitialized_move_curves(mpBegin, position, pNewData);
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);

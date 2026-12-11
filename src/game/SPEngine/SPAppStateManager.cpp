@@ -65,7 +65,7 @@ extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e3
 extern "C" void  cActionsDtor_007e5a30(void* p);                      // 0x007e5a30
 extern "C" unsigned int __cdecl strlen(const char* s);
 
-extern "C" char g_13ebb38[];   // 0x013ebb38: EASTL allocator.h path
+extern "C" char kEastlAllocFile[];   // 0x013ebb38: EASTL allocator.h path
 static const char kEaStlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -1037,7 +1037,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
     int n = (int)(mpEnd - mpBegin);
     int newCap = n ? n * 2 : 1;
     cActionMessage* newBegin = newCap
-        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, g_13ebb38, 0xd1)
+        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
     cActionMessage* slot = (cActionMessage*)FUN_007e1830(mpBegin, pos, newBegin);
     FUN_007e18d0(mpBegin, pos, newBegin);

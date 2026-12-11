@@ -101,7 +101,7 @@ struct DescRecVec {                                                     // EASTL
     char*   mpCapacity;
     void    Insert(char* pos, u32 n, const Rec84* value);               // 0x00a84a80
 };
-extern "C" char g_13ebb38[];                                            // EASTL allocator name
+extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
 void  FUN_00a6eab0(void* a, void* b, void* c);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
@@ -932,7 +932,7 @@ void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
         if (want == 0) want = 1;
         u32 total = have + n;
         if (total >= want) want = total;
-        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
         void* first = FUN_00a6e9a0(begin, pos, mem);
         FUN_00a6e460(begin, pos, mem);
         FUN_00a847f0(first, n, value);

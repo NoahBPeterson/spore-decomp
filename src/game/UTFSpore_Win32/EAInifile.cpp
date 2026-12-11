@@ -2,7 +2,7 @@
 // Object file: UTFSpore_Win32/EAInifile.obj.
 
 extern "C" char g_143e7d8[];
-extern "C" char g_13ebb38[];
+extern "C" char kEastlAllocFile[];  // 0x013ebb38
 extern "C" char g_13f2150[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -728,7 +728,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
         side = kRight;
 
     node_type* const node = static_cast<node_type*>(
-        operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
+        operator new[](sizeof(node_type), g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
     ::new (&node->mValue) PairPos(value);
     LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
     ++mnSize;

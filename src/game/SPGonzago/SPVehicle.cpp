@@ -509,7 +509,7 @@ extern const float kModeScaleA;             // 0x01474900
 extern const float kModeScaleB;             // 0x01474904
 extern const float kModeScaleC;             // 0x01474908
 extern const float kModeScaleD;             // 0x0147490c
-extern const float kExtraRadius;            // 0x013eb95c
+extern const float g_13eb95c;            // 0x013eb95c
 extern const float kAreaScale;              // 0x013ec5b4
 extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
@@ -740,12 +740,12 @@ extern float g_0157c908;     // cached vector (init -1.0f)
 extern float g_0157c914;     // cached vector (init -1.0f)
 extern const float g_13eb1bc;   // -1.0f
 float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
-extern const float g_1471064;   // 0.5f
+extern const float DAT_01471064;   // 0.5f  // 0x01471064
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
 extern const float g_140e87c;   // 0.6666667f
-extern const float g_1477fbc;   // 200.0f
-extern float g_01677840[];      // 16-entry (float,float) quarter-sine table
+extern "C" const float DAT_01477fbc;   // 200.0f  // 0x01477fbc
+extern float gSinCosTable[];      // 16-entry (float,float) quarter-sine table  // 0x01677840
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVV)(void*, void*);
 typedef void  (__thiscall* TFnVF)(void*, float);
@@ -977,7 +977,7 @@ struct cVehicle_s00ca_2210 {
 // ---- items of slice s00ca3030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_14853e0;   // 0x014853e0
 extern const float g_1486114;   // 0x01486114
-extern const float g_13ec4b4;   // 0x013ec4b4
+extern const float g_013ec4b4;   // 0x013ec4b4
 #pragma intrinsic(sin, cos, sqrt)
 struct Vector3 {
     float x, y, z;
@@ -1688,7 +1688,7 @@ extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                      
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 float g_01473c70 = 10.0f;   // 0x01473c70
 float g_013ef568 = 0.33f;   // 0x013ef568
-extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
+extern "C" float DAT_01485720;   // 0x01485720  _HK_REAL_ONE
 extern float g_01470f1c;   // 0x01470f1c
 extern float g_013eb1bc;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
@@ -2269,12 +2269,12 @@ public:
 extern char kGameModeA;                                         // 0x01654c10
 extern char kTypeTribes;                                        // 0x018c6de8
 extern char kTypeTribes2;                                       // 0x018c43e8
-extern char kCreatureType;                                      // 0x013f94d4
+extern char g_13f94d4;                                      // 0x013f94d4
 extern "C" void* __cdecl memset(void*, int, size_t);
 extern const float kNormalizeEps;                                   // 0x013ec4b8
-extern const float kPathOne;                                        // 0x013eb8a0
+extern "C" const float DAT_013eb8a0;                                        // 0x013eb8a0
 extern const float kPathTwo;                                        // 0x013eeda0
-extern const float kSpawnRadiusBias;                                // 0x013ec4d0
+extern const float g_13ec4d0;                                // 0x013ec4d0
 struct Vec3_s00ca_cf40 { float x, y, z; };
 #define VSLOT(o, off) ((*(void***)(o))[(off) / 4])
 static __forceinline Vec3_s00ca_cf40* PosOf(void* o) { return ((Vec3_s00ca_cf40*(__thiscall*)(void*))VSLOT(o, 0x2c))(o); }
@@ -3311,7 +3311,7 @@ float cVehicle::GetModeRadius()
         return radius;
     }
     if (GetMode() == 1)
-        return kExtraRadius;
+        return g_13eb95c;
     return 0.0f;
 }
 
@@ -4065,7 +4065,7 @@ bool __thiscall Obj::BringGoalToAltitude(float* target)
     float dy = target[1] - pos[1];
     float dz = target[2] - pos[2];
     float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (dist > g_1477fbc) return true;
+    if (dist > DAT_01477fbc) return true;
 
     float inv = g_1485720_s00c9_ffd0 / dist;
     float sx = inv * dx;
@@ -4519,12 +4519,12 @@ void __stdcall FUN_00ca1210(float* out, void* obj, float t)
     float f = gQuarterSineScale * t + kFloatRoundMagic;
     unsigned ecx = (unsigned&)f;
     unsigned j = (ecx & 0xf) * 2;
-    float t0 = g_01677840[j];
-    float t1 = g_01677840[j + 1];
+    float t0 = gSinCosTable[j];
+    float t1 = gSinCosTable[j + 1];
     float tt = t - (float)(int)(ecx + 0xb4c00000) * gQuarterSineStep;
     float* o = (float*)obj;
-    float c0 = (t1 - (t0 * tt) * g_1471064) * tt + t0;
-    float c1 = t1 - ((t1 * tt) * g_1471064 + t0) * tt;
+    float c0 = (t1 - (t0 * tt) * DAT_01471064) * tt + t0;
+    float c1 = t1 - ((t1 * tt) * DAT_01471064 + t0) * tt;
     out[0] = o[0x80 / 4] * c1 + o[0x8c / 4] * c0;
     out[1] = o[0x84 / 4] * c1 + o[0x90 / 4] * c0;
     out[2] = o[0x88 / 4] * c1 + o[0x94 / 4] * c0;
@@ -5052,7 +5052,7 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
         block.mWord58 = 0;
         block.mWord5c = 1;
         block.mWord60 = (uint32_t&)a;
-        block.mWord64 = (uint32_t&)g_13ec4b4;
+        block.mWord64 = (uint32_t&)g_013ec4b4;
         block.mWord68 = (uint32_t&)kStimulusMaxDuration_s00ca_3030;
         block.mWord6c = 0;
         block.mWord70 = 0;
@@ -5797,8 +5797,8 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mFc54 = g_013ef568;
     mFc58 = g_013ef568;
     mUc38 = 0;
-    mFc5c = g_01485720;
-    mFc60 = g_01485720;
+    mFc5c = DAT_01485720;
+    mFc60 = DAT_01485720;
     mContainerC64.m[0] = 0;
     mContainerC64.m[1] = 0;
     mContainerC64.m[2] = 0;
@@ -5837,7 +5837,7 @@ Simulator::cVehicle_s00ca_75e0::cVehicle_s00ca_75e0()
     mUd64 = 0;
     mFd8c = 0.0f;
     mFd90 = 0.0f;
-    mFd68 = g_01485720;
+    mFd68 = DAT_01485720;
     mUd6c = 0; mUd70 = 0; mUd74 = 0; mUd78 = 0;
     mUd7c = 0; mUd80 = 0; mUd84 = 0; mUd88 = 0;
     mPd94 = 0;
@@ -6570,7 +6570,7 @@ void Agent34::Update()
         do {
             void* item = *np;
             void* c;
-            if (item && (c = SpCast(item, (uint32_t)&kCreatureType)) != 0) {
+            if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
                 void* q1 = CastOrNull(np, 0x4f176642);
                 void* q2 = CastOrNull(np, 0x403df5f);
                 void* q3 = CastOrNull(np, 0x116d858);
@@ -6679,7 +6679,7 @@ bool SimTrySpawn(SimSpawnOut* out, SimObjA* self, const Vec3_s00ca_cf40* target,
         return true;
 
     float radiusIn = src->mRadiusIn;
-    float radius = src->mRadiusIn + src->mScale + kSpawnRadiusBias;
+    float radius = src->mRadiusIn + src->mScale + g_13ec4d0;
     if (self->mFlags & 4)
         return true;
 
@@ -6710,7 +6710,7 @@ void SimPathUpdate(SimStepProvider* step, SimObjA* a, SimObjB* b, bool armed, fl
         return;
     }
     b->mTimer2 += step->mStep;
-    if (b->mTimer2 <= kPathOne)
+    if (b->mTimer2 <= DAT_013eb8a0)
         return;
 
     Vec3_s00ca_cf40 dir;

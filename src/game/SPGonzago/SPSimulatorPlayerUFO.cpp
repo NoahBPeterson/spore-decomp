@@ -339,7 +339,7 @@ extern const float kDirEps;          // 0x014950e4
 extern const float kNormEps;         // 0x013ec4b8
 extern const float kFive;            // 0x01486110
 extern const float kThousand;        // 0x013ec5b4
-extern const float kHundred;         // 0x013ec4d0
+extern const float g_13ec4d0;         // 0x013ec4d0
 extern const float kFwdX;            // 0x016dc0c8
 extern const float kFwdY;            // 0x016dc0cc
 extern const float kFwdZ;            // 0x016dc0d0
@@ -706,7 +706,7 @@ void*  SP_NormalizedSafe(void* out, const void* src, int flags); // 0x449c20
 // ---- items of slice s01000740 end
 
 // ---- items of slice s00ffc230 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float          g_onef;        // 0x01485720  1.0f
+extern "C" float          DAT_01485720;        // 0x01485720  1.0f
 float g_epsf = 1.5258789e-05f;        // 0x014950e4  1.5258789e-05f
 extern float          g_vecA[3];     // 0x016dba18  reference point
 float g_vecPrev[3];  // 0x016dc0e8  last camera point
@@ -1550,18 +1550,18 @@ void __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr)
             if (((IEmpire*)empire)->HasAvatar(avatar))
                 discount = FUN_0102fd90(FUN_0102f810());
             else
-                discount = g_onef;
+                discount = DAT_01485720;
         } else {
-            discount = g_onef;
+            discount = DAT_01485720;
         }
     } else {
-        discount = g_onef;
+        discount = DAT_01485720;
     }
 
     void* cities2 = ((ICiv*)nounMgr)->GetCities();
     void* cities1 = self->GetCities();
     float dist    = FUN_010434e0(cities1, cities2);
-    float chosen  = dist > g_onef ? dist : g_onef;
+    float chosen  = dist > DAT_01485720 ? dist : DAT_01485720;
     float product = FUN_0102fcf0(FUN_0102f810()) * discount * chosen;
     FUN_011e0810(product);
 }
@@ -1748,10 +1748,10 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
                                *(float*)((char*)FUN_00c37360_s00ff_c230() + 0x114);
                 float k;
                 if (scale <= g_epsf) {
-                    k = g_onef;
+                    k = DAT_01485720;
                 } else {
                     float r = (float)(int)param / scale;
-                    k = r >= g_onef ? g_onef : r;
+                    k = r >= DAT_01485720 ? DAT_01485720 : r;
                 }
                 Vec3 out;
                 out.x = (p.x - g->offX) * k + g->offX;
@@ -1772,12 +1772,12 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
             float ex = p2[0] - g->posX;
             float ey = p2[1] - g->posY;
             float ez = p2[2] - g->posZ;
-            float frac = g_onef - sqrt(ex * ex + ey * ey + ez * ez) /
+            float frac = DAT_01485720 - sqrt(ex * ex + ey * ey + ez * ez) /
                                      sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0);
             if (frac <= 0.0f)
                 frac = 0.0f;
-            if (frac >= g_onef)
-                frac = g_onef;
+            if (frac >= DAT_01485720)
+                frac = DAT_01485720;
             Vec3 out;
             out.x = q.x + (p.x - q.x) * frac;
             out.y = q.y + (p.y - q.y) * frac;
@@ -1812,7 +1812,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
         SpaceGame* g = mpGame;
         if (g->mode74c == 0) {
             float r = (float)(int)param * gUFOTuning.mFollowRateScale;
-            float k = r >= g_onef ? g_onef : r;
+            float k = r >= DAT_01485720 ? DAT_01485720 : r;
             Vec3 out;
             out.x = (p.x - g->offX) * k + g->offX;
             out.y = (p.y - g->offY) * k + g->offY;
@@ -2061,7 +2061,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd830(void* pPlanet)
     if (pNew != 0) {
         cSPGameDataUFO* pData = (cSPGameDataUFO*)mpGameDataUFO;
         int32_t nEmpire = ((int32_t(__thiscall*)(void*))VFN(pData, 0x4c))(pData);
-        if (pNew->mn74c == nEmpire && pNew->mf748 >= kHundred)
+        if (pNew->mn74c == nEmpire && pNew->mf748 >= g_13ec4d0)
             return;
     }
 
@@ -2159,9 +2159,9 @@ float __thiscall cSPSimulatorPlayerUFO_s00ff_d220::CalculateMaxEnergy()
     uint8_t* pFlags = (uint8_t*)SpaceGameGet() + 0xc4;
     if ((*pFlags & 1) != 0) {
         float fAdd = ((tHost*)SpaceGameGet())->FUN_01005c60(0);
-        return (fAdd * fScale) * kHundred;
+        return (fAdd * fScale) * g_13ec4d0;
     }
-    return fScale * kHundred;
+    return fScale * g_13ec4d0;
 }
 
 // @ 0x00ffdbb0

@@ -155,7 +155,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 
 extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
-extern const float  kOne;                 // 0x01485720  1.0f
+extern "C" const float  DAT_01485720;                 // 0x01485720  1.0f
 static const float g_negOne = -1.0f;             // 0x013eb1bc -1.0f
 static const float g_f13ec480 = 0.2f;           // 0x013ec480
 extern const float kDefaultRiseSetScale = 10.0f;
@@ -2567,7 +2567,7 @@ int FUN_00706d60(E144* first, E144* last, int result)
 // @ 0x00706dd0
 LightCfg::LightCfg()
 {
-    const float one = kOne;
+    const float one = DAT_01485720;
     const float negOne = g_negOne;
 
     m00 = 0;
@@ -4311,12 +4311,12 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mTransform.flags0 = 0;
     self->mTransform.flags2 = 0;
     self->mTransform.pos = g_1629858;
-    self->mTransform.scale = kOne;
+    self->mTransform.scale = DAT_01485720;
     self->mTransform.mat.Assign(g_16299ac);
     self->mInvTransform.flags0 = 0;
     self->mInvTransform.flags2 = 0;
     self->mInvTransform.pos = g_1629858;
-    self->mInvTransform.scale = kOne;
+    self->mInvTransform.scale = DAT_01485720;
     self->mInvTransform.mat.Assign(g_16299ac);
     self->mViewerWorldPosition = g_1629858;
     self->mAtmosphereModelChanged = false;

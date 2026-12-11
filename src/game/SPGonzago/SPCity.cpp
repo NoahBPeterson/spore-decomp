@@ -1291,7 +1291,7 @@ static __forceinline void DestroyStride12(CVector12 &v)
 extern const float kZeroEpsilon;                            // 0x013ec4b8
 extern const float kRepairFraction;                         // 0x01470f1c
 extern const float kGrowFraction;                           // 0x01485544
-extern const float kOne;                                    // 0x01485720
+extern "C" const float DAT_01485720;                                    // 0x01485720
 extern const float kNegOne;                                 // 0x013eb1bc
 struct cVec3 {
     float x;                                                // +0x00
@@ -3887,13 +3887,13 @@ struct S {
 
 // ---- items of slice s00be6310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float        DAT_013f1cac;                      // +0x013f1cac  50.0f
-extern const float        DAT_01473c70;                      // +0x01473c70  10.0f
+extern const float        kFlagellaTurnSpeed;                      // +0x01473c70  10.0f
 extern const float        DAT_013eecd8;                      // +0x013eecd8  20.0f
 float gPerBuildingScale;
 extern const float DAT_01471064;                              // +0x01471064  0.5f
 extern const float DAT_013eb1c0;                              // +0x013eb1c0  1.2f
-extern const float DAT_01465544;                              // +0x01465544  500.0f
-extern const float DAT_01470f1c;                              // +0x01470f1c  2.0f
+extern "C" const float g_1465544;                              // +0x01465544  500.0f
+extern const float g_01470f1c;                              // +0x01470f1c  2.0f
 void __cdecl EASTL_allocator_deallocate(void* p);            // 0x00f47380  operator delete[]
 struct cCombatant_s00be_6310 {
     int mField00;
@@ -4343,7 +4343,7 @@ struct cCity_s00be_6310 : cCityPrefix, cSpatialObject_s00be_6310 {
 // ---- items of slice s00be6f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char NounNameB[];
 extern const char NounNameC[];
-extern char kSimulatorTag[];                         // 0x013f09b4 "Simulator"
+extern "C" char g_simulatorName_13f09b4[];                         // 0x013f09b4 "Simulator"
 struct RefObj { virtual void AddRef(); virtual void Release(); };
 template <class T> struct AutoRef {
     T* p;
@@ -4750,7 +4750,7 @@ InfoRec_s00be_6f90* __cdecl CopyInfoRecsBwd(InfoRec_s00be_6f90* first, InfoRec_s
 void* __cdecl MoveInfoRecs(InfoRec_s00be_6f90* first, InfoRec_s00be_6f90* last, InfoRec_s00be_6f90* dst);        // 0x00bda890
 void* __cdecl EAAllocate(u32 n, const char* tag, int a, int b, int file, int line);  // 0x00f473a0
 void  __cdecl EFree(void* p);                                                    // 0x00f47380
-extern char kEastlFile_s00be_6f90[];                            // 0x013ebb38 "...EASTL/allocator.h"
+extern "C" char kEastlAllocFile[];                            // 0x013ebb38 "...EASTL/allocator.h"
 struct InfoRecVec {
     InfoRec_s00be_6f90* mpBegin;                                // +0
     InfoRec_s00be_6f90* mpEnd;                                  // +4
@@ -9565,7 +9565,7 @@ void cAgentAction::UpdateRepair()
         }
         float fThreshold = *(float*)((uint8_t*)pNoun + 0x5c0);
         if (fThreshold < pNoun->mCombatant.v058()) {
-            pNoun->mCombatant.PartialRepair(kOne);
+            pNoun->mCombatant.PartialRepair(DAT_01485720);
             if (mField7f0 != 0)
                 continue;
             cEffectEmitter* pEmitter = (cEffectEmitter*)FUN_00b3d240();
@@ -9611,21 +9611,21 @@ void cAgentAction::UpdateTimers()
 void cAgentAction::AdvanceFloatCounter(float fDelta)
 {
     mField650 += fDelta;
-    if (mField650 >= kOne) {
+    if (mField650 >= DAT_01485720) {
         do {
             if (mField64c <= 99) {
                 ++mField64c;
                 if (mpField590)
                     ++*mMap5a0[mpField590->v04c()];
             }
-            mField650 -= kOne;
-        } while (mField650 >= kOne);
+            mField650 -= DAT_01485720;
+        } while (mField650 >= DAT_01485720);
     }
     if (mField650 <= kNegOne) {
         do {
             if (mField64c > 0 && mField64c > 20)
                 --mField64c;
-            mField650 += kOne;
+            mField650 += DAT_01485720;
         } while (mField650 <= kNegOne);
     }
 }
@@ -9883,7 +9883,7 @@ cCity_s00be_6310::cCity_s00be_6310()
     mF32c = gOriginPosition.x;                                     // +0x32c
     mF330 = gOriginPosition.y;                                     // +0x330
     mF334 = gOriginPosition.z;                                     // +0x334
-    mF338 = DAT_01473c70;                                     // +0x338  10.0f
+    mF338 = kFlagellaTurnSpeed;                                     // +0x338  10.0f
     mVec340.mpBegin = 0; mVec340.mpEnd = 0; mVec340.mpCapacity = 0;   // +0x340
 
     // 32-slot inline turret vector; the buffer sits at +0x36c and its end is the
@@ -10184,9 +10184,9 @@ float cCity_s00be_6310::FUN_00be6d90()
             raidScore = raidScore + r->GetWeight() * DAT_013eb1c0;
     }
 
-    float result = raidScore + buildingScore + scale + DAT_01465544;
+    float result = raidScore + buildingScore + scale + g_1465544;
     if (mPtr590->mFlag8a == 0)
-        result = result * DAT_01470f1c;
+        result = result * g_01470f1c;
 
     // Release the local building list and hand its buffer back (the original does this with
     // explicit code rather than a class destructor, so the function needs no unwind frame).
@@ -10475,7 +10475,7 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
         n = 1;
     InfoRec_s00be_6f90* nd = 0;
     if (n != 0)
-        nd = (InfoRec_s00be_6f90*)EAAllocate(n << 5, kSimulatorTag, 0, 0, (int)kEastlFile_s00be_6f90, 0xd1);
+        nd = (InfoRec_s00be_6f90*)EAAllocate(n << 5, g_simulatorName_13f09b4, 0, 0, (int)kEastlAllocFile, 0xd1);
     else
         nd = 0;
     InfoRec_s00be_6f90* first = mpBegin;

@@ -47,10 +47,10 @@ extern const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad
 extern const char kDensityFmt[] = ", density: %f";    // 0x01455b00
 extern const char kSwarmSurface[] = "Swarm/Surface";  // 0x01455c48
 extern const char kSwarm[] = "Swarm";         // 0x013f1fdc
-extern const float kOne;             // 0x01485720
+extern "C" const float DAT_01485720;             // 0x01485720
 extern const float kTwo;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
-extern const float kPoint1;          // 0x01488874
+extern "C" const float k1488874;          // 0x01488874
 static const float kPoint9 = 0.9f;          // 0x013ec4b4
 static const float kPoint4 = 0.4f;          // 0x013ec434
 extern char  gEmptyString16[];       // 0x01667bac
@@ -898,10 +898,10 @@ void cEffectsManager::DoUpdate(float a, float b)
     float fB = m58;
     float fC = m5c;
     if (fA != 0.0f && (float)m6c > fA) {
-        mDensity = (((kOne - fC) * fA) / (float)m6c + fC) * mDensity;
+        mDensity = (((DAT_01485720 - fC) * fA) / (float)m6c + fC) * mDensity;
     }
     else if (fB > mDensity) {
-        float x = ((kOne - fC) * fA + (float)m6c * fC) * mDensity;
+        float x = ((DAT_01485720 - fC) * fA + (float)m6c * fC) * mDensity;
         if ((float)m6c * fB <= x)
             mDensity = fB;
         else
@@ -909,7 +909,7 @@ void cEffectsManager::DoUpdate(float a, float b)
     }
 
     float sim = mTimer.GetElapsedTimeCycles() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
-    mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * kPoint1 + mDampedSimTimeInMS;
+    mDampedSimTimeInMS = (sim - mDampedSimTimeInMS) * k1488874 + mDampedSimTimeInMS;
 }
 }}  // namespace EA::Swarm
 
@@ -1009,7 +1009,7 @@ const char* cEffectsManager::GetStatsString()
             mResInfo.f00, mResInfo.f04, mResInfo.f08,
             mResInfo.f14, mResInfo.f10, mResInfo.f1c, mResInfo.f18,
             mResInfo.f24, mResInfo.f20, mResInfo.f28, mResInfo.f30, mResInfo.f2c);
-    if (mDensity < kOne) {
+    if (mDensity < DAT_01485720) {
         char* e = buf + strlen(buf);
         sprintf(e, kDensityFmt, (double)mDensity);
     }
@@ -1248,11 +1248,11 @@ bool cEffectsManager::Init()
     MemSet(&mResInfo, 0, sizeof(mResInfo));
 
     FXParams params;
-    params.f0 = kOne;
-    params.f4 = kOne;
+    params.f0 = DAT_01485720;
+    params.f4 = DAT_01485720;
     params.f8 = kPoint9;
     params.fc = kZero;
-    params.f10 = kOne;
+    params.f10 = DAT_01485720;
     params.b14 = true;
     params.f18 = kPoint4;
     params.i1c = 0;
@@ -1463,10 +1463,10 @@ void* cEffectsManager_ctor(void* self)
     mgr->m4c = 0;
     mgr->m50 = 0.0f;
     mgr->m54 = 0;
-    mgr->m58 = kOne;
+    mgr->m58 = DAT_01485720;
     mgr->m5c = kPoint9;
     mgr->m60 = 0.0f;
-    mgr->m64 = kOne;
+    mgr->m64 = DAT_01485720;
     mgr->m68 = 0;
     mgr->m6c = 0;
     mgr->m70 = 0;
@@ -1482,7 +1482,7 @@ void* cEffectsManager_ctor(void* self)
     mgr->mHash.mpBucketArray = (HashNode**)0x154df28;
     mgr->mHash.mnBucketCount = 1;
     mgr->mHash.mnElementCount = 0;
-    *(float*)&mgr->mHash.mExtra[0] = kOne;
+    *(float*)&mgr->mHash.mExtra[0] = DAT_01485720;
     *(float*)&mgr->mHash.mExtra[1] = kTwo;
     mgr->mHash.mExtra[2] = 0;
     mgr->mWorld = 0;

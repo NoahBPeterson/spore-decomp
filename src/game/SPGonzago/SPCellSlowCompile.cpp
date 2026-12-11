@@ -271,10 +271,10 @@ void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
 void* __cdecl FUN_011e0744(void* d, const void* s, u32 n);        // 0x011e0744
 extern u16 gEmptyString16[];                       // 0x01667bac
 extern u16 gString16_b[];                          // 0x01667bae
-extern f32 gHalf;                                  // 0x01471064
+extern f32 gk_1471064;                                  // 0x01471064
 extern f32 gOne;                                   // 0x01485720
 extern f32 gVerbScale;                             // 0x01486114
-extern f32 gQScale;                                // 0x01470f1c
+extern f32 g_1470f1c;                                // 0x01470f1c
 u32 gEditorVecA = 0;                            // 0x016b4504
 u32 gEditorVecB = 0;                            // 0x016b4508
 u32 gEditorVecC = 0;                            // 0x016b450c
@@ -1169,11 +1169,11 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
         f32 m24 = s * (*(f32*)(p + 0x24) * gVerbScale);
         f32 m28 = s * (*(f32*)(p + 0x28) * gVerbScale);
 
-        f32 t14 = (m28 + m1c) * gHalf;
-        f32 t18 = (m20 - m14) * gHalf;
-        f32 t1c = (m20 + m14) * gHalf;
-        f32 t20 = (m24 + m18) * gHalf;
-        f32 t24 = (m28 - m1c) * gHalf;
+        f32 t14 = (m28 + m1c) * gk_1471064;
+        f32 t18 = (m20 - m14) * gk_1471064;
+        f32 t1c = (m20 + m14) * gk_1471064;
+        f32 t20 = (m24 + m18) * gk_1471064;
+        f32 t24 = (m28 - m1c) * gk_1471064;
 
         *(f32*)(rec + 8) = *(f32*)(p + 0x54) * gVerbScale +
             (*(f32*)(p + 0x48) * t14 + *(f32*)(p + 0x3c) * t20 + *(f32*)(p + 0x30) * t1c);
@@ -1185,7 +1185,7 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
         f32 a2 = fabsf(t18);
         f32 mx = a1 > a2 ? a1 : a2;
         *(f32*)(rec + 0x38) = mx;
-        f32 sc = (r == 2 && *param_3 == 0xd9007204) ? gHalf : gOne;
+        f32 sc = (r == 2 && *param_3 == 0xd9007204) ? gk_1471064 : gOne;
         *(f32*)(rec + 0x38) = mx * sc;
 
         for (int k = 0; k < 9; k++)
@@ -1237,12 +1237,12 @@ void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
             *(f32*)((u8*)param_3 + 4) =
                 *(f32*)(pP + 0x18) +
                 ((((a * c + b * d) * g + (-(b * b) - (c * c)) * e) +
-                  (a * b - c * d) * f) * gQScale + e);
+                  (a * b - c * d) * f) * g_1470f1c + e);
             *(u16*)((u8*)param_3 + 2) += 2;
             *(f32*)((u8*)param_3 + 8) =
                 *(f32*)(pP + 0x1c) +
                 ((((b * c - a * d) * g + (-(a * a) - (c * c)) * f) +
-                  (a * b + c * d) * e) * gQScale + f);
+                  (a * b + c * d) * e) * g_1470f1c + f);
             *(f32*)((u8*)param_3 + 0xc) = 0.0f;
             for (int i = 0; i < 9; i++)
                 ((u32*)((u8*)param_3 + 0x14))[i] = ((u32*)mat)[i];

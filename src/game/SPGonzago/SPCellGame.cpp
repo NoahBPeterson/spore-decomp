@@ -48,7 +48,7 @@ extern float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
-extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
+extern float g_1550adc, g_01550af0, g_1550aec, g_1550ae0, g_1550ae4;
 extern int   g_166c004, g_1550a84, g_1550ad8;
 extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
 extern int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
@@ -71,7 +71,7 @@ extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
 struct cTriggerMgr { void FUN_00ad7e40(void* v); };
-extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
+extern float g_1550adc, g_01550af0, g_1550aec, g_1550ae0, g_1550ae4;
 extern int   g_166c004, g_1550a84, g_1550ad8;
 extern float g_16b3bf0, g_16b3bec, g_16b3be8, g_16b3be4, g_16b3be0;
 extern int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
@@ -2886,7 +2886,7 @@ void  sUpdateInteraction(void* self, float dt);                 // 0x00e7e6c0
 // ---- items of slice s00e7f630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_16b3be0, g_16b3be4, g_16b3be8, g_16b3bec, g_16b3bf0;
 extern int   g_16b3bf4, g_16b3bf8, g_16b3bfc;
-extern float g_1550adc, g_1550ae0, g_1550ae4, g_1550aec, g_1550af0;
+extern float g_1550adc, g_1550ae0, g_1550ae4, g_1550aec, g_01550af0;  // 0x01550af0
 extern int   g_1550a84, g_1550ad8, g_166c004;
 struct Manager_s00e7_f630 {                         // the +0x54 runtime object registry
     void* GetObj(int id);                // 0x00b721d0
@@ -3023,12 +3023,12 @@ int FUN_00e4efb0(void* self, int arg)
 void FUN_00e4f550()
 {
     g_16b3bf0 = g_1550adc;
-    g_16b3bec = g_1550af0;
+    g_16b3bec = g_01550af0;
     g_16b3be8 = g_1550aec;
     g_16b3be4 = g_1550ae0;
     g_16b3be0 = g_1550ae4;
     g_1550adc = 10.0f;
-    g_1550af0 = 11.0f;
+    g_01550af0 = 11.0f;
     g_1550aec = 90.0f;
     g_16b3bfc = g_166c004;
     g_1550ae0 = 1.0f;
@@ -11119,7 +11119,7 @@ void FUN_00e7fc00(void)
     FUN_00e53580();
 
     g_1550adc = g_16b3bf0;
-    g_1550af0 = g_16b3bec;
+    g_01550af0 = g_16b3bec;
     g_1550a84 = g_16b3bf8;
     g_1550aec = g_16b3be8;
     g_1550ae0 = g_16b3be4;

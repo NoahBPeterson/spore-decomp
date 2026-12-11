@@ -150,7 +150,7 @@ static __forceinline void FreeSphereNode(SphereTree* tree, Node* node)
 // ---- items of slice s00e85dc0 end
 
 // ---- items of slice s00e86d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;          // 0x01471064 (0.5f)
+extern const float DAT_01471064;          // 0x01471064 (0.5f)
 typedef unsigned char      u8;
 struct EffRec {
     union {
@@ -884,9 +884,9 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
         return 0;
 
     float mid[3];
-    mid[0] = a[0] + b[0] * kHalf;
-    mid[1] = a[1] + b[1] * kHalf;
-    mid[2] = a[2] + b[2] * kHalf;
+    mid[0] = a[0] + b[0] * DAT_01471064;
+    mid[1] = a[1] + b[1] * DAT_01471064;
+    mid[2] = a[2] + b[2] * DAT_01471064;
 
     EffRec* list[513];
     int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), out, max, list + 1);

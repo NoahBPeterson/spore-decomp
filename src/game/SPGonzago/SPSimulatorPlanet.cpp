@@ -75,7 +75,7 @@ using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_15b6160;      // [0x015b6160] variable-list table used when writing
-extern char g_13f09b4[];    // [0x013f09b4] "Simulator"
+extern "C" char g_simulatorName_13f09b4[];    // [0x013f09b4] "Simulator"
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_1654c05[];    // [0x01654c05] active-vignette identifier
@@ -1195,7 +1195,7 @@ public:
 
 // ---- items of slice s00ffb180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
+extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_nounListPlanet[];        // 0x018c43e8
 extern char g_nounListUFO[];           // 0x018ebadc
 extern char g_nounListHarvest[];       // 0x0142db2a
@@ -2244,7 +2244,7 @@ char __thiscall cSPSimPlanetHighLOD::Read(IStream* s)
     else
         res = 0;
 
-    cColonySimulator* sim = (cColonySimulator*)operator new[](0x28, g_13f09b4, 0, 0, 0, 0);
+    cColonySimulator* sim = (cColonySimulator*)operator new[](0x28, g_simulatorName_13f09b4, 0, 0, 0, 0);
     if (sim != 0)
         sim = sim->ctor();
 
@@ -3834,7 +3834,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
     int32_t nCount = (int32_t)(pUFOList->mData.mpEnd - pUFOList->mData.mpBegin);
     void** pNew = 0;
     if (nCount != 0)
-        pNew = (void**)operator new[]((uint32_t)nCount * 4, g_szSimulator, 0, 0, (char const*)((int)g_szEastlFile), 0xd1);
+        pNew = (void**)operator new[]((uint32_t)nCount * 4, g_szSimulator, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     void* pNewEnd = 0;
     FUN_00829110(&pNewEnd, pUFOList->mData.mpBegin, pUFOList->mData.mpEnd, pNew, bHostile ? 1 : 0);
     int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);

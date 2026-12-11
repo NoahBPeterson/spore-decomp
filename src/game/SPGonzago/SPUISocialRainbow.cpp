@@ -232,7 +232,7 @@ extern f32 g13eb1bc;
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
-extern const char gEastlAllocatorName[]; // 0x013ebb38
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38
 typedef unsigned int uint;
 struct IUnknown32 {
     virtual int AddRef();                    // +0x00
@@ -1187,7 +1187,7 @@ void cRoundVector::DoInsertValue(cRound* position, const cRound& value)
             pNewData = 0;
         else
             pNewData = (cRound*)operator new(nNewCapacity * sizeof(cRound), gSimulatorName, 0, 0,
-                                             gEastlAllocatorName, 0xd1);
+                                             kEastlAllocFile, 0xd1);
         {
             cRound* pSlot = (cRound*)uninitialized_copy_Rec20((Rec20 const*)mpBegin, (Rec20 const*)position, (Rec20*)pNewData);
             if (pSlot) {

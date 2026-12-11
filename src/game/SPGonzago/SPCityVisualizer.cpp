@@ -1461,10 +1461,10 @@ extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
 extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
 extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145a270  "Simulator/cCityVisualizer"
 extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
-extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
+extern void* g_154df28;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
 extern const float kTwo = 2.0f;              // 0x01470f1c
-extern const float kHalf;             // 0x01471064
+extern const float DAT_01471064;             // 0x01471064
 extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
@@ -1627,7 +1627,7 @@ struct TileNode_s00ac_e5a0 {                     // value starts at +0x04
 struct HFind { void* mpNode; void* mpBucket; };
 struct CellMap {                      // 0x20 bytes
     void*    mpUnused00;              // +0x00
-    void**   mpBucketArray;           // +0x04  (empty -> g_EmptyBuckets)
+    void**   mpBucketArray;           // +0x04  (empty -> g_154df28)
     uint32_t mnBucketCount;           // +0x08
     uint32_t mUnused0c;               // +0x0c
     float    mLoadFactor;             // +0x10
@@ -2878,8 +2878,8 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
 
         TileNode_s00ac_e5a0* pNode = pCells->TileAt(&cellKey);
 
-        float u = (fcU + kHalf) * kHalf - kOne;
-        float v = (fcV + kHalf) * kHalf - kOne;
+        float u = (fcU + DAT_01471064) * DAT_01471064 - kOne;
+        float v = (fcV + DAT_01471064) * DAT_01471064 - kOne;
         float len = kOne / sqrtf(v * v + u * u + kOne);
         float sl = len;
         if (face & 1)
@@ -3017,7 +3017,7 @@ cCastingManager* cCastingManager::Construct()
 
     const float kLoad = kOne;
     const float kGrow = kTwo;
-    void** const pEmptyBuckets = (void**)&g_EmptyBuckets;
+    void** const pEmptyBuckets = (void**)&g_154df28;
     mCells.mLoadFactor = kLoad;
     mCells.mGrowFactor = kGrow;
     mCells.mUnused0c = 0;
@@ -4129,10 +4129,10 @@ struct Elem16 {
 // ---- items of slice s00d56c30 end
 
 // ---- items of slice s00d59b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern const char g_szAllocatorH[];       // 0x013ebb38 eastl allocator.h path
+extern "C" const char g_simulatorName_13f09b4[];        // 0x013f09b4 "Simulator"
+extern "C" const char kEastlAllocFile[];       // 0x013ebb38 eastl allocator.h path
 extern const float g_HK_REAL_ZERO;        // 0x01485378
-extern const float g_HK_REAL_ONE;         // 0x01485720
+extern "C" const float DAT_01485720;         // 0x01485720
 extern const float g_zero_13eb1bc;        // 0x013eb1bc (0.0f)
 extern const float g_acos_one;            // 0x0169ec80 quaternion/axis constant fed to FUN_0059aed0
 void* __cdecl operator_new(uint32 size, const char* pName, int a, int b, const char* pAlloc, uint32 line); // 0x00f473a0
@@ -6365,8 +6365,8 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
     FUN_0059aed0(&rotated, &g_acos_one, (const Vec3*)&target);
 
     float dot = dir.x * rotated.x + dir.y * rotated.y + dir.z * rotated.z;
-    if (dot > g_HK_REAL_ONE)
-        dot = g_HK_REAL_ONE;
+    if (dot > DAT_01485720)
+        dot = DAT_01485720;
     if (dot < g_zero_13eb1bc)
         dot = g_zero_13eb1bc;
 
@@ -6377,13 +6377,13 @@ float __stdcall cFollowBehavior_Approach(void* pThis, const void* pTarget, float
         float t;
         if (angle <= g_HK_REAL_ZERO)
         {
-            t = g_HK_REAL_ONE;
+            t = DAT_01485720;
         }
         else
         {
             t = (dt * turn) / angle;
-            if (t > g_HK_REAL_ONE)
-                t = g_HK_REAL_ONE;
+            if (t > DAT_01485720)
+                t = DAT_01485720;
         }
         QuatPair q = FUN_005b2500(((cSteerObj*)pThis)->GetOrientation(), &target, t);
         if (FUN_00b3d550(&q))
@@ -6468,7 +6468,7 @@ void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)
             n = 1;
         Elem8* pNew;
         if (n)
-            pNew = (Elem8*)operator_new(n * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            pNew = (Elem8*)operator_new(n * 8, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem8* p = (Elem8*)DoFreeNodes(mpBegin, pos, pNew);
@@ -6553,7 +6553,7 @@ void* VecHeader::Insert16(Elem16_s00d5_9b00* pos, const Elem16_s00d5_9b00* pValu
             n = 1;
         Elem16_s00d5_9b00* pNew;
         if (n)
-            pNew = (Elem16_s00d5_9b00*)operator_new(n << 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            pNew = (Elem16_s00d5_9b00*)operator_new(n << 4, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
         else
             pNew = 0;
         Elem16_s00d5_9b00* oldBegin = (Elem16_s00d5_9b00*)mpBegin;

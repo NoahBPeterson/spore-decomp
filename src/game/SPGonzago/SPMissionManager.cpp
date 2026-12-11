@@ -91,8 +91,8 @@ extern void* g_vtbl_013eb938;         // 0x013eb938 ??_7ITracerBase@Trace@EA@@6B
 extern void* g_vtbl_013ec458;         // 0x013ec458 ??_7ContentValidationSummarizer@@6B@
 extern void* g_vtbl_01465d54;         // 0x01465d54 cGonzagoTimer vtable (+0x00)
 extern void* g_vtbl_01464450;         // 0x01464450 cGonzagoTimer vtable (set later in the copy)
-extern char g_szSimulator[];          // 0x013f09b4 "Simulator"
-extern char g_szAllocatorH[];         // 0x013ebb38 "...EASTL/allocator.h"
+extern "C" char g_simulatorName_13f09b4[];          // 0x013f09b4 "Simulator"
+extern "C" char kEastlAllocFile[];         // 0x013ebb38 "...EASTL/allocator.h"
 void*  __cdecl NounManager();                                   // 0x00b3d300
 void*  __cdecl PropertyManager();                               // 0x0067de30
 bool   __cdecl GetPropertyAsKey(void* pProp, uint32_t nKey, void* pOut);   // 0x006a1250
@@ -1985,7 +1985,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
 void cTimerList::FUN_00fecfc0(const tTimerValue& rValue)
 {
     tTimerNode* pFirst = mpNext;
-    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     tTimerValue* pv = &pNode->mValue;
     if (pv != 0)
         pv->CopyFrom(&rValue);

@@ -401,7 +401,7 @@ extern char  g147f0ac;        // 0x0147f0ac
 extern char  g15a4ae0;        // 0x015a4ae0
 void* g169e3e8 = 0;        // 0x0169e3e8  gpCreatureTokenTranslator
 extern void* g16c7aa4;        // 0x016c7aa4  (pointer to a global object)
-extern char  gSimulatorName[];    // 0x013f09b4 "Simulator"
+extern "C" char  g_simulatorName_13f09b4[];    // 0x013f09b4 "Simulator"
 char gRootWinProcName[] = "Simulator/cSPUIGlobalUIRootWinProc";  // 0x0147f214 "Simulator/cSPUIGlobalUIRootWinProc"
 char gGlobalOptionsName[] = "UI/cSPUIGlobalOptions";// 0x0147f1fc "UI/cSPUIGlobalOptions"
 typedef unsigned short wchar16;
@@ -1977,7 +1977,7 @@ char UIThing::FUN_00e02af0()
     }
     ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
     {
-        void* r = operator new[](0x30, gSimulatorName, 0, 0, 0, 0);
+        void* r = operator new[](0x30, g_simulatorName_13f09b4, 0, 0, 0, 0);
         void* gp;
         if (r == 0)
             gp = 0;

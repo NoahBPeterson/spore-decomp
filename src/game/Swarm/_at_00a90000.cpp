@@ -171,7 +171,7 @@ extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 // ---- items of slice s00a93cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
 float gDefaultLODScale[2];                                     // 0x01678860
-extern float g_1485720;
+extern "C" float DAT_01485720;  // 0x01485720
 float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -855,7 +855,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
 extern "C" void FUN_006fd250(void*, void*, void*);                      // 0x006fd250
-extern "C" char g_13ebb38[];                                            // EASTL allocator name
+extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -2094,7 +2094,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mSourceTransform.mTranslation.x = gDefaultPosition[0];
     mSourceTransform.mTranslation.y = gDefaultPosition[1];
     mSourceTransform.mTranslation.z = gDefaultPosition[2];
-    mSourceTransform.mScale = g_1485720;
+    mSourceTransform.mScale = DAT_01485720;
 
     ((MatCtor*)&mSourceTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2103,7 +2103,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mRigidTransform.mTranslation.x = gDefaultPosition[0];
     mRigidTransform.mTranslation.y = gDefaultPosition[1];
     mRigidTransform.mTranslation.z = gDefaultPosition[2];
-    mRigidTransform.mScale = g_1485720;
+    mRigidTransform.mScale = DAT_01485720;
 
     ((MatCtor*)&mRigidTransform.mRotation)->FUN_0041cb40(g_1678948);
 
@@ -2121,7 +2121,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a94470(cFastParticlesDescripti
     mLODAlphaScale.x = gDefaultLODScale[0];
     mLODAlphaScale.y = gDefaultLODScale[1];
 
-    float cv = g_1485720;
+    float cv = DAT_01485720;
     mEmitVelocityScale = cv;
     mEmitScale = cv;
     mLifeScale = cv;
@@ -3074,7 +3074,7 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
         if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
         Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
         Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);

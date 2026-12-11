@@ -1042,7 +1042,7 @@ struct W {
 // ---- items of slice s00ba2590 end
 
 // ---- items of slice s00c75e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char  g_szAllocator[];        // 0x013ebb38 eastl allocator.h path
+extern "C" const char  kEastlAllocFile[];        // 0x013ebb38 eastl allocator.h path
 float g_f0p001 = 0.001f;               // 0x013f9428, 0.001f
 typedef unsigned int   U32;
 typedef unsigned char  U8;
@@ -1346,7 +1346,7 @@ struct cSpacePlayerWarData {
 // ---- items of slice s00c75e70 end
 
 // ---- items of slice s00c77380 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char    g_szSimulator[];                 // 0x013f09b4  "Simulator"
+extern "C" char    g_simulatorName_13f09b4[];                 // 0x013f09b4  "Simulator"
 extern char    g_szAllocatorH[];                // 0x013ebb38  "...EASTL/allocator.h"
 extern float   g_fMilliToSeconds;               // 0x013f9428  0.001f
 float g_fTwoTo32 = 4.2949673e+09f;                      // 0x013f4fd0  4.2949673e+09f
@@ -2880,7 +2880,7 @@ CSubList** __cdecl FUN_00c77020(CSubList** ppOut, CSubList* pSrcBegin, CSubList*
             U32 nCount = (U32)(pSrcBegin->mpEnd - pSrcBegin->mpBegin);
             U32* pNew;
             if (nCount != 0)
-                pNew = (U32*)operator_new(nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1u);
+                pNew = (U32*)operator_new(nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, kEastlAllocFile, 0xd1u);
             else
                 pNew = 0;
             pItem->mpBegin = pNew;
@@ -2909,7 +2909,7 @@ void __cdecl FUN_00c770d0(CSubList* pDst, U32 nCount, CSubList* pSrc)
             U32 nSub = (U32)(pSrc->mpEnd - pSrc->mpBegin);
             U32* pNew;
             if (nSub != 0)
-                pNew = (U32*)operator_new(nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
+                pNew = (U32*)operator_new(nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, kEastlAllocFile, 0xd1);
             else
                 pNew = 0;
             pDst->mpBegin = pNew;
@@ -3211,7 +3211,7 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 
     cEntry20* pNew = 0;
     if (nCount != 0)
-        pNew = (cEntry20*)operator_new(nCount * 20, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry20*)operator_new(nCount * 20, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
 
     memcpy(pNew, mpBegin, (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin));
     if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
@@ -3503,7 +3503,7 @@ template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry
     uint32_t nNew = (nOld != 0) ? nOld * 2 : 1;
     cEntry8* pNew = 0;
     if (nNew != 0)
-        pNew = (cEntry8*)operator_new(nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry8*)operator_new(nNew * 8, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
 
     cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
     if (pSlot != 0)
@@ -3818,7 +3818,7 @@ void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
 
         tAutoRef* pNew = (nCap == 0)
             ? 0
-            : (tAutoRef*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (tAutoRef*)operator_new(nCap * 4, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         tAutoRef* pMid = (tAutoRef*)FUN_00c76740(pNew, mpBegin, nPrefix);
@@ -3884,7 +3884,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
 
         uint32_t* pNew = (nCap == 0)
             ? 0
-            : (uint32_t*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (uint32_t*)operator_new(nCap * 4, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         uint32_t* pMid = (uint32_t*)FUN_00c76740(pNew, mpBegin, nPrefix);

@@ -59,7 +59,7 @@ extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
 extern "C" const char g_013eb8a4[] = "Graphics";
-extern "C" const char g_013ebb38[];
+extern "C" const char kEastlAllocFile[];  // 0x013ebb38
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);
@@ -2667,7 +2667,7 @@ VCtor *VCtor::c0(const float *pSrc)
 AllocThing* AllocThing::alloc(size_t count, int)
 {
     mpBegin = count ? static_cast<uint16_t*>(operator new[](
-        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, g_013ebb38, 0xd1)) : 0;
+        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1)) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + count;
     return this;

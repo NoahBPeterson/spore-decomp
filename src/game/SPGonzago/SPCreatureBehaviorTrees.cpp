@@ -46,7 +46,7 @@ void FUN_00d9aa20(void*);  // 0x00d9aa20
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" extern float g_f1;            // 0x01485720 (1.0f)
+extern "C" extern float DAT_01485720;            // 0x01485720 (1.0f)
 extern "C" extern void* g_p016c7aa4;           // 0x016c7aa4
 
 // ---- items of slice s00d9af60 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -293,7 +293,7 @@ extern "C" float g_1470f1c = 2.0f;    // 0x01470f1c  2.0f
 extern "C" float g_13ec480;    // 0x013ec480  0.2f
 extern const float kArrivalDistance;   // 0x01468908  2.1f
 extern "C" float g_1486110;    // 0x01486110  5.0f
-extern "C" float g_1471064;    // 0x01471064  0.5f
+extern "C" float DAT_01471064;    // 0x01471064  0.5f
 extern "C" float g_1582f18 = 0.1f;    // 0x01582f18
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
@@ -1383,7 +1383,7 @@ struct cTribeModeStrategy {
 float g_markerAngle = 0.7853982f;      // 0x01593470
 uint32_t g_vtxInit[3];    // 0x0169f32c
 extern const float kBehaviorFloatMax;                          // 0x0147c190
-extern const float kSmallEpsilon;                      // 0x0147c194
+extern "C" const float g_147c194;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
 struct IRef { virtual void AddRef(); virtual void Release(); };
@@ -2019,7 +2019,7 @@ extern "C" float gDAT_1485378;                    // 0.0f
 extern "C" float gDAT_158137c;                    // clamp upper bound
 extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c0
 extern "C" float gDAT_158131c = 0.0f;                                   // 0x0158131c
-extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
+extern "C" const char kEastlAllocFile[];                                     // 0x013ebb38 EASTL allocator.h path
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Cmp3 { float a, b, c; };      // 12-byte by-value sort predicate
@@ -2353,14 +2353,14 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
     if (c0 != 0 && mHandle0 != 0) {
         float r;
         if (!Anim_QueryB(c0, mHandle0)) {
-            r = g_f1;
+            r = DAT_01485720;
         } else {
             float pa = 0.0f, pb = 0.0f;
             if (!Anim_GetProgress(c0, mHandle0, &pb, &pa)) {
                 r = 0.0f;
             } else {
                 float q = pa / pb;
-                r = (q > g_f1) ? g_f1 : q;
+                r = (q > DAT_01485720) ? DAT_01485720 : q;
             }
         }
         mpWidget->Set(0, r);
@@ -2368,14 +2368,14 @@ void SocialValues::Update(int a0, int a1, Creature* c0, Creature* c1)
     if (c1 != 0 && mHandle1 != 0) {
         float r;
         if (!Anim_QueryB(c1, mHandle1)) {
-            r = g_f1;
+            r = DAT_01485720;
         } else {
             float pa = 0.0f, pb = 0.0f;
             if (!Anim_GetProgress(c1, mHandle1, &pa, &pb)) {
                 r = 0.0f;
             } else {
                 float q = pa / pb;
-                r = (q > g_f1) ? g_f1 : q;
+                r = (q > DAT_01485720) ? DAT_01485720 : q;
             }
         }
         mpWidget->Set(1, r);
@@ -2447,7 +2447,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
         typedef void (__thiscall *AudioFn2)(int*, int, int);
         ((AudioFn2)(*(void***)audio)[0x40 / 4])(audio, 0x34753a7, 0x8da68d69);
         typedef void (__thiscall *AudioFn3)(int*, int, float);
-        ((AudioFn3)(*(void***)audio)[0x3c / 4])(audio, 0x34753aa, g_f1);
+        ((AudioFn3)(*(void***)audio)[0x3c / 4])(audio, 0x34753aa, DAT_01485720);
         typedef void (__thiscall *AudioFn4)(int*);
         ((AudioFn4)(*(void***)audio)[0x58 / 4])(audio);
     }
@@ -2558,7 +2558,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         b->mCountdown = t;
         bool arrived = false;
         if (t < 0.0f) {
-            b->mCountdown = g_1471064;
+            b->mCountdown = DAT_01471064;
             b->CalculateGroupContribution(c);
             arrived = true;
         }
@@ -3818,14 +3818,14 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
     case 0x79836ba6: {
         float f = 0.0f;
         m->GetNextFloat(&f);
-        if (f > kSmallEpsilon)
+        if (f > g_147c194)
             mDelay = f;
         return false;
     }
     case 0xf69ff317: {
         float f = 0.0f;
         m->GetNextFloat(&f);
-        if (f > kSmallEpsilon)
+        if (f > g_147c194)
             mLimit = (uint32_t)(int)f;
         return false;
     }
@@ -4794,7 +4794,7 @@ void cSocialBandPool_s00da_49f0::Reserve(uint n)
     if ((uint)nCount < n) {
         cSocialBandEntry* pNew = 0;
         if (n != 0)
-            pNew = (cSocialBandEntry*)operator new[]((int)(n * 0x210), "Simulator", 0, 0, g_13ebb38, 0xd1);
+            pNew = (cSocialBandEntry*)operator new[]((int)(n * 0x210), "Simulator", 0, 0, kEastlAllocFile, 0xd1);
         cSocialBandEntry* pOldBegin = mpBegin;
         cSocialBandEntry* pOldEnd = mpEnd;
         FUN_00da55c0(pOldBegin, pOldEnd, pNew);

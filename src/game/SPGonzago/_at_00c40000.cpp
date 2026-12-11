@@ -496,7 +496,7 @@ struct FnC70b20 {
 extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
-extern float gPosOneF;   // 0x01485720   1.0f
+extern "C" float DAT_01485720;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
 float gHugeF = 3.402823466e+38f;     // 0x0146dfa0   3.4028235e+38f
 extern "C" char g_1601760[];   // cRandomGlobal
@@ -952,7 +952,7 @@ float __fastcall FUN_00c4e280(void* ecx_this, void* edx, int a2, int a3)
             return gNegOneF;
     }
     char c = FUN_00bbe5c0x((int)FUN_00b3d430x(a2));
-    float pos = gPosOneF;
+    float pos = DAT_01485720;
     float neg = gNegOneF;
     if (*(char*)((char*)ecx_this + 0x1f4) != 0)
         return c ? pos : neg;

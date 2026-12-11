@@ -270,7 +270,7 @@ static inline void LogTail(int arg, Planet* p, int text) {
 // ---- items of slice s0102df20 end
 
 // ---- items of slice s0102cd90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15da7c4, g_15da7c8, g_15da7cc, g_15da7d0;   // 0x015da7c4
+extern uint32_t g_15da7c4, g_15da7c8, g_15da7cc, g_015da7d0;   // 0x015da7c4
 extern int    g_targetPlanetIndex;             // 0x015b751c
 extern void* vtbl_UIMessageBase[];   // 0x013eb90c
 extern void* vtbl_UIMessage[];       // 0x013eb844
@@ -1029,7 +1029,7 @@ void Shutdown(void)
     obj->f024 = g_15da7c4;
     obj->f028 = g_15da7c8;
     obj->f02c = g_15da7cc;
-    obj->f030 = g_15da7d0;
+    obj->f030 = g_015da7d0;
     obj->f035 = 1;
     obj->f034 = 0;
     obj->f036 = 0;

@@ -302,7 +302,7 @@ struct cSimulatorUniverse : SimUniverseBase, SimUniverseSecond {
     bool FUN_0100fb00(unsigned id);                               // 0x0100fb00 HasVisibleAvatar
     bool RemoveRaid(int param1, int pNoun, int pEmpire);      // 0x0100e780
 };
-extern cSimulatorUniverse* gSimUniverse;                      // 0x016dc798
+extern cSimulatorUniverse* g_16dc798;                      // 0x016dc798
 struct GrobWarAttackEvent {
     virtual void f();
     int a;                                                    // +0x04
@@ -991,23 +991,23 @@ bool GrobWarAttackEvent::Init()
 {
     Property* p;
     {
-        cPropertyList* pList = gSimUniverse->mTuning.mpObject;
+        cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c1, &p) && p->mType == 13)
             mFreqGrobExtremelyAware = *p->GetFloat();
     }
     {
-        cPropertyList* pList = gSimUniverse->mTuning.mpObject;
+        cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c2, &p) && p->mType == 13)
             mFreqGrobVeryAware = *p->GetFloat();
     }
     {
-        cPropertyList* pList = gSimUniverse->mTuning.mpObject;
+        cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c3, &p) && p->mType == 13)
             mFreqGrobAware = *p->GetFloat();
     }
     float secs;
     {
-        cPropertyList* pList = gSimUniverse->mTuning.mpObject;
+        cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c4, &p) && p->mType == 13)
             secs = *p->GetFloat();
     }
@@ -1025,12 +1025,12 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     float secs = 0.0f;
     if (pEmpire->mHostileCount != pEmpire->mHostileEnd && !atWar) {
         Property* p;
-        if (gSimUniverse->mTuning.mpObject &&
-            gSimUniverse->mTuning.mpObject->GetProperty(0x31e94c0, &p) && p->mType == 13)
+        if (g_16dc798->mTuning.mpObject &&
+            g_16dc798->mTuning.mpObject->GetProperty(0x31e94c0, &p) && p->mType == 13)
             secs = *p->GetFloat();
         if ((double)mTimeSinceLastRaidMSec > (double)secs * 1000.0) {
             int threshold = 0;
-            GetPropertyInt(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
+            GetPropertyInt(g_16dc798->mTuning.mpObject, 0x31e94b9, &threshold);
             return ProbabilityFromRatio((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
         }
     }
@@ -1064,8 +1064,8 @@ float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
         return 0.0f;
     float fraction = (float)(count - *(int*)(pData + 0x104)) / (float)count;
     Property* p;
-    if (gSimUniverse->mTuning.mpObject &&
-        gSimUniverse->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
+    if (g_16dc798->mTuning.mpObject &&
+        g_16dc798->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
         secs = *p->GetFloat();
     float area = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
     if (0.0f < area)
@@ -1079,13 +1079,13 @@ float ArtifactEvent::GetEventFrequency(unsigned __int64 deltaMs)
     mTimeSinceLastArtifactMSec += (unsigned)deltaMs;
     float secs = 0.0f;
     Property* p;
-    if (gSimUniverse->mTuning.mpObject &&
-        gSimUniverse->mTuning.mpObject->GetProperty(0x2e0583d, &p) && p->mType == 13)
+    if (g_16dc798->mTuning.mpObject &&
+        g_16dc798->mTuning.mpObject->GetProperty(0x2e0583d, &p) && p->mType == 13)
         secs = *p->GetFloat();
     if ((double)mTimeSinceLastArtifactMSec <= (double)secs * 1000.0f)
         return 0.0f;
-    if (gSimUniverse->mTuning.mpObject &&
-        gSimUniverse->mTuning.mpObject->GetProperty(0x2e057f0, &p) && p->mType == 13) {
+    if (g_16dc798->mTuning.mpObject &&
+        g_16dc798->mTuning.mpObject->GetProperty(0x2e057f0, &p) && p->mType == 13) {
         float scale = *p->GetFloat();
         if (0.0f < scale)
             return (float)(1.0 - exp((double)deltaMs / scale * -0.000301030028));
@@ -1314,16 +1314,16 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     mTimeSinceLastRaidMSec += deltaMs;
     float secs = 0.0f;
     Property* p;
-    if (gSimUniverse->mTuning.mpObject &&
-        gSimUniverse->mTuning.mpObject->GetProperty(0x31e761f, &p) && p->mType == 13)
+    if (g_16dc798->mTuning.mpObject &&
+        g_16dc798->mTuning.mpObject->GetProperty(0x31e761f, &p) && p->mType == 13)
         secs = *p->GetFloat();
     if ((double)mTimeSinceLastRaidMSec <= (double)secs * 1000.0)
         return 0.0f;
     char* pGame = (char*)SpaceGameGet();
     char* pData = *(char**)(pGame + 0x30);
     float averageSeconds = (float)((*(int*)(pData + 0x30) - *(int*)(pData + 0x2c)) >> 2);
-    if (gSimUniverse->mTuning.mpObject &&
-        gSimUniverse->mTuning.mpObject->GetProperty(0x31e7620, &p) && p->mType == 13)
+    if (g_16dc798->mTuning.mpObject &&
+        g_16dc798->mTuning.mpObject->GetProperty(0x31e7620, &p) && p->mType == 13)
         secs = *p->GetFloat();
     SpaceGame* pSpaceGame = (SpaceGame*)SpaceGameGet();
     if (pSpaceGame->mFlags & 0x200)
@@ -1854,7 +1854,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
   }
 
   u32 result = 0;
-  if (found != 0 && gSimUniverse->FUN_0100fb00(found))
+  if (found != 0 && g_16dc798->FUN_0100fb00(found))
     result = iface->v04(found, param);
 
   for (u32* p = tmp.mpBegin; p < merged.mpBegin; p++) {
@@ -1894,7 +1894,7 @@ u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 pa
     s32 k = n < 3 ? n : 3;
     s32 idx = (s32)((RandomLinearCongruential_s0101_37b0*)0x1601760)->RandomUint32Uniform(k);
     u32 candidate = src.mpBegin[idx];
-    if (candidate != 0 && gSimUniverse->FUN_0100fb00(candidate))
+    if (candidate != 0 && g_16dc798->FUN_0100fb00(candidate))
       result = iface->v04(candidate, param);
   }
   out.FUN_00ae6970();

@@ -30,7 +30,7 @@ SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-extern "C" char g_1485720[];          // 0x01485720
+extern "C" char DAT_01485720[];          // 0x01485720
 extern "C" char g_13eb1bc[];          // 0x013eb1bc
 extern "C" char g_16882ac[];          // 0x016882ac
 extern "C" char g_16882b0[];          // 0x016882b0
@@ -1232,7 +1232,7 @@ void cPropertyList::Ctor()
     *((float*)p + 0x27) = *(const float*)0x0156b730;
     *((float*)p + 0x28) = *(const float*)0x0156b734;
     *((float*)p + 0x29) = *(const float*)0x0156b738;
-    *((float*)p + 0x2a) = *(const float*)g_1485720;
+    *((float*)p + 0x2a) = *(const float*)DAT_01485720;
     *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
     *((float*)p + 0x2d) = *((float*)p + 0x2c);
     *((float*)p + 0x2e) = *((float*)p + 0x2c);

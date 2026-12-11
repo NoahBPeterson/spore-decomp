@@ -748,7 +748,7 @@ extern "C" float g_xfPosY = 0.0f;            // 0x0169b0f4
 extern "C" float g_xfPosZ = 0.0f;            // 0x0169b0f8
 extern "C" float g_animScale;         // 0x013ec4d0
 extern "C" char g_simName[] = "Simulator/SimSingleton";         // 0x0145f924  "Simulator/SimSingleton"
-extern "C" char  g_simTag[];          // 0x013f09b4  "Simulator"
+extern "C" char  g_simulatorName_13f09b4[];          // 0x013f09b4  "Simulator"
 extern "C" char g_streamerTag[] = "Simulator/cSelectionEffectStreamer";     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
 extern "C" float g_iconTint;          // 0x013eb1bc
 extern "C" float g_iconChanScale = 255.0f;     // 0x013f2100  255.0f
@@ -3469,7 +3469,7 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 
     // Global tribe-UI singleton.
     if (g_TribeUIInstance == 0) {
-        void* mem = operator new[](0x20, g_simTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x20, g_simulatorName_13f09b4, 0, 0, 0, 0);
         void* made = mem ? FUN_00ce6610(mem) : 0;
         g_TribeUIInstance = made;
         if (made != 0)

@@ -618,17 +618,17 @@ typedef double         f64;
 #define MOPS(p) ((COps*)(p))
 extern f32   gF_01687a00;                        // 0x01687a00
 extern f32   gF_01687a0c;                        // 0x01687a0c
-extern f32   gF_01687a10;                        // 0x01687a10
+extern f32   DAT_01687a10;                        // 0x01687a10
 extern f32   gF_0146aa40;                        // 0x0146aa40  (FLT_MAX)
 extern f32   gF_0143ee00;                        // 0x0143ee00  (3000.0f)
 extern f32   gF_0146aaf0;                        // 0x0146aaf0
-extern f32   gF_01470f1c;                        // 0x01470f1c
+extern f32   g_1470f1c;                        // 0x01470f1c
 extern f32   gF_01486110;                        // 0x01486110
-extern f32   gF_013ec4d0;                        // 0x013ec4d0
-extern f32   gF_013f9428;                        // 0x013f9428
-extern f32   gF_013f4fd0;                        // 0x013f4fd0
-extern f32   gF_01485720;                        // 0x01485720  (_HK_REAL_ONE)
-extern f32   gF_0150c888;                        // 0x0150c888
+extern f32   kFloat100;                        // 0x013ec4d0
+extern f32   gk_13f9428;                        // 0x013f9428
+extern f32   g_13f4fd0;                        // 0x013f4fd0
+extern "C" f32   DAT_01485720;                        // 0x01485720  (_HK_REAL_ONE)
+extern f32   kOffStateFactor;                        // 0x0150c888
 f32 gF_0158121c;                        // 0x0158121c
 u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
 u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
@@ -2806,7 +2806,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
 {
     if (!mpField1014)
         return 0;
-    f32 t = (f32)(MOPS((u8*)this + 0x5a8)->FUN_00bfc490() * (f64)gF_013ec4d0);
+    f32 t = (f32)(MOPS((u8*)this + 0x5a8)->FUN_00bfc490() * (f64)kFloat100);
     f32* cmp;
     if (t <= mNoAttackTimer)
         cmp = &mNoAttackTimer;
@@ -2820,7 +2820,7 @@ i32 cCreatureBase_s00c2_3f80::FUN_00c24480()
         state = 0;
     else if (v > gF_01687a0c)
         state = 1;
-    else if (v > gF_01687a10)
+    else if (v > DAT_01687a10)
         state = (mNoAttackTimer <= t) ? 2 : 4;
     else
         state = (mNoAttackTimer <= t) ? 3 : 5;
@@ -2965,8 +2965,8 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
         return;
     f32 fdt = (f32)param_2;
     if (param_2 < 0)
-        fdt = fdt + gF_013f4fd0;
-    fdt = fdt * gF_013f9428;
+        fdt = fdt + g_13f4fd0;
+    fdt = fdt * gk_13f9428;
     f32 saved = fdt;
     ((void (__thiscall*)(void*, f32))VT(this)[0x70 / 4])(this, fdt);
     f32 fvar;
@@ -3026,7 +3026,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
             f32 dist = dx*dx + dy*dy + dz*dz;
             f32 sel = (dist > gF_0143ee00) ? d : dist;
             f32 cur = (f32)((f64 (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x70 / 4])((u8*)this + 0xc0);
-            f32 v2 = (sel * gF_0146aaf0) * (gF_01470f1c - cur) + cur;
+            f32 v2 = (sel * gF_0146aaf0) * (g_1470f1c - cur) + cur;
             void* e = ((void* (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x2c / 4])((u8*)this + 0xc0);
             MOPS(mpField1030)->FUN_00c3f160(e, v2);
         }
@@ -3103,10 +3103,10 @@ void* cCreatureBase_s00c2_3f80::FUN_00c24ce0(u32 param_2)
 // @ 0x00c24df0
 f64 cCreatureBase_s00c2_3f80::FUN_00c24df0()
 {
-    f32 scale = gF_01485720;
+    f32 scale = DAT_01485720;
     cCreatureBase_s00c2_3f80* self = (cCreatureBase_s00c2_3f80*)((u8*)this - 0x5a8);
     if (!MOPS(self)->FUN_00c0b770())
-        scale = gF_0150c888;
+        scale = kOffStateFactor;
     if (mFielda6c != 0)
     {
         void* community = self->mField1010;

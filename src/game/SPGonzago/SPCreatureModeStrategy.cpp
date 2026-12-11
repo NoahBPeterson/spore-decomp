@@ -356,9 +356,9 @@ extern cCurveParams g_WaterCurveParams;               // 0x1565b2c ("water", ...
 extern Vector3 g_InvalidPosition;                     // 0x16881f0
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
+extern float g_13f4fd0;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
 float kFloatMax = 3.402823466e+38f;        // 0x0147a528  3.402823466e+38F
-extern float kRealOne;         // 0x01485720  _HK_REAL_ONE
+extern "C" float DAT_01485720;         // 0x01485720  _HK_REAL_ONE
 extern float kRealZero;        // 0x01485378  _HK_REAL_ZERO
 float kTier0Height = 1000.0f;     // 0x01582e38
 float kTier1Height = 2000.0f;     // 0x01582e3c
@@ -1466,8 +1466,8 @@ int g_01582e58 = 30;
 float g_01582e60 = 1.0f;
 float g_01582e64 = 0.5f;
 extern float g_01582e68;
-extern float g_01582e6c;
-extern float g_01582e70;
+extern float gF_1582e6c;  // 0x01582e6c
+extern float gF_1582e70;  // 0x01582e70
 float g_01582e74 = 8.5f;
 float g_01582e78 = 1.5f;
 extern float g_01582e7c;
@@ -1495,9 +1495,9 @@ uint32_t g_01582f00 = 10;
 uint32_t g_01582f04 = 2;
 float g_01582f08 = 60.0f;
 float g_01582f0c = 100.0f;
-extern uint32_t g_01582f10;
-extern uint32_t g_01582f14;
-extern float g_01582f18;
+extern uint32_t gSocialTimeB;  // 0x01582f10
+extern uint32_t gSocialTimeA;  // 0x01582f14
+extern "C" float g_1582f18;  // 0x01582f18
 extern float g_01582f1c;
 float g_01582f20 = 10.0f;
 extern float g_01582f24;
@@ -1514,7 +1514,7 @@ float g_01582f50 = 1.0f;
 float g_01582f54 = 0.1f;
 float g_01582f58 = 0.3f;
 float g_01582f5c = 50.0f;
-extern float g_01582f60;
+extern float gFallbackRange;  // 0x01582f60
 float g_01582f64 = 3.0f;
 float g_01582f80 = 100.0f;
 float g_01582f88 = 5.0f;
@@ -1530,7 +1530,7 @@ int g_01582fac = 2;
 int g_01582fb0 = 3;
 int g_01582fb4 = 5;
 float g_01582fb8 = 10.0f;
-extern float g_01582fbc;
+extern float gAirMul;  // 0x01582fbc
 extern float g_01582fc0;
 int g_01582fc4 = 1;
 int g_01582fc8 = 2;
@@ -1540,16 +1540,16 @@ int g_01582fd4 = 5;
 extern float g_01582fd8;
 extern float g_01582fdc;
 extern float g_01582fe0;
-extern float g_01582fe4;
-extern float g_01582fe8;
-extern float g_01582fec;
-extern float g_01582ff0;
-extern float g_01582ff4;
+extern float kCharmThreshold;  // 0x01582fe4
+extern float kCharmThresholdEpic;  // 0x01582fe8
+extern float kCharmDuration;  // 0x01582fec
+extern float kHintThresholdLo;  // 0x01582ff0
+extern float kHintThresholdHi;  // 0x01582ff4
 float g_01582ff8 = 15.0f;
 extern float g_0169e278;
 float g_0169e27c = 0.0f;
-extern float g_0169e280;
-extern float g_0169e284;
+extern float gF_169e280;  // 0x0169e280
+extern float gF_169e284;  // 0x0169e284
 extern float g_0169e288;
 float g_0169e28c = 0.0f;
 bool g_0169e290 = false;
@@ -3212,7 +3212,7 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern const float kMsToSec;                        // 0x013f9428 (0.001f)
+extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
@@ -3921,7 +3921,7 @@ void RefreshViewScale()
             int radius = GetAchievements()->FUN_006766e0(0x4913ee1);
             float fr = (float)radius;
             if (radius < 0)
-                fr = fr + kTwoPow32;
+                fr = fr + g_13f4fd0;
             if (fr <= dist)
                 GetAchievements()->Award(0x4913ee1);
         }
@@ -3934,7 +3934,7 @@ void RefreshViewScale()
 // @ 0x00d2e720
 void RecomputeZoom()
 {
-    gCreatureModeState.mZoom = kRealOne;
+    gCreatureModeState.mZoom = DAT_01485720;
 
     cAvatarProfile* profile = GetEditorSpeciesManager()->GetAvatarProfile();
     if (profile == 0)
@@ -5557,7 +5557,7 @@ void FUN_00d3c430()
     cMinimapAllocStub* mem = (cMinimapAllocStub*)FUN_009512d0(0x9a8, 8, g_147acf0, (void*)FUN_009512c0());
     cMinimapWin* created = 0;
     if (mem != 0) {
-        Vec3 dirA = { 0.0f, kRealOne, 0.0f };
+        Vec3 dirA = { 0.0f, DAT_01485720, 0.0f };
         Vec3 dirB = { 0.0f, 0.0f, 0.0f };
         created = mem->FUN_00e0fc90(w, h, &dirB, &dirA, 0.0f, 0);
     }
@@ -6026,10 +6026,10 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0x48a66eau, g_01582e60);
         GetFloat(pl, 0x48a66eeu, g_01582e64);
         GetFloat(pl, 0x6284c0cu, g_01582e68);
-        GetFloat(pl, 0x1269b5b5u, g_0169e280);
-        GetFloat(pl, 0x7af7926u, g_01582e6c);
-        GetFloat(pl, 0x75bb1b3cu, g_0169e284);
-        GetFloat(pl, 0x284e6c1u, g_01582e70);
+        GetFloat(pl, 0x1269b5b5u, gF_169e280);
+        GetFloat(pl, 0x7af7926u, gF_1582e6c);
+        GetFloat(pl, 0x75bb1b3cu, gF_169e284);
+        GetFloat(pl, 0x284e6c1u, gF_1582e70);
         GetFloat(pl, 0x523a480eu, g_01582e88);
         GetFloat(pl, 0x1ad0639u, g_01582e78);
         GetFloat(pl, 0x1c2301bu, g_01582e84);
@@ -6054,9 +6054,9 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetUInt(pl, 0x2f343a3cu, g_01582f04);
         GetFloat(pl, 0xa5b8d733u, g_01582f08);
         GetFloat(pl, 0xe1532d2du, g_01582f0c);
-        GetUInt(pl, 0x5c68a779u, g_01582f10);
-        GetUInt(pl, 0xfb2020b9u, g_01582f14);
-        GetFloat(pl, 0x95e575c6u, g_01582f18);
+        GetUInt(pl, 0x5c68a779u, gSocialTimeB);
+        GetUInt(pl, 0xfb2020b9u, gSocialTimeA);
+        GetFloat(pl, 0x95e575c6u, g_1582f18);
         GetFloat(pl, 0x770f1ac5u, g_01582f1c);
         GetFloat(pl, 0xa1247843u, g_01582f20);
         GetFloat(pl, 0x93110e94u, g_01582f24);
@@ -6081,7 +6081,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xe6f2fce8u, g_01582f54);
         GetFloat(pl, 0xceb65676u, g_01582f58);
         GetFloat(pl, 0xce78e0d8u, g_01582f5c);
-        GetFloat(pl, 0x274fc6e0u, g_01582f60);
+        GetFloat(pl, 0x274fc6e0u, gFallbackRange);
         GetBool(pl, 0xf7e9bdeeu, g_01582df6);
         GetFloat(pl, 0x5e352b93u, g_01582f64);
         GetFloat(pl, 0xa6a4f0bu, g_0169e28c);
@@ -6100,7 +6100,7 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetIntOutOfLine(pl, 0x22e5d268u, g_01582fb0);
         GetIntOutOfLine(pl, 0x22e5d269u, g_01582fb4);
         GetFloat(pl, 0x94a76e85u, g_01582fb8);
-        GetFloat(pl, 0x196c4280u, g_01582fbc);
+        GetFloat(pl, 0x196c4280u, gAirMul);
         GetFloat(pl, 0xdcbc7c1eu, g_01582fc0);
         GetInt(pl, 0xbcfd2a42u, g_01582fc4);
         GetInt(pl, 0xbcfd2a41u, g_01582fc8);
@@ -6118,12 +6118,12 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetBool(pl, 0xc3fff105u, g_0169e290);
         GetFloat(pl, 0x600e59cdu, g_01582fdc);
         GetFloat(pl, 0xa2433d86u, g_01582fe0);
-        GetFloat(pl, 0xdb821babu, g_01582fe4);
-        GetFloat(pl, 0x3d73d3b0u, g_01582fe8);
-        GetFloat(pl, 0x39697de6u, g_01582fec);
+        GetFloat(pl, 0xdb821babu, kCharmThreshold);
+        GetFloat(pl, 0x3d73d3b0u, kCharmThresholdEpic);
+        GetFloat(pl, 0x39697de6u, kCharmDuration);
         GetFloat(pl, 0x89e27397u, g_01582e8c);
-        GetFloat(pl, 0xdec48a8fu, g_01582ff0);
-        GetFloat(pl, 0xdcc9694fu, g_01582ff4);
+        GetFloat(pl, 0xdec48a8fu, kHintThresholdLo);
+        GetFloat(pl, 0xdcc9694fu, kHintThresholdHi);
         GetFloat(pl, 0x7dc0a48au, g_01582ff8);
 
         LoadCreatureModeExtraTuning(pl);
@@ -7861,7 +7861,7 @@ bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, Scenario
                         if (mood == 6 && target->mTimer.IsRunning())
                         {
                             double ms = (double)target->mTimer.GetElapsedTime();
-                            if (ms * kMsToSec < kTimerLimit)
+                            if (ms * g_13f9428 < kTimerLimit)
                                 recent = true;
                         }
                         eligible = recent;

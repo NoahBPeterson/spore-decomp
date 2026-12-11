@@ -522,7 +522,7 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a41c0 end
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
+extern "C" const char kEastlAllocFile[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
 extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -1010,7 +1010,7 @@ void GlyphVec::InsertAt(void* position, void* value)
     int newCap = (count == 0) ? 1 : count * 2;
     void* newBegin = 0;
     if (newCap != 0)
-        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
+        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     void* newEnd = FUN_00951bb0(begin, position, newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);

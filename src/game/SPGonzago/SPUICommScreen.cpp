@@ -122,7 +122,7 @@ extern const float kClampMax;                                    // 0x013ec4d0
 extern uint8_t     kGameModeA;                                   // 0x01654c04
 extern uint8_t     kGameModeB;                                   // 0x01654c05
 uint32_t gAnimFlags = 0;                                   // 0x016a025c
-extern char*       gAnimBase;                                    // 0x01440aec
+extern "C" char*       g_listNodeOffset;                                    // 0x01440aec
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 extern const Vec3  kAudioPos;                                    // 0x016a0260
 extern void*       g_15a2b2c;                                    // 0x015a2b2c
@@ -779,7 +779,7 @@ void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* ta
 // ---- items of slice s00dd3ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gMsgID;                                     // 0x015a2b30
 extern void* gButtonImages;                                 // 0x015a2ac0
-extern void* gEastlAllocator;                               // 0x013ebb38
+extern "C" void* kEastlAllocFile;                               // 0x013ebb38
 float gFloatOne = 2.0f;                                     // 0x01470f1c
 float gFloat18 = 18.0f;                                      // 0x013ebc68
 float gFloat141a6e8 = 0.0003f;                                 // 0x0141a6e8
@@ -1847,7 +1847,7 @@ void cSPUICommScreen::FUN_00dd2c60(int index, void* a, void* b)
     {
         if (i == index)
         {
-            IWin_00dd2c60* node = (IWin_00dd2c60*)(gAnimBase + (uint32_t)cur);
+            IWin_00dd2c60* node = (IWin_00dd2c60*)(g_listNodeOffset + (uint32_t)cur);
             node->pv32(a);
             node->pv31(2, b);
             return;
@@ -1894,7 +1894,7 @@ void cSPUICommScreen::FUN_00dd2d30()
     do
     {
         float r2[4];
-        IWin* node = (IWin*)(gAnimBase + (uint32_t)cur);
+        IWin* node = (IWin*)(g_listNodeOffset + (uint32_t)cur);
         SPUIHelpers_GetBoundingScreenRect(r2, (UIWindowInterface*)node, 0);
 
         bool vis;
@@ -2429,7 +2429,7 @@ void cSPUICommScreen_s00dd_3ed0::SetResponseCount(int n)
 
             ListHead* head = (ListHead*)mButtonList.mp[0];
             ListNode* node = (ListNode*)operator new(0xc, "Simulator", 0, 0,
-                                                    (int)&gEastlAllocator, 0xd1);
+                                                    (int)&kEastlAllocFile, 0xd1);
             node->mpData = btn;
             ((void (__thiscall*)(void*))(*(void***)btn)[0 / 4])(btn);   // AddRef
             node->mpPrev = head;

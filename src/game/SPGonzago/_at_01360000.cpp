@@ -5,7 +5,7 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern unsigned char g_01582786, g_0169defc;
+extern unsigned char g_01582786, g_169defc;  // 0x0169defc
 extern "C" void fn_00692ca0();
 extern "C" void fn_00ac8050();
 extern "C" void fn_00572840();
@@ -137,7 +137,7 @@ cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 // @ 0x01363fe0
 void FUN_01363fe0()
 {
-    g_0169defc = g_01582786;
+    g_169defc = g_01582786;
 }
 
 // @ 0x01364240

@@ -56,7 +56,7 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 }
 
 // Retail constants, vtables, and external helpers (address in comment).
-extern const float g_one;                            // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                            // 0x01485720 (1.0f)
 extern const float g_zero;                           // 0x013eb1bc (0.0f)
 extern const Vector3f g_defaultPosition;             // 0x01677a2c
 extern const Vector3f g_defaultWorldUp;              // 0x01677a04
@@ -419,7 +419,7 @@ float EA::Swarm::SmoothStepClamp(float x, float lo, float hi)
 void VisualEffectRetail::Init(IEffectsWorldMethods* world, EA::Swarm::cIEffectsManager* mgr,
                               EffectParamsRetail* params)
 {
-    float one = g_one;
+    float one = DAT_01485720;
 
     mFlags = 0;
     mCurrentLOD = 0;
@@ -999,7 +999,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCurrentLOD = 0;
     mCurrentRange.x = g_defaultRangeMin;
     mCurrentRange.y = g_defaultRangeMax;
-    float one = g_one;
+    float one = DAT_01485720;
     mLODDistanceScale = one;
     mNotifyMessageID = 0;
     mNotifyMessageUserData = 0;
@@ -1017,7 +1017,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mSourceTransform.mTranslation.x = g_defaultPosition.x;
     mSourceTransform.mTranslation.y = g_defaultPosition.y;
     mSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mSourceTransform.mScale = g_one;
+    mSourceTransform.mScale = DAT_01485720;
     mSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptRigidTransform.mFlags = 0;
@@ -1025,7 +1025,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptRigidTransform.mTranslation.x = g_defaultPosition.x;
     mCmptRigidTransform.mTranslation.y = g_defaultPosition.y;
     mCmptRigidTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptRigidTransform.mScale = g_one;
+    mCmptRigidTransform.mScale = DAT_01485720;
     mCmptRigidTransform.mRotation.Assign(&g_identityMatrix3);
 
     mCmptSourceTransform.mFlags = 0;
@@ -1033,7 +1033,7 @@ VisualEffectStorage* VisualEffectStorage::Construct()
     mCmptSourceTransform.mTranslation.x = g_defaultPosition.x;
     mCmptSourceTransform.mTranslation.y = g_defaultPosition.y;
     mCmptSourceTransform.mTranslation.z = g_defaultPosition.z;
-    mCmptSourceTransform.mScale = g_one;
+    mCmptSourceTransform.mScale = DAT_01485720;
     mCmptSourceTransform.mRotation.Assign(&g_identityMatrix3);
 
     float zero = g_zero;

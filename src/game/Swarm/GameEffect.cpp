@@ -199,7 +199,7 @@ struct cSPEditorModel_s004a_d550 {
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_Messaging_GetServer();                                    // (0x883860)
 extern float   g_realZero;            // (0x1485378)
-extern float   g_realOne;             // (0x1485720)
+extern "C" float   DAT_01485720;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
 extern char vtable_Eff0[];            // (0x1458788)
 extern char vtable_Eff1[];            // (0x14599e8)
@@ -465,7 +465,7 @@ EA::Swarm::cGameEffect* EA::Swarm::cGameEffect::Construct(cGameDescription* desc
 	mTransform.mOffsetX = g_vec1678ad0.x;
 	mTransform.mOffsetY = g_vec1678ad0.y;
 	mTransform.mOffsetZ = g_vec1678ad0.z;
-	mTransform.mScale = g_realOne;
+	mTransform.mScale = DAT_01485720;
 	mTransform.mRotation.Assign(*reinterpret_cast<const Matrix3*>(g_mat1678b78));
 	mOwner = 0;
 	return this;

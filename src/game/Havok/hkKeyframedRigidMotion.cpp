@@ -84,7 +84,7 @@ extern void* g_hkMemoryInstance;                   // 0x016e4178
 extern const float DAT_01485720;                   // 1.0f
 extern char g_hkKeyframedRigidMotionVtbl[];         // 0x014a1c08
 extern const float DAT_01471064;      // 0.5f
-extern const float DAT_013ec4b4;      // 0.9f
+extern const float g_013ec4b4;      // 0.9f  // 0x013ec4b4
 extern const float DAT_0149e068;      // 0.4052847f
 extern const float DAT_0149e064;      // 0.822948f
 extern const float DAT_0149e060;      // 0.130529f
@@ -402,8 +402,8 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     float ang2 = (dw * dw + dx * dx + dy * dy) * DAT_0149e068;
 
     float lim = ms.m_maxAngularVelocity * dt;
-    if (lim > DAT_013ec4b4)
-        lim = DAT_013ec4b4;
+    if (lim > g_013ec4b4)
+        lim = g_013ec4b4;
     float lim2 = lim * lim;
     if (ang2 > lim2) {
         float s = lim / SqrtF(ang2);

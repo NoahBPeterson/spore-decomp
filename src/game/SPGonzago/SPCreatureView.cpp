@@ -182,7 +182,7 @@ cPlanetModel_s00e8_c120* PlanetModel();                      // 0x00b3d350
 bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
 float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
 bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
-extern Vec3  gReferencePos;       // 0x0167ea30
+extern Vec3  gPoint;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
 void  FUN_00e92a10(void* c);       // 0x00e92a10
@@ -680,9 +680,9 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
 
     // Squared distance to the reference point and the overhead-effect fade factor.
     const Vec3* pos = mpCreature->GetPosition();
-    float dy = gReferencePos.y;
-    float dz = gReferencePos.z;
-    float dx = gReferencePos.x;
+    float dy = gPoint.y;
+    float dz = gPoint.z;
+    float dx = gPoint.x;
     dx -= pos->x;
     dy -= pos->y;
     dz -= pos->z;

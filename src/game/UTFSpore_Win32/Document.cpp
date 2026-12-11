@@ -81,7 +81,7 @@ static void FreeWCStr(char* begin, char* capacity)
         operator delete[](begin);
 }
 
-extern "C" char g_13ebb38[];   // EASTL allocator.h source path
+extern "C" char kEastlAllocFile[];   // EASTL allocator.h source path  // 0x013ebb38
 extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
 
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
@@ -797,7 +797,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
 
     Stylesheet** newBegin = 0;
     if (want != 0)
-        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)g_13ebb38), 0xd1);
+        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
     unsigned headBytes = (char*)pos - (char*)mpBegin;
     memcpy(newBegin, mpBegin, headBytes);
     Stylesheet** headEnd = newBegin + (headBytes >> 2);

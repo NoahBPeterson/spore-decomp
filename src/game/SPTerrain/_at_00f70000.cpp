@@ -1479,7 +1479,7 @@ extern F1 g16c9b78, g16c9b7c;                    // 0x016c9b78 / 7c
 extern F1 g16c9b80, g16c9b84, g16c9b88;          // 0x016c9b80 / 84 / 88
 extern F1 g1485720;                              // 0x01485720  (1.0f)
 extern F1 g1418f90;                              // 0x01418f90  (-10000.0f)
-extern F1 g13f0620;                              // 0x013f0620  (+10000.0f)
+extern "C" F1 g_13f0620;                              // 0x013f0620  (+10000.0f)
 void operator delete(void* p);                   // 0x00f47380
 struct Matrix33Ctor {
     void Assign(const void* pSrc);                           // 0x0041cb40
@@ -3833,7 +3833,7 @@ cParticlesEffect_s00f7_a710* cParticlesEffect_s00f7_a710::Init(void* pDesc, uint
     mF164 = g16c9b88.f;
     mF168 = 0;
     mF16c = g1418f90.f;
-    mF170 = g13f0620.f;
+    mF170 = g_13f0620.f;
     mF174 = one;
     mF178 = one;
     mF17c = one;

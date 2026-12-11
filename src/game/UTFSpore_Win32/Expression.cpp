@@ -52,7 +52,7 @@ extern "C" long double __cdecl CIpow();
 typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::hash<eastl::string8>, eastl::equal_to<eastl::string8>, eastl::allocator, 0>::node_type ExprMapNode;
 
 extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
-extern "C" char     g_13ebb38[];        // 0x013ebb38 allocator.h file name
+extern "C" char     kEastlAllocFile[];        // 0x013ebb38 allocator.h file name
 extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
 extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
@@ -123,7 +123,7 @@ struct ScopedString8 : public eastl::string8 {
             mpBegin    = g_1667bac;
             mpCapacity = g_1667bac + 1;
         } else {
-            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
+            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, kEastlAllocFile, 0xd1));
             mpCapacity = mpBegin + n;
         }
         FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));

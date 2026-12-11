@@ -248,8 +248,8 @@ extern "C" void WriteSwarmEffect(void* writer, char* e)
 
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of
 // the five words pushed)
-extern "C" char g_13ebb38[];   // EASTL allocator.h path
-extern "C" char g_13ebc58[];   // "App"
+extern "C" char kEastlAllocFile[];   // EASTL allocator.h path  // 0x013ebb38
+extern "C" char DAT_013ebc58[];   // "App"  // 0x013ebc58
 extern "C" void __cdecl FUN_00951740(Vec3** out, Vec3* first, Vec3* last, Vec3* dst, Vec3* tag);   // 0x00951740
 extern "C" void __cdecl FUN_00abced0(Vec3* first, Vec3* last, Vec3* destEnd);                      // 0x00abced0 copy_backward
 extern "C" void __cdecl FUN_00a177f0(Vec3* first, Vec3* last, const Vec3* value);                  // 0x00a177f0 fill
@@ -267,7 +267,7 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
     uint32_t nNeed = nCount + n;
     if (nNewCap > nNeed)
       nNeed = nNewCap;
-    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, g_13ebc58, 0, 0, g_13ebb38, 0xd1) : 0;
+    Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
     Vec3* mid = CopyVec3Range(mpBegin, position, data);
     CopyVec12(mid, n, value);
     Vec3* tail = CopyVec3Range(position, mpEnd, mid + n);

@@ -119,7 +119,7 @@ struct hkSolveOutput
     float    mField4;       // +0x04
     float    mField8;       // +0x08
 };
-extern "C" float f_01485720;                     // 0x01485720  1.0f
+extern "C" float DAT_01485720;                     // 0x01485720  1.0f
 extern "C" void hkSolveSingleContact(const hkContactPoint_s010e_f580* cp, float time, const hkSolveParams* params,
                                      void* bodyA, void* bodyB, void* contactMgr, hkSolveOutput* output);
 static void hkArrayAppend(hkArrayEntity& array, hkEntity_s010e_f580* entity)
@@ -1903,7 +1903,7 @@ void FUN_010f17f0(int dtBits, Island* island, FlagList* flagList, ResultArray* o
             m->mPositionBits[3] = m->mStepPositionBits[3];
             m->mDerivedBits[3] = dtBits;
             i++;
-            m->mStepDerived[3] = f_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
+            m->mStepDerived[3] = DAT_01485720 / (island->mTimeStep->mEndTime - *(float*)&dtBits);
         } while (i < island->mBodyCount);
     }
 }

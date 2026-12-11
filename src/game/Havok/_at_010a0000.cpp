@@ -1458,7 +1458,7 @@ struct hkJacobian {
     void* m_typeCursor;            // +4
 };
 extern hkReal HK_REAL_EPSILON;     // 0x014a23a4 (FLT_EPSILON)
-extern hkReal HK_REAL_ONE;         // 0x01485720 (1.0f)
+extern "C" hkReal DAT_01485720;         // 0x01485720 (1.0f)
 // ---- items of slice s010aa5f0 end
 
 // ---- items of slice s010ab2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4108,7 +4108,7 @@ extern "C" void FUN_010aab50(hkReal* a, hkConstraintCore* c, hkJacobian* out)
         ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + HK_REAL_EPSILON);
 
     dst[11] = invMass;
-    dst[7]  = HK_REAL_ONE / invMass;
+    dst[7]  = DAT_01485720 / invMass;
 
     dst[3] = ((a[6] - a[2]) * a[10] +
               ((a[5] - a[1]) * a[9] + (a[4] - a[0]) * a[8])) * tau;
@@ -4250,7 +4250,7 @@ extern "C" void FUN_010ab0e0(hkReal* a, hkConstraintCore* c, hkJacobian* out)
         dst[7] = -a[3];
     }
 
-    dst[3] = HK_REAL_ONE /
+    dst[3] = DAT_01485720 /
         (((((dst[6] * dst[6]) * bodyB->m_invInertia[2] +
             (dst[2] * dst[2]) * bodyA->m_invInertia[2]) +
            ((dst[4] * dst[4]) * bodyB->m_invInertia[0] +

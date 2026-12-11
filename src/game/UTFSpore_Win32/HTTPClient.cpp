@@ -20,7 +20,7 @@ extern "C" char gEmptyString16[];                                   // 0x01667ba
 extern "C" char gEmptyString16End[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
-extern "C" char gAllocatorTag[];                                    // 0x013ebb38 ("Simulator")
+extern "C" char kEastlAllocFile[];                                    // 0x013ebb38 ("Simulator")
 extern "C" char gAllocatorFile[] = "EASTL";                                   // 0x013f2150
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
@@ -78,7 +78,7 @@ struct String8 {
     void appendFixed(const char* first, const char* last);          // 0x0060a150
 
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, gAllocatorTag, 0xd1));
+        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, kEastlAllocFile, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
@@ -124,7 +124,7 @@ struct TempServerString {
         unsigned n = static_cast<unsigned>(last - first);
         unsigned n1 = n + 1;
         if (n1 > 1) {
-            mpBegin = static_cast<char*>(operator new(n1, gAllocatorTag, 0, 0, gAllocatorFile, 0xd1));
+            mpBegin = static_cast<char*>(operator new(n1, kEastlAllocFile, 0, 0, gAllocatorFile, 0xd1));
             mpCapacity = n1 + mpBegin;
         } else {
             mpBegin = gEmptyString16;

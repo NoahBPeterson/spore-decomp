@@ -42,14 +42,14 @@ extern "C" char vtbl_Prim1Main[];                                               
 extern "C" char vtbl_Prim2Main[];                                                     // 0x0148741c
 extern "C" char vtbl_PrimRef[];                                                       // 0x01487628
 extern "C" char vtbl_PrimGme[];                                                       // 0x01487a48
-extern "C" char kOneFloat[];                                                          // 0x01485720 (1.0f)
+extern "C" char DAT_01485720[];                                                          // 0x01485720 (1.0f)
 extern "C" char kFiveFloat[];                                                         // 0x01486110 (5.0f)
 extern "C" char kTenFloat[];                                                          // 0x01487370 (10.0f)
 extern "C" char kZeroFloat[];                                                         // 0x01485378 (0.0f)
 extern "C" char kNegOneFloat[];                                                       // 0x013eb1bc (-1.0f)
 extern "C" char kMaxFloat[];                                                          // 0x01487378 (FLT_MAX)
 extern "C" char g_13f09b4[];   // 0x013f09b4 ("Simulator")
-extern "C" char g_13ebb38[];   // 0x013ebb38 (allocator)
+extern "C" char kEastlAllocFile[];   // 0x013ebb38 (allocator)
 extern "C" char g_emptyString16;                                                      // 0x01667bac
 extern "C" char g_EditorState;                                                        // 0x015e4ef0
 extern "C" char kDefaultPosX;                                                         // 0x016c6adc
@@ -692,7 +692,7 @@ bool Prim::Init2()
         void** vtbl = *(void***)srv;
         ((void (__thiscall*)(void*, void*, u32))vtbl[0x20 / 4])(srv, self, (u32)0x1959007);
     }
-    float one = *(float*)&kOneFloat;
+    float one = *(float*)&DAT_01485720;
     this->m3c = one;
     this->m38 = one;
     this->m40 = 0.0f;
@@ -712,7 +712,7 @@ void Prim::Update1(float dt, u32 id)
     this->BaseUpdate(dt, id);
     if (this->m3c != this->m38) {
         float delta = this->m38 - this->m3c;
-        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&kOneFloat : *(float*)&kNegOneFloat;
+        float dir = *(float*)&kZeroFloat <= delta ? *(float*)&DAT_01485720 : *(float*)&kNegOneFloat;
         float ad = (float)fabs(delta);
         float step = this->m40 * dt;
         if (step > ad)
@@ -866,7 +866,7 @@ void Prim::Update5(float dt, u32 id)
     if (planet == 0 || planet->m24 == 0)
         v = 0.0f;
     else
-        v = *(float*)&kOneFloat;
+        v = *(float*)&DAT_01485720;
     SetValueDispatch(this, v);
 }
 
@@ -1127,7 +1127,7 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     u32* dst = 0;
     if (newCap)
         dst = (u32*)operator new[](newCap * 4, (const char*)g_13f09b4, 0, 0,
-                               (char const*)((int)(size_t)g_13ebb38), 0xd1);
+                               (char const*)((int)(size_t)kEastlAllocFile), 0xd1);
     u32* slot = (u32*)MemCopyBytes(dst, mBegin, (u32)((char*)pos - (char*)mBegin))
               + (u32)(pos - mBegin);
     if (slot)

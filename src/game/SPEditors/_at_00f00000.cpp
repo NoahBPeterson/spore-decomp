@@ -400,7 +400,7 @@ public:
   uint8_t pad64[0x28];                                    // +0x64
   SpVectorPtr m8c;                                        // +0x8c
 };
-extern char g_TutorialsEnabled;                            // 0x016065f8
+extern char g_16065f8;                            // 0x016065f8
 extern void* g_pActiveTutorial;                            // 0x015ad298
 struct cScenarioTutorials {
   bool CheckObject(uint32_t handle);                       // 0x00efeae0
@@ -1419,7 +1419,7 @@ static __declspec(noinline) void SetPlacement_00f01e60(void* thing) // 0x00efccd
 // @ 0x00f01e60
 void FUN_00f01e60(uint32_t handle)
 {
-  if (g_TutorialsEnabled == 0)
+  if (g_16065f8 == 0)
     return;
   if (((cTutorialManager*)g_pActiveTutorial)->IsSuppressed())
     return;

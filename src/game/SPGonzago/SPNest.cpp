@@ -105,7 +105,7 @@ extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
 static const float gFiveF = 5.0f;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
-extern float gFiftyF;            // 0x01582f5c  50.0f
+extern float g_01582f5c;            // 0x01582f5c  50.0f
 float gViewerOrigin[3];   // 0x01693e50..0x01693e58
 int gViewerGuard = 0;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
@@ -1700,7 +1700,7 @@ int __cdecl FUN_00c6af40(AnimalNoun* a, void* herdPtr)
             float d2 = dx * dx;
             d2 += dy * dy;
             d2 += dz * dz;
-            if (!(d2 < gFiftyF * gFiftyF))
+            if (!(d2 < g_01582f5c * g_01582f5c))
                 return 0;
         }
         return 1;

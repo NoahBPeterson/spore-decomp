@@ -724,7 +724,7 @@ struct Creature {
     u8    FUN_00c04710();
     void  FUN_00c0bf10(u32 a0, u32 a1, u32 a2, u32 a3, f32 f4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
 };
-extern f32 g_14007f4;
+extern f32 g_scale15;  // 0x014007f4
 extern f32 g_1473c70;
 extern f32 g_1486110;
 extern f32 g_14774d0;
@@ -1113,7 +1113,7 @@ void IdleBlock::PickNewActivity()
     mField08 = b;
     mField0c = a;
     mpCreature14->PlayAnimation(b, 1, -1);
-    mField10 = (mpCreature14->mObjC0.V_58() != 0) ? g_14007f4 : g_1473c70;
+    mField10 = (mpCreature14->mObjC0.V_58() != 0) ? g_scale15 : g_1473c70;
 }
 
 // @ 0x00da7d90

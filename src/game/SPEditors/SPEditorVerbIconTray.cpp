@@ -1280,7 +1280,7 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
 // @ 0x005e7390
 namespace SP {
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 (memcpy thunk)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);         // 0x011e073e (memset thunk)
 
@@ -1293,7 +1293,7 @@ struct VerbByteVector {
 };
 VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t&)
 {
-  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
   mpBegin = p;
   mpEnd = p;
   mpCapacity = p + n;
@@ -1360,7 +1360,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
   const unsigned int need = size + n;
   if (!(cap > need))
     cap = need;
-  T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
   const int headBytes = (int)((char*)pos - (char*)mpBegin);
   T* insertAt = (T*)FUN_011e0744(buf, mpBegin, headBytes) + (headBytes >> 2);
   FUN_00b2ac90(insertAt, n, value, eastl::false_type_s005e_7400());

@@ -149,14 +149,14 @@ int __cdecl InvalidMaterialDispatchCallback()
     clipA = g_spClipMatrix;
 
     // 0.5 is a float constant here, unlike the 1.0 which is a double.
-    extern const float g_halfConst;                     // 0x1471064
+    extern const float DAT_01471064;                     // 0x1471064
     D3DXMatrixMultiplyTranspose(pmat, clipA, g_spClipMatrixB);
     __int64 t = g_spStopwatch.GetElapsedTimeCycles();
     float x = (float)t * g_spStopwatch.mfStopwatchCyclesToUnitsCoefficient;
     float zero = 0.0f;
     float y = x * g_spTimeScale;
     float sn = (float)sin((double)y + (double)y);
-    float s = (float)(((double)sn + 1.0) * g_halfConst);
+    float s = (float)(((double)sn + 1.0) * DAT_01471064);
     void* dev = g_spRenderDevice;
     void** vt = *(void***)dev;
     struct { float m0, m1, m2, m3; } consts;

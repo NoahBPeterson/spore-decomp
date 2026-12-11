@@ -791,10 +791,10 @@ extern char   g_szStatusProbe[];        // 0x015a56ec
 extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
 extern char   g_szStatusBusy[];         // 0x015a5710
-extern float  g_kOne;                   // 0x01485720 1.0f
+extern "C" float  DAT_01485720;                   // 0x01485720 1.0f
 float g_kHalf = 0.5f;                  // 0x01471064 0.5f
 float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
-extern float  g_kTwenty;                // 0x013eecd8 20.0f
+extern float  gK_13eecd8;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
 class tIWindowEx;
@@ -2032,7 +2032,7 @@ struct CardLayout {                                     // retail cards, 0xf8 by
 // ---- items of slice s00e13b50 end
 
 // ---- items of slice s00e15c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gNameUI[];       // 0x013f6b3c
+extern "C" const char g_allocName_13f6b3c[];       // 0x013f6b3c
 typedef wchar_t char16;
 struct Rect_s00e1_5c00 {
     float x1, y1, x2, y2;
@@ -4085,7 +4085,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wImage = mpRoot->FindWindowByID(0x5235098, true);
         int tex = 0;
         if (wImage && img->GetLoadedIcon(&tex)) {
-            cTextureInstanceWrapper* wrap = new(gNameUI, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
+            cTextureInstanceWrapper* wrap = new(g_allocName_13f6b3c, 0, 0, 0, 0) cTextureInstanceWrapper(tex);
             UIImage* im = new("UI/Image", 0, 0, 0, 0)
                 UIImage(wrap, wrap->GetWidth(), wrap->GetHeight(), 0.0f, 0.0f, 1.0f, 1.0f, 0);
             if (im)
@@ -4098,7 +4098,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
             mpStrip.p->FUN_00e2ed70(stripVal);
@@ -4112,7 +4112,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
         IWindow_s00e1_5c00* wStrip = mpRoot->FindWindowByID(0x94a4a6ea, true);
         if (wStrip) {
             if (!mpStrip.p) {
-                mpStrip.Set(new(gNameUI, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
+                mpStrip.Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUIRelationshipStrip_s00e1_5c00());
                 mpStrip.p->Init(wStrip);
             }
             mpStrip.p->FUN_00e2ef80(v);
@@ -4136,7 +4136,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
                         old->Release();
                     }
                 }
-                slot->Set(new(gNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
+                slot->Set(new(g_allocName_13f6b3c, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
                 slot->p->Init(&key, 1, 0x5b598fa);
                 slot->p->SetParentWin(wIcons, 1, 0x5b598fa);
                 wIcons->v94();
@@ -6037,8 +6037,8 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
 
     tArea area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    *pfX = (vView.x + g_kOne) * area.z * g_kHalf;
-    *pfY = (g_kOne - vView.y) * area.w * g_kHalf;
+    *pfX = (vView.x + DAT_01485720) * area.z * g_kHalf;
+    *pfY = (DAT_01485720 - vView.y) * area.w * g_kHalf;
 
     float fHalfW = (pEdge->x1 - pEdge->x0) * g_kHalf;
     float fHigh = (pEdge->y1 - pEdge->y0) + fOffset;
@@ -6071,8 +6071,8 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 
     float fDistance = pWindow->v70();
     fDistance *= g_kTenPercent;
-    if (fDistance <= g_kTwenty)
-        fDistance = g_kTwenty;
+    if (fDistance <= gK_13eecd8)
+        fDistance = gK_13eecd8;
 
     tArea* pPos = (tArea*)pWindow->v2c();
     tArea vOffset;

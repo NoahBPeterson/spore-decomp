@@ -187,7 +187,7 @@ extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 float g_166ca38 = 0.0f;   // 0x0166ca38
 float g_166ca3c = 0.0f;   // 0x0166ca3c
 float g_166ca40 = 0.0f;   // 0x0166ca40
-extern float  g_1485720;   // 0x01485720 (1.0f)
+extern "C" float  DAT_01485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
@@ -1124,7 +1124,7 @@ void EffectsEmitEvent(void* self, int group, void* mat)
     desc.f04 = g_166ca38;
     desc.f08 = g_166ca3c;
     desc.f0c = g_166ca40;
-    desc.f10 = g_1485720;
+    desc.f10 = DAT_01485720;
     ((FUN_0041cb40*)desc.m)->ctor(&g_166cb6c);
 
     ((vt_v_p)VT(self, 0x20))(self, &desc);

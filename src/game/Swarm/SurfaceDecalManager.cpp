@@ -56,7 +56,7 @@ float gSinCosAngleScale = 0.0f;         // 0x01677804
 float gSinCosInvStep = 0.0f;            // 0x01677768
 float gSinCosStep = 0.0f;               // 0x016777f0
 extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
-extern const float kFloatOne;           // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;           // 0x01485720 (1.0f)
 static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
 static const float kFloatTwo = 2.0f;           // 0x01470f1c (2.0f)
 extern const float kNegBillion = -1e+09f;         // 0x01457d54 (-1e9f)
@@ -65,7 +65,7 @@ float kDefaultOriginX = 0.0f;           // 0x0167776c
 float kDefaultOriginY = 0.0f;           // 0x01677770
 float kDefaultOriginZ = 0.0f;           // 0x01677774
 float kBoundsInfinity = 3.402823466e+38f;           // 0x01564cc8
-extern void* gStaticBuckets;            // 0x0154df28 (one-element static bucket array)
+extern void* g_154df28;            // 0x0154df28 (one-element static bucket array)
 extern void* gVtblSurfaceDecals;        // 0x01457d58
 extern void* gVtblSurfaceDecalsEx;      // 0x01457d64
 extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
@@ -650,7 +650,7 @@ void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 // @ 0x00a80ee0
 cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
 {
-  float one = kFloatOne;
+  float one = DAT_01485720;
   mVtbl4 = &gVtblIEventModifier;
   m8 = 0;
   mVtbl0 = &gVtblSurfaceDecalsEx;
@@ -683,7 +683,7 @@ cSurfaceDecalManager* cSurfaceDecalManager::DerivedCtor()
   mHash.mElementCount = 0;
   mHash.mPolicy.mNextResize = 0;
   mHash.mBucketCount = 1;
-  mHash.mBuckets = reinterpret_cast<HashNode**>(&gStaticBuckets);
+  mHash.mBuckets = reinterpret_cast<HashNode**>(&g_154df28);
   mQuadSets.mPrev = &mQuadSets;
   mQuadSets.mNext = &mQuadSets;
   mDecals.mPrev = &mDecals;
@@ -791,7 +791,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
       mRenderer->SetBounds(
           cell->mState->mRenderIndex,
           &EA::Swarm::cBoundingBox(kFloatZero, kFloatZero, kFloatZero,
-                                   kFloatOne, kFloatOne, kFloatOne),
+                                   DAT_01485720, DAT_01485720, DAT_01485720),
           0.0f);
       mRenderer->GetVertexLayout(0, &cell->mState->mLayout);
     }

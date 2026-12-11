@@ -2602,7 +2602,7 @@ struct Dispatcher {   // this = Obj + 4 (second base)
 // ---- items of slice s0040e5b0 end
 
 // ---- items of slice s0040eb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;                                      // 0x01485720 (1.0f)
+extern "C" const float DAT_01485720;                                      // 0x01485720 (1.0f)
 #define VS1(p) virtual void p##_a();
 #define VS2(p) VS1(p##0) VS1(p##1)
 #define VS4(p) VS2(p##0) VS2(p##1)
@@ -8545,7 +8545,7 @@ ColorKey_s0040_ccb0::ColorKey_s0040_ccb0()
     type = 2;
     a = g_1485378;
     b2 = g_1485378;
-    c = kOne;
+    c = DAT_01485720;
     d = g_1485378;
     r = 0x5c;
     g = 0x44;
@@ -8941,7 +8941,7 @@ bool EditorPartList::ProcessBatch()
 // @ 0x0040efa0
 void PartTransform::Invert()
 {
-    mScale = kOne / mScale;
+    mScale = DAT_01485720 / mScale;
     Matrix3_s0040_eb70 tmp;
     mRotation = *Matrix3Inverse(&tmp, &mRotation);
     mPosition *= -mScale;

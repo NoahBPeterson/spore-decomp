@@ -89,7 +89,7 @@ float kDefaultWindowSize = 100.0f;                                    // 0x013ec
 extern unsigned char kEmptyAllocTag;                                // 0x013f6b3c
 extern char kImageCtxVtbl;                                          // 0x014178f4
 float kHalf = 0.5f;                                                 // 0x01471064
-extern float kOne;                                                  // 0x01485720
+extern "C" float DAT_01485720;                                                  // 0x01485720
 extern float gRolloverMinScale;                                     // 0x01485378
 extern F4    kIdentityQuat;                                         // 0x01544384..0x01544390
 extern void* kFixedAllocVtbl;                                       // 0x01417958
@@ -112,8 +112,8 @@ uint8_t sModalFlag896 = 0;                                      // 0x0164c896
 uint32_t sModalWin898 = 0;                                       // 0x0164c898
 uint32_t sModalWin89c = 0;                                       // 0x0164c89c
 uint32_t sModalWin8a0 = 0;                                       // 0x0164c8a0
-extern char kDataTag13f6b3c;                                        // 0x013f6b3c
-extern char kAllocFileName[];                                       // 0x013ebb38
+extern "C" char g_allocName_13f6b3c;                                        // 0x013f6b3c
+extern "C" char kEastlAllocFile[];                                       // 0x013ebb38
 extern char sSfvVtbl0;                                              // 0x0141a0f4
 extern char sSfvVtbl1;                                              // 0x0141a0e4
 extern char sSfvBase1Vtbl;                                          // 0x013ec458
@@ -644,8 +644,8 @@ static __forceinline TraverseNode* listAlloc008097(FixedList008097* l)
         p->mpHead = n->mpNext;
         return n;
     }
-    return static_cast<TraverseNode*>(operator new[](p->mnNodeSize, &kDataTag13f6b3c, 0, 0,
-                                             kAllocFileName, 0xd1));
+    return static_cast<TraverseNode*>(operator new[](p->mnNodeSize, &g_allocName_13f6b3c, 0, 0,
+                                             kEastlAllocFile, 0xd1));
 }
 
 static __forceinline void listPush008097(FixedList008097* l, UIWindowInterface* v)
@@ -2054,7 +2054,7 @@ Xform* __fastcall WindowTransform_ctor(Xform* t)
     t->vt1 = &kWinProcBaseVtbl;
     t->mOffsetX = 0.0f;
     t->mOffsetY = 0.0f;
-    float one = kOne;
+    float one = DAT_01485720;
     t->mRefCount = 0;
     t->vt0 = &kWindowTransformVtbl0;
     t->vt1 = &kWindowTransformVtbl1;

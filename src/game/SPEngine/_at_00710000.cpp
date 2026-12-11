@@ -340,7 +340,7 @@ static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
 // ---- items of slice s00716110 end
 
 // ---- items of slice s007173e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_eastlAllocator;                              // 0x13ebb38
+extern "C" unsigned char kEastlAllocFile;                              // 0x13ebb38
 struct VecN {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     VecN& operator=(const VecN& o);   // masked (eastl::vector<T>::operator=)
@@ -448,7 +448,7 @@ static unsigned* gfxCountArray(int count)
 {
     unsigned* a = 0;
     if (count != 0) {
-        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
         for (int k = 0; k < count; ++k)
             a[k] = 0;
     }
@@ -470,7 +470,7 @@ static void PushU32(IntVec* v, int value)
     int ncap = cap * 2;
     if (ncap < cur + 1)
         ncap = cur + 1;
-    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     for (int k = 0; k < cur; ++k)
         p[k] = v->begin[k];
     p[cur] = value;
@@ -899,7 +899,7 @@ static const int s_boxQuads[6][4] = {
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
 extern const float g_angleStep;    // 0x0162a8e0  sphere row angle step scale
-extern const float g_subdivK;      // 0x01471064  segment falloff scale
+extern const float DAT_01471064;      // 0x01471064  segment falloff scale
 extern const float g_discStep;     // 0x015366f0  disc row angle step scale
 #pragma intrinsic(sin, cos, fabs)
 struct Rend {
@@ -2092,7 +2092,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     int n = (int)(map[1] - map[0]) >> 2;
     out.begin = 0;
     if (n != 0)
-        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
     out.end = out.begin + n;
     for (int k = 0; k < n; ++k)
         out.begin[k] = 0;
@@ -2132,7 +2132,7 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
         int* gids = 0;
         if (count != 0) {
-            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
+            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
             for (int k = 0; k < count; ++k)
                 gids[k] = -1;
         }
@@ -2843,8 +2843,8 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 }
 
 // @ 0x0071d2f0
-extern const float g_1485720;   // 0x01485720 (1.0f)
-extern const float g_1488874;   // 0x01488874 (0.1f)
+extern "C" const float DAT_01485720;   // 0x01485720 (1.0f)
+extern "C" const float k1488874;   // 0x01488874 (0.1f)
 extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
@@ -2852,12 +2852,12 @@ void __cdecl CreateMesh_d2f0(IVt* self, float size)
 
     // Twelve vertices of a three-part gizmo (one part per 4 vertices).
     const float s_verts[36] = {
-        0.0f, 0.0f, g_1488874,   g_1485720, 0.0f, 0.0f,
-        0.0f, g_1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
-        0.0f, 0.0f, g_1488874,   0.0f, g_1485720, 0.0f,
-        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
-        0.0f, g_1488874, 0.0f,   0.0f, 0.0f, g_1485720,
-        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+        0.0f, 0.0f, k1488874,   DAT_01485720, 0.0f, 0.0f,
+        0.0f, k1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
+        0.0f, 0.0f, k1488874,   0.0f, DAT_01485720, 0.0f,
+        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+        0.0f, k1488874, 0.0f,   0.0f, 0.0f, DAT_01485720,
+        k1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
     };
 
     for (int k = 0; k < 12; ++k) {
@@ -2923,7 +2923,7 @@ void __cdecl EmitSphere(Rend* w, float r, float zscale, int count, int seg, int 
                 w->v8(&uv, 0);
 
                 float base = (float)(seg - 1) * colN;
-                float denom = (float)subdiv * g_subdivK;
+                float denom = (float)subdiv * DAT_01471064;
                 for (int k = 0; k < seg; ++k) {
                     double f = 1.0 - fabs((double)base - (double)k) / (double)denom;
                     if (f > 0.0)

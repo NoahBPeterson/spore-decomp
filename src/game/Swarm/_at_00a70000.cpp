@@ -427,7 +427,7 @@ extern "C" double __cdecl asin(double);                          // 0x011e08bc l
 float g_SinFreq = 0.0f;                                          // 0x016770d8 16 / 2pi
 float g_SinPeriod = 0.0f;                                        // 0x01677160 2pi / 16
 float g_TwoPi = 0.0f;                                            // 0x01677174 2pi
-extern float g_SinTable[32];                                     // 0x01677840 {sin, cos} of i * period
+extern float gSinCosTable[32];                                     // 0x01677840 {sin, cos} of i * period
 float g_HalfPi = 0.7853982f;                                           // 0x01554b54 pi / 2
 extern float g_Three;                                            // 0x013eb95c 3.0f
 #pragma intrinsic(fabs)
@@ -1806,7 +1806,7 @@ __declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos
     unsigned idx = *(unsigned*)&scaled & 0xf;
     int ip = *(int*)&scaled + (int)0xB4C00000u;
     float frac = angle - (float)ip * g_SinPeriod;
-    float* e = &g_SinTable[idx * 2];
+    float* e = &gSinCosTable[idx * 2];
     float& a = e[0];
     float& b = e[1];
     *outSin = (b - (a * frac) * 0.5f) * frac + a;

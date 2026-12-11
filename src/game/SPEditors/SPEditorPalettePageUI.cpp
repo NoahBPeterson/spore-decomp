@@ -175,7 +175,7 @@ struct PagePartDef {
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+extern "C" char kEastlAllocFile[];                // 0x013ebb38 EASTL allocator name
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
 // ---- items of slice s005c85d0 end
 
@@ -428,7 +428,7 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
   // ---- full: grow to max(1, 2*size) and rebuild ----
   int count = (int)(v[1] - v[0]) >> 2;
   uint32_t newCap = count > 0 ? (uint32_t)count * 2 : 1;
-  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
+  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
 
   uint32_t* begin = (uint32_t*)v[0];
   uint32_t* p = (uint32_t*)vpos;
