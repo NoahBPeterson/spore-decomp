@@ -1259,6 +1259,15 @@ void __cdecl fx_array_set_range(FXTableBase* self, int start, int end, const voi
     }
 }
 
+// @ 0x00a62050
+void __cdecl fx_array_set_from_args(FXTableBase* self, uint32 a, uint32 b, int argc, Eapd::AtomWords* argv)
+{
+    if (argc >= 2) {
+        int start = Eapd::atom_getint_at(0, argc, (Eapd::t_atom*)argv);
+        fx_array_set_range(self, start, argc - 1, argv + 1);
+    }
+}
+
 // @ 0x00a62080
 void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int nf, const void* src)
 {
