@@ -6,8 +6,6 @@
 #include "EA/CommandLine.h"
 #include <intrin.h>
 #include <ctype.h>
-namespace eastl { class allocator; }
-eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -23,6 +21,8 @@ typedef const wchar_t* LPCWSTR;
 typedef const char* LPCSTR;
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
+void  operator_delete__(void* p);
+void* CopyWStrings(const void* first, const void* last, void* dst);  // 0x84ab40
 void  FUN_004228e0(int a, int b);            // 0x4228e0
 void  WString_Assign(void* s, const void* first, const void* last); // 0x423650
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
@@ -200,12 +200,12 @@ WString* WStringVector::Erase(WString* pos)
 {
     char* v = (char*)this;
     if ((char*)pos + 0x10 < *(char**)(v + 4))
-        CopyWStrings((eastl::basic_string<wchar_t, eastl::allocator> const*)(pos + 0x10), (eastl::basic_string<wchar_t, eastl::allocator> const*)(*(void**)(v + 4)), (eastl::basic_string<wchar_t, eastl::allocator>*)pos);
+        CopyWStrings((char*)pos + 0x10, *(void**)(v + 4), pos);
     *(int*)(v + 4) -= 0x10;
     WString* last = *(WString**)(v + 4);
     int spare = (int)((char*)last->mpCapacity - (char*)last->mpBegin) & 0xfffffffe;   // signed, as the original's jle
     if (spare > 2 && last->mpBegin)
-        operator delete[](last->mpBegin);
+        operator_delete__(last->mpBegin);
     return pos;
 }
 
@@ -229,7 +229,7 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
         msCommandLine.mpEnd = msCommandLine.mpBegin;
     }
     if ((((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 && tmp.mpBegin)
-        operator delete[](tmp.mpBegin);
+        operator_delete__(tmp.mpBegin);
 }
 
 // helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace

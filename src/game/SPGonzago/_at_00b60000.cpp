@@ -321,6 +321,7 @@ cSPTransform_s00b6_4470& translateTransform(cSPTransform_s00b6_4470& out, const 
 struct Property {
     uint8_t pad[0x12];
     short type;                 // +0x12 (9 = int)
+    int* GetInt();              // 0x0041e990
 };
 struct MeshGroup {
     virtual void* Destroy(int flag);
@@ -477,6 +478,7 @@ struct ICollisionWorld {
 ICollisionWorld* g_hkCollisionWorld = 0;            // 0x016E60A8
 typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
+    bool GetMeshes(void* out);                                // 0x0073EB90 (fills a RefVec3)
 };
 void FUN_00734d00(const cSPTransform_s00b6_4470* xf, MeshGroup* group);  // 0x00734d00
 // ---- items of slice s00b64470 end
@@ -835,7 +837,9 @@ struct Obj
 };
 struct NounMgr
 {
+	void* Func_b25f40(int id);                        // 0x00b25f40  noun by id
 	void* Func_bfc5f0();                              // 0x00bfc5f0  player tribe
+	int   Func_b1f9d0();                              // 0x00b1f9d0  player empire or -1
 };
 struct StarMgr
 {
@@ -848,6 +852,7 @@ struct RelMgr
 };
 struct PropHolder
 {
+	bool Has();                                       // 0x00d09660 (thiscall)
 };
 struct TribeStrategy
 {
@@ -857,6 +862,8 @@ struct TribeStrategy
 struct TribeObj
 {
 	int GetMaxPopulation();                           // 0x00c8eae0
+	int FUN_00c8f3a0();                               // 0x00c8f3a0 (thiscall)
+	int GetAdultPopulation();                         // 0x00c8f370
 };
 struct EmpireObj
 {
@@ -864,9 +871,11 @@ struct EmpireObj
 };
 struct PropObj
 {
+	float Func_bfc490();                              // 0x00bfc490  float property
 };
 struct ObjBce5c0
 {
+	void* Func_bce5c0();                              // 0x00bce5c0
 };
 struct ObjC9d9e0
 {
@@ -878,10 +887,13 @@ struct ObjC04750
 };
 struct ObjC37710
 {
+	void* Func_c37710();                              // 0x00c37710
 };
 struct CitizenObj
 {
 	char  Func_c232c0();                              // 0x00c232c0  is tribe member
+	void* Func_c22f50();                              // 0x00c22f50  tribe
+	void* Func_c23e40();                              // 0x00c23e40  city
 };
 struct PlacementObj
 {
@@ -893,6 +905,7 @@ struct SpeciesMgr
 };
 struct LayoutObj
 {
+	void Func_811ad0(int flag);                       // 0x00811ad0  shutdown
 };
 struct LabelMgr
 {
@@ -1021,6 +1034,9 @@ struct Manager {
     float mRefillRate;                  // 0x28 bar refill rate
     float mDrainRate;                   // 0x2c bar drain rate
     int GetPriority();                          // 0x00e31100 (thiscall)
+    Obj_s00b6_8720* Find(const int& key);                  // 0x00b72230 (thiscall, ret 4)
+    int Alloc();                                // 0x00b72160 (thiscall)
+    Obj_s00b6_8720* Make(int handle);                      // 0x00b72210 (thiscall, ret 4)
 };
 Manager* gManager = 0;               // 0x01687348
 struct Rect {
@@ -1171,6 +1187,7 @@ struct Mgr {
     Stopwatch sw;        // +0x38
     int     f50;         // +0x50
     int     f54;         // +0x54
+    void InitPool(int a, int b);                                          // 0x00b72080
 };
 Mgr* g_pMgr;             // 0x01687348
 static int ModeFromValue(int v)
@@ -1197,12 +1214,15 @@ struct cTextRoot;
 void EA_Locale_SetNumberString(int value, int sign, wchar_t* buf, int count);  // 0x00881ae0
 extern "C" cTextRoot* StatusDisplay() throw(...);                                                     // 0x0067de40
 struct cToolGate {
+    void FUN_00cfe780(void* obj);       // 0x00cfe780
 };
 struct WString {
     const wchar_t* mBegin;   // +0x00
     const wchar_t* mEnd;     // +0x04
     const wchar_t* mCap;     // +0x08
 
+    void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
+    void RangeInitialize(const wchar_t* s);            // 0x00579a90
     ~WString() {
         if ((((u32)((const char*)mCap - (const char*)mBegin)) & 0xfffffffeu) > 2 && mBegin != 0)
             delete[] (wchar_t*)mBegin;
@@ -1230,6 +1250,7 @@ struct EStr {
     wchar_t* m10;       // +0x10
                         // +0x14: 0x40-byte inline buffer
 
+    EStr* Construct(const wchar_t* text);              // 0x006743f0
     EStr* Construct(unsigned short const*);              // 0x006743f0
     EStr* Init(const wchar_t* a, const wchar_t* b);    // 0x00672750
 };
@@ -1296,6 +1317,7 @@ struct cUIWindow {
     virtual void       w80(const wchar_t* text);        // +0x80
 };
 struct cSPUILayout_s00b6_b1a0 {
+    cUIWindow* FindWindowByID(u32 id, int flag);        // 0x008105b0
 };
 struct cObjBase {                                       // anything with slot +0x0c
     virtual void  b00();
@@ -1338,6 +1360,7 @@ struct cConvTarget {
     int m66c;                                           // +0x66c
 
     int FUN_00bd8960();                                 // 0x00bd8960
+    int FUN_00bd9b70();                                 // 0x00bd9b70
 };
 struct cConvInfo {
     u8  pad000[0x64c];
@@ -1346,6 +1369,7 @@ struct cConvInfo {
 struct cPropDesc {
     u8  pad000[0x12];
     u16 mType;                                          // +0x12
+    u32* GetUInt();                                     // 0x0041ea00
 };
 struct cProp {
     virtual void p00();
@@ -1378,6 +1402,7 @@ struct cPlanet {
     u8 pad000[0x13c];
     cPropSetter* m13c;                                  // +0x13c
 
+    cPropSetter* FUN_00b8dad0();                        // 0x00b8dad0
 };
 struct cLivingUniverse {
     u8 pad000[0x13c];
@@ -1463,6 +1488,7 @@ virtual void s1E();
 virtual void s1F();
 virtual void s20();
     virtual void* Get84();               // +0x84 (a City* or a Named*, depending on the object)
+    City* GetCityMember();               // 0x00BCE5C0
 };
 struct Civ {                             // civilization (vtable object with a name and a string table)
 virtual void c0();
@@ -1505,14 +1531,18 @@ struct Creature {
     int m714;
 };
 struct SpeciesMgr_s00b6_baf0 {
+    Species* GetAvatarProfile();             // 0x004DF420
 };
 struct Terrain {
     bool Check(uint32_t id, uint32_t* out);     // 0x00C77380
 };
 struct NounMgr_s00b6_baf0 {
+    Terrain* GetTerrain();                                      // 0x00F67D90
+    Named* FindNamed(int id);                                   // 0x00B25F40
 };
 NounMgr_s00b6_baf0* NounManager();                                         // 0x00B3D300
 struct City {
+    Civ* GetCivilization();                        // 0x00BD9BF0
 };
 struct Rec {
     bool Get(Str12* out);                           // 0x00F28B80
@@ -1618,6 +1648,7 @@ virtual void w64();
     char mPad00[0xb58 - 4];
     uint32_t mFlags;                                             // +0xb58
 
+    bool CheckActive();                                          // 0x00C0B770
     SimState* GetState();                                        // 0x00C0C1A0
 };
 struct SimState {
@@ -1663,6 +1694,9 @@ struct cSPUILayoutBase {
 };
 struct cSPUILayout_s00b6_baf0 : cSPUILayoutBase {
     cSPUILayout_s00b6_baf0* ctor();                                                          // 0x00810000
+    bool Init(const wchar_t* pName, int scale, bool bFlag, unsigned int key);     // 0x00812160
+    SimView* FindWindowByID(int windowID, int flags);                             // 0x008105B0
+    void Shutdown(unsigned int flags);                                            // 0x00811AD0
 };
 struct TribeStrategyData {
     int mValue;                                                  // +0x00
@@ -1701,6 +1735,10 @@ struct UICtx {
 
 };
 struct UIMgr {
+    UICtx* Find(int key);                                        // 0x00B721D0
+    UICtx* GetSlot(int key);                                     // 0x00B72210
+    UICtx* Next(int* pKey);                                      // 0x00B72230
+    void   Remove(int key);                                      // 0x00B72260
     int    CurrentKey();                                         // 0x00E31100
 };
 extern UIMgr* gUIMgr;                                            // 0x01687348
@@ -1781,6 +1819,7 @@ struct ObjD {                                                   // id 0x0137e8e0
     char pad38[0xb1c - 0x38];
     int mY1;                                                    // +0xb1c
     int mY2;                                                    // +0xb20
+    float FUN_00c9f330();                                       // 0x00c9f330
 };
 struct ObjA {                                                   // id 0x0116d858
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e)
@@ -1845,6 +1884,7 @@ struct Mgr_s00b6_d3c0 {
     int f38, f3c;
     char pad40[0x50 - 0x40];
     int f50;                                                    // +0x50
+    Event* FUN_00b72230(int* cookie);                           // 0x00b72230 (thiscall, next entry)
 };
 extern Mgr_s00b6_d3c0* g_pMgr_s00b6_d3c0;                                             // 0x01687348
 extern const Vec3 kLabelColor;                                  // 0x0156b008
@@ -1964,8 +2004,10 @@ struct wstr {
   ~wstr() {
     if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
+  wstr& assign(const wchar_t* b, const wchar_t* e);  // @ 0x423650
   wstr& append(const wchar_t* p);                    // @ 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
+  void RangeInitialize(const wchar_t* p);            // @ 0x579a90
 };
 struct cString_s00b6_e3d0 {
   unsigned int pad[5];  // 0x14 bytes: the ctor writes bytes +0x10/+0x11
@@ -1984,6 +2026,7 @@ struct ColorMap {
   int mCompare;              // +0
   rbtree_node_base mAnchor;  // +4
   unsigned int mnSize;       // +0x14
+  void DoNukeSubtree(ColorNode* p);                                        // @ 0x9a9600
   cSPColorRGB& Index(const unsigned int& key);   // original 0xb6ee40 map::operator[] (named so the checker can find it)
   ColorNode** DoInsertValueImpl(ColorNode** out, ColorNode* parent, const void* v, bool left);  // @ 0xb6eb30
   void DoInsertValue(ColorNode** out, ColorIter parent, const void* v, bool left);       // @ 0xb6ed20
@@ -2000,6 +2043,7 @@ struct NameMap {
   int mCompare;
   rbtree_node_base mAnchor;
   unsigned int mnSize;
+  void DoNukeSubtree(void* p);        // @ 0x801ef0
   NameMap() : mAnchor() { reset(); }
   ~NameMap() { ((CursorMap*)this)->NukeSubtree(mAnchor.mpNodeParent); }
   void reset() {
@@ -2211,6 +2255,9 @@ struct Mgr_s00b6_94a0 {
     float   f1c;                            // +0x1c  (label lifetime)
     float   f20;                            // +0x20
     int     GetPriority();                  // 0x00e31100
+    Label_s00b6_94a0*  Next(int* cookie);              // 0x00b72230  (ret 4)
+    Label_s00b6_94a0*  Find(int handle);               // 0x00b721d0  (ret 4)
+    Label_s00b6_94a0*  At(int handle);                 // 0x00b72210  (ret 4)
 };
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
 void*  __cdecl FUN_00b3d230();              // 0x00b3d230
@@ -2358,7 +2405,7 @@ extern "C" bool BuildMeshGroup(cModelInstance* model, int index, const cSPTransf
     meshes.mpBegin = 0;
     meshes.mpEnd = 0;
     meshes.mpCap = 0;
-    if (!((SP::cModelInstanceRetail*)model)->GetMeshes(&meshes))
+    if (!model->GetMeshes(&meshes))
         return false;
     int count = (int)(meshes.mpEnd - meshes.mpBegin);
     if (index >= count) {

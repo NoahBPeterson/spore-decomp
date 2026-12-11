@@ -221,6 +221,7 @@ class cSPUILayout_s0063_aa90 {
 public:
     ~cSPUILayout_s0063_aa90();                                                     // 0x00811FE0
     bool Init(const uint32_t* key, bool a, uint32_t b);                 // 0x008120D0
+    IWindow* FindWindowByID(uint32_t id, bool recursive);               // 0x008105B0
     void Shutdown(bool b);                                              // 0x00811AD0
     uint32_t pad[6];
 };
@@ -400,6 +401,7 @@ struct IWindow_s0063_ba50 {   // UTFWin window (slots used by this module)
 };
 struct cSPUILayout_s0063_ba50 {   // 0x18 bytes (retail)
     uint32_t pad[6];
+    IWindow_s0063_ba50* FindWindowByID(uint32_t id, bool recurse);   // 0x008105B0
     void Shutdown(bool b);                                // 0x00811AD0
     cSPUILayout_s0063_ba50();                                        // 0x00810000
 };
@@ -470,6 +472,7 @@ struct cSPPlayModeUI_s0063_ba50 {
     void FUN_006353e0(int a);                       // 0x006353e0
     void FUN_00635380();                            // 0x00635380
     void SetEnabled(uint32_t id, bool on);          // 0x00634EF0
+    IWindow_s0063_ba50* FindPlayModeUIWindow(uint32_t id);     // 0x00634DC0
     void ShowYouTubeLoginDialog();                  // 0x006360E0
     void SetYTPrompt(bool b);                       // 0x00635310
     void SetUIGroupVisible(uint32_t id, bool on);   // 0x00635760
@@ -1023,6 +1026,7 @@ struct cSPPlayModeSubModeMovie_s0063_caf0 : cSubModeBase {
     void LoadYouTubeCredentials();     // 0x0063C7F0
     void OnMovieRecorded();            // 0x0063C8F0
     void ShowMovieSavedDialog();       // 0x0063C640
+    void ShowYouTubeLoginDialog();     // 0x0063BEC0
     void SetStateB();                  // 0x0063B910
     static bool GetYTPrompt();         // 0x0063B890
 };
@@ -1624,6 +1628,7 @@ struct IWindow_s00df_47b0 {
 };
 class cSPUILayout_s00df_47b0 { public:
     uint32_t pad[3];
+    IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
 namespace SP {
 struct cGalaxyGameEntryUIStateMachine {
@@ -3218,7 +3223,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             return false;
         }
         if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-            ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+            Movie()->ShowYouTubeLoginDialog();
             gApp15e4ef0->v58();
             return false;
         }
@@ -3249,7 +3254,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
                     CalloutMessageBox(&gCalloutWhere, gKey15247e0_s0063_caf0);
                 } else {
                     if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-                        ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                        Movie()->ShowYouTubeLoginDialog();
                         return true;
                     }
                     CreateConnectingDialog();
@@ -3265,7 +3270,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             case 0x5107b19:
                 CLOSE_DIALOG;
             case 0x5107b1a:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 return true;
             default:
                 return true;
@@ -3305,10 +3310,10 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         case 12:
             switch (btn) {
             case 0x5107b19:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 break;
             case 0x5107b1a:
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
                 break;
             }
@@ -3357,7 +3362,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
         if (mb234a) {
             mb234a = false;
             if (cSPPlayModeSubModeMovie_s0063_caf0::GetYTPrompt()) {
-                ((SP::cSPPlayModeUI_s0063_54c0*)Movie())->ShowYouTubeLoginDialog();
+                Movie()->ShowYouTubeLoginDialog();
                 gApp15e4ef0->v58();
                 return false;
             }

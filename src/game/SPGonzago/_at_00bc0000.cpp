@@ -26,6 +26,7 @@ extern "C" char g_15aa9e8[];
 #include "SP/cSPGameDataUFO.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void  operator_delete__(void* p);                                                   // 0x00f47380
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" void  UninitCopyRefs_00829110(void* dest, void* first, void* last, void* a, void* b) throw(...);          // 0x00829110
 extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
@@ -60,25 +61,6 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct Owner;
-struct Src;
-void FUN_00ace0f0(Owner*, Src*);  // 0x00ace0f0
-struct PlanetRecord_s00c7_1020 {  // defined in SPGonzago/SmallFunctions.cpp
-    char* FUN_00c71020();  // 0x00c71020
-};
-struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
-    void f(unsigned int);  // 0x00d01790
-};
-struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void Destroy();  // 0x00ad92d0
-};
-void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void operator delete[](void*);  // 0x00f47380
-void f_47410(void*, void*);  // 0x00f47410
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 struct UIntVec;
 struct Vec3f;
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
@@ -148,6 +130,7 @@ using EA::Variant;
 
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
+extern "C" void* EAAllocate(uint size, const char* name, int a, int b, void* site, int line); // 0x00f473a0
 extern "C" float g_kEpsilon;   // 0x014666c0
 struct Property {
     void*    mpData;      // +0x00
@@ -301,6 +284,7 @@ struct PlanetRecord {
     uint8_t    padb8[0x13c - 0xb8];
     void*      p_13c;       // +0x13c
 
+    OtherVec* FUN_00c71020();    // 0x00c71020
     int    FUN_00c70e00();       // 0x00c70e00
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
@@ -421,7 +405,7 @@ struct HeapCompare {
         while (node) {
             DoNukeSubtree(*(void**)node);
             void* next = *(void**)((char*)node + 4);
-            operator delete[](node);
+            operator_delete__(node);
             node = next;
         }
     }
@@ -429,7 +413,7 @@ struct HeapCompare {
 };
 void  FUN_00bc1940(void* a, void* b, int depth, HeapCompare compare);  // 0x00BC1940
 extern "C" void  insertion_sort_00bbfa30(void* a, void* b) throw(...);                           // 0x00BBFA30
-extern "C" void  insertion_sort_simple(void* a, void* b) throw(...);                           // 0x00BBFB10
+void  FUN_00bbfb10(void* a, void* b);                           // 0x00BBFB10
 extern "C" void* median_00bbfbf0(void* a, void* b, void* c, HeapCompare compare) throw(...);   // 0x00BBFBF0
 void* FUN_00bbfce0(void* first, void* last, Record12 pivot,
                    HeapCompare compare);                              // 0x00BBFCE0
@@ -438,6 +422,7 @@ struct RcKeyAccessor { };        // 0x0103DE50
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x1021260
 void  __stdcall FUN_00bc0180(void* a);                          // 0x00BC0180
 void* PlanetModel();                                            // 0x00B3D350
+void* FUN_00b3d420();                                           // 0x00B3D420
 void* GetSetting9();                                            // 0x00401090
 void* FUN_008414c0(void* a);                                    // 0x008414C0
 void* FUN_00b3d450(int hash);                                   // 0x00B3D450
@@ -544,10 +529,11 @@ extern float g145cfe8;                                 // block of 4 floats (0x3
 extern void* vt014667f0[];
 extern void* vt0145cf78[];
 extern void* vt014667ec[];
+void* __cdecl operator_new(unsigned size, const char* name, int flags, int a, const char* file, int line);
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char* const kSimulator = "Simulator";
-static inline void freeBuf(void* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
+static inline void freeBuf(void* p) { if (p && ((int*)p)[-1] != 0) operator_delete__(p); }
 struct V3 {
     float x, y, z;
     V3() {}
@@ -585,6 +571,7 @@ struct FixedVec8 {                                        // fixed_vector<AutoRe
     void** mpBegin; void** mpEnd; void** mpCap;
     uint32_t a, b, overflow;
     void* buf[8];
+    void __thiscall dtor();                               // 0x00ad92d0
 };
 struct Cam {                                              // App()->vf50()->vf1c()
     virtual void v0();
@@ -708,12 +695,12 @@ struct Elem98_s00bc_4730 : fixed_vector<Quad16, 8> {
 };
 Elem98_s00bc_4730* __stdcall ElemVecAllocN(unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last);   // 0x00bc4d90
 Elem98_s00bc_4730* __cdecl ElemVecFreeN(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);               // 0x00bc3ec0
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4060(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);            // 0x00bc4060
+Elem98_s00bc_4730* __cdecl ElemVecCopyBack(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);            // 0x00bc4060
 void    __cdecl ElemVecFillN(Elem98_s00bc_4730* first, unsigned n, const Elem98_s00bc_4730* val);           // 0x00bc4280
 Elem98_s00bc_4730* __cdecl ElemVecCopyConstruct(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);       // 0x00bc4310
 Elem98_s00bc_4730* __cdecl ElemVecInsertCopy(void* out, Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dst); // 0x00bc4370
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc42d0(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out) throw(...);         // 0x00bc42d0
-extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4590(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, const Elem98_s00bc_4730* val) throw(...);     // 0x00bc4590
+Elem98_s00bc_4730* __cdecl ElemVecAssignRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);         // 0x00bc42d0
+Elem98_s00bc_4730* __cdecl ElemVecFillRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, const Elem98_s00bc_4730* val);     // 0x00bc4590
 struct ElemVecOps : fixed_vector<Elem98_s00bc_4730, 8> {
     void destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last);   // 0x00bc3f10
 };
@@ -987,6 +974,7 @@ void ElemVecOps::destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last)
 // ---- items of slice s00bc4730 end
 
 // ---- items of slice s00bc5730 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void __cdecl operator_delete_arr(void* p);              // 0x00f47380 (operator delete[])
 extern const float kAngleScale;                    // 0x0168ab34 (runtime-initialised)
 typedef unsigned short char16;
 extern const char16 gEmptyString16[1];                              // 0x01667bac
@@ -1002,7 +990,7 @@ struct string16 {
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator delete[](mpBegin);
+                operator_delete_arr(mpBegin);
         }
     }
 };
@@ -1014,7 +1002,7 @@ struct string8 {
     ~string8() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator delete[](mpBegin);
+                operator_delete_arr(mpBegin);
         }
     }
     const char* c_str() const { return mpBegin; }
@@ -1067,6 +1055,7 @@ virtual void vf9();
 virtual void vf10();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s00bc_5730** out);  // slot 11
 };
+IPropertyManager* PropertyManager();                                // 0x0067de30 SP::PropertyManager
 static inline uint32_t PropUInt32(cPropertyList_s00bc_5730* list, uint32_t id, uint32_t def) {
     Property_s00bc_5730* p;
     if (list && list->GetProperty(id, &p) && p->mType == 10)
@@ -1089,9 +1078,10 @@ struct Vector2_s00bc_5730 { float x, y; Vector2_s00bc_5730() {} Vector2_s00bc_57
 struct Vector3_s00bc_5730 { float x, y, z; Vector3_s00bc_5730() {} };
 extern "C" bool GetPropertyAsString16(cPropertyList_s00bc_5730* list, uint32_t id, string16& out) throw(...);                 // 0x006a1400
 bool GetPropertyAsUint32Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, uint32_t** out); // 0x006a0840
+bool GetPropertyAsFloatArray(cPropertyList_s00bc_5730* list, uint32_t id, int* count, float** out);     // 0x006a08b0
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector2_s00bc_5730** out) throw(...); // 0x006a0920
 bool GetPropertyAsVector3Array(cPropertyList_s00bc_5730* list, uint32_t id, int* count, Vector3_s00bc_5730** out); // 0x006a0ae0
-extern "C" bool FUN_006a0760(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out) throw(...);       // 0x006a0760
+bool GetPropertyAsBoolArray(cPropertyList_s00bc_5730* list, uint32_t id, int* count, bool** out);       // 0x006a0760
 struct random_access_iterator_tag {};
 template <typename T> struct is_pod_copy { enum { value = 0 }; };
 template <> struct is_pod_copy<uint32_t> { enum { value = 1 }; };
@@ -1282,6 +1272,7 @@ struct FxVec {                                     // vector<AutoRefCount<Effect
 struct Planet {
     void* __thiscall BuildSurfaceOrientation2(void* out, V3_s00bc_6360* pos, V3_s00bc_6360* up);      // 0x00b7f250
 };
+Planet* __cdecl GetPlanetModel();                  // 0x00b3d350 SP::PlanetModel
 void __cdecl Matrix3FromQuaternion(Mat3* out, void* q);                         // 0x0059c190
 struct Reg_s00bc_6360;
 extern "C" void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f) throw(...);   // slice s00bc34c0
@@ -1422,13 +1413,14 @@ struct SubVec {
     Sub* Erase(Sub*, Sub*);                        // @ 0x00bc7110
     void Insert(Sub*, uint32_t, const Sub&);       // @ 0x00bc7170
 };
-extern "C" void __cdecl FUN_00bc56b0(Sub** out, Sub* first, Sub* last, Sub* dst, SubVec* self) throw(...);          // 0x00bc56b0
+void* __cdecl SimNew(uint32_t size, const char* name, int a, int b, void* alloc, int line); // 0x00f473a0
+void __cdecl MoveRange5(Sub** out, Sub* first, Sub* last, Sub* dst, SubVec* self);          // 0x00bc56b0
 Sub* __cdecl CopyRange2(Sub* first, Sub* last, Sub* dst);                                   // 0x00bc56f0
-extern "C" void __cdecl FUN_00bc48c0(Sub* first, Sub* last, Sub* dst) throw(...);                                // 0x00bc48c0
+void __cdecl DestroyRange2(Sub* first, Sub* last, Sub* dst);                                // 0x00bc48c0
 void __cdecl FillCopy(Sub* dst, uint32_t n, const Sub& value);                              // 0x00bc6540
-extern "C" void __cdecl FUN_00bc65b0(Sub* dst, Sub* first, Sub* last) throw(...);                              // 0x00bc65b0
-extern "C" void __cdecl FUN_00bc6f40(Sub* pos, Sub* end, const Sub* value) throw(...);                          // 0x00bc6f40
-extern "C" Sub* __cdecl FUN_00bc6570(Sub* last, Sub* end, Sub* first) throw(...);                                    // 0x00bc6570
+void __cdecl MoveAssignRange(Sub* dst, Sub* first, Sub* last);                              // 0x00bc65b0
+void __cdecl FillValueRange(Sub* pos, Sub* end, const Sub* value);                          // 0x00bc6f40
+Sub* __cdecl ShiftTail(Sub* last, Sub* end, Sub* first);                                    // 0x00bc6570
 void __fastcall DestroyVecA(SubVec* p);            // 0x00bc5300
 void __fastcall DestroyVecB(SubVec* p);            // 0x00bc5210
 struct HashNode2 {
@@ -1482,16 +1474,18 @@ struct FixedAlloc_s00bc_6360 {
     void Commit();                                 // 0x00926640
 };
 void __fastcall DestroyList(void* p);              // 0x00bc53f0
-extern "C" void __fastcall FUN_00926640(void* p) throw(...);              // 0x00926640
+void __fastcall CommitAlloc(void* p);              // 0x00926640
 // ---- items of slice s00bc6360 end
 
 // ---- items of slice s00bc74d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl op_new(int size, const char* name, int, int, const char* file, int line);
 extern "C" void  __cdecl op_delete_(void* p);
 extern "C" void* __cdecl FUN_00bc4630();
 extern "C" void  __cdecl FUN_00bc4730();
 extern "C" void  __cdecl FUN_00bc5730(int a, int b, int c);
 extern "C" int*  __cdecl FUN_00bc79f0(void* last, void* first, void* dst);
 extern "C" int*  __cdecl FUN_00bc7a30(void* first, void* last, void* dst);
+extern "C" void    __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
 float DAT_0168ab70 = 0.0f;
 float DAT_0168ab74 = 0.0f;
@@ -1588,6 +1582,7 @@ struct WEHash {
     int   mBucketCount;  // 0x08
 
     void find(int* out, const unsigned* key);          // 0x00aea1b0
+    WE*  FUN_00bc7440(const unsigned* key);            // 0x00bc7440
 };
 struct WEMap {
     char   pad00[0x48];
@@ -1604,6 +1599,7 @@ struct IntVector {
     int* cap;     // +0x08
     void __thiscall insert(int* pos, unsigned n, const int* val);   // 0x00b97280
     void __thiscall resize(unsigned n);                             // 0x00b98ea0
+    void __thiscall reserve(unsigned n);                            // 0x00d01790
 };
 struct GridItem {
     char  pad0[8];
@@ -2119,7 +2115,7 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-extern "C" void  FUN_00926640(void*) throw(...);                             // 0x00926640 ~FixedAllocatorBase thunk
+void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670
@@ -2133,6 +2129,7 @@ bool FUN_00bcacb0(char* list, IRefCount_s00bc_a040* obj);         // 0x00bcacb0
 // ---- items of slice s00bca040 end
 
 // ---- items of slice s00bcb0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl operator_delete(void* p);                                  // 0x00f47380
 extern "C" void* __cdecl operator_new__(void* dst, int count, unsigned size);       // 0x011e073e
 extern void* vtbl_cAnimalTrap[1];                                               // 0x01466b40
 extern void* vtbl_cAnimalTrapRef[1];                                            // 0x01466b2c
@@ -2143,6 +2140,8 @@ extern "C" float g_matrixSeed;                                                  
 extern float g_eps0;                                                            // 0x013ec4b8
 float g_defaultRadius = 10.0f;                                                   // 0x01473c70
 float g_bigDistance = 9999999.0f;                                                     // 0x01466bac
+void* wrapper_alloc(unsigned size, void* p);                                        // 0x006abeb0
+void  wrapper_free(void* p);                                                        // 0x00f47410
 struct string16_s00bc_b0b0 {
     char16* mpBegin;
     char16* mpEnd;
@@ -2151,7 +2150,7 @@ struct string16_s00bc_b0b0 {
     string16_s00bc_b0b0(const string16_s00bc_b0b0& o);
     ~string16_s00bc_b0b0() {
         if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin) operator delete[](mpBegin);
+            if (mpBegin) operator_delete(mpBegin);
         }
     }
     const char16* c_str() const { return mpBegin; }
@@ -2366,6 +2365,7 @@ Vector3f g_vecZero;                                                      // 0x01
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
+float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
 extern "C" void* SpeciesArchetypes() throw(...);                                                           // 0x00d1e660
 void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
 void* GetChieftain(void* tribe);                                                // 0x00c8fd30
@@ -2374,9 +2374,10 @@ void* GetChieftain(void* tribe);                                                
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 extern "C" int   __cdecl GetTutorialToolPrice(void* tool, unsigned id, int def) throw(...);  // 0x004e1c30 cdecl
-extern "C" void  __cdecl FUN_00b1e500() throw(...);                                 // 0x00b1e500 callback
+void  __cdecl FUN_00b1e500();                                 // 0x00b1e500 callback
 extern "C" void  __cdecl CreateGameDataVector() throw(...);                                 // 0x00cd7d10 callback
 extern "C" void  __cdecl Fn_00d3d420() throw(...);                                 // 0x00d3d420 callback
+void  __cdecl FUN_00ace0f0();                                 // 0x00ace0f0 callback
 class cGameNounManager_s00bc_c010 {
  public:
     int*  __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, int e); // 0x00b21340 ret 0x14
@@ -2457,7 +2458,7 @@ void FUN_00bc0000(void* planet)
             ((Entry*)*p)->v04();
     }
     if (buf != 0 && buf[-1] != 0)
-        operator delete[](buf);
+        operator_delete__(buf);
 }
 
 // @ 0x00bc0180
@@ -2479,7 +2480,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
 
         Entry** buf = 0;
         if (cnt != 0)
-            buf = (Entry**)operator new[](cnt * 4, (char const*)("Simulator"), 0, 0, (char const*)0x13ebb38, 0xd1);
+            buf = (Entry**)EAAllocate(cnt * 4, "Simulator", 0, 0, (void*)0x13ebb38, 0xd1);
 
         void* out;
         UninitCopyRefs_00829110(&out, begin, dend, buf, 0);
@@ -2494,7 +2495,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
                 (*p)->v04();
         }
         if (buf != 0 && buf[-1] != 0)
-            operator delete[](buf);
+            operator_delete__(buf);
     }
 
     SP::PropertyManager();
@@ -2608,7 +2609,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     if (flag != 0) {
         PlanetRecord* active = (PlanetRecord*)FUN_01021260();
         if (active != 0) {
-            OtherVec* v = ((OtherVec*)((PlanetRecord_s00c7_1020*)active)->FUN_00c71020());
+            OtherVec* v = active->FUN_00c71020();
             if (v->mpBegin == v->mpEnd) {
                 FUN_00bbfeb0(active);
                 if (active->FUN_00c70e00() == 4) {
@@ -2644,7 +2645,7 @@ void FUN_00bc1700(void* first, void* last)
     while (node != 0) {
         DoNukeSubtree(*(void**)node);
         void* next = *(void**)((char*)node + 4);
-        operator delete[](node);
+        operator_delete__(node);
         node = next;
     }
 }
@@ -2667,7 +2668,7 @@ void FUN_00bc17a0(void* first, void* last, int, int, int, void* root)
     while (root != 0) {
         DoNukeSubtree(*(void**)root);
         void* next = *(void**)((char*)root + 4);
-        operator delete[](root);
+        operator_delete__(root);
         root = next;
     }
 }
@@ -2742,12 +2743,12 @@ void FUN_00bc1a50(void* first, void* last)
         if (cnt > 0x1c) {
             insertion_sort_00bbfa30(first, (char*)first + 0x150);
             FUN_00af0d40(scratch);
-            insertion_sort_simple((char*)first + 0x150, last);
+            FUN_00bbfb10((char*)first + 0x150, last);
             void* node = 0;                                     // in_stack_00000018
             while (node != 0) {
                 DoNukeSubtree(*(void**)node);
                 void* next = *(void**)((char*)node + 4);
-                operator delete[](node);
+                operator_delete__(node);
                 node = next;
             }
             return;
@@ -2758,7 +2759,7 @@ void FUN_00bc1a50(void* first, void* last)
     while (node != 0) {
         DoNukeSubtree(*(void**)node);
         void* next = *(void**)((char*)node + 4);
-        operator delete[](node);
+        operator_delete__(node);
         node = next;
     }
 }
@@ -2767,7 +2768,7 @@ void FUN_00bc1a50(void* first, void* last)
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) throw(...)
 {
     void* ctx = FUN_008414c0(community);
-    void* mgr = SP::PlantSpeciesManager();
+    void* mgr = FUN_00b3d420();
     void* owner = *(void**)((char*)community + 0x13c);
 
     // --- pass 1: collect plant species keys that no longer resolve ---
@@ -2849,11 +2850,11 @@ extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) thr
 
     FUN_00bbf2b0(community);
     if (refreshed.mpBegin != 0 && *(uint32_t*)((char*)refreshed.mpBegin - 4) != 0)
-        operator delete[]((char*)refreshed.mpBegin - 4);
+        operator_delete__((char*)refreshed.mpBegin - 4);
     if (refreshed.mpEnd != 0 && *(uint32_t*)((char*)refreshed.mpEnd - 4) != 0)
-        operator delete[]((char*)refreshed.mpEnd - 4);
+        operator_delete__((char*)refreshed.mpEnd - 4);
     if (missing.mpBegin != 0 && *(uint32_t*)((char*)missing.mpBegin - 4) != 0)
-        operator delete[]((char*)missing.mpBegin - 4);
+        operator_delete__((char*)missing.mpBegin - 4);
 }
 
 // @ 0x00bc2070
@@ -3187,7 +3188,7 @@ void __thiscall C::update(float dt)
             pos.z = pos.z * inv * f + pos.z;
         }
         v39c = pos;
-        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
+        vec.dtor();
     }
     if (b398) {
         h2cc.v[0] = v39c.x;
@@ -3314,7 +3315,7 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
     unsigned cap = sz * 2;
     if (sz == 0) cap = 1;
     if (cap <= n + sz) cap = n + sz;
-    A12* nb = cap ? (A12*)operator new[](cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
+    A12* nb = cap ? (A12*)operator_new(cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
     A12* p = FUN_00a11310(mpBegin, pos, nb);
     FUN_00512050(&out, (A12*)first, (A12*)last, p, first);
     A12* ne = FUN_00a11310(pos, mpEnd, out);
@@ -3412,7 +3413,7 @@ void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint3
     unsigned cap = sz * 2;
     if (sz == 0) cap = 1;
     if (cap <= n + sz) cap = n + sz;
-    uint32_t* nb = cap ? (uint32_t*)operator new[](cap * 4, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
+    uint32_t* nb = cap ? (uint32_t*)operator_new(cap * 4, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
     unsigned head = (char*)pos - (char*)mpBegin;
     uint32_t* p = (uint32_t*)memcpy(nb, mpBegin, head);
     uint32_t* d = p + (head >> 2);
@@ -3435,7 +3436,7 @@ void PropRecord::destroy()
 {
     char* begin = mName.mpBegin;
     if ((mName.mpCapacity - begin) > 1 && begin != 0 && begin != mName.mpBuffer)
-        operator delete[](begin);
+        operator_delete__(begin);
 
     ElemVecOps* lv = (ElemVecOps*)&mLists;
     lv->destroyRange(lv->mpBegin, lv->mpEnd);
@@ -3612,7 +3613,7 @@ void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730
             cap = len;
         Elem98_s00bc_4730* newBuf;
         if (cap != 0)
-            newBuf = (Elem98_s00bc_4730*)operator new[](cap * 0x98, kSimulator, 0, 0, kAllocFile, 0xd1);
+            newBuf = (Elem98_s00bc_4730*)operator_new(cap * 0x98, kSimulator, 0, 0, kAllocFile, 0xd1);
         else
             newBuf = 0;
         Elem98_s00bc_4730* mid = ElemVecCopyConstruct(mpBegin, pos, newBuf);
@@ -3638,8 +3639,8 @@ void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730
         void* sret;
         ElemVecInsertCopy(&sret, first, oldEnd, oldEnd);
         mpEnd = oldEnd + n;
-        FUN_00bc4060(pos, first, oldEnd);
-        FUN_00bc4590(pos, pos + n, &tmp);
+        ElemVecCopyBack(pos, first, oldEnd);
+        ElemVecFillRange(pos, pos + n, &tmp);
     } else {
         ElemVecFillN(mpEnd, n - tailCount, &tmp);
         mpEnd = mpEnd + (n - tailCount);
@@ -3647,7 +3648,7 @@ void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730
         void* sret;
         ElemVecInsertCopy(&sret, pos, mid, mpEnd);
         mpEnd = mpEnd + tailCount;
-        FUN_00bc4590(pos, mid, &tmp);
+        ElemVecFillRange(pos, mid, &tmp);
     }
     freeBuf(tmp.mpBegin);
 }
@@ -3684,12 +3685,12 @@ ElemVec* ElemVec::assign(const ElemVec& src)
     unsigned cur = size();
     if (cur < n) {
         // assign the overlapping prefix, then copy-construct the tail into the spare slots
-        FUN_00bc42d0(sfirst, sfirst + cur, mpBegin);
+        ElemVecAssignRange(sfirst, sfirst + cur, mpBegin);
         void* sret;
         ElemVecInsertCopy(&sret, sfirst + cur, src.mpEnd, mpEnd);
         mpEnd = mpBegin + n;
     } else {
-        ElemVec* r = (ElemVec*)FUN_00bc42d0(sfirst, sfirst + n, mpBegin);
+        ElemVec* r = (ElemVec*)ElemVecAssignRange(sfirst, sfirst + n, mpBegin);
         ElemVecOps* self = (ElemVecOps*)this;
         self->destroyRange((Elem98_s00bc_4730*)r, mpEnd);
         mpEnd = mpBegin + n;
@@ -3843,7 +3844,7 @@ void PropRecord::copyFrom(const PropRecord& src)
         const char* first = src.mName.mpBegin;
         size_t n = (size_t)(src.mName.mpEnd - first);
         if ((size_t)(mName.mpCapacity - mName.mpBegin) < n) {
-            char* buf = (char*)operator new[]((unsigned)(n + 1), kSimulator, 0, 0, kAllocFile, 0xd1);
+            char* buf = (char*)operator_new((unsigned)(n + 1), kSimulator, 0, 0, kAllocFile, 0xd1);
             mName.mpBegin = mName.mpEnd = buf;
             mName.mpCapacity = buf + n + 1;
         }
@@ -3869,7 +3870,7 @@ void PropRecord::copyFrom(const PropRecord& src)
 bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* out)
 {
     AutoRefCount<cPropertyList_s00bc_5730> list;
-    if (!((IPropertyManager*)SP::PropertyManager())->GetPropertyList(instance, group, &list.mpObject))
+    if (!PropertyManager()->GetPropertyList(instance, group, &list.mpObject))
         return false;
 
     string16 name;
@@ -3957,7 +3958,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
 
     out->mAngles.resize_inline(total);
     float* angles;
-    if (SP::GetPropertyAsFloatArray((SP::cPropertyList const*)list.mpObject, 0x049a2146, &n, &angles)) {
+    if (GetPropertyAsFloatArray(list.mpObject, 0x049a2146, &n, &angles)) {
         if (n > total)
             n = total;
         int i;
@@ -3970,7 +3971,7 @@ bool ReadPropRecord(uint32_t instance, uint32_t group, PropRecord_s00bc_5730* ou
     out->mFlags.resize_inline(total);
     bool* flags;
     int i = 0;
-    if (FUN_006a0760(list.mpObject, 0x0611b46c, &n, &flags)) {
+    if (GetPropertyAsBoolArray(list.mpObject, 0x0611b46c, &n, &flags)) {
         if (n > total)
             n = total;
         for (; i < n; ++i)
@@ -4186,7 +4187,7 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
                         Transform t;
                         t.SetOffset(pos3);
                         uint32_t quatBuf[4];
-                        void* q = ((Planet*)SP::PlanetModel())->BuildSurfaceOrientation2(quatBuf, &pos3, &e->b);
+                        void* q = GetPlanetModel()->BuildSurfaceOrientation2(quatBuf, &pos3, &e->b);
                         Mat3 m;
                         Matrix3FromQuaternion(&m, q);
                         t.SetRotation(m);
@@ -4256,12 +4257,12 @@ void __thiscall Reg_s00bc_6360::Update(int, int)
 SubVec::SubVec(const SubVec& src)
 {
     int n = (int)(((char*)src.e - (char*)src.b) / 0x7b4);
-    Sub* p = n ? (Sub*)operator new[]((uint32_t)n * 0x7b4, "Simulator", 0, 0, (char const*)0x13ebb38, 0xd1) : 0;
+    Sub* p = n ? (Sub*)SimNew((uint32_t)n * 0x7b4, "Simulator", 0, 0, (void*)0x13ebb38, 0xd1) : 0;
     b = p;
     e = p;
     c = p + n;
     Sub* outEnd = p;
-    FUN_00bc56b0(&outEnd, src.b, src.e, p, (SubVec*)&src);
+    MoveRange5(&outEnd, src.b, src.e, p, (SubVec*)&src);
     e = outEnd;
 }
 
@@ -4281,7 +4282,7 @@ void HashMap::ClearBuckets(void** bucketArray, uint32_t n)
                 ++p;
             }
             freeBuf(cur->begin);
-            operator delete[](cur);
+            operator_delete__(cur);
         }
         bucketArray[i] = 0;
         ++i;
@@ -4305,10 +4306,10 @@ void SimClass::Destroy()
     m->ClearBuckets((void**)m->buckets, m->bucketCount);
     m->size = 0;
     if (m->bucketCount > 1)
-        operator delete[](m->buckets);
+        operator_delete__(m->buckets);
     ListHead* l = &list;
     DestroyList(l);
-    FUN_00926640(&l->alloc);
+    CommitAlloc(&l->alloc);
     BaseDtor();
 }
 
@@ -4316,7 +4317,7 @@ void SimClass::Destroy()
 Sub* SubVec::Erase(Sub* first, Sub* last)
 {
     Sub* end = e;
-    Sub* newEnd = FUN_00bc6570(last, end, first);
+    Sub* newEnd = ShiftTail(last, end, first);
     Sub* oldEnd = e;
     for (Sub* p = newEnd; p < oldEnd; ++p)
         SubDtor(p);
@@ -4340,15 +4341,15 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
         if (newCap == 0)
             nb = 0;
         else
-            nb = (Sub*)operator new[](newCap * 0x7b4, kSimulator, 0, 0, (char const*)kAllocFile, 0xd1);
+            nb = (Sub*)SimNew(newCap * 0x7b4, kSimulator, 0, 0, (void*)kAllocFile, 0xd1);
         Sub* mid = CopyRange2(b, pos, nb);
-        FUN_00bc48c0(b, pos, nb);
+        DestroyRange2(b, pos, nb);
         FillCopy(mid, n, value);
         Sub* mid2 = mid + n;
         Sub* end2 = CopyRange2(pos, e, mid2);
-        FUN_00bc48c0(pos, e, mid2);
+        DestroyRange2(pos, e, mid2);
         if (b && ((int*)b)[-1] != 0)
-            operator delete[]((void*)b);
+            operator_delete__((void*)b);
         b = nb;
         e = end2;
         c = nb + newCap;
@@ -4362,22 +4363,23 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
     if (n < tailN) {
         Sub* srcFirst = oldEnd - n;
         Sub* outEnd = oldEnd;
-        FUN_00bc56b0(&outEnd, srcFirst, oldEnd, oldEnd, this);
+        MoveRange5(&outEnd, srcFirst, oldEnd, oldEnd, this);
         e += n;
-        FUN_00bc65b0(pos, srcFirst, oldEnd);
+        MoveAssignRange(pos, srcFirst, oldEnd);
         Sub* fillEnd = pos + n;
-        FUN_00bc6f40(pos, fillEnd, &tmp);
+        FillValueRange(pos, fillEnd, &tmp);
     } else {
         FillCopy(oldEnd, n - tailN, tmp);
         e += n - tailN;
         Sub* outEnd = e;
-        FUN_00bc56b0(&outEnd, pos, oldEnd, e, this);
+        MoveRange5(&outEnd, pos, oldEnd, e, this);
         e += tailN;
-        FUN_00bc6f40(pos, oldEnd, &tmp);
+        FillValueRange(pos, oldEnd, &tmp);
     }
     SubDtor(&tmp);
 }
 
+extern "C" void __cdecl FUN_00f47410(int);      // 0x00f47410
 extern "C" char g_154df28[];                    // empty hash-bucket sentinel
 
 // @ 0x00bc7380
@@ -4387,7 +4389,7 @@ SimClass::SimClass()
     vtbl0 = (uint32_t)g_1466898;
     vtbl1 = (uint32_t)g_1466890;
     uint32_t zero = 0;
-    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)FUN_006abeb0, (void*)&f_47410, "Simulator/list");
+    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)FUN_006abeb0, (void*)FUN_00f47410, "Simulator/list");
     ListHead* l = &list;
     l->alloc = fa.st;
     l->next = (Node2*)l;
@@ -4455,7 +4457,7 @@ void __cdecl FUN_00bc7570(int propId, WE* self)
             FUN_00bc5730(list.begin[i], propId, (int)((char*)self->begin + i * 0x7b4));
     }
     if (list.begin != 0 && list.begin[-1] != 0)
-        operator delete[](list.begin);
+        FUN_00f47380(list.begin);
 }
 
 // @ 0x00bc7610
@@ -4467,7 +4469,7 @@ WE* WEMap::FUN_00bc7610(unsigned key, char create)
     mHash.find(iter, &key);
     if (create == 0 && (int*)iter[0] != mHash.mBuckets[mHash.mBucketCount])
         return (WE*)(iter[0] + 4);
-    WE* w = ((WE*)((HashMap*)&mHash)->FindOrAdd(&key));
+    WE* w = mHash.FUN_00bc7440(&key);
     ((SubVec*)w)->Erase((Sub*)w->begin, (Sub*)w->end);
     FUN_00bc7570((int)key, w);
     return w;
@@ -4694,7 +4696,7 @@ void WE::FUN_00bc7b70(uint newCap)
         if (newCap == 0) {
             newBuf = 0;
         } else {
-            newBuf = (int)operator new[](newCap * 0x3c, "Simulator", 0, 0,
+            newBuf = (int)op_new(newCap * 0x3c, "Simulator", 0, 0,
                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         }
         oldBegin = (int)begin;
@@ -4748,7 +4750,7 @@ void WE::FUN_00bc7ca0(Rec_s00bc_74d0* param_2, int* param_3)
         local_4 = local_4 * 2;
     }
     if (local_4 != 0) {
-        local_8 = (int)operator new[](local_4 * 0x3c, "Simulator", 0, 0,
+        local_8 = (int)op_new(local_4 * 0x3c, "Simulator", 0, 0,
                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     Rec_s00bc_74d0* iVar1 = begin;
@@ -4837,7 +4839,7 @@ uint WE::FUN_00bc7e80(int src)
 // @ 0x00bc7f80
 WE** __fastcall FUN_00bc7f80(WE** ppOut)
 {
-    WE* events = (WE*)operator new[](0xa0, "Simulator/cWorldEventsData", 0, 0, 0, 0);
+    WE* events = (WE*)op_new(0xa0, "Simulator/cWorldEventsData", 0, 0, 0, 0);
     if (events != 0) {
         events->begin = 0;
         events->end = 0;
@@ -4885,7 +4887,7 @@ void __thiscall WEHolder::FUN_00bc8080(const float* pos, float radius, IntVector
     memcpy(out->begin, out->end, 0);
     int q = (int)(blank_end - (char*)out->begin) >> 2;
     out->end = (int*)(blank_end - q * 4);
-    ((V_00d01790*)out)->f(n);
+    out->reserve(n);
 
     for (int i = 0; i < n; ++i) {
         GridItem* item = (GridItem*)buf[i];
@@ -6604,7 +6606,7 @@ cAgentOrderManager::~cAgentOrderManager()
     char* arr = mArrayBegin;
     char* arrEnd = mArrayEnd;
     if (arrEnd - arr > 1 && arr != 0) {
-        operator delete[](arr);
+        FUN_00f47380(arr);
     }
 
     {
@@ -6626,7 +6628,7 @@ cAgentOrderManager::~cAgentOrderManager()
     }
     char* ap = (char*)mArray;
     if (ap != 0 && *(int*)(ap - 4) != 0) {
-        operator delete[](ap);
+        FUN_00f47380(ap);
     }
 
     char* p = (char*)this + 0x1f4;
@@ -6808,13 +6810,13 @@ cVarListEditor* cVarListEditor::Construct()
     mpItem = 0;
 
     {
-        FixedAllocatorBase a(0x98, 8, 1, 0, -1, (void*)&FUN_006abeb0, (void*)&f_47410, "Simulator/list");
+        FixedAllocatorBase a(0x98, 8, 1, 0, -1, (void*)&wrapper_alloc, (void*)&wrapper_free, "Simulator/list");
         mList1.mAlloc = a;
         mList1.mpNext = (ListNode*)&mList1;
         mList1.mpPrev = (ListNode*)&mList1;
     }
     {
-        FixedAllocatorBase a(0x28, 4, 8, 0, -1, (void*)&FUN_006abeb0, (void*)&f_47410, "Simulator/list");
+        FixedAllocatorBase a(0x28, 4, 8, 0, -1, (void*)&wrapper_alloc, (void*)&wrapper_free, "Simulator/list");
         mList2.mAlloc = a;
         mList2.mpNext = (ListNode*)&mList2;
         mList2.mpPrev = (ListNode*)&mList2;
@@ -6883,7 +6885,7 @@ int cVarListEditor::SelectByName(const char* name, int a, const char* c)
 // @ 0x00bcb590
 RawList* RawList::Construct()
 {
-    FixedAllocatorBase a(0x234, 4, 0x20, 0, -1, (void*)&FUN_006abeb0, (void*)&f_47410, "Simulator/list");
+    FixedAllocatorBase a(0x234, 4, 0x20, 0, -1, (void*)&wrapper_alloc, (void*)&wrapper_free, "Simulator/list");
     mAlloc = a;
     mpNext = (ListNode*)this;
     mpPrev = (ListNode*)this;
@@ -6932,7 +6934,7 @@ void cVarListEditor::SetListObject(VarSource* item)
 struct OwnedVarList : RawList
 {
     ~OwnedVarList() { Clear(); }
-    static void operator delete(void* p) { operator delete[](p); }
+    static void operator delete(void* p) { operator_delete(p); }
 };
 
 // @ 0x00bcb700
@@ -7056,7 +7058,7 @@ cAnimalTrap* cAnimalTrap::ScalarDeletingDtor(unsigned flags)
     ((CSpatialOps*)&mSpatial)->DtorBody();
     ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
     if (flags & 1)
-        operator delete[](this);
+        operator_delete(this);
     return this;
 }
 
@@ -7128,7 +7130,7 @@ void cAnimalTrap::Update()
     }
 
     void* propOwner = SpeciesArchetypes();
-    float radius = SP::GetPropertyFloat((SP::cPropertyList const*)(*(void**)(*(uint32_t*)((char*)propOwner + 0x1c) + 0x130)),
+    float radius = GetPropertyFloat(*(void**)(*(uint32_t*)((char*)propOwner + 0x1c) + 0x130),
                                     0xb1112498, g_defaultRadius);
 
     struct BufHolder { uint32_t mOwner; void* mItems[32]; };
@@ -7170,7 +7172,7 @@ void cAnimalTrap::Update()
             ((void (__thiscall*)(void*))(*(void***)obj)[0xc0 / 4])(obj);
     }
     if (vec.mpBegin && *(uint32_t*)(vec.mpBegin - 1))
-        operator delete[](vec.mpBegin);
+        operator_delete(vec.mpBegin);
 }
 
 // @ 0x00bcc010
@@ -7213,7 +7215,7 @@ void __thiscall cTribeTool::bcc010()
     int    count = 0;
     cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
     int*   vec = nm->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                       (void*)&FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
+                                       (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
     int*   p   = (int*)vec[1];
     while (p != (int*)vec[2]) {
         if ((unsigned)count >= (unsigned)selA) break;

@@ -11,14 +11,10 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
-class hkBoxBoxManifold;
-struct hkCylinderShape_s00a0_ab60 {  // defined in SPCreatureAnim/SmallFunctions.cpp
-    float getCylinderRadius();  // 0x00a0ab60
-};
 int FUN_0110fa20(int*, unsigned char*, float*, float*);  // 0x0110fa20
 struct hkRemovePointSink;
-extern "C" void FUN_0110fdd0(unsigned char*, hkRemovePointSink*) throw(...);  // 0x0110fdd0
-extern "C" void hkGskManifold_removePoint(unsigned char*, int) throw(...);  // 0x0110fd70
+void FUN_0110fdd0(unsigned char*, hkRemovePointSink*);  // 0x0110fdd0
+void hkGskManifold_removePoint(unsigned char*, int);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -166,6 +162,7 @@ public:
     virtual void* v0();          // +0x00  deleting destructor
     uint16_t m_memSizeAndFlags;  // +0x04
     uint16_t m_referenceCount;   // +0x06
+    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment); // 0x0107db10
 };
 // hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
 class hkDefaultToiResourceMgr
@@ -716,17 +713,17 @@ void hkLs_toiActivateEntitiesAndCheckConstraints(hkProcessCollisionInput_s010f_2
 void hkLs_backstepAndFreezeEntireIsland(hkReal time, hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags,
                                         hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entitiesOut);                                  // 0x010F17F0
 void hkLs_restoreTransformOnBodiesWithUpdatedTransform(hkSimulationIsland_s010f_25f0* island, hkFixedArray_s010f_25f0<unsigned char>& flags);   // 0x010F18D0
-extern "C" void hkLs_copyVelocitiesToAccumulators(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew) throw(...);   // 0x010F0610
+void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema, int numNew);   // 0x010F0610
 void hkLs_sortSchemasOfFrozenEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& firstNonActiveSchema,
                                            hkFixedArray_s010f_25f0<unsigned char>& flags);                            // 0x010F06D0
 void hkLs_copyVelocitiesToAccumulators(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities);      // 0x010F0790
 hkBool_s010f_25f0 hkLs_areConstraintsSatisfied(hkConstraintSolverResources& r, hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas,
                                     hkProcessCollisionInput_s010f_25f0* input, hkArray_s010f_25f0<hkConstraintViolationInfo>* violatedOut);   // 0x010F1690
-extern "C" void hkWorldAgentUtil_invalidateTimOfEntity(hkEntity_s010f_25f0* entity, hkProcessCollisionInput_s010f_25f0* input) throw(...);                        // 0x010A3890
+void hkLs_invalidateTimsOfEntity(hkEntity_s010f_25f0* entity, hkProcessCollisionInput_s010f_25f0* input);                        // 0x010A3890
 static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntity_s010f_25f0*>& entities, hkWorld_s010f_25f0* world)
 {
     for (int i = 0; i < entities.getSize(); i++)
-        hkWorldAgentUtil_invalidateTimOfEntity(entities[i], world->m_collisionInput);
+        hkLs_invalidateTimsOfEntity(entities[i], world->m_collisionInput);
 }
 // ---- items of slice s010f25f0 end
 
@@ -1141,7 +1138,7 @@ public:
     hkVector4_s010f_d4c0      m_manifoldNormalB;           // +0x40
 
     void removePoint(int index);   // 0x010ec4a0
-    hkBoxBoxManifold* init();                   // 0x010ec500
+    void init();                   // 0x010ec500
 };
 class hkBoxBoxCollisionDetection {
 public:
@@ -1213,6 +1210,7 @@ extern "C" void     __cdecl hkBoxBoxAgent3_commitPotential(hkAgentEntry_s010f_d4
 extern "C" void*    __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentEntry_s010f_d4c0* entry,
                                                    void* agentData, hkVector4_s010f_d4c0* separatingNormal,
                                                    hkProcessCollisionOutput_s010f_d4c0& result);                          // 0x010fdbe0
+extern "C" void     __cdecl hkBoxBox_createZombie(hkAgentEntry_s010f_d4c0* entry, void* agentData, hkContactPointId id);  // 0x00c2e4e0
 extern "C" void*    __cdecl hkPredGskCylinderAgent3_create(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry,
                                                            void* agentData);                               // 0x010fdf30
 extern "C" void*    __cdecl hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry_s010f_d4c0* entry, void* cache);      // 0x010ff820
@@ -1295,6 +1293,7 @@ class hkCylinderShape : public hkShape_s010f_df80 { public:
     hkVector4_s010f_df80 m_vertexB;            // +0x30
     hkVector4_s010f_df80 m_perpendicular1;     // +0x40
     hkVector4_s010f_df80 m_perpendicular2;     // +0x50
+    float getCylinderRadius() const;   // 0x00a0ab60 (out of line)
 };
 class hkCapsuleShape_s010f_df80 : public hkShape_s010f_df80 { public:
     hkVector4_s010f_df80 m_vertexA;            // +0x10
@@ -1480,7 +1479,7 @@ static __forceinline void replaceCylindersByCapsules(const hkCdBody_s010f_df80**
             const hkCylinderShape* cyl = static_cast<const hkCylinderShape*>((*bodyPtr[i])->m_shape);
             const float convexRadius = cyl->m_radius;
             hkCapsuleShape_s010f_df80* capsule = new hkCapsuleShape_s010f_df80(cyl->m_vertexA, cyl->m_vertexB,
-                                                         ((hkCylinderShape_s00a0_ab60*)cyl)->getCylinderRadius() + convexRadius + 0.002f);
+                                                         cyl->getCylinderRadius() + convexRadius + 0.002f);
             hkCdBody_s010f_df80* body = new (&tmpBodies[i]) hkCdBody_s010f_df80(*bodyPtr[i]);
             body->setShape(capsule, body->m_parent->m_shapeKey);
             savedBodies[i] = *bodyPtr[i];
@@ -1963,7 +1962,7 @@ void ContinuousSim::destroy()
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
         int bytes = (mCapacityAndFlags & 0x3fffffff) << 6;
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, bytes, 0x14);
+        tm->deallocateChunk(mArrayData, bytes, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
 }
@@ -2053,7 +2052,7 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
     }
     if (mCapacityAndFlags >= 0) {
         hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        ((hkThreadMemory*)tm)->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        tm->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {
@@ -2194,7 +2193,7 @@ void hkLs_localizedSolveToi(const hkToiResources& toiResources, hkConstraintSolv
                             activeEntities.pushBackUnchecked(newEntities[k]);
                     }
 
-                    hkLs_copyVelocitiesToAccumulators(schemas, firstNonActiveSchema, newConstraints.getSize());
+                    hkLs_sortSchemasOfFixedEntitiesFirst(schemas, firstNonActiveSchema, newConstraints.getSize());
                     hkLs_sortSchemasOfFrozenEntitiesFirst(schemas, firstNonActiveSchema, entityState);
                     hkConstraintSolverSetup::resetSolverBuffers(solverResources, 1);
 
@@ -2779,7 +2778,7 @@ void __cdecl hkCapsuleTriangleAgent3_register(hkCollisionDispatcher_s010f_d4c0* 
     funcs.m_cleanupFunc         = (void (*)())&hkCapsuleTriangleAgent3_cleanup;
     funcs.m_removePointFunc     = (void (*)())&hkCapsuleTriangleAgent3_removePoint;
     funcs.m_commitPotentialFunc = (void (*)())&hkCapsuleTriangleAgent3_commitPotential;
-    funcs.m_createZombieFunc    = (void (*)())(void (__cdecl*)(hkAgentEntry_s010f_d4c0*, void*, hkContactPointId))&NoOp;
+    funcs.m_createZombieFunc    = (void (*)())&hkBoxBox_createZombie;
     funcs.m_invalidateTimFunc   = 0;
     funcs.m_warpTimeFunc        = 0;
     funcs.m_ignoreSymmetricVersion = hkBool_s010f_d4c0(false);
@@ -2923,7 +2922,7 @@ void __cdecl hkBoxBoxAgent3_register(hkCollisionDispatcher_s010f_d4c0* dispatche
     funcs.m_cleanupFunc         = (void (*)())&hkBoxBoxAgent3_destroy;
     funcs.m_removePointFunc     = (void (*)())&hkBoxBoxAgent3_removePoint;
     funcs.m_commitPotentialFunc = (void (*)())&hkBoxBoxAgent3_commitPotential;
-    funcs.m_createZombieFunc    = (void (*)())(void (__cdecl*)(hkAgentEntry_s010f_d4c0*, void*, hkContactPointId))&NoOp;
+    funcs.m_createZombieFunc    = (void (*)())&hkBoxBox_createZombie;
     funcs.m_invalidateTimFunc   = 0;
     funcs.m_warpTimeFunc        = 0;
     funcs.m_ignoreSymmetricVersion = hkBool_s010f_d4c0(false);

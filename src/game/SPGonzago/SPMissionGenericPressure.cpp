@@ -416,7 +416,9 @@ public:
     void   TriggerUIUpdate();                          // 0x00c47d80
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
+    void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
     void   FUN_00c46b80();                             // 0x00c46b80
+    void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
 };
 }
 namespace SP {
@@ -507,7 +509,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
             GetText(0x40951cd1, &text);
             uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
             EventLog()->ModifyEventText(eventID, text.mpBegin);
-            ((O_00c48e50*)this)->push(eventID);
+            FUN_00c48e50(eventID);
             mEventID = (int32_t)eventID;
 
             int32_t numGroups = mpActivePlanet->FUN_00c710c0();

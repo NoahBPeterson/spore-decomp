@@ -583,6 +583,7 @@ struct VOB { G2  virtual void   f0c(void*, float, void*); }; // slot 3 (0xc)
 struct Pair8 { int a, b; };
 struct Ext {
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
+    int*  FUN_00b51780(void*, u32_s00b5_1b00);
     void  FUN_00833840(void*, void*);
     int*  FUN_00645ed0(void*, void*);
     void  FUN_00b4f930(void*, void*, void*);
@@ -838,6 +839,7 @@ struct HkAabbPhantom {
 };
 struct HkWorld_s00b5_37f0 {
     void* addPhantom(void* phantom);        // 0x1083320
+    void  removePhantom(void* phantom);     // 0x1083400
 };
 struct HkCdBody {
 virtual void*  v00();
@@ -1124,6 +1126,7 @@ struct AllocVec {
     char m_pad2c[0x4];
     void* m_empty;         // +0x30
 
+    void __thiscall Deallocate(void* begin, uint32_t capacity);  // 0x00a42fe0
     void Clear();
 };
 void AllocVec::Clear()
@@ -1195,6 +1198,7 @@ struct HkHashTable {
     void* m_empty;           // +0x30
 
     uint32_t* FindRef(HkValueRange* key);                  // 0x00b577d0
+    HkHashIter* Find(HkHashIter* out, HkValueRange* key);   // 0x00b51bb0
     void Erase(HkValueRange* key);                          // 0x00b51c20
     void Begin(HkHashIter* out);                            // 0x00594410
     void DoFreeNodes(void** buckets, uint32_t count);       // 0x00a1b6c0
@@ -1570,6 +1574,7 @@ struct BodyMap : FixedHashTable<BodyNode> {
     u8 mBuffers[0x1440 - 0x34];
 
     BodyMap(const BodyMap& other);                                           // 0x00b54640
+    void DoFreeNodes(BodyNode** buckets, u32 n);                             // 0x00a1b6c0
     BodyIterator find(const u32& key);                                       // 0x00645ed0
     BodyIterator erase(BodyIterator it);                                     // 0x00b51640
     hkRigidBody_s00b5_a750*& operator[](const u32& key);                                // 0x00b54750
@@ -4101,7 +4106,7 @@ void HkSelectOwner::Select(HkPtrPair* pair)
 
     void* endNode = m_table.m_buckets[m_table.m_bucketCount];
     HkHashIter it;
-    ((PairTimerTable*)&m_table)->M_b51bb0((void**)&it, (int*)&key);
+    m_table.Find(&it, &key);
     if (it.m_node != endNode) {
         pair->m_flag = 1;
         return;
