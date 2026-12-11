@@ -44,23 +44,6 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
-struct Elem38_s0052_66f0;
-struct VectorElem38 {  // defined in SPBake/_at_00520000.cpp
-    Elem38_s0052_66f0* erase(Elem38_s0052_66f0*, Elem38_s0052_66f0*);  // 0x005266f0
-};
-struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
-    int Release();  // 0x00402420
-};
-struct FixedVec8 {  // defined in SPBake/_at_00520000.cpp
-    void Free();  // 0x00526a40
-};
-struct DequeElem48 {  // defined in SPBake/_at_00520000.cpp
-    void DoPopFront();  // 0x00527110
-};
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
 namespace nSPSkinner {
 struct cMeshAORenderRetail {  // defined in SPBake/SPSkinnerPaintRender.cpp
     void Unload();  // 0x00516d30
@@ -70,7 +53,6 @@ struct VectorU32 {  // defined in SPBake/SPEditorResource.cpp
 };
 struct VectorElem40 {  // defined in SPBake/_at_00520000.cpp
     void set_capacity(unsigned int);  // 0x005264d0
-    void resize(unsigned int);  // 0x00526450
 };
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 struct cSPVector3;
@@ -422,6 +404,7 @@ struct ParticleVector : public ParticleVectorBase {
     void push_back();
     void DoInsertValues(cPaintParticleElem* position, size_type n, const value_type& value); // 0x00527570
     void DoInsertValue(cPaintParticleElem* position, const value_type& value);               // 0x005267c0
+    cPaintParticleElem* erase(cPaintParticleElem* first, cPaintParticleElem* last);          // 0x005266f0
     void insert(cPaintParticleElem* position, size_type n, const value_type& value)
     {
         DoInsertValues(position, n, value);
@@ -439,11 +422,13 @@ struct ScriptPairQueue {
 
 struct BrushHitDeque : public eastl::deque<nSPSkinner::cPaintBrushHit, eastl::allocator, 4> {
     void pop_front();
+    void DoPopFront();                                                       // 0x00527110
     bool empty() const;                                                      // 0x00425430
     const nSPSkinner::cPaintBrushHit& front() const;                         // 0x00501e20
 };
 
 struct VectorEmptyHelper {
+    bool empty() const;                                                      // 0x00526430
 };
 
 struct cPaintListView {
@@ -477,6 +462,7 @@ struct AtomicTextureRef {
     uint32_t mFlags;
     volatile long mRefCount;
     void AddRef() { _InterlockedIncrement(&mRefCount); }
+    void Release();                                                          // 0x00402420
 };
 template <class T> struct AtomicRefSlot {
     T* mp;
@@ -485,7 +471,7 @@ template <class T> struct AtomicRefSlot {
         T* old = mp;
         if (p) p->AddRef();
         mp = p;
-        if (old) ((AtomicRefCounted*)old)->Release();
+        if (old) old->Release();
         return *this;
     }
     __forceinline void Clear() { if (mp) *this = 0; }
@@ -521,6 +507,7 @@ struct AutoRefCount_s0052_5360 {
 };
 struct UIntVecZPR : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
     typedef uint32_t size_type;
+    bool empty() const;                                                      // 0x00526430
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
     uint32_t* erase(uint32_t* first, uint32_t* last);                        // 0x004769b0
     void clear() { erase(mpBegin, mpEnd); }
@@ -692,6 +679,7 @@ struct cRefCountedThiscall_ec70 {
     void* vtbl;
     int mRefCount;
     int AddRef() { return mRefCount++ + 1; }
+    int Release();                                                           // 0x00453540
 };
 struct cTexInstThiscall_ec70 : public SP::cTextureInstance {
     int AddRef() { return _InterlockedIncrement((long volatile*)&mRefCount); }
@@ -721,7 +709,7 @@ static __forceinline void SetRefCounted_ec70(EA::AutoRefCount<cRefCountedThiscal
             p->AddRef();
         slot.mpObject = p;
         if (old)
-            ((EA::RefCountTemplate<int>*)old)->Release();
+            old->Release();
     }
 }
 
@@ -1055,7 +1043,7 @@ struct ScriptQueueFV : public eastl::fixed_vector<eastl::pair<unsigned int, unsi
     {
         for (iterator p = mpBegin; p < mpEnd; ++p) {}
         ScratchSlots<3>();
-        ((FixedVec8*)this)->Free();
+        DoFree();
     }
     const_iterator begin() const { return mpBegin; }
     const_iterator end() const { return mpEnd; }
@@ -1078,6 +1066,7 @@ struct ScriptQueueFV : public eastl::fixed_vector<eastl::pair<unsigned int, unsi
     }
     iterator erase(iterator first, iterator last);                                               // 0x00530c80
     void DoAssign(const_iterator first, const_iterator last, ScriptQueueFalseType);              // 0x005283d0
+    void DoFree();                                                                                 // 0x00526a40
 };
 
 static __forceinline void ResetAndCopyAOCache_19d0(EA::AutoRefCount<SP::cTextureInstance>& cache)
@@ -1085,7 +1074,7 @@ static __forceinline void ResetAndCopyAOCache_19d0(EA::AutoRefCount<SP::cTexture
     if (cache.mpObject) {
         AtomicTextureRef* old = (AtomicTextureRef*)cache.mpObject;
         cache.mpObject = 0;
-        ((AtomicRefCounted*)old)->Release();
+        old->Release();
     }
     ExtractGreenChannelTexture((SP::cTextureInstance**)&cache);
 }
@@ -1440,9 +1429,11 @@ struct RetailAutoRef_2b40 {
 };
 
 struct BoneInfoVec_2b40 : public eastl::vector<nSPSkinner::cCreatureBone, sp_vector_allocator> {
+    void resize(int n); // 0x00526450
 };
 
 struct cPropListBool_2b40 : public SP::cPropertyList {
+    bool GetBool(unsigned int id); // 0x006a25a0
 };
 
 struct ChainWeight { float operator()(int bone); };
@@ -1546,7 +1537,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
             {
                 cRetailCreatureBlock* bones = AsRetailSkin(skinObj)->mResource->mBlocks.mpBegin;
                 count = (int)AsRetailSkin(skinObj)->mResource->mBlocks.size();
-                ((VectorElem40*)&gBoneInfos)->resize(count);
+                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(count);
                 ScratchSlots<19>();
 
                 {
@@ -1591,7 +1582,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
                     }
                 }
 
-                ((VectorElem40*)&gBoneInfos)->resize(MaxVal(lastChain, lastLeaf) + 1);
+                ((BoneInfoVec_2b40*)&gBoneInfos)->resize(MaxVal(lastChain, lastLeaf) + 1);
                 ScratchSlots<19>();
 
                 for (int j = (int)gBoneInfos.size(); j < count; ++j) {
@@ -1644,7 +1635,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
         mBuildMeshJob->Resume();
         mIsAOCaptured = false;
         mIsAOCapturing = false;
-        mIsAOEnabled = ((SP::cDirectPropertyList*)gAppProperties.operator->())->BoolProp(0x2853e342);
+        mIsAOEnabled = ((cPropListBool_2b40*)gAppProperties.operator->())->GetBool(0x2853e342);
     } else {
         *(RetailAutoRef_2b40_Zero<nSPSkinner::cMesh>*)&mpBakedMesh = 0;
         mpMeshAORender->Rebuild();
@@ -1697,10 +1688,10 @@ void nSPSkinner::cPaintSystem::Abort()
         mpCurrentEffect.mpObject = 0;
         old->Release();
     }
-    ((ScriptQueueVec*)&mScriptQueue)->erase((Elem38_s0052_66f0*)mScriptQueue.mpBegin, (Elem38_s0052_66f0*)mScriptQueue.mpEnd);
+    ((ScriptQueueVec*)&mScriptQueue)->erase(mScriptQueue.mpBegin, mScriptQueue.mpEnd);
     mScriptIndex = 0;
     ParticleVector* particles = (ParticleVector*)&mParticles;
-    ((VectorElem38*)particles)->erase((Elem38_s0052_66f0*)particles->mpBegin, (Elem38_s0052_66f0*)particles->mpEnd);
+    particles->erase(particles->mpBegin, particles->mpEnd);
     mTickPosition = 0;
     mLeftoverMS = 0;
     gVarBlockAllocator.Shutdown();
@@ -1999,7 +1990,7 @@ struct BoneLookupHelper {
 // @ 0x005247d0
 const nSPSkinner::cCreatureBone* nSPSkinner::cPaintSystem::GetBoneFromVertex(int vertexIdx) const
 {
-    if (((VectorU32*)((const VectorEmptyHelper*)&gBoneInfos))->empty())
+    if (((const VectorEmptyHelper*)&gBoneInfos)->empty())
         return 0;
     uint32_t boneIdx = BoneLookupHelper::Resolve(mpEditorSkinPart, mpBakedMesh->mUserData_V[vertexIdx] >> 16);
     return (boneIdx == 0xffffffffu) ? 0 : &gBoneInfos.mpBegin[boneIdx];
@@ -2029,11 +2020,11 @@ bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* cont
         paintList->mBrushHitQueue.pop_front();
     }
 
-    if (!((VectorU32*)&sys->mParticles)->empty() && !x3.IsTimeUp()) {
+    if (!((VectorEmptyHelper*)&sys->mParticles)->empty() && !x3.IsTimeUp()) {
         sys->Tick(x3);
     }
 
-    if (((VectorU32*)&sys->mParticles)->empty() && paintList->mBrushHitQueue.empty())
+    if (((VectorEmptyHelper*)&sys->mParticles)->empty() && paintList->mBrushHitQueue.empty())
         return true;
 
     if (paintList->mVertices.size() > 150000)
@@ -2044,6 +2035,7 @@ bool nSPSkinner::cPaintSystem::ParticleTickJobCallback(SP::cJob& job, void* cont
 
 struct UIntVec : public eastl::VectorBase<uint32_t, sp_vector_allocator> {
     typedef uint32_t size_type;
+    bool empty() const;                                                      // 0x00526430
     size_type size() const { return (size_type)(mpEnd - mpBegin); }
     uint32_t* erase(uint32_t* first, uint32_t* last);                        // 0x004769b0
     void resize(size_type n);                                                // 0x004cd3c0
@@ -2115,9 +2107,9 @@ bool nSPSkinner::cPaintSystem::BuildMeshJobCallback(SP::cJob& job, void* context
                 uv[1] = LerpFloat(rect->mTop, rect->mBottom, uv[1]);
             }
         }
-        if (((VectorU32*)&mesh->mVertexIndices_TV)->empty())
+        if (((UIntVec*)&mesh->mVertexIndices_TV)->empty())
             ReportBlockError(block, "is not in a recognized format -- please make sure the maya material exports tangents");
-        else if (((VectorU32*)&mesh->mTextureIndices_TV)->empty())
+        else if (((UIntVec*)&mesh->mTextureIndices_TV)->empty())
             ReportBlockError(block, "does not have any texture coordinates");
         else if (mesh->mTextureIndices_TV.size() != mesh->mVertexIndices_TV.size())
             ReportBlockError(block, "does not have a texture coordinate at every vertex");
@@ -2225,9 +2217,9 @@ next:
                 uv[1] = Lerp(rect.y0, rect.y1, uv[1]);
             }
         }
-        if (((VectorU32*)&i->mVertexIndices_TV)->empty())
+        if (i->mVertexIndices_TV.empty())
             ReportBlockError(pRB, "is not in a recognized format -- please make sure the maya material exports tangents");
-        else if (((VectorU32*)&i->mTextureIndices_TV)->empty())
+        else if (i->mTextureIndices_TV.empty())
             ReportBlockError(pRB, "does not have any texture coordinates");
         else if (i->mTextureIndices_TV.size() != i->mVertexIndices_TV.size())
             ReportBlockError(pRB, "does not have a texture coordinate at every vertex");
@@ -2245,7 +2237,7 @@ next:
 // @ 0x00525a40
 bool cPaintSystemBusyView::IsEffectRunning() const
 {
-    return !((VectorU32*)&mParticles)->empty() || (mpMaterial && !mpMaterial->mpPaintList->mBrushHitQueue.empty());
+    return !mParticles.empty() || (mpMaterial && !mpMaterial->mpPaintList->mBrushHitQueue.empty());
 }
 
 // @ 0x00525aa0
@@ -2305,7 +2297,7 @@ void ParticleVector::resize(size_type n)
         ScratchSlots<3>();
     } else {
         ScratchSlots<15>();
-        ((VectorElem38*)this)->erase((Elem38_s0052_66f0*)(mpBegin + n), (Elem38_s0052_66f0*)mpEnd);
+        erase(mpBegin + n, mpEnd);
     }
 }
 
@@ -2335,7 +2327,7 @@ void BrushHitDeque::pop_front()
     if ((mItBegin.mpCurrent + 1) != mItBegin.mpEnd)
         ++mItBegin.mpCurrent;
     else
-        ((DequeElem48*)this)->DoPopFront();
+        DoPopFront();
 }
 
 // globals this file uses, with the values the game starts with

@@ -3,9 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" void FUN_00a89680();
 extern "C" void FUN_00a8bf10();
 extern "C" void FUN_00a8cc00();
 extern "C" void FUN_00a93880();
+extern "C" void FUN_00a94fb0();
+extern "C" void FUN_00a954b0();
+extern "C" void FUN_00a95d30();
 extern "C" void FUN_00a96520();
 extern "C" char g_13ef094[];
 extern "C" char g_13f21d4[];
@@ -34,43 +38,13 @@ extern "C" char g_1458714[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/SwarmMath.h"
-struct Effect;
-struct VertexSink;
-void WriteParticleQuads(Effect*, VertexSink*, unsigned char const*);  // 0x00a95d30
-class cITextureParticleRenderer_s00a9_54b0;
-struct cParticlesEffect_s00a9_54b0;
-void Stream_Quad(cParticlesEffect_s00a9_54b0*, cITextureParticleRenderer_s00a9_54b0*, unsigned char*);  // 0x00a954b0
-struct cITextureParticleRenderer;
-struct cParticlesEffect;
-void StreamTrail(cParticlesEffect*, cITextureParticleRenderer*, unsigned char const*);  // 0x00a94fb0
-namespace EA { namespace Swarm { struct cDistributeDescription; } }
-namespace EA { namespace Swarm { struct cResourceCollector; } }
-namespace EA { namespace Swarm { struct cResourceRecord; } }
-namespace EA { namespace Swarm { int CollectSamples(EA::Swarm::cResourceCollector*, EA::Swarm::cDistributeDescription*, EA::Swarm::cResourceRecord*, int); } }  // 0x00a89680
-struct HKeyVec;
-struct HState;
-struct HXform;
-struct V3;
-bool SnapParticleToPath(HState*, float, HKeyVec*, V3*, V3*, HXform*);  // 0x00a79f60
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-struct O_007d4590;
-namespace EA { namespace Swarm { class cIComponent; } }
-namespace EA { namespace Swarm { struct cEffectParams; } }
-struct P_007d4590 {  // defined in SPEngine/SmallFunctions.cpp
-    P_007d4590& assign(O_007d4590*);  // 0x007d4590
-};
-struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
-    void TransformVectorByMatrix(float*);  // 0x007cdee0
-};
-struct cEffectsWorld {  // defined in Swarm/EffectsWorld.cpp
-    EA::Swarm::cIComponent* ResolveEffect(int, int, int, EA::Swarm::cEffectParams*);  // 0x00a714f0
-};
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Random::RandomLinearCongruential;
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 
 // ---- items of slice s00a92d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -79,6 +53,7 @@ typedef uint8_t  u8;
 typedef uint16_t u16;
 struct FloatVec  { float*    mpBegin; float*    mpEnd; float*    mpCapacity; u32 mAlloc[2]; };
 struct Vec3Vec   { Vector3*  mpBegin; Vector3*  mpEnd; Vector3*  mpCapacity; u32 mAlloc[2]; };
+extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 struct FloatVecGrow : FloatVec {
     void Grow(float* at, const float& value);        // 0x00455660
@@ -109,7 +84,7 @@ static inline void PushBackVec3(Vec3Vec& v, const Vector3& value) {
 struct AllocHeader { int mOwnsBlock; };
 static inline void FreeVecBuffer(void* p) {
     if (p && ((AllocHeader*)p)[-1].mOwnsBlock != 0)
-        operator delete[](p);
+        operator_delete(p);
 }
 struct MeshStreamerTable {
     void* mpRegister;                                 // +0x00
@@ -203,11 +178,12 @@ float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 typedef signed   int   i32;
 void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
-extern "C" void __cdecl ReadIntVector(void* io, void* dst) throw(...);                 // 0x007d27d0 ret-c
-extern "C" void __cdecl ReadVec3Vec(void* io, void* dst) throw(...);                 // 0x007ed920 ret-c
-extern "C" void __cdecl FUN_00a85b00(void* io, void* dst) throw(...);                 // 0x00a85b00 ret-c
+void __cdecl FUN_007d27d0(void* io, void* dst);                 // 0x007d27d0 ret-c
+void __cdecl FUN_007ed920(void* io, void* dst);                 // 0x007ed920 ret-c
+void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
 void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
+void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
@@ -274,6 +250,7 @@ struct cVectorRange {
     Vector3 mMax;   // +0x0c
 };
 struct cRandomGlobal {
+    double RandomDouble();                   // 0x009360d0
 };
 extern cRandomGlobal gRandomGlobal;          // 0x016778dc
 Vector3 RandomVector3(const cVectorRange* range);   // 0x007cdbe0 (struct return by value)
@@ -628,7 +605,7 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
-extern "C" void* ReadString_005302b0(void* stream, void* out) throw(...);                 // (0x5302b0)
+extern void* EA_IO_ReadString16(void* stream, void* out);                 // (0x5302b0)
 extern void FUN_00a97830();                                               // (0xa97830)
 extern void FUN_00a78e90();                                               // (0xa78e90)
 extern void FUN_006e95a0();                                               // (0x6e95a0)
@@ -818,13 +795,14 @@ struct SwarmDesc                       // the 0x34-byte object built by (0x00a98
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_str_Swarm[];             // 0x013f1fdc
+extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightEffectSub;  // 0x01458848
 extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
 extern void Sub_ReadInt8(void* stream, void* out, int n);          // 0x93a6c0
 extern void Sub_ReadByte(void* stream, void* out, int n, int a);   // 0x93a700
-extern "C" void ReadVec3Vec(void* stream, void* dst) throw(...);                // 0x7ed920
-extern "C" void ReadIntVector(void* stream, void* dst) throw(...);                 // 0x7d27d0
-extern "C" void __cdecl WriteRec_00a79710(void* stream, void* elem) throw(...);     // 0xa79710
+extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
+extern void Sub_ReadFVec(void* stream, void* dst);                 // 0x7d27d0
+extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
@@ -870,9 +848,9 @@ struct LightEffectSub {
     void Read(void* stream, int n);
     void Install(char flag);
 };
-extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst) throw(...);
+Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst);
 void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
-extern "C" void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v) throw(...);
+void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
 extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
@@ -881,7 +859,7 @@ extern "C" char kEastlAllocFile[];                                            //
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst) throw(...);  // 0x00a99350 (stays in the slice: not this object's)
+Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst);  // 0x00a99350 (stays in the slice: not this object's)
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
@@ -993,7 +971,7 @@ extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
 extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
-extern "C" Rec7  __cdecl Elem1C_ctor_range_off14(const Rec7* first, const Rec7* last, Rec7* dst) throw(...); // 0x00a993b0
+extern "C" Rec7  __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
 struct RecVec {
     Rec7* mpBegin;      // 0x00
@@ -1004,6 +982,7 @@ struct RecVec {
     uint32_t capacity() const { return (uint32_t)((char*)mpCap - (char*)mpBegin) / 0x1c; }
 
     void    reserve(uint32_t n, const void* tag);            // 0x00a05830
+    void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v); // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
@@ -1028,6 +1007,7 @@ void ClearVec::Clear()
 // ---- items of slice s00a99640 end
 
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
 extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc = 0.0f;      // angle divisor constant
@@ -1068,6 +1048,7 @@ extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
+    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
@@ -1122,7 +1103,7 @@ struct Vec3_s00a9_bf20 {
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
-struct RandomLinearCongruential_s00a9_bf20 { };   // 0x009360d0
+struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   // 0x009360d0
 }
 }
 extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
@@ -1163,7 +1144,7 @@ struct Particle_s00a9_bf20 {
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
 float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
-extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
+void* CopyElem38(void* self, void* a, const void* src);  // 0x007d5590 (copy matrix + update)
 void FUN_00a7ab40(int count, const float* data, float scale, void* params, void* extra);  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
     uint32_t pad0[2];
@@ -1363,6 +1344,7 @@ void __cdecl FUN_00a798d0(float* pos, float dt, PathView* path, float speed, Xfo
 // ---- items of slice s00a9ce00 end
 
 // ---- items of slice s00a9dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, const float* a5, void* a6); // 0x00a79f60
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
@@ -1374,6 +1356,7 @@ struct cMetaParticle {
 struct cMetaParticlesEffect_s00a9_dc00 {
     bool UpdateParticle(cMetaParticle* p, float dt);        // 0x00a9dc00
     bool UpdateParticleCheap(cMetaParticle* p, float dt);   // 0x00a9b780
+    bool UpdateParticleFull(cMetaParticle* p, float dt);    // 0x00a9d640
 };
 // ---- items of slice s00a9dc00 end
 
@@ -1401,6 +1384,7 @@ struct Xform_s00a9_ddd0 {
     Vec3_s00a9_ddd0 t;              // +0x04
     float scale;         // +0x10
     float m[9];          // +0x14 (this+0x44)
+    void Transform(Vec3_s00a9_ddd0* v);   // FUN_007cdee0 (thiscall)
 };
 struct FxObj {
     virtual void v0();
@@ -1420,6 +1404,7 @@ struct FxObj {
     virtual void Release();                                  // +0x38
 };
 struct FxFactory {
+    FxObj* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
 struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
@@ -1513,7 +1498,7 @@ struct SpawnRec {
 };
 bool FUN_00a79660(void* base, void* v);                   // cdecl
 Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
-extern "C" Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in) throw(...);                  // cdecl
+Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
 Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
@@ -1566,6 +1551,7 @@ struct ParticleEmitter_s00a9_ddd0 {
     uint32_t u238, u23c;         // +0x238
     uint32_t u240, u244;         // +0x240
 
+    bool CheckSpawn(Particle_s00a9_ddd0* p);          // FUN_00a9c710
     bool InitParticle(Particle_s00a9_ddd0* p);        // @ 0x00a9ddd0
 };
 static inline Vec3_s00a9_ddd0 V3Mul(float x, float y, float z, float s) { Vec3_s00a9_ddd0 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
@@ -1641,10 +1627,12 @@ struct FxBase {
     virtual void b8(void* msg);                           // +0x20
 };
 struct FxFactory_s00a9_ef80 {
+    FxObj_s00a9_ef80* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct Particle_s00a9_ef80;
 struct FxPtr {
     FxObj_s00a9_ef80* p;                                             // +0x00
+    void Assign(FxObj_s00a9_ef80* o);                                // FUN_007d4590 (out of line)
     void Reset() { FxObj_s00a9_ef80* old = p; if (old) { p = 0; old->Release(); } }
 };
 struct Particle_s00a9_ef80 {
@@ -1685,6 +1673,7 @@ struct Emitter {
     uint8_t    pad234[0x248 - 0x234];
     Emitter*   pool;                                      // +0x248 owned child emitter
 
+    bool InitParticle(Particle_s00a9_ef80* p);                       // FUN_00a9ddd0
     void FUN_00a9ef80(Particle_s00a9_ef80* p);                       // @ 0x00a9ef80
 };
 // ---- items of slice s00a9ef80 end
@@ -1695,7 +1684,7 @@ void RegisterMeshStreamers2(bool)
     gMeshStreamerTable.mpRegister = (void*)FUN_00a8bf10;
     gMeshStreamerTable.mpCreate   = (void*)FUN_00a8cc00;
     gMeshStreamerTable.mpField0c  = (void*)FUN_00a93880;
-    gMeshStreamerTable.mpField14  = (void*)&EA::Swarm::CollectSamples;
+    gMeshStreamerTable.mpField14  = (void*)FUN_00a89680;
     gMeshStreamerTable.mField18   = 3;
     gMeshStreamerTable.mField1c   = 4;
 }
@@ -1823,13 +1812,13 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     io->Read(p, 0xc);
     p += 0xc;
     io->Read(p, 0xc);
-    ReadIntVector(io, o + 0x60);
+    FUN_007d27d0(io, o + 0x60);
     FUN_0093a780(io, o + 0x74, 1, 0);
     FUN_0093a700(io, o + 0x78, 1, 0);
     FUN_0093a780(io, o + 0x7c, 1, 0);
-    ReadIntVector(io, o + 0x80);
-    ReadVec3Vec(io, o + 0x94);
-    ReadIntVector(io, o + 0xa8);
+    FUN_007d27d0(io, o + 0x80);
+    FUN_007ed920(io, o + 0x94);
+    FUN_007d27d0(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
     EA::IO::ReadBytes(io, o + 0xe0, 1);
     io->Read(o + 0xe4, 0xc);
@@ -2173,7 +2162,7 @@ cFastParticlesEffect* cFastParticlesEffect::FUN_00a947b0(unsigned char freeIt)
     vp[1] = g_13f21d4;
     vp[2] = g_13ef094;
     if (freeIt & 1) {
-        operator delete[](this);
+        FUN_00f47380(this);
     }
     return this;
 }
@@ -2290,7 +2279,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
     cSpawnerDesc* desc = mpDesc;
     double lo = desc->mLifeMin;
     double hi = desc->mLifeMax;
-    double r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
+    double r = gRandomGlobal.RandomDouble();
     double v = r * (hi - lo) + lo;
     if (v < hi) {
         if (v < lo)
@@ -2305,7 +2294,7 @@ void cEffectSpawner::ResetParticle(cParticle* particle)
 
     double slo = desc->mSpeedMin;
     double shi = desc->mSpeedMax;
-    r = ((EA::Random::RandomLinearCongruential*)&gRandomGlobal)->RandomDoubleUniform();
+    r = gRandomGlobal.RandomDouble();
     double speed = r * (shi - slo) + slo;
     if (speed < shi) {
         if (speed < slo)
@@ -2636,9 +2625,9 @@ void __cdecl RegisterSwarmVtables(char enable)
     if (enable) {
         MemZero(gpSwarmVtbl, 0, 0x80);
         gpSwarmVtbl[0] = (ParticleFormatHook)FUN_00a96520;
-        gpSwarmVtbl[1] = (ParticleFormatHook)(void (__cdecl*)())&StreamTrail;
-        gpSwarmVtbl[2] = (ParticleFormatHook)(void (__cdecl*)())&Stream_Quad;
-        gpSwarmVtbl[3] = (ParticleFormatHook)(void (__cdecl*)())&WriteParticleQuads;
+        gpSwarmVtbl[1] = (ParticleFormatHook)FUN_00a94fb0;
+        gpSwarmVtbl[2] = (ParticleFormatHook)FUN_00a954b0;
+        gpSwarmVtbl[3] = (ParticleFormatHook)FUN_00a95d30;
     }
 }
 
@@ -2884,12 +2873,12 @@ void* EffectObjA::Destroy(char freeSelf)
 {
 	int begin = mnBegin;
 	if (mnEnd - begin > 1 && begin != 0)
-		operator delete[]((void*)begin);
+		operator_delete((void*)begin);
 
 	mpVtbl = (void*)vtable_IEvent;
 
 	if ((freeSelf & 1) != 0)
-		operator delete[](this);
+		operator_delete(this);
 	return this;
 }
 
@@ -2907,7 +2896,7 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 
 	EA_IO_ReadInt32(stream, &desc->mn18, 1, 0);
 	EA_IO_ReadInt32(stream, &desc->mn1c, 1, 0);
-	ReadString_005302b0(stream, &desc->mStr);
+	EA_IO_ReadString16(stream, &desc->mStr);
 	EA_IO_ReadInt32(stream, &desc->mf30, 1, 0);
 }
 
@@ -2957,16 +2946,16 @@ void LightEffectSub_Read(void* stream, int n, LightEffectSub* self)
         Sub_ReadInt32(stream, s + 0x10, 1, 0);
         Sub_ReadByte(stream, s + 0x14, 1, 0);
     }
-    ReadVec3Vec(stream, s + 0x18);
-    ReadIntVector(stream, s + 0x2c);
-    ReadIntVector(stream, s + 0x40);
+    Sub_ReadVec0C(stream, s + 0x18);
+    Sub_ReadFVec(stream, s + 0x2c);
+    Sub_ReadFVec(stream, s + 0x40);
     Sub_ReadInt32(stream, s + 0x54, 1, 0);
 }
 
 // @ 0x00a990d0
 LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 {
-    unsigned char* p = (unsigned char*)operator new[](0x58, (char const*)g_str_Swarm, 0, 0, 0, 0);
+    unsigned char* p = (unsigned char*)EAAllocate(0x58, g_str_Swarm, 0, 0, 0, 0);
     unsigned char* sub = 0;
     if (p) {
         *(volatile int*)(p + 0x04)   = 0;
@@ -2992,7 +2981,7 @@ LightEffectSub* LightEffectSub_CreateAndRead(void* stream, int n)
 }
 
 // @ 0x00a99190
-extern "C" Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst) throw(...)
+Elem1C* Elem1C_copy_range(Elem1C* first, Elem1C* last, Elem1C* dst)
 {
     for (; first != last; ++first, ++dst) {
         if (dst) {
@@ -3036,7 +3025,7 @@ void Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v)
 }
 
 // @ 0x00a99240
-extern "C" void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v) throw(...)
+void Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v)
 {
     struct Sub {
         float w[4];
@@ -3059,7 +3048,7 @@ void* Elem1C_write_vector(void* stream, Elem1CVec* vec)
     unsigned int tmp = n;
     EA_IO_WriteUint32(stream, &tmp, 1, 0);
     for (unsigned int i = 0; i < n; ++i) {
-        WriteRec_00a79710(stream, &vec->mpBegin[i]);
+        Elem1C_Write1(stream, &vec->mpBegin[i]);
     }
     return stream;}
 
@@ -3085,12 +3074,12 @@ void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
         if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)operator new[](newCap * 0x1c, (char const*)("EASTL"), 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
+        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
         Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
         Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete[](mpBegin);
+            operator_delete(mpBegin);
         mpBegin = mem;
         mpEnd = r;
         mpCapacity = mem + newCap;
@@ -3145,7 +3134,7 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
         uint32_t room = (uint32_t)((char*)mpEnd - (char*)pos) / 0x1c;
         if (n < room) {
             Rec7* split = mpEnd - n;
-            Elem1C_ctor_range_off14(split, mpEnd, mpEnd);
+            RotateCopy2(split, mpEnd, mpEnd);
             Rec7* e = mpEnd;
             mpEnd += n;
             Rec7_ShiftBack(pos, split, e);
@@ -3155,7 +3144,7 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
             AllocCopy(mpEnd, extra, &tmp, pos);
             Rec7* e = mpEnd;
             mpEnd += extra;
-            Elem1C_ctor_range_off14(pos, e, mpEnd);
+            RotateCopy2(pos, e, mpEnd);
             mpEnd += room;
             FillRec7(pos, e, &tmp);
         }
@@ -3190,7 +3179,7 @@ void RecVec::resize(uint32_t n)
     if (size() < n) {
         uint32_t extra = n - size();
         Rec7 tmp;
-        ((Elem1CVec*)this)->insert((Elem1C*)mpEnd, extra, (Elem1C const*)&tmp);   // member helper bumps mpEnd internally
+        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
     } else {
         DestroyRangeRec7(mpBegin + n, mpEnd);
         mpEnd = mpBegin + n;
@@ -3307,7 +3296,7 @@ void cElemVec::Insert(cElem* pos, const cElem* v)
             goto have;
         }
     }
-    buf = (cElem*)operator new[]((unsigned)(n * 0x1c), (char const*)("EASTL"), 0xd1, 0, 0,
+    buf = (cElem*)EAAllocate((unsigned)(n * 0x1c), "EASTL", 0xd1, 0, 0,
                              (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h");
 have:
     cElem* p = FUN_00a99190(m_begin, pos, buf);
@@ -3315,7 +3304,7 @@ have:
         *p = *v;
     cElem* ne = FUN_00a99190(pos, m_end, (cElem*)((char*)p + 0x1c));
     if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        operator delete[]((char*)m_begin - 4);
+        operator_delete__((char*)m_begin - 4);
     m_end = ne;
     m_begin = buf;
     m_cap = (cElem*)((char*)buf + n * 0x1c);
@@ -3343,23 +3332,23 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     s->Read(o + 0x4c, 0xc);
     s->Read(o + 0x58, 0xc);
     ::ReadInt32(s, o + 0x64, 1, 0);
-    ReadIntVector(s, o + 0x68);
+    FUN_007d27d0(s, o + 0x68);
     ::ReadInt32(s, o + 0x7c, 1, 0);
     ::ReadInt32(s, o + 0x80, 1, 0);
-    ReadIntVector(s, o + 0x84);
+    FUN_007d27d0(s, o + 0x84);
     ::ReadInt32(s, o + 0x98, 1, 0);
-    ReadIntVector(s, o + 0x9c);
-    ReadIntVector(s, o + 0xb0);
-    ReadIntVector(s, o + 0xc4);
+    FUN_007d27d0(s, o + 0x9c);
+    FUN_007d27d0(s, o + 0xb0);
+    FUN_007d27d0(s, o + 0xc4);
     ::ReadInt32(s, o + 0xd8, 1, 0);
     ::ReadInt32(s, o + 0xdc, 1, 0);
     ::ReadInt32(s, o + 0xe0, 1, 0);
     ::ReadInt32(s, o + 0xe4, 1, 0);
     ::ReadInt32(s, o + 0xe8, 1, 0);
     ::ReadInt32(s, o + 0xec, 1, 0);
-    ReadVec3Vec(s, o + 0xf0);
+    FUN_007ed920(s, o + 0xf0);
     s->Read(o + 0x104, 0xc);
-    ReadIntVector(s, o + 0x110);
+    FUN_007d27d0(s, o + 0x110);
     ::ReadInt32(s, o + 0x124, 1, 0);
     ::ReadInt32(s, o + 0x128, 1, 0);
     if (version > 1)
@@ -3379,8 +3368,8 @@ void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, cParticlesDescription
     EA::IO::ReadBytes(s, o + 0x185, 1);
     EA::IO::ReadBytes(s, o + 0x186, 1);
     EA::IO::ReadBytes(s, o + 0x187, 1);
-    ReadVec3Vec(s, o + 0x188);
-    ReadIntVector(s, o + 0x19c);
+    FUN_007ed920(s, o + 0x188);
+    FUN_007d27d0(s, o + 0x19c);
     FUN_00a87f50(s, o + 0x1b0);
     ::ReadInt32(s, o + 0x1c4, 1, 0);
     ::ReadInt32(s, o + 0x1c8, 1, 0);
@@ -3440,7 +3429,7 @@ void __cdecl FUN_00a9ae50(const float* m, float* v)
 }
 
 // @ 0x00a9af40
-extern "C" double __cdecl FUN_00a9af40(const float* p) throw(...)
+double __cdecl FUN_00a9af40(const float* p)
 {
     float b = (float)fabs((double)p[1]) + 1.0e-10f;
     float a = (float)fabs((double)p[0]);
@@ -3599,7 +3588,7 @@ reset:
         else {
             double lo = (double)*(float*)(info + 0x1c);
             double hi = (double)*(float*)(info + 0x20);
-            double r = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
+            double r = g_Random.RandomDoubleUniform();
             double v = r * (hi - lo) + lo;
             if (hi <= v)
                 m_12c = (float)hi;
@@ -3651,7 +3640,7 @@ bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
         if (m_minHeight > h) return false;
         if (h > m_maxHeight) return false;
     } else if (Bit(flags, 7)) {
-        if (!(h > ((EA::Random::RandomLinearCongruential*)&g_Random_s00a9_bf20)->RandomDoubleUniform()))
+        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
             return false;
     }
 
@@ -3901,7 +3890,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
         box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
 
-        if (!SnapParticleToPath((HState*)path, dt, (HKeyVec*)target, (V3*)box, (V3*)size, (HXform*)(self + 0x30)))
+        if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
             return false;
 
         char* d2 = *(char**)(self + 0xc);
@@ -3915,7 +3904,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
         !(*(float*)(desc + 0x168) * dt > 0.05f))
         return UpdateParticleCheap(p, dt);
-    return ((ParticleEmitter*)this)->FUN_00a9d640((cParticle_s00a9_ce00*)p, dt);
+    return UpdateParticleFull(p, dt);
 }
 
 // @ 0x00a9ddd0
@@ -3957,7 +3946,7 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     }
 
     if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
-        if (!((SwarmEmitter*)this)->ConstrainLocal((Particle_s00a9_bf20*)p))
+        if (!CheckSpawn(p))
             return false;
     }
 
@@ -4006,8 +3995,8 @@ after_pos:
     if (sampler) {
         tmp = p->pos;
         if (b1a2) {
-            ((GroundCoverTransform*)&xf30)->TransformVectorByMatrix((float*)&tmp);
-            ((GroundCoverTransform*)&xf68)->TransformVectorByMatrix((float*)&tmp);
+            xf30.Transform(&tmp);
+            xf68.Transform(&tmp);
         }
         if (sampler->Contains(&tmp)) {
             sampler->Sample(&col, &p->pos);
@@ -4050,7 +4039,7 @@ after_pos:
     }
 
     {
-        FxObj* n = ((FxObj*)((cEffectsWorld*)factory)->ResolveEffect(desc->key12c, desc->key128, u10, (EA::Swarm::cEffectParams*)u1c));
+        FxObj* n = factory->Create(desc->key12c, desc->key128, u10, u1c);
         FxObj* old = p->fx;
         if (n != old) {
             if (n) n->AddRef();
@@ -4206,7 +4195,7 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
             fx->b3((uint32_t)i128);
             p->fx.Reset();
         }
-        ((P_007d4590*)&p->fx)->assign((O_007d4590*)(((cEffectsWorld*)factory)->ResolveEffect(d->key12c, d->key128, u10, (EA::Swarm::cEffectParams*)((EA::Swarm::cEffectParams*)((uint32_t)u1c)))));
+        p->fx.Assign(factory->Create(d->key12c, d->key128, u10, (uint32_t)u1c));
         if (p->fx.p) {
             p->fx.p->v6(&b, &a);
             if (b22c) p->fx.p->v9(0, u230);
@@ -4219,7 +4208,7 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
         pool->v2(0);
 
     if (Bit(d->flags[0], 0x1d))
-        ((ParticleEmitter_s00a9_ddd0*)pool)->InitParticle((Particle_s00a9_ddd0*)p);
+        pool->InitParticle(p);
 
     Emitter* em = pool;
     Particle_s00a9_ef80* first = (Particle_s00a9_ef80*)em->head;

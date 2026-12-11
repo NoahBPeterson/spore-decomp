@@ -17,12 +17,6 @@ extern "C" char  g_1619530;   // 0x1619530
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
-struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
-    int FUN_0047bf30(int, int);  // 0x0047bf30
-};
-void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct FragDeclVector {  // defined in SPEngine/SPGraphicsFragmentPS.cpp
     void resize(unsigned int);  // 0x006fc480
 };
@@ -31,6 +25,9 @@ struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
 };
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
+void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, int b,
+                                       const char* file, int line);                 // 0xf473a0
 void  __cdecl memset_thunk(void* dst, int value, unsigned size);                    // 0x11e073e
 void* __cdecl FUN_0067dd60();                                                       // 0x67dd60
 extern "C" char  g_15342b0;   // 0x15342b0
@@ -121,8 +118,9 @@ extern "C" unsigned g_16f9200 = 0;    // 0x16f9200
 extern "C" unsigned g_16f923c;    // 0x16f923c
 extern "C" unsigned g_16fa38c;    // 0x16fa38c  render-state dirty flags
 void* __cdecl FUN_0067dd40();          // graphics manager (raster helpers)
+void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 void  __cdecl FUN_007c40f0(void* a, void* b);      // 0x007c40f0
-extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
+char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d);
 void  __cdecl FUN_006ddd10(int a, void* b);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
 void* __cdecl FUN_011f1120();
@@ -180,6 +178,7 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
 // ---- items of slice s006f43e0 end
 
 // ---- items of slice s006f54a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void  __cdecl operator_delete_(void* p);
 void  __cdecl FUN_00b84c80(int a, int b, int c);
 void  __cdecl FUN_00951740(void** a, int b, int c, int d, int e);
 void  __cdecl FUN_00ac4440(int a, int b, int c);
@@ -288,6 +287,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 struct cHashtable {
     void FreeNodes(void* b, void* e);
 };
+void  __cdecl operator_delete_(void* p) throw();
 struct cVecU16 {
     unsigned short* begin;   // +0
     unsigned short* end;     // +4
@@ -517,11 +517,12 @@ public:
     public: void AddFilterChain(int, int*);  // 0x006f9250
 };
 static inline void FreeGuarded(void* p) {
-  if (p != 0 && *((int*)p - 1) != 0) operator delete[](p);
+  if (p != 0 && *((int*)p - 1) != 0) EASTL_allocator_deallocate(p);
 }
 // ---- items of slice s006f8380 end
 
 // ---- items of slice s006f9250 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  __cdecl EASTL_deallocate_(void* p);            // 0x00f47380 (allocator free)
 struct Elem14 { char pad[0x14]; Elem14& operator=(const Elem14&); ~Elem14(); };
 struct Elem78 {
   Elem14 m0, m1, m2, m3, m4, m5;
@@ -543,6 +544,7 @@ struct EvChain {
   int m224;           // +0x224
   void Notify(int a0, int a1, int a2, int a3);  // 0x006f94b0
 };
+void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
 struct FilterElem28_s006f_9250 {                                  // 0x28 bytes
   FilterElem28_s006f_9250& operator=(const FilterElem28_s006f_9250&);
 };
@@ -587,7 +589,7 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0
 };
 void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x0076ffd0
-extern "C" void* __cdecl CopyPairs_00714bc0(void** outEnd, const void* first, const void* last, void* dst, void* endValue) throw(...); // 0x00714bc0
+void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x00714bc0
 struct CFilterChain {
   char pad0[0x120];
   Vec78* m120;             // +0x120  vector<0x78-byte filter records> begin
@@ -629,6 +631,9 @@ void  __cdecl Destroy78(Elem78* first, Elem78* last);                           
 // ---- items of slice s006f9250 end
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  FUN_00f47380(void* p);                                  // 0x00f47380 operator delete
+extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
+                              const char* file, int line);               // 0x00f473a0 eastl allocator
 extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
 extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
@@ -664,7 +669,7 @@ struct FragRec {
   bool Read(IO* io, uint32_t version);    // 0x006fcdc0
 };
 static void* AllocGraphics(unsigned int n) {
-  return operator new[](n, "Graphics", 0, 0,
+  return FUN_00f473a0(n, "Graphics", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
 }
@@ -718,15 +723,15 @@ struct StreamCtx {
 // ---- items of slice s006fd520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" int __cdecl CommitGraphicsState() throw(...);  // 0x006fd7d0 (stays in the slice: not this object's)
+int __cdecl FUN_006fd7d0();  // 0x006fd7d0 (stays in the slice: not this object's)
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1667bac[];
 extern "C" char g_1667bad[];
 extern char*      g_vs_begin;      // 0x1628c20
 char* g_vs_end = 0;        // 0x1628c24
-extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);
-extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);
+void __cdecl FUN_00777720(void* p, unsigned n, void* out);
+unsigned __cdecl FUN_00777740(void* p);
 struct FragElem {                   // 0x1c
     char*    mpBegin;               // +0x00
     char*    mpEnd;                 // +0x04
@@ -768,7 +773,7 @@ struct VecU8 {
     }
     ~VecU8() {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
+            FUN_00f47380(mpBegin);
     }
 };
 struct EStr {                       // 0x10 eastl::basic_string<char>
@@ -776,6 +781,7 @@ struct EStr {                       // 0x10 eastl::basic_string<char>
     char* mpEnd;                    // +0x04
     char* mpCap;                    // +0x08
     int   mField0C;                 // +0x0c
+    void append(unsigned n, char c);   // 0x0047bf30 eastl::basic_string::append
     // eastl::basic_string::resize(n, 0), inlined: shrink in place, else grow by appending.
     void resize(unsigned n) {
         unsigned size = (unsigned)(mpEnd - mpBegin);
@@ -786,7 +792,7 @@ struct EStr {                       // 0x10 eastl::basic_string<char>
                 mpEnd = ne;
             }
         } else if (size < n) {
-            ((D_0047bf30*)this)->FUN_0047bf30(n - size, 0);
+            append(n - size, 0);
         }
     }
 };
@@ -819,7 +825,7 @@ struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
 };
 extern VsTableRec g_fragTable[0x100];   // 0x1624710
 static void* AllocGraphics_s006f_f170(unsigned n) {
-    return operator new[](n, "Graphics", 0, 0, "allocator.h", 0xd1);
+    return FUN_00f473a0(n, "Graphics", 0, 0, "allocator.h", 0xd1);
 }
 struct TempString {
     char* mpBegin;                  // +0x00
@@ -837,7 +843,7 @@ struct TempString {
     }
     ~TempString() {
         if (mpEnd - mpBegin > 1 && mpBegin != 0)
-            operator delete[](mpBegin);
+            FUN_00f47380(mpBegin);
     }
 };
 static void ReadIntoEStr(EA::IO::IStream* io, EStr& s, unsigned n) {
@@ -1016,7 +1022,7 @@ void cRenderInstanceSet::UpdateEffects(int dt)
 void cGraphicsHash::Resize(unsigned int newSize)
 {
     unsigned int bytes = newSize * 4;
-    void* p = operator new[](bytes + 4, "Graphics", 0, 0,
+    void* p = EASTL_allocator_allocate(bytes + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     memset_thunk(p, 0, bytes);
@@ -1032,7 +1038,7 @@ void cGraphicsHash::Resize(unsigned int newSize)
             node = mBuckets[i];
         }
     }
-    if (mCount > 1) operator delete[](mBuckets);
+    if (mCount > 1) EASTL_allocator_deallocate(mBuckets);
     mBuckets = (void**)p;
     mCount = newSize;
 }
@@ -1246,19 +1252,19 @@ void __fastcall FUN_006f51b0(char* self)
     VecBase* vec = (VecBase*)(self + 0x78);
     vec->DestroyRange((void**)vec->mpBegin, (void**)vec->mpEnd);
     void* p = vec->mpBegin;
-    if (p && ((int*)p)[-1]) operator delete[](p);
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
     p = *(void**)(self + 0x60);
-    if (p && ((int*)p)[-1]) operator delete[](p);
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
     p = *(void**)(self + 0x4c);
-    if (p && ((int*)p)[-1]) operator delete[](p);
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
     ResourceHashtable* res = (ResourceHashtable*)(self + 0x2c);
     res->DoFreeNodes(res->mpBucketArray, res->mnBucketCount);
     res->mnElementCount = 0;
-    if (res->mnBucketCount > 1) operator delete[]((void*)res->mpBucketArray);
+    if (res->mnBucketCount > 1) EASTL_allocator_deallocate((void*)res->mpBucketArray);
     WideHashtable* wide = (WideHashtable*)(self + 0xc);
     wide->DoFreeNodes(wide->mpBucketArray, wide->mnBucketCount);
     wide->mnElementCount = 0;
-    if (wide->mnBucketCount > 1) operator delete[]((void*)wide->mpBucketArray);
+    if (wide->mnBucketCount > 1) EASTL_allocator_deallocate((void*)wide->mpBucketArray);
 }
 
 // @ 0x006f5260
@@ -1339,7 +1345,7 @@ after_second:
     ((void (__thiscall*)(void*))0x7c3ba0)(viewer);
     if (viewer != 0) {
         ((void (__thiscall*)(void*))0x7c4000)(viewer);
-        operator delete[](viewer);
+        EASTL_allocator_deallocate(viewer);
     }
 }
 
@@ -1353,7 +1359,7 @@ Vec0C& Vec0C::Assign(const Vec0C* x)
         if ((unsigned)n > (unsigned)cap) {
             Elem0C* p = AllocCopy((unsigned)n, xBegin, x->mpEnd);
             if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator delete[]((void*)mpBegin);
+                operator_delete_((void*)mpBegin);
             mpCapacity = p + n;
             mpBegin = p;
             mpEnd = p + n;
@@ -1384,7 +1390,7 @@ Vec8& Vec8::Assign(const Vec8* x)
         if ((unsigned)n > (unsigned)cap) {
             Elem8* p = AllocCopy((unsigned)n, xBegin, x->mpEnd);
             if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                operator delete[]((void*)mpBegin);
+                operator_delete_((void*)mpBegin);
             mpCapacity = p + n;
             mpBegin = p;
             mpEnd = p + n;
@@ -1550,13 +1556,13 @@ void cVecU16::push_back(const unsigned short& v)
 void __fastcall FUN_006f66d0(int* self)
 {
     void* p;
-    p = (void*)self[0x19]; if (p && ((int*)p)[-1]) operator delete[](p);
-    p = (void*)self[0x14]; if (p && ((int*)p)[-1]) operator delete[](p);
-    p = (void*)self[0xf];  if (p && ((int*)p)[-1]) operator delete[](p);
-    p = (void*)self[10];   if (p && ((int*)p)[-1]) operator delete[](p);
-    p = (void*)self[5];    if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[0x19]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0x14]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0xf];  if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[10];   if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[5];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
     ((cHashtable*)self)->FreeNodes((void*)self[0], (void*)self[1]);
-    p = (void*)self[0];    if (p && ((int*)p)[-1]) operator delete[](p);
+    p = (void*)self[0];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
 }
 
 // @ 0x006f6770
@@ -1566,7 +1572,7 @@ cByteVec& cByteVec::Assign(const cByteVec& x)
         const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
         if (n > (unsigned)(mpCap - mpBegin)) {
             unsigned char* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_(mpBegin);
             mpBegin = pNew;
             mpEnd = mpBegin + n;
             mpCap = pNew + n;
@@ -1638,7 +1644,7 @@ extern "C" FilterElem28** __cdecl CopyFilterRange(FilterElem28** dst, const Filt
         uint32_t n = (uint32_t)((const char*)first->mBufEnd - (const char*)first->mBufBegin);
         uint8_t* buf = 0;
         if (n != 0) {
-          buf = (uint8_t*)operator new[](
+          buf = (uint8_t*)EASTL_allocator_allocate(
               n, "Graphics", 0, 0,
               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
               0xd1);
@@ -1753,7 +1759,7 @@ void FilterDesc::AssignDescA(const FilterDesc* src)
   int n = (int)((src->v00.end - src->v00.begin) / 0x28);
   FilterElem28_s006f_9250* newBuf = 0;
   if (n != 0) {
-    newBuf = (FilterElem28_s006f_9250*)operator new[]((unsigned)(n * 0x28), "Graphics", 0, 0,
+    newBuf = (FilterElem28_s006f_9250*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
                                             (const char*)0x013ebb38, 0xd1);
   }
   v00.begin = newBuf;
@@ -1790,7 +1796,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
     int n = (int)((char*)src->v50.end - (char*)src->v50.begin) >> 3;
     v50.Init(n, src->v50.alloc);
     void* endSlot = 0;
-    CopyPairs_00714bc0(&endSlot, src->v50.begin, src->v50.end, v50.begin, endSlot);
+    CopyElems8f(&endSlot, src->v50.begin, src->v50.end, v50.begin, endSlot);
     v50.end = endSlot;
   }
   {                                                     // +0x64 vector<8-byte>
@@ -1816,7 +1822,7 @@ Vec28& Vec28::operator=(const Vec28& src)
     FilterElem28_s006f_9250* buf = Realloc(srcCount, src.begin, src.end);
     DestroyRange(curBegin, curEnd);
     if (curBegin != 0 && *((int*)curBegin - 1) != 0)
-      operator delete[](curBegin);
+      EASTL_deallocate_(curBegin);
     begin = buf;
     end = (FilterElem28_s006f_9250*)((char*)buf + srcCount * 0x28);
     cap = end;
@@ -1895,14 +1901,14 @@ void CFilterChain::Notify2(int a, int b)
     } else {
       n += n;
     }
-    Elem78* nb = (Elem78*)operator new[]((unsigned)(n * 0x78), (const char*)0x013ebb38,
+    Elem78* nb = (Elem78*)EASTL_allocate_((unsigned)(n * 0x78), (const char*)0x013ebb38,
                                           0, 0, (const char*)0x013eb8a4, 0xd1);
     Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
     AssignRange78(pos, where, self->end);                    // copy [where, end)
     // destroy the old records and free the old buffer
     Destroy78(self->begin, self->end);
     if (self->begin != 0 && *((int*)self->begin - 1) != 0)
-      operator delete[](self->begin);
+      EASTL_deallocate_(self->begin);
     self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
     self->begin = nb;
     self->cap = (Elem78*)((char*)nb + n * 0x78);
@@ -1973,7 +1979,7 @@ void Vec25::insert_moved(void* pos, unsigned n, const void* src)
     FUN_006fd220(e1, n, src);
     char* e2 = (char*)FUN_00847ff0(pos, mpEnd, e1 + n * 0x1c);
     if (mpBegin != 0 && ((int*)((char*)mpBegin - 4))[0] != 0)
-      operator delete[](mpBegin);
+      FUN_00f47380(mpBegin);
     mpBegin = (FragRec*)buf;
     mpEnd = (FragRec*)e2;
     mpCap = (FragRec*)(buf + want * 0x1c);
@@ -2080,7 +2086,7 @@ void __cdecl FUN_006fd730(int stage, int type, int value)
 // @ 0x006fd990
 void __cdecl FUN_006fd990(void* self)
 {
-    *(void**)((char*)self + 0x14) = (void*)&CommitGraphicsState;
+    *(void**)((char*)self + 0x14) = (void*)&FUN_006fd7d0;
 }
 
 // @ 0x006ff170

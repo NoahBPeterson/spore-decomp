@@ -9,18 +9,16 @@
 #include "encoding.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
+extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
-void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-void operator delete[](void*);  // 0x00f47380
-void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
 
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
+extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 namespace EA {
 namespace Text {
 int ConvertEncoding(const void* src, size_t srcCount, int srcEnc, void* dst, int* dstLen, int dstEnc); // 0x0093c950
@@ -37,6 +35,9 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
     char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
+extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
+void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
+                             const char* file, int line);
 namespace EA {
 namespace Text {
 inline unsigned int Strlen(const char* pString) {
@@ -64,6 +65,7 @@ struct WStr {
     wchar_t* mpEnd;       // +4
     wchar_t* mpCapacity;  // +8
     void AllocateSelf(unsigned int nCount);
+    void Append(const wchar_t* pFirst, const wchar_t* pLast);
 };
 }
 }
@@ -146,7 +148,7 @@ int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst
         static unsigned char stackBuf[0x400];
         buf = stackBuf;
     } else {
-        buf = operator new[](bufSize, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
+        buf = EASTL_allocate(bufSize, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
         small = buf;
     }
     unsigned local = bufSize;
@@ -154,11 +156,11 @@ int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst
     if (n == srcLen) {
         int r = EA::Text::ConvertEncoding(buf, local, 0x10, dst, dstLen, dstEnc);
         if ((unsigned)r == local) {
-            operator delete[](small);
+            EASTL_deallocate(small);
             return srcLen;
         }
     }
-    operator delete[](small);
+    EASTL_deallocate(small);
     *dstLen = 0;
     return 0;
 }
@@ -472,7 +474,7 @@ int StrncpyUTF8ToUTF16(char* pDest, unsigned int nDestLength, const wchar_t* pSo
 
 // @ 0x0093cf60
 namespace EA { namespace Text {
-extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength) throw(...)
+unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength)
 {
     int nSrc = nSourceLength;
     const char* pSrc = pSource;
@@ -499,7 +501,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
     }
     if (sourceEncoding == 0x10) {
     Direct:
-        ((WStr_s0042_92a0*)pDest)->Append((unsigned short const*)pSource, (unsigned short const*)(pSource + nSourceLength));
+        pDest->Append(pSource, pSource + nSourceLength);
         return nSourceLength;
     }
     {
@@ -519,8 +521,8 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
     Ready:
         unsigned int nResult = ConvertEncoding(pSource, nSourceLength, sourceEncoding, pBuffer,
                                                &nLength, 0x10);
-        ((WStr_s0042_92a0*)pDest)->Append((unsigned short const*)pBuffer, (unsigned short const*)(pBuffer + nLength));
-        operator delete[](pHeap);
+        pDest->Append(pBuffer, pBuffer + nLength);
+        operator_delete__(pHeap);
         return nResult;
     }
 }
