@@ -195,7 +195,6 @@ class cSPUILayout_s0060_68c0 {
   virtual int AddRef();
   virtual int Release();
   bool Init(const ResourceKey& key, bool b, uint32_t groupID);  // 0x008120d0 (cSPUILayout::Init)
-  IWindow_s0060_68c0* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   uint32_t pad[2];
 };
@@ -1642,7 +1641,6 @@ struct Property {
     if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
   void Set(uint16_t type, uint32_t flags, const void* pData, unsigned int elementSize, unsigned int count);  // 0x0093dd80
-  void SetValueBool(const bool& value);  // 0x00422e20
   void Destruct(bool b);                 // 0x0093db80
   const void* GetDataPtr() const {
     if (mnFlags & 0x30) return *(void* const*)this;
@@ -2442,17 +2440,17 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (mbSavedPrefsFlag) {
     Property prop;
-    prop.SetValueBool(mbSavedPrefsFlag);
+    ((Variant*)&prop)->SetChar((char const*)mbSavedPrefsFlag);
     pList->SetProperty(0x6390ede, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPlayOffline);
+    ((Variant*)&prop)->SetChar((char const*)mbPlayOffline);
     pList->SetProperty(0x40e3d98, &prop);
   }
   {
     Property prop;
-    prop.SetValueBool(mbPrompt);
+    ((Variant*)&prop)->SetChar((char const*)mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
   void* pSaveArea = SP_GetSaveArea(0x11ac192);

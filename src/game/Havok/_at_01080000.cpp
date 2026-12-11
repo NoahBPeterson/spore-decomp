@@ -253,7 +253,6 @@ class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, publi
     hkCollisionFilter_s0108_2350() {}
 };
 class hkCollisionDispatcher_s0108_2350 { public:
-    void registerContactMgrFactory(hkContactMgrFactory* f, int responseType);   // 0x010ccbd0
 };
 struct hkSimpleConstraintContactMgrFactory : hkContactMgrFactory {
     hkWorld_s0108_2350* m_world;                                // +8
@@ -453,7 +452,6 @@ class hkGenericConstraintDataScheme { public:
 class hkConstraintData_s0108_8960 : public hkReferencedObject_s0108_8960 { public: uint32_t m_userData; };  // +0x08
 class hkGenericConstraintData : public hkConstraintData_s0108_8960 { public:
     hkGenericConstraintDataScheme m_scheme;  // +0x0c
-    hkGenericConstraintDataScheme* getScheme();                          // 0x008DC790
     virtual void getConstraintInfo(hkConstraintInfo& out) const;
     struct RuntimeInfo { int m_sizeOfExternalRuntime; int m_numSolverResults; };
     virtual void getRuntimeInfo(hkBool_s0108_8960 wantRuntime, RuntimeInfo& infoOut) const;
@@ -1202,7 +1200,6 @@ class hkThreadMemory_s0108_e080 { public:
     // 0x0107daa0
     void* allocateChunk(int size, int memClass);  // 0x0107daa0 (hkThreadMemory::allocateChunk)
     // 0x0107db10
-    void  deallocateChunk(void* p, int size, int memClass);  // 0x0107db10 (hkThreadMemory::deallocateChunk)
 };
 class hkVector4_s0108_e080 { public: float m_x, m_y, m_z, m_w; };
 class hkAabb_s0108_e080 { public: hkVector4_s0108_e080 m_min, m_max; };
@@ -2469,7 +2466,7 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     if ((e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) < m_overlapListeners.m_size) {
         if (e->m_overlapListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(e->m_overlapListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(e->m_overlapListeners.m_data,
                                            (e->m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
@@ -2485,7 +2482,7 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     if ((e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) < m_phantomListeners.m_size) {
         if (e->m_phantomListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(e->m_phantomListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(e->m_phantomListeners.m_data,
                                            (e->m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
@@ -2651,7 +2648,7 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
     if (m_overlapListeners.m_size == 0) {
         if (m_overlapListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_overlapListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_overlapListeners.m_data,
                                            (m_overlapListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         int cap = (int32_t)((m_overlapListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
@@ -2662,7 +2659,7 @@ void hkPhantom_s0108_e080::deallocateInternalArrays()
     if (m_phantomListeners.m_size == 0) {
         if (m_phantomListeners.m_capacityAndFlags >= 0) {
             void* tls = TlsGetValue(g_hkThreadMemoryTls_s0108_e080);
-            ((hkThreadMemory_s0108_e080*)tls)->deallocateChunk(m_phantomListeners.m_data,
+            ((hkThreadMemory*)tls)->deallocateChunk(m_phantomListeners.m_data,
                                            (m_phantomListeners.m_capacityAndFlags & 0x3fffffff) << 2, 0x14);
         }
         int cap = (int32_t)((m_phantomListeners.m_capacityAndFlags & 0xc0000000u) | 0x80000000u);

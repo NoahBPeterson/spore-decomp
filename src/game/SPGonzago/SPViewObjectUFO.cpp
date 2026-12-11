@@ -203,7 +203,6 @@ public:
 };
 class cSPMissionManager_s00e9_8bd0 {
 public:
-    cMissionList* GetMissionList();              // 0x00fedd50
 };
 class cSpatialObject {
 public:
@@ -385,7 +384,6 @@ virtual void V28();
     virtual void V30();
     virtual float GetScaleV34();                 // +0x34
 
-    Vector3* GetVelocity();                      // 0x00d20610
 };
 class cAudioSystem {
 public:
@@ -469,7 +467,6 @@ public:
 };
 class cNearNoun {
 public:
-    Vector3* GetPosition();                      // 0x00c6acc0
 };
 class cTerraformingInfo {
 public:
@@ -1311,7 +1308,6 @@ virtual void v48();
     int mMode;                                                           // +0x714
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
-    bool GetVisible();                                                   // 0x00c37170
 };
 class IGameObject {
 public:
@@ -1625,7 +1621,6 @@ public:
     cIVisualEffect_s00e9_b2b0* mEffectBc;                  // +0xbc
     VecUFO mEffects;                            // +0xc0
 
-    void SetVisible(bool visible);              // 0x00E98DB0
     void erase(UFOCollisionEffectInfo* position)
     {
         if (position + 1 < mEffects.mpEnd)
@@ -2203,7 +2198,6 @@ public:
     NounVector* GetGameDataVector(NounFilterFn f1, NounFilterFn f2,
                                   NounFilterFn f3, NounFilterFn f4,
                                   uint32_t typeID);      // 0x00b21340
-    cHashTableD* GetCurrentTerrainSphere();           // 0x00f67d90
     NounObjectVector* FUN_00c5fd60();                    // 0x00c5fd60
 };
 }
@@ -3468,7 +3462,7 @@ void cSPUFOGfx_s00e9_b2b0::UpdateHitEffects()
 // @ 0x00e9b8e0
 void cSPUFOGfx_s00e9_b2b0::ClearEffects()
 {
-    SetVisible(false);
+    ((cSPUFOGfx*)this)->SetVisible(false);
 
     VecUFO& vector = mEffects;
     int count = (int)(vector.mpEnd - vector.mpBegin);

@@ -201,8 +201,6 @@ struct XmlReader {
     int            GetNodeType();                          // 0x900660
     const wchar_t* GetName();                              // 0x900690
     void           EndElement();                           // 0x9007b0
-    uint32_t       GetErrorCode();                         // 0xfcc210
-    int            FUN_00900680();                         // 0x900680
     const wchar_t* FUN_009008f0();                         // 0x9008f0
     const wchar_t* ReadString(void* alloc, void* pOut);    // 0x900800
 };
@@ -471,7 +469,6 @@ virtual void v1();
   int            GetNodeType();                          // 0x00900660  (1 = element, 2 = end element)
   const wchar_t* GetName();                              // 0x00900690
   void           EndElement();                           // 0x009007b0
-  uint32_t       GetErrorCode();                         // 0x00fcc210
 };
 extern "C" bool __cdecl ReadResKey(const wchar_t* s, ResKey* key);   // 0x008de0c0
 struct HNode { uint32_t key; void* value; HNode* next; };
@@ -487,8 +484,6 @@ struct SerCollection_s0099_afe0 {
   HMap idMap;                                            // +0x1c
   char pad2[0x3c - 0x1c - sizeof(HMap)];
   void RemoveAll();                                      // 0x00999000
-  bool Check(int n);                                     // 0x00998fb0
-  void Add(IUnknown32_s0099_afe0* obj);                             // 0x00998fc0
 };
 struct FactoryMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
@@ -1377,7 +1372,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
   while (more && mReader->GetNodeType() != 1)
     more = mReader->Next();
   if (!more) {
-    Report(mReader->GetErrorCode());
+    Report(((cEapdMessage*)mReader)->GetType());
     ok = false;
   } else {
     bool parsed = false;
@@ -1391,7 +1386,7 @@ uint32_t XmlReaderState_s0099_afe0::Read()
       uint32_t id = 0;
       IUnknown32_s0099_afe0* obj = ReadObject(&id);
       if (obj) {
-        mCollection->Add(obj);
+        ((Misc34*)mCollection)->f98fc0(obj);
         parsed = true;
       }
     }

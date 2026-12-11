@@ -23,6 +23,10 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
+class PropertyList_s0040_6ac0;
+bool GetBoolProperty(PropertyList_s0040_6ac0*, unsigned int, bool&);  // 0x00407190
 struct HintConditionVector;
 struct cUIHints {  // defined in Spui/SPHints.cpp
     bool All(HintConditionVector*);  // 0x0067af10
@@ -72,8 +76,6 @@ unsigned char __cdecl FUN_00678050(void* win, void* ctx);   // 0x00678050 visito
 void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
 void  FUN_006a0840();   // 0x006a0840  cdecl GetPropertyAsUint32Array(props,key,out1,out2)
 extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
-void  FUN_004af210();   // 0x004af210  cdecl GetPropertyAsUint32(props,key,outU32)
-void  FUN_00407190();   // 0x00407190  cdecl GetBoolProperty(props,key,outBool)
 char  FUN_0064f350();   // 0x0064f350  cdecl (props,key,int)
 void* FUN_0041ea00();   // 0x0041ea00  thiscall(prop) -> uint*
 void* FUN_0041ea70();   // 0x0041ea70  thiscall(prop) -> float*
@@ -195,7 +197,6 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetManager();        // FUN_00957f30
 extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
 extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
 extern "C" void __cdecl EndModal(void*, int, int);     // 0x00809c50 SPUIHelpers::EndModal
@@ -818,7 +819,7 @@ char Container::ModifyBool(Elem* elem)
     void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    { void* m = GetManager(); mgr = ((TCp0)VS(m, 4))(m); }
+    { void* m = SP::ResourceManager(); mgr = ((TCp0)VS(m, 4))(m); }
     if (pProp) {
         PropVal* out = 0;
         if (((TCq2)VS(pProp, 0x24))(pProp, 0x64bd8e9u, (void**)&out)) {
@@ -839,11 +840,11 @@ char Container::ModifyBool(Elem* elem)
             toTail = true;
         } else {
             unsigned v = 0;
-            ((void (__cdecl*)(void*, unsigned, void*))FUN_004af210)(pProp, 0x615a45eu, &v);
+            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&SP::GetPropertyAsUint32)(pProp, 0x615a45eu, &v);
             if (v == 0 && elem->mpFunc130)
                 v = elem->mpFunc130(pProp);
             bool b = false;
-            ((void (__cdecl*)(void*, unsigned, void*))FUN_00407190)(pProp, 0x761fbbdu, &b);
+            ((void (__cdecl*)(void*, unsigned, void*))(void (__cdecl*)())&GetBoolProperty)(pProp, 0x761fbbdu, &b);
             if (v == 0 && !b) { result = 0; break; }
             char c = ((char (__cdecl*)(void*, unsigned, int))FUN_0064f350)(pProp, 0x6280c2fu, 0);
             ModifyCtx ctx;
@@ -1073,7 +1074,7 @@ Elem* Elem::AssignFrom(Elem* other)
 // @ 0x00679e50
 char Container::Process(Elem* elem)
 {
-    void* mgr = GetManager();
+    void* mgr = SP::ResourceManager();
     if (((char (__thiscall*)(void*, void*))VS(mgr, 0x80))(mgr, mElem.mpRef3))
         EndModal(mElem.mpRef3, 0, 0);
     IRefObj* o10 = elem->mpObj10;
@@ -1304,7 +1305,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             Pt2 loc(msg->px, msg->py);
             loc = win->ToLocal(loc);
             void* hit = win->GetParent()->HitTest(&loc);
-            char modal = ((WinMgr*)GetManager())->IsModal(p_ec);
+            char modal = ((WinMgr*)SP::ResourceManager())->IsModal(p_ec);
             void* cur = p_ec;
             if (cur == win || modal) {
                 if (cur != win)
@@ -1320,7 +1321,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             HMsg out = *msg;
             out.px = loc.x;
             out.py = loc.y;
-            ((WinMgr*)GetManager())->Send(0, 0, &out);
+            ((WinMgr*)SP::ResourceManager())->Send(0, 0, &out);
             return true;
         }
         if (msg->type == 6 || msg->type == 0x287259f6) {

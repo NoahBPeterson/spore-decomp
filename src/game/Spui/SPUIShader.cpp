@@ -13,6 +13,11 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+#include "SP/Accessor.h"
+int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
+struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
+    void FUN_004548d0(int);  // 0x004548d0
+};
 struct SkinOut;
 namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
@@ -113,13 +118,11 @@ extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, vo
 extern "C" SPRenderer2* __cdecl Canvas_0067cad0() throw(...);                                         // 0x67cad0
 extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
-extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
 extern "C" void __cdecl SetFontMgr(void*) throw(...);                                  // 0x951d10
 extern "C" bool __cdecl InternalInit2DSystem(int) throw(...);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
-extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
 extern "C" void __cdecl do_copy_00edba80(void* pos, void* last, void* end) throw(...);             // 0xedba80
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" void __cdecl _ReadWriteBarrier(void);
@@ -454,7 +457,7 @@ struct PropertyListPtr
     void reset() { PropertyList* o = p; if (o) { p = 0; o->Release(); } }
 };
 
-struct KeyVec { uint32_t* b; uint32_t* e; void resize(unsigned n); };   // 0x4cd3c0
+struct KeyVec { uint32_t* b; uint32_t* e; };   // 0x4cd3c0
 
 // Helper functions implemented on cSPUIShaderProxy (not modifying cSPUIShaderProxy.h)
 __declspec(noinline) cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self); // 0x0082f410
@@ -545,7 +548,7 @@ void __fastcall LayerFrameInit(SPUIShader2D* self, int dummy, cSPUIShaderProxy* 
     if (param->mMaterialID == 0)
         m = 0;
     else
-        m = GetMatMgr()->GetMaterial(param->mMaterialID);
+        m = ((MatMgr*)SP::MaterialManager())->GetMaterial(param->mMaterialID);
     self->mpMaterial = m;
     RenderState* state = (RenderState*)self->mBatchState.mpData[1];
     int h = Handle(1);
@@ -918,10 +921,10 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     Vec4* nbuf = 0;
     if (newcap != 0)
         nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocName_13f6b3c, 0, 0, kEastlAllocFile, 0xd1);
-    Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
+    Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
     if (p)
         *p = val;
-    Vec4* q = (Vec4*)CopyVec4Range(pos, mpEnd, (char*)p + 0x10);
+    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)(p + 0x10));
     if (mpBegin && mpBegin != mpPool)
         operator delete[](mpBegin);
     mpEnd   = q;
@@ -1159,7 +1162,7 @@ uint32_t* ParamMap::findInsert(uint32_t* key)
 // @ 0x0082f9a0
 bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
 {
-    g_keyVec.resize(0);
+    ((D_004548d0*)&g_keyVec)->FUN_004548d0(0);
     {
         ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
         MapEntry* f = (MapEntry*)pm->mpBegin;
