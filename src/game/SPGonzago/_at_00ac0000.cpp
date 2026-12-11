@@ -31,6 +31,13 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+float* FUN_00f9b050(float*, float*, float*);  // 0x00f9b050
+struct CCitizen;
+void SeedCitizenTool(CCitizen*);  // 0x00d576d0
+struct Rec20;
+Rec20* FUN_00c50ad0(Rec20*, Rec20*, Rec20*);  // 0x00c50ad0
+struct StrBuf;
+void AssignVariantString8(StrBuf*, void*);  // 0x00694c10
 char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
@@ -646,7 +653,6 @@ struct SortValue {                       // 3-float heap sort key
 };
 void  __cdecl FUN_00ac93c0(void* arr, void* arg2, int holeIndex, void* arg5, SortValue value); // 0x00ac93c0
 void  __fastcall FUN_00d5ccf0(void* self, int, void* p);          // 0x00d5ccf0 (thiscall, ret 4)
-void  __cdecl FUN_00d576d0(void* p);
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
 void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
 void  __fastcall FUN_00c96e80(void* self, int, void* p);          // 0x00c96e80 (thiscall, ret 4)
@@ -663,7 +669,6 @@ struct cWideString {
 cWideString* FUN_0093c5a0(cWideString* out, const char* src, int len); // 0x0093c5a0
 cWideString* FUN_0093c6d0(cWideString* out, const eastl::string8* src); // 0x0093c6d0
 extern char gEmptyString8[];                                           // 0x01667bac (EASTL's empty string, as char)
-void  __cdecl FUN_00694c10(eastl::string8* out, void* value);         // 0x00694c10
 #define WSTR_FREE(s) do { \
     if ((((unsigned)((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) & ~1u) > 2) && (s).mpBegin) \
         operator delete[]((s).mpBegin); \
@@ -701,8 +706,6 @@ extern "C" const wchar_t DAT_013f6254[];   // L"map"
 extern "C" const wchar_t DAT_013f5890[] = L"int32_t";   // L"int32_t"
 extern "C" void* const DAT_0145a158;       // Element vtable for the 0xc-stride container
 void* __cdecl FUN_00ac96b0(void* a, void* b, void* c);
-void* __cdecl FUN_00f9b050(void* a, void* b, void* c);
-void  __cdecl FUN_00c50ad0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac9740(void* a, void* b, void* c);
 void* __cdecl FUN_00ac89e0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac9200(void* src);
@@ -2188,7 +2191,7 @@ void GameCreature::FUN_00aca360(void* other)
             }
             it += 0x18;
         }
-        FUN_00d576d0(other);
+        SeedCitizenTool((CCitizen*)other);
         return;
     } else {
         return;
@@ -2504,7 +2507,7 @@ char FUN_00acaf80(void* pSave, const char* pFileName, void* pValue, const void* 
     cmdLine.mpBegin = gEmptyString8;
     cmdLine.mpEnd = gEmptyString8;
     cmdLine.mpCapacity = gEmptyString8 + 1;
-    FUN_00694c10(&cmdLine, pValue);
+    AssignVariantString8((StrBuf*)&cmdLine, pValue);
 
     char result = 1;
     if (cmdLine.mpBegin != cmdLine.mpEnd) {
@@ -2677,7 +2680,7 @@ void VO::FUN_00acb680(uchar* pos, uchar* val)
     if (cur != (uchar*)v[2]) {
         if (pos <= val && val < cur) val += 0x14;
         if (cur) memcpy(cur, cur - 0x14, 0x14);
-        FUN_00c50ad0(pos, (void*)(v[1] - 0x14), (void*)v[1]);
+        FUN_00c50ad0((Rec20*)pos, (Rec20*)((v[1] - 0x14)), (Rec20*)v[1]);
         memcpy(pos, val, 0x14);
         v[1] += 0x14;
         return;
@@ -2686,9 +2689,9 @@ void VO::FUN_00acb680(uchar* pos, uchar* val)
     int cap = n ? n * 2 : 1;
     uchar* mem = cap ? (uchar*)operator new[](cap * 0x14, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    uchar* p1 = (uchar*)FUN_00f9b050((void*)v[0], pos, mem);
+    uchar* p1 = (uchar*)FUN_00f9b050((float*)v[0], (float*)pos, (float*)mem);
     if (p1) memcpy(p1, val, 0x14);
-    uchar* p2 = (uchar*)FUN_00f9b050(pos, (void*)v[1], p1 + 0x14);
+    uchar* p2 = (uchar*)FUN_00f9b050((float*)pos, (float*)v[1], (float*)(p1 + 0x14));
     void* old = (void*)v[0];
     if (old && *(int*)((char*)old - 4) != 0) operator delete[](old);
     v[0] = (int)mem;

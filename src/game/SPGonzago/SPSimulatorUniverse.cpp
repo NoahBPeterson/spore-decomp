@@ -26,6 +26,19 @@ extern "C" char g_1601760[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
+#include "SP/GonzagoSystems.h"
+struct tGrobShockData;
+tGrobShockData* FUN_01010bb0(tGrobShockData*, tGrobShockData*, tGrobShockData*);  // 0x01010bb0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct IntVector;
+int PickWeightedIndex(IntVector*);  // 0x0100e970
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 float ProbabilityFromRatio(float, float);  // 0x0100d500
 using SP::cSPTimer;
 using EA::Random::RandomLinearCongruential;
@@ -198,11 +211,7 @@ cSpaceGame_s0100_d0d0* __cdecl SpaceGameGet_s0100_d0d0();                 // 0x0
 void* __cdecl GetPlayerHomePlanet();                // 0x01021370
 int   __cdecl GetCivValue(cCivData* pCiv);          // 0x00c702f0
 void* __cdecl FUN_01021300_s0100_d0d0();                       // 0x01021300
-cNounManager* __cdecl NounManager_s0100_d0d0();                // 0x00b3d300
 bool  __cdecl EA_IO_WriteUint32(cStreamObj* pStream, const uint32_t* value, int count, int flags); // 0x0093aa70
-bool  __cdecl EA_IO_WriteUint64(cStreamObj* pStream, const uint64_t* value, int count, int flags); // 0x0093ab10
-bool  __cdecl EA_IO_ReadUint32(cStreamObj* pStream, uint32_t* value, int count, int flags);        // 0x0093a780
-bool  __cdecl EA_IO_ReadBlock(cStreamObj* pStream, void* value, int count, int flags);             // 0x0093a800
 extern cSimUniverseStore* gpSimUniverse;    // 0x016dc798
 struct BioProtectorSort {
     float mPos[3];              // +0x00
@@ -611,15 +620,10 @@ struct GrobTeaseRaidEvent_s0101_37b0 {
   u32  TryCreateMission(cMissionIface* iface, u32 param); // 0x010143d0
 };
 u64   __cdecl GameTimeGet();                           // 0x00b316c0
-cRelationshipManager_s0101_37b0* __cdecl RelationshipManager();   // 0x00b3d2c0
 u32   __cdecl GetPlayerEmpireID();                     // 0x01021090
 cEmpire* __cdecl GetPlayerEmpire();                    // SP::cSPLivingUniverse
 cStarManager_s0101_37b0* __cdecl StarManager();                   // 0x00b3d2a0
-cTerrainEditor_s0101_37b0* __cdecl NounManager();                 // 0x00b3d300
-cSPUIEventLog* __cdecl EventLog();                      // 0x00b3d3e0
-MapNode* __cdecl RBTreeIncrement(MapNode* node);       // 0x00921580
 void  __cdecl FUN_010129c0(U32Vec* out);               // 0x010129c0
-s32   __cdecl FUN_0100e970(U32Vec* list);              // 0x0100e970
 void  __cdecl FUN_0100d960();                          // the shock comparator
 void* __cdecl FUN_0107bcb0();                          // 0x0107bcb0
 u32   __cdecl FUN_00c702f0(u32 planet);                // 0x00c702f0
@@ -640,8 +644,6 @@ static MapNode* LowerBoundKey(MapNode* node, MapNode* end, u32 key)
   }
   return best;
 }
-tGrobShockData_s0101_37b0* __cdecl ShockCopy(tGrobShockData_s0101_37b0* first, tGrobShockData_s0101_37b0* last,
-                                  tGrobShockData_s0101_37b0* result);   // 0x01010bb0
 void* __cdecl MoveElements(tGrobShockData_s0101_37b0* first, tGrobShockData_s0101_37b0* last,
                            tGrobShockData_s0101_37b0* dst);  // 0x01010b30 / 0x01010e30
 void  __cdecl DestroyRange(tGrobShockData_s0101_37b0* first, tGrobShockData_s0101_37b0* last); // 0x0100daa0
@@ -799,15 +801,15 @@ void cSimulatorUniverse_s0100_d0d0::Write(cOutStream* pOut)
     EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), &header, 1, 0);
 
     uint64_t v0 = mFirstEvent;
-    EA_IO_WriteUint64(pOut->GetStreamObj()->GetStream(), &v0, 1, 0);
+    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v0, 1, 0);
     uint64_t v1 = mSecondEvent;
-    EA_IO_WriteUint64(pOut->GetStreamObj()->GetStream(), &v1, 1, 0);
+    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v1, 1, 0);
     uint64_t v2 = mThirdEvent;
-    EA_IO_WriteUint64(pOut->GetStreamObj()->GetStream(), &v2, 1, 0);
+    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v2, 1, 0);
     uint64_t v3 = mFourthEvent;
-    EA_IO_WriteUint64(pOut->GetStreamObj()->GetStream(), &v3, 1, 0);
+    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v3, 1, 0);
     uint64_t v4 = mFifthEvent;
-    EA_IO_WriteUint64(pOut->GetStreamObj()->GetStream(), &v4, 1, 0);
+    EA::IO::WriteUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), &v4, 1, 0);
 
     uint32_t count = mEventCount;
     EA_IO_WriteUint32(pOut->GetStreamObj()->GetStream(), &count, 1, 0);
@@ -829,17 +831,17 @@ void cSimulatorUniverse_s0100_d0d0::Write(cOutStream* pOut)
 void cSimulatorUniverse_s0100_d0d0::Read(cOutStream* pOut)
 {
     uint32_t header;
-    EA_IO_ReadUint32(pOut->GetStreamObj()->GetStream(), &header, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&header, 1, 0);
 
-    EA_IO_ReadBlock(pOut->GetStreamObj()->GetStream(), &mFirstEvent, 1, 0);
-    EA_IO_ReadBlock(pOut->GetStreamObj()->GetStream(), &mSecondEvent, 1, 0);
-    EA_IO_ReadBlock(pOut->GetStreamObj()->GetStream(), &mThirdEvent, 1, 0);
-    EA_IO_ReadBlock(pOut->GetStreamObj()->GetStream(), &mFourthEvent, 1, 0);
-    EA_IO_ReadBlock(pOut->GetStreamObj()->GetStream(), &mFifthEvent, 1, 0);
-    EA_IO_ReadUint32(pOut->GetStreamObj()->GetStream(), &mEventCount, 1, 0);
-    EA_IO_ReadUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&mfD8, 1, 0);
-    EA_IO_ReadUint32(pOut->GetStreamObj()->GetStream(), &mRaidFrequency, 1, 0);
-    EA_IO_ReadUint32(pOut->GetStreamObj()->GetStream(), (uint32_t*)&mfE4, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFirstEvent, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mSecondEvent, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mThirdEvent, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFourthEvent, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (unsigned __int64*)&mFifthEvent, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&mEventCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)((uint32_t*)&mfD8), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)&mRaidFrequency, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(pOut->GetStreamObj()->GetStream()), (int*)((uint32_t*)&mfE4), 1, 0);
 
     cVarListSerializer serializer((cVarList*)((char*)this - 8), kSimulatorUniverseName, 0x1a80d26);
     serializer.SerializeRead(pOut);
@@ -975,7 +977,7 @@ float WarAttackEvent::GetEventFrequency(float deltaSeconds, uint32_t deltaHi)
             fFrequency = *pProperty->GetFloat();
     }
 
-    float fRate = NounManager_s0100_d0d0()->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * fFrequency;
+    float fRate = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * fFrequency;
     if (!(fRate > 0.0f))
         return 0.0f;
 
@@ -1018,7 +1020,7 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     mTimeSinceLastRaidMSec += deltaMs;
     cPlayerEmpire* pEmpire = FUN_01021300();
     void* core = (void*)StarManager()->FUN_00885c90();
-    bool atWar = RelationshipManager()->IsAtWar((u32)(uintptr_t)core, pEmpire->mEmpireId);
+    bool atWar = ((cRelationshipManager_s0101_37b0*)SP::RelationshipManager())->IsAtWar((u32)(uintptr_t)core, pEmpire->mEmpireId);
     float secs = 0.0f;
     if (pEmpire->mHostileCount != pEmpire->mHostileEnd && !atWar) {
         Property* p;
@@ -1064,7 +1066,7 @@ float GenericDisaster::GetEventFrequency(unsigned __int64 deltaMs)
     if (gSimUniverse->mTuning.mpObject &&
         gSimUniverse->mTuning.mpObject->GetProperty(0x319266b, &p) && p->mType == 13)
         secs = *p->GetFloat();
-    float area = NounManager_s0100_d0d0()->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
+    float area = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
     if (0.0f < area)
         return (float)(1.0 - exp((double)deltaMs / area * -0.000301030028)) * fraction;
     return 0.0f * fraction;
@@ -1325,7 +1327,7 @@ float PirateRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
     SpaceGame* pSpaceGame = (SpaceGame*)SpaceGameGet();
     if (pSpaceGame->mFlags & 0x200)
         secs *= ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9);
-    float radius = NounManager_s0100_d0d0()->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
+    float radius = ((cNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->GetValue(0xc42edf05) * secs;
     if (0.0f < averageSeconds) {
         averageSeconds = radius / averageSeconds;
         if (0.0f < averageSeconds)
@@ -1521,7 +1523,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
     *mEmpireMap_18.Index(empire->mId_84) = now;
   }
 
-  cRelationshipManager_s0101_37b0* relations = RelationshipManager();
+  cRelationshipManager_s0101_37b0* relations = (cRelationshipManager_s0101_37b0*)SP::RelationshipManager();
   cStarManager_s0101_37b0* stars = StarManager();
   EmpireMap* starMap = (EmpireMap*)stars->FUN_00ba6430();
   if ((*(u32*)0x16dcd50 & 1) == 0) {
@@ -1559,7 +1561,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
           }
         }
         processed++;
-        node = RBTreeIncrement(node);
+        node = (MapNode*)RBTreeIncrement((RBNode*)node);
         if (node == starMap->End())
           break;
       }
@@ -1598,7 +1600,7 @@ void cSimulatorUniverse_s0101_37b0::FUN_01013a70(float key, float scale)
   }
 
   float radius =
-      NounManager()->GetCurrentTerrainSphere()->GetTerrainRadius(0x24446c70);
+      ((cTerrainEditor_s0101_37b0*)SP::NounManager())->GetCurrentTerrainSphere()->GetTerrainRadius(0x24446c70);
   if (*slot < hi)
     hi = lo;
   float v = *slot + radius * scale;
@@ -1628,11 +1630,11 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
   else
     mAwareness_158 = 0;
 
-  cTerrainSphere_s0101_37b0* sphere = NounManager()->GetCurrentTerrainSphere();
+  cTerrainSphere_s0101_37b0* sphere = ((cTerrainEditor_s0101_37b0*)SP::NounManager())->GetCurrentTerrainSphere();
   u8 allow = sphere->IsSpace();
 
   FloatMap* map = &mFloatMap_17c;
-  for (MapNode* node = map->Begin(); node != map->End(); node = RBTreeIncrement(node)) {
+  for (MapNode* node = map->Begin(); node != map->End(); node = (MapNode*)RBTreeIncrement((RBNode*)node)) {
     u32 empireId = node->mKey;
     if (empireId == (u32)id || empireId == playerEmpire)
       continue;
@@ -1679,7 +1681,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01013d20(u32 id)
     ids.mpBegin = list;
     ids.mpEnd = list + n;
     ids.mpCap = list + n;
-    s32 pick = FUN_0100e970(&ids);
+    s32 pick = PickWeightedIndex((IntVector*)&ids);
     u32 result = 0;
     if (pick < n) {
       U32Vec out;
@@ -1710,7 +1712,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01013d20(u32 id)
 tGrobShockData_s0101_37b0* ShockVec::erase(tGrobShockData_s0101_37b0* first, tGrobShockData_s0101_37b0* last)
 {
   tGrobShockData_s0101_37b0* pEnd = mpEnd;
-  tGrobShockData_s0101_37b0* newEnd = ShockCopy(last, pEnd, first);
+  tGrobShockData_s0101_37b0* newEnd = (tGrobShockData_s0101_37b0*)FUN_01010bb0((tGrobShockData*)last, (tGrobShockData*)pEnd, (tGrobShockData*)first);
   tGrobShockData_s0101_37b0* end = mpEnd;
   for (tGrobShockData_s0101_37b0* p = newEnd; p < end; p++)
     p->mTimer_08.~cGonzagoTimer_s0101_37b0();
@@ -1943,7 +1945,7 @@ s32 __cdecl FUN_01014540(void* mission)
 
   ((cSpaceTokenTranslator*)*(u32*)0x16e0d08)->mpMission_0c = mission;
 
-  u32 evt = EventLog()->PostFeedbackEvent(0x31df9ac0, 0x131a9f54, 0, 0, 1, 0);
+  u32 evt = ((cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x31df9ac0, 0x131a9f54, 0, 0, 1, 0);
 
   if (m->mVec_134.mpEnd < m->mVec_134.mpCap) {
     *m->mVec_134.mpEnd++ = evt;

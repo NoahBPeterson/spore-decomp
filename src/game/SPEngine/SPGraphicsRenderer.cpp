@@ -17,6 +17,9 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
+struct Elem12;
+Elem12* FUN_0077fb10(Elem12*, Elem12*, Elem12*);  // 0x0077fb10
 bool GetCursorPosition(int*, int*);  // 0x008d2f30
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 
@@ -104,7 +107,6 @@ void  __cdecl DevStop2();
 void  __cdecl DevStop3();
 void  __cdecl timeEndPeriod_(int);
 void  __cdecl copy_layers(cLayerInfo* first, cLayerInfo* last, cLayerInfo* dest);    // @ 0x0075f4a0
-void  __cdecl EA_Free(void* p) throw();                                              // @ 0x00f47380
 struct Raster;
 void  __cdecl ShowRaster(Raster* r);                                                 // @ 0x011f8120
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
@@ -251,7 +253,7 @@ struct RenderJobList {
             pNode = pNode->mpNext;
             cIRenderLayer* layer = pTemp->mValue.mLayer;
             if (layer) layer->Release();
-            EA_Free(pTemp);
+            operator delete[](pTemp);
         }
     }
     int size() const {
@@ -265,7 +267,7 @@ struct RenderJobList {
         pNode->mpNext->mpPrev = pNode->mpPrev;
         cIRenderLayer* layer = pNode->mValue.mLayer;
         if (layer) layer->Release();
-        EA_Free(pNode);
+        operator delete[](pNode);
     }
     void splice(RenderJobNode* position, RenderJobList& x) {
         if ((RenderJobNode*)&x != x.mpNext) {
@@ -323,9 +325,7 @@ struct Elem3 {
     void* b;
 };
 
-Elem3* __cdecl move_elems2(Elem3* dest, Elem3* last, Elem3* src);                          // @ 0x0077fb10
 void   __cdecl destroy_range(Elem3* first, Elem3* last);                                 // @ 0x00760b10
-void   __cdecl move_ptrs(RefCountedAt8** dest, RefCountedAt8** last, RefCountedAt8** src); // @ 0x006f43e0
 
 struct PtrVec {
     RefCountedAt8** mpBegin;
@@ -344,7 +344,7 @@ struct Vec3 {
 RefCountedAt8** PtrVec::erase(RefCountedAt8** position)
 {
     if (position + 1 < mpEnd)
-        move_ptrs(position + 1, mpEnd, position);
+        CopyRefPtrRange((void**)(position + 1), (void**)mpEnd, (void**)position);
     mpEnd = mpEnd - 1;
     RefCountedAt8* p = *mpEnd;
     if (p) {
@@ -381,10 +381,10 @@ Elem3* Vec3::insert(Elem3* position, const Elem3& value)
     int count = (int)(mpEnd - mpBegin);
     int cap = (count == 0) ? 1 : count * 2;
     Elem3* newBuf = cap ? (Elem3*)operator_new(cap * 0xc, 0, "Graphics") : 0;
-    Elem3* newPos = move_elems2(newBuf, position, 0);
+    Elem3* newPos = (Elem3*)FUN_0077fb10((Elem12*)newBuf, (Elem12*)position, 0);
     destroy_range(newBuf, position);
     if (newPos) { *newPos = value; if (newPos->p) newPos->p->AddRef(); }
-    Elem3* newEnd = move_elems2(position, mpEnd, newPos + 1);
+    Elem3* newEnd = (Elem3*)FUN_0077fb10((Elem12*)position, (Elem12*)mpEnd, (Elem12*)(newPos + 1));
     destroy_range(position, mpEnd);
     if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator delete[](mpBegin);
     mpEnd = newEnd;

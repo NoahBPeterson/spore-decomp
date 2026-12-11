@@ -13,6 +13,15 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void UpdateMouseFocus(int);  // 0x00804f50
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
@@ -21,7 +30,6 @@ using EA::UTFWin::IWindow;
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
 struct ObjX { float* FUN_006665e0(void* out); float FUN_00c37480(); };
-void __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // 0x00571db0
 struct ElemA { int Method(void* arg); };   // 0x00664640
 struct ElemB { int Method(void* arg); };   // 0x00664680
 struct ElemC { void Method(); };           // 0x00665870
@@ -109,10 +117,8 @@ struct FeedList {
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyHolder;
-float GetPropertyFloat(PropertyHolder* props, int key, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern "C" void  SPUIHelpers_UpdateScrollFrameVertical(void* w);
 extern "C" int   cTribeTool_GetTutorialToolPrice(int obj, int key, int def); // 0x004e1c30
-extern "C" void  SPUIHelpers_SetWindowAreaToParent(void* w);
 extern int gVtA;   // 0x013eb384 (equiv t3)
 extern int gVtB;   // 0x013ec458 (equiv t2)
 extern int gVtC;   // 0x0140016c (equiv t2)
@@ -120,7 +126,6 @@ extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
 extern "C" int   GetSetting4();                          // 0x00401040
 extern "C" void* FUN_009512c0();                         // 0x009512c0 (UI heap)
-extern "C" void* FUN_009512d0(unsigned size, int align, const char* name, void* heap); // 0x009512d0
 extern "C" void  FUN_00663ef0(int v);
 extern "C" void* FUN_00662c10(void* v);
 extern "C" void* FUN_006629a0(int v);
@@ -260,7 +265,7 @@ void FeedList::FUN_006628d0()
         void* h = m54;
         uint32_t a = m58, b = m5c, c = m60, d = m64;
         m54 = 0;
-        EA_RemoveHandler(h, a, b, c, d);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)a, (unsigned int const*)b, c, d);
     }
 }
 
@@ -458,7 +463,7 @@ char cSPUIFeedList::DoMessage(int msg, int* data)
             void* ab = SP::AssetBrowser();
             if (ab && *(void**)((char*)ab + 0x18)) {
                 ab = SP::AssetBrowser();
-                mult = GetPropertyFloat((PropertyHolder*)*(void**)((char*)ab + 0x18), 0xfd92843d, 0.8f);
+                mult = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)*(void**)((char*)ab + 0x18)), 0xfd92843d, 0.8f);
             }
             float t = mTarget - (float)data[6] * mult;
             mTarget = t;
@@ -525,7 +530,7 @@ void cSPUIFeedList::UpdateScrolling(unsigned dt)
     void* ab = SP::AssetBrowser();
     if (ab && *(void**)((char*)ab + 0x18)) {
         ab = SP::AssetBrowser();
-        speed = GetPropertyFloat((PropertyHolder*)*(void**)((char*)ab + 0x18), 0xac40f7e5, 6.0f);
+        speed = SP::GetPropertyFloat((SP::cPropertyList const*)((PropertyHolder*)*(void**)((char*)ab + 0x18)), 0xac40f7e5, 6.0f);
     }
     if (mpWinScrollRoot && mTarget != mActual) {
         float f = (float)dt * speed * 0.001f;
@@ -600,7 +605,7 @@ void FUN_00663680(char* p, int layout, char reload)
               ((ThLayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6dc19, 1));
     AssignRef((void**)(p + 0x30),
               ((ThLayout*)*(void**)(p + 0x20))->FindWindowByID(0xf3c6d819, 1));
-    if (*(void**)(p + 0x2c)) SPUIHelpers_SetWindowAreaToParent(*(void**)(p + 0x2c));
+    if (*(void**)(p + 0x2c)) SetWindowAreaToParent((UIWindowInterface*)(*(void**)(p + 0x2c)));
     if (*(void**)(p + 0x30))
         (*(FnThVp)Vslot(*(void**)(p + 0x30), 0x104))(*(void**)(p + 0x30), p);
 
@@ -635,7 +640,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
     if (cfg) {
         AssignRef((void**)(p + 0x28), cfg);
     } else {
-        void* mem = FUN_009512d0(0x20c, 4, "UI/EA::UTFWin::Window", FUN_009512c0());
+        void* mem = AllocAligned(0x20c, 4, (char const*)("UI/EA::UTFWin::Window"), (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
         void* o;
         void* w;
         if (mem && (o = ((ThWin*)mem)->Ctor()) != 0)

@@ -55,6 +55,28 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+struct AssetInfo;
+AssetInfo* FUN_0065cdc0(AssetInfo*, AssetInfo*, AssetInfo*);  // 0x0065cdc0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct String8;
+bool GetURL(unsigned int, String8*);  // 0x006214c0
+struct IWindow;
+void __fastcall PosseSetFrameCallbackA(IWindow*);  // 0x00e21960
+struct UIWindowInterface;
+void AddWindowCallback(UIWindowInterface*, void*, int, void*, void*);  // 0x008085d0
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+struct RCObj;
+void MakeLaunchData(char, RCObj**);  // 0x006447c0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+struct cEffectRecord;
+cEffectRecord* FUN_00e99140(cEffectRecord*, cEffectRecord*, cEffectRecord*);  // 0x00e99140
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool ShowSettingsWindow(int);  // 0x006035d0
 void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
@@ -233,10 +255,8 @@ struct cXHTMLFrameSet_s0065_d050 {
   void FUN_00997140();
 };
 unsigned int __cdecl FNVHash16(const wchar_t* s, unsigned int seed, int n);
-void GetURL(unsigned int id, void* out);  // 0x006214c0
 void SetNumberString(int value, int a, wchar_t* buf, int n);
 void* GetResourceProvider();  // 0x008fe480
-void* CopyImpl(void* first, void* last, void* dest);
 void DoFreeNodes(void* a, void* b);
 struct cSPUILayout_s0065_d050;
 struct cSPUIFeedEditAssetView_s0065_d050 {
@@ -544,7 +564,6 @@ struct VecUFO {
 // ---- items of slice s0065d050 end
 
 // ---- items of slice s0065df30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  SPUIHelpers_SetWindowAreaToParent(void* win);
 extern "C" char  FUN_009979f0(void* win, uint32_t id);
 extern const wchar_t* g_kFrameName;  // 0x1526954
@@ -575,7 +594,6 @@ struct AssetVec {
     AssetInfo_s0065_df30* erase(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last);
     void push_back();                                                // 0065e6d0
 };
-extern "C" AssetInfo_s0065_df30* UninitCopy(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65cdc0
 extern "C" AssetInfo_s0065_df30* UninitMove(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65ce10
 extern "C" void  AssignRange(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
 struct cSPUILayout_s0065_df30 { void* FindWindowByID(uint32_t id, int recursive); };
@@ -1256,8 +1274,6 @@ struct Container {
 // ---- items of slice s00ed1880 end
 
 // ---- items of slice s00ed2600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete(void*);                                           // 0xf47380
-void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
 void  __cdecl RemoveHandler(void*, int, int, int, int);  // 0x00571db0
 void  __fastcall ShutdownPaletteUI(void*);                // 0x005cba90
 void  __fastcall ShutdownPalette(void*);                  // 0x005c5c20
@@ -1434,7 +1450,7 @@ void RefMap::Nuke(RBNode* node)
         void* value = node->mpValue;
         if (value)
             ((RefObj*)value)->mpVtbl->mSlot0c(value);
-        operator_delete(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -1455,7 +1471,7 @@ void RefMap::Insert(MapInsertResult* result, void** key, int flag)
         if (parent == mBegin)
             atBegin = true;
         else
-            pos = (RBNode*)eastl_RBTreeDecrement(parent);
+            pos = (RBNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
     if (!atBegin && *key <= pos->mpValue) {
         result->mpNode = pos;
@@ -1574,7 +1590,6 @@ struct AvatarUI : Any {
     void Setup(int a);     // 0x00ed1880
 };
 struct MsgServer { void Register(void* listener, unsigned id); };   // vtable slot 9
-MsgServer* __cdecl MessageServer_s00ed_37c0();                          // 0x0067dcc0
 struct CallbackBase {                                        // EA::CallbackSystem::Callback
     char pad[0x20];
     CallbackBase(int a, int b, int c, int d, int e, int f, int g);   // 0x00929e70 (ret 0x1c)
@@ -1672,21 +1687,16 @@ struct S_ed4c70 { void f(int); };
 struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
-void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
-void* __cdecl FUN_009512d0(int, int, const char*, void*);
-void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
     bool f(int w);  // 0x00e277b0  cSPUIPosseItem::init
 };
 void  __cdecl FUN_00571db0(int, int, int, int, int);            // EA::Messaging::RemoveHandler
-void  __cdecl FUN_006447c0(char flag, void** out);              // 0x006447c0
-void  __cdecl FUN_0064a990(void* launch);                       // 0x0064a990
 void* __cdecl FUN_008de1a0(void);                               // 0x008de1a0
 void* __cdecl FUN_00607a60(void);                               // 0x00607a60
 typedef void  (__thiscall *FV_v)(void*);
@@ -1861,7 +1871,6 @@ struct XLocal                          // block handed to the vtbl+0x18 update c
 };
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
 void* __cdecl GetAllocContext();                                            // 0x009512c0
-void* __cdecl AllocNamed(u32 size, int align, const char* name, void* ctx); // 0x009512d0
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define PV1 virtual void CAT(_pv, __COUNTER__)();
@@ -1980,7 +1989,6 @@ struct SyncWinMgr {
     virtual void pv0();                           // +0x00
     virtual SyncWinMgr2* GetWindows();            // +0x04
 };
-SyncWinMgr* __cdecl WindowManager();                                 // 0x0067caa0
 struct IMsgServerSync {
     PV5 PV1 PV1 PV1 PV1                           // slots 0..8
     virtual void AddListener(void* object, u32 id);                   // +0x24
@@ -2132,7 +2140,6 @@ virtual void v3();
 virtual void v4();
     virtual void AddHandler(void* target, void* handler);   // +0x14
 };
-cMessageServer_s00ed_6720* __cdecl MessageServer_s00ed_6720();             // 0x0067dcc0
 struct cSim_s00ed_6720 {
     void   f45970();                                 // 0x00f45970
     void   f45a80();                                 // 0x00f45a80
@@ -2186,14 +2193,12 @@ struct cSPUILayout_s00ed_6720 {
 void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
-void __fastcall FUN_00e21960(void* window);         // 0x00e21960 (thiscall: window in ecx)
 void __cdecl FUN_00e09600();                         // 0x00e09600
 void __cdecl FUN_00e097c0();                         // 0x00e097c0
 int  __cdecl FUN_00ed4970();                         // 0x00ed4970 (window callback)
 void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
-void __cdecl EA_Messaging_RemoveHandler(void* a, void* b, void* c, int d, int e); // 0x00571db0
 struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
 cAchievements* __cdecl AchievementsController();  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
@@ -2910,7 +2915,7 @@ void cSPUIFeedEdit_s0065_d050::SetActive(bool b)
       tmp[1] = &g_01667bac;
       tmp[2] = &g_01667bae;
       mMode = 0;
-      GetURL(0x5908ef2, tmp);
+      GetURL(0x5908ef2, (String8*)tmp);
       ((cXHTMLFrameSet_s0065_d050*)&mFrameSet)->HandleLocationChange(mpXHTMLWin.p, tmp[0], 0, 0);
     }
   }
@@ -2960,7 +2965,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
   url.b = &g_01667bac;
   url.e = &g_01667bac;
   url.c = &g_01667bae;
-  GetURL(0x55192fa, &url);
+  GetURL(0x55192fa, (String8*)&url);
   const wchar_t* t = s;
   const wchar_t* t1 = s + 1;
   while (*t++) {
@@ -3006,7 +3011,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
 UFOCollisionEffectInfo* VecUFO::erase(UFOCollisionEffectInfo* first, UFOCollisionEffectInfo* last)
 {
   UFOCollisionEffectInfo* oldEnd = mpEnd;
-  UFOCollisionEffectInfo* p = (UFOCollisionEffectInfo*)CopyImpl(last, oldEnd, first);
+  UFOCollisionEffectInfo* p = (UFOCollisionEffectInfo*)FUN_00e99140((cEffectRecord*)last, (cEffectRecord*)oldEnd, (cEffectRecord*)first);
   UFOCollisionEffectInfo* end = mpEnd;
   if (p < end) {
     unsigned int n = ((unsigned int)((char*)end - (char*)p - 1) >> 4) + 1;
@@ -3043,10 +3048,10 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
     int nc = (n == 0) ? 1 : n * 2;
     AssetInfo_s0065_df30* buf = 0;
     if (nc != 0)
-        buf = (AssetInfo_s0065_df30*)EASTL_allocator_allocate((unsigned)(nc << 4), "Editor", 0, 0,
+        buf = (AssetInfo_s0065_df30*)operator new[]((unsigned)(nc << 4), "Editor", 0, 0,
                                                    (const char*)0x13ebb38, 0xd1);
     if (buf) {
-        AssetInfo_s0065_df30* p = UninitCopy(begin, position, buf);
+        AssetInfo_s0065_df30* p = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)begin, (AssetInfo*)position, (AssetInfo*)buf);
         AssignRange(begin, position, buf);
         if (p) {
             // Field-wise copy (four dword moves at 0x0065e016-0x0065e02d): `*p = *value` makes cl emit
@@ -3056,7 +3061,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
             p->mpImage = value->mpImage;
             if (p->mpImage) (*(FnP)Vslot(p->mpImage, 0))(p->mpImage);
         }
-        AssetInfo_s0065_df30* p2 = UninitCopy(position, end, p + 1);
+        AssetInfo_s0065_df30* p2 = (AssetInfo_s0065_df30*)FUN_0065cdc0((AssetInfo*)position, (AssetInfo*)end, (AssetInfo*)(p + 1));
         AssignRange(position, end, p + 1);
         if (begin && (begin[-1].mnAssetID != 0)) EASTL_allocator_deallocate(begin);
         begin = buf;
@@ -3089,7 +3094,7 @@ bool cSPUIFeedEdit_s0065_df30::Populate()
     ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
 
     cSPUIFeedEditAssetView_s0065_df30* view =
-        (cSPUIFeedEditAssetView_s0065_df30*)EASTL_allocator_allocate(0x50, "Sporepedia", 0, 0, 0, 0);
+        (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
     if (view) {
         view->vt4 = &g_vt_13ec458; view->vt8 = 0;
         view->vt = &g_vt_13fff58;  view->vt4 = &g_vt_13fff48;
@@ -3128,7 +3133,7 @@ bool cSPUIFeedEdit_s0065_df30::Populate()
     for (int row = 0; row < rows; ++row) {
         for (int col = 0; col < cols; ++col) {
             cSPUIFeedEditAssetView_s0065_df30* v =
-                (cSPUIFeedEditAssetView_s0065_df30*)EASTL_allocator_allocate(0x50, "Sporepedia", 0, 0, 0, 0);
+                (cSPUIFeedEditAssetView_s0065_df30*)operator new[](0x50, "Sporepedia", 0, 0, 0, 0);
             if (v) { v->mpImage = 0; v->mnAssetID = (uint64_t)-1; v->mnIndex = 0xffffffff; v->mTickMask = 0; v->mfBlinkStart = 0.0f; }
             if (idx != 0 && v == 0) {
                 ((VecPtr*)(p + 0xb0))->erase(*(void**)(p + 0xb0), *(void**)(p + 0xb4));
@@ -3176,7 +3181,7 @@ bool cSPUIFeedEdit_s0065_df30::RemoveAsset(int a, int b)
     }
     AssetInfo_s0065_df30* first = (AssetInfo_s0065_df30*)(*(int*)(p + 0xc4) + (idx << 4));
     AssetInfo_s0065_df30* e = (AssetInfo_s0065_df30*)*(void**)(p + 0xc8);
-    if (first + 1 < e) CopyImpl(first + 1, e, first);
+    if (first + 1 < e) FUN_00e99140((cEffectRecord*)(first + 1), (cEffectRecord*)e, (cEffectRecord*)first);
     *(int*)(p + 0xc8) -= 0x10;
     AssetInfo_s0065_df30* lastp = (AssetInfo_s0065_df30*)*(void**)(p + 0xc8);
     if (lastp->mpImage) (*(FnP)Vslot(lastp->mpImage, 4))(lastp->mpImage);
@@ -3528,7 +3533,7 @@ struct LayoutKey_s0065_f4d0 {                  // ResourceKey built in place for
 void cSPUIFeedEdit_s0065_ea00::InitLayout()
 {
     char* s = (char*)this;
-    void* obj = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+    void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
     void* nw = obj ? ((LayoutCtor*)obj)->Create() : 0;
     cSPUILayout_s0065_ea00* old = mpLayout;
     if (nw != old) {
@@ -3765,7 +3770,7 @@ void SimPalette::Shutdown()
     if (mp44) {
         Obj44* p = mp44;
         p->Cleanup();
-        operator_delete(p);
+        operator delete[](p);
         mp44 = 0;
     }
 
@@ -3887,7 +3892,7 @@ bool Scn::Setup()
     Finish();
 
     void* l = listener;
-    server = MessageServer_s00ed_37c0();
+    server = (MsgServer*)SP::MessageServer();
     lstn = l;
     lstnName = kMsgIds;
     lstnFlag = 1;
@@ -4042,7 +4047,7 @@ void Obj4c70::f(char flag)
     if (win == 0) {
         if (flag) return;
         void* u = FUN_009512c0();
-        char* p = (char*)FUN_009512d0(0x20c, 4, "InputCaptureWin", u);
+        char* p = (char*)AllocAligned(0x20c, 4, "InputCaptureWin", (EA::Allocator::ICoreAllocator*)u);
         if (p != 0) {
             ((S_644b10*)p)->f();
             *(int*)p = (int)&g_vtblSubWin0;
@@ -4088,7 +4093,7 @@ void Obj4c70::f(char flag)
         ((FV_ii)(*(void***)g4)[0x58 / 4])(g4, 0, (int)win);
     }
     if (created)
-        FUN_008085d0(win, (void*)&FUN_00ed48a0, -1, 0, 0);
+        AddWindowCallback((UIWindowInterface*)win, (void*)&FUN_00ed48a0, -1, 0, 0);
 }
 
 // @ 0x00ed4e30
@@ -4160,7 +4165,7 @@ char Obj5020::f(void* a1, void* a2, void* a3, void* a4, void* a5)
         }
 
         ILaunch_ed5020* launch = 0;
-        FUN_006447c0(0, (void**)&launch);
+        MakeLaunchData(0, (RCObj**)((void**)&launch));
         *(Roles_ed5020*)&((EditorLaunchData*)launch)->m_pRole0 = *(Roles_ed5020*)&g_15da7c4;
         ((EditorLaunchData*)launch)->m_flag34 = 0;
 
@@ -4178,7 +4183,7 @@ char Obj5020::f(void* a1, void* a2, void* a3, void* a4, void* a5)
         b.m_pEntry = r;
         Assign_ed5020((ILaunch_ed5020**)&b.m_pData44, launch);
 
-        FUN_0064a990(&b);
+        FUN_0064a990((cSPUIAssetBrowserLaunch*)&b);
         ((S_644b60*)&b)->f();
         if (launch != 0) launch->Release();
         return 1;
@@ -4529,7 +4534,7 @@ void Obj5640::f()
     for (int i = 0; i < count; i++) {
         int pos = i < count2 ? i : -1;
         tPosseIndex_ed5640* pi = 0;
-        tPosseIndex_ed5640* mem = (tPosseIndex_ed5640*)operator_new(0xc, "Simulator/tPosseIndex", 0, 0, 0, 0);
+        tPosseIndex_ed5640* mem = (tPosseIndex_ed5640*)operator new[](0xc, "Simulator/tPosseIndex", 0, 0, 0, 0);
         if (mem != 0) {
             mem->f04 = 0;
             mem->vt = g_1489eac;
@@ -4537,7 +4542,7 @@ void Obj5640::f()
             pi = mem;
         }
         void* u = FUN_009512c0();
-        PosseItem_ed5640* item = (PosseItem_ed5640*)FUN_009512d0(0x150, 4, "UI/cScenarioEditPosseItem", u);
+        PosseItem_ed5640* item = (PosseItem_ed5640*)AllocAligned(0x150, 4, "UI/cScenarioEditPosseItem", (EA::Allocator::ICoreAllocator*)u);
         if (item != 0) {
             item->Construct(pi, g_15ac2a4);
             *(void* volatile*)&item->vt14c = g_140b5a0;
@@ -4815,7 +4820,7 @@ bool Panel_s00ed_57e0::SyncState()
     if (mOptions.mpObject == 0)
         mOptions = new (kGlobalOptionsName, 0, 0, 0, 0) SyncOptions();
 
-    mPosse = new (AllocNamed(0x20c, 4, kPosseAllocName, GetAllocContext())) SyncPosse();
+    mPosse = new (AllocAligned(0x20c, 4, kPosseAllocName, (EA::Allocator::ICoreAllocator*)(GetAllocContext()))) SyncPosse();
     if (!mPosse->SetDatum(kPosseDatum)) {
         mPosse = 0;
     } else {
@@ -4826,7 +4831,7 @@ bool Panel_s00ed_57e0::SyncState()
         mPosse->SetField1e5(1);
     }
 
-    IWinS* pw = WindowManager()->GetWindows()->FindWindow(0x774b060, 1);
+    IWinS* pw = ((SyncWinMgr*)SP::WindowManager())->GetWindows()->FindWindow(0x774b060, 1);
     if (pw)
         pw->SetWinProc(&mWinProc);
 
@@ -5124,7 +5129,7 @@ void Panel_s00ed_6720::Activate2()
     Refresh();
 
     void* target = (char*)this + 0x10;
-    cMessageServer_s00ed_6720* server = MessageServer_s00ed_6720();
+    cMessageServer_s00ed_6720* server = (cMessageServer_s00ed_6720*)SP::MessageServer();
     mMsgServer  = server;
     mMsgTarget  = target;
     mMsgHandler = (void*)0x01489fa0;
@@ -5155,7 +5160,7 @@ void Panel_s00ed_6720::Deactivate2()
     if (mMsgServer) {
         void* srv = mMsgServer;
         mMsgServer = 0;
-        EA_Messaging_RemoveHandler(srv, mMsgTarget, mMsgHandler, mMode68, mMsgFlags);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)srv, (EA::Messaging::IHandler*)mMsgTarget, (unsigned int const*)mMsgHandler, mMode68, mMsgFlags);
     }
 
     if (mLayout)
@@ -5176,7 +5181,7 @@ void Panel_s00ed_6720::Deactivate2()
     mPage14->SetActive(0);
     mPage18->SetActiveB(0);
     (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 0);
-    FUN_00e21960(mList40);
+    PosseSetFrameCallbackA((IWindow*)mList40);
     cUIBanningContent_Shutdown();
     FUN_00e097c0();
 }

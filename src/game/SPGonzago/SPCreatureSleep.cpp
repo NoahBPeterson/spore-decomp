@@ -10,6 +10,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
+#include "SP/GonzagoSystems.h"
+struct LayoutTableManager;
+LayoutTableManager* CreateLayoutManager();  // 0x00af13b0
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -153,10 +156,8 @@ struct cPlanetModel_s00d7_0080 {
 };
 }
 namespace SP {
-cPlanetModel_s00d7_0080* PlanetModel();                                      // 0x00b3d350
 }
 namespace SP {
-LayoutMgr* FUN_00af13b0();                                                      // 0x00af13b0 (takes no argument)
 }
 namespace SP {
 extern const float kA_1687a20;     // 0x1687a20
@@ -221,7 +222,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         if (!c || c->mpBehaviorTree->m1d8 != 0x2d852f4)
             return false;
     } else {
-        if (!SP::FUN_00af13b0()->LookupA(self, 2, 0))
+        if (!((LayoutMgr*)CreateLayoutManager())->LookupA(self, 2, 0))
             return false;
     }
 
@@ -248,7 +249,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
             float lo = tR * tR;
             float hi = sqrtf((float)count * sr * sr + tR);
             SP::Vec3 ctr = *c->mLoco.GetPosition();
-            SP::cPlanetModel_s00d7_0080* pm = SP::PlanetModel();
+            SP::cPlanetModel_s00d7_0080* pm = (cPlanetModel_s00d7_0080*)SP::PlanetModel();
             pm->MakeRandomWorldPosition(&pt, &ctr, lo, hi);
         } else {
             SP::HomeInfo* h = self->GetHomeInfo();
@@ -262,7 +263,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
             float r125 = self->mLoco.GetFootprintRadius() * SP::kA_13f08e4;
             float dist = sqrtf(sum * sum + (float)count * r125 * r125);
             SP::Vec3 ctr = *self->GetHomeInfo()->GetPosition();
-            SP::cPlanetModel_s00d7_0080* pm = SP::PlanetModel();
+            SP::cPlanetModel_s00d7_0080* pm = (cPlanetModel_s00d7_0080*)SP::PlanetModel();
             pm->MakeRandomWorldPosition(&pt, &ctr, f40, dist);
         }
         if (!self->mLoco.SlotF8())

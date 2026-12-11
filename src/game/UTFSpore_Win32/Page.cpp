@@ -21,6 +21,7 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // Retail vtables relocated here for layout item constructors and destructors.
 extern "C" char vtbl_ContainerItem[];  // 0x01437c00
@@ -507,8 +508,6 @@ unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);     
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
-void* EAAllocate(unsigned int nSize, const char* pName, int a, int b,
-                 const char* pFile, int line);
 void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
                              unsigned int nBucketCount, unsigned int nSize, int a);
 
@@ -900,7 +899,7 @@ EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::All
 {
     void* pMem = mpFreeList;
     if (!pMem) {
-        pMem = EAAllocate(mnNodeSize, "EASTL", 0, 0,
+        pMem = operator new[](mnNodeSize, "EASTL", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
                           "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                           0xd1);

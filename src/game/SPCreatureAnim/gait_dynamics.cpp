@@ -16,6 +16,10 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct RefObj_s004a_7c30;
+struct SocketUintVector;
+void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860
+float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 float LengthSqVec3(float*);  // 0x009a49b0
 void FUN_0099cc70(float*, float*, float*, float);  // 0x0099cc70
 void KillSeti(int);  // 0x004a88d0
@@ -388,7 +392,6 @@ EditorBlock* GetFirstFootBlock(EditorBlock* block);                // 0x004a9840
 }
 
 void SetPileState(EditorBlock* block, BlockRefVector* pile);                               // 0x004961d0
-void SetPileStateSymmetric(EditorBlock* block, BlockRefVector* pile);                      // 0x004a8860
 void UpdateSkin(EditorModel* model, cSPEditorSkinManager* skin);                           // 0x004a6ca0
 void UpdateSkin(EditorBlock* block, BlockRefVector* blocks, bool stacking,
                 cSPEditorSkinManager* skin, int a, int b, int c, int d);                   // 0x004a6d20
@@ -586,8 +589,6 @@ extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
-Vec4f* __cdecl QuatMul(Vec4f* out, const Vec4f* a, const Vec4f* b);                            // 0x0099c0b0
-float __cdecl LengthSqVec3Ptr(const Vec3f* v);                                                 // 0x009a49b0
 void  __cdecl BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);   // 0x009ce430
 void  __cdecl BlendStyleWeightsShort(float* out, int32_t n);                                   // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
@@ -905,7 +906,7 @@ bool cSPEditorManipulationLimb::DoOnMouseDown(int button, float x, float y, int 
   if (mMirrorLimbStructure)
     SetPileState(mMirrorLimbStructure->GetRootBlock(), mMirrorLimbStructure->GetBlocks());
   if (!model->IsUsingSymmetry())
-    SetPileStateSymmetric(mLimbStructure->GetRootBlock(), mLimbStructure->GetBlocks());
+    ReleaseRefs((RefObj_s004a_7c30*)(mLimbStructure->GetRootBlock()), (SocketUintVector*)(mLimbStructure->GetBlocks()));
   mLimbStructure->Attach(mBlock);
   mBlock->SetPartActive(mBlock->mpPart, true);
   mBlock->mpPart->SetState(2, 1);
@@ -2541,7 +2542,7 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
             if (dd > 1e-6f) {
                 float q = r13c / dd;
                 if (q <= 1.0f) {
-                    float l2 = LengthSqVec3Ptr(&d);
+                    float l2 = LengthSqVec3((float*)&d);
                     if (l2 > kMinSqLength) {
                         float xx = d.x;
                         float w = static_cast<float>(fabs(static_cast<double>(xx)) / sqrt(static_cast<double>(l2)));
@@ -2813,7 +2814,7 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
         qb.y = kZeroFloat;
         qb.z = kZeroFloat;
         qb.w = cosf(t * kHalfFloat);
-        r = QuatMul(&out, curOrient, &qb);
+        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
         *curOrient = *r;
 
         if (kEnableFootRoll != 0)
@@ -2826,7 +2827,7 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
         qb2.y = sinf(ang);
         qb2.z = kZeroFloat;
         qb2.w = cosf(ang);
-        r = QuatMul(&out, curOrient, &qb2);
+        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
         *curOrient = *r;
         return;
     }
@@ -2909,7 +2910,7 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     qb.y = kZeroFloat;
     qb.z = kZeroFloat;
     qb.w = cosf(t * kHalfFloat);
-    r = QuatMul(&out, curOrient, &qb);
+    r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
     *curOrient = *r;
 
     if (kEnableFootRoll != 0)
@@ -2921,7 +2922,7 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     qb2.y = sinf(ang);
     qb2.z = kZeroFloat;
     qb2.w = cosf(ang);
-    r = QuatMul(&out, curOrient, &qb2);
+    r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
     *curOrient = *r;
 }
 

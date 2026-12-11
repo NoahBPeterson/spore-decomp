@@ -6,6 +6,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s00cef050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace App {
@@ -240,7 +241,6 @@ namespace SP {
 class cCityGameTuning;   // fwd
 }
 namespace SP {
-App::PropertyManager* PropertyManager();   // 0x0067DE30
 }
 // ---- items of slice s00cef050 end
 
@@ -273,7 +273,7 @@ namespace SP {
 void cCityGameTuning::Init()
 {
     AutoRefCount<App::PropertyList> pList;
-    if (!PropertyManager()->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
+    if (!((App::PropertyManager*)SP::PropertyManager())->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
         return;
     float v;   // single stale stack slot the original reuses for both scaled reads below
     {
@@ -441,7 +441,7 @@ void cCityGameTuning::Init()
 void cCityGameTuning_s00cf_0cf0::FUN_00cf0cf0()
 {
     App::PropertyList* pList = 0;
-    App::PropertyManager* mgr = SP::PropertyManager();
+    App::PropertyManager* mgr = (App::PropertyManager*)SP::PropertyManager();
     if (pList) {
         App::PropertyList* pTemp = pList;
         pList = 0;

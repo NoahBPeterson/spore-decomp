@@ -39,7 +39,6 @@ extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
-void  __cdecl operator_delete__(void*) throw();
 void* __cdecl memcpy_impl(void* dst, const void* src, unsigned n); // 0x011e0744
 
 struct bio_method_st;
@@ -580,7 +579,7 @@ void __cdecl DynLockDestroy(EA::Thread::Mutex* m)
 {
     if (m != 0) {
         m->~Mutex();
-        operator_delete__(m);
+        operator delete[](m);
     }
 }
 
@@ -764,11 +763,11 @@ void* __fastcall SSLManager_DeletingDtor(EA::SSL::SSLManager* self, int, char fl
     SSLManager_Shutdown(self);
     EA::Thread::Mutex** p = self->mMutexPtrArray.mpBegin;
     if (p != 0 && p != self->mMutexPtrArray.mpPoolBegin)
-        operator_delete__(p);
+        operator delete[](p);
     ((RTreeU*)self->mNameToSessionMap)->NukeRoot();
     self->mMutex.~Mutex();
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 

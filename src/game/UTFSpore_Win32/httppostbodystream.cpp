@@ -289,7 +289,6 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 // ---- items of slice s0060b730 end
 
 // ---- items of slice s00945ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl operator_delete__(void*) throw();   // 0x00f47380
 namespace eastl {
 struct StrStub {
     char* mpBegin;
@@ -301,7 +300,7 @@ struct StrStub {
     void appendFixed(const char* first, const char* last);   // 0x0060a150 (fixed_string<char>::append)
     ~StrStub() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     const char* data() const { return mpBegin; }

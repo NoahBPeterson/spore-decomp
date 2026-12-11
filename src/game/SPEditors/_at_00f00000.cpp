@@ -29,7 +29,6 @@ struct cViewer { void FUN_007c4900(void*, void*); };   // 0x007c4900 (this = the
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
 extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
@@ -42,6 +41,16 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "SP/cGameNounManager.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Obj;
+struct V3_s00ef_d020;
+V3_s00ef_d020* ObjPlaneVec(Obj*, V3_s00ef_d020*);  // 0x00efd8e0
+struct ListRange;
+void FUN_00eee760(void*, ListRange*);  // 0x00eee760
+void f_00eec440(int*);  // 0x00eec440
+struct SpinOut;
+struct SpinOwner;
+struct cNoun;
+void f00eed720(cNoun*, SpinOwner*, SpinOut*);  // 0x00eed720
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 void FUN_00efe260();  // 0x00efe260
 void* f_00eec0d0(void*);  // 0x00eec0d0
@@ -240,7 +249,6 @@ extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::G
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
-extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
 extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
@@ -283,7 +291,6 @@ virtual void p11b();
 };
 Thing* __cdecl GetThing(unsigned h);                    // 0x00b18e00
 Ent* __cdecl GetEnt(unsigned h);                        // 0x00eebf80
-V3* __cdecl ObjPlaneVec(unsigned h, V3* result);        // 0x00efd8e0 (esi = result, edi = h in the original)
 struct Query {
   int mode;
   int a;
@@ -291,7 +298,6 @@ struct Query {
   float c;
   unsigned flags;
 };
-void __cdecl EntQuery(Ent* e, Thing* t, Query* q);      // 0x00eed720
 struct SnapOpt {
   virtual void f();                                     // vtable at 0x0148b6e4
   bool on;
@@ -301,16 +307,13 @@ struct Planet {
   V3* Project(V3* sret, V3* from, V3* dir);             // 0x00b82110 (ret 12)
   V3* ProjectOpt(V3* sret, V3* from, V3* dir, SnapOpt* o);  // 0x00b82620 (ret 16)
 };
-Planet* PlanetModel();                                  // 0x00b3d350
 bool __cdecl RayPlanet(V3* from, V3* dir, V3* zero, float maxT, float* t);  // 0x00ebaa20
 void __cdecl QuaternionFromDirections(Quat* out, const V3* a, const V3* b); // 0x00698180
 Quat* __cdecl QuatMul(Quat* out, const Quat* a, const Quat* b);             // 0x007dcb00
 float* __cdecl SurfaceDir(float* out, float* dir, int lead, int* flag, int a5);  // 0x00eec2b0
-void __cdecl EntRefresh(Ent* e);                        // 0x00eec440
 struct EntMgr {
   void Commit(Ent* e, int arg);                         // 0x00f3da90 (ret 8)
 };
-void __cdecl EntSnap(Ent* e, void* v);                  // 0x00eee760
 struct UICtx {
   int idx;                // +0x00
   char pad4[8];
@@ -370,11 +373,10 @@ struct SpVectorPtr {
       operator delete[](mpBegin);
   }
 };
-extern "C" void  __cdecl operator_delete_(void*);          // 0x00f47380
 class cScenarioTutorialsList {
 public:
   ~cScenarioTutorialsList();                              // 0x00f01d60
-  static void operator delete(void* p) { operator_delete_(p); }
+  static void operator delete(void* p) { operator delete[](p); }
   uint32_t pad00;                                         // +0x00
   AutoRefCount<cRefCounted> m04;                          // +0x04
   AutoRefCount<cRefCounted> m08;                          // +0x08
@@ -465,7 +467,6 @@ extern uint8_t g_15ad328[];       // 0x015ad328 (ScenarioTutorialsPlacement inst
 extern float   g_f16c7b98;        // 0x016c7b98
 extern float   g_f16c7b9c;        // 0x016c7b9c
 extern float   g_f16c7ba0;        // 0x016c7ba0
-extern "C" void  __cdecl operator_delete_(void*);          // 0x00f47380
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
 extern "C" void* __cdecl FUN_00efc830(void*);               // 0x00efc830
 extern "C" void* __cdecl FUN_007dcb00(void*, const void*, const void*); // 0x007dcb00
@@ -1293,7 +1294,7 @@ void BuildScene()
         n->pos = hit;
 
         uint32_t flags = 1;
-        FUN_00eed720(n, (void*)(size_t)handle, &flags);
+        f00eed720((cNoun*)n, (SpinOwner*)((size_t)handle), (SpinOut*)&flags);
         uint32_t f = (uint32_t)((handle >> 4) & 1);
         uint32_t sel2 = 1;
         float dist = FUN_00eec370(&n->pos, f, &sel2);
@@ -1303,7 +1304,7 @@ void BuildScene()
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
             Vec3 out;
             out.x = out.y = out.z = 0.0f;
-            void* planet = SP::PlanetModel();
+            void* planet = (Planet*)SP::PlanetModel();
             Vec3* res = FUN_00b82df0(planet, 0, &out, &n->pos, f, 1, 1, 0);
             n->pos = *res;
             n->f220 = 0.0f;
@@ -1320,14 +1321,14 @@ void DragObjectToSurface()
   Thing* thing = GetThing(h);
   Ent* e = GetEnt(h);
   V3 plane;
-  ObjPlaneVec(h, &plane);
+  ObjPlaneVec((Obj*)h, (V3_s00ef_d020*)&plane);
   Query q;
   q.mode = 2;
   q.a = 0;
   q.b = 1;
   q.c = 0.0f;
   q.flags = 0;
-  EntQuery(e, thing, &q);
+  f00eed720((cNoun*)e, (SpinOwner*)thing, (SpinOut*)&q);
   bool lead = ((q.flags >> 4) & 1) != 0;
   V3 origin, dir;
   AppGet()->GetViewer()->GetCameraRay(&origin, &dir);
@@ -1339,7 +1340,7 @@ void DragObjectToSurface()
   bool has = false;
   if (thing != 0 && thing->QueryInterface(0x137e8e0) != 0)
     has = true;
-  Planet* pm = PlanetModel();
+  Planet* pm = (Planet*)SP::PlanetModel();
   V3 sret;
   V3 hit;
   if (lead) {
@@ -1386,19 +1387,19 @@ void DragObjectToSurface()
       e->py = e->py * s + e->py;
       e->pz = e->pz * s + e->pz;
     }
-    EntRefresh(e);
+    f_00eec440((int*)e);
     g_Svc->mgr->Commit(e, 0);
     if (g_Flag != 0)
-      EntSnap(e, g_UI->snapVec);
+      FUN_00eee760(e, g_UI->snapVec);
   } else if (moved) {
     V3 oldPos;
     oldPos.x = e->px; oldPos.y = e->py; oldPos.z = e->pz;
     Reorient(e, &oldPos, &hit);
     e->px = hit.x; e->py = hit.y; e->pz = hit.z;
-    EntRefresh(e);
+    f_00eec440((int*)e);
     g_Svc->mgr->Commit(e, 0);
     if (g_Flag != 0)
-      EntSnap(e, g_UI->snapVec);
+      FUN_00eee760(e, g_UI->snapVec);
   }
 }
 
@@ -1601,7 +1602,7 @@ void PL::f02700()
     viewer->FUN_007c4900(&a, &b);
     a.x += plane.x; a.y += plane.y; a.z += plane.z;
 
-    void* pm = SP::PlanetModel();
+    void* pm = (Planet*)SP::PlanetModel();
     V3* res = ((PM*)pm)->f_b82110(&plane, &a, &b);
     if (res->x == g_f16c7b98 && res->y == g_f16c7b9c && res->z == g_f16c7ba0)
         return;
@@ -1817,10 +1818,10 @@ PL* PL::f02d30(int flag)
     if (p) {
         void* o = p->p0;
         if (o) ((Ref*)o)->v4();
-        operator_delete_(p);
+        operator delete[](p);
     }
     *(void**)((char*)this + 0xc) = 0;
-    if (flag & 1) operator_delete_(this);
+    if (flag & 1) operator delete[](this);
     return this;
 }
 
@@ -1883,7 +1884,7 @@ void PL::f02e00()
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
     (*(GObj_s00f0_2160*)pGame).f45a80();
-    if (local.begin && ((int*)local.begin)[-1]) operator_delete_(local.begin);
+    if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
 // @ 0x00f03010
@@ -1891,11 +1892,11 @@ void PL::f03010()
 {    Big* b = (Big*)pC;
     vtable = g_vtbl_148b788;
     if (b) {
-        if (b->p20c && b->p20c[-1]) operator_delete_(b->p20c);
+        if (b->p20c && b->p20c[-1]) operator delete[](b->p20c);
         char** v = &b->begin;
         ((Vec*)v)->destroy(v[0], v[1]);
-        if (v[0] && ((int*)v[0])[-1]) operator_delete_(v[0]);
-        operator_delete_(b);
+        if (v[0] && ((int*)v[0])[-1]) operator delete[](v[0]);
+        operator delete[](b);
     }
     pC = 0;
 }
@@ -1922,7 +1923,7 @@ void PL::f030a0()
     FUN_00eef4b0(&local);
     (*(GObj_s00f0_2160*)pGame).f414b0();
     (*(GObj_s00f0_2160*)pGame).f45a80();
-    if (local.begin && ((int*)local.begin)[-1]) operator_delete_(local.begin);
+    if (local.begin && ((int*)local.begin)[-1]) operator delete[](local.begin);
 }
 
 // @ 0x00f031a0
@@ -1951,10 +1952,10 @@ void PL_s00f0_31a0::f031d0()
         (*slot)(this, object);
 
         if (tmp.p20c && tmp.p20c[-1])
-            operator_delete_(tmp.p20c);
+            operator delete[](tmp.p20c);
         ((Vec*)&tmp.begin)->destroy(tmp.begin, tmp.end);
         if (tmp.begin && ((int*)tmp.begin)[-1])
-            operator_delete_(tmp.begin);
+            operator delete[](tmp.begin);
     } else {
         pGame->InitThing();
     }
@@ -1973,10 +1974,10 @@ void PL_s00f0_31a0::f03290()
     pC->assign(tmp.init());
 
     if (tmp.p20c && tmp.p20c[-1])
-        operator_delete_(tmp.p20c);
+        operator delete[](tmp.p20c);
     ((Vec*)&tmp.begin)->destroy(tmp.begin, tmp.end);
     if (tmp.begin && ((int*)tmp.begin)[-1])
-        operator_delete_(tmp.begin);
+        operator delete[](tmp.begin);
 }
 
 // @ 0x00f03320
@@ -2412,7 +2413,7 @@ void UI_s00f0_31a0::f040e0(int param)
     char* end = (char*)local.end;
     int n = (int)(end - begin) & ~1;
     if (n > 2 && begin)
-        operator_delete_(begin);
+        operator delete[](begin);
 }
 
 // Scenario editor state-machine and object access helpers.

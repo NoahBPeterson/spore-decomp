@@ -31,6 +31,7 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 double RandomRange(float, float);  // 0x007d45d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 #pragma intrinsic(_InterlockedExchange)
@@ -106,8 +107,6 @@ extern const float kRingAngleOffset6;                        // 0x0147b9f0
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 
 // Retail heap & random helpers
-extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -120,7 +119,7 @@ struct AllocHeader {
 static inline void FreeBlock(void* p)
 {
     if (p != 0 && static_cast<AllocHeader*>(p)[-1].mOwnsBlock != 0)
-        OperatorDelete(p);
+        operator delete[](p);
 }
 
 static __forceinline double RandRange(double lo, double hi)
@@ -2055,7 +2054,7 @@ void cSurfaceRecVector::reserve(unsigned n)
     if (size() < n) {
         cSurfaceRec* pNew = 0;
         if (n)
-            pNew = static_cast<cSurfaceRec*>(EAAllocate(n * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1));
+            pNew = static_cast<cSurfaceRec*>(operator new[](n * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1));
         UninitCopySurfaceRecs(mpBegin, mpEnd, pNew);
         FreeBlock(mpBegin);
         unsigned nOld = size();
@@ -2165,7 +2164,7 @@ void cSurfaceRecVector::insert(cSurfaceRec* position, const cSurfaceRec& value)
     } else {
         unsigned nPrev = size();
         unsigned nNew = (nPrev > 0) ? (2 * nPrev) : 1;
-        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(EAAllocate(nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
+        cSurfaceRec* pNew = nNew ? static_cast<cSurfaceRec*>(operator new[](nNew * sizeof(cSurfaceRec), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
         cSurfaceRec* pNewEnd = UninitCopySurfaceRecs(mpBegin, position, pNew);
         ::new (pNewEnd) FloatCopy6_00a8c540(*reinterpret_cast<const FloatCopy6_00a8c540*>(&value));
         ++pNewEnd;
@@ -2187,7 +2186,7 @@ void cComponentVector::insert(cIComponent** position, unsigned n, cIComponent* c
         unsigned nPrev = static_cast<unsigned>(mpEnd - mpBegin);
         unsigned nGrow = (nPrev > 0) ? nPrev * 2 : 1;
         unsigned nNew = (nPrev + n > nGrow) ? (nPrev + n) : nGrow;
-        cIComponent** pNew = nNew ? static_cast<cIComponent**>(EAAllocate(nNew * sizeof(cIComponent*), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
+        cIComponent** pNew = nNew ? static_cast<cIComponent**>(operator new[](nNew * sizeof(cIComponent*), kEASTLTag, 0, 0, kEASTLFile, 0xd1)) : 0;
         unsigned nPre = static_cast<unsigned>(position - mpBegin);
         unsigned nPost = static_cast<unsigned>(mpEnd - position);
         cIComponent** p = static_cast<cIComponent**>(MemMove(pNew, mpBegin, nPre * sizeof(cIComponent*))) + nPre;
@@ -4701,7 +4700,7 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         changed = r || changed;
     }
     if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
+        cEffectParams* p = static_cast<cEffectParams*>(operator new[](sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
         if (p)
             ::new (p) cEffectParams();
         mChildParams = p;
@@ -4785,7 +4784,7 @@ bool cDistributeEffect::SetIntParams(int param, const int* data, int count)
         changed = r || changed;
     }
     if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
+        cEffectParams* p = static_cast<cEffectParams*>(operator new[](sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
         if (p)
             ::new (p) cEffectParams();
         mChildParams = p;
@@ -4855,7 +4854,7 @@ bool cDistributeEffect::SetUnknownParam(int param, EA::COM::IUnknown32* data)
         changed = r || changed;
     }
     if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
+        cEffectParams* p = static_cast<cEffectParams*>(operator new[](sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
         if (p)
             ::new (p) cEffectParams();
         mChildParams = p;
@@ -5048,7 +5047,7 @@ int cDistributeEffect::UpdateSamples(int target)
                     (*slot)->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
                     cSubdivOwner* rec = mSubdivOwner;
                     if (!rec) {
-                        cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
+                        cSubdivOwner* alloc = static_cast<cSubdivOwner*>(operator new[](sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
                         if (alloc) {
                             int srcType = mDesc->mSourceType;
                             alloc->mpSecondaryVtbl = sVtblRefCountBase;

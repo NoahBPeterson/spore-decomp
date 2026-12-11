@@ -7,6 +7,13 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+struct AutoRefObj;
+AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
+struct PairVec;
+struct SubmeshRef;
+void CompileSplitModelElement(PairVec*, SubmeshRef*);  // 0x0079b6b0
+struct Obj15;
+void Obj15_copyAssign(Obj15 const*, Obj15*);  // 0x007201d0
 void FUN_00799320(float*, float*);  // 0x00799320
 
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
@@ -121,7 +128,6 @@ struct RefVec {
     void DestroyRange(RefElem* first, RefElem* last);                  // 0x008dede0
 };
 
-extern "C" RefElem* FUN_008defe0(RefElem* first, RefElem* last, RefElem* dst);
 extern "C" void FUN_00799290(RefElem** out, RefElem* a, RefElem* b, RefElem* c, const RefVec* hint);
 
 struct Elem20 {
@@ -223,7 +229,6 @@ void  FUN_0799dc0(int a, int b, int c);
 void* FUN_011e0744(void* dst, const void* src, unsigned int n);       // 0x011e0744
 void __fastcall FUN_0079fef0(void* self);
 void FUN_0079f7b0(void* elem);
-void FUN_0079b6b0(int elem, int sub);
 
 static inline int count14(void* beg, void* end) {
     return (int)((char*)end - (char*)beg) / 0x14;
@@ -325,7 +330,6 @@ struct RangeInfo {
     ~RangeInfo() { if (r) r->Release(); }
 };
 
-void BuildStream(RangeInfo* r, void* dst);                                  // 0x007201d0
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
 struct HandleRaw {
     void Assign(const void* src);   // 0x00424f70
@@ -560,7 +564,6 @@ extern "C" void __fastcall FUN_007a1a80(void* self, int, void* source, void* out
 extern "C" void __fastcall FUN_007a1bc0(void* self, int, void* source, void* out);
 extern "C" void __fastcall FUN_007a1d00(void* self, int, void* source, void* outA, void* outB);
 extern "C" void __fastcall FUN_0079b0d0(void* self, int, void* begin, void* end);
-extern "C" void __cdecl FUN_f47380(void* block);
 
 struct SplitPair {
     void* object;   // +0x00
@@ -651,7 +654,7 @@ static void DestroyGroupVector(SplitGroupVec* v)
 {
     FUN_0079b0d0(v, 0, v->begin, v->end);
     if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        FUN_f47380(v->begin);
+        operator delete[](v->begin);
 }
 
 struct SplitEntry {
@@ -1084,13 +1087,13 @@ RefVec& RefVec::Assign(const RefVec& rhs)
         }
         uint size = (uint)(mpEnd - mpBegin);
         if (n > size) {
-            FUN_008defe0(rb, rb + size, mpBegin);
+            Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)(rb + size), (AutoRefObj*)mpBegin);
             RefElem* out;
             FUN_00799290(&out, rhs.mpBegin + (mpEnd - mpBegin), rhs.mpEnd, mpEnd, &rhs);
             mpEnd = mpBegin + n;
             return *this;
         }
-        RefElem* p = FUN_008defe0(rb, re, mpBegin);
+        RefElem* p = (RefElem*)Fn8defe0((AutoRefObj*)rb, (AutoRefObj*)re, (AutoRefObj*)mpBegin);
         DestroyRange(p, mpEnd);
         mpEnd = mpBegin + n;
     }
@@ -1354,7 +1357,7 @@ void FUN_007a0360(void* p1, void* p2)
         FUN_0079f7b0(trans);
         int c = (int)(elem->mpEnd - elem->mpBegin);
         for (int j = 0; j < c; j++)
-            FUN_0079b6b0((int)trans, (int)(elem->mpBegin + j));
+            CompileSplitModelElement((PairVec*)((int)trans), (SubmeshRef*)((int)(elem->mpBegin + j)));
     }
 }
 
@@ -1467,7 +1470,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
         ((FixedIdVec6*)dstStream->mIdVec)->Assign(src->streamBegin[i].mIdVec);
         ElemList* el = mListsB + i;
         RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
-        BuildStream(&ri, dstStream);
+        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
     }
     ((ElemVec*)&mDst->elems)->Resize((int)(src->se - src->sb));
     unsigned nSrc = (unsigned)(src->se - src->sb);

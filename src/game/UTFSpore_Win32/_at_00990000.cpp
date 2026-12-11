@@ -158,7 +158,6 @@ struct SerAutoUpdate {
 // ---- items of slice s00997f50 end
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned int uint;
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
@@ -173,7 +172,7 @@ struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   __forceinline ~HashSetU32() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
-    if (mnBucketCount > 1) operator_delete(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 struct StringTableFilter : KeyFilter {
@@ -491,7 +490,7 @@ void StringManMgr::Open()
   }
   for (ListNode* n = list1.next; n != &list1; ) {
     ListNode* nx = n->next;
-    operator_delete(n);
+    operator delete[](n);
     n = nx;
   }
 }

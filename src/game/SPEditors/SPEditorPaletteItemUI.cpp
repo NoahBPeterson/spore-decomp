@@ -27,6 +27,9 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+struct UIWindowInterface;
+namespace EA { namespace ResourceMan { class Key; } }
+UIWindowInterface* CreateImageWindow(EA::ResourceMan::Key const*, float, float, UIWindowInterface*);  // 0x00807880
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
@@ -684,7 +687,6 @@ namespace SP {
 UIWindow* CreateWindowFor(UIWindow* parent);                                // 0x00806370
 }
 namespace SP {
-UIWindow* CreateImageWindow(const ResKey* key, float x, float y, UIWindow* parent);  // 0x00807880
 }
 namespace SP {
 void SetImageIcon(UIWindow* w, void* image, int a);                         // 0x00806aa0
@@ -1037,13 +1039,13 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
         }
       } else {
         ResKey fallback(0x3cf13a01, 0x2f7d0004, 0x11c0bde);
-        win.SetOol(CreateImageWindow(&fallback, 0.0f, 0.0f, parent));
+        win.SetOol((UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&fallback, 0.0f, 0.0f, (UIWindowInterface*)parent));
       }
     } else if (EditorFlag() && flagged) {
       ResKey lockedKey(0x43c6e503, 0x2f7d0004, 0x11c0bde);
-      win.SetOol(CreateImageWindow(&lockedKey, 0.0f, 0.0f, parent));
+      win.SetOol((UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&lockedKey, 0.0f, 0.0f, (UIWindowInterface*)parent));
     } else {
-      win = CreateImageWindow(&mData->mThumbnailKey, 0.0f, 0.0f, parent);
+      win = (UIWindow*)CreateImageWindow((EA::ResourceMan::Key const*)&mData->mThumbnailKey, 0.0f, 0.0f, (UIWindowInterface*)parent);
     }
   } else {
     win = CreateWindowFor(parent);

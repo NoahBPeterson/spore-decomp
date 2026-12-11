@@ -164,7 +164,6 @@ void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx);
 // ---- items of slice s00e9fca0 end
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete_array(void* p);
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 0x00806230
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
@@ -893,7 +892,7 @@ PulseVec::~PulseVec()
         ++p;
     }
     if (mpBegin)
-        operator_delete_array(mpBegin);
+        operator delete[](mpBegin);
 }
 
 // @ 0x00ea0ea0
@@ -1042,7 +1041,7 @@ void PulseVec::insert(void* pos, u32 n, void* value)
         memcpy(out, at, tailBytes);
         out += tailBytes;
         if (mpBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = dst;
         mpEnd = out;
         mpCap = (char*)dst + newCap * 4;
@@ -1109,9 +1108,9 @@ void __fastcall FUN_00ea1470(cCityMusicEditor_s00ea_0910* self)
     if (self->mpFieldD0)
         ((IRef4*)self->mpFieldD0)->Release();
     if (self->mpArray54)
-        operator_delete_array(self->mpArray54);
+        operator delete[](self->mpArray54);
     if (self->mpArray40)
-        operator_delete_array(self->mpArray40);
+        operator delete[](self->mpArray40);
     self->mpVtbl_08 = (void*)vtbl_ContentValidationSummarizer;
     self->mpVtbl_04 = (void*)vtbl_PaintSystem;
     self->mpVtbl_00 = (void*)vtbl_ITracerBase;

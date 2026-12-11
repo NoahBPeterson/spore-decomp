@@ -9,6 +9,10 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+int BehaviorLookup(unsigned int*);  // 0x009fc310
+void FUN_009cd930(char*, float*);  // 0x009cd930
+namespace nSPCreatureAnim { namespace latest_version { struct animation_static_data; } }
+namespace nSPCreatureAnim { unsigned long ComputeAnimationStaticDataSizeBytesForVersion(nSPCreatureAnim::latest_version::animation_static_data*); }  // 0x009a8670
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset(void*, int, unsigned int);
@@ -194,7 +198,6 @@ void __cdecl EvaluateBoneTransform(AnimHeader* header, Vector3* parentPos, AnimC
 Quaternion __cdecl QuatAccumulate(const Quaternion* a, const Quaternion* b);   // @ 0x0099cba0
 Vector3 __cdecl AdjustFrame(CreatureInstance* creature, uint32_t bone, Vector3* pos, int zero);   // @ 0x009b77a0
 Vector3 __cdecl QuatRotate(const Quaternion* q, const Vector3* v);             // @ 0x0099c1a0
-void __cdecl SetRootPosition(CreatureInstance* creature, Vector3* pos);        // @ 0x009cd930
 int __cdecl FindHitBody(int* out, int mask, CreatureStatic* data, void* rec, int a, int b);   // @ 0x009b2340
 extern int g_adjustFrames;          // 0x01550a74
 extern float g_hitBodyScale;        // 0x01550ac4
@@ -218,7 +221,6 @@ struct S99ece0 {
 };
 void operator delete(void* p);                                                        // 0xf47380
 void EA_Log(const char* fmt, ...);                                                    // 0xc2e4e0
-unsigned int ComputeAnimationStaticDataSizeBytesForVersion(void* data);                // 0x9a8670
 char UpdateAnimationStaticDataVersion(void* data, unsigned int size);                   // 0x9a86b0
 void DisableUnusedDeforms(void* data);                                                  // 0x99d2e0
 void VecBoolInsert(void* dst, const void* src, unsigned int n);                         // 0x11e0744
@@ -448,7 +450,6 @@ static inline int WrapIndex99(int v, int n) {
 // ---- items of slice s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uintptr_t;
 #define F_s0099_cf50(o, off)  (*(uint32_t*)((uint8_t*)(o) + (off)))
-extern "C" void*  __cdecl FUN_009fc310(void*);                        // 0x9fc310 (BehaviorLookup)
 // ---- items of slice s0099cf50 end
 
 // ---- items of slice s009a1ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -993,7 +994,7 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
     uint32_t numAnim = F_s0099_cf50(self_v, 0x144);
     for (uint32_t i = 0; i < numAnim; ++i) {
         uint32_t obj = *(uint32_t*)(*(uint32_t*)(uintptr_t)(self_v + 0x148) + i * 4);
-        uint32_t* found = (uint32_t*)FUN_009fc310((void*)(uintptr_t)(obj + 0x8c));
+        uint32_t* found = (uint32_t*)BehaviorLookup((unsigned int*)((uintptr_t)(obj + 0x8c)));
 
         uint32_t nfound = (found[1] - found[0]) >> 4;
         if (nfound != 0) {
@@ -1191,7 +1192,7 @@ void __cdecl nSPCreatureAnim::EvaluateAnimationBodyState(float weight, CreatureI
                             Vector3 r = QuatRotate(&creature->mOrientation, &pos);
                             Vector3 p(r.x + creature->mPosition.x, creature->mPosition.y + r.y,
                                       creature->mPosition.z + r.z);
-                            SetRootPosition(creature, &p);
+                            FUN_009cd930((char*)creature, (float*)&p);
                         }
                     }
                     applied = true;
@@ -1357,7 +1358,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     }
 
     data = src;
-    unsigned int need = ComputeAnimationStaticDataSizeBytesForVersion(src);
+    unsigned int need = nSPCreatureAnim::ComputeAnimationStaticDataSizeBytesForVersion((nSPCreatureAnim::latest_version::animation_static_data*)src);
     if ((unsigned int)size != need) {
         data = operator new[](need, "Anim/Anim", 0, 0, 0, 0);
         VecBoolInsert(data, src, (unsigned int)size);

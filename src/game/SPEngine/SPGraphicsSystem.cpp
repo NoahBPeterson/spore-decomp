@@ -27,6 +27,8 @@
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
+struct RCObj;
+RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 void FUN_007a4320();  // 0x007a4320
 void DestroyEffectsRendererSystem();  // 0x006efc10
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
@@ -72,7 +74,6 @@ extern "C" void  NotifyShaderManagerShutdown(void*);               // 0x0067dfe0
 extern "C" void* GetShaderManager();                               // 0x0067de10
 extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
-extern "C" void  CopyAutoRefRange(void*, void*, void*);            // 0x00ac97a0
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
 struct D3DCaps9_007a49e0 {
     unsigned int DeviceType;     // +0x00
@@ -1458,7 +1459,7 @@ void ModelVector::InsertAt(void* position, void* value)
             if (src)
                 ((void(__thiscall*)(void*))((*(void***)src)[0]))(src);
         }
-        CopyAutoRefRange(position, (void**)mpEnd - 1, mpEnd);
+        FUN_00ac97a0((RCObj**)position, (RCObj**)((void**)mpEnd - 1), (RCObj**)mpEnd);
         void* v = *(void**)value;
         void* old = *(void**)position;
         if (v != old) {

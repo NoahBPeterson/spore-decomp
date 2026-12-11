@@ -28,6 +28,9 @@ extern "C" char g_1458714[];
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+void FUN_00a81b80(float*, float*);  // 0x00a81b80
+void FUN_00a818f0(float*, float*);  // 0x00a818f0
+void FUN_00a81a20(float*, float*);  // 0x00a81a20
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
@@ -154,9 +157,6 @@ struct cParticle_s00a9_ce00 {
 };
 Vector3_s00a9_ce00* __cdecl RotateByQuat(Vector3_s00a9_ce00* out, const Vector3_s00a9_ce00* v, const Quat* q);   // @ 0x0059aed0
 void __cdecl QuatToMatrix(Matrix33_s00a9_ce00* out, const Quat* q);                        // @ 0x004a9b40
-void __cdecl AlignAxisX(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a81a20
-void __cdecl AlignAxisY(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a818f0
-void __cdecl AlignAxisZ(const Vector3_s00a9_ce00* dir, Matrix33_s00a9_ce00* out);                     // @ 0x00a81b80
 float __cdecl MatrixAngle(const Matrix33_s00a9_ce00* m);                                   // @ 0x00a9af40
 void __cdecl WigglePoint(float time, const CurveVector<Wiggle>* wiggles, const Vector3_s00a9_ce00* center,
                          Vector3_s00a9_ce00* pos);                                         // @ 0x00a9aff0
@@ -220,9 +220,9 @@ void cParticlesEffect_s00a9_ce00::BuildParticleTransform(cParticle_s00a9_ce00* p
       v = *RotateByQuat(&tmp, &v, &q);
     }
     switch (d->mAlignMode) {
-    case 2: AlignAxisX(&v, &m); break;
-    case 3: AlignAxisY(&v, &m); break;
-    case 4: AlignAxisZ(&v, &m); break;
+    case 2: FUN_00a81a20((float*)&v, (float*)&m); break;
+    case 3: FUN_00a818f0((float*)&v, (float*)&m); break;
+    case 4: FUN_00a81b80((float*)&v, (float*)&m); break;
     }
     tr.mRotation = m;
     tr.mFlags |= 2;

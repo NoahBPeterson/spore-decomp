@@ -18,6 +18,9 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+struct Vec3_s0044_e460;
+struct Vec4_s0044_e460;
+bool IntersectRayPlane(Vec3_s0044_e460 const*, Vec3_s0044_e460 const*, Vec4_s0044_e460 const*, float*);  // 0x0044e640
 bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
 namespace SP { float DifferenceBetweenAnglesRad(float, float); }  // 0x00699730
 float Stub_005b4f20(float);  // 0x005b4f20
@@ -374,7 +377,6 @@ Matrix3 Transpose(const Matrix3& m);                                     // 0x00
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 float   WrapAngleToPi(float a);                                          // 0x0059c030
 float   ApproachAngle(float current, float target, float step);          // 0x0069b840
-bool    IntersectRayPlane(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t);  // 0x0044e640
 bool    IntersectRaySphere(const Vector3* origin, const Vector3* dir, const Vector3* center,
                            float radius, float* t);                      // 0x005a9c40
 inline bool IntersectRayPlaneInline(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t)
@@ -1108,7 +1110,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             ballOrientation = RotationBetween(down, Normalize(ballAxis));
             Plane plane(kGroundNormal, center);
             float t;
-            if (!IntersectRayPlane(&origin, &dir, &plane, &t))
+            if (!IntersectRayPlane((Vec3_s0044_e460 const*)&origin, (Vec3_s0044_e460 const*)&dir, (Vec4_s0044_e460 const*)&plane, &t))
                 return;
             delta = origin + dir * t - center;
         } else {
@@ -1119,7 +1121,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             } else {
                 Plane plane(dir, block->mPosition);
                 float tPlane;
-                if (!IntersectRayPlane(&origin, &dir, &plane, &tPlane))
+                if (!IntersectRayPlane((Vec3_s0044_e460 const*)&origin, (Vec3_s0044_e460 const*)&dir, (Vec4_s0044_e460 const*)&plane, &tPlane))
                     return;
                 Vector3 hit = origin + dir * tPlane;
                 Vector3 rayOrigin = hit;

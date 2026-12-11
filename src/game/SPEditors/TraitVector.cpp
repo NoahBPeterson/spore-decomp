@@ -9,6 +9,9 @@
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
 #include <math.h>
+struct WeightVector;
+struct cFeatureVector_s0057_09b0__g7;
+bool IntersectWeights(cFeatureVector_s0057_09b0__g7 const*, WeightVector const*);  // 0x00571530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- types shared by the similarity operators (slice s005709b0)
@@ -124,7 +127,6 @@ struct TraitData {                      // object holding two cFeatureVector mem
 };
 
 // callee defined outside this object
-bool __cdecl IntersectWeights(const cFeatureVector* a, const WeightVector* b);  // 0x00571530
 
 // ---- vector reallocation helpers (slice s005718f0)
 struct Key12_s0057_18f0 {
@@ -296,8 +298,8 @@ float cTraitQuery::Compute(cFeatureVector* a, cFeatureVector* b)
     cFeatureVector fb;
     fa.assign(*a);
     fb.assign(*b);
-    IntersectWeights(&fa, &mWeights);
-    IntersectWeights(&fb, &mWeights);
+    IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fa, &mWeights);
+    IntersectWeights((cFeatureVector_s0057_09b0__g7 const*)&fb, &mWeights);
 
     switch (mMode)
     {

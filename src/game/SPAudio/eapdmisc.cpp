@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <windows.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -34,7 +36,6 @@ void* class_new(const char* name, void* thing, void* newmethod, void* freemethod
 int class_addmethod(void* c, void* fn, ...);
 int class_doaddfloat(void* c, void* fn);
 int class_addbang(void* c, void* fn);
-void* pd_new(void* c);
 void* outlet_new(void* x, const char* type, void* sel);
 void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2);
@@ -62,7 +63,7 @@ void* cputime_new();
 void* namcanvas_new(t_symbol s);
 void* loadbang_new(t_symbol* s)
 {
-    void* x = pd_new(g_loadbangClass_16756a8);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_loadbangClass_16756a8);
     if (x != 0)
     {
         outlet_new(x, g_bangSymbol_16758b4.s_name, g_bangSymbol_16758b4.s_thing);
@@ -102,7 +103,7 @@ byte loadbang_setup()
 // @ 0x00a5d690
 void* namcanvas_new(t_symbol s)
 {
-    void* x = pd_new(g_namecanvasClass_16756a4);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_namecanvasClass_16756a4);
     if (x != 0)
     {
         void* canvas = EA::Audio::Eapd::canvas_getcurrent();
@@ -126,7 +127,7 @@ void namcanvas_free(void* x)
 void serial_new(float f)
 {
     int n = (int)f;
-    void* x = pd_new(g_serialClass_16756a0);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_serialClass_16756a0);
     if (x != 0)
     {
         if (n == 0)
@@ -198,7 +199,7 @@ void cputime_bang2(void* x, float f)
 // @ 0x00a5d900
 void* cputime_new()
 {
-    void* x = pd_new(g_cputimeClass_167569c);
+    void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_cputimeClass_167569c);
     if (x != 0)
     {
         t_symbol local1;

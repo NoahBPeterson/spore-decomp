@@ -2,6 +2,15 @@
 // Object file: SPAudio/eapdio.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_bang(EA::Audio::Eapd::t_outlet*); } } }  // 0x00a49da0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
+struct Atom;
+struct Sym2;
+Sym2* atom_vectorgensym(Sym2*, int, Atom*);  // 0x00a46830
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -38,7 +47,6 @@ t_class* gpInletClass;            // 0x0167582c
 t_class* gpOutletClass;           // 0x01675830
 t_symbol gEmptySymbol;            // 0x0167589c
 
-t_symbol* gensym(t_symbol* out, const char* s);                       // 0x00a675f0
 t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
                     int size, int a5, int a6, int a7);                // 0x00a48ea0
 byte      class_addbang(t_class* c, void* fn);                        // 0x00a47f10
@@ -47,14 +55,11 @@ byte      class_addsymbol(t_class* c, void* fn);                      // 0x00a47
 byte      class_addlist(t_class* c, void* fn);                        // 0x00a47f70
 byte      class_addanything(t_class* c, void* fn);                    // 0x00a47f90
 bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47fc0
-void*     pd_new(t_class* c);                                         // 0x00a49390
 void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
 t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s);      // 0x00a4e0b0
 void      canvas_rminlet(t_glist* g, t_inlet* i);                     // 0x00a4d440
 void      canvas_rmoutlet(t_glist* g, t_outlet* o);                   // 0x00a4d610
 void      outlet_symbol(t_outlet* o, t_symbol s);                     // 0x00a49df0
-void      outlet_bang(t_outlet* o);                                   // 0x00a49da0
-void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46830
 void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
 void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
 void*     vinlet_new(int argc, t_atom* argv);                         // 0x00a613c0
@@ -89,7 +94,7 @@ namespace Eapd {
 byte vinlet_setup(void)
 {
     t_symbol s;
-    t_symbol* p = gensym(&s, "inlet");
+    t_symbol* p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "inlet");
     gpInletClass = class_new(*p, (void*)vinlet_new, (void*)vinlet_free, 0x30, 8, 9, 0);
     byte ok = gpInletClass != 0;
     ok &= 1;
@@ -98,7 +103,7 @@ byte vinlet_setup(void)
     ok &= (class_addsymbol(gpInletClass, (void*)inlet_symbol) != 0);
     ok &= (class_addlist(gpInletClass, (void*)vinlet_list) != 0);
     ok &= (class_addanything(gpInletClass, (void*)vinlet_anything) != 0);
-    p = gensym(&s, "pd");
+    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pd");
     class_sethelpsymbol(gpInletClass, *p);
     return ok;
 }
@@ -108,7 +113,7 @@ byte vinlet_setup(void)
 namespace Eapd {
 void* voutlet_new(t_symbol, int argc, t_atom* argv)
 {
-    TX* x = (TX*)pd_new(gpOutletClass);
+    TX* x = (TX*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gpOutletClass);
     if (x != 0) {
         void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
@@ -116,7 +121,7 @@ void* voutlet_new(t_symbol, int argc, t_atom* argv)
         void* in = inlet_new(x, x, gEmptySymbol, gEmptySymbol);
         if (argc != 0) {
             t_symbol s;
-            atom_vectorgensym(&s, argc, argv);
+            atom_vectorgensym((Sym2*)&s, argc, (Atom*)argv);
             inlet_setempty((t_inlet*)in, s);
             outlet_setempty((t_outlet*)*(void**)((char*)x + 0x2c), s);
         }
@@ -129,7 +134,7 @@ void* voutlet_new(t_symbol, int argc, t_atom* argv)
 namespace Eapd {
 void voutlet_bang(TX* x)
 {
-    outlet_bang((t_outlet*)x->mpPort);
+    EA::Audio::Eapd::outlet_bang((EA::Audio::Eapd::t_outlet*)((t_outlet*)x->mpPort));
 }
 }  // namespace Eapd
 
@@ -164,7 +169,7 @@ namespace Eapd {
 byte voutlet_setup(void)
 {
     t_symbol s;
-    t_symbol* p = gensym(&s, "outlet");
+    t_symbol* p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "outlet");
     gpOutletClass = class_new(*p, (void*)voutlet_new, (void*)voutlet_free, 0x30, 8, 9, 0);
     byte ok = gpOutletClass != 0;
     ok &= 1;
@@ -173,7 +178,7 @@ byte voutlet_setup(void)
     ok &= (class_addsymbol(gpOutletClass, (void*)voutlet_symbol) != 0);
     ok &= (class_addlist(gpOutletClass, (void*)voutlet_list) != 0);
     ok &= (class_addanything(gpOutletClass, (void*)voutlet_anything) != 0);
-    p = gensym(&s, "pd");
+    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "pd");
     class_sethelpsymbol(gpOutletClass, *p);
     return ok;
 }

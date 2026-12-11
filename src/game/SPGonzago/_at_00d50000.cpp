@@ -7,6 +7,8 @@
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cDirectPropertyList.h"
+struct cGridQueue;
+bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
@@ -172,7 +174,6 @@ struct CGrid {
 };
 extern CGridQueue g_tribeQueue;                  // 0x01593270
 extern bool g_bTribeQueueInit;                   // 0x0169ec24
-void __cdecl GridInitQueue(CGridQueue* pQueue);                     // 0x00bc8fa0
 void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a0
 // ---- items of slice s00d56c30 end
 
@@ -190,7 +191,7 @@ CEntry* CTribe::GetEntry(int nIndex)
 void __cdecl SeedCitizenTool(CCitizen* pCitizen)
 {
     if (!g_bTribeQueueInit) {
-        GridInitQueue(&g_tribeQueue);
+        Grid_HasValidIndex((cGridQueue*)&g_tribeQueue);
         g_bTribeQueueInit = true;
     }
     UpdateTimeScaled(pCitizen);

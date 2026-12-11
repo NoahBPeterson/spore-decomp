@@ -12,6 +12,9 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
 namespace SP {
@@ -106,7 +109,6 @@ public:
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** ppDst); // +0x2c
 };
 PropertyManager* PropertyManager_Get();                                  // 0x0067de30
-bool GetPropertyAsKey(PropertyList* p33, uint32_t id, ResourceKey* out); // 0x006a1250
 inline void ReadIntProperty(PropertyList* p33, uint32_t id, int& result)
 {
     Property* pProp;
@@ -447,7 +449,7 @@ c557c90::c557c90()
     p33 = 0;
     PropertyManager_Get()->GetPropertyList(0xcdf8d12f, 0x2ae0c7e, p33.Out());
     const uint32_t elem = 0x195e035;
-    GetPropertyAsKey(p33.get(), elem, &mKeyA);
+    SP::GetPropertyAsKey((SP::cPropertyList const*)(p33.get()), elem, (EA::ResourceMan::Key*)&mKeyA);
 }
 }}  // namespace SP::W1G2_57
 

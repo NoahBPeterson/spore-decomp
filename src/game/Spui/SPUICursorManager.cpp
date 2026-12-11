@@ -21,6 +21,9 @@
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+#include "SP/Accessor.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
@@ -315,7 +318,6 @@ struct CursorByteBuffer {
 
 // External callees and vtables (retail addresses in comments)
 void* __stdcall UI_GetAllocator();                                                         // 0x009512c0
-CursorWindowAlloc* __cdecl UI_Alloc(unsigned size, int align, const char* name, void* a);  // 0x009512d0
 ICursorAppSystem* __cdecl SP_AppSystem();                                                  // 0x0067dd00
 ICursorCanvas* __cdecl SP_Canvas();                                                        // 0x0067dcf0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
@@ -327,7 +329,6 @@ void* __cdecl UI_Window_Ctor(void* mem);                                        
 void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
                            const char* file, int line);
 CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
-IPropertyManagerView* __cdecl SP_PropertyManager();
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
 void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
@@ -404,7 +405,7 @@ int cSPUICursorManager::Init()
 {
   if (mbInitialized)
     return 1;
-  CursorWindowAlloc* mem = UI_Alloc(0x20c, 4, "UI/UI/Cursor info parent window", UI_GetAllocator());
+  CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(UI_GetAllocator()));
   ICursorWindow* win = 0;
   if (mem) {
     UI_Window_Ctor(mem);
@@ -518,7 +519,7 @@ void cSPUICursorManager::SetCustomCursorEnabled(bool enabled)
 void LoadAttachmentOffsets()
 {
   PropertyListRef propList;
-  IPropertyManagerView* pm = SP_PropertyManager();
+  IPropertyManagerView* pm = (IPropertyManagerView*)SP::PropertyManager();
   if (pm->GetPropertyList(0x5c770db7, propList.AsOutParam())) {
     const CursorVariant* prop;
     if (propList.mpObject && propList.mpObject->GetProperty(0x1bae779, &prop) && prop->mTypeId == EA::Variant::kTypeFloat) {

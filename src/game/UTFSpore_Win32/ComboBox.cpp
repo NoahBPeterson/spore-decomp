@@ -10,6 +10,10 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace eastl { class allocator; }
+eastl::basic_string<wchar_t, eastl::allocator>* CopyWStrings(eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator> const*, eastl::basic_string<wchar_t, eastl::allocator>*);  // 0x0084ab40
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // unnamed retail relocations and globals (address in the comment)
 extern "C" char g_13fa72c[];                // 0x013fa72c
@@ -35,9 +39,7 @@ extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::Combo
 // unnamed retail callees (address in the comment)
 extern "C" void* __cdecl UTFWin_GetManager();                                             // 0x00957f30
 extern void* GetUTFWinAllocator();                                                        // 0x009512c0
-extern void* operator new(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
 extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
-extern "C" void* FactoryAlloc(int size, int align, const char* name, void* ctx);          // 0x009512d0
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
@@ -50,7 +52,6 @@ extern "C" void  LineLayout_dtor(void* self);                                   
 extern "C" void  Typesetter_dtor(void* self);                                             // 0x0089c540
 extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, void* f, int g); // 0x0096e740
 extern "C" void  VecDoDestroyValues(void* begin, void* end);                              // 0x0084aad0
-extern "C" void* CopyWStrings(void* dst, void* begin, void* end);                         // 0x0084ab40
 extern "C" void  CustomWindow_Dtor(void* self);                                           // 0x00962740
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
@@ -834,7 +835,7 @@ void WinComboBox::ShowListBox()
     if (!VCALL0R(this->mpWinMgr, 4))
         return;
 
-    void* grid = operator new(0xa90, 8, "UTFWin/WinGrid", GetUTFWinAllocator());
+    void* grid = AllocAligned(0xa90, 8, "UTFWin/WinGrid", (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
     if (grid)
         grid = WinGrid_Ctor(grid);
     void* gridIface = grid ? reinterpret_cast<char*>(grid) + 0x20c : 0;
@@ -1025,7 +1026,7 @@ void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
     (void)unused;
     if (ctx == 0)
         ctx = FactoryAllocCtx();
-    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(FactoryAlloc(sizeof(ComboBoxDrawable), 4, g_szComboBoxDrawable, ctx));
+    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, (char const*)g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
     if (p) {
         p->mpSerializableTable = g_vtbl_ResourceAsync;
         p->mnRefCount = 0;

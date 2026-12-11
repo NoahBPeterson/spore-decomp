@@ -25,6 +25,7 @@
 #include "sse_helpers.h"
 #include <new>
 #include <string.h>
+void* CopyElem38(void*, void*, void const*);  // 0x007d5590
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -263,7 +264,6 @@ struct EffectInfoOps : public cIEffectsManager::cEffectInfo {
 struct EffectInfoVectorOps : public eastl::vector<cIEffectsManager::cEffectInfo, eastl::sp_vector_allocator> {
     __declspec(noalias) void Insert(cIEffectsManager::cEffectInfo* pos, const EffectInfoTemp* src); // 0x00a6b150
 };
-cTransform* CombineEffectTransform(cTransform* result, const cTransform* local, const cTransform* src); // 0x007d5590
 
 struct cEffectsWorld : public IWorldVtbl, public GmeRefCount {
     bool mInitialized;                                                          // +0x0c
@@ -1326,7 +1326,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                             component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
                             cTransform tr;
-                            component->SetTransforms(*CombineEffectTransform(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
+                            component->SetTransforms(*(cTransform*)CopyElem38(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
                             if (BitTest(effect->mFlags, 1))
                                 component->SetIsVisible(false);
                             if (BitTest(effect->mFlags, 9) && !BitTest(effect->mFlags, 10)) {

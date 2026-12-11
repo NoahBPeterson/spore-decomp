@@ -47,7 +47,6 @@ unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);           
 
 bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
 eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
-void __cdecl EA_Free(void* p);                                                   // 0x00f47380
 
 namespace eastl {
 
@@ -299,7 +298,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
-                        EA_Free(local.mpBegin);
+                        operator delete[](local.mpBegin);
                 }
             }
         }

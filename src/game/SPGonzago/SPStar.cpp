@@ -21,6 +21,12 @@ extern void* vtStarAux[];        // 0x0147397c
 #include "SP/cVarListSerializer.h"
 #include "SP/cSolarSystem.h"
 #include <stddef.h>
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
+struct SimCivObject_c7;
+void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // ---- items of slice s00c8bb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -55,7 +61,6 @@ struct FloatMap {                // eastl::map<u32, float>
   float*    Insert(const u32& key);        // 0x00c8c550
   float*    Find(const u32& key);
 };
-MapNodeF* __cdecl RBTreeIncrement(MapNodeF* node);            // 0x00921580
 struct StarPartVtbl {
   void* mSlot_00;
   void* mSlot_04;                // Release
@@ -128,12 +133,10 @@ struct cSim {
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
 };
 s32 __cdecl GetPlayerEmpireID();                 // 0x01021090
-void __cdecl SetPlanetTechLevel(cNoun* noun, s32 level);  // 0x00c706d0
 void __cdecl FUN_00b96f40(cNoun* noun, s32 level);        // 0x00b96f40
 struct GameTimeMgr {
   unsigned __int64 FUN_00b316c0();               // 0x00b316c0
 };
-GameTimeMgr* __cdecl GameTimeManager();          // 0x00b3d380
 struct RandomLCG {
   double NextDouble();                           // 0x009360d0
   u32    NextUint32(u32 range);                  // 0x00a68fb0
@@ -164,7 +167,6 @@ struct Property {
 struct PropertyMgr {
   PropertyVtbl* mpVtbl_00;
 };
-PropertyMgr* __cdecl PropertyManager();          // 0x0067de30
 struct WString {
   u16* mpBegin_00;
   u16* mpEnd_04;
@@ -675,7 +677,7 @@ void FUN_00c8bc10(cSim* sim)
   if (!noun)
     return;
 
-  unsigned __int64 stamp = GameTimeManager()->FUN_00b316c0() / 60000;
+  unsigned __int64 stamp = ((GameTimeMgr*)SP::GameTimeManager())->FUN_00b316c0() / 60000;
   if (sim->mLastMinute_0c == 0)
     sim->mLastMinute_0c = (u32)stamp;
   s32 elapsed = (s32)((u32)stamp - sim->mLastMinute_0c);
@@ -684,7 +686,7 @@ void FUN_00c8bc10(cSim* sim)
   sim->mLastMinute_0c = (u32)stamp;
 
   Property* prop = 0;
-  PropertyMgr* mgr = PropertyManager();
+  PropertyMgr* mgr = (PropertyMgr*)SP::PropertyManager();
   if (prop) {
     Property* old = prop;
     prop = 0;
@@ -710,7 +712,7 @@ void FUN_00c8bc10(cSim* sim)
     noun->FUN_00b8df20();
     switch (noun->GetMode()) {
     case 1:
-      SetPlanetTechLevel(noun, 2);
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
       if (*noun->FUN_00b8e090() == 0) {
         void* manager = FUN_00b3d450(0x876201aa);
         void* world = ((void* (__thiscall*)(void*))0x00ac10a0)(manager);
@@ -721,14 +723,14 @@ void FUN_00c8bc10(cSim* sim)
       break;
     case 2:
       if (gMathRandom.NextDouble() <= 0.5) {
-        SetPlanetTechLevel(noun, 1);
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 1);
       } else {
-        SetPlanetTechLevel(noun, 4);
+        SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 4);
         FUN_00b96f40(noun, 4);
       }
       break;
     case 4:
-      SetPlanetTechLevel(noun, 2);
+      SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)noun, 2);
       FUN_00b96f40(noun, 2);
       break;
     }
@@ -774,7 +776,7 @@ float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey)
   float current = -1.0f;
   float sum = 0.0f;
   for (MapNodeF* node = map->Beg(); node != map->End();
-       node = RBTreeIncrement(node)) {
+       node = (MapNodeF*)RBTreeIncrement((RBNode*)node)) {
     if (node->mValue_14 > current) {
       if (*outKey != -1)
         sum = sum + current;

@@ -8,6 +8,9 @@
 #include "EA/Text/LineLayout.h"
 #include <new>
 #include <intrin.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 
 using EA::Text::LineLayout;
@@ -48,7 +51,6 @@ extern const float g_compDy;
 extern void* UTFWinGetManager();
 extern void* UTFWinGetMgr();
 void* __cdecl GetAllocCaller();                                                     // 0x009512c0
-void* __cdecl AllocAligned(int size, int align, const char* name, void* caller);    // 0x009512d0
 void* __cdecl op_new(int size, const char* name, int a, int b, int c, int d);
 void* __cdecl GetLocaleManager();                                                   // 0x0067de40
 void* __cdecl SP_Canvas();
@@ -68,7 +70,6 @@ struct IMEServerWin32Ctor {
     void SetSomething(void*);    // 0x0084a350
 };
 extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
-extern "C" void* __cdecl FUN_00f473a0(int size, const char* name, int a, int b, int c, int d); // 0x00f473a0 EAAllocate
 extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
 extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
 struct IMECandidateList {
@@ -630,7 +631,7 @@ void IMEProxyS::StartCandidateList()
         return;
     IWin* window = ((IWinMgr*)mpWinMgr)->GetMainWindow();
     if (mpWinCandidateList == 0) {
-        void* mem = AllocAligned(0x244, 4, g_name_IMECandidateList, GetAllocCaller());
+        void* mem = AllocAligned(0x244, 4, g_name_IMECandidateList, (EA::Allocator::ICoreAllocator*)(GetAllocCaller()));
         ((AutoRefAssign*)&mpWinCandidateList)->Assign(mem ? ((IMECandidateList*)mem)->Ctor() : 0);
     }
     if (mpWinCandidateList == 0)
@@ -675,7 +676,7 @@ void IMECompositionS::SetFlag(int x)
 bool IMEServiceS::Init()
 {
     void* server = FUN_00883860();
-    void* mem = FUN_00f473a0(0xd8, g_name_IMEServer, 0, 0, 0, 0);
+    void* mem = operator new[](0xd8, g_name_IMEServer, 0, 0, 0, 0);
     void* srv;
     if (mem) {
         srv = ((IMEServerWin32Ctor*)mem)->Ctor();
@@ -688,7 +689,7 @@ bool IMEServiceS::Init()
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
-    IMEProxyS* pmem = (IMEProxyS*)FUN_00f473a0(0x44, g_name_IMEProxy, 0, 0, 0, 0);
+    IMEProxyS* pmem = (IMEProxyS*)operator new[](0x44, g_name_IMEProxy, 0, 0, 0, 0);
     IMEProxyS* proxy;
     if (pmem) {
         pmem->mpVtbl = &g_vt_1414d84;
@@ -805,7 +806,7 @@ void IMEProxyS::StartComposition()
     void* window = ((FPR0)VTOBJ(mpWinMgr)[4 / 4])(mpWinMgr);
     if (mpWinComposition == 0) {
         void* caller = GetAllocCaller();
-        void* mem = AllocAligned(0x6c0, 8, g_name_mpWinComposition, caller);
+        void* mem = AllocAligned(0x6c0, 8, g_name_mpWinComposition, (EA::Allocator::ICoreAllocator*)caller);
         void* obj;
         if (mem) {
             obj = ((IMECompositionCtorStub*)mem)->Construct();

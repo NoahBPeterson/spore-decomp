@@ -9,6 +9,8 @@ extern "C" char g_1440250[];
 #include "game/types.h"
 #include <string.h>
 #include <new>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 namespace EA {
 namespace UTFWin {
@@ -132,7 +134,6 @@ struct CurvePoint { float t, v; };
 namespace UTFWin {
 class ICoreAllocator;
 ICoreAllocator* GetDefaultAllocator();
-void* AllocObject(unsigned size, unsigned align, const char* name, ICoreAllocator* a);
 void FreeObject(void* p);
 struct TypeDesc { int x; };
 extern const TypeDesc kCurveDesc;
@@ -158,7 +159,7 @@ class AnimationCurve : public Object {
   int m1c;
 
   AnimationCurve() : m18(1), m1c(0) {}
-  static void* operator new(size_t n, ICoreAllocator* a) { return AllocObject(n, 4, "UTFWin/EA::UTFWin::AnimationCurve", a); }
+  static void* operator new(size_t n, ICoreAllocator* a) { return AllocAligned(n, 4, "UTFWin/EA::UTFWin::AnimationCurve", (EA::Allocator::ICoreAllocator*)a); }
   static void operator delete(void* p) { FreeObject(p); }
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 
@@ -182,7 +183,7 @@ class AnimationPath2D : public Object {
   int m1c;
 
   AnimationPath2D() : m18(1), m1c(0) {}
-  static void* operator new(size_t n, ICoreAllocator* a) { return AllocObject(n, 4, "UTFWin/EA::UTFWin::AnimationPath2D", a); }
+  static void* operator new(size_t n, ICoreAllocator* a) { return AllocAligned(n, 4, "UTFWin/EA::UTFWin::AnimationPath2D", (EA::Allocator::ICoreAllocator*)a); }
   static void operator delete(void* p) { FreeObject(p); }
   static void operator delete(void* p, ICoreAllocator*) { FreeObject(p); }
 

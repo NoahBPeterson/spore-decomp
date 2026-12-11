@@ -12,6 +12,8 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include <math.h>
 #include <new.h>
+#include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
@@ -262,20 +264,16 @@ struct SceneA {                                                       // FUN_00b
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
 };
-void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
-    return operator_new(n, name, a, b, c, d);
+    return operator new[](n, name, a, b, (char const*)c, d);
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
-World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520
 Viewer*      __cdecl GetViewer();                        // 0x67dd50
 ModelMgr*    __cdecl GetModelManager();                  // 0x67dd80
 EffectsMgr*  __cdecl GetEffectsManager();                // 0x67ddd0
 LightMgr*    __cdecl GetLightMgr();                      // 0x67de00
 NameMgr*     __cdecl GetNameMgr();                       // 0x67cb20
-PlanetModel* __cdecl GetPlanetModel();                   // 0xb3d350
 SceneA*      __cdecl GetSceneA();                        // 0xb3d470
-SceneB*      __cdecl GetSceneB();                        // 0xb3d320
 int          __cdecl GetUniverseContext();               // 0x1021080
 void         __fastcall Helper_fc3f00(RefObj* o);        // 0xfc3f00 (thiscall)
 extern PropList* g_Props;                                // 0x15fd918
@@ -411,7 +409,7 @@ void __fastcall FUN_00b34ff0(CAct* ecx_this, void* edx)
 // @ 0x00b35300
 void Owner::Setup()
 {
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
         int pv = g_Props->GetIntProperty(0x1d1176d);
@@ -422,7 +420,7 @@ void Owner::Setup()
         GetViewer()->Add(this, 0x1a, 7);
         w->SetFlag(1);
         GetModelManager()->SetWorld(w);
-        PropList* t = GetSceneB()->Fn2();
+        PropList* t = ((SceneB*)SP::GameModeManager())->Fn2();
         PropList* gp = g_Props;
         int a = gp->parent ? gp->parent->GetModificationCount() : 0;
         int total = gp->count + a;
@@ -470,7 +468,7 @@ void Owner::Setup()
         e2->AddRef();
         e2->SetQuality(0);
     }
-    PlanetModel* pm = GetPlanetModel();
+    PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
     if (pm) {
         Planet* pl = pm->planet;
         if (pl) {
@@ -481,7 +479,7 @@ void Owner::Setup()
     GetLightMgr()->Fn88(g_Lighting);
     if (!g_Gonzago) {
         AssignRef((RefObj*&)g_Gonzago, GetNameMgr()->Get(L"Gonzago"));
-        World* w2_ = GetGonzagoModelWorld();
+        World* w2_ = (World*)SP::GonzagoModelWorld();
         if (w2_) {
             w2_->AddRef();
             g_Gonzago->Attach(w2_, 1, 1, 1, 0);
@@ -513,7 +511,7 @@ void Owner::Setup()
 void Owner::Teardown()
 {
     GetSceneA()->InitForSpaceMode();
-    World* w = GetGonzagoModelWorld();
+    World* w = (World*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
         GetViewer()->Remove(0xc);
@@ -551,7 +549,7 @@ void Owner::Teardown()
         e2->SetQuality(2);
     }
     GetLightMgr()->Fn88(0);
-    PlanetModel* pm = GetPlanetModel();
+    PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
     if (pm) {
         Planet* pl = pm->planet;
         if (pl) {

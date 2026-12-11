@@ -24,6 +24,8 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
@@ -31,7 +33,6 @@ void FUN_007a0360(void*, void*);  // 0x007a0360
 using rw::graphics::CompiledState;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void* p);                            // 0x00f47380
 
 // ---- items of slice s0079f8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -69,7 +70,6 @@ struct Tc {
 void  FUN_0079a710(int a, int b, int c, int d, int e);
 int   FUN_0079ab00(int a, int b, int c);
 int   FUN_0079f730(int a, int b, int c);         // returns dst
-extern "C" void  operator_delete(void* p);                            // 0x00f47380
 static inline int count14(void* beg, void* end) {
   return (int)((char*)end - (char*)beg) / 0x14;   // signed /20, matches 0x66666667 reciprocal
 }
@@ -133,7 +133,6 @@ struct RefBase {
 };
 struct Transform0x30 { void Reset(int arg); };       // 0x79a3f0 (thiscall)
 struct V16 { int a, b, c, d; };
-V16* CopyV16(V16* first, V16* last, V16* dest);        // 0x705250 (cdecl)
 struct SplitMgr : RefBase {
     int a8[3]; int pad14, pad18; int a1c[3]; int pad28, pad2c; Transform0x30 t30; int a30tail[2];
     int pad3c, pad40; int a44[3]; int pad50, pad54;
@@ -592,7 +591,7 @@ void* Tc::m_007a0460(void* other_)
   if ((uint)count14(self->mpBegin, self->mpCapacity) < uVar2) {
     char* nb = (char*)((Tc*)self)->m_0079ae00((int)uVar2, (int)oBegin, (int)oEnd);
     ((Tc*)self)->m_0079b0d0((int)self->mpBegin, (int)self->mpEnd);
-    if (spNeedsDelete(self->mpBegin)) operator_delete(self->mpBegin);
+    if (spNeedsDelete(self->mpBegin)) operator delete[](self->mpBegin);
     self->mpCapacity = nb + uVar2 * 0x14;
     self->mpBegin = nb;
     self->mpEnd = nb + uVar2 * 0x14;
@@ -654,7 +653,7 @@ void SplitState::Reset(int a, int b)
     ((SplitMgr*)mMgr.mp)->t30.Reset(a);
     V16* first = mpBegin;
     V16* last = mpEnd;
-    CopyV16(last, last, first);
+    copy_705250((Quad16 const*)last, (Quad16 const*)last, (Quad16*)first);
     mpEnd += -(last - first);
     mLists.Resize(b);
     U16Vec* it = (U16Vec*)mLists.mpBegin;

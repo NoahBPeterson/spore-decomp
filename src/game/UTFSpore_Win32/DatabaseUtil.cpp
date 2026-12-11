@@ -10,6 +10,8 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/SharedLibrary.h"
+struct WStr;
+void* FUN_006309e0(void*, short const*, WStr const*);  // 0x006309e0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
@@ -274,7 +276,6 @@ extern const wchar_t g_14369d8[] = L"0x%08x!0x%08x.%ls";                 // 0x01
 extern const wchar_t g_14369ac[] = L"0x%08x!0x%08x.0x%08x";                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
 extern const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
 extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
-extern "C" void* __cdecl FUN_006309e0(void* out, const wchar_t* left, const void* right); // 0x006309e0 operator+
 
 // @ 0x008ddc80
 namespace EA {
@@ -311,7 +312,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
         result->assign(prefix, prefixEnd);
         WStr16 joined;
-        WStr16* appended = (WStr16*)FUN_006309e0(&joined, g_13fe614, &text);
+        WStr16* appended = (WStr16*)FUN_006309e0(&joined, (short const*)g_13fe614, (WStr const*)&text);
         result->append(appended->mpBegin, appended->mpEnd);
         if ((((char*)joined.mpEndCap - (char*)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
             operator delete[](joined.mpBegin);

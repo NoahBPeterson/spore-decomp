@@ -19,6 +19,17 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
+float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
+struct IV_s00b6_94a0;
+void FUN_00b69aa0(IV_s00b6_94a0*, float, float, unsigned int);  // 0x00b69aa0
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct UIWindowInterface;
+void AnchorWindowToWindow(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*);  // 0x00807340
 namespace SP { class cIApp; class cPlanetModel; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -687,16 +698,13 @@ struct PlanetModelObj { char pad[0x24]; int f24; };
 struct Planet { char pad[0x13c]; struct PlanetSub* sub; };
 struct PlanetSub { char pad[0xb4]; float f; };
 extern const Matrix3 g_16a2070;                      // 0x16a2070
-ResMgr*     __cdecl EA_GetManager();                 // 0x67dcd0
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
-MsgServer*  __cdecl SP_MessageServer();              // 0x67dcc0
 void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
 DistGrid*   __cdecl DebugDrawGrid();                 // 0xf48aa0
 const void* __cdecl Matrix3FromQuaternion(void* out, const void* q);   // 0x59c190
-Vector3*    __cdecl normalized_safe(Vector3* out, const Vector3* in);   // 0x449c20
 void        __cdecl FUN_00957c20(Image* img, int a);
 void        __cdecl UpdatePallete(unsigned* pal, int a, unsigned c1, unsigned c2, int v, int mode);   // 0xe0ad10
 void        __cdecl FUN_00e0cba0(const float* a, const void* b, int c, int d, const float* e);
@@ -705,7 +713,6 @@ const float* __cdecl FUN_00e0b580(void* out, int a, const Vector3* v, const floa
 IRef0*      __cdecl GetImageFromLayout(Layout* l, unsigned id);   // 0x8061c0
 void        __cdecl SetWindowSPMaterial(IWin_s00e0_df70* w, const wchar_t* name, int a);   // 0x808ad0
 void*       __cdecl FUN_009512c0();
-void        __cdecl AnchorWindowToWindow(IWin_s00e0_df70* a, IWin_s00e0_df70* b, int flags, int c);    // 0x807340
 void*       __cdecl memset(void* p, int v, unsigned n);
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
 struct PerfCount { unsigned lo, hi; };
@@ -804,7 +811,6 @@ struct cIconNode {
 struct cRBTreeHeader {
     uint8_t pad000[0x10];                                // +0x00 .. +0x0f
 };
-void* __cdecl RBTreeIncrement(cIconNode* pNode);         // 0x00921580
 void  __cdecl RBTreeErase(cIconNode* pNode, cRBTreeHeader* pTree); // 0x00921880
 class cIconTree {
 public:
@@ -836,7 +842,6 @@ public:
 
 // ---- items of slice s00e0d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float GetElapsedSeconds();                                    // 0x00805080
-extern "C" void PlayEvent(void* pHandle, float a, float b, int tag);     // 0x00b69aa0
 extern float    g_fxThreshold;                                           // 0x015a4cb8
 extern float    g_fxScale;                                               // 0x016a203c
 extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
@@ -888,7 +893,6 @@ struct PlanetModel_s00e0_d100 {
     Vec3* DirectionToSurfacePosition(const Vec3* pDir, Vec3* pOut);     // 0xb815a0 (thiscall ret 8)
 };
 PlanetModel_s00e0_d100* GetPlanetModel();                                           // 0xb3d350 (SP::PlanetModel)
-extern "C" Vec2* ProjectToUV(Vec2* out, MapSet* ms, const Vec3* pos, const Vec3* a, const Vec3* b, float scale, int flag); // 0x00e0b580
 struct MinimapWin_s00e0_d100 {
     char pad0[0x23c];
     int mW;                             // +0x23c
@@ -1114,8 +1118,6 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
 };
 extern "C" Vec3* ExpandCoord(Vec3* pOut, void* pMapSet, const Vec2* pUV, const Vec3* pAxisA, const Vec3* pAxisB, float scale);  // 0x00e0cea0 (returns pOut)
-extern "C" MinimapEventNode* RBTreeIncrement_s00e0_d100(MinimapEventNode* pNode);   // 0x00921580
-extern "C" IWindowManager* WindowManager();                              // 0x0067caa0
 extern "C" void* EventAction(IMinimapTargetC* pTarget, const void* pEventId);   // 0x00ac80d0
 struct Stopwatch { __int64 GetElapsed(); };                              // 0x0093a3a0
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
@@ -1351,7 +1353,6 @@ virtual void v34();
 cApp* __cdecl App();                                        // 0x0067dd10
 Image_s00e1_00e0* __cdecl GetImageFromLayout(void* layout, uint32_t id);   // 0x008061c0
 void* __cdecl GetAllocator();                               // 0x009512c0
-void* __cdecl TooltipAlloc(unsigned size, unsigned align, const char* name, void* alloc);   // 0x009512d0
 void __cdecl FitWindowToArea(IWin_s00e1_00e0* w, const Math::Rectangle* r);    // 0x00806d10
 struct IconTree_s00e1_00e0 {
     cIconInfo& At(const uint32_t& key);                     // 0x00e0ff80 (map::operator[])
@@ -1759,7 +1760,6 @@ void*   __cdecl DestroyRecRange(void* first, void* last, void* dst);     // 0x00
 void*   __cdecl MoveBack(const void* src, void* first, void* last);      // 0x00e0f050
 void* __cdecl operator_new_rec(u32 size, const char* file, int line,
                                int a, void* alloc, int c);      // 0x00f473a0
-void  __cdecl operator_delete_rec(void* p);                     // 0x00f47380
 struct VecRec14 {
     cRec14_s00e1_00e0__g7* mpBegin;                    // +0x00
     cRec14_s00e1_00e0__g7* mpEnd;                      // +0x04
@@ -2545,17 +2545,17 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
     if (ter) {
         Vec2 t0, t1, t2;
         Vec2 tmp;
-        t0 = *ProjectToUV(&tmp, ter->GetTerrainMapSet(), pc, &mAxisA, &mAxisB, mScale, 0);
+        t0 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)pc, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
         Vec3 q;
         q.x = mUp.x * 0.3f + pc->x;
         q.y = pc->y + mUp.y * 0.3f;
         q.z = pc->z + mUp.z * 0.3f;
-        t1 = *ProjectToUV(&tmp, ter->GetTerrainMapSet(), &q, &mAxisA, &mAxisB, mScale, 0);
+        t1 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)&q, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
         Vec3 r;
         r.x = pc->x - mUp.x * 0.3f;
         r.y = pc->y - mUp.y * 0.3f;
         r.z = pc->z - mUp.z * 0.3f;
-        t2 = *ProjectToUV(&tmp, ter->GetTerrainMapSet(), &r, &mAxisA, &mAxisB, mScale, 0);
+        t2 = *(Vec2*)FUN_00e0b580((float*)&tmp, ter->GetTerrainMapSet(), (float*)&r, (float*)&mAxisA, (float*)&mAxisB, mScale, 0);
 
         float rx, ry;
         unsigned int mode = SP::GetCurrentGameMode();
@@ -2607,7 +2607,7 @@ uint32_t cMinimapOverlay::OnTick()
 
     float now = GetElapsedSeconds();
     MinimapEventNode* pEnd = (MinimapEventNode*)&mEvents.mpRoot;
-    for (MinimapEventNode* p = mEvents.mpBegin; p != pEnd; p = RBTreeIncrement_s00e0_d100(p)) {
+    for (MinimapEventNode* p = mEvents.mpBegin; p != pEnd; p = (MinimapEventNode*)RBTreeIncrement((RBNode*)p)) {
         IMinimapIcon* pIcon = 0;
         uint32_t key = p->mKey;
         if (p->mFlags & 0x40103) {
@@ -2678,7 +2678,7 @@ uint32_t cMinimapOverlay::OnTick()
     if (mode != 0x1654c01 && mode != 0x1654c05 && mode != 0x1654c02)
         return 1;
 
-    IMinimapView* pView = WindowManager()->GetView(1);
+    IMinimapView* pView = ((IWindowManager*)SP::WindowManager())->GetView(1);
     if (!pView)
         return 1;
 
@@ -2726,7 +2726,7 @@ uint32_t cMinimapOverlay::OnTick()
     } else {
         return 1;
     }
-    PlayEvent(pHandle, size[0], size[1], tag);
+    FUN_00b69aa0((IV_s00b6_94a0*)pHandle, size[0], size[1], tag);
     return 1;
 }
 
@@ -2788,7 +2788,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         IWin_s00e0_df70* parent = win->GetParent();
         IWin_s00e0_df70* next = parent->GetChild(id + 1, 0);
         if (next)
-            AnchorWindowToWindow(win, next, 0x300, 0);
+            AnchorWindowToWindow((UIWindowInterface*)win, (UIWindowInterface*)next, 0x300, 0);
         return true;
     }
     return false;
@@ -2912,7 +2912,7 @@ void MinimapWin::Update()
         Vector3 v3;
         GetInverseOffset(&v3.x, (IXfObj*)GetActivePlanet());
         Vector3 tmp;
-        const Vector3* nv = normalized_safe(&tmp, &v3);
+        const Vector3* nv = SP::normalized_safe(&tmp, &v3);
         v3 = *nv;
         char outb[8];
         const float* rr = FUN_00e0b580(outb, 0, &v3, m338, m344, m350, 0);
@@ -2983,7 +2983,7 @@ void MinimapWin::build_edge_offsets()
     key[1] = 0x03e421ed;
     key[2] = 0;
     IRef0* ptr = 0;
-    ResMgr* mgr = EA_GetManager();
+    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
     {
         IRef0* t = ptr;
         if (t) { ptr = 0; t->Release(); }
@@ -3103,7 +3103,7 @@ bool MinimapWin::Init()
     key[0] = 0x26976266;
     key[1] = 0x03e421ed;
     key[2] = 0;
-    ResMgr* mgr = EA_GetManager();
+    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
     if (ptr) { IRef0* t = ptr; ptr = 0; t->Release(); }
     mgr->Get(key, &ptr, 0, 0, 0, 0);
     {
@@ -3182,7 +3182,7 @@ bool MinimapWin::Init()
         }
     }
     {
-        MsgServer* srv = SP_MessageServer();
+        MsgServer* srv = (MsgServer*)SP::MessageServer();
         void* h = handler;
         msgServer = srv;
         handlerPtr = h;
@@ -3244,7 +3244,7 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f100(float a1, float a2, uin
 void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
 {
     --mCount;
-    cIconNode* pNext = (cIconNode*)RBTreeIncrement(pNode);
+    cIconNode* pNext = (cIconNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &mTree);
     cRefCounted* pValue = pNode->mpValue;
     if (pValue)
@@ -3326,7 +3326,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
         cRec14_s00e1_00e0__g7* after = (cRec14_s00e1_00e0__g7*)CopyRecRange(pos, mpEnd, mid + 1);
         DestroyRecRange(pos, mpEnd, mid + 1);
         if (mpBegin != 0)
-            operator_delete_rec(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = after;
         mpBegin = newBuf;
         mpCap = newBuf + newCap;
@@ -3473,7 +3473,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     if (image)
         image->AddRef();
 
-    WinButtonObj* wb = (WinButtonObj*)TooltipAlloc(0x888, 4, g_cityIconName, GetAllocator());
+    WinButtonObj* wb = (WinButtonObj*)AllocAligned(0x888, 4, g_cityIconName, (EA::Allocator::ICoreAllocator*)(GetAllocator()));
     IButtonControl* button = 0;
     if (wb) {
         new (wb) WinButtonObj();
@@ -3484,7 +3484,7 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
     }
     IWin_s00e1_00e0* win = button->GetWindow();
 
-    DrawableObj* dr = (DrawableObj*)TooltipAlloc(0x18, 4, g_cityIconDrawableName, GetAllocator());
+    DrawableObj* dr = (DrawableObj*)AllocAligned(0x18, 4, g_cityIconDrawableName, (EA::Allocator::ICoreAllocator*)(GetAllocator()));
     IDrawable* drawable = 0;
     if (dr) {
         new (dr) DrawableObj();

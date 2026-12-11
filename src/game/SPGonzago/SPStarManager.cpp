@@ -7,13 +7,19 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+struct E8;
+E8* UninitCopy8Destruct(E8*, E8*, E8*);  // 0x004763a0
+struct E12;
+E12* UninitCopy12(E12*, E12*, E12*);  // 0x00475ef0
+void* RelocateCommit(void*, void*, void*);  // 0x00510080
+struct P8;
+P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
 using rw::math::vpu::Vector3;
 using SP::cPropertyList;
 
 // ---- items of slice s0050f8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots() { unsigned int s[N]; }
 void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int offset);  // 0x0042dee0
-void EASTL_allocator_deallocate(void* p);                                                    // 0x00f47380
 void FixedVec_Destroy();   // 0x004c0b80 (called on an element address)
 struct Keyed { char pad[0x60]; float k60; float k64; };
 inline float KeyOf(Keyed* p) { return p->k64 - p->k60; }
@@ -55,7 +61,6 @@ struct T12 { uint32_t a, b, c; };
 Elem100_s0050_f8b0* Relocate100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);  // 0x00511d50
 void RelocateCommit100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest); // 0x00511880
 void UninitCopy100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest);   // 0x00511be0
-Elem100_s0050_f8b0* UninitCopy100b(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* dest); // 0x00510080
 void CopyBackward100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, Elem100_s0050_f8b0* resultEnd); // 0x00511d00
 void UninitFillN100(Elem100_s0050_f8b0* first, uint32_t n, const Elem100_s0050_f8b0& value);  // 0x00511c80
 void Fill100(Elem100_s0050_f8b0* first, Elem100_s0050_f8b0* last, const Elem100_s0050_f8b0& value);      // 0x005117d0
@@ -70,7 +75,6 @@ struct Vec100 {
     void DoInsertValues(Elem100_s0050_f8b0* position, uint32_t n, const Elem100_s0050_f8b0& value);
 };
 void* UninitCopy12a(void* first, void* last, void* dest);   // 0x004b66b0
-void* UninitCopy12b(void* first, void* last, void* dest);   // 0x00475ef0
 void* UninitCopy12c(void* first, void* last, void* dest);   // 0x004b6bf0
 struct Vec12I {
     T12* mpBegin;
@@ -240,9 +244,7 @@ inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
 }
 struct P2 { int first; int second; };
 struct ForwardIteratorTag_s0051_07d0 {};   // eastl::forward_iterator_tag: an empty argument that still takes a stack slot
-void* UninitCopy8Destruct(void* first, void* last, void* dest);   // @ 0x004763a0
 void* Copy8Range(const void* first, const void* last, void* dest);   // @ 0x00476290
-P2** Shift8Out(P2** out, P2* first, P2* last, P2* dest);   // @ 0x00479c00
 struct Vec8I {
     P2* mpBegin;
     P2* mpEnd;
@@ -889,7 +891,7 @@ void Vec24Full::DoInsertValues(T24* position, uint32_t n, const T24& value)
         for (T24* p = mpBegin; p < mpEnd; ++p) {}
         if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
             void* q = mpBegin;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1007,13 +1009,13 @@ void Vec100::DoInsertValues(Elem100_s0050_f8b0* position, uint32_t n, const Elem
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
         Elem100_s0050_f8b0* const pNewData = nNewSize ? (Elem100_s0050_f8b0*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem100_s0050_f8b0), 4, 0) : 0;
-        Elem100_s0050_f8b0* pNewEnd = UninitCopy100b(mpBegin, position, pNewData);
+        Elem100_s0050_f8b0* pNewEnd = (Elem100_s0050_f8b0*)RelocateCommit(mpBegin, position, pNewData);
         UninitFillN100(pNewEnd, n, value);
         pNewEnd = Relocate100(position, mpEnd, pNewEnd + n);
         RelocateCommit100(position, mpEnd, pNewEnd);
         if (mpBegin && mpBegin != mFixed) {
             void* q = mpBegin;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1138,12 +1140,12 @@ void Vec12I::insert(T12* position, T12* first, T12* last)
             const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
             T12* const pNewData = nNewSize ? (T12*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(T12), 4, 0) : 0;
             T12* pNewEnd = (T12*)UninitCopy12a(mpBegin, position, pNewData);
-            pNewEnd = (T12*)UninitCopy12b(first, last, pNewEnd);
+            pNewEnd = (T12*)UninitCopy12((E12*)first, (E12*)last, (E12*)pNewEnd);
             pNewEnd = (T12*)UninitCopy12c(position, mpEnd, pNewEnd);
             for (T12* p = position; p != mpEnd; ++p) {}
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
                 void* q = mpBegin;
-                EASTL_allocator_deallocate(q);
+                operator delete[](q);
             }
             mpBegin = pNewData;
             mpEnd = pNewEnd;
@@ -1187,12 +1189,12 @@ void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_0
             const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
             P2* const pNewData = nNewSize ? (P2*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(P2), 4, 0) : 0;
-            P2* pNewEnd = (P2*)UninitCopy8Destruct(mpBegin, position, pNewData);
+            P2* pNewEnd = (P2*)UninitCopy8Destruct((E8*)mpBegin, (E8*)position, (E8*)pNewData);
             pNewEnd = (P2*)Copy8Range(first, last, pNewEnd);
-            pNewEnd = (P2*)UninitCopy8Destruct(position, mpEnd, pNewEnd);
+            pNewEnd = (P2*)UninitCopy8Destruct((E8*)position, (E8*)mpEnd, (E8*)pNewEnd);
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
                 void* q = mpBegin;
-                EASTL_allocator_deallocate(q);
+                operator delete[](q);
             }
             mpBegin = pNewData;
             mpEnd = pNewEnd;
@@ -1202,7 +1204,7 @@ void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_0
             P2* const pOldEnd = mpEnd;
             if (n < nExtra) {
                 P2* pMoved;
-                Shift8Out(&pMoved, pOldEnd - n, pOldEnd, pOldEnd);
+                Shift8Out((P8**)&pMoved, (P8*)(pOldEnd - n), (P8*)pOldEnd, (P8*)pOldEnd);
                 mpEnd += n;
                 for (P2* d = pOldEnd, *s = pOldEnd - n; s != position; ) {
                     --s;
@@ -1242,7 +1244,7 @@ void Vec24I::insert(T24_s0051_07d0* position, T24_s0051_07d0* first, T24_s0051_0
             for (T24_s0051_07d0* p = position; p != mpEnd; ++p) {}
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
                 void* q = mpBegin;
-                EASTL_allocator_deallocate(q);
+                operator delete[](q);
             }
             mpBegin = pNewData;
             mpEnd = pNewEnd;

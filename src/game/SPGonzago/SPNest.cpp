@@ -26,6 +26,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 void UnregisterCell(void*, int);  // 0x00b530e0
 float FUN_00c0b440(unsigned int);  // 0x00c0b440
 class cAvatar;
@@ -95,7 +97,6 @@ extern "C" void  __cdecl FUN_00c09fa0(void* pos, int key, int count, float f, vo
 extern "C" char  __cdecl FindClosestWater(void* planet, const void* pos, float dist, void* out);  // 0xb8bb70
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern "C" void* __cdecl FUN_00b7f250(void* planet, void* out, const void* p1, const void* p2);  // BuildSurfaceOrientation2
-extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normalized_safe
 extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
 static const float gHalf = 0.5f;              // 0x01471064  0.5f
@@ -1758,7 +1759,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
             dir.y = cam.y - v.y;
             dir.z = cam.z - v.z;
             Vec3 n;
-            FUN_00449c20(&n, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
             *(Quat*)&orient = *(Quat*)FUN_00b7f250(planet, &orient, &v, &n);
         } else {
             ISpatial* isp = (ISpatial*)((char*)parent + 0xc0);
@@ -1768,7 +1769,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
             dir.y = ip->y - v.y;
             dir.z = ip->z - v.z;
             Vec3 n;
-            FUN_00449c20(&n, &dir);
+            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
             *(Quat*)&orient = *(Quat*)FUN_00b7f250(planet, &orient, &v, &n);
         }
         void* hatch = mpToHatch;

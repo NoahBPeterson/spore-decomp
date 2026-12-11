@@ -24,6 +24,12 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
 void* FUN_006b22f0(void*);  // 0x006b22f0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -31,14 +37,10 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x011e0744 (memcpy thunk)
 extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
-extern "C" void* EASTL_alloc6(uint32_t n, void* tag, uint32_t a, uint32_t b,
-                              const char* file, uint32_t line);          // 0x0f473a0 EASTL_allocator_allocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void* __cdecl RBTreeIncrement(void* node);                    // 0x0921580
-extern "C" void* __cdecl RBTreeDecrement(void* node);                    // 0x09215c0
 extern "C" void __cdecl RBTreeInsert(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
@@ -50,14 +52,10 @@ extern "C" void  __cdecl CtorN_420(void** pv, void* first, void* last, void* des
 inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);        // 0x011e0744 (memcpy thunk)
 extern "C" void EASTL_dealloc(void* p);                                  // 0x0f47380 EASTL_allocator_deallocate
-extern "C" void* EASTL_alloc6(uint32_t n, void* tag, uint32_t a, uint32_t b,
-                              const char* file, uint32_t line);          // 0x0f473a0 EASTL_allocator_allocate
 extern "C" char g_allocTag[];                                            // 0x013ebc58 "App"
 extern "C" char g_fileEASTL[];                                           // 0x013ebb38 allocator.h path
 extern "C" void __cdecl WriteUint32(void* s, void* p, int n, int flags); // 0x093aa70
 extern "C" void __cdecl ReadInt32(void* s, void* p, int n, int flags);   // 0x093a780
-extern "C" void* __cdecl RBTreeIncrement(void* node);                    // 0x0921580
-extern "C" void* __cdecl RBTreeDecrement(void* node);                    // 0x09215c0
 extern "C" void __cdecl RBTreeInsert(void* nodeNew, void* pos, void* anchor, int canInsert); // 0x09216a0
 extern "C" void __cdecl MoveBack_300(void* first, void* last, void* destLast); // 0x00680300
 extern "C" void* __cdecl CopyN_270(void* first, void* last, void* dest); // 0x00680270
@@ -759,7 +757,6 @@ extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty 
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 extern "C" int __cdecl FUN_00687bc0(int id);          // clamp id against table size (0x687bc0)
-extern "C" void* __cdecl FUN_009309b0(void* dest, const wchar_t* src, int a3, int a4);  // 0x9309b0
 extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
@@ -913,7 +910,6 @@ extern "C" void  MemcpyT2(void*, const void*, unsigned);
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef wchar_t        wch;
-extern "C" u32   Sub932da0(void* data, int len, u32 seed, int flag);  // 0x0932da0
 extern "C" void* Sub932df0(void* a, u32 b, u32 c, u32 d, u32 e);     // 0x0932df0
 extern "C" int   WriteUint32_s0068_d840(void* io, void* p, int n, int f);       // 0x093aa70
 void  GetUptime(u32* out);                                                      // 0x091ff50
@@ -1351,7 +1347,7 @@ void V48::insert(N48* pos, const N48& x)
             nNew = nElem * 2;
         N48* pNew = 0;
         if (nNew)
-            pNew = (N48*)EASTL_alloc6((uint32_t)(nNew * 72), g_allocTag, 0, 0, g_fileEASTL, 0xd1);
+            pNew = (N48*)operator new[]((uint32_t)(nNew * 72), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1);
         N48* begin = mpBegin;
         N48* pMid = (N48*)CopyN_1a0(begin, pos, pNew);
         CopyN_230(begin, pos, pNew);
@@ -1406,7 +1402,7 @@ void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w)
 {
     int nSize = map->mnSize;
     w->Write(&nSize, 4);
-    for (RNode* n = map->mAnchor.mpBegin; n != (RNode*)&map->mAnchor; n = (RNode*)RBTreeIncrement(n)) {
+    for (RNode* n = map->mAnchor.mpBegin; n != (RNode*)&map->mAnchor; n = (RNode*)RBTreeIncrement((RBNode*)n)) {
         int key = n->mKey;
         ObjC30 tmp(n->mVal);
         w->Write(&key, 4);
@@ -1537,7 +1533,7 @@ void MapV::InsertUnique(PairOut* pOut, const int* key, AllocArg alloc)
     RNode* found = pos;
     if (bLess) {
         if (pos != mAnchor.mpBegin) {
-            pos = (RNode*)RBTreeDecrement(pos);
+            pos = (RNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pos);
         } else {
             int bIns = (pos != (RNode*)&mAnchor && *key >= pos->mKey);
             RNode* nNew = CreateNode(key);
@@ -1621,7 +1617,7 @@ void SerCtx::WriteMap1700(Map2* map, IWrt* w)
     int n = (int)map->mnSize;
     w->Write(&n, 4);
     Node2* anchor = (Node2*)&map->mpAnchor;
-    for (Node2* p = map->mpBegin; p != anchor; p = (Node2*)RBTreeIncrement(p)) {
+    for (Node2* p = map->mpBegin; p != anchor; p = (Node2*)RBTreeIncrement((RBNode*)p)) {
         int key = p->mKey;
         Obj1700_s0068_1f10 tmp(p->mVal);
         int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
@@ -1690,7 +1686,7 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
         if (mnSize != 0 && *key > mpBegin->mKey) { pos = mpBegin; side = 0; }
         else { pos = 0; side = 0; }
     } else {
-        Node1* next = (Node1*)RBTreeIncrement(hint);
+        Node1* next = (Node1*)RBTreeIncrement((RBNode*)hint);
         if (*key > hint->mKey && next->mKey > *key) {
             if (hint->mpRight != 0) { pos = next; side = 1; }
             else { pos = hint; side = 0; }
@@ -1713,7 +1709,7 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
 VV12::VV12(const VV12& o)
 {
     int n = (int)(o.mpEnd - o.mpBegin) / 0xc4;
-    char* p = n ? (char*)EASTL_alloc6((uint32_t)n * 0xc4, g_allocTag, 0, 0, g_fileEASTL, 0xd1) : 0;
+    char* p = n ? (char*)operator new[]((uint32_t)n * 0xc4, (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
     mpBegin = p;
     mpEnd = p;
     mpCap = p + n * 0xc4;
@@ -1766,7 +1762,7 @@ void Map2::InsertUnique(PairOut2* pOut, const int* key, AllocArg)
     Node2* found = pos;
     if (bLess) {
         if (pos != mpBegin) {
-            pos = (Node2*)RBTreeDecrement(pos);
+            pos = (Node2*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pos);
         } else {
             int bIns = (pos != (Node2*)&mpAnchor && *key >= pos->mKey);
             Node2* nNew = (Node2*)CreateNode(key);
@@ -1836,7 +1832,7 @@ void SerCtx::WriteMap2A10(Map3* map, IWrt* w)
     int n = (int)map->mnSize;
     w->Write(&n, 4);
     Node3* anchor = (Node3*)&map->mpAnchor;
-    for (Node3* p = map->mpBegin; p != anchor; p = (Node3*)RBTreeIncrement(p)) {
+    for (Node3* p = map->mpBegin; p != anchor; p = (Node3*)RBTreeIncrement((RBNode*)p)) {
         int key = p->mKey;
         Obj2A10 tmp(p->mVal);
         w->Write(&key, 4);
@@ -1881,13 +1877,12 @@ void SerCtx::LoadMap1(Map1* map, IRd* r)
 // Destruction view of Factory (0x00683f80): no own vtable store on entry (novtable). The buffer's erase (0x680b70) and
 // free are nothrow, so only the three maps (0x683160, 0x681500, 0x682800) need unwind states; then the editor
 // resource base restores its vtable.
-void FactFree_683f80(void* p) throw();   // 0xf47380
 struct FactBuf_683f80 {
     char* mpBegin; char* mpEnd; char* mpCap; uint32_t mAlloc;
     void Erase(void* begin, void* end) throw();     // 0x0680b70
     ~FactBuf_683f80() {
         Erase(mpBegin, mpEnd);
-        if (mpBegin && ((int*)mpBegin)[-1]) FactFree_683f80(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
 };
 struct FactBase_683f80 { virtual void v0(); ~FactBase_683f80() { (void)this; } };
@@ -1920,7 +1915,7 @@ void Vec1800::insert(Obj1800_s0068_2f40* pos, const Obj1800_s0068_2f40& x)
     // Grow: double the old capacity (or 1 when empty).
     int count = (int)((char*)end - (char*)this->begin) / 0xc4;
     int cap = (count == 0) ? 1 : count * 2;
-    char* buf = cap ? (char*)EASTL_alloc6((uint32_t)cap * 0xc4, g_allocTag_13ebb38, 0, 0, g_fileEASTL_13ebc58, 0xd1)
+    char* buf = cap ? (char*)operator new[]((uint32_t)cap * 0xc4, (char const*)g_allocTag_13ebb38, 0, 0, (char const*)g_fileEASTL_13ebc58, 0xd1)
                     : (char*)0;
 
     Obj1800_s0068_2f40* oldBegin = this->begin;
@@ -1982,7 +1977,7 @@ void MapY::InsertUnique(void* pairOut, const int* key, int)
     NodeY* found = pos;
     if (bLess) {
         if (pos != begin) {
-            pos = (NodeY*)RBTreeDecrement(pos);
+            pos = (NodeY*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pos);
         } else {
             int bIns = (pos != (NodeY*)&anchor && *key >= pos->key);
             NodeY* nNew = CreateNode(key);
@@ -2184,7 +2179,7 @@ FactoryView_683f80::~FactoryView_683f80()
 // @ 0x00684040
 char Factory::Create(int* mgr, int** out, int a, int b)
 {
-    void* mem = EASTL_alloc6(0x80, (void*)"App/cConversationFactory", 0, 0, 0, 0);
+    void* mem = operator new[](0x80, (char const*)("App/cConversationFactory"), 0, 0, 0, 0);
     int* obj = mem ? (int*)((CPropList*)mem)->ctor() : 0;
     int* v = (int*)((void* (__thiscall*)(void*))(*(void***)mgr)[4])(mgr);
     obj[2] = v[0];
@@ -2229,7 +2224,7 @@ void Factory::WriteMapC(MapC* map, IWrt* w)
     int n = (int)map->mnSize;
     w->Write(&n, 4);
     NodeC* anchor = (NodeC*)&map->mpAnchor;
-    for (NodeC* p = map->mpBegin; p != anchor; p = (NodeC*)RBTreeIncrement(p)) {
+    for (NodeC* p = map->mpBegin; p != anchor; p = (NodeC*)RBTreeIncrement((RBNode*)p)) {
         int key = p->mKey;
         ObjY tmp(p->mVal);
         int len = (int)(tmp.mVec.mpEnd - tmp.mVec.mpBegin);
@@ -2272,7 +2267,7 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
             return;
         }
     } else {
-        NodeB* next = (NodeB*)RBTreeIncrement(hint);
+        NodeB* next = (NodeB*)RBTreeIncrement((RBNode*)hint);
         if (*key <= hint->mKey || next->mKey <= *key) {
             unique = true;
         } else if (hint->mpRight == 0) {
@@ -2325,7 +2320,7 @@ void MapC::InsertUnique(void* pairOut, const void* pair, char)
     NodeC* found = pos;
     if (bLess) {
         if (pos != mpBegin) {
-            pos = (NodeC*)RBTreeDecrement(pos);
+            pos = (NodeC*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pos);
         } else {
             int bIns = (pos != (NodeC*)&mpAnchor && *key >= pos->mKey);
             NodeC* nNew = CreateNode(pair);
@@ -2423,7 +2418,7 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
             return;
         }
     } else {
-        NodeC* next = (NodeC*)RBTreeIncrement(hint);
+        NodeC* next = (NodeC*)RBTreeIncrement((RBNode*)hint);
         if (*key <= hint->mKey || next->mKey <= *key) {
             unique = true;
         } else if (hint->mpRight == 0) {
@@ -2570,7 +2565,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
         WStr tmp;
         WStr_Format(&tmp, L"", args->operator[](4));
         if (capped == id) {
-          FUN_009309b0(&mStr, tmp.mpBegin, mMode, 4);
+          EA::IO::FUN_009309b0((wchar_t*)&mStr, (wchar_t const*)tmp.mpBegin, (wchar_t const*)mMode, 4);
           e->name = mStr;
         }
       }
@@ -2798,7 +2793,7 @@ SetNode** RBSet::Insert(SetNode** pOut, SetNode* pos, const int* val, char bAllo
         canInsert = 1;
     else
         canInsert = 0;
-    SetNode* n = (SetNode*)EASTL_alloc6(0x18, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+    SetNode* n = (SetNode*)operator new[](0x18, (char const*)gAllocTag, 0, 0, (char const*)gEASTLFile, 0xd1);
     int* pKey = (int*)((char*)n + 0x10);
     if (pKey) {
         pKey[0] = val[0];
@@ -3114,8 +3109,8 @@ char Coder::Serialize(void* io, int mode)
     ctx.m87cff0();
 
     if (f55 != 0 && f58 != f5c) {
-        u32 h = Sub932da0(gSerTag, 4, 0xffffffff, 0);
-        h = Sub932da0((void*)f58, f5c - f58, h, 1);
+        u32 h = CRC32((unsigned char const*)gSerTag, 4, 0xffffffff, 0);
+        h = CRC32((unsigned char const*)f58, f5c - f58, h, 1);
         u32 len = f5c - f58;
         bool r = (bl != 0);
         if (r) {
@@ -3198,8 +3193,8 @@ char Coder::Verify(char p)
         if (f56 != 0) {
             int n = f5c - f58;
             int ptr = f58;
-            u32 h = Sub932da0((void*)mBuf, f04 - (int)mBuf, gHMNameMagic, 0);
-            h = Sub932da0((void*)(ptr + 8), n - 0x14, h, 1);
+            u32 h = CRC32((unsigned char const*)mBuf, f04 - (int)mBuf, gHMNameMagic, 0);
+            h = CRC32((unsigned char const*)((ptr + 8)), n - 0x14, h, 1);
             if (*(u32*)(n + ptr - 0xc) != h)
                 return false;
         }

@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_free(EA::Audio::Eapd::t_gobj*); } } }  // 0x00a493d0
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -254,7 +258,6 @@ byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1
 byte      __cdecl class_addmethod(t_class* c, t_method fn, t_symbol name, int a1, int a2);  // 0x00a48a80
 
 void*     __cdecl pd_new(t_class* cls);                                                     // 0x00a49390
-void      __cdecl pd_free(void* obj);                                                       // 0x00a493d0
 void*     __cdecl getbytes(int n, const char* tag);                                         // 0x00a49610
 void*     __cdecl pd_findbyclass(t_symbol key, t_class* cls);                               // 0x00a671f0
 void*     __cdecl pd_findbyclass(uint32_t a, const char* b, t_class* cls);                  // 0x00a671f0
@@ -262,7 +265,6 @@ void      __cdecl sys_vgui(void* obj, uint32_t a, const char* b);               
 
 t_outlet* __cdecl outlet_new(void* obj, t_symbol sym);                                      // 0x00a49d30
 void      __cdecl outlet_bang(t_outlet* out);                                               // 0x00a49da0
-void      __cdecl outlet_float(t_outlet* out, float f);                                     // 0x00a49570
 void      __cdecl outlet_symbol(t_outlet* out, t_symbol s);                                 // 0x00a49df0
 void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv);             // 0x00a49e40
 void      __cdecl outlet_anything(t_outlet* out, t_symbol s, int argc, Atom* argv);         // 0x00a49eb0
@@ -324,7 +326,7 @@ __forceinline void outlet_float_list(t_outlet* lst, float v)
 {
     if (++gOutletCount < 1000) {
         for (t_outconnect* oc = lst->o_connections; oc; oc = oc->oc_next)
-            outlet_float(oc->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
     }
     --gOutletCount;
 }
@@ -601,7 +603,7 @@ t_send* forward_new(t_symbol s)
         o->x_sym = s;
         if (symbolinlet_new(o, &o->x_sym) == 0)
         {
-            pd_free(o);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)o);
             o = 0;
         }
     }
@@ -867,7 +869,7 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                     gOutletCount++;
                     if (gOutletCount < 1000) {
                         for (t_outconnect* d = out->o_connections; d != 0; d = d->oc_next)
-                            outlet_float(d->oc_to, f);
+                            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)d->oc_to, f);
                     }
                     gOutletCount--;
                     return;
@@ -1116,7 +1118,7 @@ void unpack_list(UnpackObj* obj, t_symbol s, int argc, Atom* argv)
                 gOutletCount++;
                 if (gOutletCount < 1000) {
                     for (t_outconnect* d = out->o_connections; d != 0; d = d->oc_next)
-                        outlet_float(d->oc_to, f);
+                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)d->oc_to, f);
                 }
                 gOutletCount--;
             } else if (e->type == 2) {
@@ -1241,7 +1243,7 @@ __declspec(noinline) void trigger_list(TriggerObj* obj, t_symbol s, int argc, At
             gOutletCount++;
             if (gOutletCount < 1000) {
                 for (t_outconnect* d = out->o_connections; d != 0; d = d->oc_next)
-                    outlet_float(d->oc_to, f);
+                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)d->oc_to, f);
             }
             gOutletCount--;
         } else if (e->type == 0) {
@@ -1430,7 +1432,7 @@ Gate* gate_new(float n, float init)
         t_outlet** p = static_cast<t_outlet**>(getbytes(nn * sizeof(t_outlet*), "EAPd/t_outlet*"));
         g->mOutlets = p;
         if (p == 0) {
-            pd_free(g);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)g);
             return g;
         }
         EA::Audio::Eapd::floatinlet_new(g, &rf);
@@ -1565,7 +1567,7 @@ t_switch* switch_new(float n, float onoff)
         t_spigot* p = static_cast<t_spigot*>(getbytes(count * sizeof(t_spigot), "EAPd/t_spigot"));
         x->x_spigots = p;
         if (p == 0) {
-            pd_free(x);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
             return x;
         }
         t_outlet* o = outlet_new(x, gEmptySymbol);
@@ -1857,7 +1859,7 @@ void pdfloat_bang(t_pdfloat* x)
     gOutletCount++;
     if (gOutletCount < 1000) {
         for (t_outconnect* o = list->o_connections; o != 0; o = o->oc_next)
-            outlet_float(o->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)o->oc_to, v);
     }
     gOutletCount--;
 }
@@ -1873,7 +1875,7 @@ void change_float(t_change* self, float v)
         gOutletCount++;
         if (gOutletCount < 1000) {
             for (t_outconnect* o = list->o_connections; o != 0; o = o->oc_next)
-                outlet_float(o->oc_to, v);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)o->oc_to, v);
         }
         gOutletCount--;
     }
@@ -1927,7 +1929,7 @@ void value_bang(t_value* self)
     gOutletCount++;
     if (gOutletCount < 1000) {
         for (t_outconnect* o = list->o_connections; o != 0; o = o->oc_next)
-            outlet_float(o->oc_to, v);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)o->oc_to, v);
     }
     gOutletCount--;
 }
@@ -1951,7 +1953,7 @@ void value_free(t_value* self)
     if (p != 0) {
         if (--p->refs == 0) {
             sys_vgui(p, a, b);
-            pd_free(p);
+            EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)p);
         }
     }
 }

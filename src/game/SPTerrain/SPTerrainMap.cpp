@@ -15,6 +15,10 @@
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
+void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
+int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
+bool IntersectRaySphere(float const*, float const*, float, float*, float*);  // 0x00f884a0
+void FUN_00a81b80(float*, float*);  // 0x00a81b80
 
 #ifndef NULL
 #define NULL 0
@@ -388,13 +392,9 @@ extern Vec3f gDefaultNormal;                      // 0x016c99e0
 extern Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
 extern void* EffectsManager();                    // 0x0067ddd0
-extern bool __cdecl RaySphere(Vec3f* p, Vec3f* d, float r, float* t0, float* t1);   // 0x00f884a0
 extern void EASTLFree(void* p);                                                     // 0x00f47380
 extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
-extern "C" void* operator_new(int size, int align, int a3, const char* a4,
-                              int a5, int a6, const char* file, int line);          // 0x00f473d0
-extern "C" void  operator_delete__(void* p);                                        // 0x00f47380
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
 extern "C" void* eastl_fill(void* dst, const void* src, int nbytes);                // 0x011e0744
 extern "C" void  DoFill(void* first, void* last, const void* value);                // 0x00a177f0
@@ -507,7 +507,6 @@ struct TerrainVector {
 }  // namespace eastl
 
 namespace SP {
-void WrapCubeFace(int size, int* face, int* x, int* y, int* rot, int* flip);    // 0x00684ca0
 uint32_t Direction4fToDirection4c(const Vec4f& v);                              // 0x00f87c10
 
 __forceinline void Direction4cToDirection4f(uint32_t c, Vec4f& v)
@@ -560,7 +559,7 @@ public:
     {
         int size = mFaceSize;
         if ((x | y) & ~(size - 1))
-            WrapCubeFace(size, &face, &x, &y, 0, 0);
+            SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
         return mMapData[(size * face + y) * size + x];
     }
 
@@ -750,7 +749,6 @@ struct Xform {
     void InverseTransformPoint(Vec3f* v) const;  // 0x007cda70
 };
 
-void   BuildBasisFromNormal(const Vec3f* n, Mat33* out);             // 0x00a81b80
 Quatf& QuaternionFromMatrix33(Quatf* out, const Mat33* m, float eps); // 0x00472b80
 
 static __forceinline Vec3f ForwardPoint(const Xform* xf, float dx, float dy, float dz)
@@ -1510,7 +1508,7 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* 
     }
     if (outQ) {
         Mat33 m;
-        BuildBasisFromNormal(&nn, &m);
+        FUN_00a81b80((float*)&nn, (float*)&m);
         Quatf q;   // the helper's out-param is a stack temporary; the result is copied to *outQ
         *outQ = QuaternionFromMatrix33(&q, &m, 0.0f);
     }
@@ -1597,7 +1595,7 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* dir, Vec3f* outPos, Vec3f* 
     }
     if (outQ) {
         Mat33 m;
-        BuildBasisFromNormal(&nn, &m);
+        FUN_00a81b80((float*)&nn, (float*)&m);
         Quatf q;   // the helper's out-param is a stack temporary; the result is copied to *outQ
         *outQ = QuaternionFromMatrix33(&q, &m, 0.0f);
     }
@@ -1649,7 +1647,7 @@ template <> int cTerrainMap<float>::GetRelativeIndex(int face, int x, int y, int
     y += dy;
     x += dx;
     if ((~(size - 1)) & (x | y))
-        SP::WrapCubeFace(size, &face, &x, &y, 0, 0);
+        SP_WrapCubeFace(size, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0);
     return (size * face + y) * size + x;
 }
 
@@ -1979,7 +1977,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         int wrapY = -1;
         int dx = 1;
         int dy = 0;
-        WrapCubeFace(width, &wrapFace, &wrapX, &wrapY, &dx, &dy);
+        SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&wrapX, &wrapY, &dx, &dy);
         int wrapStride = dy * width + dx;
         const uint16_t* aboveRow = heightData + (faceArea * wrapFace + wrapY * width + wrapX);
         const uint16_t* curRow = srcFace + x0;
@@ -2005,7 +2003,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         int wrapY = width;
         int dx = 1;
         int dy = 0;
-        WrapCubeFace(width, &wrapFace, &wrapX, &wrapY, &dx, &dy);
+        SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&wrapX, &wrapY, &dx, &dy);
         int wrapStride = dy * width + dx;
         const uint16_t* belowRow = heightData + (faceArea * wrapFace + wrapY * width + wrapX);
         const uint16_t* curRow = srcFace + (width - 1) * width + x0;
@@ -2032,7 +2030,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         int wrapY = y0;
         int dx = 0;
         int dy = 1;
-        WrapCubeFace(width, &wrapFace, &wrapX, &wrapY, &dx, &dy);
+        SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&wrapX, &wrapY, &dx, &dy);
         int wrapStride = dy * width + dx;
         const uint16_t* leftCol = heightData + (faceArea * wrapFace + wrapY * width + wrapX);
         const uint16_t* curCol = srcFace + y0 * width;
@@ -2058,7 +2056,7 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         int wrapY = y0;
         int dx = 0;
         int dy = 1;
-        WrapCubeFace(width, &wrapFace, &wrapX, &wrapY, &dx, &dy);
+        SP_WrapCubeFace(width, (unsigned int*)&wrapFace, (unsigned int*)&wrapX, &wrapY, &dx, &dy);
         int wrapStride = dy * width + dx;
         const uint16_t* rightCol = heightData + (faceArea * wrapFace + wrapY * width + wrapX);
         const uint16_t* curCol = srcFace + y0 * width + (width - 1);
@@ -2084,8 +2082,8 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         if (touchLeft) {
             int lf = face, lx = -1, ly = 0;
             int tf = face, tx = 0, ty = -1;
-            WrapCubeFace(width, &lf, &lx, &ly, 0, 0);
-            WrapCubeFace(width, &tf, &tx, &ty, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&lf, (unsigned int*)&lx, &ly, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&tf, (unsigned int*)&tx, &ty, 0, 0);
             uint16_t leftH  = heightData[(lf * width + ly) * width + lx];
             uint16_t topH   = heightData[(tf * width + ty) * width + tx];
             float du = static_cast<float>(static_cast<int>(leftH) - static_cast<int>(srcFace[1])) * gradScale;
@@ -2096,8 +2094,8 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         if (touchRight) {
             int rf = face, rx = width, ry = 0;
             int tf = face, tx = width - 1, ty = -1;
-            WrapCubeFace(width, &rf, &rx, &ry, 0, 0);
-            WrapCubeFace(width, &tf, &tx, &ty, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&rf, (unsigned int*)&rx, &ry, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&tf, (unsigned int*)&tx, &ty, 0, 0);
             uint16_t rightH = heightData[(rf * width + ry) * width + rx];
             uint16_t topH   = heightData[(tf * width + ty) * width + tx];
             float du = static_cast<float>(static_cast<int>(srcFace[width - 2]) - static_cast<int>(rightH)) * gradScale;
@@ -2112,8 +2110,8 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         if (touchLeft) {
             int lf = face, lx = -1, ly = width - 1;
             int bf = face, bx = 0, by = width;
-            WrapCubeFace(width, &lf, &lx, &ly, 0, 0);
-            WrapCubeFace(width, &bf, &bx, &by, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&lf, (unsigned int*)&lx, &ly, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&bf, (unsigned int*)&bx, &by, 0, 0);
             uint16_t leftH   = heightData[(lf * width + ly) * width + lx];
             uint16_t bottomH = heightData[(bf * width + by) * width + bx];
             float du = static_cast<float>(static_cast<int>(leftH) - static_cast<int>(srcFace[lastRow + 1])) * gradScale;
@@ -2124,8 +2122,8 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
         if (touchRight) {
             int rf = face, rx = width, ry = width - 1;
             int bf = face, bx = width - 1, by = width;
-            WrapCubeFace(width, &rf, &rx, &ry, 0, 0);
-            WrapCubeFace(width, &bf, &bx, &by, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&rf, (unsigned int*)&rx, &ry, 0, 0);
+            SP_WrapCubeFace(width, (unsigned int*)&bf, (unsigned int*)&bx, &by, 0, 0);
             uint16_t rightH  = heightData[(rf * width + ry) * width + rx];
             uint16_t bottomH = heightData[(bf * width + by) * width + bx];
             float du = static_cast<float>(static_cast<int>(srcFace[lastRow + width - 2]) - static_cast<int>(rightH)) * gradScale;
@@ -2158,13 +2156,13 @@ bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale,
     float tmin = 0.0f;
     float tmax = FLT_MAX;
     float t0, t1;
-    if (!RaySphere(&o, &d, hi, &t0, &t1))
+    if (!IntersectRaySphere((float const*)&o, (float const*)&d, hi, &t0, &t1))
         return false;
     if (1e-6f > fabsf(t0 - t1))
         return false;
     tmin = Max(tmin, t0);
     tmax = Min(tmax, t1);
-    if (RaySphere(&o, &d, lo, &t0, &t1) && tmin < t0)
+    if (IntersectRaySphere((float const*)&o, (float const*)&d, lo, &t0, &t1) && tmin < t0)
         tmax = Min(tmax, t0);
 
     float len = sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z);
@@ -2232,7 +2230,7 @@ void VecF::Insert(float* pos, unsigned int n, const float* pvalue)
             newCap = need;
         float* pNew = 0;
         if (newCap != 0)
-            pNew = static_cast<float*>(operator_new(static_cast<int>(newCap * sizeof(float)),
+            pNew = static_cast<float*>(operator new[](static_cast<int>(newCap * sizeof(float)),
                                                     0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5));
         unsigned int prefixCount = static_cast<unsigned int>(pos - mpBegin);
         float* base = static_cast<float*>(eastl_fill(pNew, mpBegin, static_cast<int>(prefixCount * sizeof(float))));
@@ -2243,7 +2241,7 @@ void VecF::Insert(float* pos, unsigned int n, const float* pvalue)
         unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
         float* newEnd = static_cast<float*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(float))));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = newEnd + tailCount;
         mpCap = pNew + newCap;
@@ -2284,7 +2282,7 @@ void VecAI::Insert(Elem12* pos, unsigned int n, const Elem12* pvalue)
             newCap = need;
         Elem12* pNew = 0;
         if (newCap != 0)
-            pNew = static_cast<Elem12*>(operator_new(static_cast<int>(newCap * sizeof(Elem12)),
+            pNew = static_cast<Elem12*>(operator new[](static_cast<int>(newCap * sizeof(Elem12)),
                                                      0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5));
         unsigned int prefixCount = static_cast<unsigned int>(pos - mpBegin);
         Elem12* base = static_cast<Elem12*>(eastl_fill(pNew, mpBegin, static_cast<int>(prefixCount * sizeof(Elem12))));
@@ -2295,7 +2293,7 @@ void VecAI::Insert(Elem12* pos, unsigned int n, const Elem12* pvalue)
         unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
         Elem12* newEnd = static_cast<Elem12*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(Elem12))));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = newEnd + tailCount;
         mpCap = pNew + newCap;
@@ -2338,7 +2336,7 @@ VecFAssign* VecFAssign::Assign(VecFAssign* other)
     if (static_cast<unsigned int>(mpCap - dstBeg) < n) {
         float* p = static_cast<float*>(Grow(static_cast<int>(n), srcBeg, srcEnd));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpCap = p + n;
         mpEnd = p + n;
@@ -2364,7 +2362,7 @@ void GmeListF::DtorF()
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
 }
 
@@ -2375,7 +2373,7 @@ void GmeListS::DtorH()
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
 }
 
@@ -2386,7 +2384,7 @@ SimVec12* SimVec12::Ctor(int n, const void* init)
     unsigned size = n * n * 6;
     mRefCount = 0;
     mVtbl = kTerrainMapByteVtbl;
-    char* p = size ? static_cast<char*>(operator_new(size, 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5)) : 0;
+    char* p = size ? static_cast<char*>(operator new[](size, 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5)) : 0;
     mpBegin = p;
     mpEnd   = p;
     mpCap   = p + size;
@@ -2405,7 +2403,7 @@ void SimVec12::DtorB()
     eastl_fill((void*)begp, (void*)endp, 0);
     *(int*)((char*)this + 0x14) += begp - endp;
     if (*(int*)((char*)this + 0x10) != 0)
-        operator_delete__(*(void**)((char*)this + 0x10));
+        operator delete[](*(void**)((char*)this + 0x10));
     *(int*)this = 0x13ef094;
 }
 
@@ -2415,7 +2413,7 @@ void GmeListV3::DtorE()
     *(int*)this = 0x1490038;
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin != 0)
-        operator_delete__(mVec.mpBegin);
+        operator delete[](mVec.mpBegin);
     *(int*)this = 0x13ef094;
 }
 
@@ -2426,10 +2424,10 @@ void* GmeListFB::DtorI(int freeFlag)
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2440,10 +2438,10 @@ void* GmeListSB::DtorC(int freeFlag)
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2456,10 +2454,10 @@ void* SimVec12::DtorD(int freeFlag)
     eastl_fill((void*)begp, (void*)endp, 0);
     *(int*)((char*)this + 0x14) += begp - endp;
     if (*(int*)((char*)this + 0x10) != 0)
-        operator_delete__(*(void**)((char*)this + 0x10));
+        operator delete[](*(void**)((char*)this + 0x10));
     *(int*)this = 0x13ef094;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2469,10 +2467,10 @@ void* GmeListV3::DtorJ(int freeFlag)
     *(int*)this = 0x1490038;
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin != 0)
-        operator_delete__(mVec.mpBegin);
+        operator delete[](mVec.mpBegin);
     *(int*)this = 0x13ef094;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

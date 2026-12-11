@@ -10,7 +10,6 @@
 #include "SP/SPEditorManipulationUtilities.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include <new>
 #include <math.h>
 #pragma intrinsic(sqrt)
@@ -20,9 +19,16 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
 #include <string.h>
+struct RefObj_s004a_7c30;
+struct SocketUintVector;
+void ReleaseRefs(RefObj_s004a_7c30*, SocketUintVector*);  // 0x004a8860
+struct cSPEditorBlock_s004a_7c30;
+bool EntHasFlag(cSPEditorBlock_s004a_7c30*);  // 0x004a7dd0
+struct BlockVector_s004a_6690;
+struct cSPEditorBlock_s004a_6690;
+void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct cSPVector3_s005b_c0f0 { float x, y, z; cSPVector3_s005b_c0f0() {} cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {} };
 namespace EA {
 template <typename T>
@@ -69,7 +75,7 @@ class sp_vector {
   ~sp_vector() {
     for (T* p = mpBegin; p != mpEnd; ++p) DestroyElement(p);
     erase(mpBegin, mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
@@ -196,7 +202,6 @@ cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
 void SetSymmetricBlocksUIState_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
 void BuildPileList_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int depth);               // 0x0048c790
 void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);              // 0x004961d0
-void ReleaseRefs_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                            // 0x004a8860
 void DeleteInvalidBlocks_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                    // 0x004a6f10
 void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
 BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, BlockRef_s005b_c0f0* result,
@@ -214,7 +219,6 @@ extern const char kEditorAllocName[];   // 0x013eb430
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 uint32_t gUIStateIdOn = 0;    // 0x015ea8e4
 uint32_t gUIStateIdOff = 0;   // 0x015ea87c
-void operator_delete__(void* p);                                              // 0x00f47380
 struct cSPEditorPileList { void* p0; void* p1; void* p2; };
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
 struct Mat3 {                       // 3x3 float matrix, by-value copies go through Matrix3::Assign (0x0041cb40)
@@ -323,9 +327,7 @@ namespace EditorUtils {
 }
 bool FUN_004a0900(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, Vec3 origin, Vec3 dir, Vec3* out);   // 0x004a0900
 void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);                                   // 0x004a37f0
-void FUN_004a6690(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int a, int c, int d);                // 0x004a6690
 void FUN_004a6d20(cSPEditorBlock_s005b_ccc0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f);   // 0x004a6d20
-void FUN_004a7dd0(cSPEditorBlock_s005b_ccc0* b);                                                               // 0x004a7dd0
 void FUN_0049bcc0(cSPEditorBlock_s005b_ccc0* b, Vec3 origin, Vec3 dir, Vec3 a, Vec3 b2, int one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
 void FUN_0067c8c0(void* p);                                                                         // 0x0067c8c0 (thiscall on result)
@@ -486,7 +488,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
 
   RecordBlockAndPileHistory_s005b_c0f0(mBlock.mpObject, &mPileList);
   if (!model->UsingSymmetry())
-    ReleaseRefs_s005b_c0f0(mBlock.mpObject, &mPileList);
+    ReleaseRefs((RefObj_s004a_7c30*)mBlock.mpObject, (SocketUintVector*)&mPileList);
 
   if (!TestFlagBit_s005b(mBlock.mpObject->mFlagsA, 12)) {
     if (TestFlagBit_s005b(mBlock.mpObject->mFlagsB, 12) || TestFlagBit_s005b(mBlock.mpObject->mFlagsB, 13))
@@ -494,7 +496,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
       EffectVecTemp_s005b_c0f0 tmp = GetBlockEffects_s005b_c0f0(mBlock.mpObject->mpModel, 0x6027fb5a);
       mEffectList = reinterpret_cast<const eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>&>(tmp);
       if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
     }
     if (mEffectList.size() == 0)
       GetUIHints_s005b_c0f0()->ActivateHint(0xf49e842);
@@ -564,12 +566,12 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
                 cEffectVec_s005b_ccc0* r = (cEffectVec_s005b_ccc0*)FUN_004a37f0(&tmp, block->mpModel, 0x6027fb5a);
                 mEffectList.Assign(*r);
                 if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1])
-                    operator_delete__(tmp.mpBegin);
+                    operator delete[](tmp.mpBegin);
             }
         }
         if (mpBlock->mpParent)
             mpBlock->mpParent->DetachFrom(mpBlock);
-        FUN_004a6690(mpBlock, &mPileList, 0, 1, 1);
+        AssignCollisionGroups((cSPEditorBlock_s004a_6690*)mpBlock, (BlockVector_s004a_6690*)&mPileList, 0, 1, 1);
         block = mpBlock;
         hkRigidBody_s005b_ccc0* body = block->mpBody;
 
@@ -621,7 +623,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         block->mbOnFloor = onFloor;
         if (block->mpSymmetric)
             block->mpSymmetric->mbOnFloor = onFloor;
-        FUN_004a7dd0(mpBlock);
+        EntHasFlag((cSPEditorBlock_s004a_7c30*)mpBlock);
 
         if ((char)stacked == 0) {
             float len = (float)sqrt((double)(origin.y * origin.y + origin.x * origin.x));

@@ -7,6 +7,15 @@
 #include <intrin.h>
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+struct Model;
+struct Stream;
+Stream* FindStream(Model const*, int, int, int, int);  // 0x0071de40
+struct RuntimeModelBuilder;
+bool CompareModelBuilders(RuntimeModelBuilder*, RuntimeModelBuilder*);  // 0x00774f80
+struct FC20A;
+struct FC20B;
+bool HelperFC20(FC20A*, FC20B*, int**);  // 0x0076fc20
 void Obj15_20070(void*);  // 0x00720070
 bool BuildElementIndex(void*, void*);  // 0x007754d0
 
@@ -37,7 +46,6 @@ inline void GmeRelease(GmeObj* o) {
 struct IRefObj { virtual int AddRef() = 0; virtual int Release() = 0; virtual int v2() = 0; virtual void* GetSub(uint32_t type) = 0; };
 struct IResMgr { virtual int v0() = 0; virtual int v1() = 0; virtual int v2() = 0;
                  virtual bool GetResource(const void* key, IRefObj** out, int a, int b, int c, int d) = 0; };
-IResMgr* GetManager();                                        // 0x0067dcd0
 struct ResPtr {
     IRefObj* p;
     ResPtr() : p(0) {}
@@ -99,10 +107,8 @@ void FUN_007740f0();
 int FUN_006ac0a0(int a, void* p);
 bool FUN_00757d20(void* p);
 void FUN_0072fff0(void* p, RefVec* out);
-bool FUN_00774f80(Mesh* a, void* b);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 BakeRec* FUN_0076fb10(void* p);
-bool FUN_0076fc20(SkelInfo* a, SkelInfo* b, FixA* idx);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
 void FUN_00774110(SInfo* s, void* a, void* rec, int k);
 bool FUN_0073a110(void* d, void* mesh, GmeObj* o);
@@ -143,7 +149,6 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void eastl_sort_14(void* first, void* last, void* compare);  // 0x007749e0
 extern "C" void* LessPage;   // 0x0076f540
-extern "C" void* Model_findStream(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071de40
 extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071ddc0
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
@@ -515,7 +520,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 {
     void* target = arg1;   // the mesh whose stream/index we build
     void* source = arg2;   // the mesh we read values from
-    void* stream = Model_findStream(target, 1, -1, 3, 0xe);
+    void* stream = FindStream((Model const*)target, 1, -1, 3, 0xe);
     if (((int*)stream)[1] == 0)
         return false;
 
@@ -575,7 +580,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     if (!inst) return 1;
     key.type = 0x2f4e681b;
     ResPtr res;
-    IResMgr* mgr = GetManager();
+    IResMgr* mgr = (IResMgr*)SP::ResourceManager();
     res.reset();
     if (!mgr->GetResource(&key, &res.p, 0, 0, 0, 0)) return 1;
     FUN_006ac0a0(9, res.p);
@@ -594,7 +599,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     for (int i = 0; i < n; ++i) {
         Mesh* a = (Mesh*)v2.b[i];
         Mesh* b = (Mesh*)v1.b[i];
-        if (!FUN_00774f80(a, b)) return 5;
+        if (!CompareModelBuilders((RuntimeModelBuilder*)a, (RuntimeModelBuilder*)b)) return 5;
         int s1 = FUN_0071ddc0(a, 1, -1, 3, 0xe);
         int s2 = FUN_0071ddc0(b, 1, -1, 3, 0xe);
         if (s1 < 0 || s2 < 0) return 5;
@@ -636,7 +641,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
                     if (id == rb->ids[j]) found = j;
                 ((int*)A.b)[i] = found;
             }
-            if (!FUN_0076fc20(arena, rb, &A)) return 6;
+            if (!HelperFC20((FC20A*)arena, (FC20B*)rb, (int**)&A)) return 6;
             FUN_0076fc90(arena, A.b, N, M, B.b, C.b, D.b);
             inst->sub_73ba50(FUN_007740f0);
             g_builder_1630b68.sub_775230(out4);

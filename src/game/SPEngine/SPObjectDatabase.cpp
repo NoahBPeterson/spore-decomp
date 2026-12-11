@@ -35,6 +35,18 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+unsigned int CRC32(unsigned char const*, int, unsigned int, bool);  // 0x00932da0
+bool WriteVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00693390
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream*, unsigned short const*, unsigned int, int); } }  // 0x0093a9d0
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { struct Variant; }
+bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBool8(EA::IO::IStream*, bool*); } }  // 0x0093ac80
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using SP::cObjectDatabase;
 
 // ---- items of slice s0069d090 begin
@@ -171,9 +183,6 @@ struct cObjectDatabaseObj : cObjectDatabaseBase0, cObjectDatabaseBase1, cObjectD
     ~cObjectDatabaseObj();
 };
 struct IOS;
-bool __cdecl StreamWrite(IOS*, void*, int);                          // 0x93a9a0
-bool __cdecl WriteVariantTyped(IOS*, SerializedVariant*, int);       // 0x693390
-bool __cdecl WriteUint16(IOS*, const void*, int, int);               // 0x93a9d0
 bool __cdecl WriteUint32(IOS*, const void*, int, int);               // 0x93aa70
 struct StreamHolder {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2();
@@ -194,11 +203,7 @@ struct W9d0 {
     unsigned char flag;                  // +0xc
     bool writeVariant(SerializedVariant* v);
 };
-bool __cdecl ReadBool(IOS*, bool*);                                  // 0x93ac80
-bool __cdecl ReadVariantTyped(IOS*, SerializedVariant*, int);        // 0x694440
-bool __cdecl ReadUint16(IOS*, void*, int, int);                      // 0x93a700
 bool __cdecl ReadInt32(IOS*, void*, int, int);                       // 0x93a780
-void* __cdecl OpNew(unsigned, const char*, int, int, int, int);      // 0xf473a0
 struct R540 {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3();
     virtual void slot_4(); virtual void slot_5(); virtual void slot_6(); virtual void slot_7();
@@ -284,7 +289,6 @@ struct S_e170 {
 // ---- items of slice s0069d090 end
 
 // ---- items of slice s0069e3a0 begin
-extern "C" unsigned HashCRC32(const void* data, unsigned len, unsigned seed, int flag); // 0x00932da0
 extern "C" void  ResizePointerBuffer(int);                         // 0x004c0410
 extern "C" void  RBTreeConstruct(void*);                           // 0x0069e880
 extern char g_vtbl_1408750[];
@@ -485,7 +489,6 @@ struct RBNodeBase {
     RBNodeBase* mpParent;    // +8
     uint8_t mColor;          // +0xc
 };
-RBNodeBase* __cdecl RBTreeIncrement(RBNodeBase* n);             // 0x00921580
 void __cdecl RBTreeErase(RBNodeBase* n, RBNodeBase* anchor);    // 0x00921880
 struct RBIter {
     RBNodeBase* mpNode;
@@ -783,9 +786,9 @@ bool R540::readVariant(SerializedVariant* v)
 {
     bool present;
     IOS* io;
-    flag = flag && ReadBool(stream->GetStream(), &present);
+    flag = flag && EA::IO::ReadBool8((EA::IO::IStream*)(stream->GetStream()), &present);
     if (present) {
-        if (flag && ReadVariantTyped(stream->GetStream(), v, 0)) {
+        if (flag && ReadVariant((EA::IO::IStream*)(stream->GetStream()), (EA::Variant*)v, 0)) {
             int r = 1;
             flag = r;
             return r;
@@ -800,7 +803,7 @@ bool R540::readVariant(SerializedVariant* v)
         *v = tmp;
     }
     v->mTypeId = 0x11;
-    flag = flag && (io = stream->GetStream(), ReadUint16(io, &v->mFlags, 1, 0));
+    flag = flag && (io = stream->GetStream(), EA::IO::ReadUint16((EA::IO::IStream*)io, (unsigned short*)&v->mFlags, 1, 0));
     if ((v->mFlags & 0x50) == 0) {
         if ((v->mFlags & 0x20) == 0) {
             flag = 0;
@@ -819,7 +822,7 @@ bool R540::readVariant(SerializedVariant* v)
     }
     flag = flag && (io = stream->GetStream(), ReadInt32(io, &v->mCount, 1, 0));
     flag = flag && (io = stream->GetStream(), ReadInt32(io, &v->mElem, 1, 0));
-    v->mPtr = OpNew(v->mElem * v->mCount, kName_PointerPtr, 0, 0, 0, 0);
+    v->mPtr = operator new[](v->mElem * v->mCount, kName_PointerPtr, 0, 0, 0, 0);
     char* arr = (char*)((v->mFlags & 0x30) ? v->mPtr : (v->mTypeId ? (void*)v : 0));
     if (v->mCount != 0) {
         while (flag) {
@@ -904,9 +907,9 @@ bool W9d0::writeVariant(SerializedVariant* v)
     unsigned tmp;
     bool notVariant = v->mTypeId != 0x11;
     bool t = notVariant;
-    flag = flag && (io = stream->GetStream(), StreamWrite(io, &t, 1));
+    flag = flag && (io = stream->GetStream(), EA::IO::StreamWrite((EA::IO::IStream*)io, (void const*)&t, 1));
     if (notVariant) {
-        if (flag && (io = stream->GetStream(), WriteVariantTyped(io, v, 0))) {
+        if (flag && (io = stream->GetStream(), WriteVariant((EA::IO::IStream*)io, (EA::Variant*)v, 0))) {
             int r = 1;
             flag = r;
             return r;
@@ -915,7 +918,7 @@ bool W9d0::writeVariant(SerializedVariant* v)
         flag = r;
         return r;
     }
-    flag = flag && (tmp = v->mFlags, io = stream->GetStream(), WriteUint16(io, &tmp, 1, 0));
+    flag = flag && (tmp = v->mFlags, io = stream->GetStream(), EA::IO::WriteUint16((EA::IO::IStream*)io, (unsigned short const*)&tmp, 1, 0));
     if ((v->mFlags & 0x50) == 0) {
         if ((v->mFlags & 0x20) == 0) {
             flag = 0;
@@ -1196,7 +1199,7 @@ bool F_ec20::f(StreamIO* io, unsigned index, unsigned* outCRC)
         if (io->GetRaw()->ReadBytes(mCRCBuffer.mpBegin, index)) {
             mCRCBuffer.mpBegin[index] = 0;
             char* p = mCRCBuffer.mpBegin;
-            *outCRC = HashCRC32(p, index, 0xffffffffu, 1);
+            *outCRC = CRC32((unsigned char const*)p, index, 0xffffffffu, 1);
             ok = true;
         }
         io->GetRaw()->SetPosition(pos, 0);
@@ -1416,7 +1419,7 @@ bool SerICOMSerializer::SaveClassObjects()
         do {
             RBNodeBase* cn = mClassIDMapForWriting.begin();
             while (cn != mClassIDMapForWriting.end()) {
-                RBNodeBase* classNext = RBTreeIncrement(cn);
+                RBNodeBase* classNext = (RBNodeBase*)RBTreeIncrement((RBNode*)cn);
                 ClassNode* node = (ClassNode*)cn;
                 if (node->mValue.second.mInstanceIDMap.mnSize != 0) {
                     StreamKey key;
@@ -1432,7 +1435,7 @@ bool SerICOMSerializer::SaveClassObjects()
                         do {
                             IDNode* inode = (IDNode*)idn;
                             int start = io->GetRaw()->GetPosition(0);
-                            RBNodeBase* idNext = RBTreeIncrement(idn);
+                            RBNodeBase* idNext = (RBNodeBase*)RBTreeIncrement((RBNode*)idn);
                             uint32_t zero = 0;
                             EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &zero, 1, 0);
                             zero = 0;
@@ -1458,7 +1461,7 @@ bool SerICOMSerializer::SaveClassObjects()
                             }
                             done++;
                             node->mValue.second.mInstanceIDMap.mnSize--;
-                            RBTreeIncrement(idn);
+                            RBTreeIncrement((RBNode*)idn);
                             RBTreeErase(idn, &ids.mAnchor);
                             if (inode->mValue.second.mpSerializable.mp) inode->mValue.second.mpSerializable.mp->Release();
                             operator delete[](idn);
@@ -1489,7 +1492,7 @@ bool SerICOMSerializer::SaveClassObjects()
         v = mClassIDMap.mnSize;
         WriteVarUint(stream.mp, &v);
         WriteVarUint(stream.mp, &written);
-        for (RBNodeBase* n = mClassIDMap.begin(); n != mClassIDMap.end(); n = RBTreeIncrement(n)) {
+        for (RBNodeBase* n = mClassIDMap.begin(); n != mClassIDMap.end(); n = (RBNodeBase*)RBTreeIncrement((RBNode*)n)) {
             uint32_t classID = ((ClassNode*)n)->mValue.first;
             EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &classID, 1, 0);
             uint32_t count = ((ClassNode*)n)->mValue.second.mInstanceCount;

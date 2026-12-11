@@ -19,6 +19,8 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 using SP::cVarListSerializer;
@@ -37,7 +39,6 @@ extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
-bool  __cdecl   EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags);          // 0x0093a780
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
     void Release() { (**(void (__thiscall**)(void*))(*(void***)this + 1))(this); }
@@ -409,7 +410,7 @@ bool cInterCityRoad::ReadRoad(SP::cIObjectDatabaseIStream* stream)
     RoadStreamHolder* __restrict sub = ((RoadArchive*)stream)->GetStreamHolder();
     u32 tag;
     void* io = sub->GetIO();
-    EA_IO_ReadInt32(io, &tag, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tag, 1, 0);
     bool ok;
     if (cGameData::Read(stream) && mSpatial.Read(stream))
         ok = true;

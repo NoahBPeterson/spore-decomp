@@ -13,6 +13,9 @@ extern float g_one;  // 0x01485720
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPalettePage.h"
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using SP::cSPPaletteItem;
 
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -168,12 +171,10 @@ struct PagePartDef {
   float v1c;             // +0x1c
   void cPagePartBig(float* out, int index);   // 0x005c8d70
 };
-void* SPUIHelpers_GetMainWindowArea(void* outVec4);   // 0x00805ea0
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
-void* PagePartAlloc(unsigned n, const char* name, int flags, unsigned align, int allocName, int line);  // 0x00f473a0
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744
 // ---- items of slice s005c85d0 end
 
@@ -318,7 +319,7 @@ void PagePartDef::cPagePartBig(float* out, int index)
     sh = c->v14;
   } else {
     float area[4];
-    SPUIHelpers_GetMainWindowArea(area);        // 0x00805ea0
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);        // 0x00805ea0
     float t = c->v40 * h;
     float d = c->v44;
     float lim = c->v4c * area[0];
@@ -426,7 +427,7 @@ void cPaletteItemVector::InsertAux(void* pos, void* value)
   // ---- full: grow to max(1, 2*size) and rebuild ----
   int count = (int)(v[1] - v[0]) >> 2;
   uint32_t newCap = count > 0 ? (uint32_t)count * 2 : 1;
-  uint32_t* buf = newCap ? (uint32_t*)PagePartAlloc(newCap * 4, kEditorAllocName, 0, 0, (int)g_13ebb38, 0xd1) : 0;
+  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)g_13ebb38), 0xd1) : 0;
 
   uint32_t* begin = (uint32_t*)v[0];
   uint32_t* p = (uint32_t*)vpos;

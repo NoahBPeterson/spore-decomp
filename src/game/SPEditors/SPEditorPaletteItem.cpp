@@ -18,6 +18,7 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include "EA/AutoRefCount.h"
+#include "SP/Accessor.h"
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -98,7 +99,6 @@ class IPropertyManager {
 };
 }
 namespace SP {
-IPropertyManager* PropertyManager();                                                // 0x0067de30
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_6340* list, uint32_t id, uint32_t* result);  // 0x006a12a0
@@ -165,7 +165,7 @@ bool cSPPaletteItem_s005c_6340::Init(const EA::ResourceMan::Key& key, int index,
         return true;
       }
       AutoRefCount_s005c_6340<cPropertyList_s005c_6340> list;
-      if (PropertyManager()->GetPropertyList(mItemKey.mInstance, mItemKey.mGroup, list.AsPPTypeParam())) {
+      if (((IPropertyManager*)SP::PropertyManager())->GetPropertyList(mItemKey.mInstance, mItemKey.mGroup, list.AsPPTypeParam())) {
         if (!list)
           break;
         GetPropertyAsKeyInstance(list, 0x2196ad5, (uint32_t*)&mItemType);

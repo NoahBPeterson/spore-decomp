@@ -15,10 +15,14 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include <stddef.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+struct Elem50;
+Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* DestroyRes50(void*, void*, char*);  // 0x00714a20
+void* DestroyRes28(void*, void*, char*);  // 0x00714c70
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl EastlFree(void* p) throw();                      // 0xF47380
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b); // 0x68D840
 void __fastcall FUN_711170(void* self);                 // 0x711170
 typedef bool (__cdecl* TextureFilter)(void*);
@@ -108,7 +112,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 static void EastlFreeGuarded(void* p)
 {
     if (p && *(int*)((char*)p - 4) != 0)
-        EastlFree(p);
+        operator delete[](p);
 }
 // four EASTL vectors (storage freed when it is a heap block) and two arrays of 0x14-byte elements with an
 // out-of-line destructor (0x4E1BF0), destroyed in reverse declaration order
@@ -439,12 +443,11 @@ struct SelEditor {
     SelRec50*  r50Begin;     // +0x134
     SelRec50*  r50End;       // +0x138
 };
-void* __cdecl EA_Allocate(unsigned size, const char* area, int a, int b, void* allocator, int line); // 0x00f473a0
 static unsigned* gfxCountArray(int count)
 {
     unsigned* a = 0;
     if (count != 0) {
-        a = (unsigned*)EA_Allocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+        a = (unsigned*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
         for (int k = 0; k < count; ++k)
             a[k] = 0;
     }
@@ -466,7 +469,7 @@ static void PushU32(IntVec* v, int value)
     int ncap = cap * 2;
     if (ncap < cur + 1)
         ncap = cur + 1;
-    int* p = (int*)EA_Allocate((unsigned)(ncap * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+    int* p = (int*)operator new[]((unsigned)(ncap * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
     for (int k = 0; k < cur; ++k)
         p[k] = v->begin[k];
     p[cur] = value;
@@ -494,7 +497,6 @@ void __fastcall FUN_004aa350(void* self, int unused, unsigned count, void** allo
 // ---- items of slice s00718640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_0042cd50(void);                 // FixedIdVector6::DoAssign
 extern "C" void* FUN_00717a90(void*, void*, void*);       // relocate 0xd0 elements
-extern "C" void* FUN_00717ad0(void*, void*, void*);       // copy 0x50 elements
 extern "C" void  FUN_00714b40(void);                      // tail teardown (thiscall, 2 args)
 extern "C" void  FUN_007146c0(void);                      // AdapterTeardown::Destroy
 extern "C" void  FUN_007191d0(void*, void*, void*);        // construct a range
@@ -806,15 +808,12 @@ struct Obj8C {
         return *this;
     }
 };
-void* SpAlloc(uint32_t size, const char* area, int a, int b, const char* file, int line); // 0x00f473a0
 T28*  UninitMove28(T28* first, T28* last, T28* dest);        // 0x00718570
-void  Destroy28(T28* first, T28* last, T28* dest);           // 0x00714c70
 T28*  FillN28(T28* dest, uint32_t n, const T28* value, T28* extra); // 0x007184a0
 T28*  MoveUninit28(T28* dest, T28* first, T28* last, T28* extra);   // 0x00718420
 void  FillRange28(T28* first, T28* last, const T28* value);  // 0x00719200
 void  CopyBackward28(T28* first, T28* last, T28* dest);      // 0x00718640
 T50*  UninitMove50(T50* first, T50* last, T50* dest);        // 0x00716650
-void  Destroy50(T50* first, T50* last, T50* dest);           // 0x00714a20
 T50*  FillN50(T50* dest, uint32_t n, const T50* value, T50* extra); // 0x00716540
 T50*  MoveUninit50(T50* dest, T50* first, T50* last, T50* extra);   // 0x007164c0
 void  FillRange50(T50* first, T50* last, const T50* value);  // 0x00718520
@@ -841,15 +840,14 @@ struct Vec140 {
 // ---- items of slice s00719620 end
 
 // ---- items of slice s00719e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void SpFreeNt_71a930(void* p) throw();   // 0x00f47380, declared nothrow (no unwind state for its calls)
 struct T28_s0071_9e10 {
     int* mB0; int* mE0; int* mC0; uint32_t mA0;   // +0x00
     uint32_t mX;                                  // +0x10
     int* mB1; int* mE1; int* mC1; uint32_t mA1;   // +0x14
     uint32_t mY;                                  // +0x24
     T28_s0071_9e10() { mB0 = 0; mE0 = 0; mC0 = 0; mB1 = 0; mE1 = 0; mC1 = 0; }
-    ~T28_s0071_9e10() { if (mB1 && ((uint32_t*)mB1)[-1]) SpFreeNt_71a930(mB1);
-                     if (mB0 && ((uint32_t*)mB0)[-1]) SpFreeNt_71a930(mB0); }
+    ~T28_s0071_9e10() { if (mB1 && ((uint32_t*)mB1)[-1]) operator delete[](mB1);
+                     if (mB0 && ((uint32_t*)mB0)[-1]) operator delete[](mB0); }
 };
 struct Vec28_s0071_9e10 {
     T28_s0071_9e10* mpBegin; T28_s0071_9e10* mpEnd; T28_s0071_9e10* mpCapacity; uint32_t mAlloc[1];
@@ -2093,7 +2091,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     int n = (int)(map[1] - map[0]) >> 2;
     out.begin = 0;
     if (n != 0)
-        out.begin = (int*)EA_Allocate((unsigned)(n * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
     out.end = out.begin + n;
     for (int k = 0; k < n; ++k)
         out.begin[k] = 0;
@@ -2133,7 +2131,7 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
         int* gids = 0;
         if (count != 0) {
-            gids = (int*)EA_Allocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&g_eastlAllocator, 0xd1);
             for (int k = 0; k < count; ++k)
                 gids[k] = -1;
         }
@@ -2497,7 +2495,7 @@ u8* MeshVecD0::relocateRange(u8* first, u8* last)
 // @ 0x00719390
 u8* MeshVec50::copyEraseRange(u8* first, u8* last)
 {
-    u8* r = (u8*)FUN_00717ad0(last, mpEnd, first);
+    u8* r = (u8*)copyFwd50((Elem50*)last, (Elem50*)mpEnd, (Elem50*)first);
     ((TailFn)(void*)FUN_00714b40)(this, r, mpEnd);
     mpEnd -= ((ptrdiff_t)(last - first) / ELEM_50) * ELEM_50;
     return first;
@@ -2579,14 +2577,14 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T50* const pNewData = nNewSize ? (T50*)SpAlloc(nNewSize * sizeof(T50),
+        T50* const pNewData = nNewSize ? (T50*)operator new[](nNewSize * sizeof(T50),
             "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T50* pNewEnd = UninitMove50(mpBegin, position, pNewData);
-        Destroy50(mpBegin, position, pNewData);
+        DestroyRes50(mpBegin, position, (char*)pNewData);
         FillN50(pNewEnd, n, &value, pNewEnd);
         pNewEnd += n;
         pNewEnd = UninitMove50(position, mpEnd, pNewEnd);
-        Destroy50(position, mpEnd, pNewEnd);
+        DestroyRes50(position, mpEnd, (char*)pNewEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpBegin = pNewData;
@@ -2630,15 +2628,15 @@ void Vec28::insert(T28* position, uint32_t n, const T28& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T28* const pNewData = nNewSize ? (T28*)SpAlloc(nNewSize * sizeof(T28),
+        T28* const pNewData = nNewSize ? (T28*)operator new[](nNewSize * sizeof(T28),
             "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T28* pNewEnd = UninitMove28(mpBegin, position, pNewData);
-        Destroy28(mpBegin, position, pNewData);
+        DestroyRes28(mpBegin, position, (char*)pNewData);
         FillN28(pNewEnd, n, &value, pNewEnd);
         T28* const pInsertEnd = pNewEnd + n;
         T28* const oldEnd = mpEnd;
         T28* pNewEnd2 = UninitMove28(position, oldEnd, pInsertEnd);
-        Destroy28(position, oldEnd, pInsertEnd);
+        DestroyRes28(position, oldEnd, (char*)pInsertEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpBegin = pNewData;

@@ -12,6 +12,11 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+struct Deque;
+unsigned int __stdcall DirectoryIteratorRead(wchar_t const*, Deque*, wchar_t const*, unsigned char, unsigned int, bool);  // 0x0092ef40
+struct DPFile;
+struct ResKey;
+bool OpenPackageRecord(ResKey const*, void*, DPFile**, int, bool);  // 0x00686d90
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -271,7 +276,6 @@ struct LocaleListHead {
     LocaleListNode* NewNode(void** value);                         // 0x00695e00
 };
 
-bool OpenPackageRecord(int idx, void* item, void** out, int ctx, bool flag); // 0x00686d90
 void* RecStream(void* db, int v);                                  // 0x006866f0
 
 class cLocaleManager : public EA::LocaleRefCountV<int> {
@@ -364,7 +368,6 @@ struct LocaleDeque {
     void DoInit(unsigned n);                                       // 0x005f8840
     void Destroy();                                                // 0x005f96c0
 };
-unsigned __stdcall ReadPackageDir(const wchar_t* dir, LocaleDeque* out, const wchar_t* pattern, int a, int b, int c); // 0x0092ef40
 
 // @ 0x00695c70
 extern "C" int FUN_00695c70(const wchar_t* a, const wchar_t* b)
@@ -787,7 +790,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
             int count = static_cast<int>(reinterpret_cast<uintptr_t>(item->GetRecordCount()));
             for (int i = 0; i < count; ++i) {
                 void* value = 0;
-                bool ok = OpenPackageRecord(i, item, &value, static_cast<int>(reinterpret_cast<uintptr_t>(&ctxIn)), !bFlag);
+                bool ok = OpenPackageRecord((ResKey const*)i, item, (DPFile**)&value, static_cast<int>(reinterpret_cast<uintptr_t>(&ctxIn)), !bFlag);
                 if (ok) {
                     LocaleListNode* node = head->NewNode(&value);
                     node->mNext = head->mNext;
@@ -810,7 +813,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
         dq.mpLastBlock = 0;
         dq.mpAlloc = static_cast<EA::Allocator::ICoreAllocator*>(alloc);
         dq.DoInit(0);
-        ReadPackageDir(path.mBegin, &dq, L"*.package", 2, 0x100000, 0);
+        DirectoryIteratorRead(path.mBegin, (Deque*)&dq, L"*.package", 2, 0x100000, 0);
         wchar_t fullBuf[0x100];
         fullBuf[0] = 0;
         WStrBuf full = {fullBuf, fullBuf, fullBuf + 0x100, 0};

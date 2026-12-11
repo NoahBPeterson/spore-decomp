@@ -8,6 +8,15 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+struct Rec24_s006c_4a70;
+void QuickSort(Rec24_s006c_4a70*, Rec24_s006c_4a70*);  // 0x006c4c20
+struct Model;
+int FindMeshStreamIndex(Model const*, int, int, int, int);  // 0x0071e090
+float* FUN_006c4200(float*, float*, float const*, float const*, float const*, int const*, int);  // 0x006c4200
+struct Vertex3D;
+Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
+struct Elem16;
+Elem16* CopyBackwardElem16(Elem16*, Elem16*, Elem16*);  // 0x006df340
 void Obj15_20070(void*);  // 0x00720070
 
 // ---- items of slice s006d35a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -70,8 +79,6 @@ struct ScaleInfo
     char pad[0x10];
     float scale;
 };
-void FUN_006c4200(void* out0, void* out1, const void* pos3, const void* dir3,
-                  const void* color, const void* uv, int param);
 // ---- items of slice s006d35a0 end
 
 // ---- items of slice s006d8880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -144,7 +151,6 @@ struct VecElem
     void Assign(const void* src);   // Handle::Assign 0x00424f70
 };
 void* __cdecl FUN_006c2b10(void* first, void* last, void* dst);
-void* __cdecl CopyBackwardElem16(void* first, void* last, void* dst);   // 0x006df340
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
 void __cdecl eastl_allocator_deallocate(void* p);
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
@@ -253,7 +259,6 @@ struct BakeVertex
     uint16_t mPad;      // +12
     int32_t  mUnused;   // +14
 };
-BakeVertex* CopyBakeVertices(BakeVertex* first, BakeVertex* last, BakeVertex* dest);   // 0x00720250
 struct PrefixAllocator
 {
     void deallocate(void* p)
@@ -342,7 +347,7 @@ struct BakeVertexVector : SimpleVector<BakeVertex>
 
     void erase(BakeVertex* first, BakeVertex* last)
     {
-        CopyBakeVertices(last, mpEnd, first);
+        CopyVertex3D((Vertex3D*)last, (Vertex3D*)mpEnd, (Vertex3D*)first);
         mpEnd = mpEnd - (last - first);
     }
 
@@ -546,9 +551,7 @@ namespace SP
     void FindPrimitives(Mesh_s006d_bed0* mesh, PrimIndexVector* out, int geometry, int type, int material); // 0x0071ee10
 }
 int  FindElement(Mesh_s006d_bed0* mesh, int usage, int index, int type, int count);            // 0x0071ddc0
-int  FindStream(Mesh_s006d_bed0* mesh, int geometry, int usage, int index, int type);          // 0x0071e090
 void PrepareGeometry(Geometry* geometry);                                           // 0x007368a0
-void SortBakeVertices(BakeVertex* first, BakeVertex* last);                         // 0x006c4c20
 void FinishMesh(Mesh_s006d_bed0* mesh);                                                        // 0x00735a90
 bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dacf0
 bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006db1d0
@@ -699,7 +702,7 @@ bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, St
             p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
             float res[3];
             float scratch[3];
-            FUN_006c4200(res, scratch, p3, axisDir, color, (void*)u, param10);
+            FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)u, param10);
             float scale = scaleInfo->scale;
             o[0] = (res[0] * axis[0] + axis[2]) * scale;
             o[1] = (1.0f - (res[1] * axis[1] + axis[3])) * scale;
@@ -725,7 +728,7 @@ bool Bake_6d8880(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -744,7 +747,7 @@ bool Bake_6d8c00(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -764,7 +767,7 @@ bool Bake_6d8f60(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -783,7 +786,7 @@ bool Bake_6d9280(float* out, int count, ElemTable* table, BakeEntry* entries, St
     }
     float* ps = (float*)(pos->base + pos->stride * e->f0);
     p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-    FUN_006c4200(res, scratch, p3, axisDir, color, uv, param10);
+    FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)uv, param10);
     BAKE_TAIL_ACOS()
     BAKE_EPILOG()
 }
@@ -830,7 +833,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
             value += 0x10;
         if (end != 0)
             ((VecElem*)(uint32_t)end)->Destroy((void*)(end - 0x10));
-        CopyBackwardElem16((void*)position, (void*)(self[1] - 0x10), (void*)self[1]);
+        CopyBackwardElem16((Elem16*)position, (Elem16*)((self[1] - 0x10)), (Elem16*)self[1]);
         ((VecElem*)(uint32_t)position)->Assign((const void*)value);
         self[1] = self[1] + 0x10;
         return;
@@ -901,7 +904,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
     for (int g = 0; g < nGeometries; ++g)
     {
         Geometry* const geometry = &pMesh->mGeometries.mpBegin[g];
-        const int iRef = FindStream(pMesh, g, 1, -1, 0);
+        const int iRef = FindMeshStreamIndex((Model const*)pMesh, g, 1, -1, 0);
 
         if (iRef >= 0 && geometry->mStreamRefs.mpBegin[iRef].mElement == iPosElement)
         {
@@ -936,11 +939,11 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 
         SP::FindPrimitives(pMesh, &prims, 0, 0, iMaterial);
 
-        const int iPosRef   = FindStream(pMesh, 0, 1,  -1, 0);
-        const int iRefA     = FindStream(pMesh, 0, 2,  -1, 0);
-        const int iRefB     = FindStream(pMesh, 0, 10, -1, 0);
-        const int iRefC     = FindStream(pMesh, 0, 9,  -1, 0);
-        const int iIndexRef = FindStream(pMesh, 0, 8, (int)usage, 0);
+        const int iPosRef   = FindMeshStreamIndex((Model const*)pMesh, 0, 1,  -1, 0);
+        const int iRefA     = FindMeshStreamIndex((Model const*)pMesh, 0, 2,  -1, 0);
+        const int iRefB     = FindMeshStreamIndex((Model const*)pMesh, 0, 10, -1, 0);
+        const int iRefC     = FindMeshStreamIndex((Model const*)pMesh, 0, 9,  -1, 0);
+        const int iIndexRef = FindMeshStreamIndex((Model const*)pMesh, 0, 8, (int)usage, 0);
 
         // build the bake records
         const int nPrims = (int)prims.size();
@@ -1012,7 +1015,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
                     vertices.mpBegin[i].mAttrA = -1;
             }
 
-            SortBakeVertices(vertices.mpBegin, vertices.mpEnd);
+            QuickSort((Rec24_s006c_4a70*)vertices.mpBegin, (Rec24_s006c_4a70*)vertices.mpEnd);
 
             const unsigned base = buffer->mVertices.size();
 
@@ -1076,8 +1079,8 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
             const Primitive* const prim = &pMesh->mpPrimBegin[prims.mpBegin[p]];
             Geometry* const geometry = &pMesh->mGeometries.mpBegin[prim->mGeometry];
 
-            const int iSrcRef = FindStream(pMesh, prim->mGeometry, 8, 0, 2);
-            const int iDstRef = FindStream(pMesh, prim->mGeometry, 8, 2, 2);
+            const int iSrcRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 0, 2);
+            const int iDstRef = FindMeshStreamIndex((Model const*)pMesh, prim->mGeometry, 8, 2, 2);
 
             if (iSrcRef >= 0 && iDstRef >= 0)
             {

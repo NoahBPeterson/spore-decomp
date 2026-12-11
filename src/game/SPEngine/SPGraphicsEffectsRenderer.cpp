@@ -31,6 +31,19 @@ extern "C" char g_13ef094[];
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
+int FUN_007c3af0(char const*);  // 0x007c3af0
+namespace rw { namespace graphics { class VertexDescriptor; } }
+void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor*);  // 0x006dd2a0
+void FUN_00777c10();  // 0x00777c10
+struct EffectReleaseRecord;
+EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
+struct CacheHolder;
+bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+struct Matrix44f;
+void EffectsDispatch(Matrix44f*, unsigned int);  // 0x005291f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* FUN_00761840(int);  // 0x00761840
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 void pushShaderDataNull();  // 0x00777bf0
 
 using rw::core::arena::Arena;
@@ -85,7 +98,6 @@ extern "C" void* FUN_0067dda0();                 // 0x0067dda0
 extern "C" int   rw_VertexDescriptor_AreEqual(int, int);
 extern "C" void  SP_SetShaderData(void*);            // 0x00777b50 SP::SetShaderData
 extern "C" void  SP_SetShaderDataParam(int, int, int);    // 0x00777ae0 shader
-extern "C" void  SP_PopShaderData();                 // 0x00777c10 shader flush
 extern "C" void  __fastcall ShaderDataState_Push(void*, int); // 0x007789d0 ShaderDataState_Push (thiscall)
 extern "C" void  FUN_007611a0(int);              // 0x007611a0
 extern "C" void  __fastcall FUN_011f9710(void*, int); // 0x011f9710 (thiscall)
@@ -94,7 +106,6 @@ extern "C" void  __fastcall RW_SetActiveVertexDescriptor(void*, int); // 0x011f2
 extern "C" char  __fastcall SP_PropertyList_GetDescription(void*, int, unsigned);  // 0x006a25a0 GetDescription
 extern "C" int*  __fastcall SP_Property_GetUInt(void*, int);            // 0x0041ea00 Property::GetUInt
 extern "C" int*  __fastcall SP_Property_GetInt(void*, int);            // 0x0041e990 Property::GetInt
-extern "C" void* EA_AllocGraphics(unsigned, const char*, int, int, int, int); // 0x00f473a0 operator new
 extern "C" void  __fastcall cViewer_Init(void*, int, int);       // 0x007c4dd0 cViewer::Init
 extern "C" void  __fastcall cViewer_Clear(void*, int, unsigned);  // 0x007c3cc0 cViewer::Clear
 extern "C" void* __fastcall cViewer_Ctor(void*, int);            // 0x007c3f70 cViewer::Create
@@ -782,7 +793,6 @@ struct SystemHelpers {
 struct cERSDtor;
 extern cERSDtor* g_pEffectsRendererSystem;   // DAT_01618d10
 extern cEffectsRendererSystem* g_1618d10;
-rw::graphics::Mesh* CreateMesh(int n);           // SP::CreateMesh
 struct MeshStub {
     void FUN96e0(int);
     void FUN9670(int, void*);
@@ -826,7 +836,6 @@ extern int g_b23c;  // 0x016f923c
 int g_b21c = 0;  // 0x016f921c
 extern int g_b244;  // 0x016f9244
 int g_b240 = 0;  // 0x016f9240
-void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 struct RcObj {
     void* vt;
     int mReserved;
@@ -904,7 +913,6 @@ struct SubObj {  // 0x24c/0x250/0x254 members
     void Cleanup();  // 0x007c3ba0
     void Dtor();     // 0x007c4000
 };
-extern IMessageServer* __cdecl MessageServer();      // 0x0067dcc0
 extern IFlagSink* __cdecl GetFlagSink();             // 0x0067dd50
 struct P8 { int a, b; };
 struct V8 {
@@ -1202,7 +1210,6 @@ virtual void v6();
 virtual void v7();
     virtual RcObj* Get(int lo, int hi, int flag);  // +0x20
 };
-extern IMatMgr* __cdecl MaterialManager();    // 0x0067dd70
 extern IResMgr* __cdecl ResourceManager();    // 0x0067dd60
 extern RcObj** g_defaultImage;                // 0x01618d10
 struct MatCache {
@@ -1282,7 +1289,6 @@ virtual void v38();
 virtual void v39();
     virtual int GetDefault();  // +0xa0
 };
-extern IEffectsMgr* __cdecl EffectsManager();  // 0x0067ddd0
 struct IPassA {
 virtual void v0();
 virtual void v1();
@@ -1702,14 +1708,13 @@ struct RefBase {
     int   mRefCount;                   // +0x04
     ~RefBase() { mpTable = (void*)g_13ef094; }
 };
-void __cdecl FreeBlock(void* p) throw();       // 0x00f47380 (operator delete)
 struct FixedVec {
     void* mpBegin;                     // +0x00
     void* mpEnd;                       // +0x04
     void* mpCap;                       // +0x08
     void* mpReserved;                  // +0x0c
     void* mpInline;                    // +0x10
-    ~FixedVec() { if (mpBegin && mpBegin != mpInline) FreeBlock(mpBegin); }
+    ~FixedVec() { if (mpBegin && mpBegin != mpInline) operator delete[](mpBegin); }
 };
 struct SmartRef {
     void* mp;
@@ -1925,13 +1930,9 @@ extern ColorRGBA g_color;                                           // 0x016f96a
 extern uint g_renderStateDirty;                                     // 0x016fa38c
 extern uint g_softStateDirty;                                       // 0x016f9528
 void  __cdecl SetBlendMode(uint mode);                              // 0x011f1340
-uint  __cdecl ColorRGBAToU32(const void* rgba);                     // 0x004580c0
-void  __cdecl EffectsDispatch(const void* m, int mode);            // 0x005291f0
 bool  __cdecl PushShaderDataNull();                                 // 0x00777bf0
-void  __cdecl PopShaderData();                                      // 0x00777c10
 void  __cdecl SetShaderData(EmbeddedState* s);                      // 0x00777b50
 void  __cdecl SetVertexDescriptor(void* vdesc);                     // 0x007611a0
-void  __cdecl VertexDescriptorChange(void* vdesc);                  // 0x006dd2a0
 extern IDirect3DDevice9* g_d3dDevice;                               // 0x016f89d0
 struct EffectsRenderer {
     char mReserved000[0x14c];
@@ -1963,7 +1964,6 @@ struct Box3 { V3 mMin, mMax; };
 // ---- items of slice s006eae40 end
 
 // ---- items of slice s006ec0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int    f_7c3af0(int);
 extern void   f_6ebd20(int, int);
 extern void   f_6f66a0(int*);
 extern void   f_grow4(void*, int*);
@@ -2161,7 +2161,6 @@ extern "C" void* FUN_0067dd60();   // 0x0067dd60
 unsigned gTypeTable[14] = { 0x3c8efa35, 0x42652ee1, 0x40490fdb, 0x3fc90fdb, 0x3fb504f3, 0, 0x3f7fbe77, 0x34000000, 0x4b400000, 0x3e421e9, 0x3e421ec, 0x3e421ed, 0x3e421ea, 0x3e421eb };      // 0x0140b568
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
 void* ZoneObjectNew(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00926020
-bool FUN_006ac0a0(unsigned int flags, void* holder); // 0x006ac0a0
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct RefObj0 {
@@ -2657,7 +2656,7 @@ void Host3::Method7110(int arg)
         FUN_011f9710(*(void**)it, 0);
         if (st->m_softStateDirty & 0x10)
             EmbeddedState_SetMaterialColor(st, &g_140aef8);
-        SP_PopShaderData();
+        FUN_00777c10();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
 }
@@ -2702,7 +2701,7 @@ void Host3::Method7270(void* boxState, int arg)
         FUN_011f9710(box, 0);
         if (st->m_softStateDirty & 0x10)
             EmbeddedState_SetMaterialColor(st, &g_140aef8);
-        SP_PopShaderData();
+        FUN_00777c10();
         it = (Record12*)((uint8_t*)it + 0xc);
     } while (it != end);
 }
@@ -2770,10 +2769,10 @@ char Host3::Method7450(unsigned char flags)
     m258 = FUN_0067dda0();
     m25c = SP_GraphicsSystem();
 
-    void* mm = SP::MaterialManager();
+    void* mm = (IMatMgr*)SP::MaterialManager();
     VFnM makeMat = (VFnM)((void**)*(void**)mm)[11];
     makeMat(mm, 0x10, 0x1618f88, &m84);
-    mm = SP::MaterialManager();
+    mm = (IMatMgr*)SP::MaterialManager();
     makeMat = (VFnM)((void**)*(void**)mm)[11];
     makeMat(mm, 0x10, 0x1618fc8, &mc4);
 
@@ -2784,7 +2783,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     if (flags & 2) {
-        void* p = EA_AllocGraphics(0x1c8, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0x1c8, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* obj = 0;
         if (p != 0)
             obj = cShaderPreviewA_Ctor(p);
@@ -2799,7 +2798,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     if (flags & 1) {
-        void* p = EA_AllocGraphics(0x180, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0x180, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* obj = 0;
         if (p != 0)
             obj = cShaderPreviewB_Ctor(p);
@@ -2814,7 +2813,7 @@ char Host3::Method7450(unsigned char flags)
     }
 
     if (flags & 8) {
-        void* p = EA_AllocGraphics(0xb4, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0xb4, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* obj = 0;
         if (p != 0)
             obj = cRTTCapture_Ctor(p);
@@ -2834,27 +2833,27 @@ char Host3::Method7450(unsigned char flags)
     }
 
     {
-        void* p = EA_AllocGraphics(0x174, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
         m24c = v;
         cViewer_Init(v, 0, 0);
         cViewer_Clear(m24c, 0, 0);
     }
     {
-        void* p = EA_AllocGraphics(0x174, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
         m250 = v;
         cViewer_Init(v, 0, 0);
     }
     {
-        void* p = EA_AllocGraphics(0x174, g_13eb8a4, 0, 0, 0, 0);
+        void* p = operator new[](0x174, (char const*)g_13eb8a4, 0, 0, 0, 0);
         void* v = (p != 0) ? cViewer_Ctor(p, 0) : 0;
         m254 = v;
         cViewer_Init(v, 0, 0);
     }
 
     {
-        void* ms = SP::MessageServer();
+        void* ms = (IMessageServer*)SP::MessageServer();
         VFnP reg = (VFnP)((void**)*(void**)ms)[8];
         reg(ms, &m14, 0x6694879);
     }
@@ -2986,7 +2985,7 @@ void Host3::Method7b50(void* arg)
         }
     }
     a->m00->v0(&m08);
-    SP_PopShaderData();
+    FUN_00777c10();
     ++m37c;
     m154 = 0;
 }
@@ -3187,7 +3186,7 @@ void CCreature::m80d0(int idx, int a, int b)
         mSingleBegin[idx].mMaterialInfo = *(uint*)((char*)r + 4);
         return;
     }
-    void* mm = SP::MaterialManager();
+    void* mm = (IMatMgr*)SP::MaterialManager();
     SingleModelEntry* base = &mSingleBegin[idx];
     int v = ((int(__thiscall*)(void*, int))VFN(mm, 0x28))(mm, a);
     base->mMaterial = (uint)v;
@@ -4550,7 +4549,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                         }
                         if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
                             const ModelInstance& cur = g_pCtx->mInstances[i];
-                            EffectsDispatch(&cur, 2);
+                            EffectsDispatch((Matrix44f*)&cur, 2);
                             g_softStateDirty |= 0x10;
                             g_color = *(ColorRGBA*)&g_pCtx->mInstances[i].mColor;
                             mModel->DispatchList(mList, mMaterial);
@@ -4590,7 +4589,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                         cSPVector3 mx(rx + tx, ry + ty, rz + *pz);
                         if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
                             const ModelInstance& cur = g_pCtx->mInstances[i];
-                            EffectsDispatch(&cur, 2);
+                            EffectsDispatch((Matrix44f*)&cur, 2);
                             g_softStateDirty |= 0x10;
                             g_color = *(ColorRGBA*)&g_pCtx->mInstances[i].mColor;
                             mModel->DispatchWithAdditionalMaterial(mMaterial);
@@ -4630,7 +4629,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 dst[9] = GetRow(m, 1).z;
                 dst[10] = GetRow(m, 2).z;
                 dst[11] = GetRow(m, 3).z;
-                *(uint*)&dst[12] = ColorRGBAToU32(&m.mColor);
+                *(uint*)&dst[12] = ColorRGBAToU32((float const*)&m.mColor);
             }
             g_pCtx->mVB->Unlock();
 
@@ -4662,7 +4661,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 if (state->m_softStateDirty & 1)
                     state->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&ident, (rw::math::vpu::MatrixType)4, 1);
                 else
-                    EffectsDispatch(&ident, 4);
+                    EffectsDispatch((Matrix44f*)&ident, 4);
                 g_softStateDirty |= 0x10;
                 g_color = g_whiteColor;
                 SetVertexDescriptor(mCurrentVDesc);
@@ -4670,7 +4669,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 state->Dispatch();
                 if (entry->mpShader)
                     entry->mpShader->Push();
-                VertexDescriptorChange(mCurrentVDesc);
+                SetActiveVertexDescriptor((rw::graphics::VertexDescriptor*)mCurrentVDesc);
                 g_d3dDevice->SetStreamSourceFreq(0, mBufferedCount | 0x40000000);
                 g_d3dDevice->SetStreamSourceFreq(1, 0x80000001);
                 RenderState* drawState = g_pCtx->mState;
@@ -4680,7 +4679,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 vb->m_base = 0;
                 g_d3dDevice->SetStreamSourceFreq(0, 1);
                 g_d3dDevice->SetStreamSourceFreq(1, 1);
-                PopShaderData();
+                FUN_00777c10();
             }
         }
         mBufferedCount = 0;
@@ -5031,7 +5030,7 @@ struct WStrBase {
     WStrBase(wchar_t* pool) : mpOverflow(pool) {}
     ~WStrBase() {
         if (mpBegin != mpOverflow)
-            FreeBlock(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct WStrRange {
@@ -5307,9 +5306,9 @@ void S8::mf10(int)
 {
     char* self = (char*)this;
     for (unsigned i = 0; i < 10; ++i)
-        ((VecInt*)(self + 0x30d54))->push_back(f_7c3af0(g_1533cd0[i]));
+        ((VecInt*)(self + 0x30d54))->push_back(FUN_007c3af0((char const*)g_1533cd0[i]));
     for (unsigned i = 0; i < 10; ++i)
-        ((VecInt*)(self + 0x30d68))->push_back(f_7c3af0(g_1533ca8[i]));
+        ((VecInt*)(self + 0x30d68))->push_back(FUN_007c3af0((char const*)g_1533ca8[i]));
 }
 
 struct Mfc0Str {          // string header at +0x04 (begin/end/capacity)
@@ -5562,7 +5561,6 @@ int cEffectsKeyedList::ActivateByKey(unsigned a, unsigned b)
 // ---- out-of-line EASTL vector instantiations (migrated from slice s006ed2c0)
 void  FUN_006ebb00(void* a, void* b, void* c);        // 0x006EBB00
 void* FUN_006e9460(void* a, void* b, void* c);        // 0x006E9460
-void  FUN_006e94a0(void* a, void* b, void* c);        // 0x006E94A0
 void  FUN_006ebb40(void* a, void* b, void* c);        // 0x006EBB40
 void* FUN_006eba70(void* a, void* b, void* c);        // 0x006EBA70
 void  FUN_006e94f0(void* a, void* b, void* c);        // 0x006E94F0
@@ -5595,17 +5593,17 @@ void vectorCTex::DoInsertValue(cTextureParticleSet* pos, const cTextureParticleS
     n = (n == 0) ? 1 : (n * 2);
     cTextureParticleSet* mem = 0;
     if (n != 0) {
-        mem = (cTextureParticleSet*)EA_AllocGraphics(n * 0x70, "Graphics", 0, 0,
-                (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        mem = (cTextureParticleSet*)operator new[](n * 0x70, (char const*)("Graphics"), 0, 0,
+                (char const*)((int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
     }
     {
         cTextureParticleSet* begin = mpBegin;
         cTextureParticleSet* mid = (cTextureParticleSet*)FUN_006e9460(begin, pos, mem);
-        FUN_006e94a0(begin, pos, mem);
+        f94a0((EffectReleaseRecord*)begin, (EffectReleaseRecord*)pos, (EffectReleaseRecord*)mem);
         if (mid)
             ((S5*)mid)->m9330((void*)&value);
         cTextureParticleSet* newEnd = (cTextureParticleSet*)FUN_006e9460(pos, end, mid + 1);
-        FUN_006e94a0(pos, end, mid + 1);
+        f94a0((EffectReleaseRecord*)pos, (EffectReleaseRecord*)end, (EffectReleaseRecord*)(mid + 1));
         if (begin && ((int*)begin)[-1] != 0)
             operator delete[](begin);
         mpBegin = mem;
@@ -5634,8 +5632,8 @@ void vectorCMod::DoInsertValue(cModelParticleSet* pos, const cModelParticleSet& 
     n = (n == 0) ? 1 : (n * 2);
     cModelParticleSet* mem = 0;
     if (n != 0) {
-        mem = (cModelParticleSet*)EA_AllocGraphics(n * 0x68, "Graphics", 0, 0,
-                (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        mem = (cModelParticleSet*)operator new[](n * 0x68, (char const*)("Graphics"), 0, 0,
+                (char const*)((int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
     }
     {
         cModelParticleSet* begin = mpBegin;
@@ -5739,9 +5737,9 @@ void cEffectsModel::UpdateFromResource(int* res)
             arena->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&out);
             if (out.mType == 0x2001a) {
                 float* d = (float*)out.mpData;
-                void* mm = SP::MaterialManager();
+                void* mm = (IMatMgr*)SP::MaterialManager();
                 void* v = ((TFp_pp)VTSLOT(mm, 0x40))(mm, *(void**)&d[2], obj);
-                void* mm2 = SP::MaterialManager();
+                void* mm2 = (IMatMgr*)SP::MaterialManager();
                 void* p = ((TFp_p)VTSLOT(mm2, 0x28))(mm2, v);
                 DispatchData dd;
                 dd.p0 = *(void**)&d[0];
@@ -6045,7 +6043,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
                     else
                         ((Host3Retail*)model)->Method7110(extra);
 
-                    SP_PopShaderData();
+                    FUN_00777c10();
                 }
             }
         }
@@ -6159,7 +6157,7 @@ bool cEffectsRendererSystem::Init() {
     }
     mInstancingVDesc = RW_GetVertexDescriptor("T0FT4FT4FT4FT4B");
     mInstancingVB = RW_CreateVertexBuffer(mInstancingVDesc, 0x9c4, 9, 0);
-    mInstancingMesh = CreateMesh(3);
+    mInstancingMesh = (rw::graphics::Mesh*)FUN_00761840(3);
     Mesh_SetFlags(mInstancingMesh, 0);
     Mesh_SetVB(mInstancingMesh, 1, mInstancingVB);
     Sys_InitDescs(this, 1);
@@ -6377,7 +6375,7 @@ bool cEffectsRenderer::AddTextureParticleSet(int id, const SetDesc* d, int* outI
             mat1 = mp->a;
             mat2 = mp->b;
         } else
-            mat1 = MaterialManager()->Find(d->lo2);
+            mat1 = ((IMatMgr*)SP::MaterialManager())->Find(d->lo2);
     }
     cTextureParticleSet* set;
     if (mTextureFreeIDs.mpBegin == mTextureFreeIDs.mpEnd) {
@@ -6498,7 +6496,7 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
 // @ 0x006f0890
 bool Effects890::Shutdown()
 {
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->RemoveListener(this ? (void*)handler : 0, 0x6694879, (int)0xffffd8f1);
     m1b0 = 0;
     m1b4 = 0;
@@ -6718,7 +6716,7 @@ bool Effects0FB0::AddParticleSet(int id, const SetDesc* d, int* outIndex)
             mat1 = p->a;
             mat2 = p->b;
         } else
-            mat1 = MaterialManager()->Find(d->lo);
+            mat1 = ((IMatMgr*)SP::MaterialManager())->Find(d->lo);
         if (mat1 == 0)
             return false;
         if ((d->lo2 & d->hi2) != -1) {
@@ -6789,7 +6787,7 @@ void cEffectsRendererLayer::RenderMainEffectsLayer(unsigned flags, unsigned type
     if (g_app->mConfig->m0c == 0)
         return;
     if (mAt2c == 0)
-        mAt2c = EffectsManager()->GetDefault();
+        mAt2c = ((IEffectsMgr*)SP::EffectsManager())->GetDefault();
     if (flags == 0 || (flags & 0x6000000) != 0)
         flags |= 0xff;
     unsigned t = type;
@@ -6846,7 +6844,7 @@ void EltVector::Insert(Elt* pos, const Elt* val)
     }
     int n = (int)(mpEnd - mpBegin);
     int newCap = n ? n * 2 : 1;
-    Elt* newMem = newCap ? (Elt*)EaNew(newCap * sizeof(Elt), "Graphics", 0, 0,
+    Elt* newMem = newCap ? (Elt*)operator new[](newCap * sizeof(Elt), "Graphics", 0, 0,
                                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                            : 0;
     Elt* newEnd = EltUninitCopy(mpBegin, pos, newMem);
@@ -6985,7 +6983,7 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
     *out = raw ? raw->Init() : 0;
     if (refA.get())
     {
-        FUN_006ac0a0(4, refA.get());
+        FUN_006ac0a0(4, (CacheHolder*)(refA.get()));
         (*out)->UpdateFromResource(refB.get());
     }
     else

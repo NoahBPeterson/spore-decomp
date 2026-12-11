@@ -29,6 +29,7 @@ extern const float kRadiusForOtherKinds;   // 0x015b8e14
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
 using rw::math::vpu::Quaternion;
 using SP::cSPTimer;
 using SP::cCivData;
@@ -682,7 +683,6 @@ namespace SP {
 struct cGameModeState   { uint32_t pad00[0x2C / 4]; int mState; };
 }
 namespace SP {
-cApp*              App();                          // 0x0067DD10
 }
 namespace SP {
 cGameNounManager_s0106_0df0*  NounManager();                  // 0x00B3D300
@@ -750,7 +750,7 @@ public:
 namespace SP {
 static __forceinline cPlanetCamera* GetPlanetCamera()
 {
-    cCameraInterface* pCamera = App()->GetCameraManager()->GetActiveCamera();
+    cCameraInterface* pCamera = ((cApp*)SP::App())->GetCameraManager()->GetActiveCamera();
     if (pCamera == NULL) return NULL;
     return pCamera->QueryCamera(0x303154CD);
 }

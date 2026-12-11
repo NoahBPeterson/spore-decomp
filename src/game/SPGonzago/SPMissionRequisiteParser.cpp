@@ -10,7 +10,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00681a10(void*);
 #pragma warning(disable : 4100)
@@ -27,7 +26,6 @@ void  __stdcall FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00681a10(void*);
@@ -98,10 +96,10 @@ cReqElem* FUN_00fef6d0(cReqElem* a, cReqElem* b, cReqElem* d)
     while (a != b) {
         float* p = a->mVec_1c.mpBegin;
         if (p != 0 && *(int*)((u8*)p - 4) != 0)
-            operator_delete_array(p);
+            operator delete[](p);
         p = a->mVec_08.mpBegin;
         if (p != 0 && *(int*)((u8*)p - 4) != 0)
-            operator_delete_array(p);
+            operator delete[](p);
         a = (cReqElem*)((u8*)a + 0x38);
         d = (cReqElem*)((u8*)d + 0x38);
     }
@@ -166,7 +164,7 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
     cReqElem* r2 = (cReqElem*)FUN_00fef7d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
     FUN_00fef6d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
     if (old != 0 && *(int*)((u8*)old - 4) != 0)
-        operator_delete_array(old);
+        operator delete[](old);
     mpEnd = r2;
     mpBegin = buf;
     mpCap = (cReqElem*)((u8*)buf + cap * 0x38);
@@ -176,7 +174,7 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
 static inline void FreeVecBlock(float* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
-        operator_delete_array(p);
+        operator delete[](p);
 }
 void __stdcall FUN_00fef9f0(u32 param1, void* param2v)
 {

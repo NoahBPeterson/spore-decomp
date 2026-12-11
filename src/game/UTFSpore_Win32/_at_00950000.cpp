@@ -55,7 +55,6 @@ public:
 extern char g_154ecf0[];                                   // 0x154ecf0
 extern void*  g_pSerTypeTable[4096]; // 0x154eea0
 int g_166b134 = 0;
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 void* __cdecl FUN_00920090();
 void __cdecl FUN_009574f0();
 void __cdecl FUN_00951360();
@@ -765,7 +764,7 @@ void* UIObj::VirtualDtor(unsigned char flags)
     }
     self[0] = (int)g_13eb938;
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 

@@ -27,6 +27,11 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+struct UIWindowInterface;
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowArea(WindowAreaVec4*, UIWindowInterface*);  // 0x00805ef0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 struct AnimInfoStorage;
 AnimInfoStorage* FillCopyAnimInfoRange(AnimInfoStorage*, AnimInfoStorage*, AnimInfoStorage const*);  // 0x007f7ce0
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
@@ -99,10 +104,8 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 void* __cdecl GetUIAllocator();                                                   // 0x009512c0
-void* __cdecl AllocUIAligned(int size, int align, const char* name, void* alloc); // 0x009512d0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
 void __cdecl WindowAnimRefRelease(IWindowMethods* win);                           // 0x007fcff0
-void __cdecl SPUIHelpers_GetWindowArea(Vector4f* out, IWindowMethods* win);       // 0x00805ef0
 float __cdecl SPUIHelpers_GetWindowOffsetX(IWindowMethods* win);                  // 0x00805290
 float __cdecl SPUIHelpers_GetWindowOffsetY(IWindowMethods* win);                  // 0x008052c0
 float __cdecl SPUIHelpers_GetWindowScaleX(IWindowMethods* win);                   // 0x00805200
@@ -430,7 +433,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     out->vptr = &g_cAnimationTimerVtable;
     out->mpTimeFunction = 0;
     void* alloc = GetUIAllocator();
-    void* mem = AllocUIAligned(0x48, 4, "SPUICreateAnimationTimerRamp", alloc);
+    void* mem = AllocAligned(0x48, 4, "SPUICreateAnimationTimerRamp", (EA::Allocator::ICoreAllocator*)alloc);
     RampTimeFunction* obj = mem ? static_cast<RampTimeFunction*>(mem)->Construct() : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
@@ -450,7 +453,7 @@ cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
 {
     cSPUIAnimator::cAnimationTimer timer;
     void* alloc = GetUIAllocator();
-    void* mem = AllocUIAligned(0x48, 4, "cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
+    void* mem = AllocAligned(0x48, 4, "cSPUIBehaviorTimeFunctionSmoothRamp", (EA::Allocator::ICoreAllocator*)alloc);
     SmoothRampTimeFunction* obj = mem ? static_cast<SmoothRampTimeFunction*>(mem)->Construct(easeIn, easeOut) : 0;
     timer.mpTimeFunction = obj;
     obj->SetParams(duration, preDelay, postDelay);
@@ -465,7 +468,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
     out->vptr = &g_cAnimationTimerVtable;
     out->mpTimeFunction = 0;
     void* alloc = GetUIAllocator();
-    void* mem = AllocUIAligned(0x50, 4, "cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
+    void* mem = AllocAligned(0x50, 4, "cSPUIBehaviorTimeFunctionDampedPeriodic", (EA::Allocator::ICoreAllocator*)alloc);
     DampedPeriodicTimeFunction* obj = mem ? static_cast<DampedPeriodicTimeFunction*>(mem)->Construct(damping) : 0;
     cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
@@ -576,7 +579,7 @@ bool WindowTargetPositionUpdate(AnimationInstance<WindowPositionAnimData>* anim,
     if (action == cSPUIAnimator::cAnimation::kInit) {
         WindowAnimRefAdd(win);
         Vector4f area;
-        SPUIHelpers_GetWindowArea(&area, anim->mData.mpWin);
+        ComputeWindowArea((WindowAreaVec4*)&area, (UIWindowInterface*)anim->mData.mpWin);
         float* fromPos = &anim->mData.mFromPos.x;
         fromPos[0] = area.x;
         fromPos[1] = area.y;

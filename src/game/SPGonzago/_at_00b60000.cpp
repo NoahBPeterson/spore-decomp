@@ -40,6 +40,19 @@ using SP::cSpeciesProfile;
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct Vec2;
+struct Vec3;
+bool FUN_00b67dc0(Vec3 const*, Vec2*);  // 0x00b67dc0
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
+namespace SP { struct cMeshData; }
+namespace SP { int GetFormatIndex(SP::cMeshData const*, int, int); }  // 0x0071e040
+int FindOrCreate(int*);  // 0x00b687d0
+struct UIWindowInterface;
+void AnchorWindowToScreen(float*, UIWindowInterface*, int, UIWindowInterface*);  // 0x008070d0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -63,7 +76,6 @@ extern void* gMapEmpty;    // 0x0154df28
 // ---- items of slice s00b634d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
 typedef unsigned char uchar;
-void __cdecl opdel_check(void* p);   // 0x00f47380 operator delete (eastl)
 struct CSBase {
     void Init(void (*cb)());
     char IsRunning();            // 0x00feba90
@@ -322,7 +334,6 @@ struct Mesh {
     Prim14* mpPrimBegin;           // +0x30
 };
 int FindVertexIndex(Mesh* m, unsigned a, unsigned b, unsigned c, int d);   // 0x0071ddc0
-int FindPairIndex(Mesh* m, int entry, int key);                           // 0x0071e040
 void FindPrimitives(Mesh* m, IntVec3* out, int typeEntry, int start, int aux);   // 0x0071ee10
 struct Base;
 struct Sec;
@@ -877,9 +888,7 @@ struct cCreatureInvuln {
 extern void  __cdecl AnchorWindowToWindow(void* a, void* b, int c, int d);                        // 0x00807340
 extern const wchar_t kRolloverInvulnName[];   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
-extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
-extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, int c, int d);  // FUN_00f473a0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern int   __cdecl TribeModeStrategyInstance();       // 0x00cd40b0 SP::cTribeModeStrategy::Instance
 extern const wchar_t kLayout_TribeTool[];               // L"Rollover_TribeTool"          0x01464b2c
@@ -1040,9 +1049,7 @@ struct Label {
     IV*     pA8;      // +0xa8
     IV*     pAc;      // +0xac
 };
-void* __cdecl operator_new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
 void  __fastcall FUN_00743b50(void** p);                                           // 0x00743b50
-void* __cdecl GetMainWindowArea(float* out);                                        // 0x00805ea0
 bool  __cdecl FUN_00b6a200(Obj_s00b6_a420* o, float* p2);                                     // 0x00b6a200
 bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                         // 0x00b69cf0
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
@@ -1309,7 +1316,6 @@ struct cLivingUniverse {
     u8 pad000[0x13c];
     cPlanet* mActivePlanet;                             // +0x13c
 };
-cPropertyManager* SP_PropertyManager();                 // 0x0067de30
 cLivingUniverse*  SP_GetActivePlanet();                 // 0x01021260
 // ---- items of slice s00b6b1a0 end
 
@@ -1404,7 +1410,6 @@ virtual void c2();
 struct StarMgr_s00b6_baf0 {
     Civ* GetEmpireByID(int id);                 // 0x00BA9370
 };
-StarMgr_s00b6_baf0* StarManager();                                         // 0x00B3D2A0
 struct StrNode {
     char pad[0x14]; const wchar_t* value;       // key at +0x10, value at +0x14
 };
@@ -1444,7 +1449,6 @@ struct NounMgr_s00b6_baf0 {
     Terrain* GetTerrain();                                      // 0x00F67D90
     Named* FindNamed(int id);                                   // 0x00B25F40
 };
-NounMgr_s00b6_baf0* NounManager();                                         // 0x00B3D300
 struct City {
     Civ* GetCivilization();                        // 0x00BD9BF0
 };
@@ -1647,9 +1651,6 @@ struct UIMgr {
     int    CurrentKey();                                         // 0x00E31100
 };
 extern UIMgr* gUIMgr;                                            // 0x01687348
-void* SporeAlloc(int size, const wchar_t* pName, int a, int b, int c, int d);   // 0x00F473A0
-int   FindOrCreateKey(int key);                                                  // 0x00B687D0
-void  AnchorWindowToScreen(float* pRect, SimView* pWindow, int flags, int arg);  // 0x008070D0
 Vec3  GetSimulatorPos(VObj* pObj);                                               // 0x00B677E0
 float GetSimulatorFloat(VObj* pObj);                                             // 0x00B685E0
 int   GetSimulatorInt1(VObj* pObj);                                              // 0x00B682A0
@@ -1850,7 +1851,6 @@ struct CState {
     bool ShouldShow(unsigned int missionID);                    // 0x00e18c70 (thiscall, ret 4)
 };
 void* GetTriggerMgr();                                          // 0x00b3d4d0 (cdecl)
-IWindowMgr* WindowManager_s00b6_d3c0();                                    // 0x0067caa0 (cdecl)
 struct CommMgr {
     bool IsActive();                                            // 0x00ae9390 (thiscall)
 };
@@ -1908,7 +1908,6 @@ struct Vec3F {
   Vec3F& operator=(const Vec3F& v) { x = v.x; y = v.y; z = v.z; return *this; }
   Vec3F(const Vec3F& v) : x(v.x), y(v.y), z(v.z) {}
 };
-rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);  // @ 0x921580
 void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, int side);  // @ 0x9216a0
 struct wstr {
   wchar_t* mpBegin;
@@ -2006,7 +2005,6 @@ struct PropMgr {
   virtual void v11();
   virtual bool GetPropertyList(unsigned int id, PropList** out);  // +0x30
 };
-extern "C" PropMgr* FUN_0067de30();  // @ 0x67de30
 struct StrNode_s00b6_e3d0 : rbtree_node_base {
   unsigned int key;
   const wchar_t* val;
@@ -2181,12 +2179,8 @@ int    __cdecl GetRecorderState();          // 0x00435e90
 int    __cdecl FUN_00b67c70(IV_s00b6_94a0* o);         // 0x00b67c70
 Label_s00b6_94a0* __cdecl FUN_00b68aa0(IV_s00b6_94a0* o, int kind, float f);   // 0x00b68aa0
 void*  __cdecl FUN_00b676e0(IV_s00b6_94a0* o);         // 0x00b676e0
-int    __cdecl FUN_00b687d0(int handle);    // 0x00b687d0
 bool   __cdecl FUN_00b67ef0(void* ctx, Vec2* out, Vec2* out2);  // 0x00b67ef0
 void*  __cdecl GetUniverseContext_s00b6_94a0();        // 0x01021080
-Vec4*  __cdecl GetMainWindowArea(Vec4* out);                 // 0x00805ea0
-void   __cdecl AnchorWindowToScreen(Vec4* out, void* win, int flags, void* parent);  // 0x008070d0
-bool   __cdecl ProjectPoint(const Vec3* p, Vec2* out);   // 0x00b67dc0
 void*  __cdecl GetLayoutManager();          // 0x00805070
 struct LayoutMgr { void* GetWorldMainWindow(uint32_t id); };  // 0x00810620
 struct Layout { bool SetParentWin(void* win, int a, uint32_t b); };  // 0x008121b0
@@ -2235,11 +2229,11 @@ void Obj63B60::F()
     MapU32* a = (MapU32*)((char*)self + 0x1138);
     a->DoAllocateBuckets(*(uint*)((char*)self + 0x113c), *(uint*)((char*)self + 0x1140));
     *(uint*)((char*)self + 0x1144) = 0;
-    if (*(uint*)((char*)self + 0x1140) > 1) opdel_check(*(void**)((char*)self + 0x113c));
+    if (*(uint*)((char*)self + 0x1140) > 1) operator delete[](*(void**)((char*)self + 0x113c));
     MapU32* b = (MapU32*)((char*)self + 0x1118);
     b->DoAllocateBuckets(*(uint*)((char*)self + 0x111c), *(uint*)((char*)self + 0x1120));
     *(uint*)((char*)self + 0x1124) = 0;
-    if (*(uint*)((char*)self + 0x1120) > 1) opdel_check(*(void**)((char*)self + 0x111c));
+    if (*(uint*)((char*)self + 0x1120) > 1) operator delete[](*(void**)((char*)self + 0x111c));
 }
 
 // @ 0x00b63bd0
@@ -2438,7 +2432,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                         int nSub = (int)(m->mpEntryEnd - m->mpEntryBegin);
                         for (int sub = 0; sub < nSub; sub++) {
                             Entry8c* ent = &m->mpEntryBegin[sub];
-                            int idx2 = FindPairIndex(m, sub, e);
+                            int idx2 = SP::GetFormatIndex((SP::cMeshData const*)m, sub, e);
                             if (idx2 < 0)
                                 continue;
                             IntVec3 prims;
@@ -3995,7 +3989,7 @@ void FUN_00b68910(void* pOwner, Obj_s00b6_8720* self)
 // @ 0x00b68aa0
 int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
 {
-    int handle = FUN_00b687d0(param_1);
+    int handle = FindOrCreate((int*)param_1);
     Obj_s00b6_8720* rec = gManager->Make(handle);
     if (rec->m50 != 0)
         return (int)rec;
@@ -4007,7 +4001,7 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
     rec->m30 = param_3;
     rec->m28 = param_3;
 
-    int* nw = (int*)operator_new(0x18, "Simulator/HealthBar", 0, 0, 0, 0);
+    int* nw = (int*)operator new[](0x18, "Simulator/HealthBar", 0, 0, 0, 0);
     int* win = 0;
     if (nw != 0)
         win = (int*)SPUIHelpers_CenterWindowInRect(nw);
@@ -4274,7 +4268,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
             IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[g_layout[i * 4]], 1);
             IV_s00b6_94a0* t = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0xf0))(q, 0x7392bd8, 0);
             ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(t, 0x7c))(t, 1, 0);
-            AnchorWindowToScreen((Vec4*)box, t, 0x300, w);
+            AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
             Vec4 r1 = *(Vec4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
             IV_s00b6_94a0* par = (IV_s00b6_94a0*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x10))(w));
@@ -4308,7 +4302,7 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
     }
     IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0xf0))(last, 0x7392bd8, 0);
     e->mpWidget2 = win;
-    AnchorWindowToScreen((Vec4*)box, win, 0x300, w);
+    AnchorWindowToScreen((float*)((Vec4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
 }
 
 // @ 0x00b69890
@@ -4400,7 +4394,7 @@ void FUN_00b69aa0(IV_s00b6_94a0* o, float x, float y, uint32_t layoutId)
 // @ 0x00b69b30
 void FUN_00b69b30(int handle, IV_s00b6_94a0* widget, int sel)
 {
-    int h = FUN_00b687d0(handle);
+    int h = FindOrCreate((int*)handle);
     Label_s00b6_94a0* e = g_pMgr_s00b6_94a0->At(h);
     if (!e) return;
     IV_s00b6_94a0* old = *(IV_s00b6_94a0* volatile*)&e->mpWidget;
@@ -4428,7 +4422,7 @@ static Vec2* FUN_00b69bd0(Vec2* result, const Vec2* pt, const Vec2* a)
     float px = pt->x;
     float py = pt->y;
     Vec4 area;
-    GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     if (result->y > py) {
         float ox = result->x, oy = result->y;
         result->x = px; result->y = py;
@@ -4481,14 +4475,14 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
     pos.z = uz * h + dz;
 
     Vec2 cur;
-    bool vis = ProjectPoint(&pos, &cur);
+    bool vis = FUN_00b67dc0(&pos, &cur);
     float step = h * 0.14285715f;
     h -= step;
     char cv = vis;
     for (;;) {
         if (cv) {
             Vec4 area;
-            GetMainWindowArea(&area);
+            SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
             out->x = ((cur.x + g_1f) * area.z) * g_half;
             out->y = ((g_1f - cur.y) * area.w) * g_half;
             if (out2) { out2->x = out->x; out2->y = out->y; }
@@ -4496,10 +4490,10 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.x = ux * h + dx;
                 pos.y = uy * h + dy;
                 pos.z = uz * h + dz;
-                vis = ProjectPoint(&pos, &cur);
+                vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
                     Vec4 a2;
-                    GetMainWindowArea(&a2);
+                    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&a2);
                     Vec2 t;
                     t.x = ((out->x + g_1f) * a2.z) * g_half;
                     t.y = ((g_1f - out->y) * a2.w) * g_half;
@@ -4512,10 +4506,10 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 pos.x = ux * step + dx;
                 pos.y = uy * step + dy;
                 pos.z = uz * step + dz;
-                vis = ProjectPoint(&pos, &cur);
+                vis = FUN_00b67dc0(&pos, &cur);
                 if (vis) {
                     Vec4 a3;
-                    GetMainWindowArea(&a3);
+                    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&a3);
                     out2->x = ((cur.x + g_1f) * a3.z) * g_half;
                     out2->y = ((g_1f - cur.y) * a3.w) * g_half;
                 }
@@ -4578,7 +4572,7 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
     float sum = f0 + f1 + f2;
     if (sum < 0.0f) return false;
     Vec4 area;
-    GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     out->x = ((q.x + g_1f) * area.z) * g_half;
     out->y = ((g_1f - q.y) * area.w) * g_half;
     return true;
@@ -4622,7 +4616,7 @@ bool FUN_00b6a420(Obj_s00b6_a420* obj, float* p2, float* p3)
 // @ 0x00b6a530
 void FUN_00b6a530(void)
 {
-    Mgr* mem = (Mgr*)operator_new(0x58, "Simulator", 0, 0, 0, 0);
+    Mgr* mem = (Mgr*)operator new[](0x58, "Simulator", 0, 0, 0, 0);
     Mgr* p;
     if (mem) {
         FUN_00743b50((void**)mem);
@@ -4661,7 +4655,7 @@ void FUN_00b6a610(Label* p)
     p->mX2 = p->mX;
     p->mY2 = p->mY;
     float local[4];
-    float* r = (float*)GetMainWindowArea(local);
+    float* r = (float*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)local);
     if (r[0] <= fVar1 && r[1] <= fVar2 && fVar1 < r[2] && fVar2 < r[3])
         p->mFlag = true;
     else
@@ -4936,7 +4930,7 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
             if (universe != 0) {
                 cPlanet* planet = universe->mActivePlanet;
                 if (planet != 0) {
-                    cPropertyManager* pm = SP_PropertyManager();
+                    cPropertyManager* pm = (cPropertyManager*)SP::PropertyManager();
                     cProp* prop = 0;
                     cPropSetter* holder = planet->FUN_00b8dad0();
                     pm->q2c(holder->mPtr, 0x34d97fa, &prop);
@@ -5069,7 +5063,7 @@ cVar ResolveVar(VObj* obj)
         {
             VObj* p = CastB033(obj);
             int id = p->GetID();
-            Civ* e = StarManager()->GetEmpireByID(id);
+            Civ* e = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
             if (e)
                 return cVar(*e->GetNamePtr());
             cString_s00b6_baf0 s;
@@ -5097,7 +5091,7 @@ cVar ResolveVar(VObj* obj)
         case 0x137e8e0:
         {
             int id = obj->GetID();
-            Named* n = NounManager()->FindNamed(id);
+            Named* n = ((NounMgr_s00b6_baf0*)SP::NounManager())->FindNamed(id);
             obj->Cast(0x137e8e0);
             if (n)
                 return cVar(n->sub.GetName());
@@ -5119,7 +5113,7 @@ cVar ResolveVar(VObj* obj)
             if (h->ma4 == GetSetting9()->GetAvatarProfile())
             {
                 uint32_t k;
-                if (NounManager()->GetTerrain()->Check(0x514a219, &k))
+                if (((NounMgr_s00b6_baf0*)SP::NounManager())->GetTerrain()->Check(0x514a219, &k))
                 {
                     if (GetDesiredAvatarHerd(false) == c->m128)
                         return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d1, L"~New Nest").GetText());
@@ -5218,7 +5212,7 @@ cVar ResolveVar(VObj* obj)
                     id = bld->GetID();
                 else if (oth)
                     id = oth->GetID();
-                civ = StarManager()->GetEmpireByID(id);
+                civ = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
                 break;
             }
             default:
@@ -5301,12 +5295,12 @@ void RefreshUITooltips()
 // @ 0x00b6c2d0
 __declspec(noinline) static UICtx* ShowHealthBar(int key)
 {
-    int slotKey = FindOrCreateKey(key);
+    int slotKey = FindOrCreate((int*)key);
     UICtx* pCtx = gUIMgr->GetSlot(slotKey);
 
     if (!pCtx->mLayout)
     {
-        void* pMem = SporeAlloc(0x18, L"Simulator/HealthBar", 0, 0, 0, 0);
+        void* pMem = operator new[](0x18, (char const*)(L"Simulator/HealthBar"), 0, 0, 0, 0);
         cSPUILayout_s00b6_baf0* pLayout = pMem ? ((cSPUILayout_s00b6_baf0*)pMem)->ctor() : 0;
         cSPUILayout_s00b6_baf0* pOld = pCtx->mLayout;
 
@@ -5387,7 +5381,7 @@ void UpdateUIContexts(float dt)
                     rect[1] = y - 0.5f;
                     rect[2] = x + 0.5f;
                     rect[3] = y + 0.5f;
-                    AnchorWindowToScreen(rect, pCtx->mWindow, 0x102, 0);
+                    AnchorWindowToScreen((float*)rect, (UIWindowInterface*)pCtx->mWindow, 0x102, 0);
                 }
             }
         }
@@ -5589,7 +5583,7 @@ void FUN_00b6dbd0(float dt)
         if (e->mArmed) {
             int mode = ((CTriggerMgr*)GetTriggerMgr())->mMode;
             if (mode == 1 || mode == 2
-                || WindowManager_s00b6_d3c0()->V21() != 0
+                || ((IWindowMgr*)SP::WindowManager())->V21() != 0
                 || GetCommManager()->IsActive()
                 || ((CState*)FUN_00b3d3f0())->ShouldShow(0))
                 FUN_00b686a0(e->mKey);
@@ -5779,7 +5773,7 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   float best = *(const float*)&kMaxBits;
   unsigned int bestKey = 0x53dbcf3;
   float x = c.x, y = c.y, z = c.z;
-  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = RBTreeIncrement(n)) {
+  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (rbtree_node_base*)RBTreeIncrement((RBNode*)n)) {
     ColorNode* cn = (ColorNode*)n;
     Vec3 d;
     d.x = cn->val.x - x;
@@ -5969,7 +5963,7 @@ void InitColorManager()
 {
   if (g_translator == 0 || g_colorMap.mnSize == 0) {
     PropList* list = 0;
-    PropMgr* pm = FUN_0067de30();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     if (list) {
       PropList* t = list;
       list = 0;

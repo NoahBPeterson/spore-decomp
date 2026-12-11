@@ -22,6 +22,13 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "SP/Accessor.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct WindowAreaVec4;
+WindowAreaVec4* ComputeWindowArea(WindowAreaVec4*, UIWindowInterface*);  // 0x00805ef0
+float* SPUIHelpers_GetBoundingScreenRect(float*, UIWindowInterface*, char);  // 0x00808d20
 bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface*, float, float, float, float, bool, float);  // 0x00808d40
 namespace EA { namespace ResourceMan { class Key; } }
 unsigned char SetWindowImage(UIWindowInterface*, EA::ResourceMan::Key const*, int);  // 0x00807bb0
@@ -58,11 +65,8 @@ struct SFV;
 
 extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
-extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* InitUIAllocator(cUIAllocatorObject*);              // 0x009512b0
 extern "C" void* GetUIAllocator();                                  // 0x009512c0
-extern "C" void* AllocUIObject(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
-extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
 extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
@@ -699,8 +703,6 @@ extern UIWindowInterface*       sModalWin;                                      
 // ---- ScrollFrameVertical & cPropLayout types --------------------------------
 
 
-UIRectangleF* __cdecl GetWindowArea(UIRectangleF* out, UIWindowInterface* w);                  // 0x00805ef0
-void __cdecl GetBoundingScreenRect(UIRectangleF* out, UIWindowInterface* w, int a);     // 0x00808d20
 void __cdecl UpdateMouseFocus(int a);                               // 0x00804f50
 bool __cdecl Contains(UIWindowInterface* a, UIWindowInterface* b);                            // 0x00805150
 
@@ -1009,7 +1011,7 @@ void FixedAlloc::FixedFree(ChunkHeader* p, int flags)
 // @ 0x008054f0
 void InitAlloc()
 {
-    sBackingAllocator = GetDefaultAllocator();
+    sBackingAllocator = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
     InitUIAllocator(&sUIAllocator);
 }
 
@@ -1017,7 +1019,7 @@ void InitAlloc()
 void* ChooseAlloc(char b)
 {
     if (b != 0) return GetUIAllocator();
-    return GetDefaultAllocator();
+    return (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
 }
 
 // @ 0x00805530
@@ -1301,7 +1303,7 @@ void CreateImageFromResourceA(int a, int b, int c, void** out, char flag, int f,
 UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WindowObj* mem = static_cast<WindowObj*>(AllocUIObject(0x20c, 4, "UI/Window", alloc));
+    WindowObj* mem = static_cast<WindowObj*>(AllocAligned(0x20c, 4, (char const*)("UI/Window"), (EA::Allocator::ICoreAllocator*)alloc));
     WindowObj* win = mem ? mem->UI_Window_Window() : 0;
     UIWindowInterface* esi = win ? &win->mWin : 0;
     if (esi == 0) return esi;
@@ -1333,7 +1335,7 @@ UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent)
 UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WinTextObj* mem = static_cast<WinTextObj*>(AllocUIObject(0x834, 4, "UI/WinText", alloc));
+    WinTextObj* mem = static_cast<WinTextObj*>(AllocAligned(0x834, 4, (char const*)("UI/WinText"), (EA::Allocator::ICoreAllocator*)alloc));
     WinTextObj* txt = mem ? mem->UI_WinText_WinText() : 0;
     cButtonWin* btn = txt ? &txt->mText : 0;
     UIWindowInterface* esi = btn->ToWindow();
@@ -1396,7 +1398,7 @@ void InitButtonWindow(cButtonWin* win, int a, int b, UIPoint* pos, UIWindowInter
 cButtonWin* CreateButtonWithDrawable(void* drawable, int a, int b, UIPoint pos, UIWindowInterface* parent)
 {
     void* alloc = GetUIAllocator();
-    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", alloc));
+    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)alloc));
     WinButtonObj* btn = mem ? mem->UI_WinButton_WinButton() : 0;
     cButtonWin* esi = btn ? &btn->mButton : 0;
     UIWindowInterface* w = esi->ToWindow();
@@ -1445,7 +1447,7 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
     if (a == 0 && b == 0) {
         void* alloc = GetUIAllocator();
         if (static_cast<unsigned>(stateIndex) < 8u) {
-            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocUIObject(0x7c, 4, "UI/StdDrawable", alloc));
+            StdDrawObj* mem = static_cast<StdDrawObj*>(AllocAligned(0x7c, 4, (char const*)("UI/StdDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
             StdDrawObj* obj = mem ? mem->ctor() : 0;
             IStdDrawable* sd = obj ? &obj->mDrawable : 0;
             void* r = InterfaceCastStdDrawable(sd);
@@ -1453,7 +1455,7 @@ char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex)
             if (sd == 0) return 1;
             a = sd;
         } else {
-            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocUIObject(0x50, 4, "UI/ImageDrawable", alloc));
+            ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, (char const*)("UI/ImageDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
             ImgDrawObj* obj = mem ? mem->ctor() : 0;
             IImageDrawable* im = obj ? &obj->mDrawable : 0;
             if (im != 0) {
@@ -1887,14 +1889,14 @@ UIWindowInterface* CreateImageWindow(const Key* key, float x, float y, UIWindowI
     }
     if (imgRaw != 0) {
         void* alloc = GetUIAllocator();
-        ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocUIObject(0x50, 4, "UI/ImageDrawable", alloc));
+        ImgDrawObj* mem = static_cast<ImgDrawObj*>(AllocAligned(0x50, 4, (char const*)("UI/ImageDrawable"), (EA::Allocator::ICoreAllocator*)alloc));
         if (mem != 0) {
             ImgDrawObj* d = mem->ctor();
             if (d != 0) {
                 d->AddRef();
                 d->mDrawable.SetImage(static_cast<Image*>(imgRaw));
                 void* wa = GetUIAllocator();
-                WindowObj* wm = static_cast<WindowObj*>(AllocUIObject(0x20c, 4, "UI/Window", wa));
+                WindowObj* wm = static_cast<WindowObj*>(AllocAligned(0x20c, 4, (char const*)("UI/Window"), (EA::Allocator::ICoreAllocator*)wa));
                 WindowObj* o;
                 win = (wm != 0 && (o = wm->UI_Window_Window()) != 0) ? &o->mWin : 0;
                 if (win != 0) {
@@ -1942,7 +1944,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
     void* alloc = GetUIAllocator();
     ButtonDrawObj* d = 0;
     if (type == 3) {
-        d = static_cast<ButtonDrawObj*>(AllocUIObject(0x18, 4, "UI/ButtonDrawableRadio", alloc));
+        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)alloc));
         if (d != 0) {
             d->ctor();
             d->mVt0 = &kBtnRadioVtbl0;
@@ -1950,7 +1952,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
             d->mVt2 = &kBtnRadioVtbl2;
         }
     } else {
-        d = static_cast<ButtonDrawObj*>(AllocUIObject(0x18, 4, "UI/ButtonDrawableStandard", alloc));
+        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)alloc));
         if (d != 0) {
             d->ctor();
             d->mVt0 = &kBtnStdVtbl0;
@@ -1964,7 +1966,7 @@ cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
         ButtonDrawDispatch* disp = reinterpret_cast<ButtonDrawDispatch*>(d);
         disp->SetImage(img, 0);
         void* wa = GetUIAllocator();
-        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", wa));
+        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)wa));
         cButtonWin* btn = 0;
         if (wm != 0) {
             WinButtonObj* o = wm->UI_WinButton_WinButton();
@@ -2123,7 +2125,7 @@ void SetWindowScaleXY(UIWindowInterface* w, float a, float b)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
+        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2146,7 +2148,7 @@ void SetWindowRotation(UIWindowInterface* w, const F4* want)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
+        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2164,7 +2166,7 @@ void SetWindowOffset(UIWindowInterface* w, float a, float b)
     Xform* t = FindWinProcByKey(0x3ec2e62);
     if (t == 0) {
         void* alloc = GetUIAllocator();
-        void* mem = AllocUIObject(0x2c, 4, "UI/cWindowTransform", alloc);
+        void* mem = AllocAligned(0x2c, 4, (char const*)("UI/cWindowTransform"), (EA::Allocator::ICoreAllocator*)alloc);
         t = mem ? WindowTransform_ctor(static_cast<Xform*>(mem)) : 0;
         w->AddWinProc(t);
     }
@@ -2255,7 +2257,7 @@ void AddWindowCallback(UIWindowInterface* w, void* fn, int ctx, void* a, void* b
         }
     };
     void* alloc = GetUIAllocator();
-    void* mem = AllocUIObject(0x1c, 4, "UI/cCallbackWinProc ", alloc);
+    void* mem = AllocAligned(0x1c, 4, (char const*)("UI/cCallbackWinProc "), (EA::Allocator::ICoreAllocator*)alloc);
     LocalCb* p = new (mem) LocalCb();
     p->f14 = a;
     p->f18 = ctx;
@@ -2270,7 +2272,7 @@ int OpenRecordAsStream(char useSearch, int* rec, void* stream)
     int result = -1;
     if (useSearch != 0) {
         RefOutPtr<IUnknown32> list;
-        cPropManager* prop = SP_PropertyManager();
+        cPropManager* prop = (cPropManager*)SP::PropertyManager();
         if (prop->GetPropertyList(0x5c770db7, list.AsOutParam())) {
             int* arr = 0;
             int count = 0;
@@ -2334,7 +2336,7 @@ cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, int b, UIPo
     if (images == 0)
         return 0;
 
-    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocUIObject(0x888, 4, "UI/WinButton", GetUIAllocator()));
+    WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)(GetUIAllocator())));
     WinButtonObj* o;
     cButtonWin* btn = (mem != 0 && (o = mem->UI_WinButton_WinButton()) != 0) ? &o->mButton : 0;
     UIWindowInterface* area = btn->ToWindow();
@@ -2760,7 +2762,7 @@ float cPropLayout::MeasureOverflow()
                 ITextMeasure* t = static_cast<ITextMeasure*>(w->Cast(0xf15f4bd));
                 if (t && (w->GetFlags() & 1)) {
                     UIRectangleF area;
-                    GetWindowArea(&area, w);
+                    ComputeWindowArea((WindowAreaVec4*)&area, w);
                     int sid = w->GetStyleId();
                     cPropStyle* st = GetStyleManager(1)->GetStyle(sid, 0);
                     if (st->mMode != 2) {
@@ -2799,7 +2801,7 @@ void cPropLayout::UpdateLayout(bool active)
                 if (!mMoved) mOffset = r30.r - r30.l;
                 if (!m30.p && m2c.p) {
                     UIRectangleF bound;
-                    GetBoundingScreenRect(&bound, m28.p, 0);
+                    SPUIHelpers_GetBoundingScreenRect((float*)&bound, m28.p, 0);
                     m30 = m28.p->GetParent();
                     m30.p->RemoveWindow(m28.p);
                     m2c.p->AddWindow(m28.p);
@@ -2821,7 +2823,7 @@ void cPropLayout::UpdateLayout(bool active)
                     r30 = UIRectangleF(o4.x, o4.y, nr, nb);
                 }
                 UIRectangleF tmp;
-                UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+                UIRectangleF* wa = (UIRectangleF*)ComputeWindowArea((WindowAreaVec4*)&tmp, m28.p);
                 UIRectangleF nr(r30.l, r30.t, ((wa->r - wa->l) + r30.l) + w, r30.b);
                 ApplyRect(&nr);
                 mMoved = true;
@@ -2855,7 +2857,7 @@ void cPropLayout::Tick()
         mMoved = false;
         UIWindowInterface* par = m28.p->GetParent();
         UIRectangleF tmp;
-        UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+        UIRectangleF* wa = (UIRectangleF*)ComputeWindowArea((WindowAreaVec4*)&tmp, m28.p);
         float delta = mOffset - (wa->r - wa->l);
         UIWindowInterface* cur = m30.p;
         if (cur && par != cur) {

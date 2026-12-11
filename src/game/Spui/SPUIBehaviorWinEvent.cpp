@@ -6,6 +6,8 @@
 #include "EA/UTFWin/SerTypeInfo.h"
 #include <cstddef>
 #include <math.h>
+struct BehaviorPredicateCalls;
+bool EvaluatePredicates(BehaviorPredicateCalls***, int, int*);  // 0x007fa520
 
 using EA::UTFWin::SerItem;
 using EA::UTFWin::SerTypeInfo;
@@ -137,7 +139,6 @@ struct BehaviorMsgRef {
   void* Reset(); // 0x00c463d0
 };
 
-extern bool CheckStatePredicate(void* arr, int n, void* counter); // 0x007fa520
 extern void* EA_Messaging_GetServer();                            // 0x00883860
 extern void MultiHeapDelete(void* p);                             // 0x00951330
 extern void* GetBehaviorWindowRef(void* p);                       // 0x007fe950
@@ -253,7 +254,7 @@ bool WinEvent::IsThisType() {
 // @ 0x007fe7d0
 char WinEvent::Pred(char a, char b) {
   int counter = -1;
-  if (CheckStatePredicate(&pad1c[0], 4, &counter)) {
+  if (EvaluatePredicates((BehaviorPredicateCalls***)&pad1c[0], 4, (int*)&counter)) {
     IBehaviorMsg* target = reinterpret_cast<IBehaviorMsg*>(&mpTarget);
     switch (reinterpret_cast<WinBoolStateEvent*>(this)->mBoolOp) {
       case 0:
@@ -284,7 +285,7 @@ void BoolStateBehavior::Activate(bool on) {
   WinBoolStateEvent* ev = Event();
   if (!on && ev->mMessageType == 0x25a61c5) {
     int counter = -1;
-    if (CheckStatePredicate(&ev->pad1c[0], 4, &counter)) {
+    if (EvaluatePredicates((BehaviorPredicateCalls***)&ev->pad1c[0], 4, (int*)&counter)) {
       switch (ev->mBoolOp) {
         case 0:
         case 2:

@@ -18,6 +18,8 @@ extern uint8_t g_16046d8;
 #include "SP/cEditorsTokenTranslator.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
+namespace EA { namespace Text { struct WStr; } }
+namespace EA { namespace Text { unsigned int ConvertEncoding(wchar_t const*, unsigned int, unsigned int, EA::Text::WStr*); } }  // 0x0093cfb0
 int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
 struct Matrix3;
 Matrix3* FUN_006ba620(Matrix3*, float const*);  // 0x006ba620
@@ -246,7 +248,6 @@ typedef unsigned int LCID;
 extern "C" __declspec(dllimport) int __stdcall CompareStringW(LCID, DWORD, const wchar_t*, int, const wchar_t*, int);
 extern "C" __declspec(dllimport) int __stdcall LCMapStringW(LCID, DWORD, const wchar_t*, int, wchar_t*, int);
 int __cdecl ConvertEncoding6(const char*, int, int, void*, int*, int);   // 0x93c950
-int __cdecl ConvertEncoding4(const char*, int, int, void*);              // 0x93cfb0
 bool __cdecl FUN_0087da90(void*, const void*);
 int __cdecl FUN_WriteUint16(void*, void*, int, int);   // 0x93a9d0
 int __cdecl FUN_WriteUint32(void*, void*, int, int);   // 0x93aa70
@@ -268,7 +269,6 @@ struct WVector {                                                  // eastl::vect
     wchar_t* mpCapacity;
     void insert(wchar_t* pos, uint32_t n, const wchar_t& value);   // 0x006b6f80 (see s006b6920)
 };
-void __cdecl EASTL_allocator_deallocate(void* p);                 // 0x00f47380
 struct MatX {
     uint16_t flags;
     uint16_t count;
@@ -661,7 +661,7 @@ int __cdecl FUN_006b8e10(const wchar_t* a, int na, const wchar_t* b, int nb, uin
 int __cdecl FUN_006b8f00(const char* src, int* dst)
 {
     int len = (int)strlen(src);
-    ConvertEncoding4(src, len, 8, dst);
+    EA::Text::ConvertEncoding((wchar_t const*)src, len, 8, (EA::Text::WStr*)dst);
     return (dst[1] - dst[0]) >> 1;
 }
 
@@ -692,7 +692,7 @@ void __cdecl FUN_006b8f40(void* str)
         dst.assign(tmp.mpBegin, end);
 
         if (tmp.mpBegin != 0 && *(int*)((char*)tmp.mpBegin - 4) != 0)
-            EASTL_allocator_deallocate(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     } __except (1) {
     }
 }

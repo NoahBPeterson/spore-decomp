@@ -13,6 +13,13 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+struct RCObj;
+RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+struct UIWindowInterface;
+bool Contains(UIWindowInterface*, UIWindowInterface*);  // 0x00805150
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
@@ -149,14 +156,12 @@ struct WindowManager {
     virtual void w17();
     virtual void* w18(int v);                         // 0x48
 };
-void  __cdecl EA_RemoveHandler(void* h, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00571db0
 struct D4Obj {
     void FUN_00829d30();   // 0x00829d30
     void FUN_00829c50(void* a, void* b, void* c, void* d);   // 0x00829c50
 };
 struct FeedD4 { char pad0[9]; bool f9; bool fa; void FUN_008294c0(void* p, int v); }; // 0x008294c0 thiscall
 struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 thiscall on m60
-bool  __cdecl FUN_00805150(void* a, void* b);                 // 0x00805150
 struct PredObj { bool FUN_00a98020(); };
 void* __cdecl SP_GetSystemAT();                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
@@ -228,7 +233,6 @@ static void AssignRef(AutoRefCountT& slot, FeedItem* p) {
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
 extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
 extern "C" void  FUN_00b2af00(int* a, int* b);
-extern "C" void  FUN_00ac97a0(void* a, void* b, void* c);
 extern "C" void  FUN_006664f0(void* p);
 extern "C" void  FUN_006657f0(void* a, void* b, void* c);
 extern "C" void __fastcall FUN_00669410(void* item);   // 0x00669410 (thiscall, no stack args)
@@ -454,7 +458,7 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
         if (*(int*)((char*)msg + 0xc) != 1) return false;
         if (mcc) return false;
         void* q = *(void**)((char*)msg + 0x18);
-        if (!FUN_00805150(m70, q)) return false;
+        if (!Contains((UIWindowInterface*)m70, (UIWindowInterface*)q)) return false;
         bool b1 = IsMouseButtonDown(0x3e8);
         bool b2 = IsMouseButtonDown(0x3ea);
         bool b3 = IsMouseButtonDown(0x3e9);
@@ -475,8 +479,8 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
         WindowManager* wm = (WindowManager*)SP::WindowManager();
         void* r = wm->w18(1);
         void* q = *(void**)((char*)msg + 0x18);
-        if (!FUN_00805150(m70, q)) return false;
-        if (FUN_00805150(m70, r)) return false;
+        if (!Contains((UIWindowInterface*)m70, (UIWindowInterface*)q)) return false;
+        if (Contains((UIWindowInterface*)m70, (UIWindowInterface*)r)) return false;
         mcc = 0;
         return false;
     }
@@ -519,7 +523,7 @@ void cSPUIFeedListCategory::FUN_00663e50()
         void* h = mbc;
         uint32_t a = mc0, b = mc4, c = mc8, d = mcc;
         mbc = 0;
-        EA_RemoveHandler(h, a, b, c, d);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)a, (unsigned int const*)b, c, d);
     }
 }
 
@@ -927,7 +931,7 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
             *(void**)end = last;
             if (last) (*(FnP)Vslot(last, 0))(last);
         }
-        FUN_00ac97a0(pos, end - 4, end);
+        FUN_00ac97a0((RCObj**)pos, (RCObj**)(end - 4), (RCObj**)end);
         void* v = *(void**)value;
         void* old = *(void**)pos;
         if (v != old) {

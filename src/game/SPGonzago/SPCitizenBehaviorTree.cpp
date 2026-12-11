@@ -36,6 +36,9 @@ extern "C" char g_1601760[];
 #include <intrin.h>
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+#include "rw/math/fpu/VectorTemplates.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+float* FUN_00d917f0(float*, void*);  // 0x00d917f0
 using SP::cAnimatingCreature;
 using SP::cCity;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -542,8 +545,6 @@ struct PlanetModel_s00d9_3fd0 {                      // cPlanetModel singleton
     Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minDist, float maxDist); // 0x00b81780
 };
 PlanetModel_s00d9_3fd0* GetPlanetModel_s00d9_3fd0();            // 0x00b3d350
-Vec3*  GetNearestLaneNode(Vec3* out, void* citizen);      // 0x00d917f0
-Vec3*  normalized_safe(Vec3* out, const Vec3* in);         // 0x00449c20
 struct Viewer;
 class AppObject {                         // returned by App() (0x0067dd10)
  public:
@@ -1048,14 +1049,13 @@ struct Waypoint {                        // 0x3c bytes
     Waypoint(float x, float y, float z) { pos.x = x; pos.y = y; pos.z = z; speed = 1.0f; i10 = 0; flag = 0; }
     Waypoint(const Waypoint& o);          // 0x00ac1ff0
 };
-void EaFree(void*);                       // 0x00f47380 operator delete[]
 inline void* operator new(unsigned int, void* p) { return p; }
 struct WaypointVector {                   // sp_vector<Waypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
     Waypoint* mpCapacity;
     WaypointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
     void push_back(const Waypoint& v)
     {
@@ -1069,7 +1069,7 @@ struct PathRequest {                      // 0x74 bytes; first word is the waypo
     Waypoint* mpBegin;
     uint32_t  rest[28];
     PathRequest(const WaypointVector& v);   // 0x00c1bad0
-    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -1952,7 +1952,7 @@ bool FUN_00d922f0(Creature_s00d9_22f0* c, int, int, uint32_t flags, int, WanderS
     delta.z = c->mpOwner->mV138.z - pos->z;
 
     Vec3 dir;
-    normalized_safe(&dir, &delta);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir, (rw::math::fpu::Vector3Template<float, 0> const*)&delta);
 
     const Vec3* fwd = c->mLoco.GetForward(&delta);
     if (fwd->y * dir.y + fwd->z * dir.z + fwd->x * dir.x < 0.7f) {
@@ -2547,14 +2547,14 @@ bool HostileAlien_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     City_s00d9_3fd0* city = c->GetCity();
     Vec3 start = *c->mLoco.GetPosition();
     if (city->GetWalls()->PointInsideInnerWall(&start))
-        GetNearestLaneNode(&start, c);
+        FUN_00d917f0((float*)&start, c);
     const Vec3* cp = city->mCityLoco_120.GetPosition();
     Vec3 d;
     d.x = cp->x - start.x;
     d.y = cp->y - start.y;
     d.z = cp->z - start.z;
     Vec3 facing;
-    normalized_safe(&facing, &d);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&facing, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
     c->MoveToPointAndFacingAtSpeed(2, &start, &facing, kFlOne, kFlTwo);
     *out = 1;
     return true;
@@ -2695,7 +2695,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         float turn = (*(float(**)(void*))(*(uint32_t*)((char*)art + 0x34) + 0x74))((char*)art + 0x34);
         float scale = turn + kFlOne;
         Vec3 n;
-        normalized_safe(&n, &d);
+        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&d);
         Vec3 target;
         target.x = n.x * scale + base.x;
         target.y = n.y * scale + base.y;
@@ -2732,7 +2732,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     if (out)
         *out = 0;
     Vec3 lane;
-    GetNearestLaneNode(&lane, c);
+    FUN_00d917f0((float*)&lane, c);
     const Vec3* mp = c->mLoco.GetPosition();
     if (lane.x == mp->x && lane.y == mp->y && lane.z == mp->z)
         GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition(&lane, c->mLoco.GetPosition(), kFlTwo, kFlFour);
@@ -2747,7 +2747,7 @@ bool ArtifactSeek_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* 
     facing.y = cp->y - lane.y;
     facing.z = cp->z - lane.z;
     Vec3 d;
-    normalized_safe(&d, &facing);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&d, (rw::math::fpu::Vector3Template<float, 0> const*)&facing);
     c->MoveToPointAndFacingAtSpeed(2, &lane, &d, kFlOne, kFlSix);
     return true;
 }

@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00a0d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -21,7 +22,6 @@ typedef WideStr WStr;
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void  __stdcall FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
 WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
-uint   __cdecl FNV1_String16(const uint16_t* s, uint basis, uint x); // 0x00932f30
 extern "C" __declspec(dllimport) uint16_t* __cdecl wcsrchr(const uint16_t* s, uint16_t c); // 0x013cc458
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
@@ -212,7 +212,7 @@ void Cheat::Execute_880(void* parser)
             pw = pw + 1;
         else
             pw = str;
-        id = FNV1_String16(pw, 0x811c9dc5, 1);
+        id = EA::Hash::FNV1_String16((wchar_t const*)pw, 0x811c9dc5, 1);
     }
     last->f8 = id;
 

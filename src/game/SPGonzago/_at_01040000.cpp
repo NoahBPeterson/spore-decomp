@@ -19,6 +19,7 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+#include "SP/Accessor.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -216,7 +217,6 @@ namespace SP {
 cTriggerMgr* __cdecl GetTriggerMgr();                      // 0x00b3d4d0
 }
 namespace SP {
-cApp* __cdecl App();                                       // 0x0067dd10
 }
 namespace SP {
 struct CommScreen_1044920 { bool IsActive(); };             // 0x00ae9390
@@ -752,7 +752,7 @@ struct ISubsystem_1044920 {
 namespace SP {
 bool __cdecl FUN_01044920()
 {
-    cApp* app = App();
+    cApp* app = (cApp*)SP::App();
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {

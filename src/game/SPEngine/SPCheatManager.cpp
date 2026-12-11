@@ -7,16 +7,19 @@
 #include "EA/ArgScript/cArguments.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00921580(void*);      // eastl::RBTreeIncrement
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
-extern "C" const char* __cdecl Tokenize(const char* s, const char** end, const char* delims);   // 0x840890
 extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
 extern "C" void __cdecl Output(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output
 #include <intrin.h>
 #include "EA/Trace/LogRecord.h"
 #include "EA/Trace/TraceHelper.h"
 #include "EA/IO/IStream.h"
+char const* NextToken(char const*, int*, char const*);  // 0x00840890
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Trace { void* GetServer(); } }  // 0x009234c0
 #pragma intrinsic(memcpy)
 
@@ -77,7 +80,6 @@ void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
 extern "C" NodeHdr* __cdecl RBTreeIncrement(NodeHdr*);                       // 0x921580
-extern "C" NodeHdr* __cdecl RBTreeDecrement(NodeHdr*);                       // 0x9215c0
 extern "C" void __cdecl RBTreeInsert(NodeHdr* node, NodeHdr* parent, NodeHdr* anchor, int left);  // 0x9216a0
 extern "C" void __cdecl RBTreeErase(NodeHdr* node, NodeHdr* anchor);         // 0x921880
 struct ICmdRef {   // EA::ArgScript::cICommand: slot 3 AddRef, slot 4 Release
@@ -301,7 +303,6 @@ struct SetNode_s0067_d550 {
   SetNode_s0067_d550* mpNodeParent;
   char mColor;
 };
-extern "C" SetNode_s0067_d550* __cdecl RBTreeIncrement_s0067_d550(SetNode_s0067_d550* pNode);  // 0x00921580
 namespace EA {
 struct IU01 {
   virtual int AddRef();   // +0x00
@@ -685,7 +686,7 @@ void cCheatManager::BroadcastVisible(uint32_t param)
     SetNode_s0067_d550* it = mConsoles.mAnchor.mpNodeLeft;
     while (it != end) {
       ((ConsoleSetNode*)it)->mpConsole->SetVisible(1, param);
-      it = RBTreeIncrement_s0067_d550(it);
+      it = (SetNode_s0067_d550*)RBTreeIncrement((RBNode*)it);
     }
   }
 }
@@ -697,7 +698,7 @@ void cCheatManager::BroadcastHidden(uint32_t param)
   SetNode_s0067_d550* it = mConsoles.mAnchor.mpNodeLeft;
   while (it != end) {
     ((ConsoleSetNode*)it)->mpConsole->SetVisible(0, param);
-    it = RBTreeIncrement_s0067_d550(it);
+    it = (SetNode_s0067_d550*)RBTreeIncrement((RBNode*)it);
   }
 }
 
@@ -709,7 +710,7 @@ void cCheatManager::BroadcastUpdate(uint32_t param)
     SetNode_s0067_d550* it = mConsoles.mAnchor.mpNodeLeft;
     while (it != end) {
       ((ConsoleSetNode*)it)->mpConsole->Update(param);
-      it = RBTreeIncrement_s0067_d550(it);
+      it = (SetNode_s0067_d550*)RBTreeIncrement((RBNode*)it);
     }
   }
 }
@@ -721,7 +722,7 @@ void cCheatManager::BroadcastWrite(uint32_t param)
   SetNode_s0067_d550* it = mConsoles.mAnchor.mpNodeLeft;
   while (it != end) {
     ((ConsoleSetNode*)it)->mpConsole->Write(param);
-    it = RBTreeIncrement_s0067_d550(it);
+    it = (SetNode_s0067_d550*)RBTreeIncrement((RBNode*)it);
   }
 }
 
@@ -732,7 +733,7 @@ void cCheatManager::ActivateConsole(uint32_t param)
   SetNode_s0067_d550* it = mConsoles.mAnchor.mpNodeLeft;
   while (it != end) {
     ((ConsoleSetNode*)it)->mpConsole->Activate(param);
-    it = RBTreeIncrement_s0067_d550(it);
+    it = (SetNode_s0067_d550*)RBTreeIncrement((RBNode*)it);
   }
 }
 
@@ -837,7 +838,7 @@ void Cmd_ecb0::Execute(void* args)
     ((Arguments*)args)->MainArguments(&args, 0, 0);
     char* base = (char*)p10;
     for (void* n = *(void**)(base + 0x50); n != base + 0x4c;
-         n = FUN_00921580(n)) {
+         n = RBTreeIncrement((RBNode*)n)) {
         void* o = *(void**)((char*)n + 0x10);
         ((void (__thiscall*)(void*))VT(o)[0x18 / 4])(o);
     }
@@ -905,7 +906,7 @@ bool CheatMgr::RunCheat(const char* cmd)
         try {
             TC1(void, mParser.p, 0x40, const char*, cmd);
             ok = true;
-            const char* tok = Tokenize(cmd, &cmd, " \t\n\r\x0b\x0c");
+            const char* tok = NextToken((char const*)cmd, (int*)&cmd, (char const*)(" \t\n\r\x0b\x0c"));
             NodeHdr* it;
             bool hit = *mTree2.find(&it, EStr(tok, cmd)) != &mTree2.a;
             if (hit) {
@@ -944,7 +945,7 @@ void StrTree::InsertKey(InsResult* out, const EStr* key, char)
             out->ok = true;
             return;
         }
-        parent = RBTreeDecrement(parent);
+        parent = (NodeHdr*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
     if (_stricmp(((Node*)parent)->v.k.b, key->b) < 0) {
         int left;
@@ -996,7 +997,7 @@ void StrTree::InsertPair(InsResult* out, const PairB* val, char)
             out->ok = true;
             return;
         }
-        parent = RBTreeDecrement(parent);
+        parent = (NodeHdr*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
     if (_stricmp(((Node*)parent)->v.k.b, val->k.b) < 0) {
         int left;

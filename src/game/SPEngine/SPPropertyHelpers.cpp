@@ -11,10 +11,12 @@
 #include "SP/cString.h"
 #include "cSPColorRGB.h"
 #include "cSPColorRGBA.h"
+namespace SP { class cString; }
+namespace SP { struct ResourceKey; }
+void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
 
 namespace SP {
 // Retail helper that copies a text value into a cString (not yet decompiled).
-void cStringSet(const void* src, cString* out);
 }
 
 // Variant type ids (names are guesses from usage).
@@ -187,7 +189,7 @@ bool GetPropertyAsText(cPropertyList const * list, unsigned int key, cString * o
   EA::Variant const * prop;
   if (!list->GetProperty(key, &prop)) return false;
   if (prop->mTypeId == kTypeText) {
-    cStringSet(prop->GetText(), out);
+    FUN_006b56d0((SP::ResourceKey*)(prop->GetText()), out);
     return true;
   }
   return false;

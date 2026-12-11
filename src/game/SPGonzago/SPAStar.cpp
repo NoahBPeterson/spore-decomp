@@ -13,6 +13,9 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
+namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
+EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
@@ -118,8 +121,6 @@ virtual void v34();
     virtual bool ReadProp(void* pData, int nSize);             // +0x38
 };
 struct Elem16;
-Elem16*   __cdecl UninitialisedCopy16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);             // 0x00C7EA30
-void      __cdecl CopyBackward16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);                  // 0x00EDBA80
 struct Elem16 {
     uint32_t m0;   // +0x00
     uint32_t m4;   // +0x04
@@ -270,7 +271,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
             ++pSrc;
         if (pLast != 0)
             *pLast = *(mpEnd - 1);
-        CopyBackward16(pPos, mpEnd - 1, mpEnd);
+        do_copy((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *pPos = *pSrc;
         ++mpEnd;
         return;
@@ -283,10 +284,10 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
         pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
                                         g_eastlAllocatorFile_13ebb38, 0xd1);
 
-    Elem16* pMid = UninitialisedCopy16(mpBegin, pPos, pNewBegin);
+    Elem16* pMid = (Elem16*)FUN_00c7ea30((int*)mpBegin, (int*)pPos, (int*)pNewBegin);
     if (pMid != 0)
         *pMid = *pValue;
-    Elem16* pNewEnd = UninitialisedCopy16(pPos, mpEnd, pMid + 1);
+    Elem16* pNewEnd = (Elem16*)FUN_00c7ea30((int*)pPos, (int*)mpEnd, (int*)(pMid + 1));
 
     if (mpBegin != 0)
         operator delete[](mpBegin);

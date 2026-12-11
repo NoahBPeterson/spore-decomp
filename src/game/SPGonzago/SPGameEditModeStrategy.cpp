@@ -24,6 +24,8 @@ using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 void SetupPlanetSpots(unsigned int, bool);  // 0x00ba0770
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
 void FUN_00ba1280();  // 0x00ba1280
@@ -56,9 +58,7 @@ typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
 extern "C" void   EA_Messaging_RemoveHandler(void*, void*, void*, u32, u32);//0x00571db0
 extern "C" u8     GetPropertyAsKey(void*, u32, void*);                  // 0x006a1250
-extern "C" void  *operator_new(u32, const char*, int, int, int, int);   // 0x00f473a0
 extern "C" void  *FUN_00b3d290(const char*, void*, void*, void*, f32, f32);//0x00b3d290
-extern "C" u32    FNV1_String16(const u16*, u32, int);                  // 0x00932f30
 extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
 extern u8 vtbl_13eb384;   // 0x013eb384
@@ -689,7 +689,7 @@ u8 SP::cGameEditModeStrategy::FUN_00d1c2e0(int key, int state)
             local[2] = 0;
             u8 ok = GetPropertyAsKey(r, 0x3d03f84, local);
             if (ok) {
-                Msg5* alloc = (Msg5*)operator_new(0x40, (const char*)g_13ebc58, 0, 0, 0, 0);
+                Msg5* alloc = (Msg5*)operator new[](0x40, (const char*)g_13ebc58, 0, 0, 0, 0);
                 Msg5* msg = (alloc != 0) ? alloc->ctorRaw(0) : (Msg5*)0;
                 if (msg != 0)
                     ((VFnV)VFN(msg, 4))(msg);
@@ -792,7 +792,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         ((VFnVii)VFN(eff, 0x98))(eff, 8, 1);
         ((cGameNounManager_s00d1_c010*)NounManager())->RemoveNounsOfType(0x36be27e);
         if (g15826ac != g15826b0)
-            FUN_00d1c610((int)FNV1_String16(g15826ac, 0x811c9dc5, 1), 1);
+            FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
         void* cur = SP_GetGameTerrainCursor();
         ((VFnVp)VFN(cur, 0x58))(cur, &mMembers);
         ((VFnV)mpVftable0[0x4c / 4])(this);
@@ -984,7 +984,7 @@ uint FUN_00d1d2e0(int id, void* msg)
     gEditState_169dca4 = 1;
     bool sameKey = false;
     if (g15826ac != g15826b0) {
-        FUN_00d1c610((int)FNV1_String16(g15826ac, 0x811c9dc5, 1), 1);
+        FUN_00d1c610((int)EA::Hash::FNV1_String16((wchar_t const*)g15826ac, 0x811c9dc5, 1), 1);
         const cResKey_s00d1_d2e0* pk = ((cPlanetModel_s00d1_d2e0*)SP_PlanetModel())->GetPlanetKey();
         sameKey = pk->a == key.a && pk->b == key.b && pk->c == key.c;
     }

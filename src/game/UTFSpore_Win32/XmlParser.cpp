@@ -10,6 +10,11 @@
 #include "XML_ParsingStatus.h"
 #include "EA/IO/IStream.h"
 #include "EA/XHTML/DOM/Document.h"
+int FUN_009033d0(char*, int);  // 0x009033d0
+void XmlGetParsingStatus(char*, int*);  // 0x009035d0
+int XmlFlushTailA(char*);  // 0x00903610
+int XmlFlushTailB(char*);  // 0x00903660
+int XmlGetByteIndex(char*);  // 0x009035f0
 
 namespace EA {
 namespace XHTML {
@@ -90,11 +95,6 @@ extern "C" void  XML_SetDefaultHandlerExpand(void* parser, XML_DefaultHandler ha
 extern "C" void  XML_SetCdataSectionHandler(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
-extern "C" void  XML_SetParamEntityParsing(void* parser, int parsing);          // 0x009033d0
-extern "C" void  XML_GetParsingStatus(void* parser, XML_ParsingStatus* status); // 0x009035d0
-extern "C" int   XML_GetCurrentByteIndex(void* parser);                         // 0x009035f0
-extern "C" int   XML_GetCurrentLineNumber(void* parser);                        // 0x00903610
-extern "C" int   XML_GetCurrentColumnNumber(void* parser);                      // 0x00903660
 extern "C" void  XmlNoOpHandler(void);                                          // 0x00c2e4e0
 
 // Callees defined in other modules (address in the comment).
@@ -220,10 +220,10 @@ int XmlParser::ReportError(void* parser, const wchar_t* uri)
     }
     ErrorListener* sink = mpDocument->mpErrorListener;
     if (sink != 0) {
-        int byteIdx = XML_GetCurrentByteIndex(mpExpatParser);
+        int byteIdx = XmlGetByteIndex((char*)mpExpatParser);
         if (byteIdx > 0) {
-            int line = XML_GetCurrentLineNumber(parser);
-            int col = XML_GetCurrentColumnNumber(parser);
+            int line = XmlFlushTailA((char*)parser);
+            int col = XmlFlushTailB((char*)parser);
             sink->OnError(tag, uri, line, col, GetErrorContext());
             return tag;
         }
@@ -308,7 +308,7 @@ int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* bas
                 XML_SetCommentHandler(parser, 0);
                 XML_SetCdataSectionHandler(parser, 0, 0);
                 XML_SetUserData(parser, self);
-                XML_SetParamEntityParsing(parser, 2);
+                FUN_009033d0((char*)parser, 2);
                 if (XML_Parse(parser, static_cast<const char*>(stream), ctx, 1) == 0)
                     rc = XML_GetErrorCode(parser);
                 XML_ParserFree(parser);
@@ -457,7 +457,7 @@ XmlParser::XmlParser(Document* doc)
     XML_SetDefaultHandlerExpand(mpExpatParser, &DefaultHandler);
     XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
     XML_SetUserData(mpExpatParser, this);
-    XML_SetParamEntityParsing(mpExpatParser, 1);
+    FUN_009033d0((char*)mpExpatParser, 1);
     mbInWhitespace = 1;
 }
 
@@ -468,7 +468,7 @@ void XmlParser::ReInitParser()
     if (xp == 0)
         return;
     XML_ParsingStatus status = { static_cast<XML_Parsing>(0), 0 };
-    XML_GetParsingStatus(xp, &status);
+    XmlGetParsingStatus((char*)xp, (int*)&status);
     if (status.parsing == 0)
         return;
     XML_ParserReset(xp, 0);
@@ -480,7 +480,7 @@ void XmlParser::ReInitParser()
     XML_SetDefaultHandlerExpand(xp, &DefaultHandler);
     XML_SetSkippedEntityHandler(xp, &SkippedEntityHandler);
     XML_SetUserData(xp, this);
-    XML_SetParamEntityParsing(xp, 1);
+    FUN_009033d0((char*)xp, 1);
 }
 
 // @ 0x008e60a0

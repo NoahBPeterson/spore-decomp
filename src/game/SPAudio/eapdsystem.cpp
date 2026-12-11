@@ -6,6 +6,11 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
+struct cIntPair;
+cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { bool conf_init(); } } }  // 0x00a495e0
 namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltimeafter(float); } } }  // 0x00a49240
@@ -62,9 +67,7 @@ struct PairVec {
 struct CopyTag {};
 struct PairIter { Pair8* p; PairIter() {} };
 PairIter __cdecl   eastl_copy(Pair8*, Pair8*, Pair8*, CopyTag);          // 0x0076ffd0
-void   __cdecl   copy_backward8(Pair8*, Pair8*, Pair8*);                 // 0x0073fe50
 void   __cdecl   uninitialized_fill_n8(Pair8*, unsigned, const Pair8*);  // 0x006ac440
-Pair8* __cdecl   uninitialized_copy8(Pair8*, Pair8*, Pair8*);            // 0x0099efa0
 void   __stdcall vector_erase_tail(Pair8*, Pair8*);                      // 0x00d018d0
 NOINLINE void __cdecl fill_pair8(Pair8* first, Pair8* last, const Pair8* value); // 0x00a52da0
 
@@ -244,7 +247,6 @@ public:
 
 Symbol*      atom_gensym(Symbol* out, void* atom);
 Symbol*      gensym(Symbol* out, const char* s);
-void         getSymbol(Symbol* out);                                 // 0x00a635d0
 AssetLoader* getEapdSystemData();                                    // 0x00a67d20
 NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name); // 0x00a53310
 
@@ -745,7 +747,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
                 CopyTag t;
                 eastl_copy(end - n, end, end, t);
                 cur += n;
-                copy_backward8(pos, end - n, end);
+                copy_backward8((cIntPair*)pos, (cIntPair*)(end - n), (cIntPair*)end);
                 fill_pair8(pos, pos + n, &tmp);
             } else {
                 uninitialized_fill_n8(end, n - after, &tmp);
@@ -762,7 +764,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
         const unsigned need = oldSize + n;
         const unsigned newCap = grow > need ? grow : need;
         Pair8* const nb = newCap ? static_cast<Pair8*>(alloc.Alloc(newCap * sizeof(Pair8))) : 0;
-        Pair8* const mid = uninitialized_copy8(begin, pos, nb);
+        Pair8* const mid = (Pair8*)FUN_0099efa0((char*)begin, (char*)pos, (char*)nb);
         unsigned i = n;
         Pair8* d = mid;
         for (; i > 0; --i, ++d) {
@@ -772,7 +774,7 @@ NOINLINE void __thiscall PairVec::Insert(Pair8* pos, unsigned n, Pair8* value)
             }
         }
         _ReadWriteBarrier();
-        Pair8* const end2 = uninitialized_copy8(pos, cur, mid + n);
+        Pair8* const end2 = (Pair8*)FUN_0099efa0((char*)pos, (char*)cur, (char*)(mid + n));
         if (begin != 0)
             alloc.Free(begin);
         begin = nb;
@@ -798,7 +800,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
 {
     if (nAtoms > 0) {
         Symbol loc;
-        getSymbol(&loc);
+        EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
         mLocation = loc;
         mSamples.Resize(nAtoms);
         for (int i = 0; i < nAtoms; ++i) {
@@ -809,7 +811,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     }
 
     int count;
-    getSymbol((Symbol*)&count);
+    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)((Symbol*)&count));
     AssetLoader* sys = getEapdSystemData();
     if (!sys->Load((Symbol*)&count, assetContext, assetId, assetContext, &count, 0))
         return false;
@@ -820,7 +822,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     }
 
     Symbol loc;
-    getSymbol(&loc);
+    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
     mLocation = loc;
     unsigned n = *(unsigned*)argv;
     mSamples.Resize(n);

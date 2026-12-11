@@ -11,6 +11,8 @@ extern "C" char g_14a181c[];
 #include <stddef.h>
 #include <math.h>
 #include <new>
+void f010aa180(float*, float*, int*);  // 0x010aa180
+int f010aa3c0(int*, float*, int*);  // 0x010aa3c0
 
 // ---- items of slice s010813d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace hkMath
@@ -602,8 +604,6 @@ extern "C" void hk1dLinearLimitBuildJacobian( const hk1dLinearLimitInfo* info,
                                              const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dAngularLimitBuildJacobian( const hk1dAngularLimitInfo* info,
                                               const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
-extern "C" void hk1dAngularFrictionBuildJacobian( const hk1dAngularFrictionInfo* info,
-                                                 const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dLinearFrictionBuildJacobian( const hk1dLinearFrictionInfo* info,
                                                 const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* axisW, const hkConstraintQueryIn* in,
@@ -613,8 +613,6 @@ extern "C" void hk1dAngularVelocityMotorCommitJacobian( const void* infoTail,
 extern "C" void hk1dLinearVelocityMotorBeginJacobian( const hkVector4_s0108_98f0* dofW, const hkVector4_s0108_98f0* pivotBw,
                                                      const hkConstraintQueryIn* in, void* constraintInternal,
                                                      void* infoOut );
-extern "C" void hk1dLinearVelocityMotorCommitJacobian( const void* infoTail,
-                                                      const hkConstraintQueryIn* in, hkConstraintQueryOut_s0108_98f0* out );
 namespace hkInternalConstraintUtils {
     void calcRelativeAngle( const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b, const hkVector4_s0108_98f0& c,
                             const hkVector4_s0108_98f0& d, hkVector4_s0108_98f0& out, float& angle );
@@ -1942,7 +1940,7 @@ void hkGenericConstraintData_s0108_98f0::setLinearMotorW( int*& currentCommand, 
         info.m_in      = &in;
 
         motor->update( &info.m_constraintInternal, info.m_scratch );
-        hk1dLinearVelocityMotorCommitJacobian( &info.m_unknown, &in, &out );
+        f010aa180( (float*)&info.m_unknown, (float*)&in, (int*)&out);
     }
     vars.m_currentResult += 1;
 }
@@ -1959,7 +1957,7 @@ void hkGenericConstraintData_s0108_98f0::setAngularFrictionW( int*& currentComma
     info.m_solver     = info.m_solver + vars.m_currentResult * 8;
     info.m_useVelocity = 1;
 
-    hk1dAngularFrictionBuildJacobian( &info, &in, &out );
+    f010aa3c0( (int*)&info, (float*)&in, (int*)&out);
     vars.m_currentResult += 1;
 }
 

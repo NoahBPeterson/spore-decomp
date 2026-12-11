@@ -39,6 +39,21 @@ extern "C" void FUN_00c76300();
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+void* DestroyTimerRange(void*, void*, void*);  // 0x0100daa0
+struct CElemTimer;
+CElemTimer* FUN_00c77160(CElemTimer const*, CElemTimer const*, CElemTimer*);  // 0x00c77160
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+int FUN_00921340(unsigned int);  // 0x00921340
+float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
+void GetUptime(unsigned int*);  // 0x0091ff50
+void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cSPSpaceGfx; }
@@ -150,7 +165,6 @@ struct FixedHashtableAlloc {
     int32_t mnNodeSize;         // +0x10
     void* mpBuckets;            // +0x14
 };
-uint32_t __cdecl GetBucketCountFor(uint32_t nRequested);        // 0x00921340
 uint32_t __cdecl GetRehashBucketCount(uint32_t nElementCount);  // 0x009213c0
 class cFixedHashtableBase {
 public:
@@ -383,8 +397,6 @@ void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* 
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
 void  __cdecl FUN_00b6f140(float x, float y, float z);                                                  // 0x00b6f140
-void  __cdecl ReadInt32(void* io, void* dst, int count, int ver);                                       // 0x0093a780
-void  __cdecl FUN_0091ff50(void* p);                                                                     // 0x0091ff50
 void* __cdecl FUN_00c72540(void* first, void* last, void* key, int flag);                                // 0x00c72540
 void* __cdecl ObjectTemplateDB();                                         // 0x0067cb40
 class cRefObj {
@@ -589,7 +601,7 @@ static inline void StreamReadInt32(void* stream, void* dst)
 {
     void* obj = ((cStream*)stream)->v20();
     void* io  = ((cIOObj*)obj)->v18();
-    ReadInt32(io, dst, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)dst, 1, 0);
 }
 static inline void DestroyBanTemp(cBanModeEntry_s00c7_c0c0& temp)
 {
@@ -1014,7 +1026,6 @@ PropDesc gPropEnemyStarsCaptured;
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00ba2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete__(void*);                    // 0xf47380
 void  __cdecl EA_IO_WriteUint32(void*, void*, int, int);   // 0x93aa70
 struct VecHdr {
   int pad0; void* data; unsigned size; int fieldC;
@@ -1048,7 +1059,6 @@ typedef unsigned char  U8;
 typedef unsigned __int64 U64;
 struct EA_IO_Stream;                                                       // opaque IO stream
 void __cdecl IO_WriteUint32(EA_IO_Stream* s, const U32* p, U32 n, U32 flags);   // 0x0093aa70
-bool __cdecl IO_WriteBool8(EA_IO_Stream* s, const bool* p, U32 n);              // 0x0093a9a0
 struct ISerializerStream {
 virtual void v00();
 virtual void v01();
@@ -1081,12 +1091,9 @@ struct cRBNodeBase {
     cRBNodeBase* mpNodeParent;  // +0x08
     U8           mbColor;       // +0x0c
 };
-cRBNodeBase* __cdecl RBTreeIncrement(const cRBNodeBase* pNode);            // 0x00921580
 struct IRegisterHost {
     void __thiscall Register(void* pValue, PropDesc* pData, const wchar_t* pName);  // 0x00695b40
 };
-void* __cdecl operator_new(U32 size, const char* pName, int a, int b, const char* pAlloc, U32 line); // 0x00f473a0
-void  __cdecl operator_delete(void* p);                                                  // 0x00f47380
 extern const char  g_szSimulator_s00c7_5e70[];        // 0x013f09b4 "Simulator"
 extern U32         g_vtblTimerBase;        // 0x01465d54
 extern U32         g_vtblTimer;            // 0x01464450
@@ -1237,7 +1244,6 @@ void* __fastcall FUN_00c308d0(void* pEmpire);               // 0x00c308d0 (cEmpi
 void* __cdecl RelationshipManager();                        // 0x00b3d2c0
 void* __cdecl StarManager(void* p);                         // 0x00b3d2a0
 void* __fastcall FUN_00baf700(void* pThis);                 // 0x00baf700
-float __cdecl FUN_010307a0(void* p, U32 a, U32 b);          // 0x010307a0
 struct IEconTuning {
 virtual void e0();
 virtual void e1();
@@ -1362,13 +1368,8 @@ extern uint8_t g_vtblPlayerPlanetData[];        // 0x01465d64  vtable object
 extern uint8_t g_vtblSpacePlayerWarData[];      // 0x01472cc8  vtable object
 extern wchar_t g_wstrCheatWarning[];            // 0x01472cd8  L"Hey, you just cheated! ..."
 extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyString16
-void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                             const char* pFile, int32_t nLine);                 // 0x00f473a0
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
-void*   __cdecl eastlMoveRange(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
-void*   __cdecl RBTreeIncrement(void* pNode);                                   // 0x00921580
 void    __cdecl RBTreeErase(void* pNode, void* pAnchor);                        // 0x00921880
-bool    __cdecl ReadInt32(void* pStream, void* pDst, uint32_t nCount, int32_t nEndian);   // 0x0093a780
 bool    __cdecl WriteUint32(void* pStream, void* pSrc, uint32_t nCount, int32_t nEndian); // 0x0093aa70
 void    __cdecl ReadKey3(void* pStream, void* pKey3);                           // 0x00ae2ed0
 void    __cdecl WriteBits6(void* pStream, const uint32_t* pBits);               // 0x00c766b0
@@ -1689,7 +1690,6 @@ void SP::cPlayer_s00c7_a1f0::UpdatePlayerCaptureProgressDecay()
         ((cGonzagoTimer_s00c7_a1f0*)((char*)mCaptureEnd + 8))->Dtor();
     } while (begin != mCaptureEnd);
 }
-void ReadInt32(void* reader, int* out, int count, int flags);          // 0x0093a780
 class IStreamNode {
 public:
 virtual void v0();
@@ -1729,12 +1729,9 @@ void U32Vector::PushBack(const uint32_t& value)
         DoInsertValue(mpEnd, value);
     }
 }
-cTimerElem* TimerConstructRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst); // 0x00c77160
 cTimerElem* TimerCopyBackward(cTimerElem* first, cTimerElem* last, cTimerElem* dst);  // 0x00c77250
-void TimerDestroyRange(cTimerElem* first, cTimerElem* last, cTimerElem* dst);         // 0x0100daa0
 void* EastlAllocate(unsigned size, const char* name, int flags, unsigned debugFlags,
                     const char* file, int line);                        // 0x00f473a0
-void  EastlFree(void* p);                                               // 0x00f47380
 struct cTimerVector {
     cTimerElem* mpBegin;                 // +0x0
     cTimerElem* mpEnd;                   // +0x4
@@ -1841,9 +1838,7 @@ public:
     // +0x4c
     virtual void AddAsset(const ResourceKey* key, const ResourceKey* params);
 };
-IResourceManager* ResourceManager();
 IModelManager* ModelManager();
-void ApplyFilterConstraints(const ResourceKey* key, char second);
 class cPlanet {
 public:
     bool LoadPlanetAsset();
@@ -1950,7 +1945,6 @@ bool __cdecl GetEmpirePersonalityItem(cEmpire_s00c7_5d70* empire, int index, int
 // ---- items of slice s00c7aef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char g_vtblWarData_s00c7_aef0[];           // 0x01472cc8  SP::cSpacePlayerWarData vtable
 extern unsigned char g_vtblTimer_s00c7_aef0[];             // 0x01464450  SP::cSPTimer vtable
-bool __cdecl ReadInt32(void* pStream, void* pDst, unsigned nCount, int nEndian);  // 0x0093a780
 class cWarTimer {
 public:
     void*              mpVtbl;                  // +0x00
@@ -2124,7 +2118,7 @@ void __thiscall VecHdr::FreeNodes(void* arr, unsigned n)
       void* cur = p;
       p = *(void**)((char*)p + 8);
       if (*(void**)cur) Release(*(void**)cur);
-      operator_delete__(cur);
+      operator delete[](cur);
     }
     *((void**)arr + i) = 0;
   }
@@ -2156,11 +2150,11 @@ void __thiscall PlayerPlanetData::Destroy()
   char* s = (char*)this;
   *(void**)s = (void*)g_vtblPlayerPlanetData;   // 0x01465d64
   ((CGZTimer*)(s + 0x80))->Dtor();
-  if (*(void**)(s + 0x68)) operator_delete__(*(void**)(s + 0x68));
-  if (*(void**)(s + 0x50)) operator_delete__(*(void**)(s + 0x50));
-  if (*(void**)(s + 0x38)) operator_delete__(*(void**)(s + 0x38));
-  if (*(void**)(s + 0x20)) operator_delete__(*(void**)(s + 0x20));
-  if (*(void**)(s + 0x08)) operator_delete__(*(void**)(s + 0x08));
+  if (*(void**)(s + 0x68)) operator delete[](*(void**)(s + 0x68));
+  if (*(void**)(s + 0x50)) operator delete[](*(void**)(s + 0x50));
+  if (*(void**)(s + 0x38)) operator delete[](*(void**)(s + 0x38));
+  if (*(void**)(s + 0x20)) operator delete[](*(void**)(s + 0x20));
+  if (*(void**)(s + 0x08)) operator delete[](*(void**)(s + 0x08));
 }
 
 // @ 0x00ba2f90
@@ -2181,7 +2175,7 @@ void* __thiscall PlayerPlanetData::Construct()
 // @ 0x00c75460
 bool cPlanet::LoadPlanetAsset()
 {
-    if (ResourceManager()->LoadAsset(&mAsset, 0, 0, 0, 0, 0))
+    if (((IResourceManager*)SP::ResourceManager())->LoadAsset(&mAsset, 0, 0, 0, 0, 0))
         return true;
 
     ApplyFilterConstraints(&mAsset, 0);
@@ -2312,7 +2306,7 @@ bool SP::PlayerPlanetData::Read(SP::cIObjectDatabaseIStream& stream)
 {
     EA_IO_Stream* input = reinterpret_cast<ISerializer*>(&stream)->GetStreamHolder()->GetStream();
     uint32_t signature;
-    ReadInt32(input, &signature, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)input, (int*)&signature, 1, 0);
     SP::cVarListSerializer serializer(this,
         reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropExplored),
         SP::cVarListSerializer::kSignature);
@@ -2339,7 +2333,7 @@ bool SP::cSpacePlayerWarData::Read(SP::cIObjectDatabaseIStream& stream)
 {
     EA_IO_Stream* input = reinterpret_cast<ISerializer*>(&stream)->GetStreamHolder()->GetStream();
     uint32_t signature;
-    ReadInt32(input, &signature, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)input, (int*)&signature, 1, 0);
     SP::cVarListSerializer serializer(this,
         reinterpret_cast<SP::cDataSerializerGeneric*>(&gPropEnemyEmpireID),
         SP::cVarListSerializer::kSignature);
@@ -2514,7 +2508,7 @@ void __cdecl WriteEmbassyMap(ISerializer* pWriter, cEmbassyMap& map)
     IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
     cEmbassyNode* pEnd = (cEmbassyNode*)&map.mAnchor;
     for (cEmbassyNode* pNode = (cEmbassyNode*)map.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cEmbassyNode*)RBTreeIncrement(&pNode->mBase)) {
+         pNode = (cEmbassyNode*)RBTreeIncrement((RBNode*)&pNode->mBase)) {
         U32 nKey = pNode->mKey;
         IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nKey, 1, 0);
         pWriter->EndItem();
@@ -2607,7 +2601,7 @@ void __cdecl WriteElem16Vector(ISerializer* pWriter, cVector<CElem16>& items)
         FUN_00ae2e40(pWriter, pItem);
         pWriter->EndItem();
         bool bValue = pItem->mb00c != 0;
-        IO_WriteBool8(pWriter->GetStreamHolder()->GetStream(), &bValue, 1);
+        EA::IO::StreamWrite((EA::IO::IStream*)(pWriter->GetStreamHolder()->GetStream()), (void const*)&bValue, 1);
         pWriter->EndItem();
     }
     pWriter->EndItem();
@@ -2623,7 +2617,7 @@ void __cdecl WriteElem8Vector(ISerializer* pWriter, cVector<CElem8>& items)
         IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nId, 1, 0);
         pWriter->EndItem();
         bool bValue = pItem->mb004 != 0;
-        IO_WriteBool8(pWriter->GetStreamHolder()->GetStream(), &bValue, 1);
+        EA::IO::StreamWrite((EA::IO::IStream*)(pWriter->GetStreamHolder()->GetStream()), (void const*)&bValue, 1);
         pWriter->EndItem();
     }
     pWriter->EndItem();
@@ -2652,7 +2646,7 @@ void __thiscall cHashTableA::Rehash(U32 nBuckets)
             mnBuckets = nBuckets;
             return;
         }
-        operator_delete(pOldBuckets);
+        operator delete[](pOldBuckets);
     }
     mpBuckets = pNewBuckets;
     mnBuckets = nBuckets;
@@ -2711,7 +2705,7 @@ int __thiscall cPlayer_s00c7_5e70::GetPeacePriceForPlayer(cPlayer_s00c7_5e70* pE
     int nTotal = nRelationshipPrice + nCapturePrice + nEnemySizePrice + nMySizePrice + nElapsedPrice;
 
     void* pStarRec = FUN_00baf700(::StarManager(pEnemy));
-    float fScale = FUN_010307a0(pStarRec, 0x686e2a4, 0x686e2a8) * nTotal;
+    float fScale = f010307a0(pStarRec, 0x686e2a4, 0x686e2a8) * nTotal;
     return RoundFloat(fScale);
 }
 
@@ -2767,7 +2761,7 @@ int __thiscall cHashTableB::Erase(const U32* pKey)
                     pNode->mKey = mpFreeList;
                     mpFreeList = (U32)pNode;
                 } else {
-                    operator_delete(pNode);
+                    operator delete[](pNode);
                 }
             }
             --mnElements;
@@ -2812,7 +2806,7 @@ void __cdecl WriteU32Map(ISerializer* pWriter, cU32Map& map)
     IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
     cU32Node* pEnd = (cU32Node*)&map.mAnchor;
     for (cU32Node* pNode = (cU32Node*)map.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cU32Node*)RBTreeIncrement(&pNode->mBase)) {
+         pNode = (cU32Node*)RBTreeIncrement((RBNode*)&pNode->mBase)) {
         U32 nKey = pNode->mKey;
         IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nKey, 1, 0);
         pWriter->EndItem();
@@ -2827,7 +2821,7 @@ bool __cdecl FixupWarData(void* pCtx, cWarMap& map)
 {
     cWarDataNode* pEnd = (cWarDataNode*)&map.mAnchor;
     for (cWarDataNode* pNode = (cWarDataNode*)map.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cWarDataNode*)RBTreeIncrement(&pNode->mBase)) {
+         pNode = (cWarDataNode*)RBTreeIncrement((RBNode*)&pNode->mBase)) {
         if (&pNode->mpValue != 0)
             ((IRegisterHost*)pCtx)->Register(&pNode->mpValue, &gPropEnemyEmpireID, L"cSpacePlayerWarData");
     }
@@ -2879,7 +2873,7 @@ CSubList** __cdecl FUN_00c77020(CSubList** ppOut, CSubList* pSrcBegin, CSubList*
             U32 nCount = (U32)(pSrcBegin->mpEnd - pSrcBegin->mpBegin);
             U32* pNew;
             if (nCount != 0)
-                pNew = (U32*)operator_new(nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1u);
+                pNew = (U32*)operator new[](nCount * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1u);
             else
                 pNew = 0;
             pItem->mpBegin = pNew;
@@ -2908,7 +2902,7 @@ void __cdecl FUN_00c770d0(CSubList* pDst, U32 nCount, CSubList* pSrc)
             U32 nSub = (U32)(pSrc->mpEnd - pSrc->mpBegin);
             U32* pNew;
             if (nSub != 0)
-                pNew = (U32*)operator_new(nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
+                pNew = (U32*)operator new[](nSub * 4, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
             else
                 pNew = 0;
             pDst->mpBegin = pNew;
@@ -3044,9 +3038,9 @@ void SP::cPlayer_s00c7_7380::RemoveEmbassyFromPlanet(void* pStarRecordRef)
     if (pEnd == pNode)
         return;
     --pTree->mnCount;
-    RBTreeIncrement(pNode);
+    RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &pTree->mpEnd);
-    operator_delete(pNode);
+    operator delete[](pNode);
 }
 
 // @ 0x00c774b0
@@ -3107,15 +3101,15 @@ void SP::cPlayer_s00c7_7380::UpdateEmbassyEffects(int32_t nElapsedMs)
 
         if (bExpired) {
             --pTree->mnCount;
-            cTreeNode* pNext = (cTreeNode*)RBTreeIncrement(pNode);
+            cTreeNode* pNext = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
             RBTreeErase(pNode, &pTree->mpEnd);
-            operator_delete(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             continue;
         }
 
     next:
-        pNode = (cTreeNode*)RBTreeIncrement(pNode);
+        pNode = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
     }
 }
 
@@ -3173,12 +3167,12 @@ void __cdecl Read_00c777e0(ISerializerStream_s00c7_7380* pStream, cHashtableHead
 
     uint32_t nCount = nZero;
     void* io = GetIOStream(pStream);
-    ReadInt32(io, &nCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&nCount, 1, 0);
     uint32_t nKey;
     int i = 0;
     for (; i < (int)nCount; ++i) {
         void* io = GetIOStream(pStream);
-        ReadInt32(io, &nKey, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&nKey, 1, 0);
         pStream->v1c();
         cInsertResult res;
         bool bFlag = false;
@@ -3210,11 +3204,11 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 
     cEntry20* pNew = 0;
     if (nCount != 0)
-        pNew = (cEntry20*)operator_new(nCount * 20, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry20*)operator new[](nCount * 20, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
     memcpy(pNew, mpBegin, (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin));
     if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
 
     int nUsed = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 20;
     mpBegin = pNew;
@@ -3235,7 +3229,7 @@ void __stdcall DestroyVec20Range(cPtrVecEntry* pBegin, cPtrVecEntry* pEnd)
         }
         void** pBlock = pEntry->mpBegin;
         if (pBlock != 0 && *((int32_t*)pBlock - 1) != 0)
-            operator_delete(pBlock);
+            operator delete[](pBlock);
     }
 }
 
@@ -3247,7 +3241,7 @@ void cEmbassyList::Destroy(cEmbassyList* pHead)
         cEmbassyList* pNext = pHead->mpNext;
         pHead->mpVtbl18 = (void*)g_vtblSpacePlayerWarData;
         ((cGonzagoTimer_s00c7_7380*)pHead->mTimer28)->~cGonzagoTimer_s00c7_7380();
-        operator_delete(pHead);
+        operator delete[](pHead);
         pHead = pNext;
     }
 }
@@ -3307,7 +3301,7 @@ void SP::cPlayer_s00c7_7380::LatchCheatDetected()
     wchar_t* pText = g_wstrCheatWarning;
     SetCheatWarningText(&nBanner, pText);
     if ((int32_t)((uint8_t*)nBanner - (uint8_t*)g_wstrEmpty16) > 1 && nBanner != 0)
-        operator_delete((void*)nBanner);
+        operator delete[]((void*)nBanner);
 }
 
 // @ 0x00c77d30
@@ -3418,13 +3412,13 @@ bool __cdecl Read_00c78020(ISerializerStream_s00c7_7380* pStream, cHashtableHead
     pData->mnElementCount = 0;
 
     uint32_t nCount = 0;
-    ReadInt32(GetIOStream(pStream), &nCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)(GetIOStream(pStream)), (int*)&nCount, 1, 0);
     for (uint32_t i = 0; i < nCount; ++i) {
         uint32_t nKey = 0;
-        ReadInt32(GetIOStream(pStream), &nKey, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)(GetIOStream(pStream)), (int*)&nKey, 1, 0);
         pStream->v1c();
         uint32_t nValue = 0;
-        ReadInt32(GetIOStream(pStream), &nValue, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)(GetIOStream(pStream)), (int*)&nValue, 1, 0);
         pStream->v1c();
         cInsertResult res;
         pData->InsertFlag((void**)&res, &nKey, nValue);
@@ -3447,7 +3441,7 @@ bool __cdecl Read_00c78130(ISerializerStream_s00c7_7380* pStream, cHashtableHead
 
     uint32_t nCount = 0;
     void* io = GetIOStream(pStream);
-    ReadInt32(io, &nCount, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&nCount, 1, 0);
     for (uint32_t i = 0; i < nCount; ++i) {
         uint32_t nKey[3] = { 0, 0, 0 };
         ReadKey3(pStream, nKey);
@@ -3470,11 +3464,11 @@ void __stdcall DestroyPlayerPlanetDataRange(cPlayerPlanetData* pBegin, cPlayerPl
         cPlayerPlanetData* p = pBegin;
         p->mpVtbl08 = (void*)g_vtblPlayerPlanetData;
         ((cGonzagoTimer_s00c7_7380*)p->mTimer88)->~cGonzagoTimer_s00c7_7380();
-        if (p->mpBlock70) operator_delete(p->mpBlock70);
-        if (p->mpBlock58) operator_delete(p->mpBlock58);
-        if (p->mpBlock40) operator_delete(p->mpBlock40);
-        if (p->mpBlock28) operator_delete(p->mpBlock28);
-        if (p->mpBlock10) operator_delete(p->mpBlock10);
+        if (p->mpBlock70) operator delete[](p->mpBlock70);
+        if (p->mpBlock58) operator delete[](p->mpBlock58);
+        if (p->mpBlock40) operator delete[](p->mpBlock40);
+        if (p->mpBlock28) operator delete[](p->mpBlock28);
+        if (p->mpBlock10) operator delete[](p->mpBlock10);
         pBegin = (cPlayerPlanetData*)((uint8_t*)pBegin + 0xb0);
     }
 }
@@ -3502,14 +3496,14 @@ template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry
     uint32_t nNew = (nOld != 0) ? nOld * 2 : 1;
     cEntry8* pNew = 0;
     if (nNew != 0)
-        pNew = (cEntry8*)operator_new(nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+        pNew = (cEntry8*)operator new[](nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
-    cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
+    cEntry8* pSlot = (cEntry8*)FUN_0099efa0((char*)mpBegin, (char*)pPos, (char*)pNew);
     if (pSlot != 0)
         *pSlot = *pValue;
-    cEntry8* pNewEnd = (cEntry8*)eastlMoveRange(pPos, mpEnd, pSlot + 1);
+    cEntry8* pNewEnd = (cEntry8*)FUN_0099efa0((char*)pPos, (char*)mpEnd, (char*)(pSlot + 1));
     if (mpBegin != 0)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
     mpCap = pNew + nNew;
@@ -3537,11 +3531,11 @@ void SP::cPlayer_s00c7_7380::NoteWarEndedWithPlayer(void* pEmpire)
         return;
     cTreeNode* pNode = pFound;
     --pTree->mnCount;
-    RBTreeIncrement(pNode);
+    RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &pTree->mpEnd);
     *(void**)((uint8_t*)pNode + 0x18) = (void*)g_vtblSpacePlayerWarData;
     ((cGonzagoTimer_s00c7_7380*)((uint8_t*)pNode + 0x28))->~cGonzagoTimer_s00c7_7380();
-    operator_delete(pNode);
+    operator delete[](pNode);
 }
 
 // @ 0x00c784c0
@@ -3598,7 +3592,7 @@ cResourceKeySet* cResourceKeySet::Construct(uint32_t nArg1, uint32_t nArg2)
     alloc.mnNodeSize = 0x10;
     alloc.mpBuckets = &mHashtable.mpBuckets;
 
-    uint32_t nBucketCount = GetBucketCountFor(0x41);
+    uint32_t nBucketCount = FUN_00921340(0x41);
     mHashtable.Construct(nBucketCount, nArg1, alloc);
 
     mHashtable.mfLoadFactor = 12390.0f;
@@ -3626,7 +3620,7 @@ cResourceKeyTable* cResourceKeyTable::Construct(uint32_t nArg1, uint32_t nArg2)
     alloc.mnNodeSize = 0xc;
     alloc.mpBuckets = &mHashtable.mpBuckets;
 
-    uint32_t nBucketCount = GetBucketCountFor(0x81);
+    uint32_t nBucketCount = FUN_00921340(0x81);
     mHashtable.ConstructKeyed(nBucketCount, nArg1, alloc);
 
     mHashtable.mfLoadFactor = 12390.0f;
@@ -3654,7 +3648,7 @@ cUInt32Map* cUInt32Map::Construct(uint32_t nArg1, uint32_t nArg2)
     alloc.mnNodeSize = 0x18;
     alloc.mpBuckets = &mHashtable.mpBuckets;
 
-    uint32_t nBucketCount = GetBucketCountFor(0x21);
+    uint32_t nBucketCount = FUN_00921340(0x21);
     mHashtable.ConstructMap(nBucketCount, nArg1, alloc);
 
     mHashtable.mfLoadFactor = 12390.0f;
@@ -3817,7 +3811,7 @@ void tRefVec::insert(tAutoRef* pPos, uint32_t n, tAutoRef* pValue)
 
         tAutoRef* pNew = (nCap == 0)
             ? 0
-            : (tAutoRef*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (tAutoRef*)operator new[](nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         tAutoRef* pMid = (tAutoRef*)FUN_00c76740(pNew, mpBegin, nPrefix);
@@ -3883,7 +3877,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
 
         uint32_t* pNew = (nCap == 0)
             ? 0
-            : (uint32_t*)operator_new(nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+            : (uint32_t*)operator new[](nCap * 4, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
         uint32_t nPrefix = (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin);
         uint32_t* pMid = (uint32_t*)FUN_00c76740(pNew, mpBegin, nPrefix);
@@ -4209,14 +4203,14 @@ void FUN_00c7a970(IStreamNode* stream, U32Vector* vec)
     uint32_t count = 0;
     IStreamNode* node = stream->GetSubNode();
     void* reader = node->GetReader();
-    ReadInt32(reader, (int*)&count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)reader, (int*)((int*)&count), 1, 0);
     vec->Reserve(count);
 
     for (uint32_t i = 0; i < count; ++i) {
         IStreamNode* itemNode = stream->GetSubNode();
         void* itemReader = itemNode->GetReader();
         uint32_t value;
-        ReadInt32(itemReader, (int*)&value, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)itemReader, (int*)((int*)&value), 1, 0);
         vec->PushBack(value);
     }
     stream->EndChunk();
@@ -4262,16 +4256,16 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
 haveBuffer:
-    cTimerElem* mid = TimerConstructRange(mpBegin, position, buffer);
-    TimerDestroyRange(mpBegin, position, buffer);
+    cTimerElem* mid = (cTimerElem*)FUN_00c77160((CElemTimer const*)mpBegin, (CElemTimer const*)position, (CElemTimer*)buffer);
+    DestroyTimerRange(mpBegin, position, buffer);
     if (mid)
         mid->Construct(&value);
 
-    cTimerElem* newEnd = TimerConstructRange(position, mpEnd, mid + 1);
-    TimerDestroyRange(position, mpEnd, mid + 1);
+    cTimerElem* newEnd = (cTimerElem*)FUN_00c77160((CElemTimer const*)position, (CElemTimer const*)mpEnd, (CElemTimer*)(mid + 1));
+    DestroyTimerRange(position, mpEnd, mid + 1);
 
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-        EastlFree(mpBegin);
+        operator delete[](mpBegin);
 
     mpEnd = newEnd;
     mpBegin = buffer;
@@ -4323,7 +4317,7 @@ bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s0
     unsigned nCount = 0;
     {
         void* pReader = GetIOStream_s00c7_aef0(pStream);
-        ReadInt32(pReader, &nCount, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)pReader, (int*)&nCount, 1, 0);
     }
 
     for (unsigned i = 0; i < nCount; ++i) {
@@ -4338,7 +4332,7 @@ bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s0
 
         unsigned nKey;
         void* pReader = GetIOStream_s00c7_aef0(pStream);
-        ReadInt32(pReader, &nKey, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)pReader, (int*)&nKey, 1, 0);
         pStream->v1c();
         ((bool (__thiscall*)(void*, void*))((void**)value.mpVtbl)[2])(&value, pStream);
         pStream->v1c();
@@ -4715,7 +4709,7 @@ void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
 {
     FUN_00b18550_base(owner);
-    FUN_0091ff50(&mField10F8);
+    GetUptime((unsigned int*)&mField10F8);
     mBanModeTable.resize(10);
     AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
     if (mpRef10E8 != 0)

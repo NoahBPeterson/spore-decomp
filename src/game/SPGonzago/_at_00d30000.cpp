@@ -14,6 +14,9 @@ extern "C" char g_147a96c[];
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cVarListSerializer.h"
+struct ARCObj;
+struct IRefLite;
+ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**);  // 0x00b6f4f0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
@@ -21,8 +24,6 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
-extern "C" void  __cdecl X_FUN_00f47380(void*);                // 0x00f47380  operator_delete
-extern "C" void* __cdecl X_FUN_00b6f4f0(void*, void*, void*, void*);         // 0x00b6f4f0
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 extern void* g_CreatureMissionManager;     // 0x00169e230
 
@@ -35,8 +36,6 @@ static inline void** VTBL(void* p) { return *(void***)p; }
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
-extern "C" void  __cdecl X_FUN_00f47380(void*);                // 0x00f47380  operator_delete
-extern "C" void* __cdecl X_FUN_00b6f4f0(void*, void*, void*, void*);         // 0x00b6f4f0
 extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
 struct NounVec {                           // cGameNounManager::GetGameDataVector result
     u32   mField00;                        // +0x00
@@ -235,7 +234,7 @@ void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
     TermBase();
 
     if ((flags & 1) != 0)
-        X_FUN_00f47380(this);
+        operator delete[](this);
 
     return this;
 }
@@ -273,7 +272,7 @@ int HashTable::Erase(u32* key)
             *pos = (u32*)node[4];
             if (node[3] != 0)
                 ((FnV0)VTBL((void*)node[3])[1])((void*)node[3]);
-            X_FUN_00f47380(node);
+            operator delete[](node);
             mSize = mSize - 1;
         }
     }
@@ -295,7 +294,7 @@ void** X_FUN_00d38080(void** first, void** last, void** value)
         } while (first != last);
 
         if (first != last)
-            return (void**)X_FUN_00b6f4f0(first + 1, last, first, value);
+            return (void**)FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)value);
     }
     return first;
 }
@@ -347,7 +346,7 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
         while (first != last && *first != noun)
             ++first;
         if (first != last)
-            X_FUN_00b6f4f0(first + 1, last, first, &noun);
+            FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)&noun);
         mMissionList.Erase(first, mMissionList.mpEnd);
 
         // drop it from both hash maps
@@ -376,7 +375,7 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
     if (local.mpBegin != 0)
     {
         if (((u32*)local.mpBegin)[-1] != 0)
-            X_FUN_00f47380(local.mpBegin);
+            operator delete[](local.mpBegin);
     }
 }
 

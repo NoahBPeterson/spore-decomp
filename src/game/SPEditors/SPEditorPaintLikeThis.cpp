@@ -33,6 +33,9 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -224,7 +227,6 @@ class IMessageServer {
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority);
 }
 }
 namespace EA {
@@ -242,7 +244,7 @@ class AutoHandler_s005c_0c00 {
     if (mpServer) {
       IMessageServer* const pServer = mpServer;
       mpServer = 0;
-      RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
   void AddHandlers(IMessageServer* server, IHandler_s005c_0c00* handler, const uint32_t* ids, unsigned int count, int priority) {

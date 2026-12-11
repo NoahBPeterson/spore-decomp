@@ -6,11 +6,9 @@
 #include "EA/IO/FileStream.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete_array(void* pBlock);                   // 0x00f47380
 #include <intrin.h>
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete_array(void* pBlock);                   // 0x00f47380
 struct cWString {
     uint16_t* mpBegin;                  // +0x00
     uint16_t* mpCapacityEnd;            // +0x04
@@ -41,7 +39,7 @@ void cStrList::DoClear()
         int nBytes = (int)((char*)pCur->mString.mpEnd - (char*)pCur->mString.mpBegin);
         pNode = pCur->mpNext;
         nBytes &= ~1;
-        if (nBytes > 2 && pCur->mString.mpBegin) operator_delete_array(pCur->mString.mpBegin);
-        operator_delete_array(pCur);
+        if (nBytes > 2 && pCur->mString.mpBegin) operator delete[](pCur->mString.mpBegin);
+        operator delete[](pCur);
     } while (pNode != pHead);
 }

@@ -12,13 +12,15 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+struct cSPVector4;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
-extern "C" void  operator_delete(void*);
 extern "C" void  operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
@@ -66,7 +68,6 @@ struct cCameraManager {
     void* Controller(int id);                    // 0x7c6700
 };
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
-extern "C" void  operator_delete(void*);
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -204,7 +205,6 @@ struct Viewer_007c6200 {
     void SetColor1(const ColorRGBA_007c6200& c); // 0x007c3d00
 };
 const ColorRGBA_007c6200* __cdecl GetDefaultColorRGBA_007c6200(); // 0x006bb610
-bool __cdecl GetPropertyAsColorRGBA_007c6200(const SP::cPropertyList* p, unsigned int id, ColorRGBA_007c6200* out); // 0x006a1160
 
 static inline const ColorRGBA_007c6200* VariantGetColorRGBA_007c6200(const EA::Variant* v)
 {
@@ -230,7 +230,7 @@ void SP::cCameraManager::UpdateFromControllerProperties()
             ColorRGBA_007c6200 c(*VariantGetColorRGBA_007c6200(&propList->GetProperty(0xed392a)));
             ((Viewer_007c6200*)mViewer)->SetColor0(c);
         }
-        GetPropertyAsColorRGBA_007c6200(propList, 0x30bc65a, &clip);
+        SP::GetPropertyAsVector4(propList, 0x30bc65a, (cSPVector4*)&clip);
         unsigned int parentMods = propList->mParent.mpObject ? propList->mParent.mpObject->GetModificationCount() : 0;
         mPropModCount = propList->mModificationCount + parentMods;
     }
@@ -251,7 +251,7 @@ void** Obj6370::Destroy6370(int flags)
     p[2] = g_13ef094;
     p[1] = g_13eb394;
     *p = g_13eb938;
-    if (flags & 1) operator_delete(p);
+    if (flags & 1) operator delete[](p);
     return p;
 }
 

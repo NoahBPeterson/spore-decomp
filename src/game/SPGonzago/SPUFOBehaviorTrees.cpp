@@ -11,6 +11,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSpatialObject.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double sqrt(double);
@@ -313,7 +316,6 @@ public:
     cCommunity_s00dc_2720*     GetPlayerTribe();                         // 0x00bfc5f0
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
-cGameNounManager_s00dc_2720* NounManager();                              // 0x00b3d300
 class cBehaviorStimuli {
 public:
     void ClearAll(int zero, int flags);                       // 0x00bc98f0
@@ -354,7 +356,6 @@ public:
     void* GetActiveEventTuning(int which);                    // 0x00d4cb50
 };
 cSPDramaManager* GetDramaManager();                           // 0x00d51660
-float GetPropertyT(void* obj, uint32_t key, float def);       // 0x004e1c70
 Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
 bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
 cSpatialObject_s00dc_2720* CastCreature(void* noun);                     // 0x00ae66f0
@@ -402,9 +403,9 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     cSpatialObject_s00dc_2720* leader;
     int mode = SP::GetCurrentGameMode();
     if (mode == kGameCreature) {
-        leader = NounManager()->GetAvatar();
+        leader = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetAvatar();
     } else if (mode == kGameTribe) {
-        cCommunity_s00dc_2720* tribe = NounManager()->GetPlayerTribe();
+        cCommunity_s00dc_2720* tribe = ((cGameNounManager_s00dc_2720*)SP::NounManager())->GetPlayerTribe();
         leader = tribe->GetLeader();
         if (leader == 0 || leader->mbDeadB5e) {
             eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* members = tribe->GetMembers();
@@ -451,12 +452,12 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     bool bLowState = drama->GetState() <= 0;
     void* tuning = drama->GetActiveEventTuning(2);
 
-    float targetDistance = GetPropertyT(tuning, kPropTargetDistance, 5.0f);
-    GetPropertyT(tuning, kPropUnused, 20.0f);
-    float wanderRadius = GetPropertyT(tuning, kPropWanderRadius, 75.0f);
-    float planTime = GetPropertyT(tuning, kPropPlanTime, 7.5f);
-    float speed = GetPropertyT(tuning, kPropSpeed, 5.0f);
-    float searchRange = GetPropertyT(tuning, kPropSearchRange, 50.0f);
+    float targetDistance = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropTargetDistance, 5.0f);
+    SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropUnused, 20.0f);
+    float wanderRadius = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropWanderRadius, 75.0f);
+    float planTime = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropPlanTime, 7.5f);
+    float speed = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropSpeed, 5.0f);
+    float searchRange = SP::GetPropertyFloat((SP::cPropertyList const*)tuning, kPropSearchRange, 50.0f);
 
     mem->mMovementTimer = planTime;
 

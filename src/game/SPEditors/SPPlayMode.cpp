@@ -36,6 +36,10 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+struct AnimGoal;
+struct QueuedBlender;
+AnimGoal* FindGoalByHandle(QueuedBlender*, unsigned int);  // 0x009ff6f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 using EA::RefCountVTemplate;
 using EA::UTFWin::IWindow;
@@ -53,7 +57,6 @@ using SP::cSPPlayModeAnimLoadInfo;
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void* __cdecl EAAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 namespace SP {
 struct ISubMode {
     PV4 PV2 PV
@@ -598,7 +601,6 @@ struct AnimController {
   void FUN_00a01f10(uint32_t handle, int v);
 };
 struct AnimSlot { uint32_t pad[0x36]; uint32_t mAnimID; };   // +0xd8
-void* FUN_009ff6f0(AnimController* ctl, uint32_t handle);
 struct CreatureStructure {
   uint32_t pad[2];
   AnimatingCreature* mCreature;   // +0x08
@@ -1436,7 +1438,7 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   mEditor = editor;
   mFlag370a = flag;
 
-  void* memTranslator = EAAllocate(0x60, kEditorAllocName, 0, 0, 0, 0);
+  void* memTranslator = operator new[](0x60, kEditorAllocName, 0, 0, 0, 0);
   cPlayModeTokenTranslator* pTranslator = memTranslator ? new (memTranslator) cPlayModeTokenTranslator() : 0;
   cPlayModeTokenTranslator* pOldTranslator = gTokenTranslator;
   if (pTranslator != pOldTranslator) {
@@ -1445,7 +1447,7 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
     if (pOldTranslator) pOldTranslator->Release();
   }
 
-  void* memUI = EAAllocate(0x70, kEditorAllocName, 0, 0, 0, 0);
+  void* memUI = operator new[](0x70, kEditorAllocName, 0, 0, 0, 0);
   cSPPlayModeUI_s0063_4490* pUI = memUI ? new (memUI) cSPPlayModeUI_s0063_4490() : 0;
   cSPPlayModeUI_s0063_4490* pOldUI = mpUI;
   if (pUI != pOldUI) {
@@ -2007,7 +2009,7 @@ float cSPPlayModeAnimation_s0062_da00__ui::StartNewAnimation(uint32_t creatureId
     AnimatingCreature* c = cs->mCreature;
     if (c != 0) {
       if (c->IsMoveIdleAnim(anim)) {
-        AnimSlot* slot = (AnimSlot*)FUN_009ff6f0(c->mController, c->mCurHandle);
+        AnimSlot* slot = (AnimSlot*)FindGoalByHandle((QueuedBlender*)c->mController, c->mCurHandle);
         if (slot == 0 || slot->mAnimID != anim) {
           uint32_t h = c->CreateAnim(anim, 0);
           c->mCurHandle = h;

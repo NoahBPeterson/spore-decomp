@@ -11,6 +11,7 @@ extern char  gEmptyString[];        // @ 0x1667bac
 #include "cSPUILayout.h"
 #include <ctype.h>
 #include <string.h>
+void SanitizeURL(unsigned int, char*);  // 0x00621540
 
 // ---- items of slice s00546160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int*   LowerBound(int* first, int* last, unsigned int* key, char cmp);
@@ -73,7 +74,6 @@ inline MapEntryIt operator+(MapEntryIt a, int n) { MapEntryIt r = { a.p + 5 }; r
 // ---- items of slice s00620bd0 end
 
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl FUN_00621540(uint32_t key, const char* url);                    // 0x621540 SanitizeURL
 bool __cdecl RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path);          // 0x6216b0
 bool __cdecl RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path);  // 0x621770
 extern const char* gURL1520cf4;   // 0x1520cf4
@@ -244,10 +244,10 @@ namespace SP {
 namespace Pollen {
 void InitURLs()
 {
-  FUN_00621540(0x5384c3f, gURL1520cf4);
-  FUN_00621540(0x53dd8c2, gURL1520cf8);
-  FUN_00621540(0x55bdfd6, gURL1520cfc);
-  FUN_00621540(0x55e9027, gURL1520d00);
+  SanitizeURL(0x5384c3f, (char*)gURL1520cf4);
+  SanitizeURL(0x53dd8c2, (char*)gURL1520cf8);
+  SanitizeURL(0x55bdfd6, (char*)gURL1520cfc);
+  SanitizeURL(0x55e9027, (char*)gURL1520d00);
   RegisterURL(0x539f4e1, 0x5384c3f, "/pollinator/handshake");
   RegisterURL(0x539f864, 0x5384c3f, "/pollinator/public-interface/login");
   RegisterURL(0x5387572, 0x5384c3f, "/pollinator/public-interface/AssetUploadServlet");

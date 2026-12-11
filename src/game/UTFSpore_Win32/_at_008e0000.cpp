@@ -31,10 +31,11 @@ extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/GlyphInfo.h"
+namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
+namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
 
 // ---- items of slice s008e1d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IObj;
-void __cdecl FUN_008f3790(void* out, const void* first, const void* last, const void* key);   // eastl::equal_range over a static definition table
 struct IKV { int m0; int m4; char m8; char pad9[7]; int m10; };
 struct Obj6 {
     virtual void v0(int);
@@ -1613,7 +1614,7 @@ int DocX::LookupStyle()
     key.value = 0;
     key.name = *(int*)((char*)this + 0x18);
     struct Range { char* first; char* last; } r;
-    FUN_008f3790(&r, gListStyleDefs, gListStyleDefsEnd, &key);
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefs, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefsEnd, (wchar_t const* const const*)&key);
     const int* p = (r.first + 8 == r.last) ? (const int*)(r.first + 4) : &key.value;
     return *p;
 }

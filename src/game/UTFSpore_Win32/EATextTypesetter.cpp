@@ -36,7 +36,6 @@ extern wchar_t gEmptyWStr[2];           // 0x01667bac
 extern const wchar_t kWhitespaceChars[] = L" \r\n\t"; // 0x0142ef80 (L" \r\n\t")
 void operator delete(void* p) throw();
 inline void operator delete(void*, void*) throw() {}
-void operator_delete__(void*);            // 0x00f47380
 
 namespace EA { namespace Text {
 ICoreAllocator* GetAllocator(); // 0x008859d0
@@ -802,7 +801,7 @@ void Typesetter::ReorderBidiRunInfoArray(eastl::fixed_vector<RunInfo, 4, 1>& out
         }
     }
     if (idx.mpBegin && idx.mpBegin != idx.mBuffer)
-        operator_delete__(idx.mpBegin);
+        operator delete[](idx.mpBegin);
 }
 }} // namespace EA::Text
 
@@ -858,7 +857,7 @@ void Typesetter::OrderGlyphs()
         }
     }
     if (ordered.mpBegin && ordered.mpBegin != ordered.mBuffer)
-        operator_delete__(ordered.mpBegin);
+        operator delete[](ordered.mpBegin);
 }
 }} // namespace EA::Text
 

@@ -18,6 +18,10 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
 // ---- items of slice s006bde30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint32;
@@ -64,10 +68,7 @@ void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
 // ---- items of slice s006bede0 end
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* sub_9215c0(void*);                     // RBTreeDecrement  (cdecl)
-extern void* sub_921580(void*);                     // RBTreeIncrement  (cdecl)
 extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
-extern void  sub_f47380(void*);                     // allocator deallocate (cdecl)
 void __fastcall FUN_009a9600(void* set, void* edx, void* node);   // 0x009a9600 rbtree nuke subtree (this = set)
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
@@ -520,7 +521,7 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
     HoleNode* root;
     ((RBSet*)set)->Find(&root, &start);
     if (root != *(HoleNode**)(set + 4)) {
-        HoleNode* prev = (HoleNode*)sub_9215c0(root);
+        HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)root);
         u32 endLo = prev->rec.startLo + prev->rec.sizeLo;
         u32 endHi = prev->rec.startHi + prev->rec.sizeHi
                   + (endLo < prev->rec.startLo ? 1 : 0);
@@ -532,9 +533,9 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
             size.lo = nLo;
             size.hi = nHi;
             (*(int*)(set + 0x0c))--;
-            sub_921580(prev);
+            RBTreeIncrement((RBNode*)prev);
             sub_921880(prev, set + 4);
-            sub_f47380(prev);
+            operator delete[](prev);
         }
     }
     if (root == *(HoleNode**)(set + 4)) {
@@ -555,11 +556,11 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
             start.hi = start.hi + root->rec.startHi + carry;
             size.lo = root->rec.sizeLo;
             size.hi = root->rec.sizeHi;
-            HoleNode* nxt = (HoleNode*)sub_921580(root);
+            HoleNode* nxt = (HoleNode*)RBTreeIncrement((RBNode*)root);
             (*(int*)(set + 0x0c))--;
-            sub_921580(root);
+            RBTreeIncrement((RBNode*)root);
             sub_921880(root, set + 4);
-            sub_f47380(root);
+            operator delete[](root);
             root = nxt;
         }
     }
@@ -574,14 +575,14 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     HoleNode* end = *(HoleNode**)(o + 0x0c);
     while (it != end) {
         FUN_006bfda0(it->rec.startLo, it->rec.startHi, it->rec.sizeLo, it->rec.sizeHi);
-        it = (HoleNode*)sub_921580(it);
+        it = (HoleNode*)RBTreeIncrement((RBNode*)it);
     }
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
         FUN_009a9600(p, p, *(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
-        sub_f47380(n);
+        operator delete[](n);
         n = nxt;
     }
     *(void**)(p + 0x0c) = 0;
@@ -615,7 +616,7 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
         if (node == *(HoleNode**)(data + 0x10))             // set.end()
             return false;
 
-        HoleNode* prev = (HoleNode*)sub_9215c0(node);       // RBTreeDecrement
+        HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)node);       // RBTreeDecrement
         u32 plo   = prev->rec.startLo;
         u32 phi   = prev->rec.startHi;
         u32 pEndLo = plo + prev->rec.sizeLo;

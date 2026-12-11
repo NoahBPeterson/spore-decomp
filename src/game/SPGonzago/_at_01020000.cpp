@@ -12,6 +12,12 @@ using SP::cVarListSerializer;
 using SP::cStar;
 #include "SP/cPropertyList.h"
 #include "SP/GameMode.h"
+void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 using SP::cPropertyList;
 
 extern char g_014996a8[];                       // 0x14996a8 vtable
@@ -137,7 +143,6 @@ struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
     int  GetRelationLevel(cEmpire* a, cEmpire* b, int mode);  // 0x00d00a70
 };
-RelationshipManager* GetRelationshipManager();   // 0x00b3d2c0
 struct cStarRecordVec { int* mpBegin; int* mpEnd; int* mpCapacity; };
 struct cEmpire {
     char pad[0x84];
@@ -252,9 +257,6 @@ struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
 void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
-void           LayoutSet_dtor(void* s, int z);         // 0x0102c7f0
-void           EA_Messaging_RemoveHandler(void* h, int a, int b, int c, int d);  // 0x00571db0
-void           operator_delete_(void* p);              // 0x00f47380
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -457,7 +459,7 @@ void cSlotPool_s0102_f0d0::f0102f340()
     while (n) {
         set.DoNukeSubtree(n->mpRight);
         KeyNode* next = n->mpLeft;
-        operator_delete_(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -474,7 +476,7 @@ void cSlotPool_s0102_f0d0::f0102f4a0()
         uint idx = (cv.u >> 23) - 0x7f;               // exponent of the single set bit
         Triple* e = &mSlots[idx];
         mTaken[idx] = 0;
-        LayoutSet_dtor(e, 0);
+        ApplyFilterConstraints(e, 0);
         if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
             mTaken[idx] = 1;
             if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
@@ -580,7 +582,7 @@ void cSlotPool_s0102_f0d0::Reset()
     int h = mHandler;
     if (h != 0) {
         mHandler = 0;
-        EA_Messaging_RemoveHandler((void*)h, mHandlerArgs[0], mHandlerArgs[1],
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mHandlerArgs[0], (unsigned int const*)mHandlerArgs[1],
                                    mHandlerArgs[2], mHandlerArgs[3]);
     }
     mRef.mpVtbl = g_013ef094;
@@ -645,7 +647,7 @@ int f0102f820(cEmpire* e)
         return 2;
     int* a = (int*)e->mStars.mpBegin;
     int* b = (int*)player->mStars.mpBegin;
-    uint level = (uint)GetRelationshipManager()->GetRelationLevel((cEmpire*)a, (cEmpire*)b, 1);
+    uint level = (uint)((RelationshipManager*)SP::RelationshipManager())->GetRelationLevel((cEmpire*)a, (cEmpire*)b, 1);
     if (level <= 4) {
         switch (level) {
         case 0:

@@ -10,6 +10,8 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <stdarg.h>
 #include <math.h>
 #include <new>
+struct IRefCounted;
+IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 #pragma intrinsic(strlen)
 
@@ -169,7 +171,6 @@ struct AutoRefCount_s0047_3e40 {
     static void operator delete(void* p) { operator delete[](p); }
 };
 template<> struct ResizeHoles_s0047_3e40<AutoRefCount_s0047_3e40> { enum { N = 15 }; };
-AutoRefCount_s0047_3e40* CopyRange_Ref(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);              // @ 0x0042f530
 AutoRefCount_s0047_3e40* uninitialized_copy_ptr_s0047_3e40(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);     // @ 0x004e8c80
 inline void destruct_s0047_3e40(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last)
 {
@@ -181,7 +182,7 @@ inline AutoRefCount_s0047_3e40* CopyRef_s0047_3e40(AutoRefCount_s0047_3e40* firs
     // eastl::copy's type-trait flags; the names only fix their /Od slot order.
     const bool from = false, left = false, pos = false;
     { uint32_t unused[2]; }
-    return CopyRange_Ref(first, last, dest);
+    return (AutoRefCount_s0047_3e40*)CopyPtrs((IRefCounted**)first, (IRefCounted**)last, (IRefCounted**)dest);
 }
 template<class T, int A>
 struct vector_s0047_3e40 {

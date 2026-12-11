@@ -19,6 +19,10 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+struct EntryFindData;
+void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
+struct cJob;
+void FUN_006b47a0(cJob*);  // 0x006b47a0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // unnamed retail callees and globals (address in the comment)
@@ -424,9 +428,7 @@ struct FileStreamCtor {
 struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
-void  __cdecl File_Remove(void* path);                                              // 0x931fd0
 void* __cdecl JobManager();                                                         // 0x68f4d0
-void  __cdecl Job_Queue(void* item);                                                // 0x6b47a0
 void* __cdecl Pollinator();                                                         // 0x67cb30
 struct PollinatorRequest {
   void*    mpVtbl0;     // +0x00
@@ -841,7 +843,6 @@ extern const wchar_t* g_1520738;                                                
 extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
 int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
-void __cdecl PollenFindFinish(PollenDirIter* it);                                            // 0x0092e9b0
 int __cdecl PollenSprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
 
 bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
@@ -866,7 +867,7 @@ bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
         }
       }
     } while (PollenFindNext(&iter, 0));
-    PollenFindFinish(&iter);
+    EntryFindFinish((EntryFindData*)&iter);
   }
   return wcslen(pOut) != 0;
 }
@@ -1378,7 +1379,7 @@ void cFeedManager::OnPoll(void* pFeed)
           job->mpCallback = (void*)FUN_0061eca0;
           job->mpData = this;
           job->mAffinity = 4;
-          Job_Queue(job);
+          FUN_006b47a0((cJob*)job);
           job->Submit();
           if (job) job->GetStatus();
           ((FReq_V)Vt(req)[1])(req);
@@ -1541,14 +1542,14 @@ bool cFeedManager::Load(void* arg)
           }
         }
         ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
-        File_Remove(name);
+        EA::IO::File::Remove((wchar_t const*)name);
         if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
         failed = true;
       }
     }
     if (!failed) {
       ((FInt_V)Vt(mpOut)[6])(mpOut);                            // +0x18
-      File_Remove(name);
+      EA::IO::File::Remove((wchar_t const*)name);
       if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
       if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
       if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
@@ -1581,7 +1582,7 @@ bool cFeedManager::StartJob()
       qjob->mpCallback = (void*)FUN_0061ecb0;
       qjob->mpData = this;
       job->mAffinity = 4;
-      Job_Queue(job);
+      FUN_006b47a0((cJob*)job);
       job->Submit();
       if (job) job->GetStatus();
       LeaveCriticalSection((char*)this + 0x48);

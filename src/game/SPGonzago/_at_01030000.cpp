@@ -28,6 +28,8 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/cTradeRouteData.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/GameMode.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/Accessor.h"
 namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -124,7 +126,6 @@ struct GameNounManager {
                                   NounFilter f4, unsigned id);     // 0x00b21340
     TerrainSphere* GetCurrentTerrainSphere();               // 0x00f67d90
 };
-GameNounManager* NounManager();                              // 0x00b3d300
 int   FUN_0102f820(float value);                             // 0x0102f820
 void* GetPlayerEmpire();                                     // 0x01021300
 struct cEmpireS {
@@ -158,7 +159,6 @@ struct AppView {                                // SP::App()
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
     virtual uint32_t pv20();                    // +0x50
 };
-AppView* SP_App();                              // 0x0067dd10
 struct ObjA0 {                                  // object looked up at +0xa0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -347,7 +347,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     Inventory* inventory = GetUFOSimulator()->GetPlayerInventory();
     amount = inventory->mField540;
     amount = inventory->mSub.GetValue() - amount;
-    GameNounManager* manager = NounManager();
+    GameNounManager* manager = (GameNounManager*)SP::NounManager();
     NounVector* nouns = manager->GetGameDataVector(
         FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc);
     for (SpaceObject** object = nouns->mpBegin; object != nouns->mpEnd; ++object) {
@@ -421,7 +421,7 @@ void* BigThing::FUN_010347a0(uint8_t del)
 // @ 0x010347e0
 void Behavior::FUN_010347e0()
 {
-    AppView* app = SP_App();
+    AppView* app = (AppView*)SP::App();
     ObjA0* obj = mObjA0;
     char* slot = *(char**)obj;
     slot += 0x84;
@@ -432,7 +432,7 @@ void Behavior::FUN_010347e0()
 // @ 0x01034810
 void Behavior::FUN_01034810()
 {
-    AppView* app = SP_App();
+    AppView* app = (AppView*)SP::App();
     ObjA0* obj = mObjA0;
     char* slot = *(char**)obj;
     slot += 0x84;

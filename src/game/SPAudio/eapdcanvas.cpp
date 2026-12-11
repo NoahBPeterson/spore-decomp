@@ -5,6 +5,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outconnect; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outconnect* FUN_00a4a130(EA::Audio::Eapd::t_outconnect*, EA::Audio::Eapd::t_object**, EA::Audio::Eapd::t_inlet**, int*); } } }  // 0x00a4a130
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_text; } } }
+namespace EA { namespace Audio { namespace Eapd { void canvas_objfor(EA::Audio::Eapd::t_glist*, EA::Audio::Eapd::t_text*, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a4f590
+struct Atom;
+float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 
 namespace EA {
 namespace Audio {
@@ -204,19 +214,16 @@ void     canvas_setgraph(t_glist* g, int n);                                // 0
 void*    guiconnect_new(void* sel_a, void* sel_b, void* target);            // 0x00a4e6c0
 void*    binbuf_new();                                                      // 0x00a46c20
 void*    getbytes(int n, const char* tag);                                  // 0x00a49610
-float    atom_getfloat_at(int i, int n, t_atom* a);                         // 0x00a468f0
 int      atom_getint_at(int i, int n, t_atom* a);                           // 0x00a46920
 int      obj_noutlets(t_gobj* o);                                           // 0x00a4a0b0
 int      obj_ninlets(t_gobj* o);                                            // 0x00a4a0d0
 void*    obj_outlet_connections(t_gobj* o, void* out, int n);               // 0x00a4a100
-void*    obj_connectioninfo(void* c, void* a, void* b, void* d);            // 0x00a4a130
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
 void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
 void     canvas_resortinlets(t_glist* c);                                   // 0x00a4d4d0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
 void     canvas_rename(t_glist* c, uint32_t a, uint32_t b, uint32_t emptySym, uint32_t sym5); // 0x00a4ae50
-void     canvas_objfor(t_glist* o, t_glist* c, int argc, cAtom* av);        // 0x00a4f590
 EapdCallbackManager* GetCallbackManager();                                  // 0x00a67ce0
 void     canvas_loadbanghandler_cb();                                       // 0x00a4a6b0
 
@@ -345,10 +352,10 @@ int canvas_loadbanghandler(t_glist* g)
 // @ 0x00a4a750
 void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
 {
-    g->gl_x1 = atom_getfloat_at(0, argc, argv);
-    g->gl_y1 = atom_getfloat_at(1, argc, argv);
-    g->gl_x2 = atom_getfloat_at(2, argc, argv);
-    g->gl_y2 = atom_getfloat_at(3, argc, argv);
+    g->gl_x1 = atom_getfloat_at(0, argc, (Atom*)argv);
+    g->gl_y1 = atom_getfloat_at(1, argc, (Atom*)argv);
+    g->gl_x2 = atom_getfloat_at(2, argc, (Atom*)argv);
+    g->gl_y2 = atom_getfloat_at(3, argc, (Atom*)argv);
     g->gl_pixwidth = atom_getint_at(4, argc, argv);
     g->gl_pixheight = atom_getint_at(5, argc, argv);
     if (argc > 7) {
@@ -427,7 +434,7 @@ void* linetraverser_next(t_linetraverser* t)
             t->tr_walked -= 1;
         }
     }
-    void* oc = obj_connectioninfo(conn, &t->tr_oc, &t->tr_connected, &t->tr_nin);
+    void* oc = EA::Audio::Eapd::FUN_00a4a130((EA::Audio::Eapd::t_outconnect*)conn, (EA::Audio::Eapd::t_object**)&t->tr_oc, (EA::Audio::Eapd::t_inlet**)&t->tr_connected, (int*)&t->tr_nin);
     t->tr_connline = oc;
     t->tr_inno = obj_ninlets((t_gobj*)t->tr_oc);
     if ((t->tr_canvas->gl_flags & 8) == 0 &&
@@ -498,7 +505,7 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
     t_glist* o2 = pd_findbyclass_u(gHashXSymbolU, gSymbolArg2, gpCanvasClassU);
     if (o2) {
         c->gl_owner = o2;
-        canvas_objfor(o2, c, argc, av);
+        EA::Audio::Eapd::canvas_objfor(o2, (EA::Audio::Eapd::t_text*)c, argc, (EA::Audio::Eapd::t_atom*)av);
     }
 }
 

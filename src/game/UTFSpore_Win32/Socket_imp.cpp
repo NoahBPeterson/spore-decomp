@@ -61,7 +61,6 @@ extern "C" int g_sockAddrInit = 0;                              // 0x0166AAA4
 extern "C" SocketAddressPOD g_sockLocalAddress;             // 0x0166AA88
 bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index);  // 0x0094C1D0
 void Fn0094d350();                                          // 0x0094D350
-void __cdecl operator_delete__(void* p) throw();            // 0x00F47380
 
 struct TimeVal {
     long tv_sec;
@@ -1034,7 +1033,7 @@ void* SocketDtorView::DestroyScalar(unsigned flags)
     mpISocketVtbl = g_13eb938;
     mpVtbl = g_13fb19c;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

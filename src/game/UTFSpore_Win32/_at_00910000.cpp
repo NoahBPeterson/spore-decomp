@@ -15,6 +15,7 @@ extern "C" char g_143cf5c[];
 #include "EA/Dasm/DisassemblerX86.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/ResourceMan/FactoryBinary.h"
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;
 
@@ -188,7 +189,6 @@ extern "C" __declspec(dllimport) BOOL  __stdcall SymGetLineFromAddr64(HANDLE, DW
 extern "C" __declspec(dllimport) BOOL  __stdcall SymGetSymFromAddr64(HANDLE, DWORD64, DWORD64*, void*);
 extern "C" __declspec(dllimport) BOOL  __stdcall CloseHandle(HANDLE);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, LPCSTR);
-void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len); // 0x93cf10
 unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
 void* FUN_00932060(const void* name);                // 0x932060
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
@@ -509,7 +509,7 @@ u8 MapFile::FindByAddress(u8* dst, u32 addr)
 int SymbolEngine::Load(const char* path, unsigned)
 {
     char buf[0x104];
-    EA_Text_StrncpyUTF8ToUTF16(buf, 0x104, path, -1);
+    EA::Text::StrncpyUTF8ToUTF16((char*)buf, 0x104, (wchar_t const*)path, -1);
     buf[0x103] = 0;
     if (*(unsigned __int64*)&mLo == 0) {
         *(unsigned __int64*)&mLo = GetModuleBase(0);

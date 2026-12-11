@@ -15,6 +15,14 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+int OpenRecordAsStream(char, int*, void*);  // 0x00808660
+namespace SP { class cSPEditorTuning; }
+namespace SP { SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -62,7 +70,6 @@ void operator delete(void* p) throw();   // 0x00F47380
 void operator delete[](void* p) throw(); // 0x00F47380
 namespace EA {
 namespace Messaging {
-void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, uint32_t nIdCount, int nPriority);   // 0x00571DB0
 }
 }
 namespace EA {
@@ -94,7 +101,7 @@ struct AutoHandler_s005d_61b0 {
         if (mpServer) {
             void* const pServer = mpServer;
             mpServer = 0;
-            RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdArrayCount, mnPriority);
         }
     }
 };
@@ -315,7 +322,6 @@ namespace SP {
 struct cEditorCamera { virtual void v0(); virtual void Destroy(); };
 }
 namespace SP {
-cEditorCamera* EditorCamera();           // 0x00401060
 }
 namespace SP {
 void SetEditorCamera(void*);             // 0x00401110
@@ -324,7 +330,6 @@ namespace SP {
 struct cEditorTuning { virtual ~cEditorTuning(); };
 }
 namespace SP {
-cEditorTuning* EditorTuning();           // 0x00401070
 }
 namespace SP {
 void SetEditorTuning(void*);             // 0x00401120
@@ -979,7 +984,6 @@ struct UTFResource_s0083_6bd0 {
 };
 UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
 bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
-int  __cdecl OpenRecordAsStream(int type, ResourceKey_s0083_6bd0* key, int* stream); // 0x00808660
 void __cdecl CloseStream(int record);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
 extern "C" int g_utfresPrefixLen = 0; // 0x0164f730  == 7
@@ -1069,12 +1073,12 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         mEditorEffects->Shutdown();
         mEditorEffects = 0;
     }
-    if (SP::cEditorCamera* pCamera = SP::EditorCamera()) {
+    if (SP::cEditorCamera* pCamera = (cEditorCamera*)SP::EditorTactilityManager()) {
         SP::SetEditorCamera(0);
         pCamera->Destroy();
         delete pCamera;
     }
-    if (SP::cEditorTuning* pTuning = SP::EditorTuning()) {
+    if (SP::cEditorTuning* pTuning = (cEditorTuning*)SP::EditorTuning()) {
         SP::SetEditorTuning(0);
         delete pTuning;
     }
@@ -1415,7 +1419,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
         if (iter != table->mppBuckets[table->mBucketCount]) {
             req->SetProperty(iter->mValue);
             int stream = 0;
-            int record = OpenRecordAsStream(1, &key, &stream);
+            int record = OpenRecordAsStream(1, (int*)&key, &stream);
             if (record != -1) {
                 req->SetStream(stream);
                 mpProvider->Dispatch(req, 2);

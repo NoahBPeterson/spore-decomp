@@ -15,6 +15,7 @@ extern "C" char g_16e8114[];
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+void FUN_01140650(int);  // 0x01140650
 void F_0113fc50(void*);  // 0x0113fc50
 namespace rw { namespace audio { namespace core { int SndStream_purge(int); } } }  // 0x01132660
 namespace rw { namespace audio { namespace core { int SndStream_destroy(int); } } }  // 0x01132a10
@@ -252,7 +253,6 @@ struct PktCursor2 {
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl F_0113fec0(int);                          // 0x113fec0 (slice 16)
 void  __cdecl Sub_11406d0(int);                         // 0x11406d0
-void  __cdecl Sub_1140650(int);                         // 0x1140650
 void  __cdecl Sub_1143210(int);                         // 0x1143210
 #define D  (A32(0x16e7c78))
 #define NCH (A32(0x15bfe38))
@@ -1364,7 +1364,7 @@ int F_0113fdd0(int a, int ch, int val)
 // @ 0x0113fec0
 void F_0113fec0(int a)
 {
-    Sub_1140650(a);
+    FUN_01140650(a);
     int i = 0;
     if (g_numChannels > 0) {
         do {
@@ -1396,7 +1396,7 @@ int F_0113ff00(int a, int val)
                     if (*(float*)(vo + 0x38) != f) {
                         *(float*)(vo + 0x38) = f;
                         Sub_1143210(v);
-                        Sub_1140650(v);
+                        FUN_01140650(v);
                         int k = 0;
                         if ((int)NCH > 0) {
                             do {

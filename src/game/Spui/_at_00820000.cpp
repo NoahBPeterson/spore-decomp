@@ -18,6 +18,7 @@ extern "C" char g_13f6b3c[];
 #include <string.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Allocator/StackAllocator.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -260,7 +261,6 @@ void ElemVec::clear() {
 
 // ---- items of slice s00828c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_wrapAllocName[];   // 0x013f6b3c
-extern void __cdecl OperatorDeleteRaw(void* p);                                        // 0x00f47380
 struct C25c {
   char pad0[0x10];
   void* m10;          // +0x10
@@ -973,8 +973,6 @@ struct LayoutMgr {
   void Dtor();                                // 0x82c5a0
   bool ProcessTokens();                       // 0x82dc00
 };
-void* __cdecl NewMem(unsigned, void*, int, int, int, int);   // 0xf473a0
-void __cdecl DeleteMem(void*);                                // 0xf47380
 typedef void (__stdcall *DrawProc)(void*, void*, int*, int);
 // ---- items of slice s0082dc00 end
 
@@ -1166,7 +1164,7 @@ PropRefVec& PropRefVec::operator=(const PropRefVec& x)
     if (n > (unsigned)(mpCap - mpBegin)) {
       IRef** pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
       DoDestroy(mpBegin, mpEnd);
-      if (mpBegin && ((int*)mpBegin)[-1] != 0) OperatorDeleteRaw(mpBegin);
+      if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
       mpCap = pNew + n;
       mpEnd = pNew + n;
       mpBegin = pNew;
@@ -1286,7 +1284,7 @@ void LayerWinProcInit()
 bool __cdecl LayerProc1(char* p)
 {
   if (*(void**)(p + 0x1c)) {
-    void* m = NewMem(0x24, (void*)g_13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x24, (char const*)g_13f6b3c, 0, 0, 0, 0);
     Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
     if (s) s->AddRef();
     s->Set(1, 1.0f);
@@ -1309,7 +1307,7 @@ bool __cdecl LayerProc1(char* p)
     *(void**)(p + 0x1c) = 0;
     if (q) {
       q->Dispose();
-      DeleteMem(q);
+      operator delete[](q);
     }
     *(void**)(p + 0x20) = 0;
     if (s) s->Release();

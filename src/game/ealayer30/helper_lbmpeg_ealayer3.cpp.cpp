@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include <string.h>
 #include "rw/audio/core/System.h"
+struct Row;
+void NegateRows(Row*);  // 0x011675c0
 
 // ---- items of slice s01159630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -407,7 +409,6 @@ void __cdecl FUN_01165fa0(float* a, float* b);   // 0x01165fa0
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl NegateRows(float* p);               // 0x011675c0
 }
 }
 }
@@ -428,7 +429,6 @@ void __cdecl FUN_0116fdc0(float* a, float* b);   // 0x0116fdc0
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl GameDelete(void* p);                // 0x00f47380
 }
 }
 }
@@ -1109,7 +1109,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
     FUN_0116e250(0, granule, p);
     FUN_01165fa0(p, q);
     FUN_0116fc20(0, granule, q);
-    NegateRows(q);
+    NegateRows((Row*)q);
     if (g_floatPath == 0) {
         FUN_0116ff30(q, p);
         for (int i = 0; i < 0x12; i++) {
@@ -1165,7 +1165,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
         FUN_0116e250(ch, granule, bufs[2]);
         FUN_01165fa0(bufs[2], bufs[ch]);
         FUN_0116fc20(ch, granule, bufs[ch]);
-        NegateRows(bufs[ch]);
+        NegateRows((Row*)bufs[ch]);
         if (g_floatPath == 0) {
             FUN_0116ff30(bufs[ch], bufs[2]);
             float* t = bufs[2];
@@ -1218,7 +1218,7 @@ void* HELPER_CEALayer3_s0115_a5b0::Destroy(unsigned flags)
         g_pSystem->Free(p, 0);
     this->HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base();
     if (flags & 1)
-        GameDelete(this);
+        operator delete[](this);
     return this;
 }
 }}}  // namespace rw::audio::core

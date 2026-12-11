@@ -38,6 +38,16 @@ extern "C" char g_147ffc8[];
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/GameMode.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct cSPUIAssetBrowserLaunch;
+void FUN_0064a990(cSPUIAssetBrowserLaunch*);  // 0x0064a990
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
+void* FUN_010666a0();  // 0x010666a0
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4*);  // 0x00805ea0
 void FUN_00e12fa0(void*, int);  // 0x00e12fa0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 
@@ -353,7 +363,6 @@ bool IsJournalOpen();
 // ---- items of slice s00e14a30 end
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
 extern "C" float  SPUI_GetElapsedSeconds();                 // 0x00805080
 extern "C" bool   FUN_007f6340(void *animator);             // 0x007f6340 cSPUIAnimator::Empty
 extern "C" void   FUN_007f63b0(void *animator);             // 0x007f63b0 cSPUIAnimator::Update
@@ -383,7 +392,6 @@ extern "C" void   FUN_00e15c70(void *panel, void *mission);  // 0x00e15c70 Colla
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
-extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void   FUN_00e168d0(void *card, u32 mission, u32 b);  // 0x00e168d0
 extern "C" void   FUN_00e18050(void **a, void **b, u32 c);    // 0x00e18050
 extern "C" bool   FUN_00febe50(void *mgr, void *mission, u32 b); // 0x00febe50
@@ -500,7 +508,7 @@ void cUIMissionCardPanel_s00e1_7c10::ForEach(u32 a, u32 b)
     while (node != base) {
         void *obj = *(void **)((u8 *)node + 0x14);
         ((void (__thiscall *)(void *, u32))(*(void ***)obj)[0x18 / 4])(obj, b);
-        node = FUN_00921580(node);
+        node = RBTreeIncrement((RBNode*)node);
     }
 }
 struct cUIMissionCardList {
@@ -978,7 +986,6 @@ struct tRectEdge {
     float x1;                       // +0x08
     float y1;                       // +0x0c
 };
-tArea* __cdecl GetMainWindowArea(tArea* pOut);                                  // 0x00805ea0
 class cSPUIRelationshipStrip {
 public:
     uint32_t     mpVtable;          // +0x00 (0x01481804)
@@ -1951,7 +1958,6 @@ struct EventCtx {                                       // 0x40-byte draw contex
     void Init();                                        // 0x00644b10
     void Destroy();                                     // 0x00644b60
 };
-void __cdecl sub_64a990(void* ctx);                      // 0x0064a990
 struct CStr {                                           // SP::cString temporary, 0x14 bytes
     uint32_t mData[5];
     void Init(uint32_t a, uint32_t b, const wchar_t* text);   // 0x006b5770
@@ -1970,7 +1976,6 @@ CivStrategy* __cdecl GetCivStrategy();                   // 0x00cf74c0
 struct TribeStrategy { bool TerrainNotHasKey(); };       // 0x00cd44a0
 TribeStrategy* __cdecl GetTribeStrategy();               // 0x00cd40b0
 struct SpaceUi { bool IsSomething(); };                  // 0x01065e20
-SpaceUi* __cdecl GetSpaceUi();                           // 0x010666a0
 struct ScrollHost { char mPad[0xb8]; int mCount; };      // +0xb8
 struct ScrollSource { int GetScrollPos(); };             // 0x00f3be30
 struct ScrollGlobals {
@@ -2235,7 +2240,6 @@ template<class T> struct RefPtr {
 typedef RefPtr<cSPUIRelationshipStrip_s00e1_5c00> StripPtr;
 typedef RefPtr<cSPUILayout_s00e1_5c00> LayoutPtr;
 void SetImageFromLayout(IWindow_s00e1_5c00* w, void* cache, int layoutId, int flags);   // 0x00806a60 (cdecl)
-void SetDrawableImage(IWindow_s00e1_5c00* w, UIImage* img, int flags);                  // 0x008068d0 (cdecl)
 void* GetImageCache();                                                       // 0x00b3d400 (cdecl)
 IWinText* CastToText(IWindow_s00e1_5c00* w);                                            // 0x005994b0 (cdecl)
 void UpdateProgessIcons(cSPUILayout_s00e1_5c00* layout, IMission* mission);             // 0x00e2e790 (cdecl)
@@ -2675,10 +2679,8 @@ public:
 };
 }
 namespace SP {
-IMessageServer* MessageServer_s00e1_bbc0();                    // 0x0067dcc0
 }
 namespace SP {
-void* operator_new(unsigned size, const char* pFile, int a, int b, int c, int d);   // 0x00f473a0
 }
 namespace SP {
 void FUN_00e1c8b0(void* a, void* b, void* c);                                       // 0x00e1c8b0
@@ -3253,7 +3255,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
                 return true;
             if (SP::GetCurrentGameMode() == SP::kTribeMode && GetTribeStrategy()->TerrainNotHasKey())
                 return true;
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetSpaceUi()->IsSomething())
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((SpaceUi*)FUN_010666a0())->IsSomething())
                 return true;
             GetMissionPanel(-14, mpMission)->OpenPanel();
         }
@@ -3276,7 +3278,7 @@ bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
                 ctx.mFlag24 = 1;
                 Vec3* p = &q->GetView()->mPoint;
                 ctx.mPos = *p;
-                sub_64a990(&ctx);
+                FUN_0064a990((cSPUIAssetBrowserLaunch*)&ctx);
                 ctx.Destroy();
             }
         }
@@ -3572,7 +3574,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
         key[0] = 0x2ac364a7;
         key[2] = 0x40464100;
         key[1] = 0x0510a95b;
-        void* raw = ::operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
+        void* raw = operator new[](0x18, (char const*)((u32)g_13f6b3c), 0, 0, 0, 0);
         cSPUILayout_s00e1_4a30* pNew;
         if (raw != nullptr)
             pNew = (cSPUILayout_s00e1_4a30*)((cSPUILayout_s00e1_4a30*)raw)->Construct();
@@ -3595,7 +3597,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
 {
     if (mUnlockPanel.mpObject == nullptr) {
-        void* pRaw = ::operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
+        void* pRaw = operator new[](0xa4, (char const*)((u32)g_13f09b4), 0, 0, 0, 0);
         void* pNew;
         if (pRaw != nullptr)
             pNew = ((void* (__thiscall*)(void*))FUN_00e4a6e0)(pRaw);
@@ -4088,7 +4090,7 @@ void cMissionTracker::FUN_00e16090(IMission* m)
                 UIImage(wrap, wrap->GetWidth(), wrap->GetHeight(), 0.0f, 0.0f, 1.0f, 1.0f, 0);
             if (im)
                 im->AddRef();
-            SetDrawableImage(wImage, im, -1);
+            SetWindowDrawableImage((UIWindowInterface*)wImage, im, -1);
             if (im)
                 im->Release();
         }
@@ -4698,7 +4700,7 @@ void cUIMissionCardList::ReleaseAll()
 // @ 0x00e18150
 void *cUIMissionCardPanel_s00e1_7c10::AddMissionCard(u32 mission)
 {
-    void *raw = operator_new(0x9c, 0x13f6b3c, 0, 0, 0, 0);
+    void *raw = operator new[](0x9c, (char const*)0x13f6b3c, 0, 0, 0, 0);
     void *card = 0;
     if (raw != 0) {
         card = ((void *(__thiscall *)(void *))FUN_00e147a0)(raw);
@@ -4719,7 +4721,7 @@ void *cUIMissionCardPanel_s00e1_7c10::AddMissionCard(u32 mission)
 // @ 0x00e18200
 void *cUIMissionCardPanel_s00e1_7c10::SetupMissionCard(void *mission, u32 a, u32 b, char c)
 {
-    void *raw = operator_new(0xa0, 0x13f6b3c, 0, 0, 0, 0);
+    void *raw = operator new[](0xa0, (char const*)0x13f6b3c, 0, 0, 0, 0);
     void *card = 0;
     if (raw != 0) {
         card = ((void *(__thiscall *)(void *))FUN_00e141a0)(raw);
@@ -4739,7 +4741,7 @@ void *cUIMissionCardPanel_s00e1_7c10::SetupMissionCard(void *mission, u32 a, u32
         if (m_field3c != 0) {
             ((void (__thiscall *)(void *, void *))FUN_00e49360)(m_field3c, card);
         } else {
-            void *rawObj = operator_new(0xa4, 0x13f09b4, 0, 0, 0, 0);
+            void *rawObj = operator new[](0xa4, (char const*)0x13f09b4, 0, 0, 0, 0);
             void *obj = 0;
             if (rawObj != 0) {
                 obj = ((void *(__thiscall *)(void *))FUN_00e4a6e0)(rawObj);
@@ -5590,7 +5592,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     if (mpLayout == 0)
         return;
 
-    void* pRawFeed = operator_new(0x6c, (const char*)g_13f6b3c, 0, 0, 0, 0);
+    void* pRawFeed = operator new[](0x6c, (char const*)g_13f6b3c, 0, 0, 0, 0);
     cSPUIFeedList_s00e1_bbc0* pNewFeed = pRawFeed != 0 ? (cSPUIFeedList_s00e1_bbc0*)((cSPUIFeedList_s00e1_bbc0*)pRawFeed)->Ctor() : 0;
     {
         cSPUIFeedList_s00e1_bbc0* pOldFeed = mpFeedList;
@@ -5637,7 +5639,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     {
         pScroll->Attach();
 
-        void* pRawSfv = operator_new(0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
+        void* pRawSfv = operator new[](0x48, (char const*)("UI/cSPUIScrollFrameVertical"), 0, 0, 0, 0);
         cScrollFrameVertical* pNewSfv =
             pRawSfv != 0 ? (cScrollFrameVertical*)((cScrollFrameVertical*)pRawSfv)->Ctor() : 0;
         {
@@ -5690,7 +5692,7 @@ void cUIMissionButton::CreateMissionButton(void* p1, void* p2, void* p3, void* p
     SetTracked();
 
     void* pHandlerArg = &mpVtbl0c;
-    IMessageServer* pServer = MessageServer_s00e1_bbc0();
+    IMessageServer* pServer = (IMessageServer*)SP::MessageServer();
     mpMessageServer = pServer;
     mpHandlerArg = pHandlerArg;
     mpMessageIds = g_missionMessageIds;
@@ -6013,7 +6015,7 @@ void __cdecl FUN_00e2e8d0(float fX, float fY, float fOffset, tRectEdge* pEdge, f
     *pfY = fHigh + fY;
 
     tArea area;
-    GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     if (area.x > *pfX)
         *pfX = area.x;
 
@@ -6034,7 +6036,7 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
     ((tApp2*)SP::App())->v58()->CenterOverObject(&vView, pVec);
 
     tArea area;
-    GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     *pfX = (vView.x + g_kOne) * area.z * g_kHalf;
     *pfY = (g_kOne - vView.y) * area.w * g_kHalf;
 
@@ -6046,7 +6048,7 @@ void __cdecl FUN_00e2e990(tArea* pVec, float fOffset, tRectEdge* pEdge, float* p
     *pfY = fHigh + *pfY;
 
     tArea area2;
-    GetMainWindowArea(&area2);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area2);
     if (area2.x > *pfX)
         *pfX = area2.x;
 

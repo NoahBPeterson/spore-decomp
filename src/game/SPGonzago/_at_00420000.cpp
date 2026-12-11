@@ -10,6 +10,8 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -693,7 +695,6 @@ struct KeyTree {
     TreeNode header;
     TreeIterator Find(const TreeKey* key);
 };
-void* NextNode(void* p);  // 0x00921580
 struct NodeCursor {
     void* node;
     NodeCursor* Advance();
@@ -1548,7 +1549,7 @@ TreeIterator KeyTree::Find(const TreeKey* key)
 // @ 0x00422c50
 NodeCursor* NodeCursor::Advance()
 {
-    node = NextNode(node);
+    node = RBTreeIncrement((RBNode*)node);
     return this;
 }
 

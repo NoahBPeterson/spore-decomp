@@ -23,11 +23,17 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+void __fastcall Vec42CDtor(int*);  // 0x0080b930
+void __fastcall Vec34Dtor(int*);  // 0x0080b8f0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RecC;
+RecC* copyBack(RecC*, RecC*, RecC*);  // 0x0080b2d0
 unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __stdcall f_9512c0();
-void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
 void  __fastcall f_800060_base(void* p);
 struct IFactoryObj {
@@ -395,12 +401,9 @@ struct VecRec {
 };
 VecRec* __cdecl UninitCopy(const VecRec* first, const VecRec* last, VecRec* dst);   // 0x80b290
 VecRec* __cdecl DestroyRange(const VecRec* first, const VecRec* last, VecRec* dst); // 0x80aea0
-VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* dstEnd); // 0x80b2d0
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
-void* __cdecl GameAlloc(unsigned int size, const char* name, int a, int b,
-                        const char* file, int line);                                // 0xf473a0
 struct RecVec {
     VecRec* begin;      // +0x00
     VecRec* end;        // +0x04
@@ -481,12 +484,9 @@ typedef unsigned char  u8;
 typedef unsigned int   u32;
 typedef int            i32;
 typedef float          f32;
-void* __cdecl  GameAlloc(size_t size, const char* name, int, int, const char* file, int line);
 void  __stdcall ArrayCopy(void* dst, const void* src, unsigned elemSize, int count, void* copyfn);
 void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
-void  __fastcall VecDtorInline(void* self);           // 0x80b8f0
-void  __fastcall VecDtorVec(void* self);              // 0x80b930
 u8    __fastcall IsActive(void* self);                // 0x80b400
 // The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
 struct TrayLineOps {
@@ -707,7 +707,7 @@ void* __stdcall f_800ea0(int unused, void* alloc)
   if (!alloc)
     alloc = f_9512c0();
   cSPUIBehaviorWinEventBase* p =
-      (cSPUIBehaviorWinEventBase*)f_9512d0(0x8c, 4, "UTFWin/cSPUIBehaviorWinEventBase", alloc);
+      (cSPUIBehaviorWinEventBase*)AllocAligned(0x8c, 4, "UTFWin/cSPUIBehaviorWinEventBase", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIBehaviorWinEventBase(10, 0x7fffffff, 0);
     if (p)
@@ -722,7 +722,7 @@ void* __stdcall f_800ef0(int unused, void* alloc)
   if (!alloc)
     alloc = f_9512c0();
   cSPUIBehaviorWinBoolStateEvent* p =
-      (cSPUIBehaviorWinBoolStateEvent*)f_9512d0(0x90, 4, "UTFWin/cSPUIBehaviorWinBoolStateEvent", alloc);
+      (cSPUIBehaviorWinBoolStateEvent*)AllocAligned(0x90, 4, "UTFWin/cSPUIBehaviorWinBoolStateEvent", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIBehaviorWinBoolStateEvent(1, 10, 0x7fffffff, 0);
     if (p)
@@ -737,7 +737,7 @@ void* __stdcall f_8010a0(int unused, void* alloc)
   if (!alloc)
     alloc = f_9512c0();
   cSPUIBehaviorTimeFunctionSmoothRamp* p =
-      (cSPUIBehaviorTimeFunctionSmoothRamp*)f_9512d0(0x48, 4, "UTFWin/cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
+      (cSPUIBehaviorTimeFunctionSmoothRamp*)AllocAligned(0x48, 4, "UTFWin/cSPUIBehaviorTimeFunctionSmoothRamp", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIBehaviorTimeFunctionSmoothRamp(g_1471064, g_1471064);
     if (p)
@@ -752,7 +752,7 @@ void* __stdcall f_801100(int unused, void* alloc)
   if (!alloc)
     alloc = f_9512c0();
   cSPUIBehaviorTimeFunctionDampedPeriodic* p =
-      (cSPUIBehaviorTimeFunctionDampedPeriodic*)f_9512d0(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
+      (cSPUIBehaviorTimeFunctionDampedPeriodic*)AllocAligned(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", (EA::Allocator::ICoreAllocator*)alloc);
   if (p) {
     p = new (p) cSPUIBehaviorTimeFunctionDampedPeriodic(1);
     if (p)
@@ -1154,7 +1154,7 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
             ++v;
         if (end != 0)
             end->CopyFrom(end - 1);
-        CopyBackward(pos, end - 1, end);
+        copyBack((RecC*)pos, (RecC*)(end - 1), (RecC*)end);
         pos->CopyAssign(v);
         ++end;
         return;
@@ -1163,7 +1163,7 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
     unsigned int newCap = n != 0 ? (unsigned int)n * 2 : 1;
     VecRec* mem = 0;
     if (newCap != 0)
-        mem = (VecRec*)GameAlloc(newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
+        mem = (VecRec*)operator new[](newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
                                  (const char*)0x13ebb38, 0xd1);
     VecRec* mid = UninitCopy(begin, pos, mem);
     DestroyRange(begin, pos, mem);
@@ -1467,7 +1467,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
     layout = 0;
     flag41c = 1;
     void* w = f4 ? f4 : (void*)0x40464100;
-    cSPUILayout* lay = (cSPUILayout*)GameAlloc(0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
+    cSPUILayout* lay = (cSPUILayout*)operator new[](0x18, "UI/cSPUIInfoLine", 0, 0, 0, 0);
     if (lay) lay = (cSPUILayout*)LayoutCtor(lay);
     if (lay != layout) {
         if (lay) lay->AddRef();
@@ -1571,7 +1571,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
     i32 n = (i32)((u8*)end - (u8*)begin) / 0x42c;
     u32 newCap = n ? (u32)n * 2 : 1;
     u8* mem;
-    if (newCap) mem = (u8*)GameAlloc(newCap * 0x42c, "EASTL", 0, 0, "vector.h", 0xd1);
+    if (newCap) mem = (u8*)operator new[](newCap * 0x42c, "EASTL", 0, 0, "vector.h", 0xd1);
     else        mem = 0;
     cSPUIInfoLine* b = begin;
     u8* p = (u8*)VecCopyCtor(b, pos, mem);
@@ -1620,7 +1620,7 @@ void __thiscall cSPUIInfoLineTray::Add(const void* src)
     tmp.vtbl = (void**)g_1417cb0;
     if (l) { tmp.layout = 0; l->Release(); }
     if (tmp.layout) tmp.layout->Release();
-    VecDtorInline(&tmp.v2);
+    Vec34Dtor((int*)&tmp.v2);
 }
 
 // @ 0x0080ceb0
@@ -1628,7 +1628,7 @@ void* __thiscall cSPUIInfoLineTray::ScalarDeletingDtor(u8 flags)
 {
     vtbl = (void**)g_1417cb4;
     dtor();
-    VecDtorVec(&mVec);
+    Vec42CDtor((int*)&mVec);
     if (mLayout) ((VF0v)VT(mLayout)[2])(mLayout);
     if (mCurrent) ((VF0v)VT(mCurrent)[1])(mCurrent);
     if (flags & 1) operator delete[](this);

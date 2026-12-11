@@ -41,6 +41,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include <stdarg.h>
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -139,7 +140,6 @@ namespace SPUIHelpers {
 void SetWindowImage(IWindow_s005f_e1d0* window, void* image, int a);                             // 0x008068d0
 }
 namespace SP {
-EA::UTFWin::IWindowManager* WindowManager();  // 0x0067caa0
 }
 inline bool IsButtonDown(IWindow_s005f_e1d0* window) {
   if (window) {
@@ -468,7 +468,7 @@ void cSPUIChoiceDialog::Close()
 {
   if (mpLayout) {
     IWindow_s005f_e1d0* window = mpLayout->FindWindowByID(0x61b2daa, true);
-    if (window && SP::WindowManager()->IsModal(window)) {
+    if (window && ((EA::UTFWin::IWindowManager*)SP::WindowManager())->IsModal(window)) {
       window->SetFlag(1, false);
       SPUIHelpers::EndModal(window, 0, 0);
     }

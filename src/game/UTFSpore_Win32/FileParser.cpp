@@ -11,6 +11,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
@@ -55,7 +56,6 @@ struct ParseFilesMessage {
 };
 
 // Win32 / FileWatcher declarations
-extern "C" bool __cdecl DirectoryExists(const unsigned short*); // 0x009322b0
 extern "C" unsigned GetCurrentThreadIdCallback();               // 0x00922930
 extern void* g_pfnTable;             // 0x01668f20
 extern void* g_pfnReadDirectory;     // 0x00fcc210
@@ -1075,7 +1075,7 @@ void FileWatcher::Worker(uint32_t bWatchSubtree)
             ConcatenatePathComponents(fullPath, m_path, filename);
             GetLongPathNameW(fullPath, fullPath, 0x100);
 
-            if ((m_flags & 4) != 0 || !DirectoryExists(fullPath)) {
+            if ((m_flags & 4) != 0 || !EA::IO::Directory::Exists((wchar_t const*)fullPath)) {
                 uint32_t flags = ((m_flags & 0x20) != 0) ? 0x28 : 8;
                 if (attr == 1 || attr == 5) flags = 2;
                 else if (attr == 2 || attr == 4) flags = 1;

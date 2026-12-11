@@ -8,7 +8,6 @@ extern "C" char g_145c1bc[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
 extern "C" void* __cdecl PropertyManager();                                                 // 0x67de30
 extern "C" extern const float g_zero;           // 0x01485378
@@ -43,6 +42,7 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cTreeData.h"
 #include "SP/cVarListSerializer.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s00af08e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -125,8 +125,6 @@ struct XWString
 {
     void __thiscall Ctor(const void* src);
 };
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" void* __cdecl Instance();                                                        // 0xbc30b0
@@ -154,7 +152,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // ---- items of slice s00af08e0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
 extern "C" u32 __stdcall GetSetting9(u32 a, u32 b);                                         // 0x401090
@@ -172,7 +169,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // @ 0x00af08e0
 Node* RBTree::NewNode(const Node* src, void* parent)
 {
-    Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+    Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->key)
     {
         u32* d = (u32*)&n->key;
@@ -238,7 +235,7 @@ Node* __thiscall RBTree::Clone(Node* src, void* parent)
     Node* prev = head;
     for (Node* p = src->right; p != 0; p = p->right)
     {
-        Node* n = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+        Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
         if (&n->key)
         {
             u32* d = (u32*)&n->key;
@@ -275,7 +272,7 @@ void __thiscall TimerOwner::Add(const void* wstr)
     ListHead* h = &head;
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
-    ListNode* n = (ListNode*)EAAllocate(0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
+    ListNode* n = (ListNode*)operator new[](0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
     if (&n->str)
         ((XWString*)&n->str)->Ctor(wstr);
     n->next = (ListNode*)h;
@@ -319,7 +316,7 @@ TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
     ((XGonzago*)timer)->Dtor();
     ((XList*)&head)->DoClear();
     if (flags & 1)
-        FreeMem(this);
+        operator delete[](this);
     return this;
 }
 

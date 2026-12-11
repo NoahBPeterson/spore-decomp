@@ -7,6 +7,7 @@
 #include <math.h>
 #include <string.h>
 #include <stddef.h>
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 // ---- items of slice s00a14a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -60,7 +61,6 @@ extern System_s00a1_4a60* gSystem;                          // 0x016e61a8
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl Memset32(void* dst, int value, unsigned count);   // 0x0092cb00
 }
 }
 }
@@ -217,7 +217,7 @@ int Chorus::Process(Chorus* fx, MixCtx* ctx)
             }
             if (!s->mpBuffer) {
                 s->mpBuffer = (float*)gSystem->Alloc(size * 4, "rw::audio::core::Chorus::DelayBuffer", 4, 0);
-                Memset32(s->mpBuffer, 0, size);
+                Memset32((unsigned int*)s->mpBuffer, 0, size);
                 s->mpWrite = s->mpBuffer;
                 double rd = ceil(((float)c1 + depth) + 1.0);
                 s->mSize = (int)size;

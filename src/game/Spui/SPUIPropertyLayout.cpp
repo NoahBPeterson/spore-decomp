@@ -11,7 +11,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern float g_PropDefaultValue;                 // 0x015d1168 (default "value" variant)
 extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
-extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt); // 0x00881ea0
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -19,6 +18,11 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
+#include "SP/Accessor.h"
+namespace SP { class cString; }
+namespace SP { struct ResourceKey; }
+void FUN_006b56d0(SP::ResourceKey*, SP::cString*);  // 0x006b56d0
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -209,7 +213,6 @@ struct WinProcBase {
   virtual void func20h();  // +0x20
   virtual bool func24h();  // +0x24
 };
-WinMgr* WindowManager();                         // 0x0067caa0
 typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
@@ -247,10 +250,8 @@ struct EString {
   ~EString();                      // 0x006b5240
   const char* c_str();             // 0x006b55c0
 };
-extern void StringAssign(const EStringView* src, EString* dst);  // 0x006b56d0
 extern const EStringView* GetEmptyStringView();                  // 0x006bb660
 extern unsigned* GetDefaultPropValue();                          // 0x0068a2e0
-extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt); // 0x00881ea0
 struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
@@ -334,7 +335,6 @@ void ElemVec::clear() {
 // ---- items of slice s00827bf0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern void StringAssign(const EStringView* src, EString* dst);  // 0x006b56d0
 extern const EStringView* GetEmptyStringView();                  // 0x006bb660
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -485,8 +485,8 @@ void cSPUIPropertyLayout::ForceVisibleLocation()
 {  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
     if (w->Get10()) {
-      if (WindowManager()->GetMain()) {
-        QObj* q = WindowManager()->GetMain();
+      if (((WinMgr*)SP::WindowManager())->GetMain()) {
+        QObj* q = ((WinMgr*)SP::WindowManager())->GetMain();
         UIRectangleF* r = q->GetRect();
         Rect2 R;
         ComputeWindowBounds(&R.a.x, (UIWindowInterface*)w, 1);
@@ -664,7 +664,7 @@ void CPL::func20h()
         ((void(__thiscall*)(IWindow*, float))((*(void***)bar)[1]))(bar, c);
       } else {
         char buf[0x20];
-        FormatFloat((double)val, buf, 0x20, L"%-F%-p");
+        EA::Locale::SetNumberString((double)val, (wchar_t*)buf, 0x20, L"%-F%-p");
         w->Set80((unsigned)(size_t)buf);
       }
     } else if (src->mTypeId == 0x22) {
@@ -672,7 +672,7 @@ void CPL::func20h()
       const void* pv = (src->mTypeId == 0x22 || src->mTypeId == 0x10)
                            ? VarData(src)
                            : (const void*)GetEmptyStringView();
-      StringAssign((const EStringView*)pv, &s);
+      FUN_006b56d0((SP::ResourceKey*)((const EStringView*)pv), (SP::cString*)&s);
       w->Set80((unsigned)(size_t)s.c_str());
       s.~EString();
     } else {

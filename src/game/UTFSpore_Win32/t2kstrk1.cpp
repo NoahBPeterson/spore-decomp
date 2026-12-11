@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+struct GlyphClass;
+void AllocGlyphPointMemory(GlyphClass*, int);  // 0x008b0230
+struct Glyph;
+struct TPath;
+void glyph_MergePathIntoGlyph(Glyph*, TPath*, int);  // 0x008ca980
 void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
@@ -244,7 +249,6 @@ struct TPath {
     uint8_t pad14[4];
     short* ptsR;            // +0x18
 };
-extern "C" void AllocGlyphPointMemory(Glyph* g, int n);                        // 0x008b0230
 static __declspec(noinline) void FUN_008c9b70_s008c_9e00__g7(StrokeState_s008c_9e00__g7* st, int x1, int y1, int on1,
                                                 int x2, int y2, int on2)   // @ 0x008c9b70
 {
@@ -407,7 +411,6 @@ extern void Delete_GlyphClass(GlyphClass* g);                                // 
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
 extern void FUN_008ca5b0(StrokeState_s008c_aba0* st, int c, int x, int y, int w);
-extern void FUN_008ca980(StrokeState_s008c_aba0* st, GlyphClass* dst, int closed);
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
 {
@@ -737,7 +740,7 @@ static __declspec(noinline) void glyph_EnsureSpaceForNPoints(Glyph* g, int count
     uint8_t* oldT = g->tags;
     short* oldY = g->ycoords;
     short* oldX = g->xcoords;
-    AllocGlyphPointMemory(g, count + 4);
+    AllocGlyphPointMemory((GlyphClass*)g, count + 4);
     short* nx = g->xcoords;
     short* ny = g->ycoords;
     uint8_t* nt = g->tags;
@@ -908,7 +911,7 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
         } else {
             FUN_008ca5b0(st, c, x1, y1, a);
         }
-        FUN_008ca980(st, dst, flag);
+        glyph_MergePathIntoGlyph((Glyph*)st, (TPath*)dst, flag);
     }
     tsi_DeAllocMem(mem, st->ptsA);
     tsi_DeAllocMem(mem, st->ptsB);

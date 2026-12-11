@@ -16,6 +16,8 @@ extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
+struct RCObj;
+RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
 using EA::Allocator::FixedAllocatorBase;
 
 // ---- items of slice s00a168c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -148,9 +150,7 @@ extern char c_013f2150[];       // 0x13f2150 "EASTL"
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 void   __fastcall DestroyAutoRefVec(void* self);                                    // 0x7c80c0
 void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0
-void   __cdecl    fAC97A0(void* a, void* b, void* c);                               // 0xac97a0
 void*  __cdecl    VecDoInsertValue(void* self, void* src, int nbytes);              // 0x11e0744
-void   __cdecl    opDelete(void* p);                                                // 0xf47380
 namespace EA {
 namespace Audio {
 class PrimitiveAggregate_s00a3_5d20 { public:
@@ -433,7 +433,7 @@ void S106::vecInsert(void** pos, void** value)
             *dest = v;
             if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
         }
-        fAC97A0(pos, end - 1, end);
+        FUN_00ac97a0((RCObj**)pos, (RCObj**)(end - 1), (RCObj**)end);
         int* nv = *(int**)src;
         int* ov = *(int**)pos;
         if (nv != ov) {
@@ -463,7 +463,7 @@ void S106::vecInsert(void** pos, void** value)
     int after = (int)((char*)end - (char*)pos);
     void* r2 = VecDoInsertValue((char*)mid + 4, pos, after);
     int* newend = (int*)((char*)r2 + after);
-    if (begin && begin != *(int**)(self + 0x10)) opDelete(begin);
+    if (begin && begin != *(int**)(self + 0x10)) operator delete[](begin);
     *(int**)(self + 4) = newend;
     *(int**)(self + 0) = buf;
     *(int**)(self + 8) = (int*)((char*)buf + newcap * 4);

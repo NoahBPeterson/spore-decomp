@@ -13,6 +13,13 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+struct JobRef;
+bool StartModelBakeTask(int, int, JobRef*);  // 0x007565a0
+namespace SP { struct cMeshData; }
+void FUN_00728020(SP::cMeshData*, float, int, void*);  // 0x00728020
+struct IResProv;
+struct Key3;
+char FUN_006b4b60(void*, void*, IResProv*, Key3*);  // 0x006b4b60
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
@@ -22,7 +29,6 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
-char FUN_006b4b60(void*, void*, int, int);
 int FUN_006df700(int, int, int);
 void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
@@ -118,7 +124,6 @@ void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, i
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);
-void  FUN_00728020(void* ctx, float f, int flag, void* p);
 char  FUN_00732360(void* p);
 void  FUN_00733f20(void* p);
 void  FUN_007345c0(void* p);
@@ -349,7 +354,6 @@ CB24::CB24() {
 // ---- items of slice s00756280 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-bool FUN_007565a0(int param_1, int param_2, cJobRef* param_3);  // 0x007565a0 (stays in the slice: not this object's)
 
 // @ 0x00755d40
 void FUN_00755d40(int param_1, int param_2, char param_3)
@@ -493,7 +497,7 @@ bool CModelRegion::FUN_00756a20(cJob* job)
   IJobManager* mgr = FUN_0068f4d0();
   mgr->Lock();
   cJobRef newJob;
-  bool c = FUN_007565a0(iVar1, *(int*)((char*)this + 0x108), &newJob);
+  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
   if (!c) {
     mgr->Unlock();
     return false;
@@ -528,7 +532,7 @@ bool CModelRegion::FUN_00756b50(cJob* job)
   if (flags & 8) {
     FUN_00738900(cur);
   }
-  FUN_00728020(cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
+  FUN_00728020((SP::cMeshData*)cur, *(float*)((char*)this + 0x24 + slot * 4), flags & 1,
                (char*)this + 0x54);
   return true;
 }

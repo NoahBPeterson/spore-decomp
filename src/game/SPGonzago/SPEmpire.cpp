@@ -19,6 +19,11 @@
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct cSPColorRGB;
+cSPColorRGB* AdjustColor(cSPColorRGB*, float, float, float, float, float);  // 0x00b6e4b0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 void MarkNearestColors();  // 0x00b6f180
 char FUN_00b6e1e0(int);  // 0x00b6e1e0
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
@@ -85,8 +90,6 @@ Obj* __cdecl SP_NounManager();                       // 0x00b3d300
 Obj* __cdecl SP_StarManager();                       // 0x00b3d2a0
 Obj* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
 Obj* __cdecl SP_CommManager();                       // 0x00b3d4a0
-MsgObj* __cdecl SP_MessageServer();                  // 0x0067dcc0
-Obj* __cdecl EA_ResourceMan_GetManager();            // 0x0067dcd0
 Obj* __cdecl SP_GetSpaceRelationshipTuning();        // 0x010407c0
 Obj* __cdecl SP_GetSpaceCombatTuning();              // 0x01029940
 int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
@@ -433,10 +436,7 @@ extern "C" float kDefaultAngleDegrees = 45.0f;             // 0x0140f330  45.0f
 extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
 extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
 extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
-Obj_s00c3_49e0*    __cdecl SP_NounManager_s00c3_49e0();          // 0x00b3d300
 Obj_s00c3_49e0*    __cdecl SP_CommManager_s00c3_49e0();          // 0x00b3d4a0
-Obj_s00c3_49e0*    __cdecl SP_PropertyManager();      // 0x0067de30
-MsgObj_s00c3_49e0* __cdecl SP_MessageServer_s00c3_49e0();        // 0x0067dcc0
 Obj_s00c3_49e0*    __cdecl SP_ObjectTemplateDB();     // 0x0067cb40
 void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar);  // 0x00c35240
 void __cdecl UpdatePosseMembers(void* p);                                     // 0x0102c1a0
@@ -670,7 +670,6 @@ extern char  g_146b764[];  // 0x0146b764
 extern char  g_146b748[];  // 0x0146b748
 void* __cdecl FUN_00b6f0c0(u32 id);                            // 0x00b6f0c0  cSPColorRGB::ColorFromID
 bool  __cdecl FUN_005bf0e0(void* key, void** out);             // 0x005bf0e0  GetEditorPropertyList
-bool  __cdecl FUN_006a1250_s00c3_2980(void* prop, u32 hash, void* out);   // 0x006a1250  SP::GetPropertyAsKey
 bool  __cdecl FUN_004232c0(void* a, void* b);                  // 0x004232c0  Vector3Equal
 void  __cdecl FUN_00b2af00(void* a, void* b);                  // 0x00b2af00  swap
 struct P {
@@ -801,7 +800,6 @@ struct MC_s00c3_2980 {
     void  f_00b6edf0();                         // 0x00b6edf0  ~cSPIdentity
     void  f_009a9600(void* child);              // 0x009a9600  DoNukeSubtree
 };
-float* __cdecl FUN_00b6e4b0(void* out, float r, float g, float b, float c, float d);  // 0x00b6e4b0
 void   __cdecl FUN_00b6f140(float r, float g, float b);             // 0x00b6f140
 void*  __cdecl FUN_00e5c780(void* self, void* key);                 // 0x00e5c780  rbtree::find
 void   __cdecl FUN_005c3d90(void* str, const wchar_t* s);           // 0x005c3d90  eastl::wstring::append
@@ -1159,7 +1157,7 @@ void __fastcall cEmpireFUN_00c30bb0(cEmpire* self)
 // @ 0x00c30bd0
 void* __fastcall cEmpireFUN_00c30bd0(cEmpire* self)
 {
-    Obj* m = EA_ResourceMan_GetManager();
+    Obj* m = (Obj*)SP::ResourceManager();
     void* p = (char*)self + 0xb8;
     if (!m->Query(p, 0, 0, 0, 0, 0))
         ApplyFilterConstraints(p, 1);
@@ -1176,7 +1174,7 @@ void cEmpire::FUN_00c30c10(Obj* p)
         v = -1;
     this->mUFOKey = v;
     SP_StarManager()->m_baf630(*(int*)&this->mEmpireID, (int)p);
-    MsgObj* msg = SP_MessageServer();
+    MsgObj* msg = (MsgObj*)SP::MessageServer();
     msg->send(0x43f2586, 0, 0, 0);
 }
 
@@ -1479,7 +1477,7 @@ void cEmpire::SetHomePlanet(Obj* p)
         v2 = -1;
     this->mUFOKey = v2;
     SP_StarManager()->m_baf630(*(int*)&this->mEmpireID, (int)q);
-    MsgObj* msg = SP_MessageServer();
+    MsgObj* msg = (MsgObj*)SP::MessageServer();
     msg->send(0x43f2586, 0, 0, 0);
 }
 
@@ -2115,7 +2113,7 @@ void SP::cEmpire_s00c3_2980::RebindPropertyKey()
         }
         if (!FUN_005bf0e0(&key, &prop)) break;
         mCaptainKey = key;
-        if (!FUN_006a1250_s00c3_2980(prop, 0xd8a4bc9, &key)) break;
+        if (!SP::GetPropertyAsKey((SP::cPropertyList const*)prop, 0xd8a4bc9, (EA::ResourceMan::Key*)&key)) break;
     }
     MC_s00c3_2980* nm = (MC_s00c3_2980*)SP::NounManager();
     MC_s00c3_2980* te = (MC_s00c3_2980*)nm->f_00f67d90v();
@@ -2164,7 +2162,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
                     MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80();
                     float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
+                    float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
                     mIdentity.mColor.r = res[0];
                     mIdentity.mColor.g = res[1];
                     mIdentity.mColor.b = res[2];
@@ -2251,7 +2249,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             if (b) spec = (MC_s00c3_2980*)b->f_00bba500();
         }
         float* src = (float*)((char*)spec + 0x4ec);
-        float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
+        float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
         FUN_00b6f140(res[0], res[1], res[2]);
         MarkNearestColors();
         mIdentity.mColor.r = res[0];
@@ -2881,7 +2879,7 @@ int cEmpire_s00c3_49e0::UpdateStarGraph()
     float scaleLimit = DAT_01485548;
 
     Obj_s00c3_49e0* prop = 0;
-    Obj_s00c3_49e0* pm = SP_PropertyManager();
+    Obj_s00c3_49e0* pm = (Obj_s00c3_49e0*)SP::PropertyManager();
     if (prop != 0) {
         RELEASE_s00c3_49e0(prop);
         prop = 0;
@@ -2972,7 +2970,7 @@ void cEmpire_s00c3_49e0::FUN_00c34e70(Obj_s00c3_49e0* p)
         ((Obj_s00c3_49e0*)DAT_016dda8c)->m_1022150(p);
     this->AddStar((void*)(u32)((Obj_s00c3_49e0*)p)->m_b8de30());
     if (this->FUN_00c31bf0((u32)SP_PlayerEmpireID()) != 0) {
-        MsgObj_s00c3_49e0* msg = SP_MessageServer_s00c3_49e0();
+        MsgObj_s00c3_49e0* msg = (MsgObj_s00c3_49e0*)SP::MessageServer();
         msg->slot18(0x43f2585, 0, 0, 0);
     }
 }
@@ -3030,7 +3028,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
     }
 
     {
-        MsgObj_s00c3_49e0* msg = SP_MessageServer_s00c3_49e0();
+        MsgObj_s00c3_49e0* msg = (MsgObj_s00c3_49e0*)SP::MessageServer();
         msg->slot14(0x55bd8f7, 0, 0);
     }
     this->mFlags |= 0x10;
@@ -3092,7 +3090,7 @@ int cEmpire_s00c3_49e0::RemoveStar(cStarRecord* star, char flag)
         this->mEmpireMoney = -1;
         this->mUFOKey = -1;
         ((Obj_s00c3_49e0*)SP::StarManager())->m_baf630(id, 0);
-        MsgObj_s00c3_49e0* msg = SP_MessageServer_s00c3_49e0();
+        MsgObj_s00c3_49e0* msg = (MsgObj_s00c3_49e0*)SP::MessageServer();
         msg->slot18(0x43f2586, 0, 0, 0);
     }
 
@@ -3140,7 +3138,7 @@ void cEmpire_s00c3_49e0::PickRandomPersonality()
     }
 
     Obj_s00c3_49e0* prop = 0;
-    Obj_s00c3_49e0* pm = SP_PropertyManager();
+    Obj_s00c3_49e0* pm = (Obj_s00c3_49e0*)SP::PropertyManager();
     if (prop != 0) {
         RELEASE_s00c3_49e0(prop);
         prop = 0;
@@ -3222,7 +3220,7 @@ void cEmpire_s00c3_49e0::SetUFOKey(int* key)
 
     {
         struct NV { uint32_t pad0; void** mpBegin; void** mpEnd; };
-        Obj_s00c3_49e0* nm = SP_NounManager_s00c3_49e0();
+        Obj_s00c3_49e0* nm = (Obj_s00c3_49e0*)SP::NounManager();
         NV* vec = (NV*)nm->m_b21340(0xcd7d10, 0xd3d420, 0xad48b0, 0xb1e500, 0x18ebadc);
         for (void** p = vec->mpBegin; p != vec->mpEnd; ++p) {
             void* item = *p;

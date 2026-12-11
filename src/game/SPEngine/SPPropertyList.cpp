@@ -21,6 +21,8 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 bool ReadVariant(EA::IO::IStream*, EA::Variant*, int);  // 0x00694440
 namespace EA { struct Variant; }
 namespace EA { namespace IO { class IStream; } }
@@ -39,11 +41,8 @@ extern const float kDefaultFloat;                                             //
 extern const int kDefaultInt;                                                 // 0x015d1160
 
 void EASTLFree(void* p);                                                      // 0x00f47380
-void ZoneFree(void* p) throw();                                               // 0x00f47380
-void* PollNew(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void* operator new[](size_t size, const char* pName, int flags,
                      unsigned debugFlags, const char* file, int line);        // 0x00f473a0
-void Memset32(void* dest, int value, int count);                              // 0x0092cb00
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
@@ -610,7 +609,7 @@ struct cPollenAsset : IRefCounted {
   cPollenAssetData mData;
   cPollenAsset(u64 id);                                                       // 0x00612f00
   static void* operator new(size_t n, const char* name, int a, int b, int c, int d) {
-    return PollNew((unsigned)n, name, a, b, c, d);
+    return operator new[]((unsigned)n, name, a, b, (char const*)c, d);
   }
 };
 
@@ -1054,7 +1053,7 @@ SP::cPropertyList::cPropertyList(const char* name)
 // @ 0x006a1bd0
 SP::cDirectPropertyList::~cDirectPropertyList()
 {
-  ZoneFree(mDirectProps);
+  operator delete[](mDirectProps);
 }
 
 // @ 0x006a1c40
@@ -1068,7 +1067,7 @@ SP::cDirectPropertyList::cDirectPropertyList(int count)
   if (count) {
     mNumDirectProps = count;
     mDirectProps = new ("App/cDirectPropertyList", 0, 0, 0, 0) int[count];
-    Memset32(mDirectProps, 0, mNumDirectProps);
+    Memset32((unsigned int*)mDirectProps, 0, mNumDirectProps);
   }
 }
 
@@ -1483,7 +1482,7 @@ void SP::VariantMap::ClearMapOnly()
 // 0x006a2b20: not byte-exact; the byte-exact version is the lifted one in match/slices/s006a2b20/s006a2b20.cpp
 void SP::cDirectPropertyList::ClearProperties()
 {
-  Memset32(mDirectProps, 0, mNumDirectProps);
+  Memset32((unsigned int*)mDirectProps, 0, mNumDirectProps);
   PairsDestroyRange(mPropertyMap.mpBegin, mPropertyMap.mpEnd);
   mPropertyMap.mpEnd = mPropertyMap.mpBegin;
 }

@@ -15,6 +15,12 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+struct RCObj;
+RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**);  // 0x00ac97a0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
+namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
+void* Fn8e3fa0(void**, unsigned short*, unsigned short*);  // 0x008e3fa0
 
 using EA::Allocator::StackAllocator;
 using EA::COM::IFactory;
@@ -50,16 +56,13 @@ extern "C" const wchar_t STR_head_1436e7c[] = L"head";        // 0x01436e7c
 extern "C" wchar_t        gEmptyString16_1667bac[];  // 0x01667bac
 
 void __cdecl operator_delete(void* p);
-void __cdecl operator_delete__(void* p);
 extern "C" void* operator_new(int);
-extern "C" void* FnF473a0_new(int size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void* memcpy(void*, const void*, unsigned int);
 void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);                      // 0x011e0744
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
 extern "C" void  Fn829110(void*, void*, void*, void*, void*);                          // 0x00829110
-extern "C" void  Fnac97a0(void*, void*, void*);                                        // 0x00ac97a0
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
@@ -68,15 +71,13 @@ char __fastcall  Fn8e42c0(void* p);                                             
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
 extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                              // 0x008f3900
 extern "C" void* Fn8f9db0(wchar_t* base);                                              // 0x008f9db0
-void*            Fn8e3fa0(void** out, wchar_t* base, wchar_t* rel);                    // 0x008e3fa0
-void             Fn8f3790(void* out, const void* first, const void* last, const void* key); // 0x008f3790
 void*            NodeInitCall(void* self, void* doc, int type);                        // 0x008e52b0
 void* __cdecl    AllocBlock(unsigned size, StackAllocator* a);                         // 0x008e2540
 
 static void FreeWCStr(char* begin, char* capacity)
 {
     if (((capacity - begin) & ~1) > 2 && begin)
-        operator_delete__(begin);
+        operator delete[](begin);
 }
 
 extern "C" char g_13ebb38[];   // EASTL allocator.h source path
@@ -655,7 +656,7 @@ void FixedPtrVec::Free()
             (*it)->Release();
     }
     if (mpBegin != 0 && mpBegin != mpInline)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
 }
 
 // @ 0x008e2b60
@@ -774,7 +775,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
         if (n < nExtra) {
             Fn829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
             mpEnd += n;
-            Fnac97a0(pos, oldEnd - n, oldEnd);
+            FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
             Fn6782c0(first, last, pos);
         } else {
             Stylesheet** mid = first + nExtra;
@@ -782,7 +783,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
             mpEnd += n - nExtra;
             Fn829110(&tmp, pos, oldEnd, mpEnd, 0);
             mpEnd += nExtra;
-            Fnac97a0(first, mid, pos + nExtra);
+            FUN_00ac97a0((RCObj**)first, (RCObj**)mid, (RCObj**)(pos + nExtra));
         }
         return;
     }
@@ -795,7 +796,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
 
     Stylesheet** newBegin = 0;
     if (want != 0)
-        newBegin = (Stylesheet**)FnF473a0_new(want * 4, g_13f2150, 0, 0, (int)g_13ebb38, 0xd1);
+        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)g_13ebb38), 0xd1);
     unsigned headBytes = (char*)pos - (char*)mpBegin;
     memcpy(newBegin, mpBegin, headBytes);
     Stylesheet** headEnd = newBegin + (headBytes >> 2);
@@ -805,7 +806,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
     Stylesheet** newEnd = (Stylesheet**)tmp + (tailBytes >> 2);
 
     if (mpBegin != 0 && mpBegin != mpPoolBegin)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = newBegin;
     mpCapacity = newBegin + want;
@@ -833,7 +834,7 @@ void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int requir
     wchar_t* base = mpBaseURI;
     if (base == 0)
         base = mpDocumentURI;
-    Fn8e3fa0((void**)&url, base, (wchar_t*)relUrl);
+    Fn8e3fa0((void**)&url, (unsigned short*)base, (unsigned short*)((wchar_t*)relUrl));
 
     LoadRequest* req = (LoadRequest*)RawAlloc(&mAllocator, sizeof(LoadRequest));
     if (req != 0) {
@@ -854,7 +855,7 @@ void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int requir
         &req->mJobId, url.mpBegin, (void*)&Fn8e2ae0, this, mpErrorListener, flags);
 
     if ((((char*)url.mpCapacity - (char*)url.mpBegin) & ~1) > 2 && url.mpBegin != 0 && url.mpBegin != url.mpFixed)
-        operator_delete__(url.mpBegin);
+        operator delete[](url.mpBegin);
 }
 
 struct ElemSlot2 {
@@ -944,7 +945,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         str.c = gEmptyString16_1667bac + 1;
         ((ElemSlot2*)e)->Slot2(&str);
 
-        SheetBlob* blob = (SheetBlob*)FnF473a0_new(sizeof(Stylesheet), STR_ssfactory_1436e4c, 0, 0, 0, 0);
+        SheetBlob* blob = (SheetBlob*)operator new[](sizeof(Stylesheet), (char const*)STR_ssfactory_1436e4c, 0, 0, 0, 0);
         Stylesheet* sheet;
         if (blob != 0) {
             wchar_t* base = mpBaseURI;
@@ -1139,7 +1140,7 @@ Element* Element::Ctor1(void* doc, const uint16_t* tag)
     struct { char* mpNode; char* mpEnd; } r;
     const uint16_t* noTag = 0;
     const uint16_t* key = tag;
-    Fn8f3790(&r, g_defs_b, g_defs_c, &key);
+    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)g_defs_b, (EA::XHTML::Style::SymbolEntry const*)g_defs_c, (wchar_t const* const const*)&key);
     if (r.mpNode + 8 == r.mpEnd)
         self->mpTagName = *(const uint16_t**)(r.mpNode + 4);
     else

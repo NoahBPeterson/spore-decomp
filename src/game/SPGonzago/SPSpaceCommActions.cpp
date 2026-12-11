@@ -14,6 +14,7 @@ extern "C" char g_13fa1d4[];
 #include <math.h>
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { bool FUN_01044640(); }  // 0x01044640
 void Shutdown();  // 0x0102d820
 void CloseCommScreenToSpace();  // 0x0102cd40
@@ -442,8 +443,6 @@ Obj_s0102_cd90* Fn_00675250_s0102_cd90();                        // Achievements
 void Fn_00c705c0(Obj_s0102_cd90* p, int v);
 void Fn_00c8ce40(Obj_s0102_cd90* sort, float r3, int one1, float r2, int one2, float r1, int zero);
 void Fn_00e39ab0(int key, Obj_s0102_cd90* emp, Z3_s0102_cd90* d, Z3_s0102_cd90* c, int v, int zero, Z3_s0102_cd90* b, Z3_s0102_cd90* a);
-void* __cdecl operator_new6(uint, const char*, int, int, const char*, int);   // 0x00f473a0
-void  __cdecl operator_delete__(void*);                                        // 0x00f47380
 void  __cdecl StrCopy(void* dst, const void* src, uint n);                     // 0x011e0744 (memcpy)
 NounMgr*      NounManager_s0102_cd90();                   // 0x00b3d300
 MissionMgr*   GetMissionManager_s0102_cd90();             // 0x00feb9f0
@@ -465,7 +464,7 @@ struct StrVec {
 static __forceinline void PostCommString(const char* s, uint n) {
     StrVec v;
     v.b = 0; v.e = 0; v.c = 0;
-    char* p = (char*)operator_new6(n + 1, "Simulator", 0, 0,
+    char* p = (char*)operator new[](n + 1, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     v.c = p + n + 1;
     v.b = p;
@@ -473,7 +472,7 @@ static __forceinline void PostCommString(const char* s, uint n) {
     v.e = p + n;
     *v.e = 0;
     Fn_00b3d4a0_s0102_cd90()->m_aea230(&v);
-    if ((v.c - v.b) > 1 && v.b) operator_delete__(v.b);
+    if ((v.c - v.b) > 1 && v.b) operator delete[](v.b);
 }
 struct IRel { virtual void v0(); virtual void Release(); };
 struct UIMessage {
@@ -555,7 +554,6 @@ struct cStarRecordRef {
 struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
 };
-extern "C" cStarManager* __cdecl StarManager_s0102_daa0();        // 0x00b3d2a0
 extern "C" void*        __cdecl GetUFOSimulator_s0102_daa0();     // 0x00ffbe50
 struct tStarSearchCriteria {
     uint  mFlags;       // +0x00 = 0x1fff
@@ -1012,7 +1010,7 @@ void Shutdown(void)
     if (!IsWorldLayoutFlagSet(2))
         return;
 
-    LaunchData* obj = (LaunchData*)operator_new6(0x9c, "App", 0, 0, 0, 0);
+    LaunchData* obj = (LaunchData*)operator new[](0x9c, "App", 0, 0, 0, 0);
     if (obj) {
         obj->m_5a9080();
         if (obj) vc0<void>(obj, 4);
@@ -1095,7 +1093,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
     float maxDistance = ((cUFOSimulator*)GetUFOSimulator_s0102_daa0())->GetMaxTravelDistance();
     criteria.mMaxDistance = maxDistance;
 
-    cStarManager* starMgr = StarManager_s0102_daa0();
+    cStarManager* starMgr = (cStarManager*)SP::StarManager();
     starMgr->GetStarRecords(cities, &criteria, &star);
 
     // ---- Phase 2: pick the closest civilization per avatar.

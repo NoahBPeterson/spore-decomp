@@ -12,6 +12,9 @@ extern "C" char g_16fa38c[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include <xmmintrin.h>
+#include "SP/Accessor.h"
+struct VertexRange;
+int LockVertexRange(unsigned int, VertexRange*);  // 0x004cdd70
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cRenderTargetRectID;
 
@@ -55,7 +58,6 @@ struct VPi {
 };
 uint32_t RwStreamX(uint32_t);                          // 0x011fd790
 void RwStreamY(uint32_t, void*);                       // 0x011fd7b0
-void RwGfxCall(int, void*);                            // 0x004cdd70
 void StateCacheEnd();                                  // 0x011fd820
 void RwShutdown2();                                    // 0x011fd7d0
 int  RwCheck();                                        // 0x011f3f20
@@ -88,7 +90,6 @@ virtual void m8();
 virtual void m9();
     virtual MaterialObj* GetMaterial(uint32_t id);     // +0x28
 };
-IMaterialManager* GetMaterialManager();                // 0x0067dd70
 struct RwShaderConsts { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
 extern RwShaderConsts g_15ded98;
 struct SseVec4 {
@@ -328,7 +329,7 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
     SetRenderState(0xa8, writemask & g_15dea68);
     if (material == 0)
         material = (maxtexture != 0 ? 0x9f4dd1ca : 0) + 0xf8b396;
-    EmbeddedState* shaderState = GetMaterialManager()->GetMaterial(material)->mState;
+    EmbeddedState* shaderState = ((IMaterialManager*)SP::MaterialManager())->GetMaterial(material)->mState;
     for (int i = 0; i < maxtexture; ++i) {
         if ((((1 << i) & shaderState->m_hardStateDirty) != 0) ? 1 : 0)
             shaderState->SetRaster(i, textures[i]);
@@ -350,7 +351,7 @@ uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
     char local_8[4];
     RwStreamY((uint32_t)st, local_8);
     *(uint32_t*)0x015dec08 = chosen * 3;
-    RwGfxCall(chosen * 3, (void*)0x015dec08);
+    LockVertexRange(chosen * 3, (VertexRange*)0x015dec08);
     return chosen;
 }
 

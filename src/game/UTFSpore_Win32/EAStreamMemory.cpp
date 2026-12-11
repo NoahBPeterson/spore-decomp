@@ -10,7 +10,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 extern "C" unsigned __cdecl strlen(const char*);
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
@@ -32,7 +31,6 @@ namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb
 typedef unsigned int uint32;
 typedef unsigned int size_type;
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 namespace EA {
 namespace IO {
@@ -422,7 +420,7 @@ void* FUN_0093c210(void* self, unsigned char flags)
         EA::IO::SharedRelease(p);
     *(void**)self = (void*)&g_vtbl_gfar;
     if (flags & 1)
-        EASTL_deallocate(self);
+        operator delete[](self);
     return self;
 }
 

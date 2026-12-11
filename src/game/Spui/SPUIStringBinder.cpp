@@ -8,9 +8,10 @@
 #include <new>
 #include <intrin.h>
 #include "cSPUILayout.h"
+struct CursorResource;
+bool __stdcall LoadCursorFromFile(wchar_t const*, CursorResource*);  // 0x008026b0
 
 // ---- items of slice s008019f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool __stdcall Sub_8026b0(const wchar_t* name, void* info);
 struct C_802870 { unsigned f(unsigned arg); };
 unsigned C_802870::f(unsigned arg) {
   if (arg != 0x2f009dd0)
@@ -54,7 +55,7 @@ uint8_t C_801d80::f(void* param_2, int param_3, int param_4)
       ((void(__thiscall*)(void*, int, int))((*(void***)a)[0x30 / 4]))(a, n, n);
       fs.Write((void*)n, n);
       fs.Close();
-      result = (uint8_t)Sub_8026b0((wchar_t*)pathbuf, param_2);
+      result = (uint8_t)LoadCursorFromFile((wchar_t*)pathbuf, (CursorResource*)param_2);
       File_Remove((wchar_t*)pathbuf);
       if (n && *(int*)(n - 4))
         operator delete[]((void*)n);

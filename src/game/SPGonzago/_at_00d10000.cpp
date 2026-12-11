@@ -25,6 +25,8 @@
 #include "SP/cTribe.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+struct Spatial;
+void __fastcall F8a420(Spatial*);  // 0x00c8a420
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
 cIPropertyManager* PropertyManager();  // 0x0067de30
@@ -103,7 +105,6 @@ struct cNounList {
     cNoun** mpBegin;                                        // +0x04
     cNoun** mpEnd;                                          // +0x08
 };
-cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 // ---- items of slice s00d14460 end
 
@@ -122,7 +123,6 @@ typedef unsigned int   uint;
 typedef unsigned char  u8;
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660
 void __fastcall cSpatialObject_ctor(void* self);    // 0x00c89630
-void __fastcall cSpatialObject_dtor(void* self);    // 0x00c8a420
 void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
 struct cGameData {
     void* mpVtbl_00;
@@ -308,7 +308,7 @@ void __stdcall FUN_00d15090(void* pArg)
 {
     FUN_010829f0(pArg);
     if (*(void**)0x0168d248) {
-        cGameNounManager* pManager = SP_GetNounManager();
+        cGameNounManager* pManager = (cGameNounManager*)SP::NounManager();
         cNounList* pList = (cNounList*)pManager->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
                                                                    (void*)0x00acdff0, (void*)0x00b1e500,
                                                                    (void*)0x018c43e8);
@@ -504,7 +504,7 @@ void cRotationBall::FiniBall()
     mName_110.FreeIfOwned();
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
-    cSpatialObject_dtor(sp);
+    F8a420((Spatial*)sp);
     cGameData_dtor(this);
 }
 

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "hkVector4.h"
 #include <math.h>
+void _hkPoweredChain_RestoreVelocityValue(int, int, unsigned char const*, float*);  // 0x010aed40
 class hkVector8;
 struct hkPoweredChainSolverInfo;
 void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo*, hkVector8*);  // 0x010aef10
@@ -379,8 +380,6 @@ extern "C" void hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* in
 extern "C" void hkPoweredChain_UpdateLuDecomposition(int constraintIndex, int numConstraints,
                                                      hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                      hkPoweredChainConstraintMatrices_s010b_3b20* matrices);
-extern "C" void hkPoweredChain_RestoreVelocityValue(int constraintIndex, int motorIndex,
-                                                    hkPoweredChainSolverInfo* info, hkVector8* rhs);
 static HK_FORCE_INLINE hkReal mulRowA(const hkMatrix3_s010b_3b20& m, int k, hkReal v0, hkReal v1, hkReal v2)
 {
     return ((&m.m_col1.x)[k] * v1 + (&m.m_col2.x)[k] * v2) + (&m.m_col0.x)[k] * v0;
@@ -1157,7 +1156,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
     while (constraintIndex >= 0) {
         hkPoweredChain_UpdateLuDecomposition(constraintIndex, info.m_numConstraints, info.m_motorInfo,
                                              info.m_matrices);
-        hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, &info, info.m_rhs);
+        _hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, (unsigned char const*)&info, (float*)info.m_rhs);
         _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
         constraintIndex = -1;
         motorIndex = -1;

@@ -46,6 +46,15 @@ using EA::Messaging::IHandler;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
 #include "SP/GameMode.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+struct cCreatureData;
+void DestroyCreature(cCreatureData*, unsigned int);  // 0x0102c340
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 bool FUN_0102af80(void*, void*);  // 0x0102af80
 double RandomRange(float);  // 0x0059da80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -83,7 +92,6 @@ struct PlanetGlob {
 };
 extern PlanetGlob* g_planetGlob;   // 0x0168df68
 void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
-void*  __cdecl MessageServer();                // 0x0067dcc0
 struct SpaceGameC;
 SpaceGameC* __cdecl SpaceGameGet();           // 0x01002bd0
 float  __fastcall FUN_00b7e4d0(void* planet);  // 0x00b7e4d0
@@ -91,7 +99,6 @@ float  __fastcall FUN_0104be20(void* t);       // 0x0104be20
 float  __fastcall FUN_0104be30(void* t);       // 0x0104be30
 u8     __fastcall FUN_0104fff0(void* t);       // 0x0104fff0
 bool   __cdecl WriteUint32(void* stream, const u32* v, u32 n, s32 f);
-bool   __cdecl StreamWrite(void* stream, const void* data, s32 n);
 struct PlanetModelC {
   float GetRadiusAt(float* pos);   // 0x00b7ef70
   float GetWaterHeight();          // 0x00b7e390
@@ -290,7 +297,6 @@ MissionMgr*     GetMissionManager();        // 0x00feb9f0
 cTerrainEditor* NounManager_s00c3_89f0();              // 0x00b3d300
 MsgObj*         FUN_010666a0();     // 0x010666a0
 struct MsgHandler5 { uint32_t a, b, c, d, e; };
-void EA_RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x00571db0
 namespace Skinner {
 struct PaintSystem {                       // base, vtbl 0x13eb394
     virtual ~PaintSystem() {}              // trivial: contributes only a vptr
@@ -1063,7 +1069,6 @@ namespace SP {
 cSpaceCombatTuning* GetSpaceCombatTuning();                 // 0x1029940
 }
 namespace SP {
-cStarManager_s00c3_cd60* StarManager();                                // 0xb3d2a0
 }
 namespace SP {
 cRelationshipManager_s00c3_cd60* RelationshipManager();                // 0xb3d2c0
@@ -1087,7 +1092,6 @@ namespace SP {
 cGameViewManager* GameViewManager();                        // 0x1015df0
 }
 namespace SP {
-EA::Swarm::IEffectsManager* EffectsManager();               // 0x67ddd0
 }
 namespace SP {
 cMissionManager* GetMissionManager_s00c3_cd60();                       // 0xfeb9f0
@@ -1104,7 +1108,6 @@ namespace SP {
 void  DropLoot(Vector3_s00c3_cd60 position, cSPGameDataUFO_s00c3_cd60* ufo);      // 0x102ba30
 }
 namespace SP {
-void  OnUFODestroyed(cSPGameDataUFO_s00c3_cd60* ufo, int);             // 0x102c340
 }
 namespace SP {
 void  PostUFOEvent(uint32_t id, cEmpire_s00c3_cd60* empire, const ResourceKey& ufoKey, ResourceKey* a,
@@ -1201,7 +1204,6 @@ void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
 void* __cdecl FUN_00ffbe50();                                  // 0x00ffbe50 GetUFOSimulator
 struct FnFFd8e0 { float __thiscall f(); };                     // 0x00ffd8e0 CalculateMaxHealth
 struct FnFFda80 { float __thiscall f(); };                     // 0x00ffda80 CalculateMaxEnergy
-void* __cdecl FUN_0067dcc0();                                  // 0x0067dcc0 MessageServer
 struct FnC326b0 { void* __thiscall f(int); };                 // 0x00c326b0 cEmpire::GetUFOKey
 struct FnC37180 { void* __thiscall f(void*); };                // 0x00c37180 SetDesiredModel
 struct FnC43fe0 { void* __thiscall f(void*); };                // 0x00c43fe0
@@ -1259,7 +1261,6 @@ struct IRefObject_s00c3_a180 {
 };
 void* __cdecl GetSpaceCombatTuning_s00c3_a180();       // 0x01029940
 int   __cdecl GetPropertyAsFloatArray(void* pList, int id, int* pCount, float** pArray); // 0x006a08b0
-void* __cdecl ToolManager_s00c3_a180();          // 0x00b3d390 ToolManager()
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase); // 0x006a0ae0 (vector reserve)
 struct Fn0104e340 {
     char __thiscall f(void* pEntry, IRefObject_s00c3_a180** ppSlot);   // 0x0104e340 (ret 8)
@@ -1383,7 +1384,6 @@ struct IReleased {
     virtual void q00();                    // +0x00
     virtual int  Release();                // +0x04
 };
-void* __cdecl PropertyManager();            // 0x0067de30
 void* __cdecl SpaceGameGet_s00c3_ae70();               // 0x01002bd0
 struct ToolMgr_s00c3_b5c0 {
     int  CreateToolFromToolID(void* pTool, void* pSlot);    // 0x0104e340 (ret 8)
@@ -2216,12 +2216,12 @@ u8 __fastcall FUN_00c36ee0(Ufo* self, void* dummy, void* stream)
   if (self->p6c8 != 0) {
     void* output = context->GetWriter()->GetSink();
     u8 present = 1;
-    StreamWrite(output, &present, 1);
+    EA::IO::StreamWrite((EA::IO::IStream*)output, &present, 1);
     static_cast<BehTree*>(self->p6c8)->Write(stream);
   } else {
     void* output = context->GetWriter()->GetSink();
     u8 present = 0;
-    StreamWrite(output, &present, 1);
+    EA::IO::StreamWrite((EA::IO::IStream*)output, &present, 1);
   }
   return ok;
 }
@@ -2286,7 +2286,7 @@ void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
     Empire* e = (Empire*)FUN_01021300();
     if (e != 0) {
       e->SetUFOKey(key);
-      void* ms = MessageServer();
+      void* ms = SP::MessageServer();
       ((IMessageServerVtbl*)*(void**)ms)->Post(ms, 0x5da932eu, 0, 0, 0);
     }
   }
@@ -2589,7 +2589,7 @@ PaintSystemExt::~PaintSystemExt()
         uint32_t d = msg.d;
         uint32_t e = msg.e;
         msg.a = 0;
-        EA_RemoveHandler(a, b, c, d, e);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)a, (EA::Messaging::IHandler*)b, (unsigned int const*)c, d, e);
     }
     if (mp04 != 0)
         mp04->Release();
@@ -2761,7 +2761,7 @@ void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180** ppSlot)
         *ppSlot = 0;
         vcall_release8(pOld);           // vtable +0x8
     }
-    ((Fn0104e340*)ToolManager_s00c3_a180())->f(pEntry, ppSlot);
+    ((Fn0104e340*)SP::ToolManager())->f(pEntry, ppSlot);
 }
 
 // @ 0x00c3a9f0
@@ -2846,7 +2846,7 @@ bool cSPGameDataUFO_s00c3_ae70::OnMessage(U32 messageID, int arg)
     if ((messageID == 0x44f1189 || messageID == 0x67b2a95) && *(int*)((char*)this + 0x208) != 0) {
         void* pSpaceGame = SpaceGameGet_s00c3_ae70();
         if (((FnB18E40*)pSpaceGame)->f()) {
-            void* pServer = MessageServer();
+            void* pServer = SP::MessageServer();
             typedef int (__thiscall* Vf)(void*, U32, int, int, int);
             ((Vf)(*(void**)(*(char**)pServer + 0x18)))(pServer, 0x67b2a95, 0, 0, 0);
             return false;
@@ -2894,7 +2894,7 @@ void cUFOKinestheticsTuning_s00c3_ae70::Init()
             }
         }
     };
-    void* pManager = PropertyManager();
+    void* pManager = SP::PropertyManager();
     LocalRefPtr* pProp = (LocalRefPtr*)&mpPropList;
     pProp->Reset();
     typedef void (__thiscall* Vf)(void*, U32, int, void*);
@@ -2918,7 +2918,7 @@ void cUFOKinestheticsTuning_s00c3_ae70::Init()
             }
         }
     };
-    ((LocalAutoHandler*)&md1a8)->AddHandler(MessageServer(), this, gUFOKinestheticsMessageIds);
+    ((LocalAutoHandler*)&md1a8)->AddHandler(SP::MessageServer(), this, gUFOKinestheticsMessageIds);
 }
 
 // @ 0x00c3b880
@@ -3298,7 +3298,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     }
 
     if (mUFOType == 3 && mHealthPoints == mMaxHealthPoints && damage > 0.0f) {
-        cEmpire_s00c3_cd60* empire = StarManager()->GetEmpireByID(GetPoliticalID());
+        cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
         if (empire)
             PlayEmpireHitSound(empire);
     }
@@ -3350,7 +3350,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
             }
 
             if (mUFOType == 3) {
-                cEmpire_s00c3_cd60* empire = StarManager()->GetEmpireByID(GetPoliticalID());
+                cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
                 if (empire)
                     PlayEmpireDestroyedSound(empire);
                 if (GetPoliticalID() != GetPlayerEmpireID()) {
@@ -3365,7 +3365,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                         EventLog()->PostFeedbackEvent(0x86862dec, 0x131a9f54, 0, 0, 1, 0);
                     }
                     EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
-                    if (EffectsManager()->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {
+                    if (((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {
                         Transform transform;
                         transform.SetOffset(GetPosition());
                         effect->SetSourceTransform(transform);
@@ -3379,7 +3379,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     cMission* mission = GetMissionByID(mOwnerMission);
                     if (!mission || !mission->mbIgnoreAwareness)
                         RelationshipManager()->RecordEvent(GetPoliticalID(), attackerPoliticalID, 0x591f833, 1.0f);
-                    cEmpire_s00c3_cd60* empire = StarManager()->GetEmpireByID(GetPoliticalID());
+                    cEmpire_s00c3_cd60* empire = ((cStarManager_s00c3_cd60*)SP::StarManager())->GetEmpireByID(GetPoliticalID());
                     if (empire) {
                         ResourceKey key1(0, 0, 0);
                         ResourceKey key2(0, 0, 0);
@@ -3391,9 +3391,9 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
 
             EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
             if (mUFOType == 4)
-                EffectsManager()->CreateVisualEffect(0x3d6f82d, 0, effect.AsPPTypeParam());
+                ((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3d6f82d, 0, effect.AsPPTypeParam());
             else
-                EffectsManager()->CreateVisualEffect(0x3d6f830, 0, effect.AsPPTypeParam());
+                ((EA::Swarm::IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x3d6f830, 0, effect.AsPPTypeParam());
             if (effect) {
                 int modelIDs[2] = { mModelKeyInstance, mModelKeyGroup };
                 effect->SetIntParams(6, modelIDs, 2);
@@ -3407,7 +3407,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 effect->Start(0);
             }
             destroyed = true;
-            OnUFODestroyed(this, 0);
+            DestroyCreature((cCreatureData*)this, 0);
         }
     }
 
@@ -3653,7 +3653,7 @@ void SP::cSPGameDataUFO::Init(SP::eUFOType a, SP::cEmpire * empire)
         *(float*)(self + 0x7f4) = en;
 
         void* sub = self + 0x5e8;
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         *(void**)(self + 0x804) = ms;
         *(void**)(self + 0x808) = sub;
         *(int*)(self + 0x80c) = 0x146bb58;

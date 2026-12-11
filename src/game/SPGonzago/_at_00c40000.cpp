@@ -30,6 +30,9 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace SP { class cGameNounManager; }
@@ -244,7 +247,6 @@ namespace SP {
 class IProperty;
 }
 namespace SP {
-bool __cdecl GetPropertyAsKey(IProperty* pProperty, uint32_t keyId, void* pOut); // 0x006a1250
 }
 namespace SP {
 struct tUShortVector {
@@ -631,7 +633,7 @@ bool cSPMissionAdventureBase::RerollAdventureAsset()
 namespace SP {
 void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 {
-    GetPropertyAsKey(this_->mpMissionKey, 0xff60c676, pOut);
+    SP::GetPropertyAsKey((SP::cPropertyList const*)this_->mpMissionKey, 0xff60c676, (EA::ResourceMan::Key*)pOut);
 }
 }  // namespace SP
 

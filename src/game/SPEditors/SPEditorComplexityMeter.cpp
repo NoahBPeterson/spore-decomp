@@ -17,6 +17,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -53,7 +54,6 @@ namespace SP {
 uint32_t ColorRGBToU32(const cSPColorRGB* c);              // @ 0x00458a40
 }
 namespace SP {
-uint32_t ColorRGBAToU32(const cSPColorRGBA* c);            // @ 0x004580c0
 }
 void  TrayHide(void* tray);            // @ 0x00605300
 class IMessageServer {
@@ -368,7 +368,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Update(int delta)
         rgba.g = g_highlightRGB[1];
         rgba.b = g_highlightRGB[2];
         rgba.a = ratio;
-        f18->SetColor(SP::ColorRGBAToU32(&rgba));
+        f18->SetColor(ColorRGBAToU32((float const*)&rgba));
 
         f38 += delta;
         if (f38 > g_stepTime) {

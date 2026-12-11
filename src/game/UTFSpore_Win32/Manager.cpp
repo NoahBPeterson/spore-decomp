@@ -15,6 +15,8 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct AutoRefObj;
+AutoRefObj* Fn8defe0(AutoRefObj*, AutoRefObj*, AutoRefObj*);  // 0x008defe0
 struct Iter_008de840;
 Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
 struct Iter_008de840;
@@ -27,7 +29,6 @@ extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
-extern "C" void __cdecl EAOperatorDelete(void* p);                       // 0x00F47380
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
 extern char vtbl_ZBase[];                                                // 0x13effb8
@@ -424,7 +425,6 @@ struct ManagerCacheEntryVec {
     void DestroyRange(ManagerCacheEntry* first, ManagerCacheEntry* last);     // 0x8dede0
 };
 
-void __cdecl MoveDown(ManagerCacheEntry* first, ManagerCacheEntry* last, ManagerCacheEntry* dest); // 0x8defe0
 
 // Local 0x20-byte stack allocator (distinct from 0x24-byte EA::Allocator::StackAllocator).
 struct LocalStackAllocator {
@@ -478,7 +478,7 @@ static void FreeWStringBuffer(void* pBegin, void* pEnd)
 {
     int nBytes = (reinterpret_cast<int>(pEnd) - reinterpret_cast<int>(pBegin)) & ~1;
     if (nBytes > 2 && pBegin != 0)
-        EAOperatorDelete(pBegin);
+        operator delete[](pBegin);
 }
 
 __declspec(noinline) void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest, void* pAlloc);
@@ -1400,7 +1400,7 @@ bool ManagerImpl::RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio)
                 if (_InterlockedExchangeAdd(&it->mp->mRef, 0) == 1)
                     it->mp->OnRemoved();
                 if (it + 1 < mFactories.mpEnd)
-                    MoveDown(it + 1, mFactories.mpEnd, it);
+                    Fn8defe0((AutoRefObj*)(it + 1), (AutoRefObj*)mFactories.mpEnd, (AutoRefObj*)it);
                 --mFactories.mpEnd;
                 ReleaseManagerCacheEntry(mFactories.mpEnd->mp);
                 return true;

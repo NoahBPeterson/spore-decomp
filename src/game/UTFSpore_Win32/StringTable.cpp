@@ -10,7 +10,6 @@ extern "C" char g_1446b40[];
 #include "EA/Allocator/StackAllocator.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  operator_delete(void*) throw();   // 0x00f47380
 #include <intrin.h>
 #include <string.h>
 #include <new>
@@ -88,7 +87,7 @@ struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   __forceinline ~HashSetU32() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
-    if (mnBucketCount > 1) operator_delete(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 struct StringTableFilter : KeyFilter {
@@ -147,7 +146,7 @@ UIStringMan* UIStringMan::ScalarDtor(unsigned flags)
   mList.Destroy();
   mpVtbl = (void**)g_13ef094;
   if (flags & 1)
-    operator_delete(this);
+    operator delete[](this);
   return this;
 }
 

@@ -44,6 +44,14 @@ extern "C" char g_157a1f8[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "SP/Accessor.h"
+struct cSPVector3;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+class Sim;
+struct Obj;
+void FUN_00be9b20(Obj*, Sim*, Obj*, int, float, int, int);  // 0x00be9b20
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 struct Vector3;
 Vector3* FUN_00bcebc0();  // 0x00bcebc0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -207,7 +215,6 @@ struct cGameNounManager {
     void* CreateNoun(u32 id);     // 0x00b20c60
 };
 cGameNounManager* SP_NounManager();                          // 0x00b3d300
-bool  GetPropertyAsVector3(void* list, u32 id, void* out);  // 0x006a1110
 struct Sub34 {                       // +0x34
     void* mVtbl;                     // +0x00
     u8    d[0x64];
@@ -586,7 +593,6 @@ virtual void s24();
 virtual void s28();
     virtual bool CreateEffect(uint id, int unused, IEffect** out);   // 0x2c
 };
-EffectsMgr* __cdecl EffectsManager();                                // 0x0067ddd0
 struct Timer {                           // SP::cSPTimer
     char d[0x20];
     void Restart();                      // 0x00bc3130
@@ -704,7 +710,6 @@ ShipInfo* __cdecl F00ae3370(Combatant* c);                     // 0x00ae3370
 bool __cdecl F01029a10(int empire, PlanetRec* rec);            // 0x01029a10
 struct Flag44 { char pad[0x44]; bool mFlag; };
 Flag44* __cdecl F01021230();                                   // 0x01021230
-void __cdecl F00be9b20(PlanetRec* rec, City* city, int a, uint ownerID, float damage, int attacker, bool b);   // 0x00be9b20
 struct Building {
     void F00bcd690(int a, int type);   // 0x00bcd690 (ret 8)
     virtual void s00();
@@ -1458,7 +1463,6 @@ u8  gTurretVarDescs[0x2d0];   // 0x0156dc20  serializer descriptor
 extern "C" u8  g_13ec458;    // 0x013ec458  base vtable stored by the ctor
 extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
 extern "C" u8  g_1475114;    // 0x01475114  second vtable of the new object
-bool __cdecl EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags); // 0x0093a780
 struct GameDataPart {
     void Read(void* stream);                                   // 0x00b18600
 };
@@ -2558,7 +2562,7 @@ bool cSpatialObject_s00bc_e1e0::FUN_00bce5f0(u32 param_2)
         void* q = *(void**)((char*)p + 0x90);
         if (q != 0) {
             Vec3u v;
-            if (GetPropertyAsVector3(q, 0x475062du, &v))
+            if (SP::GetPropertyAsVector3((SP::cPropertyList const*)q, 0x475062du, (cSPVector3*)&v))
                 m620 = v;
         }
         return true;
@@ -2608,7 +2612,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
     StreamSub* sub = ((StreamObj*)stream)->GetSub();
     u32 tag;
     void* io = sub->GetIO();
-    EA_IO_ReadInt32(io, &tag, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tag, 1, 0);
 
     ((GameDataPart*)this)->Read(stream);
 
@@ -2772,7 +2776,7 @@ Vector3* FUN_00bcebc0()
         }
         if (VC3(bool, pm, 0x2c, u32, 0x4529f96fu, u32, 0x40636200u,
                 void**, &local))
-            GetPropertyAsVector3(local, 0x48f5b53u, &g_v756d754);
+            SP::GetPropertyAsVector3((SP::cPropertyList const*)local, 0x48f5b53u, (cSPVector3*)&g_v756d754);
         if (local != 0)
             VC0(void, local, 4);
     }
@@ -2792,7 +2796,7 @@ Vector3* FUN_00bcec50()
         }
         if (VC3(bool, pm, 0x2c, u32, 0x4529f96fu, u32, 0x40636200u,
                 void**, &local))
-            GetPropertyAsVector3(local, 0x48f5b54u, &g_v756d760);
+            SP::GetPropertyAsVector3((SP::cPropertyList const*)local, 0x48f5b54u, (cSPVector3*)&g_v756d760);
         if (local != 0)
             VC0(void, local, 4);
     }
@@ -2827,7 +2831,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
         }
     } else if (type == 0x10) {
         IEffect* eff = 0;
-        EffectsMgr* mgr = EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         if (eff) {
             IEffect* o = eff;
             eff = 0;
@@ -2910,7 +2914,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             float hi = SP::GetSpaceCombatTuning()->F0102a540();
             float t = (hi - lo) * n + lo;
             city->F00c00b00(0, att);
-            F00be9b20(SP::GetActivePlanetRecord(), city, city->F00bd81f0(), city->GetPoliticalID(),
+            FUN_00be9b20((Obj*)(SP::GetActivePlanetRecord()), (Sim*)city, (Obj*)(city->F00bd81f0()), city->GetPoliticalID(),
                       SP::GetSpaceCombatTuning()->GetCityCaptureFactor() * t * damage, att, false);
             return;
         }
@@ -2930,7 +2934,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
             if (!skip && sp->IsOnView()) {
                 EffectRef ref;
                 ref.p = 0;
-                if (EffectsManager()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
+                if (((EffectsMgr*)SP::EffectsManager())->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
                     XformMsg msg;
                     float h = sp->GetLocalExtents().hi.z + 2.0f;
                     Vector3_s00bc_f6f0 n = SP::normalized_safe(sp->GetPosition());
@@ -2959,7 +2963,7 @@ void BldCombatant::TakeDamage(float damage, uint att, int type, const Vector3_s0
     if (!b->GetOwnerCity()->F00bd9d20() && type != 0xd)
         return;
     b->F00bcd690(0, type);
-    F00be9b20(SP::GetActivePlanetRecord(), b->GetOwnerCity(), b->GetOwnerCity()->F00bd81f0(),
+    FUN_00be9b20((Obj*)(SP::GetActivePlanetRecord()), (Sim*)(b->GetOwnerCity()), (Obj*)(b->GetOwnerCity()->F00bd81f0()),
               b->GetOwnerCity()->GetPoliticalID(), damage, att, type == 0xd);
     return;
 base:

@@ -75,7 +75,6 @@ extern void* g_componentBaseRefCountVtable;          // 0x013f2194
 
 extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
 extern "C" EA::Messaging::Server* EA_Messaging_GetServer(); // 0x00883860
-extern "C" void EASTLDeallocate(void* p);            // 0x00f47380
 
 // Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
 class IBoneMethods {
@@ -1156,7 +1155,7 @@ void VisualEffectRetail::Shutdown()
     mGlobalParams = 0;
     if (params != 0) {
         params->~EffectParamsRetail();
-        EASTLDeallocate(params);
+        operator delete[](params);
         mParams = 0;
     }
     mDesc = 0;

@@ -19,6 +19,7 @@ extern float g_140e8f8;
 #include <math.h>
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -33,7 +34,6 @@ Raster* CreateRaster(int w, int h, int a, int b, int c);
 void    GetImageResource(void* r);
 int*    Property_GetInt(void* prop);
 void*   FUN_0077f040(cShadowWorld* owner, int a, bool b, int c);
-void*   EastlAllocate(unsigned int size, const char* name, int a, int b, int c, int d);
 struct cShadowWorld {
     void** vftable;                 // +0x000
     int    mRefCount;               // +0x004
@@ -224,7 +224,7 @@ void cShadowWorld::Init(int)
         }
     }
 
-    void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
+    void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
         s = FUN_0077f040(this, 0, blur, 0);
     if (s != mRenderShadow) {
@@ -318,7 +318,6 @@ struct cSWsub {
     void FUN_00782660(void* obj, unsigned flag);    // emplace a fresh 16-byte object
     void FUN_00782740(void* obj, unsigned flag);    // emplace from a refcounted object
 };
-void* EastlAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line);
 struct Obj10Primary {
     virtual void p0();
     virtual void p1();
@@ -336,7 +335,7 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
     int nc;
     Obj10(int v) { nc = v; }
     virtual ~Obj10();
-    static void* operator new(size_t s) { return EastlAllocate(s, "Graphics", 0, 0, 0, 0); }
+    static void* operator new(size_t s) { return operator new[](s, "Graphics", 0, 0, 0, 0); }
 };
 void  FUN_00743b50(void* p);
 void  FUN_00576620(void* p);
@@ -437,7 +436,6 @@ float FUN_00782d40(int a, int b);
 // the placement delete is what makes cl emit the EH frame of a `new (p) T(copy)` whose copy ctor can throw
 // (Vec12::push_back 0x782540: the original restores the vector's end pointer through an __ehhandler)
 inline void operator delete(void*, void*) {}
-void  EastlFree(void* p) throw();
 // the destructor's view of Vec12: the storage base frees the heap block, the vector releases each element first
 struct Vec12Storage {
     E12* begin;                     // +0x0
@@ -445,7 +443,7 @@ struct Vec12Storage {
     E12* cap;                       // +0x8
     ~Vec12Storage() {
         if (begin && *(int*)((char*)begin - 4) != 0)
-            EastlFree(begin);
+            operator delete[](begin);
     }
 };
 struct Vec12Obj : Vec12Storage { ~Vec12Obj(); };
@@ -454,7 +452,7 @@ struct E36VecStorage {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
-    ~E36VecStorage() { if (mpBegin && *(int*)(mpBegin - 4) != 0) EastlFree(mpBegin); }
+    ~E36VecStorage() { if (mpBegin && *(int*)(mpBegin - 4) != 0) operator delete[](mpBegin); }
 };
 struct E36Vec : E36VecStorage { ~E36Vec(); };
 __declspec(noinline) void __fastcall FUN_00781CF0(void* v);  // E36 vector destroy

@@ -41,7 +41,6 @@ struct StimSetB {
 };
 struct AvatarN { int Get(); };            // 0x00c04590
 struct NounMgr { AvatarN* GetAvatar(); }; // 0x00b1fdb0
-NounMgr* NounManagerB();                  // 0x00b3d300
 // ---- items of slice s00d60ce0 end
 
 // ---- items of slice s00d61c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -212,7 +211,6 @@ public:
 };
 }
 namespace SP {
-cGameNounManager_s00d6_f1c0* __cdecl NounManager_s00d6_f1c0();                 // 0x00b3d300
 }
 namespace SP {
 class cBehaviorActor {
@@ -310,7 +308,7 @@ float FUN_00d61bb0()
 // @ 0x00d61be0
 float FUN_00d61be0(void* a1)
 {
-    AvatarN* avatar = NounManagerB()->GetAvatar();
+    AvatarN* avatar = ((NounMgr*)SP::NounManager())->GetAvatar();
     Node* n = GetActiveNode();
     if (((u8)(n->mFlags >> 4) & 1) != 0) {
         int x = avatar->Get();
@@ -588,7 +586,7 @@ bool __cdecl FUN_00d6f790(cBehaviorActor* pActor, int p1, int p2, int p3, int p4
     (void)p2;
     (void)p3;
     (void)p4;
-    cAvatar_s00d6_f1c0* pAvatar = NounManager_s00d6_f1c0()->GetAvatar();
+    cAvatar_s00d6_f1c0* pAvatar = ((cGameNounManager_s00d6_f1c0*)SP::NounManager())->GetAvatar();
     uint32_t* pTarget = pAvatar ? &pAvatar->mTargetHandle : 0;
     pActor->PushTargetAction(pTarget, 1, 0);
     pOut[0] = 0;

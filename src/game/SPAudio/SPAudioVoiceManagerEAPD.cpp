@@ -8,7 +8,6 @@
 extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
-extern "C" void __cdecl EASTL_deallocate(void* p);   // 0x00f47380
 static const double gMaxAge = 2.0;   // 0x013f1298
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -196,7 +195,6 @@ extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
 extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
-extern "C" void __cdecl EASTL_deallocate(void* p);   // 0x00f47380
 struct VMNode { unsigned key; unsigned val; VMNode* next; };   // eastl pair node: key, value, next
 struct VMHash {
     int       pad0;
@@ -230,7 +228,7 @@ VMHash::~VMHash() throw()
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
-        EASTL_deallocate(mpBucketArray);
+        operator delete[](mpBucketArray);
 }
 class IVoiceManager {
 public:
@@ -328,7 +326,7 @@ unsigned VMHash::erase(const unsigned& key)
         while (*pBucketArray && key == (*pBucketArray)->key) {
             VMNode* p = *pBucketArray;
             *pBucketArray = p->next;
-            EASTL_deallocate(p);
+            operator delete[](p);
             --mnElementCount;
         }
     }

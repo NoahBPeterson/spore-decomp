@@ -11,6 +11,9 @@ extern "C" void op_del_arr(void* p);   // 0xf47380 operator_delete__
 float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
+int ParseEnum(char const*, int*);  // 0x00840bb0
+namespace eastl { struct string8_s0084_0250; }
+void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
 
 // ---- items of slice s00a6f110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -77,11 +80,9 @@ struct cEffectsParser {
 // ---- items of slice s00a6f110 end
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  MakeCaseInsensitive(void* s);                              // 0x8409b0
 extern "C" void  v00a6e9e0(void** out, void* map);                          // 0xa6e9e0 map find
 extern "C" void  v00a6ea80(void** out, void* map);                          // 0xa6ea80 map insert
 extern "C" void  v00b20930(void** out, void* key);                          // 0xb20930 MapStrFind::Find
-extern "C" unsigned char v00840bb0(const char* s, const void* tbl);         // 0x840bb0 ParseEnum
 extern const char kTextureOpt[] = "texture";   // 0x1455d84 "texture"
 extern const char kDrawOpt[] = "draw";      // 0x1455e94 "draw"
 extern const char kBufferOpt[] = "buffer";    // 0x1455e8c "buffer"
@@ -309,7 +310,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
             char* e = name;
             while (*e) ++e;
             ((EString*)(ebp + 0x3c4))->assign(name, e);
-            MakeCaseInsensitive(ebp + 0x3c4);
+            MakeCaseInsensitive((eastl::string8_s0084_0250*)(ebp + 0x3c4));
             char* ep = ebp + 0xb8;
             void* local[3];
             {
@@ -350,7 +351,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj
         const char* const* oa = args->OptionArguments(kDrawOpt, &lc, 1, 2);
         (void)lc;
         if (oa != 0) {
-            t->mType = (char)v00840bb0(oa[0], gDecalEnumTbl);
+            t->mType = (char)ParseEnum((char const*)oa[0], (int*)gDecalEnumTbl);
             if (lc > 1) {
                 long long r = this->LookupRes(0, oa[1]);
                 t->mResA = (unsigned)r;
@@ -599,7 +600,7 @@ void** HashTable::FindOrInsert(const EString_s00a6_f110__g7& key)
 void DescInstaller::InstallA(const char* name, int index, int arg)
 {
     mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive(&mName);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesA[index];
     HashTable::iterator it = table->find(mName);
@@ -613,7 +614,7 @@ void DescInstaller::InstallA(const char* name, int index, int arg)
 void DescInstaller::InstallB(const char* name, int index, int arg)
 {
     mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive(&mName);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
 
     HashTable* table = &mTablesB[index];
     HashTable::iterator it = table->find(mName);

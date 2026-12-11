@@ -15,6 +15,8 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
@@ -45,7 +47,6 @@ extern void* vtbl_CacheMgrData;      // 0x014084f0
 static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
 
 extern "C" {
-void* RBTreeIncrement(void*);                                       // 0x00921580
 void  RBTreeErase(void*, void*);                                    // 0x00921880
 void  RBTreeInsert(void* n, void* p, void* h, int s);               // 0x009216a0
 void* RBTreeDecrement(void* n);                                     // 0x009215c0
@@ -1070,7 +1071,7 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
   map.find((void**)&node, &key);
   if (node != (AreaMapNode*)&map.head) {
     --map.size;
-    RBTreeIncrement(node);
+    RBTreeIncrement((RBNode*)node);
     RBTreeErase(node, &map.head);
     operator delete[](node);
   }
@@ -1088,7 +1089,6 @@ struct CacheMgrBaseA { virtual void a0(); ~CacheMgrBaseA() {} };
 struct CacheMgrBaseB { virtual void b0(); ~CacheMgrBaseB() {} uint32_t m08; };
 struct CacheMgrOwner { OwnerObj* p; ~CacheMgrOwner() { if (p) p->ref.Release(); } };
 struct CacheMgrMap : AreaMap { ~CacheMgrMap() { Clear(m0c); } };
-void EAFreeNothrow(void* p) throw(); // 0x00f47380
 struct CacheMgrList {
   AreaListNode anchor;
   ~CacheMgrList()
@@ -1097,7 +1097,7 @@ struct CacheMgrList {
     while (it != &anchor) {
       AreaListNode* tmp = it;
       it = it->mpNext;
-      EAFreeNothrow(tmp);
+      operator delete[](tmp);
     }
   }
 };

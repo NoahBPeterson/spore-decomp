@@ -32,6 +32,17 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/GameMode.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct cGameObject;
+void FUN_00e09bf0(cGameObject*);  // 0x00e09bf0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
+void* PosseSim_Instance();  // 0x00d539d0
+struct CNoun;
+bool FUN_00d30f60(CNoun*);  // 0x00d30f60
+namespace SP { class cPropertyList; }
+bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
 int GetRecorderState();  // 0x00435e90
 void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
@@ -191,7 +202,6 @@ void  ToggleBanningContent(void* arg);                   // 0x00dd17f0
 void  EndBanMode(int arg);                               // 0x00dd1840
 void  FUN_00e099d0(void* arg);                           // 0x00e099d0
 void  FUN_00e09a50(void* arg);                           // 0x00e09a50
-void  SPUIHelpers_EndModal(void* window, int a, int b);  // 0x00809c50
 // ---- items of slice s00d2dd20 end
 
 // ---- items of slice s00d2ec50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -365,7 +375,6 @@ ObjHdr* __cdecl FUN_00ae66d0(int h);
 int  __cdecl FUN_00d2e490();
 int  __cdecl FUN_00d2ec30(int h);
 bool __cdecl FUN_00d2ede0(int h);
-bool __cdecl FUN_0064f350(void* a, uint32_t id, int b);
 struct cObjC { char pad[0x110]; int mF110; };
 cObjC* __cdecl FUN_00c0c3c0(void* o);
 struct cEvtTarget { char pad[0x50]; uint32_t mF50; char pad54[0x70 - 0x54]; char mF70; };   // result of the +0xc query
@@ -1123,7 +1132,6 @@ namespace SP {
 cSettingsFlags* CreatureSettings();           // 0x00d51660
 }
 namespace SP {
-cPosseSimulator* PosseSimulatorInstance();    // 0x00d539d0
 }
 namespace SP {
 Vector3_s00d3_5190 normalized_safe(const Vector3_s00d3_5190& v);    // 0x00449c20
@@ -1146,7 +1154,6 @@ namespace SP {
 cCombatant_s00d3_5190* CombatantFromObject(cSpatialObject_s00d3_5190* obj);        // 0x00cb45b0
 }
 namespace SP {
-bool IsSelectableTarget(cCombatant_s00d3_5190* c);                      // 0x00d30f60
 }
 namespace SP {
 cCreatureAnimal_s00d3_5190* AnimalFromCombatant(cCombatant_s00d3_5190* c);         // 0x00ae33b0
@@ -1165,7 +1172,6 @@ namespace SP {
 void TribeToolEndMode(int v);                                // 0x00e09a50
 }
 namespace SP {
-void TribeToolConfirm(void* obj);                            // 0x00e09bf0
 }
 namespace SP {
 void SetAvatarMoveTarget(cCreatureAnimal_s00d3_5190* avatar, const Vector3_s00d3_5190& target);   // 0x00d2ec50
@@ -1284,7 +1290,7 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
       if (obj->GetModel()->mf8c > 0.0f)
         continue;
       cCombatant_s00d3_5190* c = CombatantFromObject(obj);
-      if (!IsSelectableTarget(c))
+      if (!FUN_00d30f60((CNoun*)c))
         continue;
       if (c == &avatar->mCombatant)
         continue;
@@ -1955,7 +1961,6 @@ static SortRef* Partition(SortRef* first, SortRef* last, SortCompare& comp) {
 // ---- items of slice s00d32fd0 end
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl X_RBTreeIncrement(void*);             // 0x00921580
 struct cSPVector3_s00d3_77f0 { float x, y, z; };
 typedef void  (__thiscall *FnV0)(void*);
 typedef void  (__thiscall *FnVI0)(void*, int);
@@ -2356,7 +2361,7 @@ bool cCreatureModeInputStrategy::IsStrafeRightDown()
 bool __stdcall OnDisplayStrategyModal(void* window, unsigned int* msg)
 {
     if (msg[2] == 0x287259f6u && msg[3] == 0x01788526u) {
-        SPUIHelpers_EndModal(window, 0, 1);
+        SPUIHelpers::EndModal((EA::UTFWin::IWindow*)window, 0, 1);
         return true;
     }
     return false;
@@ -2665,7 +2670,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (c->GetSocialGoal() == 0 && c->VSlotD4()) return 0x10;
             return 0xf;
         }
-        if (FUN_0064f350(cCreatureModeStrategy_s00d2_f940::Instance()->mRefB4.get(), 0x39b674a2, 0) &&
+        if (ParseHelper((SP::cPropertyList*)(cCreatureModeStrategy_s00d2_f940::Instance()->mRefB4.get()), 0x39b674a2, 0) &&
             avatar->FUN_00c13c60((int)((char*)c + 0xc0), 0, 1))
             return 0x19;
         return sameTeam ? 0 : 0x11;
@@ -3481,7 +3486,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
       if (ref) {
         void* obj = ref->GetObject();
         if (obj)
-          TribeToolConfirm(obj);
+          FUN_00e09bf0((cGameObject*)obj);
       }
     } else if (messageID == 0x62663dd) {
       BeginTribeToolMode();
@@ -3509,7 +3514,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   if ((CreatureSettings()->mFlags >> 4) & 1) {
     if (messageID == 0x1c41da1) {
       avatar->SetFlagE8(1);
-      cPosseSimulator* posse = PosseSimulatorInstance();
+      cPosseSimulator* posse = (cPosseSimulator*)PosseSim_Instance();
       if (posse)
         posse->Disband(1);
       avatar->SetCreatureTarget(0, false, 0);
@@ -3548,7 +3553,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     int maxLevel = 4;
     int level = avatar->GetCurrentBrainLevel() + 1;
     avatar->SetCurrentBrainLevel(maxLevel < level ? maxLevel : level);
-    cPosseSimulator* posse = PosseSimulatorInstance();
+    cPosseSimulator* posse = (cPosseSimulator*)PosseSim_Instance();
     if (posse)
       posse->mState = 3;
     return true;
@@ -3844,7 +3849,7 @@ void cScenarioEditModeInputStrategy::CleanUp()
 
     // release the objects stored in the +0x6c layout tree
     for (void* node = mTree6c.mEnd; node != (void*)&mTree6c.mSelf;
-         node = X_RBTreeIncrement(node))
+         node = RBTreeIncrement((RBNode*)node))
     {
         void** slot = (void**)((char*)node + 0x14);
         void* obj = *slot;

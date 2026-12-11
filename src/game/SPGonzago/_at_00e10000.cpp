@@ -24,26 +24,26 @@ extern "C" char g_14803ac[];
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
-extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
-extern "C" void  *operator_delete_array(void *p);           // 0x00f47380
 extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
-extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
-extern "C" void  *operator_delete_array(void *p);           // 0x00f47380
 extern "C" void  *FUN_00b3d3f0();                           // 0x00b3d3f0
 extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
-extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 extern char vtbl_14800bc[], vtbl_14800a0[], vtbl_1480098[];   // 0x014800bc, 0x014800a0, 0x01480098
 extern char vtbl_13eb394[], vtbl_13eb938[], vtbl_13ec458[];   // 0x013eb394, 0x013eb938, 0x013ec458
@@ -125,7 +125,7 @@ void cUIMissionCardPanel::ForEach(u32 a, u32 b)
     while (node != base) {
         void *obj = *(void **)((u8 *)node + 0x14);
         ((void (__thiscall *)(void *, u32))(*(void ***)obj)[0x18 / 4])(obj, b);
-        node = FUN_00921580(node);
+        node = RBTreeIncrement((RBNode*)node);
     }
 }
 // ---- items of slice s00e17c10 end
@@ -134,7 +134,6 @@ void cUIMissionCardPanel::ForEach(u32 a, u32 b)
 extern "C" void   FUN_00e30a60(void *o, u32 v);             // 0x00e30a60
 extern "C" void   FUN_00e30ae0(void *o, u32 v);             // 0x00e30ae0
 extern "C" void   FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e); // 0x00571db0 RemoveHandler
-extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 
 // ---- items of slice s00e18d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -251,11 +250,9 @@ void* GET_CivModeStrategy();                            // 0x00cf74c0
 void* SP_TribeModeStrategy_Instance();                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
-void  SPUIHelpers_EndModal(void* win, int a, int b);    // 0x00809c50 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
 void  EA_Messaging_RemoveHandler(void* s, void* a, void* b, void* c, void* d); // 0x00571db0
 void  eastl_RBTreeInsert(void* node, void* pos, void* header, int flag); // 0x009216a0
-void* eastl_RBTreeIncrement(void* node);                // 0x00921580
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* FUN_00e1f390();   // ctor of badges layout (0xe1f390)
 void* FUN_00e1b2d0();   // ctor (0xe1b2d0)
@@ -350,7 +347,6 @@ private:
     uint8_t mPad00[0x18];       // no data members are read by this file
 };
 void __cdecl SPUIHelpers_BeginModal(IWindow* pWindow, void* pContext, bool bModal);
-void __cdecl SPUIHelpers_EndModal(IWindow* pWindow, int32_t nA, int32_t nB);
 class cGameTimeManager_s00e1_d020 {
 public:
     void IncPauseGate(uint32_t nGate);  // 0x00b32220 (cGameTimeManager::IncPauseGate)
@@ -374,7 +370,7 @@ public:
     ~WString()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin != nullptr)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void push_back(wchar_t wc);                                     // 0x004f6510
@@ -436,7 +432,6 @@ extern "C" char  g_15a51d8[];                                       // 0x015a51d
 // ---- items of slice s00e1d020 end
 
 // ---- items of slice s00e1df10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new_(unsigned size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 struct RefObj {
     virtual void dtor();                                   // +0x00
     virtual void AddRef();                                 // +0x04
@@ -523,7 +518,6 @@ struct PaletteCat {
     uint32_t mPad[0x1b];                                  // +0x0c..+0x73
     uint32_t mE0;                                         // +0x74
 };
-void __cdecl EndModal(void* w, int a, int b);             // 0x00809c50
 void __cdecl StringCtor(void* out, uint32_t id);          // 0x004010a0
 void __cdecl StringCtor2(void* out, uint32_t id);         // 0x005ecf80
 struct Str16 {
@@ -698,7 +692,6 @@ struct Node {
     int mKey;       // +0x10
     Thing* mpObj;   // +0x14
 };
-Node* RBTreeIncrement(Node* node); // 0x00921580
 struct MgrVec {
     void update(int value); // 0x00e30990
 };
@@ -716,7 +709,7 @@ static const char g_allocName_13f6b3c[] = "UI";   // 0x013f6b3c allocation name
 // @ 0x00e188b0
 void cUIMissionCardPanel::InitHints(void *param)
 {
-    void *raw = operator_new(0x18, (u32)g_allocName_13f6b3c, 0, 0, 0, 0);
+    void *raw = operator new[](0x18, (char const*)((u32)g_allocName_13f6b3c), 0, 0, 0, 0);
     cSPUILayout *obj;
     if (raw != 0) {
         obj = new (raw) cSPUILayout();
@@ -763,7 +756,7 @@ void cUIMissionCardPanel::DestroyMembers()
     while (node != base) {
         void *p = node;
         node = *(void **)node;
-        operator_delete_array(p);
+        operator delete[](p);
     }
     if (m_handlerObj != 0) {
         u32 h = (u32)m_handlerObj;
@@ -797,7 +790,7 @@ void cUIMissionCardPanel::ShutdownA()
     while (node != base) {
         void *p = node;
         node = *(void **)node;
-        operator_delete_array(p);
+        operator delete[](p);
     }
     *(void **)base = base;
     *(void **)((u8 *)base + 4) = base;
@@ -814,7 +807,7 @@ void cUIMissionCardPanel::ClearTree()
     while (node != base) {
         void *p = node;
         node = *(void **)node;
-        operator_delete_array(p);
+        operator delete[](p);
     }
     *(void **)base = base;
     *(void **)((u8 *)base + 4) = base;
@@ -829,7 +822,7 @@ void cTreeOwner::FUN_00e18ac0(int value, int updateArg)
     Node* end = &mAnchor;
     while (n != end) {
         n->mpObj->v18(value);
-        n = RBTreeIncrement(n);
+        n = (Node*)RBTreeIncrement((RBNode*)n);
     }
 }
 
@@ -861,7 +854,7 @@ void cUIMissionCardPanel::ShutdownB()
     while (node != base) {
         void *p = node;
         node = *(void **)node;
-        operator_delete_array(p);
+        operator delete[](p);
     }
     *(void **)base = base;
     *(void **)((u8 *)base + 4) = base;
@@ -870,7 +863,7 @@ void cUIMissionCardPanel::ShutdownB()
     while (n2 != b2) {
         void *obj = *(void **)((u8 *)n2 + 0x14);
         ((void (__thiscall *)(void *))(*(void ***)obj)[0x2c / 4])(obj);
-        n2 = FUN_00921580(n2);
+        n2 = RBTreeIncrement((RBNode*)n2);
     }
 }
 
@@ -1016,7 +1009,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
                 unsigned char c = (*(unsigned char(__thiscall**)(int*))((char*)(*(int**)ev) + 0x24))(ev);
                 (*(void(__thiscall**)(void*, int, unsigned char))((char*)Vt(win) + 0x7c))(win, 2, c);
             }
-            node = eastl_RBTreeIncrement(node);
+            node = RBTreeIncrement((RBNode*)node);
         }
     }
     {
@@ -1054,7 +1047,7 @@ void cPanel::FUN_00e19010()
 {
     if (!mLayout || !mLayout->IsVisible()) return;
     FUN_00e18b50();
-    SPUIHelpers_EndModal(mLayout->FindWindowByID(-1, 1), 0, 0);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow*)(mLayout->FindWindowByID(-1, 1)), 0, 0);
     if (mBlurEffect) {
         (*(void(__thiscall**)(void*, int))((char*)Vt(mBlurEffect) + 0xc))(mBlurEffect, 1);
         if (mBlurEffect) {
@@ -1234,7 +1227,7 @@ void cPanel::FUN_00e19630()
     while (it != end) {
         void* ev = *(void**)((char*)it + 0x14);
         (*(void(__thiscall**)(void*))((char*)Vt(ev) + 0x14))(ev);
-        it = eastl_RBTreeIncrement(it);
+        it = RBTreeIncrement((RBNode*)it);
     }
     mTree.FUN_00e19160(*(void**)(self + 0x48));
     void* a = self + 0x40;
@@ -1484,7 +1477,7 @@ void FUN_00e1dbd0()
         IWindow* pWindow = gTradeUI.mLayout.FindWindowByID(0x7d4c266, 1);
         if (pWindow != nullptr) {
             pWindow->SetMode(1, 0);
-            SPUIHelpers_EndModal(pWindow, 0, 1);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)pWindow, 0, 1);
         }
         gTradeUI.mbInitialized = false;
         gTradeUI.mLayout.Shutdown(1);
@@ -1500,7 +1493,7 @@ void* cTradeUI::Destroy(uint32_t nFlags)
     mLayout.Destroy();
     mpVtbl0 = (void*)g_13eb938;
     if ((nFlags & 1) != 0)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1585,7 +1578,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
     if (kind == 0x287259f6) {
         uint32_t sub = (*(uint32_t(__thiscall**)(void))**(void***)msg)();
         if (sub == 0x7d4de46) {
-            EndModal(w, 1, 1);
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w, 1, 1);
             return 0;
         }
         if (sub != 0x5a725b4)
@@ -1793,7 +1786,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
         return;
 
     RefObj* pal = 0;
-    void* mem = operator_new_(0x40, (const char*)0x013f6b3c, 0, 0, 0, 0);
+    void* mem = operator new[](0x40, (const char*)0x013f6b3c, 0, 0, 0, 0);
     if (mem)
         pal = ((PaletteCtor*)mem)->ctor();
     if (pal != (RefObj*)mpPalette) {
@@ -1820,7 +1813,7 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
     }
 
     RefObj* model = 0;
-    void* mem2 = operator_new_(0x34, (const char*)0x013f6b3c, 0, 0, 0, 0);
+    void* mem2 = operator new[](0x34, (const char*)0x013f6b3c, 0, 0, 0, 0);
     if (mem2)
         model = ((PaletteCtor*)mem2)->ctor2();
     if (model != (RefObj*)mpModel) {

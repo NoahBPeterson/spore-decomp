@@ -41,6 +41,16 @@ using SP::cSPMission;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>&, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x004a9b40
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+void* FUN_010666a0();  // 0x010666a0
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
+float FUN_00c375d0(float*);  // 0x00c375d0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cIModelWorld; }
 namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void ReleaseCreaturePosse(void*);  // 0x0102c0c0
@@ -307,7 +317,6 @@ extern void   FUN_00bed920(int a, int b);             // 0xbed920
 extern void*  FUN_0067cab0(int a);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 extern void*  FUN_00b3d3c0(void);                     // 0xb3d3c0
-extern float* FUN_00449c20(float* dst, float* src);   // 0x449c20
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -632,7 +641,6 @@ public:
 bool __stdcall StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget,
                          void* pParam);                             // 0x010568b0
 cGameNounManager* __cdecl NounManager_s0105_6f40();                            // 0x00b3d300
-cEffectsManager_s0105_6f40* __cdecl EffectsManagerPtr_s0105_6f40();                       // 0x0067ddd0
 void __stdcall LaunchProjectile(cSPToolStrategy_s0105_6f40* pSelf, void* pProjectile,
                                 const Vector3* pOrigin,
                                 const Vector3* pTarget);            // 0x010543e0
@@ -651,7 +659,6 @@ float __cdecl FUN_00c41f20();                                       // 0x00c41f2
 cPlanetModel* __cdecl PlanetModel(Vector3* pPosition);              // 0x00ba0cc0
 float __fastcall GetRadiusAt(cPlanetModel* pModel, void*,
                              const Vector3* pPosition);             // 0x00ba0cc0
-Vector3* __cdecl normalized_safe(Vector3* pOut, const Vector3* pIn);   // 0x00449c20
 Vector3* __cdecl OrthogonalVector(Vector3* pOut, const Vector3* pIn);  // 0x006985b0
 bool __stdcall BaseCanUseTool(cSPPlaceObjectToolStrategy* pSelf, bool bArg,
                               int32_t* pOut);                       // 0x01056160
@@ -685,7 +692,6 @@ struct cSpeciesProfile {
     i32   mField50c;                    // 0x50c
 };
 void __cdecl NotifyScannedCreatureSpecies(void* speciesRec, i32 flag);   // 0x01058460
-void* __cdecl GetIconTrayObj();                                          // 0x010666a0
 void __cdecl ShowScanEventLog(i32 v3, i32 v1, i32 v2, void* fn, void* text);   // 0x010531b0
 static inline u32 VT_0C_0(void* p, void* arg)
 {
@@ -1174,7 +1180,6 @@ void __cdecl FUN_00ac0cb0(void* pList, void* pSpecies, int a, int b);  // 0x00ac
 void* __cdecl FUN_00acd2d0(void* pObject, void* pArg);            // 0x00acd2d0
 void* __cdecl FUN_00b90410(void* pManager, void* pSpecies);       // 0x00b90410
 void* __cdecl FUN_0061df40(void* pList, void* pItem);             // 0x0061df40
-void* __cdecl operator_new(uint32_t size, const char* pName, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl FUN_01015df0();                                     // 0x01015df0
 bool __cdecl FUN_01016470(void* pPlant);                          // 0x01016470
 void* __cdecl FUN_01015fa0(void* pPlant);                         // 0x01015fa0
@@ -1258,13 +1263,10 @@ class cEffectFactory;
 cGameNounManager_s0105_b960* NounManager_s0105_b960();                                     // 0x00b3d300
 cSpaceGame* SpaceGameGet_s0105_b960();                                          // 0x01002bd0
 cPlanetModel_s0105_b960* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
-class cGameTerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
-cEffectsManager* EffectsManagerPtr();                                 // 0x0067ddd0
 uint32_t GetPlayerEmpireID();                                         // 0x01021090
-void* __cdecl EAOperatorNew(size_t size, const char* name, int flags, int debugFlags, int file, int line);
 inline void* operator new(size_t n, const char* name, int flags, int debugFlags, int file, int line)
 {
-    return EAOperatorNew(n, name, flags, debugFlags, file, line);
+    return operator new[](n, name, flags, debugFlags, (char const*)file, line);
 }
 void FUN_00fdc340(const Vector3_s0105_b960& position, float radius);             // 0x00fdc340
 void FUN_010527f0(cSpaceToolData_s0105_b960* pTool, uint32_t errorID, int show);  // 0x010527f0
@@ -1272,8 +1274,6 @@ void FUN_01058c90();                                                  // 0x01058
 class cSpaceCombatTuning* GetSpaceCombatTuning();                     // 0x01029940
 cGameObject_s0105_b960* FUN_00ac9310(void** begin, const Vector3_s0105_b960& position, bool);  // 0x00ac9310
 bool FUN_0105a050(cSpaceToolData_s0105_b960* pTool, const Vector3_s0105_b960& position, int a3, int a4);  // 0x0105a050
-void GetPropertyAsKeyInstance(void* propertyList, uint32_t key, void** out);  // 0x006a12a0
-Matrix33& QuaternionToMatrix(Matrix33& out, const Quaternion& q);     // 0x004a9b40
 void FUN_00ff8560(void* impact, const Vector3_s0105_b960& position, float health);  // 0x00ff8560
 void FUN_0102b780(void* impact, const Vector3_s0105_b960& position);             // 0x0102b780
 class cLocatable {                                // transform sub-object (embedded at +0x34 / +0x120)
@@ -1798,7 +1798,6 @@ void __fastcall FUN_00c389c0(void* self, int a, int b);
 void* __fastcall FUN_01050640(void* self);
 void __fastcall FUN_00c75630(void* self);
 void __fastcall FUN_00c73cf0(void* self, int a);
-float __cdecl FUN_00c375d0(void* a);
 float fun_sqrt(float x);
 void* __fastcall FUN_00c37360();
 float __fastcall FUN_00fb7ba0(void* self);
@@ -2124,7 +2123,6 @@ class cRelationshipManager_s0105_93e0 {
 public:
     float RecordEvent(uint32_t empireA, uint32_t empireB, uint32_t eventID, float scale);  // 0x00d06240
 };
-cRelationshipManager_s0105_93e0* RelationshipManager();                        // 0x00b3d2c0
 void DoCommunityReaction(cCity_s0105_93e0* city, float delta, const Vector3_s0105_93e0& position);   // 0x00ff5270
 void DoCommunityReaction(cTribe_s0105_93e0* tribe, float delta, const Vector3_s0105_93e0& position);  // 0x00ff5270
 class cMissionManager {
@@ -2579,7 +2577,6 @@ struct cSPEnergyRepairToolStrategy_0105b0f0 : cSPToolStrategy_0105b0f0 {
 bool __stdcall CanUseToolBase(void* self, Vec3_s0105_aa50* pos, int a3);          // 0x01053980 cSPToolStrategy::CanUseToolAtLocation
 int SetErrorEvent(void* self, int key, int flag);                      // 0x010527f0 cSPToolStrategy::SetErrorEvent
 Planet* PlanetModel_s0105_aa50();                                                 // 0x00b3d350
-Cursor* GetGameTerrainCursor_s0105_aa50();                                        // 0x00b30d70
 WalkAround* F1015df0();                                                // 0x01015df0
 WM* WindowManager();                                                   // 0x0067caa0
 // ---- items of slice s0105aa50 end
@@ -2690,7 +2687,6 @@ public:
                    void* pParam);
 };
 cGameNounManager_s0105_54c0__tools* __cdecl NounManager_s0105_54c0__tools();                         // 0x00b3d300
-cEffectsManager_s0105_54c0__tools* __cdecl EffectsManagerPtr_s0105_54c0__tools();                    // 0x0067ddd0
 void __cdecl LaunchProjectile(cSpaceToolData_s0105_54c0__tools* pTool, void* pProjectile,
                               const Vector3* pOrigin,
                               const Vector3* pDirection);        // 0x010543e0
@@ -3536,7 +3532,7 @@ void __stdcall FUN_010551b0(void* param_1, float* param_2)
     // unit direction of the aim change, falling back to an orthogonal of the
     // old vector when the two are (nearly) coincident.
     Vec3_s0105_4110 unitOld;
-    FUN_00449c20(&unitOld.x, &old.x);
+    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&unitOld.x, (rw::math::fpu::Vector3Template<float, 0> const*)&old.x);
     Vec3_s0105_4110 delta;
     delta.x = nw.x - old.x;
     delta.y = nw.y - old.y;
@@ -3546,9 +3542,9 @@ void __stdcall FUN_010551b0(void* param_1, float* param_2)
     if (len2 <= 1.5258789e-05f) {
         Vec3_s0105_4110 ortho;
         FUN_006985b0(&ortho.x, &unitOld.x);
-        FUN_00449c20(&dir.x, &ortho.x);
+        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&ortho.x);
     } else {
-        FUN_00449c20(&dir.x, &delta.x);
+        SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dir.x, (rw::math::fpu::Vector3Template<float, 0> const*)&delta.x);
     }
 
     // right = dir x unitOld, up = unitOld x right, basis = {right, up, dir}
@@ -3600,7 +3596,7 @@ bool cSPDragInputProjectileToolStrategy::OnMouseUp(cSpaceToolData_s0105_54c0__to
         LaunchProjectile(pTool, pProjectile, &origin, &pTool->mPressedAt);
 
         IEffect_s0105_54c0__tools* pEffect = 0;
-        cEffectsManager_s0105_54c0__tools* pManager = EffectsManagerPtr_s0105_54c0__tools();
+        cEffectsManager_s0105_54c0__tools* pManager = (cEffectsManager_s0105_54c0__tools*)SP::EffectsManager();
         if (pEffect != 0) {
             IEffect_s0105_54c0__tools* pOld = pEffect;
             pEffect = 0;
@@ -3920,7 +3916,7 @@ bool __stdcall CanUseTool_56d30(cSPToolStrategy_s0105_6160* self, int nTarget, i
     void* held = *(void**)((char*)inv + 0x34);
     Vec3 pos;
     Vec3* p = ((Vec3*(__fastcall*)(void*))(((void**)*(void**)held)[0xb]))(held);
-    float radius = FUN_00c375d0(p);
+    float radius = FUN_00c375d0((float*)p);
     (void)planet;
     p = ((Vec3*(__fastcall*)(void*))(((void**)*(void**)held)[0xb]))(held);
     float dx = p->mX, dy = p->mY, dz = p->mZ;
@@ -3998,7 +3994,7 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     LaunchProjectile(pSelf, pNoun, &position, pTarget);
 
     IEffect* pEffect = nullptr;
-    cEffectsManager_s0105_6f40* pManager = EffectsManagerPtr_s0105_6f40();
+    cEffectsManager_s0105_6f40* pManager = (cEffectsManager_s0105_6f40*)SP::EffectsManager();
     if (pEffect != nullptr) {
         pEffect = nullptr;
         pEffect->Release();
@@ -4227,7 +4223,7 @@ bool __stdcall DragInputProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, 
     pSelf->mPressedAt = *pTarget;
     pSelf->mReleasedAt = *pTarget;
 
-    cEffectsManager_s0105_6f40* pManager = EffectsManagerPtr_s0105_6f40();
+    cEffectsManager_s0105_6f40* pManager = (cEffectsManager_s0105_6f40*)SP::EffectsManager();
     IEffectHandle* pHandle = pManager->Acquire(0x3701a5c);
     if (pSelf->mpEffect != nullptr) {
         IEffect* pOld = pSelf->mpEffect;
@@ -4244,11 +4240,11 @@ bool __stdcall DragInputProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, 
     msg.mPosition = *pTarget;
 
     Vector3 facing;
-    normalized_safe(&facing, pTarget);
+    SP::normalized_safe(&facing, pTarget);
     Vector3 up;
     OrthogonalVector(&up, &facing);
     Vector3 up2;
-    normalized_safe(&up2, &up);
+    SP::normalized_safe(&up2, &up);
 
     Vector3 side;
     side.x = facing.y * up2.z - facing.z * up2.y;
@@ -4352,13 +4348,13 @@ extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
 
             if (cPlanet_SetSpeciesAsScanned(planet, sub) == 0) {
                 cPlanet_ResetSpecies(planet, sub, 1, 1);
-                void* tray = GetIconTrayObj();
+                void* tray = FUN_010666a0();
                 void* text = Text_GetText((char*)tray + 0x44);
                 ShowScanEventLog(v3, v1, v2, (void*)0x01052fd0, text);
                 NotifyScannedCreatureSpecies((char*)creature->mpField0b20 + 0x504, 1);
                 ok = 1;
             } else {
-                void* tray = GetIconTrayObj();
+                void* tray = FUN_010666a0();
                 void* text = Text_GetText((char*)tray + 0x58);
                 ShowScanEventLog(v3, v1, v2, 0, text);
             }
@@ -4556,9 +4552,9 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
                     float delta = pTool->GetRelationshipDelta();
                     float reaction = 0.0f;
                     if (delta > 0.0f)
-                        reaction = RelationshipManager()->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e56a, delta);
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e56a, delta);
                     if (delta < 0.0f)
-                        reaction = RelationshipManager()->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
+                        reaction = ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(pCity->GetPoliticalID(), GetPlayerEmpireID(), 0x526e545, fabsf_(delta));
                     DoCommunityReaction(pCity, reaction, pCity->mLocation.GetPosition());
                 }
             }
@@ -4599,7 +4595,7 @@ bool cSPToolStrategy_s0105_93e0::OnHit(cSpaceToolData_s0105_93e0* pTool, const V
                  pNode = eastl::RBTreeIncrement(pNode)) {
                 uint32_t empireID = ((eastl::rbtree_node_s0105_93e0*)pNode)->mValue;
                 if (empireID != playerEmpire)
-                    RelationshipManager()->RecordEvent(empireID, playerEmpire, eventID, delta);
+                    ((cRelationshipManager_s0105_93e0*)SP::RelationshipManager())->RecordEvent(empireID, playerEmpire, eventID, delta);
             }
         }
     }
@@ -4891,7 +4887,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 break;
             }
             case 4: {
-                cSPSpaceInventoryItem_s0105_a110* pItem = (cSPSpaceInventoryItem_s0105_a110*)operator_new(0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
+                cSPSpaceInventoryItem_s0105_a110* pItem = (cSPSpaceInventoryItem_s0105_a110*)operator new[](0x7c, "Simulator/cSpaceInventoryItem", 0, 0, 0, 0);
                 if (pItem)
                     pItem->Construct();
                 FUN_0061df40(0, pItem);
@@ -5115,7 +5111,7 @@ bool __stdcall PlaceColonyCanUseToolAtLocation(Strategy* self, Vec3_s0105_aa50* 
         SetErrorEvent(self, 0xd7ff4c0b, a3);
         return false;
     }
-    Cursor* cur = GetGameTerrainCursor_s0105_aa50();
+    Cursor* cur = (Cursor*)SP_GetGameTerrainCursor();
     ColonyObj* probe = (ColonyObj*)cur->SlotD4();
     if (!probe) return false;
     ColonyObj* obj = (ColonyObj*)probe->SlotB8(0x2450023);
@@ -5185,7 +5181,7 @@ bool cSPPlaceObjectToolStrategy_s0105_b960::CanUseToolAtLocation(cSpaceToolData_
         return false;
     }
 
-    cGameObject_s0105_b960* hover = GetGameTerrainCursor()->GetHoverObject();
+    cGameObject_s0105_b960* hover = ((cGameTerrainCursor*)SP_GetGameTerrainCursor())->GetHoverObject();
     cGameObject_s0105_b960* obj = hover ? hover->Cast(0x2450023) : 0;
     if (obj)
         obj->AddRef();
@@ -5272,16 +5268,16 @@ bool cCropCirclesToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, co
     if (cSPDefaultProjectileWeapon::DoToolAction(pTool, position, a3, 0)) {
         cSpaceGame* game = SpaceGameGet_s0105_b960();
         if (game && SP::GetCurrentGameMode() == SP::kSpaceMode) {
-            cEffectFactory* factory = EffectsManagerPtr()->GetFactory(0x3701a5c);
+            cEffectFactory* factory = ((cEffectsManager*)SP::EffectsManager())->GetFactory(0x3701a5c);
             void* key = 0;
-            GetPropertyAsKeyInstance(pTool->mpToolProperties, 0x719f6876, &key);
+            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)pTool->mpToolProperties, 0x719f6876, (unsigned int*)&key);
             cEffectInstance* effect = 0;
             if (key && factory->CreateInstance(key, 0, &effect)) {
                 XformMsg_s0105_b960 msg;
                 msg.SetPos(position);
                 Quaternion orientation;
                 Matrix33 rot;
-                msg.SetRot(QuaternionToMatrix(
+                msg.SetRot(SP::QuaternionToMatrix(
                     rot, *PlanetModel_s0105_b960()->BuildSurfaceOrientation(&orientation, position)));
                 effect->SetXform(&msg);
                 effect->Enable(0);

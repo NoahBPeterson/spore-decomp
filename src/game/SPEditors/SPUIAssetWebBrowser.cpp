@@ -12,6 +12,8 @@
 #include "SP/cSPUIAssetWebBrowser.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
+struct UIWindowInterface;
+void SetWindowAreaToParent(UIWindowInterface*);  // 0x00806bf0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
@@ -229,7 +231,6 @@ virtual void v8();
   virtual void v10();
   virtual void Unsub(void* h, uint32_t id, int y); // 0x2c
 };
-extern "C" IMessageServer* MessageServer();
 struct FeedList {
   void FUN_005febf0();
   void FUN_005fec90();
@@ -266,7 +267,6 @@ void* FUN_00ef4470(void* tbl);
 int FUN_005467e0();
 void __fastcall FUN_00666af0(FeedKeyObj* self, int edx, void* p);  // 0x666af0 (this in ecx, ret 4)
 void* FUN_00932e80(const char* s, uint32_t seed, int n);  // 0x932e80
-void SPUIHelpers_SetWindowAreaToParent(void* w);
 __declspec(nothrow) void SP_Pollen_GetURL(void* url, void* out);  // 0x6214c0
 void* WinXHTML_GetDocument(void* w);
 void __fastcall cPollinator_SubscribeToFeed_c(void* self, int unused, void* f);
@@ -387,7 +387,7 @@ __declspec(noinline) const char* CharTypeStringFindEnd(const char* pBegin, const
 bool cSPUIAssetWebBrowser::Shutdown()
 {
   if (mMode == 0) {
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub((char*)this + 8, 0xd4231540, (int)0xffffd8f1);
   }
   mFrameSet.FUN_00997140();
@@ -416,9 +416,9 @@ bool cSPUIAssetWebBrowser::Shutdown()
     }
   }
   if (mActive) {
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub((char*)this + 8, 0x3d1cd0b, (int)0xffffd8f1);
-    ms = MessageServer();
+    ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub((char*)this + 8, 0x3ffd8c9, (int)0xffffd8f1);
   }
   return true;
@@ -433,22 +433,22 @@ void cSPUIAssetWebBrowser::SetActive(bool active)
     if (mActive)
       return;
     void* h = (char*)this + 8;
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Sub(h, 0x3d1cd0b);
-    ms = MessageServer();
+    ms = (IMessageServer*)SP::MessageServer();
     ms->Sub(h, 0x3ffd8c9);
-    ms = MessageServer();
+    ms = (IMessageServer*)SP::MessageServer();
     ms->Sub(h, 0x3b60b3ad);
     mActive = true;
   } else {
     if (!mActive)
       return;
     void* h = (char*)this + 8;
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub(h, 0x3d1cd0b, (int)0xffffd8f1);
-    ms = MessageServer();
+    ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub(h, 0x3ffd8c9, (int)0xffffd8f1);
-    ms = MessageServer();
+    ms = (IMessageServer*)SP::MessageServer();
     ms->Unsub(h, 0x3b60b3ad, (int)0xffffd8f1);
     mActive = false;
   }
@@ -463,7 +463,7 @@ void cSPUIAssetWebBrowser::FUN_0065b380()
   if (!w)
     return;
   ((ILayoutObj*)w)->a65(this);
-  SPUIHelpers_SetWindowAreaToParent(w);
+  SetWindowAreaToParent((UIWindowInterface*)w);
   if (mFrameSet.FUN_009979f0(w, 0x61c8dc0)) {
     void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
     mContentRef.Assign(frame ? (char*)frame + 4 : 0);
@@ -588,12 +588,12 @@ void cSPUIAssetWebBrowser::FUN_0065b6b0(int unused, int msg)
       int sel = 0;
       Content36* cv = (Content36*)mpContentWin;
       if (!cv->FUN_005fed70()) {
-        IMessageServer* ms = MessageServer();                   // 0x67dcc0
+        IMessageServer* ms = (IMessageServer*)SP::MessageServer();                   // 0x67dcc0
         void* p = FUN_00932e80("Link_CreateSporecast", 0x13ffe6c, 1);  // 0x932e80
         FeedKeyObj k;
         FUN_00666af0(&k, 0, p);
         ms->Post(0xb3d53f95, &k, 0);
-        ms = MessageServer();
+        ms = (IMessageServer*)SP::MessageServer();
         int n = ((Content36*)mpContentWin)->GetFileCount(0);
         ms->Post(0x639cceb, (void*)n, 0);
         if (k.mpPayload)
@@ -615,9 +615,9 @@ void cSPUIAssetWebBrowser::FUN_0065b6b0(int unused, int msg)
           if (*(int*)(e + 0x68) != 7) {
             if (ctr == (unsigned)sel) {
               int v = FUN_005467e0();                   // 0x5467e0 (result stored to [esp+0x30])
-              IMessageServer* ms = MessageServer();
+              IMessageServer* ms = (IMessageServer*)SP::MessageServer();
               ms->Post(0x6255f5e, &v, 0);
-              ms = MessageServer();
+              ms = (IMessageServer*)SP::MessageServer();
               int n = ((Content36*)mpContentWin)->GetFileCount(0);
               ms->Post(0x639cceb, (void*)n, 0);
               { mState = 0; return; }
@@ -695,7 +695,7 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
   mFrameSet.SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
   mMode = (int)content;
   if (!mMode) {
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     ms->Sub((char*)this + 8, 0xd4231540);
   }
   if (parent != mpParentWin) {
@@ -765,7 +765,7 @@ bool cSPUIAssetWebBrowser::HandleMessage(int id, void* data)
 {
   AssetBrowserMsgHost* self = (AssetBrowserMsgHost*)this;
   if (id == 0x3d1cd0b || id == 0x3ffd8c9) {
-    IMessageServer* ms = MessageServer();                       // 0x67dcc0
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();                       // 0x67dcc0
     ms->Post(0x53dd093, 0, 0);                                  // vtbl[0x14]
     if (self->mpContentWin) {
       _ReadWriteBarrier();
@@ -865,7 +865,7 @@ static inline void FeedEditPostFeedPath(FeedEditStr8* str, FeedEditWStr* path) {
   ((FeedEditVcallSet)FeedEditVslot(q, 0x34))(q, path->a, 0);
 }
 static inline void FeedEditNotifyDir(unsigned long long v) {
-  void* ms = SP::MessageServer();
+  void* ms = (IMessageServer*)SP::MessageServer();
   ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x66fcce4, 0, 0);
   ((FeedEditDirNotify*)FUN_0067cb30())->FUN_006108a0((int)v, (int)(v >> 32));
 }
@@ -954,7 +954,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
         wchar_t* q = s + g_15fa3f4;
         if (q) {
           unsigned long long v = FUN_0092d710(q, 0, 10);
-          void* ms = SP::MessageServer();
+          void* ms = (IMessageServer*)SP::MessageServer();
           ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x6299932, &v, 0);
           return false;
         }
@@ -968,7 +968,7 @@ bool cSPUIFeedEdit::FUN_0065bf20(void* msg, int* data)
       return true;
     }
   } else if (data[2] == 0x287259f6 && data[3] == 0x629c188) {
-    void* ms = SP::MessageServer();
+    void* ms = (IMessageServer*)SP::MessageServer();
     ((FeedEditVcallMsg)FeedEditVslot(ms, 0x14))(ms, 0x62d7860, 0, 0);
     return true;
   }

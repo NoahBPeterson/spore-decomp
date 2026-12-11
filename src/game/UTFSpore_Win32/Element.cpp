@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
+namespace EA { namespace Allocator { class StackAllocator; } }
+void* AllocBlock(unsigned int, EA::Allocator::StackAllocator*);  // 0x008e2540
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_vtbl_element[];      // 0x01436f60  Element vftable
@@ -13,7 +15,6 @@ extern "C" char g_w_013f3858[];        // 0x013f3858  L"id"    (literal in Appen
 extern "C" char g_w_01436c8c[];        // 0x01436c8c  L"class" (literal in AppendAttr)
 extern "C" void* g_wcsicmpPtr;         // 0x013cc50c  msvcr90!_wcsicmp
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-extern "C" void  operator_delete__(void* p);             // 0x00f47380
 #pragma intrinsic(wcscmp)
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -38,8 +39,6 @@ void  Fn8e52e0(void* node);                              // 0x008e52e0  Node::~N
 void  Fn620230(void* list);                              // 0x00620230  IntrusiveList::~IntrusiveList (thiscall)
 void  Fn1154f90(void* p);                                // 0x01154f90
 void  Fn10829f0(void* self, void* v);                    // 0x010829f0
-void* Fn8e2540(u32 n, void* alloc);                      // 0x008e2540 operator new(size, allocator*)
-extern "C" void  operator_delete__(void* p);             // 0x00f47380
 void* Fn8e52b0(void* self, void* doc, int type);         // 0x008e52b0  Node::Init (thiscall)
 struct Node;
 struct Element;
@@ -243,7 +242,7 @@ void* Element::ScalarDeletingDtor(u8 flags)
     ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x18);
     ((void (__thiscall*)(void*))Fn8e52e0)(self);
     if ((flags & 1) != 0)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -395,7 +394,7 @@ void Element::SetAttrChecked(const u16* name, const u16* value)
         if (value != 0) {
             if (self->mpLink == 0) {
                 char* alloc = (char*)self->mpDocument + 8;
-                Link* link = (Link*)Fn8e2540(0x14, alloc);
+                Link* link = (Link*)AllocBlock(0x14, (EA::Allocator::StackAllocator*)alloc);
                 if (link != 0) {
                     link->mpURI = 0;
                     link->mLinkType = 0;

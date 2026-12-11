@@ -4,6 +4,9 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 // unnamed retail callees and globals (address in the comment)
 extern char gEastlAllocator;                 // 0x013ebb38
@@ -16,8 +19,6 @@ class IMessageServer {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
   virtual void AddHandler(void* pHandler, uint32_t nMessageId);   // +0x24
 };
-void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, int nIdCount,
-                   int nPriority);   // 0x00571db0
 extern char gEastlAllocator;                 // 0x013ebb38
 namespace SP {
 struct cTuningEntry {
@@ -178,7 +179,7 @@ void cTuningEntrySet::Release()
   if (mpServer != 0) {
     IMessageServer* pServer = mpServer;
     mpServer = 0;
-    RemoveHandler(pServer, mpHandler, mpIdArray, mnIdCount, mnPriority);
+    EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (unsigned int const*)mpIdArray, mnIdCount, mnPriority);
   }
   mEntries.EraseRange(mEntries.mpBegin, mEntries.mpEnd);
 }

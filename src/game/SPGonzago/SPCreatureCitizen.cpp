@@ -45,6 +45,14 @@ extern "C" char g_146ad60[];
 #include "sse_helpers.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+namespace Simulator { struct cCreatureBase; }
+void __fastcall FUN_00c0ba10(Simulator::cCreatureBase*);  // 0x00c0ba10
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+struct cGridQueue;
+bool Grid_HasValidIndex(cGridQueue*);  // 0x00bc8fa0
+struct QueuedBlender;
+bool FindGoalByID(QueuedBlender*, int, int*);  // 0x009ff7c0
 float RandomRange(float, float);  // 0x00572a10
 float FUN_00c0b440(unsigned int);  // 0x00c0b440
 namespace SP { class cGameTimeManager; }
@@ -632,7 +640,6 @@ extern f32   gF_0158121c;                        // 0x0158121c
 u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
 u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
 u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
-void  __cdecl FUN_009ff7c0(u32 a1, u32 a2, void* a3);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
 void* __cdecl FUN_004d9050(void* a1);                // 0x004d9050
@@ -1164,17 +1171,14 @@ public:
     int32_t mnFlagsB;
     int32_t mnFlagsC;
 };
-cSimulatorService* GetSimulatorService();       // 0x00b3d310
 void PlanetLocomotionStrategy();
 void SpaceLocomotionStrategy();
-void __fastcall RestartCitizenTimers(cCreatureCitizen* pCitizen);   // 0x00c0ba10
 int32_t UpdateCitizenEffects();                 // 0x00c0b770
 void ForceOrdersUpdate(cCreatureCitizen* pCitizen);   // 0x00c26450
 void __stdcall RebuildCitizenOrderList(int32_t nIndex);   // 0x00c26310
 void PlayCitizenEffect(int32_t nEffect, int32_t nFlags, float fScale, void* pTarget);
 void OnCitizenFlagChanged(int32_t nId, int32_t nValue);
 int32_t GetSettingId(void* pKey);               // 0x00401090
-void FUN_00bc8fa0(void* pData);
 void* FUN_00b6f0c0(void* pData);
 void FUN_00c21090();
 void FUN_00c24110(cCreatureCitizen* pCitizen);
@@ -2515,7 +2519,6 @@ public:
     int GetAttitude(unsigned subject, unsigned other, int flags); // 0x00d00a70
 };
 CitizenSpeciesRelationshipManager* GetCitizenSpeciesRelationshipManager(); // 0x00b3d4c0
-CitizenRelationshipManager* GetCitizenRelationshipManager(); // 0x00b3d2c0
 
 // @ 0x00c23da0
 bool cSPCreatureCitizen::IsBefriended() const
@@ -2527,7 +2530,7 @@ bool cSPCreatureCitizen::IsBefriended() const
             CitizenTribeView* playerTribe = reinterpret_cast<CitizenTribeView*>(
                 static_cast<SP::cGameNounManager*>(SP::NounManager())->GetPlayerTribe());
             CitizenTribeView* tribe = citizen->mpOwnerTribe;
-            befriended = GetCitizenRelationshipManager()->GetAttitude(
+            befriended = ((CitizenRelationshipManager*)SP::RelationshipManager())->GetAttitude(
                 tribe->mpVTable->GetPoliticalID(tribe),
                 playerTribe->mpVTable->GetPoliticalID(playerTribe), 1) == 4;
         }
@@ -2584,7 +2587,7 @@ u32 cCreatureBase_s00c2_3f80::FUN_00c23f80(u32 param_2, u32 param_3, u32 param_4
             *(u32*)((u8*)s + 0x08) = param_5;
             void* animWorld = mpAnimWorld_b54;
             u32 guid = 0;
-            FUN_009ff7c0(*(u32*)((u8*)animWorld + 0x184), MOPS(this)->FUN_00c0e040(), &guid);
+            FindGoalByID((QueuedBlender*)(*(u32*)((u8*)animWorld + 0x184)), MOPS(this)->FUN_00c0e040(), (int*)&guid);
             struct { u32 a, b, c; u32 pad[5]; } msg;
             msg.a = slot;
             msg.b = guid;
@@ -3761,13 +3764,13 @@ void cCreatureCitizen::CreateLocomotionStrategy()
     mLocomotion.ResetLocomotion();
 
     if (mpOwnerTribe != nullptr) {
-        mLocomotion.SetStrategy(GetSimulatorService()->GetWorldStrategy());
+        mLocomotion.SetStrategy(((cSimulatorService*)SP::GonzagoPhysics())->GetWorldStrategy());
         return;
     }
 
     mLocomotion.AddStrategy((void*)&PlanetLocomotionStrategy);
     mLocomotion.AddStrategy((void*)&SpaceLocomotionStrategy);
-    mLocomotion.SetStrategy(GetSimulatorService()->GetDefaultStrategy());
+    mLocomotion.SetStrategy(((cSimulatorService*)SP::GonzagoPhysics())->GetDefaultStrategy());
 }
 
 // @ 0x00c26c80
@@ -3798,7 +3801,7 @@ void cCreatureCitizen::UpdateSelectionFlags()
         return;
 
     if (!g_bCitizenQueueInitialized) {
-        FUN_00bc8fa0(&g_citizenQueue);
+        Grid_HasValidIndex((cGridQueue*)&g_citizenQueue);
         g_bCitizenQueueInitialized = 1;
     }
     ((cVarListEditor*)mpFieldB4C)->SetListObject(&g_citizenQueue);
@@ -3864,7 +3867,7 @@ cCreatureCitizen* cCreatureCitizen::Construct()
     mnSpecializedTool = 0;
     mpHitSphere = nullptr;
 
-    RestartCitizenTimers((cCreatureCitizen*)this);
+    FUN_00c0ba10((Simulator::cCreatureBase*)((cCreatureCitizen*)this));
     CreateLocomotionStrategy();
     mTimer.Restart();
 

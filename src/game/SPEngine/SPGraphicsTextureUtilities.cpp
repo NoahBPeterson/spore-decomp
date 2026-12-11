@@ -51,6 +51,14 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
+struct PageRecord;
+PageRecord* CopyPageRecords(PageRecord*, PageRecord*, PageRecord*);  // 0x0076de80
+struct Endpoint;
+void CopyEndpointRange(Endpoint*, Endpoint*, Endpoint const*);  // 0x007af620
+struct cJob;
+void FUN_006b47a0(cJob*);  // 0x006b47a0
+struct IRefCounted;
+IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 
@@ -73,16 +81,12 @@ extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const u
 struct ITextureFactory;
 ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
 struct IPropMgr;
-IPropMgr* __cdecl PropertyManager();                                            // @ 0x0067de30
 bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // @ 0x006a0ae0
-void __cdecl DispatchAsync(struct CJob* j);                                     // @ 0x006b47a0
-void __cdecl RemoveIf(void* a, void* b, void* c);                // @ 0x0076de80
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
 void* __cdecl MoveNodes(void* first, void* last, void* dst);
 void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
-void __cdecl FillRange(void* first, void* last, const void* val);              // @ 0x007af620
 void __cdecl FillN(void* dst, unsigned n, const void* val, ...);               // @ 0x007af670
 void __cdecl DoInsertValue(void* dst, void* src, unsigned size);                // @ 0x011e0744
 bool __cdecl FinishRowJobCallback();                                            // @ 0x007ae910
@@ -445,7 +449,6 @@ struct RefIt {
 struct VecReserve { void Reserve(int n); };
 struct VecGrow { void* Grow(int n, void* first, void* last); };
 struct VecCore { void DestroyRange(void* first, void* last); };
-void** __cdecl CopyPtrs(void** first, void** last, void** dst);                                  // 0x0042f530
 void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
@@ -1903,12 +1906,12 @@ void** VecDst::Assign(MipVec* other)
     } else {
         unsigned int cur = (unsigned int)(mpEnd - mpBegin);
         if (n > cur) {
-            CopyPtrs(otherBegin, otherBegin + cur, mpBegin);
+            CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)(otherBegin + cur), (IRefCounted**)mpBegin);
             void* scratch[4];
             ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
             mpEnd = mpBegin + n;
         } else {
-            void** copyEnd = CopyPtrs(otherBegin, otherEnd, mpBegin);
+            void** copyEnd = (void**)CopyPtrs((IRefCounted**)otherBegin, (IRefCounted**)otherEnd, (IRefCounted**)mpBegin);
             ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
             mpEnd = mpBegin + n;
         }
@@ -1964,13 +1967,13 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
                 UninitCopy(&pos, src, e2, e2, pos);
                 end += n0;
                 MoveNodes2(pos, src, e2);
-                FillRange(pos, pos + n0, &tmp);
+                CopyEndpointRange((Endpoint*)pos, (Endpoint*)(pos + n0), (Endpoint const*)&tmp);
             } else {
                 FillN(e2, n0 - after, &tmp);
                 end += n0 - after;
                 UninitCopy(&pos, pos, e2, end, pos);
                 end += after;
-                FillRange(pos, e2, &tmp);
+                CopyEndpointRange((Endpoint*)pos, (Endpoint*)e2, (Endpoint const*)&tmp);
             }
         }
     } else {
@@ -2057,7 +2060,7 @@ void C20::AddNode(int a, int b)
 {
     T20* b0 = begin;
     T20* e0 = end;
-    RemoveIf(e0, e0, b0);
+    CopyPageRecords((PageRecord*)e0, (PageRecord*)e0, (PageRecord*)b0);
     end -= (e0 - b0);
     UVec* f = &fv;
     unsigned* fe = f->e;
@@ -2081,7 +2084,7 @@ void C20::resize(int n)
         InsertN(e, (unsigned)(n - cnt), &tmp);
     } else {
         T20* ne = begin + n;
-        RemoveIf(e, e, ne);
+        CopyPageRecords((PageRecord*)e, (PageRecord*)e, (PageRecord*)ne);
         end -= (e - ne);
     }
 }
@@ -2151,7 +2154,7 @@ bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool as
             job.p->mpCallback = (void*)&UploadTextureCallback;
             job.p->mpCallbackData = o;
             job.p->mThreadAffinity = 4;
-            DispatchAsync(job.p);
+            FUN_006b47a0((cJob*)job.p);
             job.p->GetStatus();
             ok = true;
         }
@@ -2347,7 +2350,7 @@ void TexPreload::PreloadTextureList(PropKey* key)
     unsigned id = key->inst;
     if (id == 0x40464100) id = 0x40464200;
     PropListRef list;
-    IPropMgr* mgr = PropertyManager();
+    IPropMgr* mgr = (IPropMgr*)SP::PropertyManager();
     list.reset();
     if (mgr->GetPropertyList(key->group, id, &list))
         PreloadTextureList((void*)list.p);

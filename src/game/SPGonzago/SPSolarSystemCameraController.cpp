@@ -22,6 +22,19 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_01043580(float*, float*, float*, float*);  // 0x01043580
+float FUN_00c375d0(float*);  // 0x00c375d0
+void ParseVector3(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930f0
+namespace eastl { class allocator; }
+void ParseFloat(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x006930b0
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 bool c8b520(int);  // 0x00c8b520
 bool FUN_010423d0();  // 0x010423d0
 void FUN_00799320(float*, float*);  // 0x00799320
@@ -60,7 +73,6 @@ struct cVarListSerializer {
     u8   Read(void* o);                      // 0x00693e10 ret 4
 };
 void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x0093aa70 ret 0x10
-void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);   // 0x0093a780 ret 0x10
 struct cSPSimulatorSpaceGame {
     void* GetPlayerInventory();              // 0x00a1ad60 ret 4
 };
@@ -170,7 +182,6 @@ public:
     bool FUN_01044920();
 };
 #define MOPS(p) ((COps*)(p))
-extern void __cdecl FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);
 extern f32 __cdecl FUN_010433e0(void* a, u32 b, f32 c, u32 d);
 extern f32 __cdecl FUN_01043310(void* a, u32 b, f32 c, u32 d);
 struct cGameTimeManager {
@@ -290,7 +301,6 @@ inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
-float       PlanetRadiusAt(const Vector3* p);                                         // 0x00c375d0
 extern const Vector3    kUFOForward;       // 0x015b6de8
 namespace SP {
 class cGameTimeManager_s0101_9090 { public:
@@ -531,7 +541,6 @@ namespace SP {
 void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, int*, float**);     // 0x6a08b0
 }
 namespace SP {
-void __cdecl GetPropertyAsPairArray(IPropertyList*, uint32_t, int*, PairIF**);     // 0x6a0920
 }
 extern VecPairIF g_016dda14, g_016dda28;
 #define READ_BOOL(g, def, id) \
@@ -609,8 +618,6 @@ struct PropDesc {
 };
 extern PropDesc g_props_0c40[11];   // 0x15b6e28  (stride 0x3c)
 int Info_AddOffset(void* p);  // 0x00692ca0
-void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
-void ParseVector3(const char** src, float* out);  // 0x006930f0
 void FUN_00572810();
 void FUN_00694fc0();
 void FUN_00695010();
@@ -1153,7 +1160,6 @@ namespace SP {
 void OffsetFromZoom(Vector3* out, const Vector3* in);                                                    // 0x010424c0
 }
 namespace SP {
-void BuildCameraMatrix(const Vector3* target, const Vector3* eye, const Vector3* up, float* out16);      // 0x01043580
 }
 namespace SP {
 extern float gCamK3d0;   // 0x016dd3d0
@@ -1431,7 +1437,6 @@ static void* VCall0(void* obj, int byte_offset)
 // ---- items of slice s0101ec40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00a1ad60();                     // 0xa1ad60  cSPSimulatorSpaceGame::GetPlayerInventory (thiscall)
 extern "C" void  FUN_0101d130();                     // 0x101d130 (thiscall, 2 args, ret 8)
-extern "C" void  FUN_01043580(void*, void*, void*, void*); // 0x1043580 (cdecl, 4 args)
 extern "C" void  FUN_007c4ba0();                     // 0x7c4ba0  cViewer::FUN_007c4ba0 (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c4bc0();                     // 0x7c4bc0  cViewer::FUN_007c4bc0 (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c5350();                     // 0x7c5350  cViewer::SetViewAngle (thiscall, 1 arg, ret 4)
@@ -1486,7 +1491,7 @@ u8 cSPCameraControllerSolarSystem::Read(void* stream)
     cVarListSerializer buf;
     u32 tmp;
     void* io = ((ISerStream_1017*)stream)->GetHolder()->GetStream();
-    EA_IO_ReadInt32(io, &tmp, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&tmp, 1, 0);
     buf.Ctor(this, g_props_0c40, 0x1a80d26);
     u8 ok = buf.Read(stream);
     if (((ISerStream_1017*)stream)->GetVersion() < 0x220001) {
@@ -1929,7 +1934,7 @@ void cEditorTraceObject::FUN_01018060()
     u32 h = this->m18;
     if (h != 0) {
         this->m18 = 0;
-        FUN_00571db0((void*)h, this->m1C, this->m20, this->m24, this->m28);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)this->m1C, (unsigned int const*)this->m20, this->m24, this->m28);
     }
 
     void* p14 = this->m14;
@@ -2216,7 +2221,7 @@ void SP::cSPSpacePlanetCameraController_s0101_9090::UpdateYaw(float seconds)
             float ratio = speed / ufo->GetMaxGroundSpeed();
             const float& step = Min(ratio, one);
             if (!(0.0f > (dir.z * target.z + dir.y * target.y) + target.x * dir.x) && !ufo->At<bool>(0x608) &&
-                sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z) < PlanetRadiusAt(pPos) + gPlanetCamSnapDistance)
+                sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z) < FUN_00c375d0((float*)pPos) + gPlanetCamSnapDistance)
             {
                 Vector3 toward;
                 const Vector3* r = RotateTowards(&toward, &dir, &target, step * seconds);
@@ -3110,7 +3115,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     target.y = out.y + dir.y;
     target.z = out.z + dir.z;
     float matrix[16];
-    SP::BuildCameraMatrix(&target, &out, &SP::kCamUp, matrix);
+    FUN_01043580((float*)((float*)&target), (float*)((float*)&out), (float*)((float*)&SP::kCamUp), (float*)matrix);
     viewer->SetCameraToWorld(matrix);
     SP::ResetEffectStates();
 }
@@ -3276,7 +3281,7 @@ L_ec80:
   }
 
   float local_40[16];
-  FUN_01043580(pf, (void*)iVar2, pf, local_40);
+  FUN_01043580((float*)pf, (float*)iVar2, (float*)pf, (float*)local_40);
 
   ((void (__thiscall*)(void*, float))FUN_007c4ba0)(param_3, 2.0f);
   ((void (__thiscall*)(void*, float))FUN_007c4bc0)(param_3, 3000.0f);
@@ -3360,7 +3365,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData1 = 0;
         count1 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x632a03b, &count1, &pData1);
+        SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mConfig, 0x632a03b, &count1, (cSPVector2**)&pData1);
         unsigned n = (unsigned)(g_016dda14.end - g_016dda14.begin);
         if ((unsigned)count1 > n) g_016dda14.insertN(g_016dda14.end, count1 - n, fill);
         else g_016dda14.erase(g_016dda14.begin + count1, g_016dda14.end);
@@ -3383,7 +3388,7 @@ void SP::cDefaultCameraController::ReadProperties()
     {
         PairIF fill; pData2 = 0;
         count2 = 0;
-        SP::GetPropertyAsPairArray(mConfig, 0x3a8dee8, &count2, &pData2);
+        SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mConfig, 0x3a8dee8, &count2, (cSPVector2**)&pData2);
         unsigned n = (unsigned)(g_016dda28.end - g_016dda28.begin);
         if ((unsigned)count2 > n) g_016dda28.insertN(g_016dda28.end, count2 - n, fill);
         else {

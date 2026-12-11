@@ -20,6 +20,7 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 
@@ -43,7 +44,6 @@ float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern uint8_t g_forceAspect;                // 0x0153c988
 
-extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
@@ -657,7 +657,7 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     mCamera = (Camera*)DefaultCameraInit_00761380();
     if (mCamera == 0) return false;
     if (mShaderDataRT == 0) {
-        mShaderDataRT = (cShaderDataRenderType*)EANew(8, "Graphics", 0, 0, 0, 0);
+        mShaderDataRT = (cShaderDataRenderType*)operator new[](8, "Graphics", 0, 0, 0, 0);
         mShaderDataRT->mRenderType = (unsigned int)-1;
         mShaderDataRT->mVariantType = 0xff;
     }

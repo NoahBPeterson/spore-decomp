@@ -2,6 +2,8 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+struct TsiHashClass;
+void Delete_hashClass(TsiHashClass*);  // 0x008d1cb0
 void tsi_Error(int, int);  // 0x008d10c0
 struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
@@ -37,7 +39,6 @@ void  tsi_Error(void*, int);                                        // 0x008d10c
 void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
 
 void  Delete_GlyphClass(void* g);                                   // 0x008b0280
-void  Delete_hashClass(void*);                                      // 0x008d1cb0
 int   get_using_uint16_hashClass(void*, int, void*);                // 0x008d1ac0
 T1CharStrings* T1NewCharStrings(tsiMemObject* mem, int count, void* callback, T1Class* owner); // 0x008d1a00
 void  T1AddCharString(T1CharStrings* table, uint32 name, uint16 code, uint16 length); // 0x008d1c50
@@ -1863,7 +1864,7 @@ extern "C" void tsi_DeleteT1Class(T1Class* t)
         tsi_DeAllocMem(t->mem, t->adobeCodes);
         tsi_DeAllocMem(t->mem, t->charStringOffsets);
         tsi_DeAllocMem(t->mem, t->subrs);
-        Delete_hashClass(t->hashClass);
+        Delete_hashClass((TsiHashClass*)t->hashClass);
         tsi_DeAllocMem(t->mem, t);
     }
 }

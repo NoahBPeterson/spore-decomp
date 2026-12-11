@@ -40,6 +40,15 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+bool FUN_006ad050(char*);  // 0x006ad050
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { class Resource; } }
+bool FUN_006acfe0(EA::ResourceMan::Key*, EA::ResourceMan::Resource*);  // 0x006acfe0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+struct EntryFindData;
+void EntryFindFinish(EntryFindData*);  // 0x0092e9b0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -104,14 +113,10 @@ int FUN_00e4a8a0(int type);                                                  // 
 bool FUN_00e4a910(int type);                                                 // 0x00e4a910
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 int FUN_00e82420(int handle, int flags);                                     // 0x00e82420
-void FUN_006acfe0(void* pKey, void* pRes);                                   // 0x006acfe0
-void FUN_006ad050(void* pRes);                                               // 0x006ad050
-void* RBTreeIncrement(void* pNode);                                          // 0x00921580
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
-void DirectoryFindFinish(void* pHandle);                                     // 0x0092e9b0
 struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -453,7 +458,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 void  memcpy_(void* d, const void* s, uint n);   // 0x011e0744
 void  memset_(void* d, int v, uint n);           // 0x011e073e
-uint  FNVHash(const void* s, uint seed, int mode); // 0x00932e80
 void  DoInsertCell(void* at, void* v);           // 0x00a80dd0  SimpleVector<CellData*>::DoInsertValue
 void* NewMapNode(void* map, void* pos, int key); // 0x00b1c3e0  map<int,string>::node alloc/insert
 int   atoi_(const char* s);                      // 0x011e0e4e
@@ -578,7 +582,6 @@ struct StreamBuffer {
 uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
 void* FindFirst(const void* dir, const u16* pat, uint a, uint b);  // 0x0092e730
 void* FindNext(void* h, uint a);                                   // 0x0092e8e0
-void  FindFinish(void* h);                                         // 0x0092e9b0
 int   wcscmp_(const u16* a, const u16* b);
 struct FieldDefArg {
     uint  mPad_00[3];
@@ -704,7 +707,6 @@ extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 void* g_pCellAppData = 0;        // 0x016ad060
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 static inline void** Vt(void* p) { return *(void***)p; }
-void  operator_delete__(void* p);                       // 0x00f47380
 void  FUN_00e824d0();                                   // 0x00e824d0
 void  FUN_00e4bb10();                                   // 0x00e4bb10
 struct cCellAppData {                // object at g_pCellAppData
@@ -856,7 +858,7 @@ int sHash(char const * s)
 {
     if (s == 0)
         return 0;
-    return FNVHash(s, 0x811c9dc5, 1);
+    return EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
 }
 }  // namespace SP
 
@@ -1107,10 +1109,10 @@ void cResourceWriteLock::Release()
         key.mInstance = *(uint32_t*)((char*)pRes + 8);
         key.mType = *(uint32_t*)((char*)pRes + 0x0c);
         key.mGroup = *(uint32_t*)((char*)pRes + 0x10);
-        FUN_006acfe0(&key, pRes);
+        FUN_006acfe0((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)pRes);
         IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
         pManager->v20(mResource[i], 0, gspAppDataGlobals->mUnk24, &context, 0);
-        FUN_006ad050(mResource[i]);
+        FUN_006ad050((char*)mResource[i]);
         cTypeDef* pType;
         for (pType = gspTypes; pType; pType = pType->mpNext) {
             if ((uint32_t)pType->mId == key.mType)
@@ -1155,7 +1157,7 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
     string8 line;
     line.sprintf("%d version", version);
     EA::IO::WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
-    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
+    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement((RBNode*)pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
         entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
@@ -1189,7 +1191,7 @@ bool FUN_00e4b870()
     dir.sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
     void* pFind = DirectoryFindFirst(dir.c_str(), L"*.cel", 0, 0);
     if (pFind) {
-        DirectoryFindFinish(pFind);
+        EntryFindFinish((EntryFindData*)pFind);
         return true;
     }
     return false;
@@ -1251,7 +1253,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
 {
     Ctx* top = (Ctx*)this->mpVecEnd_08[-1];
     FieldRec* rec = top->mpType_10->mpFields_04;
-    uint hash = FNVHash(field, 0x811c9dc5, 1);
+    uint hash = EA::Hash::FNV1_String8((char const*)field, 0x811c9dc5, 1);
     FieldRec* found = 0;
     if (rec->mOffset_08 != -1) {
         for (;;) {
@@ -1416,7 +1418,7 @@ int* MapStrInt::at(const EaString* key)
 void* FUN_00e4be50(const char* s)
 {
     if (s == 0) return 0;
-    uint hash = FNVHash(s, 0x811c9dc5, 1);
+    uint hash = EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
     const char* p = s;
     const char* q = s + 1;
     do { char c = *p; ++p; } while (*(p - 1) != 0);
@@ -1594,7 +1596,7 @@ void SP_sCellResourceCompileAll(const char* dir, void* arg)
         }
         more = FindNext(h, 0) != 0;
     }
-    FindFinish(h);
+    EntryFindFinish((EntryFindData*)h);
 }
 
 // @ 0x00e4c520
@@ -1793,10 +1795,10 @@ void FUN_00e4c9e0()
     cCellAppData* g3 = (cCellAppData*)g_pCellAppData;
     if (g3) {
         void* v = g3->mpBegin44;
-        if (v && *(int*)((char*)v - 4)) operator_delete__(v);
+        if (v && *(int*)((char*)v - 4)) operator delete[](v);
         cSPAppDataGlobals_s00e4_ba40* pGlobals = (cSPAppDataGlobals_s00e4_ba40*)g3;
         pGlobals->mFieldMap_28.NukeSubtree(pGlobals->mFieldMap_28.mRoot_0c);
         pGlobals->mMap_04.SetSerializer();
-        operator_delete__(g3);
+        operator delete[](g3);
     }
 }

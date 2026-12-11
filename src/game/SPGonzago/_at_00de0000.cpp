@@ -5,6 +5,23 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+void FUN_00ddc8d0();  // 0x00ddc8d0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+bool IsKeyDown(unsigned int, unsigned int);  // 0x008d3200
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+struct IRefCounted;
+IRefCounted** CopyPtrs(IRefCounted**, IRefCounted**, IRefCounted**);  // 0x0042f530
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+class tSimContainer;
+void FUN_00de4f50(tSimContainer*, unsigned int);  // 0x00de4f50
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 // unnamed retail callees and globals (address in the comment)
 extern float gInterfaceBlend;
@@ -147,7 +164,6 @@ virtual void V14();
     virtual CRecordStream* GetSource();  // +0x20
     virtual void  V24();
 };
-void EA_IO_ReadInt32(void* stream, void* dst, int count, int separator);  // 0x93a780
 struct CSimMinimapSink {
 virtual void V00();
 virtual void V04();
@@ -204,11 +220,10 @@ struct CDe1d8Block {
     unsigned int mCap;          // +0x08
     void Destroy();             // 0x4b5440
 };
-void __cdecl EA_OperatorDelete(void* p);      // 0xf47380
 __forceinline void FreeStringBuffer(wchar_t* begin, wchar_t* cap) {
     long bytes = (long)((char*)cap - (char*)begin);
     if (((bytes & ~1L) > 2) && begin != 0)
-        EA_OperatorDelete(begin);
+        operator delete[](begin);
 }
 struct CGGEUserData {
     void*           mpVtbl00;      // +0x000
@@ -427,7 +442,6 @@ struct ISaveArea {
     virtual void  V24();
     virtual wchar_t* GetSavePath();    // +0x28
 };
-ISaveArea* __cdecl SP_GetSaveArea(int tag);      // 0x6b1f90
 struct CFileSink {
     virtual void AddRef();                     // +0x00
     virtual void Release();                    // +0x04
@@ -529,7 +543,6 @@ struct Items {
     void SetPair(u64 v);                         // 0x00596d70 ret 8
 };
 u64  FUN_00593980(uint a, uint b);               // cdecl, returns edx:eax
-void FUN_00de4f50(Items* it, int n);             // cdecl
 bool FUN_00685520(int n);                        // cdecl
 struct RbNode {                                     // eastl::rbtree_node_base
     RbNode*  mpLeft;                                // +0x00
@@ -580,7 +593,6 @@ virtual void l8();
 virtual void l9();
 virtual void l10();
                    virtual void Set(uint id, int v); };                   // 0x2c
-MsgServer* SP_MessageServer();                    // 0x0067dcc0
 LayerMgr*  SP_LayerManager();                     // 0x0067cb20
 uint gPanelMessageIds[0x25] = {
     0x04fd2bce, 0x04fd2bd3, 0x04530082, 0x0625d27c, 0x05120263, 0x05b9ba6c, 0x05120264, 0x0574f0a6, 0x064a5044,
@@ -742,7 +754,6 @@ struct GlobalMgr {
 };
 void  FUN_00de4850(void* pThis);                    // 0x00de4850
 void* FUN_00df5f40();                               // 0x00df5f40
-void  RemoveHandler(void* pServer, void* pTarget, uint* pTable, uint nCount, uint nZero);   // 0x00571db0
 struct SimTeardown {
     uint8_t    mPad00[0x10];
     void*      mpServer;                            // +0x10
@@ -792,21 +803,11 @@ void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cac0();   // 0x67cac0  SP::UIHints
 extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
-extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
-extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
-extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
-extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
-extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
-extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
-extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
-extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
-extern "C" void* __cdecl FUN_00921580(void* node);                // 0x921580  RBTreeIncrement
-extern "C" void  __cdecl FUN_00ddc8d0();                          // 0xddc8d0  final teardown
 extern "C" void  __fastcall FUN_0067c3b0(void* self, int, int hint, char flag);      // 0x67c3b0  UIHints::Next
 extern "C" void  __fastcall FUN_007c4010(void* self, int, uint32_t* out);            // 0x7c4010  cViewer::GetRect
 extern "C" void  __fastcall FUN_0080dc50(void* self, int, void* arg);                // 0x80dc50
@@ -1047,7 +1048,7 @@ void __fastcall FUN_00de63e0(void* owner)
     fileName.mpCap = 0;
     fileName.RangeInitialize(L"GGEUserData.dat");
 
-    ISaveArea* area = SP_GetSaveArea(0x4729a47);
+    ISaveArea* area = (ISaveArea*)SP_GetSaveArea(0x4729a47);
     const wchar_t* rawSavePath = area->GetSavePath();
 
     savePath.mpBegin = 0;
@@ -1230,14 +1231,14 @@ void __cdecl FUN_00de6840(CRecordSource* reader, ERBTree* tree)
 
     unsigned int count = 0;
     void* stream = reader->GetSource()->GetStream();
-    EA_IO_ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&count, 1, 0);
     for (unsigned int i = 0; i < count; ++i) {
         unsigned int value;
         void* iter[2];
         union { unsigned int mDword; unsigned char mByte; } flag;
 
         stream = reader->GetSource()->GetStream();
-        EA_IO_ReadInt32(stream, &value, 1, 0);
+        EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&value, 1, 0);
         reader->Next();
         flag.mByte = 0;
         ((CFindMixin*)tree)->insert(iter, &value, flag.mDword);
@@ -1726,15 +1727,15 @@ void Ctl::Ctor()
 
     Assign(mGrid[6], new ("Simulator", 0, 0, 0, 0) Items());
     mGrid[6]->Configure(0xad56080c, 0x4a5c4493, 0x40626000);
-    FUN_00de4f50(mGrid[6], 3);
+    FUN_00de4f50((tSimContainer*)mGrid[6], 3);
 
     Assign(mGrid[7], new ("Simulator", 0, 0, 0, 0) Items());
     mGrid[7]->Configure(0xad56080c, 0x4a5c4493, 0x40626000);
-    FUN_00de4f50(mGrid[7], 6);
+    FUN_00de4f50((tSimContainer*)mGrid[7], 6);
 
     Assign(mGrid[8], new ("Simulator", 0, 0, 0, 0) Items());
     mGrid[8]->Configure(0xad56080c, 0x4a5c4493, 0x40626000);
-    FUN_00de4f50(mGrid[8], 5);
+    FUN_00de4f50((tSimContainer*)mGrid[8], 5);
 
     Assign(mGrid[3], new ("Simulator", 0, 0, 0, 0) Items());
     mGrid[3]->Configure(0, 0, 0x40616000);
@@ -1764,7 +1765,7 @@ void Ctl::Ctor()
     }
 
     void* panel = kGUI_PanelIDs ? kGUI_PanelIDs + 8 : 0;
-    MsgServer* ms = SP_MessageServer();
+    MsgServer* ms = (MsgServer*)SP::MessageServer();
     mServer = ms;
     mTarget = panel;
     mTable  = gPanelMessageIds;
@@ -1792,7 +1793,7 @@ void SimTeardown::Teardown()
     if (mpServer) {
         void* pServer = mpServer;
         mpServer = 0;
-        RemoveHandler(pServer, mpTarget, mpTable, mCount, mZero);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpTarget, (unsigned int const*)mpTable, mCount, mZero);
     }
     ReleaseSlot(mpC160, 4);
     ReleaseSlot(mpC164, 4);
@@ -1833,7 +1834,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     }
 
     // Release every handler stored in the map at +0x124.
-    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = FUN_00921580(node)) {
+    for (void* node = self->mpMapFirst; node != &self->mpMapSentinel; node = RBTreeIncrement(node)) {
         void* handler = *(void**)((char*)node + 0x14);
         VCall0(handler, 0xf);                    // vt +0x3c
     }
@@ -1884,7 +1885,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         void* world = self->mpEffectsWorld;
         void* arg = VCallP(fx, 7);               // vt +0x1c
         VCall1(world, 7, (int)arg);              // vt +0x1c(world's world)
@@ -1913,7 +1914,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             if (*it)
                 VCall1(*it, 3, 1);               // vt +0x0c(1)
         }
-        void** newEnd = (void**)FUN_0042f530(last, last, first);
+        void** newEnd = (void**)CopyPtrs((IRefCounted**)last, (IRefCounted**)last, (IRefCounted**)first);
         for (void** it = newEnd; it < self->mpEffectVecEnd; ++it) {
             if (*it)
                 VCall0(*it, 1);                  // vt +0x04
@@ -1943,14 +1944,14 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             0x8085c4c,
         };
         for (int i = 0; i < 13; ++i) {
-            void* server = FUN_0067dcc0();
+            void* server = SP::MessageServer();
             ((void (__thiscall*)(void*, void*, uint32_t, int))VT(server)[0xb])(
                 server, base + 8, kModeMsgs[i], 0xffffd8f1);
         }
     }
 
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         VCall1(fx, 0x26, 0);                     // vt +0x98(10, 0)
     }
     {
@@ -1958,7 +1959,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall0(world, 0xd);                      // vt +0x34
     }
     {
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         VCall1(fx, 0x14, 0x2dda976);             // vt +0x50(0x2dda976)
     }
 
@@ -1967,7 +1968,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     self->mbC9 = 0;
 
     {
-        void* movie = FUN_0067cb10();
+        void* movie = SP::MovieSystem();
         if (movie)
             VCall1(movie, 0x10, 1);              // vt +0x40(1)
     }
@@ -2025,7 +2026,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         self->mb103 = 0;
 
         uint32_t rect[4] = { 0, 0, 0, 0 };
-        void* app = FUN_0067dd10();
+        void* app = SP::App();
         void* viewer = VCallP(app, 0x16);                    // vt +0x58
         FUN_007c4010(viewer, 0, rect);
 
@@ -2055,7 +2056,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float v = FUN_00dde5c0(self->mp198, 0);
         float av = v < 0 ? -v : v;
         void* p;
-        if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
+        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
             p = self->mp170;
             if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)
@@ -2070,13 +2071,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = FUN_00b3d340();
+                void* galaxy = SP::GamePersistenceManager();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
+                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

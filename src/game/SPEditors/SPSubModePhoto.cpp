@@ -35,6 +35,12 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+struct IPropertyMap;
+bool TryGetUIntProperty(IPropertyMap*, unsigned int, unsigned int*);  // 0x00410370
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
@@ -47,7 +53,6 @@ using SP::cString;
 
 // ---- items of slice s0063d9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cAutoHandler { uint32_t a, b, c, d, e; };
-void RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);   // 0x00571DB0
 struct IMessageServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
     virtual void PostMessage(uint32_t id, void* data, int flags);   // +0x14
@@ -294,7 +299,6 @@ virtual void s7();
 virtual void s8();
 virtual void s9();
                    virtual const wchar_t* GetPath(); };   // +0x28
-ISaveArea* GetSaveArea(uint32_t id);                       // 0x006B1F90 (cdecl)
 struct cAutoHandler_s0063_e880 {
     uint32_t a, b, c, d, e;
     cAutoHandler_s0063_e880() : a(0), b(0), c(0), d(0), e(0) {}
@@ -303,7 +307,7 @@ struct cAutoHandler_s0063_e880 {
         if (a) {
             uint32_t ta = a, tb = b, tc = c, td = d, te = e;
             a = 0;
-            RemoveHandler(ta, tb, tc, td, te);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)ta, (EA::Messaging::IHandler*)tb, (unsigned int const*)tc, td, te);
         }
     }
 };
@@ -705,7 +709,6 @@ namespace Audio {
 IAudioSystem* GetSystemAT_s0064_04f0();        // 0x00A206F0
 }
 }
-bool TryGetUIntProperty(void* propList, uint32_t id, uint32_t* out);      // 0x00410370 (cdecl)
 cUIHints* UIHints();                                                      // 0x0067CAC0
 namespace UI {
 }
@@ -745,7 +748,7 @@ void cSPPlayModeSubModePhoto::Shutdown()
         uint32_t a = mAutoMsgHandler.a, b = mAutoMsgHandler.b, c = mAutoMsgHandler.c;
         uint32_t d = mAutoMsgHandler.d, e = mAutoMsgHandler.e;
         mAutoMsgHandler.a = 0;
-        RemoveHandler(a, b, c, d, e);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)a, (EA::Messaging::IHandler*)b, (unsigned int const*)c, d, e);
     }
     mBrowser.Deactivate();
     mAnim->v3(*(uint32_t*)((char*)mObj4 + 0x364), 0x4330667, 1, 1, 0);
@@ -874,7 +877,7 @@ bool cSPPlayModeSubModePhoto_s0063_e880::IsFlashAIdle()
 void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathA()
 {
     const wchar_t* path = (const wchar_t*)gDialogText;
-    ISaveArea* sa = GetSaveArea(0x11ac196);
+    ISaveArea* sa = (ISaveArea*)SP_GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
     EA::IO::Directory::Exists(path);
@@ -884,7 +887,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathA()
 void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathB()
 {
     const wchar_t* path = (const wchar_t*)gDialogText;
-    ISaveArea* sa = GetSaveArea(0x11ac196);
+    ISaveArea* sa = (ISaveArea*)SP_GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
     FUN_00932960(path);
@@ -1123,7 +1126,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             }
             FUN_0063f060();
             uint32_t value;
-            TryGetUIntProperty(g_PhotoPropList, 0x473b871, &value);
+            TryGetUIntProperty((IPropertyMap*)g_PhotoPropList, 0x473b871, &value);
             SavePhoto(value);
             mUI->SetHighlight(0x445ea50, true);
             MessageServer()->PostMSG(0x52f180, 0x1e, 0);

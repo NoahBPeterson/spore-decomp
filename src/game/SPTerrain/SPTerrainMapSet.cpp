@@ -11,10 +11,10 @@
 #include "cSPVector3.h"
 #include <new>
 #include <math.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern const uint8_t kNibbleScatter[16];                               // 0x01491464  nibble-expansion table
-void* __cdecl operator new[](unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 extern cSPVector3 gDefaultNormal;                                      // 0x016c9c08
 extern cSPVector3 gNormalBias;                                         // 0x015b0fa4
 

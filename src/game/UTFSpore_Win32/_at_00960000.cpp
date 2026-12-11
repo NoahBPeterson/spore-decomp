@@ -13,6 +13,7 @@ extern "C" char g_14422f8[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "EA/Text/GlyphLayoutInfo.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
@@ -118,7 +119,6 @@ extern "C" void FUN_009804c0(void);
 extern "C" void FUN_009806f0(void);
 extern "C" void FUN_0097d9e0(void);
 extern "C" void* FUN_00c033a0(void* a, void* b, void* c);        // 0xc033a0 uninitialized_copy-ish
-extern "C" void* FUN_00f473a0(unsigned size, const char* name, int a, int b, void* alloc, int tag);   // 0xf473a0 EASTL allocate
 extern char g_13ebb38[];   // 0x13ebb38 EASTL allocator
 extern "C" void  FUN_00898550(void* a, unsigned n, void* v);     // uninitialized_fill_n
 extern "C" void  FUN_00c04920(void* sret, void* a, void* b, void* c, void* d); // uninitialized_copy
@@ -422,7 +422,7 @@ void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
         if (want == 0)
             nb = 0;
         else
-            nb = (unsigned char*)FUN_00f473a0(want << 5, "EASTL", 0, 0, g_13ebb38, 0xd1);
+            nb = (unsigned char*)operator new[](want << 5, "EASTL", 0, 0, g_13ebb38, 0xd1);
         unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
         FUN_00898550(mid, n, val);
         unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);

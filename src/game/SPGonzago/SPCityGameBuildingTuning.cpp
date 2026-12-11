@@ -6,6 +6,7 @@
 #include "game/types.h"
 #include <string.h>
 #include <intrin.h>
+#include "SP/Accessor.h"
 
 // ---- items of slice s00cecf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Property {
@@ -41,8 +42,6 @@ virtual void v10();
 virtual void v11();
     virtual bool GetPropertyList(unsigned id, PropList** out);   // +0x30
 };
-PropertyManager* __cdecl PropertyManager_Get();    // 0x67de30 (SP::PropertyManager)
-void  __cdecl operator_delete__(void* p);
 extern PropList* g_propList;             // 0x169c1e4
 struct EStr {                            // eastl::basic_string<char, allocator>
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
@@ -59,7 +58,7 @@ struct TmpStr {                          // temporary built from a literal
         c = b + N;
         *e = 0;
     }
-    void Free() { if (c - b > 1 && b) operator_delete__(b); }
+    void Free() { if (c - b > 1 && b) operator delete[](b); }
 };
 #define SETSTR(field, lit) do { TmpStr<sizeof(lit)> t(lit); \
     if ((EStr*)&t != &(field)) (field).assign(t.b, t.e); _ReadWriteBarrier(); t.Free(); } while (0)
@@ -113,7 +112,7 @@ extern PropList* g_propList;             // 0x169c1e4
 // @ 0x00cecf10
 void cBuildingTuning::SetValues()
 {
-    PropertyManager* pm = PropertyManager_Get();
+    PropertyManager* pm = (PropertyManager*)SP::PropertyManager();
     if (g_propList) {
         PropList* old = g_propList;
         g_propList = 0;

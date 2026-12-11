@@ -28,6 +28,12 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
 #include "SP/GameMode.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+struct InfoRec;
+InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*);  // 0x00be0e80
+struct Rec20;
+Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bf0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cIPropertyManager; }
@@ -206,7 +212,6 @@ virtual void s6();
     virtual void Close();                                      // slot 7 (+0x1c)
     virtual IStreamHolder* Open();                             // slot 8 (+0x20)
 };
-void ReadInt32(void* stream, uint32_t* value, int count, int flags);  // 0x0093a780
 struct cVarListSerializer_s00c0_15e0 {
     uint8_t mStorage[0xa14];
     void Construct(void* record, uint32_t key, uint32_t type);  // 0x00692f90
@@ -223,8 +228,6 @@ struct EmptyBubbleVec {
     void Reserve(int n);                                              // 0x00c00fb0
     void DoInsertValue(cEmptyBubble* pos, const cEmptyBubble* value); // 0x00bde910
 };
-cEmptyBubble* CopyBubbleRange(cEmptyBubble* first, cEmptyBubble* last,
-                              cEmptyBubble* dst);                     // 0x00951bf0
 struct LanePayload;
 struct LaneRec {
     Vec3 mPos;                 // +0x00
@@ -258,7 +261,6 @@ struct LaneRecVec {
     void DoInsertNodeRec(LaneRec* pos, const LaneRec* value);     // 0x00be7aa0
     void DoDestroy(LaneRec* first, LaneRec* last);                // 0x00bdc770
 };
-LaneRec* CopyLaneRange(LaneRec* first, LaneRec* last, LaneRec* dst);  // 0x00be0e80
 struct PtrVec {
     void** mpBegin;
     void** mpEnd;
@@ -506,7 +508,6 @@ struct cCommunity_s00c0_11c0 : cGameData, cISPEditorNameProvider {
 
 // ---- items of slice s00c01310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Elem20_s00c0_1310 { char mBytes[20]; };
-void MoveRange(Elem20_s00c0_1310* first, Elem20_s00c0_1310* last, Elem20_s00c0_1310* dest); // 0x00951bf0
 struct Vec20 {
     char mPad00[0x70];
     Elem20_s00c0_1310* mpBegin; // +0x70
@@ -1023,7 +1024,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
                                             "SPCommunity.cpp", 209);
         else
             newBegin = 0;
-        LaneRec* mid = CopyLaneRange(mpBegin, pos, newBegin);
+        LaneRec* mid = (LaneRec*)CopyInfoRecsFwd((InfoRec*)mpBegin, (InfoRec*)pos, (InfoRec*)newBegin);
         if (mid != 0) {
             // construct the new element member by member (the copy helper is inlined)
             mid->mPos.x = value->mPos.x;
@@ -1035,7 +1036,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
             mid->mRadius = value->mRadius;
             mid->mIndex = value->mIndex;
         }
-        LaneRec* newEnd = CopyLaneRange(pos, end(), mid + 1);
+        LaneRec* newEnd = (LaneRec*)CopyInfoRecsFwd((InfoRec*)pos, (InfoRec*)(end()), (InfoRec*)(mid + 1));
         if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = newBegin;
@@ -1112,7 +1113,7 @@ void Vec20::FUN_00c01310()
 {
     Elem20_s00c0_1310* begin = mpBegin;
     Elem20_s00c0_1310* end = mpEnd;
-    MoveRange(end, end, begin);
+    copy_Rec20((Rec20 const*)end, (Rec20 const*)end, (Rec20*)begin);
     mpEnd -= end - begin;
 }
 
@@ -1123,13 +1124,13 @@ void FUN_00c01ce0(ISerializableObject* object, EmptyBubbleVec* vec)
     cEmptyBubble* end = vec->mpEnd;
     // Inlined vector bookkeeping: the tail copy is an empty range, the end
     // pointer then rewinds onto the begin pointer.
-    CopyBubbleRange(end, end, begin);
+    copy_Rec20((Rec20 const*)end, (Rec20 const*)end, (Rec20*)begin);
     vec->mpEnd -= (end - begin);
 
     uint32_t count = 0;
     IStreamHolder* holder = object->Open();
     void* stream = holder->GetStream();
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&count, 1, 0);
     vec->Reserve((int)count);
 
     for (uint32_t i = 0; i < count; ++i) {
@@ -1200,7 +1201,7 @@ void cCommunity::UpdateLanes()
 {
     LaneRec* begin = mOut.mpBegin;
     LaneRec* end = mOut.mpEnd;
-    LaneRec* it = CopyLaneRange(end, end, begin);
+    LaneRec* it = (LaneRec*)CopyInfoRecsFwd((InfoRec*)end, (InfoRec*)end, (InfoRec*)begin);
     mOut.DoDestroy(it, mOut.mpEnd);
     mOut.mpEnd -= (end - begin);
 
@@ -1351,14 +1352,14 @@ void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
     LaneRec* end = vec->mpEnd;
     // Inlined eastl::vector::erase(begin, end): copy the (empty) tail range,
     // destroy the live range and rewind the end pointer.
-    LaneRec* it = CopyLaneRange(end, end, begin);
+    LaneRec* it = (LaneRec*)CopyInfoRecsFwd((InfoRec*)end, (InfoRec*)end, (InfoRec*)begin);
     vec->DoDestroy(it, vec->mpEnd);
     vec->mpEnd -= (end - begin);
 
     uint32_t count = 0;
     IStreamHolder* holder = object->Open();
     void* stream = holder->GetStream();
-    ReadInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&count, 1, 0);
     vec->ReserveNodes((int)count);
 
     for (uint32_t i = 0; i < count; ++i) {

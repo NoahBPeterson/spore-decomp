@@ -44,6 +44,18 @@ using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
+struct Vec3;
+void ComputeToolEffectPosition(Vec3*, float, float, float, float);  // 0x0104e060
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+struct Planet;
+bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+void* FUN_01021370();  // 0x01021370
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
@@ -163,8 +175,6 @@ void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 u32   __cdecl GetPlayerEmpireID();                            // 0x01021090
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
-bool  __cdecl cSPSpaceCommCanTarget(void* a, void* b);        // 0x0102aa50
-bool  __cdecl cSPSpaceCommCanTarget(void* a, void* b, bool c); // 0x0102aa50 (3-arg)
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
 struct cTerrainSphere;
 struct cTerrainEditor {
@@ -377,8 +387,6 @@ struct cString {
     PropertyList* mpLocalString;
 };
 struct Key { uint32_t instance, type, group; };
-bool GetPropertyAsKeyInstance(PropertyList* pl, uint32_t id, uint32_t* out);
-bool GetPropertyAsText(PropertyList* pl, uint32_t id, int* out);  // 0x006a1360
 void UpdateColorTuning(PropertyList* pl, int* out);  // 0x0104c120
 struct cSPSpaceToolData {
     char pad0[0x2c];
@@ -697,8 +705,6 @@ public:
     cSPToolManager* mpToolManager;              // 0x00
     cSpatialObject* mpToolTarget;               // 0x04
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
 void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
@@ -790,7 +796,6 @@ struct CPropertyList
     virtual void     vfn40();
     virtual uint32_t vfn44(uint32_t nValue);
 };
-CStrategyMap* GetToolStrategyMap();                 // 0x00b3d390: returns [0x0167eb08]
 bool __fastcall SP_cSPTimer_IsRunning(void* pTimer);         // 0x00feba90  SP::cSPTimer::IsRunning
 uint64_t __fastcall SP_cSPTimer_GetElapsedTime(void* pTimer); // 0x00bc3190  SP::cSPTimer::GetElapsedTime
 bool __fastcall FUN_0104ff10(CToolObject* pThis);   // 0x0104ff10
@@ -805,13 +810,12 @@ __forceinline CPropertyList* GetToolProperty(uint32_t nID)
 {
     if (nID)
     {
-        CPropertyList* pList = GetToolStrategyMap()->Find(nID);
+        CPropertyList* pList = ((CStrategyMap*)SP::ToolManager())->Find(nID);
         if (pList)
             return pList;
     }
-    return GetToolStrategyMap()->Find(kDefaultPropertyID);
+    return ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
 }
-eastl::rbtree_node_base* __cdecl FUN_00921580(eastl::rbtree_node_base* pNode);   // 0x00921580 eastl::RBTreeIncrement (not declared in eastl/map.h yet)
 void  __cdecl FUN_00921880(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pHeader); // 0x00921880 eastl::RBTreeErase (not declared yet)
 void  __cdecl FUN_0104ef30();                               // 0x0104ef30 EraseEffectTree (thiscall + node)
 void  __cdecl FUN_00961d60();                               // 0x00961d60 eastl::hashtable::DoFreeNodes
@@ -902,13 +906,11 @@ struct Msg {                       // message posted to the FX system
 };
 void* __cdecl eOperatorNew(unsigned size, const char* name, int a, int b,
                            const char* file, int line);          // 0x00f473a0
-void  __cdecl eOperatorDeleteArray(void* p);                     // 0x00f47380
 void  __cdecl FUN_0104f140(void* a, uint b, void* c);            // 0x0104f140
 void  __cdecl FUN_0104f100(void* a, void* b, void* c, void* d, void* e); // 0x0104f100
 void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
 void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
-bool  __cdecl SP_GetPropertyAsKeyInstance(int obj, uint key, int* out); // 0x006a12a0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
@@ -933,7 +935,6 @@ struct cProperty {
   char*    GetBool();            // 0x0041e920
 };
 struct ArrayHeader { int count; };   // +0x00: element count; buffer begins at +0x04
-cSPToolManager_s0105_0070* __cdecl FUN_00b3d390_s0105_0070();              // 0x00b3d390
 void __cdecl DoChargeEffects(cSPToolManager_s0105_0070* self);  // 0x0104ea80
 struct cSPToolManager_s0105_0070 {
   char     pad00[0x0c];          // +0x00..0x0b
@@ -987,7 +988,6 @@ struct cVec14 {
 
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
-extern "C" void  __cdecl FUN_0104e060(void* pOut, float, float, float, float);       // 0x0104e060  ComputeToolEffectPosition
 extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_00ffbe50(void);                 // 0x00ffbe50  GetUFOSimulator
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
@@ -1184,8 +1184,6 @@ virtual void v24();
 virtual void v28();
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect** dst); // +0x2c
 };
-IEffectsManager* EffectsManager();          // 0x0067ddd0
-IEffectsManager* EffectsManager2();         // 0x0067de30
 struct IMessageManager {
 virtual void v00();
 virtual void v04();
@@ -1328,7 +1326,6 @@ struct cPlanet {
 };
 cPlanet* GetActivePlanet();                 // 0x01021260
 cPlanetRecord* GetActivePlanetRecord();     // 0x010212a0
-cPlanetRecord* GetPlayerHomePlanet();       // 0x01021370
 struct cSpeciesManager {
     void GetMatchingPlantProfiles(PlantProfileArray& dst, int count, uint32_t type);  // 0x004dfd50
     cPlantProfile* GetPlantProfile(const ResourceKey& key);     // 0x004df440
@@ -1987,8 +1984,8 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
         void* s = FUN_00b67740(target);
         result = (u8)b;
         if (s != 0) {
-            result = (u8)cSPSpaceCommCanTarget(
-                s, ((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory(), b);
+            result = (u8)FUN_0102aa50(
+                (Planet*)s, (Planet*)(((cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()), b);
         }
     }
     return result;}
@@ -1999,11 +1996,11 @@ void cSPSpaceToolData::UpdateTuning()
     BaseUpdateTuning();
     if (mName.mpLocalString) {
     mStrategyClassID = 0;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x51191d92, &mWeaponSubtype);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x23fbb0e, &mProjectileType);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x23fbe00, &mProjectileMotion);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x317c936, &mContext);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x10609ee4, &mUpgradeID.instance);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x51191d92, &mWeaponSubtype);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbb0e, &mProjectileType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbe00, &mProjectileMotion);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x317c936, &mContext);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x10609ee4, &mUpgradeID.instance);
     UpdateFlag(0xf0609ed3, 0x20, false);
     UpdateFlag(0x4163a04, 0x40, false);
     UpdateFlag(0x4163a05, 0x80, false);
@@ -2033,7 +2030,7 @@ void cSPSpaceToolData::UpdateTuning()
     UpdateFlag(0x4d4190d, 0x200, true);
     UpdateFlag(0x5e778e7, 0x400, false);
     uint32_t upgradeType = 0;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x711d1aee, &upgradeType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x711d1aee, &upgradeType);
     mUpgradeID.type = upgradeType;
     mUpgradeID.group = 0;
     mAmmoUsedPerShot = 0;
@@ -2043,7 +2040,7 @@ void cSPSpaceToolData::UpdateTuning()
     ReadFloat(0x39a4caf, &mBeamFlags);
     ReadFloat(0x686ef4e, &mPickFlags);
     ReadFloat(0x686f4b2, &mPassFlags);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0xa70d87ac, &mToolType);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0xa70d87ac, &mToolType);
     ReadInt(0x488bb2c, &mCulturalRewardCount);
     ReadInt(0x488bb52, &mMilitaryRewardCount);
     ReadInt(0x488bb57, &mEconomicRewardCount);
@@ -2052,17 +2049,17 @@ void cSPSpaceToolData::UpdateTuning()
     { Property_s0104_cf20* p; PropertyList* pl = mName.mpLocalString;
       if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *p->GetFloat(); hasLob = true; } }
     if (hasLob) mStrategyClassID |= 0x800; else mStrategyClassID &= ~0x800u;
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x47f7359, &mLobAngle);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0bf, &mBeamEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0c2, &mHitGroundEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3138c0c6, &mHitWaterEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3025b14, &mHitCombatantEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x3025b0b, &mMuzzleEffectID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x317b2cc, &mToolProjectileEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x47f7359, &mLobAngle);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0bf, &mBeamEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0c2, &mHitGroundEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0c6, &mHitWaterEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3025b14, &mHitCombatantEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3025b0b, &mMuzzleEffectID);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x317b2cc, &mToolProjectileEffectID);
     ReadFloat(0x30c073a, &mToolTargetEffectID);
     ReadUInt(0x4d164aa, &mPlacedModelID);
-    GetPropertyAsKeyInstance(mName.mpLocalString, 0x4e3eca1, &mToolProjectileExplosionExpansionRate);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x4e3eca1, &mToolProjectileExplosionExpansionRate);
     UpdateFlag(0x4f4c626, 0x1000, false);
     ReadUInt(0x521abf7, &mpButtonImageKeys);
     ReadInt(0x535a500, &mDoesActionPostEffect);
@@ -2079,7 +2076,7 @@ void cSPSpaceToolData::UpdateTuning()
     UpdateFlag(0x6157363, 0x10000, false);
     UpdateFlag(0x69423b2, 0x80000, false);
     UpdateColorTuning(mName.mpLocalString, &mTerrainColorID); // 0x0104c120
-    GetPropertyAsText(mName.mpLocalString, 0x5e62e33, &mWaterColorID); // 0x006a1360
+    SP::GetPropertyAsText((SP::cPropertyList const*)mName.mpLocalString, 0x5e62e33, (SP::cString*)&mWaterColorID); // 0x006a1360
     ReadFloat(0x30fd84d, &mField26c);
     ReadFloat(0x30fd85a, &mField270);
     ReadFloat(0x30fd85d, &mField274);
@@ -2244,7 +2241,7 @@ bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_
     if (pPropList == nullptr)
         return false;
 
-    void* pMemory = operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+    void* pMemory = operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
     ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
     pTool->SetKey(pToolKey);
     pTool->mbField1c = 1;
@@ -2323,7 +2320,7 @@ void cSPSpaceToolData_s0104_e060::FreeEffectBuffers()
 cToolCategoryNode* CreateToolCategoryNode(cToolManagerOwning* pOwner)
 {
     cToolCategoryNode* pNode = (cToolCategoryNode*)
-        (intptr_t)operator_new(0x18, "Simulator", 0, 0,
+        (intptr_t)operator new[](0x18, "Simulator", 0, 0,
                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                0xd1);
     pOwner = pOwner;
@@ -2419,7 +2416,7 @@ cSPSpaceToolData_s0104_e060* cSPSpaceToolData_s0104_e060::CopyFrom(cSPSpaceToolD
 cSPSpaceInventoryItem* cSPSpaceToolData_s0104_e060::Clone() const
 {
     cSPSpaceToolData_s0104_e060* pTool = (cSPSpaceToolData_s0104_e060*)
-        (intptr_t)operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+        (intptr_t)operator new[](0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
     if (pTool != nullptr)
         pTool = ConstructToolData(pTool);
     else
@@ -2605,7 +2602,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
         if (!bAlive)
         {
             --pThis->mTreeCount;
-            eastl::rbtree_node_base* pNext = FUN_00921580(pNode);
+            eastl::rbtree_node_base* pNext = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
             FUN_00921880(pNode, pHeader);
             void* pSpatial = *(void**)((char*)pNode + 0x14);
             if (pSpatial != 0)
@@ -2617,7 +2614,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
         }
         else
         {
-            pNode = FUN_00921580(pNode);
+            pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
         }
     }
 
@@ -2659,7 +2656,7 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
             ((void(__thiscall*)(void*, void*))
                 (*(void***)pEffect)[0x18 / 4])(pEffect, &pkt);
         }
-        pNode = FUN_00921580(pNode);
+        pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
     }
 }
 
@@ -2798,9 +2795,9 @@ bool __fastcall FUN_0104fa90(CToolManager* pThis, int, CToolObject* pTool)
 
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178 != 0)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList != 0)
         pList->vfn00();
     pList->vfn38(pTool);
@@ -2852,9 +2849,9 @@ bool __stdcall FUN_0104fbb0(CToolObject* pTool)
 {
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList)
         pList->vfn00();
     bool bResult = pList->vfn18(pTool);
@@ -2867,9 +2864,9 @@ bool __fastcall FUN_0104fc10(CToolManager* pThis, int, CToolObject* pTool)
 {
     CPropertyList* pList = 0;
     if (pTool->mPropertyID_178 != 0)
-        pList = GetToolStrategyMap()->Find(pTool->mPropertyID_178);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(pTool->mPropertyID_178);
     if (pList == 0)
-        pList = GetToolStrategyMap()->Find(kDefaultPropertyID);
+        pList = ((CStrategyMap*)SP::ToolManager())->Find(kDefaultPropertyID);
     if (pList != 0)
         pList->vfn00();
 
@@ -2958,7 +2955,7 @@ bool __fastcall FUN_0104fd70(char* pThis, int, void* pObj)
     ((void(__thiscall*)(void*))
         (*(void***)pOwner)[0x4c / 4])(pOwner);
     if (pThis[0x1c] != 0)
-        GetToolStrategyMap()->ActivateTool(reinterpret_cast<CToolObject*>(pOwner));
+        ((CStrategyMap*)SP::ToolManager())->ActivateTool(reinterpret_cast<CToolObject*>(pOwner));
     return bResult;
 }
 
@@ -3045,18 +3042,18 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
 
   void* tool = 0;
   if (self->m178)
-    tool = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    tool = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
   if (!tool)
-    tool = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    tool = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
   void* toolObj = ((void*(__thiscall*)(void*, int))VT(tool, 0x44))(tool, self->m1a4);
   float saved1a8 = self->m1a8;
 
   self->m13c = 0;
   void* p6 = 0;
   if (self->m178)
-    p6 = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    p6 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
   if (!p6)
-    p6 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    p6 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
   if (p6)
     ((void(__thiscall*)(void*))VT(p6, 0))(p6);
 
@@ -3193,11 +3190,11 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
 {
   void* piVar4;
   if (self->m178) {
-    piVar4 = FUN_00b3d390_s0105_0070()->Lookup((uint)self->m178);
+    piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup((uint)self->m178);
     if (!piVar4)
-      piVar4 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+      piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
   } else {
-    piVar4 = FUN_00b3d390_s0105_0070()->Lookup(0xb0da49d9);
+    piVar4 = ((cSPToolManager_s0105_0070*)SP::ToolManager())->Lookup(0xb0da49d9);
   }
   if (piVar4)
     ((void(__thiscall*)(void*))VT(piVar4, 0))(piVar4);
@@ -3242,11 +3239,11 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
   if (!self->m30)
     return 0;
   int local64[5];
-  if (!SP_GetPropertyAsKeyInstance((int)self->m30, 0x306c86ef, local64))
+  if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)((int)self->m30), 0x306c86ef, (unsigned int*)local64))
     return 0;
 
   void* src = 0;
-  void* effects = SP::EffectsManager();
+  void* effects = (IEffectsManager*)SP::EffectsManager();
   if (src) {
     src = 0;
     ((void(__thiscall*)(void*))VT(src, 4))(src);
@@ -3320,7 +3317,7 @@ void cVec14::insert(void* pos, uint count, void* val)
     int   s6b = (int)end - (int)pos;
     char* p3  = (char*)memcpy(p2 + count * 0x14, pos, (size_t)s6b);
     if (begin != 0 && ((ArrayHeader*)begin - 1)->count != 0)
-      eOperatorDeleteArray(begin);
+      operator delete[](begin);
     begin = nb;
     end   = p3 + (s6b / 0x14) * 0x14;
     cap   = nb + newcap * 0x14;
@@ -3345,7 +3342,7 @@ void cVec14::insert(void* pos, uint count, void* val)
     }
     FUN_0104f900(pos, p7, local14);
     if (local14[0] != 0 && (((ArrayHeader*)(void*)local14[0]) - 1)->count != 0)
-      eOperatorDeleteArray((void*)local14[0]);
+      operator delete[]((void*)local14[0]);
   }
 }
 
@@ -3566,7 +3563,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
 
                     if (((tHost*)pTool)->FUN_0104bff0() != 0) {
                         float* pf2 = (float*)((void*(__thiscall*)(void*))VFN(pInv2->mSub34, 0x2c))(pInv2->mSub34);
-                        FUN_0104e060(&pos, pf2[0], pf2[1], pf2[2], pTool->m1cc * pTool->m148);
+                        ComputeToolEffectPosition((Vec3*)&pos, pf2[0], pf2[1], pf2[2], pTool->m1cc * pTool->m148);
                         result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
                         return result;
                     }
@@ -3690,7 +3687,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         transform.SetRotation(xf->mRotation);
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
-        if (EffectsManager2()->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
+        if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
             int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
@@ -3790,9 +3787,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
             return true;
         }
         AppModeSpace()->SetMode(0);
-        AppModeSpace()->TransitionFromPlanetToSolar(GetPlayerHomePlanet()->GetStarView(), 1);
+        AppModeSpace()->TransitionFromPlanetToSolar(((cPlanetRecord*)FUN_01021370())->GetStarView(), 1);
         IVisualEffectPtr effect;
-        if (EffectsManager()->CreateVisualEffect(0x719a262a, 0, effect.AsPPTypeParam())) {
+        if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, effect.AsPPTypeParam())) {
             cUFO* ufo = UFOSimulator()->GetPlayerUFO();
             ufo->PopToDestination();
             EffectTransform transform;

@@ -6,17 +6,10 @@
 #include "EA/ArgScript/cArguments.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  MakeCaseInsensitive(void* s);                              // 0x8409b0
-extern "C" void* EAAllocate(unsigned size, const char* a, int b, int c, const char* file, int line); // 0xf473a0
-extern "C" void  operator_delete__(void* p);                                // 0xf47380
 extern "C" int   v005f7870r(const void* a, const void* b, int n);           // 0x5f7870 returns the ordering
-extern "C" void* v009215c0(void* node);                                     // 0x9215c0 RBTreeDecrement
-extern "C" bool  v00812210(void* a, void* b);                              // 0x812210 key compare
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
 extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
 extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
-extern "C" void* v006e5760(void* a, unsigned n, const void* v);             // 0x6e5760 uninitialized_fill_n
-extern "C" void* v00a11310(const void* a, const void* b, void* c);          // 0xa11310 memmove
 extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
 extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
@@ -26,19 +19,23 @@ extern const float gFloatA;         // 0x1676a0c
 extern const float gFloatB;         // 0x1676a10
 extern const float gFloatC;         // 0x1676a14
 #include <string.h>
+namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
+rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
+struct StringSlice;
+bool CompareStringSlices(StringSlice const*, StringSlice const*);  // 0x00812210
+struct Float3;
+void FillFloat3N(Float3*, unsigned int, Float3 const*);  // 0x006e5760
+namespace eastl { struct string8_s0084_0250; }
+void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  MakeCaseInsensitive(void* s);                              // 0x8409b0
-extern "C" void* EAAllocate(unsigned size, const char* a, int b, int c, const char* file, int line); // 0xf473a0
-extern "C" void  operator_delete__(void* p);                                // 0xf47380
 extern "C" int   v005f7870r(const void* a, const void* b, int n);           // 0x5f7870 returns the ordering
-extern "C" void* v009215c0(void* node);                                     // 0x9215c0 RBTreeDecrement
-extern "C" bool  v00812210(void* a, void* b);                              // 0x812210 key compare
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
 extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
 extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
-extern "C" void* v006e5760(void* a, unsigned n, const void* v);             // 0x6e5760 uninitialized_fill_n
-extern "C" void* v00a11310(const void* a, const void* b, void* c);          // 0xa11310 memmove
 extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
 extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
@@ -240,8 +237,8 @@ void __thiscall StringMapTree::FUN_00a6e6e0(void* out, int* key, int unused)
     bool doInsert = goLeft && pParent == *(char**)(ebx + 8);
     if (!doInsert) {
         if (goLeft)
-            pNode = (char*)v009215c0(pParent);
-        doInsert = v00812210(pNode + 0x10, key);
+            pNode = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
+        doInsert = CompareStringSlices((StringSlice const*)(pNode + 0x10), (StringSlice const*)key);
     }
     if (doInsert) {
         InsertNode(&key, pParent, key, 0);
@@ -283,7 +280,7 @@ void __thiscall Vec12::FUN_00a6e7e0(char* dst, unsigned count, void* val)
             return;
         }
         unsigned extra = count - have;
-        v006e5760(oldEnd, extra, &local_c);
+        FillFloat3N((Float3*)oldEnd, extra, (Float3 const*)&local_c);
         *(int*)(esiSelf + 4) += extra * 0xc;
         v00898b80(&dst, dst, oldEnd, *(void**)(esiSelf + 4), dst);
         *(int*)(esiSelf + 4) += have * 0xc;
@@ -301,12 +298,12 @@ void __thiscall Vec12::FUN_00a6e7e0(char* dst, unsigned count, void* val)
     if (cap2 == 0)
         newBuf = 0;
     else
-        newBuf = EAAllocate(cap2 * 0xc, kEaStlName, 0, 0, kEaAllocFile, 0xd1);
-    char* mid = (char*)v00a11310(pBegin, dst, newBuf);
-    v006e5760(mid, count, val);
-    char* fin = (char*)v00a11310(dst, pEnd, mid + count * 0xc);
+        newBuf = operator new[](cap2 * 0xc, kEaStlName, 0, 0, kEaAllocFile, 0xd1);
+    char* mid = (char*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pBegin, (rw::audio::core::PlugInConfig const*)dst, (rw::audio::core::PlugInConfig*)newBuf);
+    FillFloat3N((Float3*)mid, count, (Float3 const*)val);
+    char* fin = (char*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)dst, (rw::audio::core::PlugInConfig const*)pEnd, (rw::audio::core::PlugInConfig*)(mid + count * 0xc));
     if (pBegin != 0 && *(int*)(pBegin - 4) != 0)
-        operator_delete__(pBegin);
+        operator delete[](pBegin);
     *(char**)esiSelf = (char*)newBuf;
     *(char**)(esiSelf + 4) = fin;
     *(char**)(esiSelf + 8) = (char*)newBuf + cap2 * 0xc;
@@ -337,7 +334,7 @@ int cEffectsParser::MapFindA(const char* s)
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
     name.assign(s, end);
-    MakeCaseInsensitive(&name);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     EffectNameMap& map = *(EffectNameMap*)((char*)this + 0x24);
     EffectNameMap::iterator it = map.find(name);
     if (it.mpNode != map.mpBucketArray[map.mnBucketCount])
@@ -370,7 +367,7 @@ int cEffectsParser::MapFindB(const char* s, int idx)
     const char* end = s + strlen(s);
     EString& name = *(EString*)((char*)this + 0x3c4);
     name.assign(s, end);
-    MakeCaseInsensitive(&name);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&name);
     int off = idx << 5;
     char* arr = (char*)m44;
     EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);

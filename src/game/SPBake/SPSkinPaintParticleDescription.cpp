@@ -21,6 +21,7 @@
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "SP/Accessor.h"
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -139,13 +140,10 @@ struct EffectsManagerRetail {
     virtual cSPSkinPaintParticleDescription* GetComponentDescription(int type, int chainId, int runtimeId); // slot 28 (+0x70)
 };
 
-EffectsManagerRetail* SP_EffectsManager();                                  // 0x0067ddd0
 void InitCommandBase(void* self);                                           // 0x0083c800 (EA::ArgScript::cCommandBase::cCommandBase)
 void __fastcall InitCommandBaseThiscall(void* self);                        // 0x0083c800
 
 // ---- Stream serialization helpers ----
-bool ReadFloat32(EA::IO::IStream*, float*, size_t, int);                    // 0x0093a780
-bool ReadUInt32(EA::IO::IStream*, uint32_t*, size_t, int);                  // 0x0093a780
 bool WriteUInt32(EA::IO::IStream*, const uint32_t*, size_t, int);           // 0x0093aa70
 bool WriteInt32(EA::IO::IStream*, const int32_t*, size_t, int);             // 0x0093aa70
 bool WriteFloat32(EA::IO::IStream*, const float*, size_t, int);             // 0x0093aa70
@@ -788,7 +786,7 @@ void cSPSkinPaintParticleAddDescCommand::AddDesc(EA::ArgScript::cArguments& args
 // @ 0x0053a4a0
 nSPSkinner::cPaintBrushDescription* nSPSkinner::cPaintBrushDescription::GetChain()
 {
-    EffectsManagerRetail* mgr = SP_EffectsManager();
+    EffectsManagerRetail* mgr = (EffectsManagerRetail*)SP::EffectsManager();
     if (!mgr || mChainId < 0 || mRuntimeComponentId < 0)
         return 0;
     cSPSkinPaintParticleDescription* res = mgr->GetComponentDescription(0x26, mChainId, mRuntimeComponentId);
@@ -828,9 +826,9 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
     EvalResizeModifiers(&list->mModifiers, count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Modifier& mod = list->mModifiers.mpBegin[i];
-        ReadFloat32(stream, &mod.mVec.x, 1, 0);
-        ReadFloat32(stream, &mod.mVec.y, 1, 0);
-        ReadFloat32(stream, &mod.mVec.z, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&mod.mVec.x, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&mod.mVec.y, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&mod.mVec.z, 1, 0);
         EA::IO::ReadBytes(stream, &mod.mModType, 1);
         EA::IO::ReadBytes(stream, &mod.mVariable, 1);
         EA::IO::ReadUint16(stream, &mod.mCurveBegin, 1, 0);
@@ -839,10 +837,10 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
     EvalResizeEntries(&list->mEntries, count);
     for (int i = 0; i < count; ++i) {
         nSPSkinner::cPaintVarEvalList::Entry& entry = list->mEntries.mpBegin[i];
-        ReadFloat32(stream, &entry.mRangeMin, 1, 0);
-        ReadFloat32(stream, &entry.mRangeMax, 1, 0);
-        ReadFloat32(stream, &entry.mValueMin, 1, 0);
-        ReadFloat32(stream, &entry.mValueMax, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&entry.mRangeMin, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&entry.mRangeMax, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&entry.mValueMin, 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&entry.mValueMax, 1, 0);
         EA::IO::ReadBytes(stream, &entry.mVariable, 1);
         EA::IO::ReadBytes(stream, &entry.mVarModIdx, 1);
         EA::IO::ReadBytes(stream, &entry.mApplyMode, 1);
@@ -851,7 +849,7 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
     EA::IO::ReadInt32(stream, &count, 1, 0);
     EvalResizeCurveData(&list->mCurveData, count);
     for (int i = 0; i < count; ++i)
-        ReadFloat32(stream, &list->mCurveData.mpBegin[i], 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&list->mCurveData.mpBegin[i], 1, 0);
     return stream;
 }
 
@@ -894,7 +892,7 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
 {
     ReadUIntVec(stream, &desc->mBrushHashes);
     EA::IO::ReadInt32(stream, &desc->mChainId, 1, 0);
-    ReadUInt32(stream, &desc->mFlags, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mFlags, 1, 0);
     stream->Read(&desc->mUserColorHSV, sizeof(desc->mUserColorHSV));
     EA::IO::ReadBytes(stream, &desc->mUserColorIndex, 1);
     EA::IO::ReadBytes(stream, &desc->mAlignment, 1);
@@ -903,12 +901,12 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
     stream->Read(&desc->mAlignTarget, sizeof(desc->mAlignTarget));
     stream->Read(&desc->mInitialDirTarget, sizeof(desc->mInitialDirTarget));
     stream->Read(&desc->mAttractTarget, sizeof(desc->mAttractTarget));
-    ReadFloat32(stream, &desc->mAttractStrength, 1, 0);
-    ReadFloat32(stream, &desc->mDelayMin, 1, 0);
-    ReadFloat32(stream, &desc->mDelayMax, 1, 0);
-    ReadFloat32(stream, &desc->mLifeMin, 1, 0);
-    ReadFloat32(stream, &desc->mLifeMax, 1, 0);
-    ReadUInt32(stream, &desc->mInheritMask, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mAttractStrength, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mDelayMin, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mDelayMax, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mLifeMin, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mLifeMax, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&desc->mInheritMask, 1, 0);
     ReadEvalList(stream, &desc->mEvalList);
     EA::IO::ReadBytes(stream, &desc->mDiffuseBlend, 1);
     EA::IO::ReadBytes(stream, &desc->mSpecularBlend, 1);
@@ -1067,10 +1065,10 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
 EA::IO::IStream* ReadUIntVec(EA::IO::IStream* stream, eastl::vector<uint32_t, eastl::sp_vector_allocator>* vec)
 {
     uint32_t count = 0;
-    ReadUInt32(stream, &count, 1, 0);
+    EA::IO::ReadInt32(stream, (int*)&count, 1, 0);
     ResizeUIntVector(vec, count);
     for (uint32_t i = 0; i < count; ++i)
-        ReadUInt32(stream, &vec->mpBegin[i], 1, 0);
+        EA::IO::ReadInt32(stream, (int*)&vec->mpBegin[i], 1, 0);
     return stream;
 }
 

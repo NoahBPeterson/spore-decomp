@@ -226,7 +226,6 @@ struct cFactoryMixMode : cFactoryBase {                 // vtable 0x014880b0
 }
 namespace SP {
 namespace Audio {
-void __cdecl operator_delete_array(void* p);                                                    // 0x00f47380
 }
 }
 namespace SP {
@@ -267,7 +266,7 @@ struct __declspec(align(8)) KeyVector {
     KeyVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~KeyVector() {
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 }
@@ -702,7 +701,7 @@ cNPCCityMusic* cNPCCityMusic::Destroy(int flags)
     mpVtable1 = (void*)g_13ec458;
     mpVtable0 = (void*)g_13eb938;
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 }}  // namespace SP::Audio

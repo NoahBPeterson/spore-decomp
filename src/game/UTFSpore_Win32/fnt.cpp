@@ -4,10 +4,10 @@
 
 #include "game/types.h"
 #include <stddef.h>
+int util_EuclidianDistance(int, int);  // 0x008d17d0
 int util_ShortFracMul(int, short);  // 0x008d1670
 int util_FixMul(int, int);  // 0x008d1590
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
-int util_EuclidianDistance(int, int);  // 0x008d17d0
 
 // External retail callees (retail addresses in comments)
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl longjmp(int* buf, int val);

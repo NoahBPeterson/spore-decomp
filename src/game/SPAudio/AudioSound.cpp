@@ -17,6 +17,7 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+int FUN_00921340(unsigned int);  // 0x00921340
 
 using EA::Audio::Envelope;
 using EA::Audio::Playlist;
@@ -28,9 +29,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> AudioVec3;
 
 // External runtime and container helpers used by AudioSound.
 void* EastlAlloc(void* alloc, const char* name, int flags, int align, const char* file, int line);
-void  EastlFree(void* ptr) throw();                                                      // 0x00f47380
 void* MemCopyBytes(void* dst, const void* src, unsigned bytes);                          // 0x011e0744
-uint32_t FixedPoolAllocBuckets(uint32_t count);                                          // 0x00921340
 void* AllocPrimitiveObject(uint32_t size);                                               // 0x00a17090
 void* ConstructPrimitiveObject(void* obj, void* owner);                                  // 0x00a17100
 void  __stdcall GrowUint32Vector(void* end, const void* value);                          // 0x00899480
@@ -317,7 +316,7 @@ struct SoundString {
     ~SoundString() throw()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
     void assign(void* str);                                                          // 0x006a4380
     bool Empty() const { return mpBegin == mpEnd; }
@@ -488,7 +487,7 @@ static void TeardownFixedHash(FixedHashHeader* h, bool freeBuckets) throw()
     h->mnElements = 0;
     if (n > 1 && p != h->mpInlineBuckets) {
         if ((char*)p < (char*)h->mpInlineLo || (char*)p >= (char*)h->mpInlineHi)
-            EastlFree(p);
+            operator delete[](p);
         else {
             HashNodeChunk* chunk = (HashNodeChunk*)p;
             chunk->mpNextFree = h->mpFreeList;
@@ -537,7 +536,7 @@ struct FixedVecU32 {
     ~FixedVecU32() throw()
     {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
     void Resize(int count);                                                          // 0x0089cb60
     void DoInsertValue(uint32_t* pos, const uint32_t& value);                        // 0x00899480
@@ -571,7 +570,7 @@ struct FixedVecPtr {
     ~FixedVecPtr() throw()
     {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
     __declspec(noalias) void push_back_oop(RetailFxPrimitive* const& value);         // 0x00886db0
     void DoInsertValue(void** pos, IRetailAudioPrimitive* const& value);             // 0x00899480
@@ -596,7 +595,7 @@ struct SoundCellVec {
     ~SoundCellVec() throw()
     {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
+            operator delete[](mpBegin);
     }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     void* DoAssign(unsigned count, void* first, void* last);
@@ -2001,7 +2000,7 @@ FixedHashSmall::FixedHashSmall(const AudioHashTag& h, const AudioHashTag& p)
     pool.mpEnd = mStorage + 0x148;
     pool.mnCount = 0xc;
     pool.mpBuckets = mStorage;
-    uint32_t buckets = FixedPoolAllocBuckets(0x15);
+    uint32_t buckets = FUN_00921340(0x15);
     ((HashTableCtorSmall*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
     RehashPolicy policy = { 10000.0f, 2.0f, 0 };
     mRehashPolicy = policy;
@@ -2019,7 +2018,7 @@ FixedHashLarge::FixedHashLarge(const AudioHashTag& h, const AudioHashTag& p)
     pool.mpEnd = mStorage + 0x288;
     pool.mnCount = 0xc;
     pool.mpBuckets = mStorage;
-    uint32_t buckets = FixedPoolAllocBuckets(0x29);
+    uint32_t buckets = FUN_00921340(0x29);
     ((HashTableCtorLarge*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
     RehashPolicy policy = { 10000.0f, 2.0f, 0 };
     mRehashPolicy = policy;
@@ -2038,7 +2037,7 @@ SoundCellVec* SoundCellVec::Assign(const SoundCellVec& other)
         RetailAudioSound** buf = (RetailAudioSound**)DoAssign(count, other.mpBegin, other.mpEnd);
         RetailAudioSound** old = mpBegin;
         if (old != 0 && ((int*)old)[-1] != 0)
-            EastlFree(old);
+            operator delete[](old);
         mpBegin = buf;
         mpCapacity = buf + count;
         mpEnd = buf + count;
@@ -2462,7 +2461,7 @@ void CopyOnWriteVec::swap(CopyOnWriteVec* other)
     AssignSoundCellVec(self, 0, other);
     AssignSoundCellVec(other, 0, &temp);
     if (temp.mpBegin != 0 && ((int*)temp.mpBegin)[-1] != 0)
-        EastlFree(temp.mpBegin);
+        operator delete[](temp.mpBegin);
 }
 
 // @ 0x00a1f4d0
@@ -2565,7 +2564,7 @@ FixedHashPrim::FixedHashPrim(const AudioHashTag& h, const AudioHashTag& p)
     pool.mpEnd = poolBuf;
     pool.mnCount = 0xc;
     pool.mpBuckets = mStorage;
-    uint32_t buckets = FixedPoolAllocBuckets(0x15);
+    uint32_t buckets = FUN_00921340(0x15);
     ((HashTableCtorSmall*)this)->ctor(buckets, h, AudioHashTag(), AudioHashTag(), p, AudioHashTag(), &pool);
     RehashPolicy policy = { 10000.0f, 2.0f, 0 };
     mRehashPolicy = policy;

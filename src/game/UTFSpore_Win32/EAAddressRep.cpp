@@ -7,6 +7,11 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+namespace EA { namespace Text { char const* GetTextLine(char const*, char const*, char const**); } }  // 0x0093d0b0
+namespace EA { namespace IO { void FUN_00930dd0(wchar_t const*, wchar_t const**, wchar_t const**, wchar_t const**); } }  // 0x00930dd0
+struct Range;
+Range* NormalizeSeparators(Range*);  // 0x00920f00
+wchar_t* SkipComponent(wchar_t*, wchar_t*);  // 0x00920c60
 namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
@@ -138,13 +143,8 @@ void* __fastcall FUN_0091c210(void* pMem);                            // 0x0091c
 void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
 void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
-void  FUN_00930dd0(wchar_t* pPath, wchar_t** ppA, wchar_t** ppB,
-                   wchar_t** ppC);                                    // 0x00930dd0
 void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
-void  FUN_00920f00(wchar_t* pText);                                   // 0x00920f00
-void* FUN_00920c60(const wchar_t* pText, const void* pTable);         // 0x00920c60
-char* FUN_0093d0b0(char* pBegin, char* pEnd, char** ppNext);          // 0x0093d0b0
 void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
 void  __stdcall FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
@@ -274,7 +274,7 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     wchar_t* pName = 0;
 
     GetApplicationPath(aPath);
-    FUN_00930dd0(aPath, (wchar_t**)&pB, (wchar_t**)&pA, &pName);
+    EA::IO::FUN_00930dd0((wchar_t const*)aPath, (wchar_t const**)((wchar_t**)&pB), (wchar_t const**)((wchar_t**)&pA), (wchar_t const**)&pName);
     wcscpy(pName, L".map");
     if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
     wcscpy(pName, L".pdb");
@@ -306,14 +306,14 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
             while (pCur != pEnd) {
                 aTemp[0] = 0;
                 FUN_00921150(aTemp, pCur, gWideTokenTable);
-                FUN_00920f00(aTemp);
+                NormalizeSeparators((Range*)aTemp);
                 if (EA::IO::File::Exists(aTemp)) {
                     bFound = true;
                     wcscpy(aPath, aTemp);
                     aPath[0x103] = 0;
                     break;
                 }
-                pCur = (const wchar_t*)FUN_00920c60(pCur, gWideTokenTable);
+                pCur = (const wchar_t*)SkipComponent((wchar_t*)pCur, (wchar_t*)gWideTokenTable);
             }
             pDir = pDir->mpNext;
         } while (!bFound);
@@ -343,7 +343,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         char* pCur = pText;
         for (int nIndex = 1; pCur < pTextEnd && nIndex <= nLast; nIndex++) {
             char* pNext;
-            char* pLineStart = FUN_0093d0b0(pCur, pTextEnd, &pNext);
+            char* pLineStart = (char*)EA::Text::GetTextLine((char const*)pCur, (char const*)pTextEnd, (char const**)&pNext);
             if (nIndex >= nFirst) {
                 *pLineStart = 0;
                 if (nIndex == nLine)

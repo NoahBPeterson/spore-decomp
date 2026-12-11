@@ -21,6 +21,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
@@ -49,7 +51,6 @@ struct TextStyleManager {
 };
 
 extern "C" void* __cdecl GetUTFWinAllocator(void);                                     // 0x009512c0
-extern "C" void* __cdecl AllocUTFWin(int size, int align, const char* name, void* al); // 0x009512d0
 extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
 
@@ -375,7 +376,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
         Clear();
         mpWindow.Assign(window);
         RetailWindow* subWin = reinterpret_cast<RetailWindow*>(
-            new (AllocUTFWin(sizeof(RetailWindow), 4, "UI/cSPUISubtitles", GetUTFWinAllocator())) RawSubWin());
+            new (AllocAligned(sizeof(RetailWindow), 4, (char const*)("UI/cSPUISubtitles"), (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()))) RawSubWin());
         mpTextWin.Assign(subWin ? reinterpret_cast<IWindowBase*>(reinterpret_cast<char*>(subWin) + 4) : 0);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetShadeColor(0xffffffff);
         static_cast<IWindowBase*>(mpTextWin.mpObject)->SetFlag(0x400, 1);
@@ -752,7 +753,7 @@ WinText* WinText::ScalarDeletingDtor(uint8_t flags)
 // @ 0x00989130
 IWinTextBase* WinText::CreateDefault(int color, uint32_t styleId)
 {
-    void* mem = AllocUTFWin(sizeof(WinText), 4, "UTFWin/WinText", GetUTFWinAllocator());
+    void* mem = AllocAligned(sizeof(WinText), 4, (char const*)("UTFWin/WinText"), (EA::Allocator::ICoreAllocator*)(GetUTFWinAllocator()));
     if (mem != 0) {
         WinText* text = static_cast<WinText*>(mem)->Construct();
         if (text != 0) {

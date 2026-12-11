@@ -18,6 +18,9 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s005ee480 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -199,8 +202,6 @@ typedef IMessageServer Server_s005e_e480;
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(Server_s005e_e480* server, IHandler_s005e_e480* handler, const uint32_t* ids, uint32_t count,
-                   int priority);  // 0x00571db0
 }
 }
 namespace EA {
@@ -224,7 +225,7 @@ class AutoHandler_s005e_e480 {
     if (mpServer) {
       Server_s005e_e480* const pServer = mpServer;
       mpServer = 0;
-      RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
   Server_s005e_e480* mpServer;             // +0x0

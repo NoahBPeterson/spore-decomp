@@ -24,6 +24,11 @@ using SP::cCityWalls;
 #include "SP/cSpatialObject.h"
 using SP::cSpatialObject;
 #include "SP/cCity.h"
+#include "SP/GonzagoSystems.h"
+namespace EA { namespace Text { namespace Typesetter { struct RunInfo; } } }
+EA::Text::Typesetter::RunInfo* do_copy(EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*, EA::Text::Typesetter::RunInfo*);  // 0x00edba80
+struct Elem16;
+Elem16* UninitMove16(Elem16*, Elem16*, Elem16*);  // 0x00ba7920
 namespace SP { class cAStar; }
 namespace SP { ::SP::cAStar* GamePathManager(); }  // 0x00b3d290
 namespace SP { class cGonzagoPhysics; }
@@ -311,7 +316,6 @@ virtual void v16();
 virtual void v17();
     virtual void AddEffect(void* effect);              // +0x48
 };
-AvatarHolder2* __cdecl GetAvatarHolder2b();            // 0x00b3d240
 void __cdecl EffectCallback0(void* a);                 // 0x00d9a9c0
 // ---- items of slice s00c41360 end
 
@@ -537,8 +541,6 @@ struct Vec16_s00c4_3cc0 {
 
     uint32_t Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc0* pValue);
 };
-void* __cdecl FUN_00ba7920(void* pFirst, const void* pMiddle, void* pDest); // 0x00ba7920 uninitialized move
-void __cdecl FUN_00edba80(void* pFirst, const void* pLast, void* pDest);    // 0x00edba80 copy_backward
 // ---- items of slice s00c43cc0 end
 
 // ---- items of slice s00c43de0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -915,7 +917,7 @@ void __fastcall FUN_00c42350(cRoad* this_)
 {
     if (this_->mF26c == g_HkRealZero)
         return;
-    AvatarHolder2* holder = GetAvatarHolder2b();
+    AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
     holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
                                                        0, (void*)EffectCallback0,
                                                        ((IdLookupSource*)this_)->Find(0x17f243b)));
@@ -1048,7 +1050,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             end->c = last->c;
             end->d = last->d;
         }
-        FUN_00edba80(pos, mpEnd - 1, mpEnd);
+        do_copy((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
         *(uint32_t*)&pos->a = *(const uint32_t*)&value->a;
         uint32_t b = *(const uint32_t*)&value->b;
         *(uint32_t*)&pos->b = b;
@@ -1071,7 +1073,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
         else
             pNew = 0;
         Elem16_s00c4_3cc0* const begin = mpBegin;
-        Elem16_s00c4_3cc0* p = (Elem16_s00c4_3cc0*)FUN_00ba7920(begin, pos, pNew);
+        Elem16_s00c4_3cc0* p = (Elem16_s00c4_3cc0*)UninitMove16((Elem16*)begin, (Elem16*)pos, (Elem16*)pNew);
         if (p)
         {
             p->a = pValue->a;
@@ -1080,7 +1082,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             p->d = pValue->d;
         }
         Elem16_s00c4_3cc0* oldEnd = mpEnd;
-        p = (Elem16_s00c4_3cc0*)FUN_00ba7920(pos, oldEnd, p + 1);
+        p = (Elem16_s00c4_3cc0*)UninitMove16((Elem16*)pos, (Elem16*)oldEnd, (Elem16*)(p + 1));
         if (mpBegin != 0 && mpBegin != mpInline)
             operator delete[](mpBegin);
         mpEnd = p;

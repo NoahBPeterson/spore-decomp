@@ -9,6 +9,8 @@
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <math.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
 
 // ---- items of slice s00986680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -71,10 +73,8 @@ class SpinnerDrawable { public:
 
 // ---- items of slice s009873a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_009512c0(void);                        // 0x9512c0
-extern "C" void* FUN_009512d0(int size, int align, const char* name, void* alloc); // 0x9512d0
 extern "C" void  FUN_00951330(void* p);                      // 0x951330 operator delete
 extern "C" void* FUN_011e073e(void* dst, int zero, unsigned size); // 0x11e073e operator_new[]
-extern "C" void  FUN_00f47380(void* p);                      // 0xf47380 operator delete
 extern "C" wchar_t g_emptyW[2];                                  // 0x1667bac (eastl empty string rep)
 extern "C" void __cdecl WStr_Format(void* str, const wchar_t* fmt, ...) throw();   // 0x41e050 eastl::basic_string<wchar_t>::sprintf
 extern const wchar_t g_spinnerFmt[];                             // 0x13f01bc
@@ -105,7 +105,7 @@ struct WStrTmp {
     WStrTmp() : b(g_emptyW), e(g_emptyW), cap(g_emptyW + 1) {}
     void Free() {
         if ((((unsigned)cap - (unsigned)b) & 0xfffffffe) > 2 && b)
-            FUN_00f47380(b);
+            operator delete[](b);
     }
 };
 // ---- items of slice s009873a0 end
@@ -576,7 +576,7 @@ void* __stdcall BasicFactory_SpinnerDrawable_CreateInstance(int unused, int allo
     (void)unused;
     if (alloc == 0)
         alloc = (int)FUN_009512c0();
-    void* p = FUN_009512d0(0x1c, 4, "UTFWin/EA::UTFWinControls::SpinnerDrawable", (void*)alloc);
+    void* p = AllocAligned(0x1c, 4, (char const*)("UTFWin/EA::UTFWinControls::SpinnerDrawable"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
         *(void* volatile*)((char*)p + 4) = (void*)0x13fa72c;
         *(void**)((char*)p + 8) = 0;

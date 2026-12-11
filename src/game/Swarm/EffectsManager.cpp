@@ -8,6 +8,8 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+namespace eastl { struct string8_s0084_0250; }
+void MakeCaseInsensitive(eastl::string8_s0084_0250*);  // 0x008409b0
 
 using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
@@ -16,7 +18,6 @@ using EA::Swarm::cGlobalParams;
 extern "C" char  vtbl_GmeRefCount[];                                                 // 0x013ef094
 extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
-extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
 extern "C" void  Stopwatch_ctor(void* sw, int units, bool b);                        // 0x0093a560
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
 extern "C" void  CollectionVec_Insert(void* vec, void* a, void* b);                  // 0x00a0a360
@@ -1021,7 +1022,7 @@ namespace EA { namespace Swarm {
 bool cEffectsManager::GetEffectInfo(int a, const char* name)
 {
     mName.assign(name, name + strlen(name));
-    MakeCaseInsensitive(&mName);
+    MakeCaseInsensitive((eastl::string8_s0084_0250*)&mName);
 
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
     for (int i = 0; i < n; ++i) {

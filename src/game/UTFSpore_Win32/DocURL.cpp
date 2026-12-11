@@ -7,6 +7,8 @@
 #include <string.h>
 #include <wchar.h>
 #include <wctype.h>
+struct Range;
+Range* NormalizeSeparators(Range*);  // 0x00920f00
 
 // ---- items of slice s008e2dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint32;
@@ -103,7 +105,6 @@ struct URLString {
     void* appendCStr(const wchar16* text);          // 0x005d6fc0
     void* appendChar(wchar16 ch);                   // 0x008e3f10
 };
-extern "C" int FUN_00920f00(void* path);            // 0x00920f00 NormalizeSeparators
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
 extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
 extern "C" const wchar16 g_13fa030[];               // 0x013fa030 L"/"
@@ -151,7 +152,7 @@ bool Fn8e3b90(wchar16* url, int* outStr)
     } else {
         out->append(segment, segmentEnd);
     }
-    FUN_00920f00(out);
+    NormalizeSeparators((Range*)out);
     return true;
 }
 

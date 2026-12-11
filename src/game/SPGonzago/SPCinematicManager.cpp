@@ -35,6 +35,8 @@
 #include "SP/DirtyState.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+int Vsnprintf16(short*, unsigned int, wchar_t const*, char*);  // 0x00939950
+unsigned short* WSearch(unsigned short*, unsigned short*, unsigned short*, unsigned short*);  // 0x004297f0
 
 struct WStr {
     const wchar_t* mBegin;
@@ -178,21 +180,18 @@ cAudioSystem* GetSystemAT();  // 0x00a206f0
 
 // ---- items of slice s00423110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];   // 0x01667BAC
-int __cdecl VsnprintfW(wchar_t* dst, unsigned n, const wchar_t* fmt, va_list args);       // 0x00939950
-wchar_t* __cdecl SearchW(wchar_t* b1, wchar_t* e1, const wchar_t* b2, const wchar_t* e2); // 0x004297f0
 template <class T> inline const T& Max_s0042_3110(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& Min(const T& a, const T& b) { return (a < b) ? a : b; }
 // ---- items of slice s00423110 end
 
 // ---- items of slice s004292a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl EASTL_allocator_deallocate(void* p) throw();
 struct ByteFixedBuf {
     char* mBegin; char* mEnd; char* mCap; int pad; char* mFixed;
     void ReleaseHeap();
     ByteFixedBuf* DeletingDtor(uint32_t flags);
     ByteFixedBuf* Identity(int unused);
-    void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; EASTL_allocator_deallocate(q); } }
-    void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; EASTL_allocator_deallocate(q); } }
+    void DoFree(char* p, int n) { if (p && p != mFixed) { char* q = p; operator delete[](q); } }
+    void DoFreeNoFixed(char* p, int n) { if (p) { char* q = p; operator delete[](q); } }
 };
 wchar16* __cdecl WFindChar(wchar16* first, wchar16* last, wchar16 c);
 // ---- items of slice s004292a0 end
@@ -434,19 +433,19 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
     int nReturnValue;
 
     if (mpBegin == gEmptyWString) {
-        nReturnValue = VsnprintfW(end(), 0, fmt, args);
+        nReturnValue = Vsnprintf16((short*)(end()), 0, fmt, args);
     } else {
-        nReturnValue = VsnprintfW(end(), (int)remaining(), fmt, args);
+        nReturnValue = Vsnprintf16((short*)(end()), (int)remaining(), fmt, args);
     }
 
     if (nReturnValue >= (int)remaining()) {
         reserve(nInitialSize + nReturnValue);
-        nReturnValue = VsnprintfW(at(nInitialSize), nReturnValue + 1, fmt, args);
+        nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nReturnValue + 1, fmt, args);
     } else if (nReturnValue < 0) {
         unsigned nLocalBufferSize = Max_s0042_3110<unsigned>(7, size() << 1);
         for (; nReturnValue < 0 && nLocalBufferSize < 1000000; nLocalBufferSize <<= 1) {
             reserve(nLocalBufferSize);
-            nReturnValue = VsnprintfW(at(nInitialSize), nLocalBufferSize + 1 - nInitialSize, fmt, args);
+            nReturnValue = Vsnprintf16((short*)(at(nInitialSize)), nLocalBufferSize + 1 - nInitialSize, fmt, args);
         }
     }
 
@@ -476,7 +475,7 @@ unsigned WString::Find(const wchar_t* s, unsigned pos, unsigned n)
     if (n <= nLength) {
         if (n != 0) {
             wchar_t* const pEnd = mpBegin + Min(pos, nLength - n) + n;
-            wchar_t* const pResult = SearchW(mpBegin, pEnd, s, s + n);
+            wchar_t* const pResult = (wchar_t*)WSearch((unsigned short*)mpBegin, (unsigned short*)pEnd, (unsigned short*)s, (unsigned short*)(s + n));
             if (pResult != pEnd)
                 return (unsigned)(pResult - mpBegin);
         } else {

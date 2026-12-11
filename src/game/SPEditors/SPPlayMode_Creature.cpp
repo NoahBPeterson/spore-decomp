@@ -13,12 +13,13 @@ extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 #include <math.h>
 #include <new>
+struct cSPVector3;
+cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 
 // ---- items of slice s0062ca80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-Vec3* __cdecl Normalize(Vec3* out, const Vec3* in);                       // 0x436ce0
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);      // 0x59aed0
 float __cdecl SignedDot(const Vec3* a, const Vec3* b, const Vec3* axis);  // 0x69b760
 extern const Vec3 kUp;    // 0x15f70e8
@@ -343,19 +344,19 @@ bool PlayModeCreature::MoveTo(int, int, bool go, bool follow)
     v30.x = v24.x - v18.x;
     v30.y = v24.y - v18.y;
     v30.z = 0.0f;
-    v30 = *Normalize(&v24, &v30);
+    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v24, (cSPVector3 const*)&v30);
     v24.x = v30.y * kUp.z - kUp.y * v30.z;
     v24.y = kUp.x * v30.z - v30.x * kUp.z;
     v24.z = v30.x * kUp.y - v30.y * kUp.x;
-    v24 = *Normalize(&v30, &v24);
+    v24 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v24);
     v3c = mData->mActualPosition;
     v18.x = v3c.x - v18.x;
     v18.y = v3c.y - v18.y;
     v18.z = 0.0f;
-    v18 = *Normalize(&v30, &v18);
+    v18 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v18);
     v30 = kFwd;
     v30 = *RotateByQuat(&tmp, &v30, &other->mAnimCreature->mRotation);
-    v30 = *Normalize(&tmp, &v30);
+    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
     float dot = SignedDot(&v30, &v18, &kUp);
     float rad = other->mCollisionRadius + mCollisionRadius;
     float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;

@@ -10,6 +10,7 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
+#include "SP/GonzagoSystems.h"
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -229,7 +230,6 @@ struct WARN_AVATAR_memory_block {
 };
 }
 namespace SP {
-cGameNounManager_s00d7_0080* NounManager();                                  // 0x00b3d300
 }
 namespace SP {
 Vec3* FUN_0059aed0(Vec3* out, const void* basis, void* x);        // 0x0059aed0
@@ -301,7 +301,7 @@ void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
 SP::Vec3* SP::WARN_AVATAR_memory_block::FindAnimTargetPosition(SP::Vec3* out, SP::cSPCreatureBase_s00d7_0080* self)
 {
     (void)this;
-    SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+    SP::cSPCreatureBase_s00d7_0080* avatar = ((cGameNounManager_s00d7_0080*)SP::NounManager())->GetAvatar();
     SP::Vec3* ap = avatar->mLoco.GetPosition();
     out->x = ap->x;
     out->y = ap->y;

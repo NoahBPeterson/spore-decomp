@@ -35,6 +35,8 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+void FUN_00e85a60(int, rw::math::fpu::Vector3Template<float, 0> const*, float const*, rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0>*, float*);  // 0x00e85a60
 bool SetCachingType(int, void*);  // 0x006ac040
 
 // ---- items of slice s01373120 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -182,7 +184,6 @@ namespace SP { void ResourceGetFromHandle(void* a, void* b); } // 0x00e823a0
 void* FUN_00e82420(void* a, void* b);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
 namespace SP { void CellLog(const char* fmt, ...); }     // 0x00e84e40
-void  FUN_00e85a60(unsigned n, int a, void* b, int c, int d, int e); // 0x00e85a60
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
@@ -646,7 +647,7 @@ void FUN_00e4d6c0(void* a, void* b, int base)
         FUN_00e4d600(root, &local8, i, 0);
         unsigned n = (unsigned)((char*)local8 - (char*)grid) / 0xc;
         *cnt = n;
-        FUN_00e85a60(n, (int)grid, (void*)g_1482c20, (int)grid, (int)dst, (int)extra);
+        FUN_00e85a60(n, (rw::math::fpu::Vector3Template<float, 0> const*)((int)grid), (float const*)g_1482c20, (rw::math::fpu::Vector3Template<float, 0>*)((int)grid), (rw::math::fpu::Vector3Template<float, 0>*)((int)dst), (float*)((int)extra));
         dst = (int*)((char*)dst + 0xc);
         ++i;
         ++cnt;

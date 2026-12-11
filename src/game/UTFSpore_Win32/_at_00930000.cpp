@@ -28,6 +28,7 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
 char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
 
@@ -136,7 +137,6 @@ struct DirectoryIterator {
     unsigned Read(const wchar_t* dir, Deque* list, const wchar_t* pattern,   // 0x0092ef40
                   unsigned flags, unsigned maxCount, bool wantTimes);
 };
-extern "C" ICoreAllocator* __cdecl GetDefaultAllocatorX();       // 0x00925cb0
 static inline bool IsPathSeparator(wchar_t c) {
     return c == L'\\' || c == L'/' || c == L':';
 }
@@ -1201,7 +1201,7 @@ int GetSystemPath(int type, wchar_t* buf, bool checkExists)
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 {
     DirectoryIterator it = {};
-    ICoreAllocator* alloc = GetDefaultAllocatorX();
+    ICoreAllocator* alloc = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
     Deque list;
     list.mpPtrArray = 0;
     list.mnPtrArraySize = 0;

@@ -10,6 +10,8 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/ResourceMan/Key.h"
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
 using EA::ResourceMan::Key;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -160,7 +162,6 @@ struct Vector2 {
 };
 IWinButton* CreateButtonFromKeys(Key* keys, int state, int index, Vector2 offset, IWindow_s005c_a070* parent);  // 0x00808930
 IWindow_s005c_a070* CreateChildImageWindow(IWindow_s005c_a070* parent);                         // 0x00806370
-IWindow_s005c_a070* CreateTextWindow(IWindow_s005c_a070* parent);                               // 0x008064c0
 IWindow_s005c_a070* CreateImageWindow(Key* key, Vector2 offset, IWindow_s005c_a070* parent);    // 0x00807880
 class cSPPaletteCategory;
 class cSPPaletteCategoryUI {
@@ -275,7 +276,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     cat->SetVisibility(true);
     mCategoryUIs.push_back(cat);
 
-    IWindow_s005c_a070* label = CreateTextWindow(btnWin);
+    IWindow_s005c_a070* label = (IWindow_s005c_a070*)CreateDefaultTextWindow((UIWindowInterface*)btnWin);
     if (label) {
       label->SetTextFontID(0x535e94ca);
       const wchar_t* caption = data->GetSubCategory(i)->mCategoryName.GetText();

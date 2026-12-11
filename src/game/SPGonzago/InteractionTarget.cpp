@@ -9,12 +9,10 @@ extern "C" char g_1459be8[];
 #include "SP/cInteractionTarget.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl operator_delete_array(void*);     // 0xf47380
 
 // ---- items of slice s00ac0180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-extern "C" void  __cdecl operator_delete_array(void*);     // 0xf47380
 #define VTBL_01459be8  ((void*)g_1459be8)
 struct RefObj {
     void* mpVftable;                                // +0x00
@@ -164,6 +162,6 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
     FUN_00ac0450();
     ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
     if (free & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }

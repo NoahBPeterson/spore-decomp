@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
 // ---- items of slice s00a60ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint;
@@ -34,7 +36,6 @@ namespace Eapd {
 t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
-t_symbol* gensym(t_symbol* out, const char* s);                       // 0x00a675f0
 }
 namespace Eapd {
 t_class*  class_new(t_symbol name, void* newmethod, void* freemethod,
@@ -77,15 +78,15 @@ namespace Eapd {
 byte x_menu_setup(void)
 {
     t_symbol s;
-    t_symbol* p = gensym(&s, "menu");
+    t_symbol* p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "menu");
     gpMenuClass = class_new(*p, (void*)menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
     byte ok = gpMenuClass != 0;
     ok &= 1;
     ok &= class_doaddfloat(gpMenuClass, (void*)menu_float);
     ok &= class_addlist(gpMenuClass, (void*)menu_list);
-    p = gensym(&s, "append");
+    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "append");
     ok &= class_addmethod_m(gpMenuClass, (void*)menu_append, *p, 9, 0);
-    p = gensym(&s, "clear");
+    p = (t_symbol*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)&s, "clear");
     ok &= class_addmethod(gpMenuClass, (void*)menu_clear, *p, 0);
     return ok;
 }

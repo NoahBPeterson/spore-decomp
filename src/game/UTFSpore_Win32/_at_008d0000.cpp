@@ -33,6 +33,8 @@ extern "C" const float g_13ef574;   // 0x013ef574
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
+struct Rec20;
+Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*);  // 0x00951bb0
 namespace EA { namespace IO { class GraphicsFactoryAsyncRequest; } }
 void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest*);  // 0x0093bde0
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
@@ -314,7 +316,6 @@ void      FUN_008d4320(unsigned* a, unsigned* b, unsigned* c, int d);
 
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00c50ad0(int* dst, int* srcEnd, int* cur);   // 0x00c50ad0
-extern "C" int* FUN_00951bb0(int* begin, int* out, int* val);    // 0x00951bb0
 extern "C" void  FUN_008d4730(void* begin, void* end, int* key);              // 0x008d4730
 extern "C" void* FUN_00e23ee0(void* begin, void* end, void* key, void* obj);  // 0x00e23ee0
 typedef unsigned char uint8;
@@ -1701,12 +1702,12 @@ void Rect20Vec::push_back(int* out, int* value)
         p = (int*)alloc->allocate((unsigned)(capacity * 0x14), 0, name);
 
     {
-        int* r = FUN_00951bb0(begin, out, p);
+        int* r = (int*)uninitialized_copy_Rec20((Rec20 const*)begin, (Rec20 const*)out, (Rec20*)p);
         if (r != 0) {
             r[0] = value[0]; r[1] = value[1]; r[2] = value[2];
             r[3] = value[3]; r[4] = value[4];
         }
-        int* ne = FUN_00951bb0(out, end, r + 5);
+        int* ne = (int*)uninitialized_copy_Rec20((Rec20 const*)out, (Rec20 const*)end, (Rec20*)(r + 5));
         int* b = begin;
         if (b != 0)
             alloc->deallocate(b, (unsigned)(((char*)cap - (char*)b) / 0x14 * 0x14));

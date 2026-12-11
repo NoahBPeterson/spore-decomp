@@ -28,6 +28,14 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
 #include "SP/Accessor.h"
+unsigned char* FUN_00cca1d0_impl(unsigned char*, unsigned char*, unsigned char*);  // 0x00cca1d0
+struct IV_s00b6_94a0;
+void FUN_00b69990(IV_s00b6_94a0*);  // 0x00b69990
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -487,7 +495,6 @@ void  __cdecl FUN_00e0f9c0(void* minimap, void* a, int b, int c);    // 0x00e0f9
 void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x00e10580 AddIcon
 struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
 struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
-void* __cdecl FUN_00921580(void* node);                              // 0x00921580 RBTreeIncrement
 void* GetImageFromLayout(cSPUILayout* layout, int id);              // 0x008061c0 (Spui/SPUIHelpers.h; that header's own AutoRef/Rect/Msg clash with this file's)
 void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
 void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
@@ -613,7 +620,6 @@ void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNorm
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
 Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
 void __cdecl FUN_00cc8b50(Vertex3D* d, Vertex3D* f, Vertex3D* l); // CopyBackwardVertex3D
-Vertex3D* __cdecl FUN_00cca1d0(Vertex3D* f, Vertex3D* l, Vertex3D* d); // UninitCopyVertex3D
 void __cdecl FUN_00cca110(void** out, Vertex3D* first, Vertex3D* lastEq, Vertex3D* dst, Vertex3D* last); // FillVertex3D
 void* __cdecl FUN_00ccad80(void* a, void* b, void* c, void* d);   // tree insert (hint)
 struct RBNode {
@@ -815,7 +821,6 @@ void* FUN_00cc5100(void* self, void* citizen);                         // 0x00cc
 void* FUN_00bca2c0(void* self);                                        // 0x00bca2c0 FirstPending
 void* FUN_00b3d230();                                                  // 0x00b3d230
 char  FUN_00b5ca60(void* self);                                        // 0x00b5ca60
-void  FUN_00b69990(void* self);                                        // 0x00b69990
 void* FUN_00b199a0(void* self);                                        // 0x00b199a0
 void* FUN_00ad7360(void* self);                                        // 0x00ad7360
 void* FUN_00d9f530(void* obj);                                         // 0x00d9f530
@@ -926,7 +931,6 @@ struct SvcReleaseIf { void Call(); };                // 0x006f33d0
 struct SvcAssign  { void* Call(const void* src); };  // 0x00537dc0 cSPTransformOps::Assign
 struct Svc759b0   { void Free(void* buckets, u32 count); };  // 0x00b759b0
 struct Svc8d80    { void Call(); };                  // 0x00ce8d80
-void  EA_RemoveHandler(void* server, void* handler, void* table, u32 count, u32 zero);  // 0x00571db0
 struct RefObj {                                  // intrusive refcount object, slot 1 release
     virtual void Destroy(int flag);              // +0x00
     virtual void Unbind();                       // +0x04
@@ -2298,7 +2302,7 @@ void cTribeDisplayStrategy::FUN_00ccaa80(void* arg)
                 (*(void(__thiscall**)(void*, int))((char*)vtbl(item) + 0xb8))(item, 2);
             }
         }
-        node = (u8*)FUN_00921580(node);
+        node = (u8*)RBTreeIncrement((RBNode*)node);
     } while (node != end);
 }
 
@@ -2347,7 +2351,7 @@ void cTribeDisplayStrategy::FUN_00ccab80()
         if (key != 0 && item != 0) {
             (*(void(__thiscall**)(void*, int))((char*)vtbl(item) + 0xb8))(item, 2);
         }
-        node = (u8*)FUN_00921580(node);
+        node = (u8*)RBTreeIncrement((RBNode*)node);
     } while (node != p + 0x98);
 }
 
@@ -2724,7 +2728,7 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
         b = (Vertex3D*)operator new[]((cap2 + cap2 * 2) * 8, "Simulator", 0, 0,
                                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                        0xd1);
-    b = FUN_00cca1d0(mpBegin, pos, b);
+    b = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)mpBegin, (unsigned char*)pos, (unsigned char*)b);
     if (b) {
         ((uint32_t*)b)[0] = ((uint32_t*)val)[0];
         ((uint32_t*)b)[1] = ((uint32_t*)val)[1];
@@ -2732,7 +2736,7 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
         ((uint32_t*)b)[3] = ((uint32_t*)val)[3];
         ((uint32_t*)b)[4] = ((uint32_t*)val)[4];
     }
-    Vertex3D* ne = FUN_00cca1d0(pos, mpEnd, b + 1);
+    Vertex3D* ne = (Vertex3D*)FUN_00cca1d0_impl((unsigned char*)pos, (unsigned char*)mpEnd, (unsigned char*)(b + 1));
     if (mpBegin)
         operator delete[](mpBegin);
     mpBegin = b;
@@ -3149,7 +3153,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
 
     void* end  = m_tree.mEnd;
     void* node = m_tree.mAnchor;
-    for (; node != end; node = FUN_00921580(node)) {
+    for (; node != end; node = RBTreeIncrement((RBNode*)node)) {
         {
             void* observer = *(void**)((char*)node + 0x10);
             void* posseSet = m_posse;
@@ -3191,7 +3195,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 if ((*(u8*)((char*)node + 0x18) & 2) != 0) {
                     void* nm = FUN_00b3d230();
                     if (FUN_00b5ca60(nm) != 0)
-                        FUN_00b69990(observer);
+                        FUN_00b69990((IV_s00b6_94a0*)observer);
                 }
 
                 FUN_00cca5b0(this, observer, FUN_00cca3d0(this, observer));
@@ -3503,7 +3507,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     if (m_server != 0) {
         void* srv = m_server;
         m_server = 0;
-        EA_RemoveHandler(srv, m_handler, m_idTable, m_idCount, m_p68);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)srv, (EA::Messaging::IHandler*)m_handler, (unsigned int const*)m_idTable, m_idCount, m_p68);
     }
 
     if (m_ui != 0) {

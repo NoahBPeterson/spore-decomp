@@ -12,13 +12,13 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_eastlTag[];
 
 // ---- items of slice s00836910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
-void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
 void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
@@ -370,7 +370,7 @@ int UShortVec::ReverseFind(uint16_t c, uint32_t position)
 void BoolVec::ReserveBuffer(uint32_t n)
 {
     if (n > 1) {
-        uint8_t* m = (uint8_t*)operator_new6(n, g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         mpBegin = m;
@@ -583,7 +583,7 @@ void cDataURI::init(const wchar_t* p)
 void RawFixed::Reserve(uint32_t n)
 {
     if (n != 0xffffffffu && n > (uint32_t)(mEnd - mBegin)) {
-        uint8_t* m = (uint8_t*)operator_new6(n, g_eastlTag, 0, 0,
+        uint8_t* m = (uint8_t*)operator new[](n, (char const*)g_eastlTag, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         uint32_t size = (uint32_t)(mEnd - mBegin);
@@ -797,7 +797,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
     }
 
     MemoryStream* stream = 0;
-    void* mem = operator_new6(0x24, (const void*)0x141b14c, 0, 0, 0, 0);
+    void* mem = operator new[](0x24, (char const*)0x141b14c, 0, 0, 0, 0);
     if (mem) {
         stream = ((MemoryStream*)mem)->Construct(0, 0, (const char*)0x13ebacc);
         if (stream) stream->AddRef();

@@ -32,6 +32,10 @@
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
 #include "SP/Accessor.h"
+namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+int FUN_006b8f00(char const*, int*);  // 0x006b8f00
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace IO { namespace File { bool Move(wchar_t const*, wchar_t const*, bool); } } }  // 0x00931ff0
@@ -216,7 +220,6 @@ UIHints* __cdecl FUN_0067cac0();                                 // 0x0067cac0
 void*    __cdecl FUN_0067dd60_s0063_0750();                                 // 0x0067dd60
 char     __cdecl FUN_008068d0(void* w, int obj, int flag);       // 0x008068d0
 void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 0x006300d0
-void     __cdecl FUN_006b8f00(const void* s, void* out);         // 0x006b8f00
 void*    __cdecl FUN_00607a60();                                 // 0x00607a60 SP::Pollen::AuthManager
 void     __cdecl SPUIHelpers_BeginModal(void* w, int a, int b);  // 0x008099a0
 void     __cdecl WStrFormat(WStrI* out, const short* fmt, ...);  // 0x0041e050
@@ -344,7 +347,6 @@ struct IMessageServer {
     virtual int m0a();
     virtual void AddListener(void* handler, uint32_t msgId, int priority);   // +0x2c
 };
-IMessageServer* MessageServer();   // 0x0067dcc0
 struct IRegistry {
     virtual int r00(); virtual int r01(); virtual int r02(); virtual int r03(); virtual int r04();
     virtual int r05(); virtual int r06(); virtual int r07();
@@ -1151,7 +1153,7 @@ void __fastcall FUN_00630f20(void* self)
   void* const auth = FUN_00607a60();
   WStrI addr;
   addr.initEmpty();
-  FUN_006b8f00(*(void**)((void* (__thiscall*)(void*))VTw(auth)[0x30 / 4])(auth), &addr);
+  FUN_006b8f00((char const*)(*(void**)((void* (__thiscall*)(void*))VTw(auth)[0x30 / 4])(auth)), (int*)&addr);
   w = ui->FindEditorUIWindow(0x4581d50);
   ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, addr.begin);
 
@@ -1201,7 +1203,7 @@ void __fastcall FUN_00630f20(void* self)
     text.destroy();
   }
   {
-    void* const ms = SP::MessageServer();
+    void* const ms = (IMessageServer*)SP::MessageServer();
     ((void (__thiscall*)(void*, int, int, int))VTw(ms)[0x14 / 4])(ms, 0x52f180, 0x20, 0);
   }
   subjectLabel.dtor();
@@ -1338,7 +1340,6 @@ extern void* vtbl_014188c0;                // 0x014188c0
 extern void* vtbl_013fe4c4;                // 0x013fe4c4
 struct DescBuf { char c[64]; };                                                              // passed by value (rep movsd)
 extern "C" int __cdecl FUN_00472fe0(void* dst, const char* fmt, ...);                      // 0x00472fe0 string sprintf
-extern "C" int __cdecl FUN_0093cf60(unsigned short* dst, unsigned n, const char* src, int len);   // 0x0093cf60 UTF-8 to UTF-16
 struct CStr8 {                              // eastl::string (char), retail layout
     char* mpBegin;
     char* mpEnd;
@@ -1410,7 +1411,6 @@ struct JobManagerSlots {
 extern "C" void __cdecl FUN_00633890();                                         // 0x00633890 job callback
 JobManagerSlots* __cdecl FUN_0068f4d0();                                        // 0x0068f4d0 job manager
 void* __cdecl FUN_009512c0();                                                   // 0x009512c0 allocator
-void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc);   // 0x009512d0
 void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id, const wchar_t* text, float* pos, unsigned a, const void* vtbl, unsigned b);   // 0x00835e30 tooltip ctor
 void __fastcall FUN_006338a0(void* self);
 
@@ -1437,7 +1437,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631810(HeaderInfo* hdr, uint32_t 
         char text[260];
         Sprintf8(text, g_013f5b98, keep.mpBegin);
         unsigned short utf16[260];
-        FUN_0093cf60(utf16, 0x208, text, -1);
+        EA::Text::GetCharacterAsUTF16((wchar_t*)utf16, 0x208, (char const*)text, -1);
         const wchar_t* a = (const wchar_t*)utf16;
         const wchar_t* b = s.mpBegin;
         while (*a == *b && *a != 0) {
@@ -2029,7 +2029,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::Shutdown()
 // @ 0x00632fe0
 void cSPPlayModePhotoBrowser_s0063_2780::Deactivate()
 {
-    IMessageServer* ms = MessageServer();
+    IMessageServer* ms = (IMessageServer*)SP::MessageServer();
     if (ms) {
         ms->AddListener(this, 0x4235e47, 0xffffd8f1);
         ms->AddListener(this, 0x476e786, 0xffffd8f1);
@@ -2218,7 +2218,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
     fs->SetPath(full.mpBegin);
     if (fs->Open(1, 6, 1, 0))
         CapturePixels(fs, index, guid);
-    IMessageServer* server = MessageServer();
+    IMessageServer* server = (IMessageServer*)SP::MessageServer();
     if (server && info->target) {
         PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new[](0x38, kEditorAllocName, 0, 0, 0, 0);
         if (msg) {
@@ -2336,7 +2336,7 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
     tooltipPos[1] = gTooltipY_013f6ad8;
     AutoRef_s0063_2780<IRefCount>* slot = self->mTooltip;
     for (int i = 0; i < 5; ++i) {
-        void* mem = FUN_009512d0(0x68, 4, "UI/Tooltip", FUN_009512c0());
+        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
         IRefCount* tip = 0;
         if (mem)
             tip = (IRefCount*)FUN_00835e30(mem, 0, L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", tooltipPos, 0, &vtbl_013fe4c4, 0);

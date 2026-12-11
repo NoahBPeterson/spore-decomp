@@ -21,6 +21,7 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 #include <new>
 #include <string.h>
+#include "SP/Accessor.h"
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -152,7 +153,6 @@ class IPropertyManager {
 };
 }
 namespace SP {
-IPropertyManager* PropertyManager();
 }
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005c_1d70* list, uint32_t id, uint32_t* result);
@@ -245,7 +245,7 @@ bool cSPPaletteCategory_s005c_1d70::Init(const EA::ResourceMan::Key_s005c_1d70& 
   uint32_t group = key.mGroup;
   if (!group)
     group = kDefaultPaletteGroup;
-  IPropertyManager* pm = PropertyManager();
+  IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
   pm->GetPropertyList(key.mInstance, group, list.AsOutParam());
   if (list) {
   mCategoryId = key.mInstance;

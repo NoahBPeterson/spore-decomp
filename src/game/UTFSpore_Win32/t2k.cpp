@@ -4,6 +4,14 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+struct tsiScanConv;
+void tsi_DeleteScanConv(tsiScanConv*);  // 0x008c9a70
+struct T2KTTClass;
+void SetScale_T2KTTClass(T2KTTClass*, int, int);  // 0x008ccbb0
+struct FFT1HintClass;
+void SetScale_FFT1HintClass(FFT1HintClass*, int, int);  // 0x008a8830
+struct GlyphClass;
+void Add_GlyphClass(GlyphClass**, GlyphClass*, unsigned int, int, int);  // 0x008afee0
 struct FontWideMetrics;
 void GetFontWideSbitMetrics(void*, void*, int, int, FontWideMetrics*, FontWideMetrics*);  // 0x008c4f40
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
@@ -286,7 +294,6 @@ extern "C" unsigned short GetUPEM(SfntFont* sfnt);                              
 extern "C" int GetNumGlyphs_sfntClass(SfntFont* sfnt);                                                         // 0x008cef90
 extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0
 extern "C" void GetFontWideOutlineMetrics(SfntFont* sfnt, FontWideMetrics* hor, FontWideMetrics* ver);         // 0x008cf460
-extern "C" void SetScale_T2KTTClass(T2KTTState* tt, int xppem, int yppem);                                     // 0x008ccbb0
 extern "C" void GridOutline_T2KTTClass(T2KTTState* tt, GlyphData* glyph);                                      // 0x008cceb0
 extern "C" void T2K_TransformXFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfdb0
 extern "C" void T2K_TransformYFunits(T2K* t, short units, int* outScaled, int* outRounded);                    // 0x008bfe10
@@ -294,8 +301,6 @@ extern "C" void Delete_GlyphClass(GlyphData* glyph);                            
 extern "C" unsigned short GetSfntClassGlyphIndex(SfntFont* sfnt, int ch);                                      // 0x008d0b00
 extern "C" GlyphData* GetGlyphByIndex(SfntFont* sfnt, int idx, unsigned flag, unsigned short* advX, unsigned short* advY); // 0x008cefe0
 extern "C" int IsFigure(SfntFont* sfnt, int ch);                                                               // 0x008d0b60
-extern "C" void Add_GlyphClass(GlyphData** outGlyph, GlyphData* glyph, unsigned flags, int x, int y);          // 0x008afee0
-extern "C" void SetScale_FFT1HintClass(void* hint, int sx, int sy);                                            // 0x008a8830
 extern "C" void SetupGlobalHints(void* hint, int blueScale, int blueShift, int stdHW, int blueFuzz,
                                  int* blueValues, int langGroup, int forceBold, int* stemSnapV,
                                  int* stemSnapH, int numStemSnapV, int numStemSnapH);                          // 0x008abc50
@@ -306,7 +311,6 @@ extern "C" ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContou
                                      int oneHalfFUnit, int scanMode);                                          // 0x008c8c30
 extern "C" void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, int filterA,
                          int lcdMode, int lcdFilter, int subpixelMode);                                        // 0x008c9000
-extern "C" void tsi_DeleteScanConv(ScanConv* bmp);                                                             // 0x008c9a70
 
 static __declspec(noinline) void scalePoints(const short* src, int* dst, const T2KScaleFactor* scale, int count)
 {
@@ -359,7 +363,7 @@ static void T2KDoGriddingSetUp(T2K* t)
         SfntFont* sfnt = t->font;
         if (sfnt->tt != 0) {
             t->ag_valid = 0;
-            SetScale_T2KTTClass(sfnt->tt, t->xPixelsPerEm, t->yPixelsPerEm);
+            SetScale_T2KTTClass((T2KTTClass*)sfnt->tt, t->xPixelsPerEm, t->yPixelsPerEm);
         }
         t->ag_xPixelsPerEm = t->xPixelsPerEm;
         t->ag_yPixelsPerEm = t->yPixelsPerEm;
@@ -804,7 +808,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
             t->isIdentity = (savedT00 == 0x10000 && savedT01 == 0 && savedT10 == 0 && savedT11 == 0x10000) ? 1 : 0;
             t->xPixelsPerEm = savedXppem;
             t->yPixelsPerEm = savedYppem;
-            Add_GlyphClass(&newGlyph, t->glyph, curCompFlags, arg1, arg2);
+            Add_GlyphClass((GlyphClass**)&newGlyph, (GlyphClass*)t->glyph, curCompFlags, arg1, arg2);
             if (newGlyph != t->glyph) {
                 Delete_GlyphClass(t->glyph);
             }
@@ -878,7 +882,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
                 GridOutline_T2KTTClass(t->font->tt, g);
             }
             if (hasT1Hints != 0) {
-                SetScale_FFT1HintClass(t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
+                SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
                 T1Font* t1 = t->font->t1;
                 SetupGlobalHints(t->font->fft1Hint, t1->blueScale, t1->blueShift, t1->stdHW,
                                  t1->blueFuzz, t1->blueValues, t1->languageGroup, t1->forceBold,
@@ -886,7 +890,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
                 ApplyHints_FFT1HintClass(t->font->fft1Hint, pointCount, 4, g);
             }
             if (hasPfrHints != 0) {
-                SetScale_FFT1HintClass(t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
+                SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
                 PFRFont* pfr = t->font->pfr;
                 SetupGlobalHints(t->font->fft1Hint, pfr->blueScale, pfr->blueShift, pfr->stdHW,
                                  pfr->blueFuzz, pfr->blueValues, pfr->languageGroup, pfr->forceBold,
@@ -1102,7 +1106,7 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         }
         t->fLeft26Dot6 &= ~0x3f;
         t->fTop26Dot6 &= ~0x3f;
-        tsi_DeleteScanConv(bmp);
+        tsi_DeleteScanConv((tsiScanConv*)bmp);
     }
     if ((static_cast<unsigned char>(flags) & 4) == 0) {
         Delete_GlyphClass(t->glyph);

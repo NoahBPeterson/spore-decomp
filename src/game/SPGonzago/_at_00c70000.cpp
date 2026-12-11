@@ -24,6 +24,9 @@ extern "C" char g_1473354[];
 #include <string.h>
 #include <new>
 #include <intrin.h>
+bool FUN_00c7d090(void*, int*);  // 0x00c7d090
+namespace SP { class cPropertyList; }
+bool ParseHelper(SP::cPropertyList*, unsigned int, bool);  // 0x0064f350
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace EA { namespace Messaging { class Server; } }
@@ -127,7 +130,6 @@ class  cRock;
 class  cSpatialObject;
 class  cSpatialObjectF;
 class  cGameNounManager;
-bool  __cdecl FUN_0064f350(void* state, int a, int b);                                                  // 0x0064f350
 class cGameNounManager {
 public:
     void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
@@ -335,7 +337,6 @@ struct AutoVec {
     void dtor();                                // 0x00ad92d0
     void erase(void* first, void* last);        // 0x00b48e40
 };
-bool __cdecl  FilterCand(void* cand, void* ctx);                              // 0x00c7d090
 bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
 bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
 void* __cdecl PivotSelect(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
@@ -649,10 +650,10 @@ void cRock::UpdateModel()
     if (noun == 0)
         return;
     void* obj = *(void**)((char*)noun + 0xc);
-    if (!FUN_0064f350(obj, 0x67364ba, 0))
+    if (!ParseHelper((SP::cPropertyList*)obj, 0x67364ba, 0))
         return;
     noun = *(void**)((char*)noun + 0xc);
-    if (!FUN_0064f350(noun, 0x3d08e15, 0))
+    if (!ParseHelper((SP::cPropertyList*)noun, 0x3d08e15, 0))
         return;
 
     cSpatialObject* sp = (cSpatialObject*)&mSpatial;
@@ -909,7 +910,7 @@ void* cTargetList::FindTarget(void* ctx)
             continue;
         if (((bool (__thiscall*)(void*))(*(void***)c)[0x2c / 4])(c))
             continue;
-        if (!FilterCand(c, ctx))
+        if (!FUN_00c7d090(c, (int*)ctx))
             continue;
         void* cb = RefCast2(c, &g_castIdSpatial);
         if (cb && ((int (__thiscall*)(void*))0x008e7f80)(cb) == 2)

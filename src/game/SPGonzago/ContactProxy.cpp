@@ -48,6 +48,12 @@ extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "EA/UTFWin/Transform.h"
+struct C103;
+void FUN_00b66ed0(float const*, void*, unsigned int, C103*);  // 0x00b66ed0
+class cPlanetModel;
+struct RadialRay;
+struct RayHitResult;
+void FUN_00b665c0(RadialRay const*, cPlanetModel*, RayHitResult*);  // 0x00b665c0
 using EA::UTFWin::Transform;
 using SP::cSpatialObject;
 using SP::cGameNounManager;
@@ -178,8 +184,6 @@ public:
     void AddEntityListener(void* listener);           // 0x01088c20
     void RemoveEntityListener(void* listener);        // 0x01088a20
 };
-void SurfaceHitQuery(const Vector4* pos, void* surface, cContactRecord* out);             // 0x00b665c0
-void SurfaceRayQuery(const Vector4* from, void* surface, int kind, cContactRecord* out);  // 0x00b66ed0
 void SurfaceSweepQuery(SweepInput* in, void* surface, void* shape, void* ctx, bool local,
                        cContactRecord* out, int zero);                                    // 0x00b669b0
 Vector4* DirectionToPoint(Vector4* out, const Vector4* dir);                              // 0x00b65710
@@ -453,7 +457,7 @@ void cContactProxy::UpdateClosestPoint()
     res.mpOwner = 0;
     res.mpEntity = 0;
 
-    SurfaceHitQuery(vec, mpB4, &res);
+    FUN_00b665c0((RadialRay const*)vec, (cPlanetModel*)mpB4, (RayHitResult*)&res);
     if (res.mType != 0)
     {
         float resLenSq = res.mPoint.z * res.mPoint.z + res.mPoint.y * res.mPoint.y +
@@ -530,7 +534,7 @@ void ProjectRayToSurface(const Vector4* from, const Vector4* to, void* surface, 
         res.pad24 = 0;
         res.mpOwner = 0;
         res.mpEntity = 0;
-        SurfaceRayQuery(&fromCopy, surface, 6, &res);
+        FUN_00b66ed0((float const*)&fromCopy, surface, 6, (C103*)&res);
         if (res.mType != 0)
         {
             out->x = res.mPoint.x;
@@ -660,7 +664,7 @@ void cContactProxy::Update(bool useLocal, float extra)
     }
     else
     {
-        SurfaceHitQuery(&m_vec10, mpB4, &out);
+        FUN_00b665c0((RadialRay const*)&m_vec10, (cPlanetModel*)mpB4, (RayHitResult*)&out);
         dir.x = out.mPoint.x;
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;

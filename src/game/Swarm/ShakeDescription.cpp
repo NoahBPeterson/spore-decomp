@@ -5,6 +5,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 void* ReadIntVector(void*, void*);  // 0x007d27d0
 
 // unnamed retail callees and globals (address in the comment)
@@ -59,7 +61,6 @@ extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
-void  __cdecl ReadInt32(void* s, void* out, int n, int a);                   // 0x0093a780
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
@@ -180,16 +181,16 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
 {
     int v;
     unsigned char b;
-    ReadInt32(stream, &v, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)&v, 1, 0);
     D(out, 0xc) = v & 1;
-    ReadInt32(stream, out + 0x10, 1, 0);
-    ReadInt32(stream, out + 0x14, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x10), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x14), 1, 0);
     ReadIntVector(stream, out + 0x18);
     ReadIntVector(stream, out + 0x2c);
-    ReadInt32(stream, out + 0x40, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x40), 1, 0);
     ReadU8(stream, &b, 1);
     D(out, 0x44) = b;
-    ReadInt32(stream, out + 0x48, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream*)stream, (int*)(out + 0x48), 1, 0);
 }
 
 // @ 0x00abda70

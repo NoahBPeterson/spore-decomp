@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace EA { namespace Util { void WriteToBigEndian(void*, unsigned int, int); } }  // 0x0092c2d0
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17,7 +18,6 @@ extern "C" void* __cdecl EastlInsert(void*, const void*, unsigned); // 0x011e074
 typedef unsigned short ushort;
 void* __cdecl memset_thunk(void*, int, unsigned);          // 0x011e073e (memset)
 int __cdecl Refpack_iCompress(int, int, int, int, int, int);
-void* operator new[](unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void operator delete[](void*);                                      // 0x00f47380
 // ---- items of slice s0092c510 end
 

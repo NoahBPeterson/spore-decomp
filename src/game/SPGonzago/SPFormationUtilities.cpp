@@ -14,12 +14,11 @@ extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
 #include <intrin.h>
+#include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s00afab70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
-void* operator_new(unsigned int size, const char* name, int a, int b,
-                   const char* file, int line);                 // 0xf473a0
-void operator_delete_array(void* p);                            // 0xf47380
 namespace EA {
 class IRefCounted {
  public:
@@ -130,7 +129,6 @@ class cPlanetModel_s00af_ab70 {
 };
 }
 namespace SP {
-cPlanetModel_s00af_ab70* PlanetModel();                            // 0xb3d350
 }
 using SP::cSPVector3_s00af_ab70;
 using SP::cActionCircle_s00af_ab70;
@@ -208,9 +206,6 @@ struct tFloat4 {
     ~tFloat4() {}
 };
 void    __stdcall FUN_00afb0d0(void* pOut, const void* pKey);                   // 0x00afb0d0
-void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                             const char* pFile, int32_t nLine);                 // 0x00f473a0
-void    __cdecl operator_delete_(void* pBlock);                                 // 0x00f47380
 void    __cdecl FUN_00c83c90(void* pDst, void* pEnd, void* pSrc);               // 0x00c83c90
 void*   __cdecl FUN_00afa430(void* pFirst, void* pLast, void* pOut);            // 0x00afa430
 void*   __cdecl FUN_00afa380(void* pFirst, void* pLast, void* pOut);            // 0x00afa380
@@ -653,7 +648,6 @@ class cPlanetModel_s00af_d1c0 {
 };
 }
 namespace SP {
-cPlanetModel_s00af_d1c0* PlanetModel_s00af_d1c0();                                        // 0x00b3d350
 }
 using SP::cSPVector3_s00af_d1c0;
 using SP::cSPQuaternion_s00af_d1c0;
@@ -1038,7 +1032,7 @@ bool DistCtx::IsCloser(int a, int b) const
 // @ 0x00afaec0
 void SP::cActionCircle_s00af_ab70::ProjectSlotsOntoPlanet()
 {
-  cPlanetModel_s00af_ab70* model = SP::PlanetModel();
+  cPlanetModel_s00af_ab70* model = (cPlanetModel_s00af_ab70*)SP::PlanetModel();
   if (!model) return;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
   for (int i = 0; i < n; i++) {
@@ -1084,7 +1078,7 @@ int HashTable::erase(const u32& key)
       HashNode* del = *link;
       if (key != del->mKey) break;
       *link = del->mpNext;
-      operator_delete_array(del);
+      operator delete[](del);
       mCount--;
     }
   }
@@ -1094,7 +1088,7 @@ int HashTable::erase(const u32& key)
 // @ 0x00afb1d0
 void __stdcall CopyAllocNode(const AllocNode* src)
 {
-  AllocNode* node = (AllocNode*)operator_new(
+  AllocNode* node = (AllocNode*)operator new[](
       0x24, "Simulator", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
@@ -1518,7 +1512,7 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
         nNew = nCount * 2;
     }
     if (nNew != 0)
-        pNew = (tSlot*)operator_new((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
+        pNew = (tSlot*)operator new[]((uint32_t)(nNew * 0x18), g_szSimulator, 0, 0, g_szAllocFile, 0xd1);
     tSlot* pB = mpBegin;
     tSlot* pMid = (tSlot*)FUN_00afa380(pB, pPos, pNew);
     FUN_00afa3f0(pB, pPos, pNew);
@@ -1531,7 +1525,7 @@ void cSlotVec::InsertOne(tSlot* pPos, tSlot* pValue)
 
     tSlot* pOldBegin = mpBegin;
     if (pOldBegin != 0 && *(int32_t*)((char*)pOldBegin - 4) != 0)
-        operator_delete_(pOldBegin);
+        operator delete[](pOldBegin);
 
     mpEnd = pNewEnd;
     mpBegin = pNew;
@@ -1725,7 +1719,7 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 					dir.x = p.x * inv * altitude;
 					dir.y = p.y * inv * altitude;
 					dir.z = p.z * inv * altitude;
-					const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(p);
+					const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
 					pos.x = surf.x + dir.x;
 					pos.y = surf.y + dir.y;
 					pos.z = surf.z + dir.z;
@@ -1817,7 +1811,7 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 			dir.x = p.x * inv * altitude;
 			dir.y = p.y * inv * altitude;
 			dir.z = p.z * inv * altitude;
-			const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(p);
+			const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
 			pos.x = surf.x + dir.x;
 			pos.y = surf.y + dir.y;
 			pos.z = surf.z + dir.z;
@@ -1890,7 +1884,7 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 			dir.x = q.x * inv * altitude;
 			dir.y = q.y * inv * altitude;
 			dir.z = q.z * inv * altitude;
-			const cSPVector3_s00af_d1c0 surf = SP::PlanetModel_s00af_d1c0()->DirectionToSurfacePosition(q);
+			const cSPVector3_s00af_d1c0 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(q);
 			pos.x = surf.x + dir.x;
 			pos.y = surf.y + dir.y;
 			pos.z = surf.z + dir.z;

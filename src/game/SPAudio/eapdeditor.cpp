@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { void rtext_measures(int*, int*, int*); } } }  // 0x00a4e9a0
+namespace EA { namespace Audio { namespace Eapd { struct t_glist_s00a4_e2e0; } } }
+namespace EA { namespace Audio { namespace Eapd { void glist_redraw(EA::Audio::Eapd::t_glist_s00a4_e2e0*); } } }  // 0x00a4e560
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { float glist_dpixtodx(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e260
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -403,7 +406,6 @@ int obj_ninlets(t_object* x);    // 0xa4a0d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void glist_checkgraph(t_glist* x);   // 0xa4e560
 }
 }
 }
@@ -422,7 +424,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void rtext_gettext(void* rtext, char** buf, int* bufsize);   // 0xa4e9a0
 }
 }
 }
@@ -854,7 +855,7 @@ void canvas_setgraph(t_glist* x, int flag)
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner))
             gobj_vis(x, x->gl_owner, 0);
         x->gl_flags |= GL_ISGRAPH | GL_GOPRECT;
-        if (glist_isvisible(x) && (x->gl_flags & GL_GOPRECT)) glist_checkgraph(x);
+        if (glist_isvisible(x) && (x->gl_flags & GL_GOPRECT)) EA::Audio::Eapd::glist_redraw((EA::Audio::Eapd::t_glist_s00a4_e2e0*)x);
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner)) {
             gobj_vis(x, x->gl_owner, 1);
             canvas_fixlinesfor(x->gl_owner, x);
@@ -1078,7 +1079,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
         if (z) {
             char* buf;
             int bufsize;
-            rtext_gettext(z, &buf, &bufsize);
+            EA::Audio::Eapd::rtext_measures((int*)z, (int*)&buf, &bufsize);
             text_setto(y, x, buf, bufsize);
             canvas_fixlinesfor(glist_getcanvas(x), y);
             x->gl_editor->e_textedfor = 0;

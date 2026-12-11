@@ -11,6 +11,9 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct ImageCursorProvider {
@@ -96,10 +99,8 @@ namespace Cur {
 struct TrueTag { char pad; TrueTag() : pad(0) {} };
 }
 namespace Cur {
-void*  ea_alloc(unsigned, const char*, int, int, const char*, int);   // 0x00f473a0
 }
 namespace Cur {
-void   ea_free(void*);                                                // 0x00f47380
 }
 namespace Cur {
 struct Table {                           // eastl::hashtable<unsigned, pair<..>, fixed_hashtable_allocator<65,20,64,4,0,1>, ...>
@@ -257,8 +258,6 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    __cdecl FUN_009512c0();                                                 // 0x009512c0
-extern "C" void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);   // 0x009512d0
-extern "C" void   __cdecl Del_00f47380(void* p);                                          // 0x00f47380  ??3@YAXPAX@Z
 extern "C" void*  __cdecl Alloc_00921340(unsigned n);                                     // 0x00921340
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
@@ -426,7 +425,7 @@ void Table::DoRehash(unsigned n)
             // Finish linking the free block before updating the table fields.
             _ReadWriteBarrier();
         } else {
-            ea_free(old);
+            operator delete[](old);
         }
     }
     mnBucketCount = n;
@@ -442,7 +441,7 @@ HNode* Table::AllocNodeCopy(const CursorPair* src)
     if (n) {
         mpFreeList = *(HNode**)n;
     } else {
-        n = (HNode*)ea_alloc(mnNodeSize, "EASTL", 0, 0,
+        n = (HNode*)operator new[](mnNodeSize, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     new ((void*)n, PlaceTag()) CursorPair(*src);
@@ -516,7 +515,7 @@ void Table::DoFreeNodes(HNode** buckets, unsigned n)
                     *(HNode**)cur = mpFreeList;
                     mpFreeList = cur;
                 } else {
-                    ea_free(cur);
+                    operator delete[](cur);
                 }
             }
         }
@@ -598,7 +597,7 @@ ImageCursorProvider_s0097_e1f0::~ImageCursorProvider_s0097_e1f0()
             *(HNode_s0097_e1f0**)buckets = mCursorMap.mpFreeList;
             mCursorMap.mpFreeList = (HNode_s0097_e1f0*)buckets;
         } else {
-            Del_00f47380(buckets);
+            operator delete[](buckets);
         }
     }
     *(void**)this = (void*)0x013eb938;
@@ -645,7 +644,7 @@ ImageCursorProvider_s0097_e1f0::ImageCursorProvider_s0097_e1f0()
     mRefCount = 0;
     mpCursorWindow.mpObject = 0;
     grp = FUN_009512c0();
-    p = (CursorWindow*)FUN_009512d0(0x218, 4, (const char*)0x014433d4, grp);
+    p = (CursorWindow*)AllocAligned(0x218, 4, (char const*)0x014433d4, (EA::Allocator::ICoreAllocator*)grp);
     if (p != 0) {
         CursorWindow_ctor(p);
     } else {

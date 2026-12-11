@@ -11,6 +11,11 @@
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void ShowSelection(void*, unsigned int, int, float, char);  // 0x00ccece0
+struct PropertyHolder;
+int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
 char FUN_00db5e80(void*, void*);  // 0x00db5e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -336,7 +341,6 @@ cGameTerrainCursor* __cdecl SP_GetGameTerrainCursor();  // 0x00b30d70
 cPlanet_s00cd_0aa0* __cdecl SP_GetActivePlanet();           // 0x01021260
 cTerrainCursorBuilder* __cdecl FUN_00b3d240();   // 0x00b3d240
 cPlanetSurface* __cdecl SP_PlanetModel();  // 0x00b3d350
-float __cdecl SP_GetPropertyFloat(void* pOwner, uint32_t nKey, float fDef);  // 0x004e1c70
 void* __cdecl FUN_00ac80d0(void* pOwner, uint32_t nKey);   // 0x00ac80d0
 void* __cdecl FUN_00ac7880(uint32_t nId);        // 0x00ac7880
 void* __cdecl FUN_00c9d9e0();                    // 0x00c9d9e0
@@ -353,10 +357,8 @@ void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c
 struct S00ba3f90 { int32_t __thiscall FUN_00ba3f90(void* a, void* b, void* c); };  // 0x00ba3f90
 struct S00b706a0 { void* __thiscall FUN_00b706a0(uint32_t nHash); };  // 0x00b706a0
 void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
-int32_t __cdecl SP_GetTutorialToolPrice(void* pTool, uint32_t nKey, int32_t nCount);  // 0x004e1c30
 int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
-void __cdecl ShowSelection(void* pTarget, uint32_t nKey, int32_t nMode, float fValue, int32_t nFlags);  // 0x00ccece0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern void* gGamePropertyOwner;                 // 0x0158128c
 extern cGameState* gGameState;                   // 0x0169b41c
@@ -614,7 +616,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0xe:
     {
-        float fThreshold = SP_GetPropertyFloat(gGamePropertyOwner, 0xfd444753,
+        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gGamePropertyOwner, 0xfd444753,
                                                gDefaultGatherRadius);
         int32_t nThreshold = (int32_t)fThreshold;
 
@@ -687,7 +689,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
     case 0x10:
     {
-        float fThreshold = SP_GetPropertyFloat(gGamePropertyOwner, 0xfd444753,
+        float fThreshold = SP::GetPropertyFloat((SP::cPropertyList const*)gGamePropertyOwner, 0xfd444753,
                                                gDefaultGatherRadius);
         NounManager()->GetPlayerTribe();
         if (NounManager()->GetPlayerTribe()->GetResourceCountA4()
@@ -877,7 +879,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         int32_t nPrice = 5;
         void* pTool = FUN_00c0c1a0(pAnimal);
         if (pTool != nullptr)
-            nPrice = SP_GetTutorialToolPrice(*(void**)((uint8_t*)pTool + 0x43c),
+            nPrice = GetTutorialToolPrice((PropertyHolder*)(*(void**)((uint8_t*)pTool + 0x43c)),
                                             0xeb69140e, 5);
 
         if (NounManager()->GetPlayerTribe()->GetResourceCountA4() < (int32_t)nPrice) {

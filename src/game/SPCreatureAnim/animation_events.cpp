@@ -9,6 +9,7 @@
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
 #include <math.h>
+#include "SP/Accessor.h"
 void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
 void AudioSetEvent1(void*, int);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
@@ -229,7 +230,6 @@ static uint32_t TableFind(uint32_t* table, uint32_t key)
 uint32_t EvaluateContextTargetQuery(void* p1, uint32_t p2, int p3, uint32_t* p4, int p5, char p6);
 bool     CheckEventLocationType(uint32_t flags, int loc);
 AudioIface*     GetSystemAT();                                     // ::EA::Audio::GetSystemAT 0xa206f0
-AudioSystemObj* AudioSystem();                                     // SP::AudioSystem 0x0067cb00
 
 static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
@@ -481,7 +481,7 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
             }
             iface->Commit();
             if (flag6 != 0) {
-                AudioSystemObj* as = AudioSystem();
+                AudioSystemObj* as = (AudioSystemObj*)SP::AudioSystem();
                 if (as != 0) as->CommitId(handle);
             }
         }

@@ -16,7 +16,6 @@ extern const char g_scopeHeaps[];    // 0x1440548
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
-void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
 extern char   g_mutexHeaps[0x18];    // 0x166b100
@@ -108,12 +107,12 @@ EA::UTFWin::HeapsInternal::UTFWinHeapCleanup::~UTFWinHeapCleanup()
             p->mpPrev = 0;
             p->mpNext = 0;
         }
-        operator_delete__(it.mpNode);
+        operator delete[](it.mpNode);
     }
     RLChunk* pChunk = (RLChunk*)g_pFreeRLChunk;
     while (pChunk) {
         RLChunk* pNext = pChunk->p0;
-        operator_delete__(pChunk);
+        operator delete[](pChunk);
         pChunk = pNext;
     }
     g_pFreeRLChunk = 0;}

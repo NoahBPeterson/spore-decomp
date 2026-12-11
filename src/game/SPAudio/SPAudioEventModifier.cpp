@@ -13,6 +13,8 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -253,14 +255,13 @@ int cEventModifierPrimitive_s00a3_8e40::Release() { return --mRefCount; }
 }
 namespace SP {
 namespace Audio {
-void __cdecl PrimFree_a39710(void* p) throw();   // 0x00f47380 (operator delete[])
 struct PrimVector {
     cEventModifierPrimitive_s00a3_8e40** mpBegin;
     cEventModifierPrimitive_s00a3_8e40** mpEnd;
     cEventModifierPrimitive_s00a3_8e40** mpCapacity;
     int mAlloc;
     PrimVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~PrimVector() { if (mpBegin) PrimFree_a39710(mpBegin); }
+    ~PrimVector() { if (mpBegin) operator delete[](mpBegin); }
     void resize(unsigned n);   // 0xa39f30
     void DoInsertValue(cEventModifierPrimitive_s00a3_8e40** pos, unsigned n, cEventModifierPrimitive_s00a3_8e40** value); // 0xa39a40
 };
@@ -434,7 +435,6 @@ namespace EA {
 String8 ConvertToString8(const uint32_t* src);   // 0x0093c570 (returns via the hidden result pointer)
 }
 namespace EA {
-RbNode* RBTreeIncrement(RbNode* n);   // 0x00921580
 }
 namespace EA {
 namespace Audio {
@@ -985,7 +985,7 @@ bool cEventModifier_s00a3_9ce0::LoadEventModifiersMap()
             }
             mModifierMap[key] = mask;
         }
-        it = RBTreeIncrement(it);
+        it = (RbNode*)RBTreeIncrement((RBNode*)it);
     }
     return true;
 }

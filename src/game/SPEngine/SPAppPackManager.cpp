@@ -11,6 +11,10 @@ extern void* vtIMsgHandler[];                 // 0x013eb394
 extern int g_153ed8c;                         // filter argument
 #include <stdio.h>
 #include <string.h>
+#include "SP/Accessor.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
 
 // ---- items of slice s007db1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PtrVec {
@@ -29,13 +33,10 @@ void* PtrVec::Find(int key)
     }
     return 0;
 }
-void EDealloc(void* p);      // 0x00f47380
-void EDealloc(void* p);      // 0x00f47380
 extern void* vtPropFilter[];                  // 0x013f662c
 extern void* vtIMsgHandler[];                 // 0x013eb394
 extern int g_153ed8c;                         // filter argument
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int) throw(); // 0x00f473a0
-void __cdecl EDealloc(void*);                 // 0x00f47380
 struct PackKey3 { uint32_t a, b, c; PackKey3() { a = 0; b = 0; c = 0; } };
 struct PackCString {                          // SP::cString (0x14 bytes)
     uint32_t d[5];
@@ -98,10 +99,8 @@ virtual void v13();
     virtual int GetRecordKeyList(void* outVec, void* filter, void* dbs);       // +0x38
 };
 IPackResMgr* __cdecl PackGetManager();        // 0x0067dcd0  EA::ResourceMan::GetManager
-IPackPropMgr* __cdecl PackPropertyManager();  // 0x0067de30  SP::PropertyManager
 void __cdecl GetPropertyAsText(IPackProps*, uint32_t, void*);        // 0x006a1360
 void __cdecl GetPropertyAsKeyInstance(IPackProps*, uint32_t, void*); // 0x006a12a0
-void __cdecl GetPropertyAsKey(IPackProps*, uint32_t, void*);         // 0x006a1250
 struct PackAutoRef {                          // EA::AutoRefCount<IPackProps>
     IPackProps* p;
     PackAutoRef() { p = 0; }
@@ -110,7 +109,7 @@ struct PackAutoRef {                          // EA::AutoRefCount<IPackProps>
 };
 struct PackKeyVec {
     PackKey3* b; PackKey3* e; PackKey3* c;
-    ~PackKeyVec() { if (b && ((int*)b)[-1]) EDealloc(b); }
+    ~PackKeyVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
 struct PackFilter {
     void* vt; uint32_t id; int arg;
@@ -159,7 +158,7 @@ bool cPackManager::Init()
         PackKey3 key;
         key.a = it->a; key.b = it->b; key.c = it->c;
         PackAutoRef list;
-        IPackPropMgr* pm = PackPropertyManager();
+        IPackPropMgr* pm = (IPackPropMgr*)SP::PropertyManager();
         pm->GetPropList(key.a, key.c, list.Out());
         if (list.p) {
             PackInfo* info = new ("App", 0, 0, 0, 0) PackInfo();
@@ -173,8 +172,8 @@ bool cPackManager::Init()
                 info->mSequenceNumber = *val;
             }
             GetPropertyAsKeyInstance(list.p, 0x5dfef47, &info->mLayoutID);
-            GetPropertyAsKey(list.p, 0x5e4de4e, &info->mButtonIconKey);
-            GetPropertyAsKey(list.p, 0x5dfef48, &info->mName);
+            SP::GetPropertyAsKey((SP::cPropertyList const*)list.p, 0x5e4de4e, (EA::ResourceMan::Key*)&info->mButtonIconKey);
+            SP::GetPropertyAsKey((SP::cPropertyList const*)list.p, 0x5dfef48, (EA::ResourceMan::Key*)&info->mName);
             PackInfo** e2 = mAvailablePacks.mpEnd;
             PackInfo** pos;
             for (pos = mAvailablePacks.mpBegin; pos != e2; ++pos) {

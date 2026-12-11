@@ -17,6 +17,17 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+bool FUN_004bf430(int*, int);  // 0x004bf430
+struct StreamReader;
+bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
+unsigned int FUN_004bd850(unsigned int);  // 0x004bd850
+int XmlSetParsingState(char*, char);  // 0x00903550
+struct CacheHolder;
+bool FUN_006ac0a0(unsigned int, CacheHolder*);  // 0x006ac0a0
+struct IStream_s004b_e5d0;
+bool WriteRLE(IStream_s004b_e5d0*, unsigned char const*, unsigned int);  // 0x004bf0a0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 bool SetCachingType(int, void*);  // 0x006ac040
 namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -27,22 +38,17 @@ using SP::cMeshData;
 
 // unnamed retail callees and globals (address in the comment)
 struct StreamObject;
-extern uint32_t EA_Hash_FNV1_String16(const void* s, uint32_t hash, int);  // 0x932f30
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
 bool g_typeTableInit = false;                                               // 0x15d8600
 extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
-extern void FUN_006ac0a0(int type, uint32_t key);                  // 0x6ac0a0
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00
 extern bool FUN_004bdae0();                                        // 0x4bdae0
 extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool FUN_004bdc60(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
-extern bool ReadRuntimeCreatureData(int data, uint32_t handle);    // 0x4bf430
 extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
-extern bool ReadBinaryEditorModel(StreamObject* stream, uint32_t key); // 0x4bf9f0
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
-extern void* EditorAlloc(uint32_t size, const char* name, int, int, int, int);  // 0xf473a0
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
 extern char g_vtbl_scalar_deleting_dtor[];
@@ -141,7 +147,6 @@ struct EditorCreature : RefCounted_s004b_bfb0 {
     uint32_t pad4;
     uint32_t f8, fC, f10;
 };
-extern bool ReadBinaryEditorModel(StreamObject_s004b_bfb0* stream, uint32_t key); // 0x4bf9f0
 static inline void ReleaseRef(RefCounted_s004b_bfb0* p) {
     if (p)
         p->Release();
@@ -396,7 +401,6 @@ public:
     int mCurrentId;         // 0x3AAC
     wchar_t mText[256];     // 0x3AB0
 };
-int MapKind(uint32_t value);   // 0x004BD850
 wchar_t* FtoaEnglish16(double value, wchar_t* buf, int bufSize, int precision, bool trim);
 class IXmlWriter {
 public:
@@ -508,7 +512,6 @@ extern void StartElementCb();   // 0x4bdcd0
 extern void EndElementCb();     // 0x4be100
 extern void CharDataCb();       // 0x4be070
 extern void FUN_009055d0(void* parser);   // XML_ParserFree, 0x9055d0
-extern void FUN_00903550(void* parser, int arg);   // 0x903550 (XML_StopParser-style, cdecl)
 extern "C" void* __cdecl memset_impl(void* dst, int value, uint32_t n);   // 0x11e073e
 extern float HK_REAL_ONE;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
 extern int FUN_00903400(void* parser, int param);                       // 0x903400
@@ -696,7 +699,6 @@ virtual void v30();
 virtual void v34();
     virtual bool v38(void* buf, int n);   // +0x38
 };
-extern bool FUN_004bf0a0(StreamWriter* w, int addr, int n);   // 0x4bf0a0
 struct StreamReader {
 virtual void v0();
 virtual void v4();
@@ -1015,7 +1017,7 @@ bool SP::cSPEditorResourceFactory::Init()
     if (!g_typeTableInit) {
         for (TypeEntry* e = g_typeTable; e != g_typeTableEnd;
              e = (TypeEntry*)((char*)e + 0x18)) {
-            e->mHash = EA_Hash_FNV1_String16(e->mName, 0x811c9dc5, 0);
+            e->mHash = EA::Hash::FNV1_String16((wchar_t const*)e->mName, 0x811c9dc5, 0);
         }
         FUN_004c07e0(g_typeTable, g_typeTableEnd, 0);
         g_typeTableInit = true;
@@ -1070,14 +1072,14 @@ bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int*
     if (!IsBakeableType((uint32_t)typeHash, 0)) {
         if (typeHash != 0xf43029a)
             return false;
-        EditorCreature* c = (EditorCreature*)EditorAlloc(0x128, "Editor", 0, 0, 0, 0);
+        EditorCreature* c = (EditorCreature*)operator new[](0x128, "Editor", 0, 0, 0, 0);
         if (c)
             c = (EditorCreature*)c->FUN_004b9da0();
         if (c)
             c->v0();
         local_8 = c;
     } else {
-        RefCounted_s004b_bfb0* local_28 = (RefCounted_s004b_bfb0*)EditorAlloc(0xac, "Editor", 0, 0, 0, 0);
+        RefCounted_s004b_bfb0* local_28 = (RefCounted_s004b_bfb0*)operator new[](0xac, "Editor", 0, 0, 0, 0);
         if (local_28)
             local_28 = local_28->FUN_004b9c70();
         if (local_28)
@@ -1117,10 +1119,10 @@ bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uin
     bool ok = false;
     if (handle != 0) {
         int data = stream->v18(handle, 0);
-        if (ReadRuntimeCreatureData(data, handle))
+        if (FUN_004bf430((int*)data, handle))
             ok = true;
     }
-    FUN_006ac0a0(0xb, param_2);
+    FUN_006ac0a0(0xb, (CacheHolder*)param_2);
     return ok;
 }
 
@@ -1153,7 +1155,7 @@ bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* s
     if (data == 0)
         return false;
     if (typeHash == 0x1a99b06b)
-        return ReadBinaryEditorModel(stream, key);
+        return FUN_004bf9f0((StreamReader*)stream, key);
     cEditorModelParser_s004b_bfb0 parser;
     parser.mpBufferInfo = 0;
     parser.Create(parser.mBuffer, 15000, 0);
@@ -1519,7 +1521,7 @@ void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const 
             nCount->m3aa8 = nCount->m3aa8 + 1;
             ((ParserBlockOps*)nCount)->AddBlock(nCount->m3aa4);
         } else {
-            FUN_00903550(nCount->mpXMLParser, 0);
+            XmlSetParsingState((char*)nCount->mpXMLParser, 0);
         }
     } else if (wcscmp(name, L"blocks") == 0) {
         t22 = L"0";
@@ -1535,7 +1537,7 @@ void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const 
         if (p15 <= 0x100)
             ((ParserModelBlocks*)((char*)nCount->m3aa0 + 0x98))->Reserve(p15);
         else
-            FUN_00903550(nCount->mpXMLParser, 0);
+            XmlSetParsingState((char*)nCount->mpXMLParser, 0);
     } else if (wcscmp(name, L"weight") == 0) {
         t26 = L"0";
         do {
@@ -1566,7 +1568,7 @@ void FUN_004be070(void* self, const void* src, int n)
 void FUN_004be100(void* userData, const wchar_t* name)
 {
     cEditorModelParser* self = (cEditorModelParser*)userData;
-    uint32_t hash = EA_Hash_FNV1_String16(name, 0x811c9dc5, 0);
+    uint32_t hash = EA::Hash::FNV1_String16((wchar_t const*)name, 0x811c9dc5, 0);
 
     EditorModelElem* data = g_editorModelElems;
     EditorModelElem* end  = data + 36;
@@ -1587,7 +1589,7 @@ void FUN_004be100(void* userData, const wchar_t* name)
             }
             ok = (target != 0) && (item->mpFn(self, (char*)target + item->mOffset, item->mpArg) != 0);
             if (!ok) {
-                FUN_00903550(self->mpXMLParser, 0);
+                XmlSetParsingState((char*)self->mpXMLParser, 0);
                 return;
             }
             break;
@@ -1717,7 +1719,7 @@ bool ParseKindAndType(XmlParseContext* ctx)
     uint32_t type = (uint32_t)-1;
     if (!ctx->ParseUInt(&kind) || !ctx->ParseUInt(&type))
         return false;
-    node->mKind = MapKind(kind);
+    node->mKind = FUN_004bd850(kind);
     node->mType = FUN_004bd9c0(type);
     return true;
 }
@@ -2078,9 +2080,9 @@ bool FUN_004bfb20(StreamWriter* w, int data)
         local_c[0] = (*(int*)(buf + 0x9c) - *(int*)(buf + 0x98)) / 0x1d8;
         local_c[1] = 0;
         if (w->v38(header, 8) && w->v38(local_c, 8)) {
-            if (!FUN_004bf0a0(w, buf + 0x18, 0x80))
+            if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)(buf + 0x18), 0x80))
                 return false;
-            if (!FUN_004bf0a0(w, *(int*)(buf + 0x98), local_c[0] * 0x1d8))
+            if (!WriteRLE((IStream_s004b_e5d0*)w, (unsigned char const*)(*(int*)(buf + 0x98)), local_c[0] * 0x1d8))
                 return false;
             return true;
         }

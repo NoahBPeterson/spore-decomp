@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 using EA::ArgScript::cError;
 
 // unnamed retail callees and globals (address in the comment)
@@ -23,12 +25,11 @@ extern "C" __declspec(dllimport) int __cdecl isalpha(int);
 extern "C" unsigned int __cdecl strlen(const char*);
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct cOptionArgInfo;
-cOptionArgInfo* __cdecl CopyOptionArgInfo(const cOptionArgInfo* first, const cOptionArgInfo* last, cOptionArgInfo* dest);   // 0x00705250
 inline void CopyElems(const char** first, const char** last, const char** dest) {
     EASTL_memmove(dest, first, (unsigned)((char*)last - (char*)first));
 }
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
-    CopyOptionArgInfo(first, last, dest);
+    copy_705250((Quad16 const*)first, (Quad16 const*)last, (Quad16*)dest);
 }
 __declspec(noreturn)
 void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException

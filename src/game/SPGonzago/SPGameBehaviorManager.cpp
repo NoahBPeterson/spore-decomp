@@ -5,13 +5,11 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl op_del_array(void* p);
 extern "C" void* __cdecl FUN_00b0d0d0(void* dst, void* src, void* param);
 #include <intrin.h>
 
 // ---- items of slice s00b0d2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
-extern "C" void  __cdecl op_del_array(void* p);
 struct ObjVec {                             // +0 begin, +4 end, +8 capacity
     void** mpBegin;
     void** mpEnd;
@@ -46,7 +44,7 @@ ObjVec* ObjVec::AssignVec(ObjVec* other)
         void* buf = ((VecGrowStub*)self)->Realloc(n, srcBegin, srcEnd);
         ((VecGrowStub*)self)->Assign(self->mpBegin, self->mpEnd);
         if (self->mpBegin != 0 && *(u32*)((char*)self->mpBegin - 4) != 0)
-            op_del_array(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpCap   = (void**)((char*)buf + n * 4);
         self->mpEnd   = (void**)((char*)buf + n * 4);
         self->mpBegin = (void**)buf;

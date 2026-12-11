@@ -53,6 +53,23 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*); }  // 0x006a1250
+struct AssetRef;
+struct ExtCall;
+bool FUN_00eeea50(AssetRef*, ExtCall*);  // 0x00eeea50
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+struct cSPVector3;
+namespace SP { class cSPEditorModel; }
+cSPVector3* GetEditorModelTranslationOffset(cSPVector3*, SP::cSPEditorModel*);  // 0x0046bfd0
+struct ResourceKey;
+bool IsOutsideReservedRange(ResourceKey const*);  // 0x00401d90
+struct UIWindowInterface;
+UIWindowInterface* CreateDefaultWindow(UIWindowInterface*);  // 0x00806370
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 bool FUN_00efc9c0();  // 0x00efc9c0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -824,7 +841,6 @@ namespace SP {
 void GetWindowGlobalArea(RectT_s005f_2780* area, IWindow_s005f_2780* window);  // 0x00805fe0
 }
 namespace SP {
-IWindow_s005f_2780* CreateCostWindow(IWindow_s005f_2780* parent);              // 0x00806370
 }
 namespace SP {
 struct cImageInfo { uint32_t pad[7]; int mWidth; int mHeight; };  // +0x1c / +0x20
@@ -1650,7 +1666,6 @@ cPropertyManager_s005f_36d0* PropertyManager();               // 0x0067de30
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsKey(void* prop, uint32_t key, Key_s005f_36d0* out);  // 0x006a1250
 }
 namespace SP {
 bool GetFloatProperty(void* prop, uint32_t key, float* out);  // 0x0040cf10
@@ -1698,7 +1713,6 @@ struct cBoundingBoxHolder_s005f_36d0 { void* FUN_006c10e0(); };   // 0x006c10e0
 cBoundingBoxHolder_s005f_36d0* cSPBoundingBox_AddBoundingBoxHolder();   // 0x0067cad0
 }
 namespace SP {
-void* FUN_0046bfd0(void* out, void* model);                 // 0x0046bfd0
 }
 // ---- items of slice s005f36d0 end
 
@@ -3348,7 +3362,6 @@ namespace SP {
 cBoundingBoxList* cSPBoundingBox_AddBoundingBox2(void* a);   // 0x0067cad0 (same getter, argument ignored)
 }
 namespace SP {
-bool  FUN_00401d90(const void* a);                          // 0x00401d90
 }
 namespace SP {
 class cSwatchBakeManager {
@@ -3373,7 +3386,6 @@ namespace SP {
 uint32_t GetThumbnailCameraID(uint32_t a, uint32_t b);      // 0x005f36d0
 }
 namespace SP {
-bool  GetPropertyAsVector3(void* list, uint32_t id, void* out);   // 0x006a1110
 }
 namespace SP {
 void* Matrix33FromEulerXYZ(void* out, const void* euler);   // 0x00453920
@@ -3385,10 +3397,8 @@ namespace SP {
 void  FUN_006a0ae0(void* a, uint32_t b, void* c, void* d);  // 0x006a0ae0
 }
 namespace SP {
-void  GetPropertyAsKeyInstance(void* list, uint32_t id, void* out);  // 0x006a12a0
 }
 namespace SP {
-bool  GetPropertyAsKey(void* list, uint32_t id, void* out); // 0x006a1250
 }
 namespace SP {
 void* GetPropertyT_int(void* list, uint32_t id, void* out); // 0x0040cf10
@@ -3534,7 +3544,6 @@ int   __cdecl FUN_00c028b0(void*, int);                 // 0x00c028b0
 float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
 void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf830
-void  __cdecl FUN_00eeea50(void*, void*);               // 0x00eeea50
 void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
@@ -3612,7 +3621,6 @@ typedef void* (__thiscall* FV_ii)(void*, int, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
 typedef void* (__thiscall* FV_fff)(void*, void*, void*);
 void* __cdecl FUN_009512c0(void);                                  // 0x009512c0
-void* __cdecl FUN_009512d0(int, int, const char*, void*);          // 0x009512d0
 void* __cdecl FUN_00ed1120(void*, void*, void*, int, int, int, int); // 0x00ed1120
 void* __cdecl FUN_00ed0c30(void*);                                 // 0x00ed0c30
 struct Container;
@@ -4254,7 +4262,7 @@ void cSPPaletteSwatch_s005f_2780::UpdateCostDisplay()
         break;
       case 6: {
         if (!mCostWindow) {
-          mCostWindow = CreateCostWindow(mModelWindow->GetParent());
+          mCostWindow = (IWindow_s005f_2780*)CreateDefaultWindow((UIWindowInterface*)(mModelWindow->GetParent()));
           mCostWindow->SetFlag(0x10, true);
           mCostWindow->SetFlag(1, false);
         }
@@ -4345,7 +4353,7 @@ uint32_t GetThumbnailCameraID(uint32_t modelType, uint32_t unused)
       k.mInstance = 0;
       k.mType = 0;
       k.mGroup = 0;
-      if (GetPropertyAsKey(prop, flag ? 0xffedb73d : 0xb02d871c, &k))
+      if (SP::GetPropertyAsKey((SP::cPropertyList const*)prop, flag ? 0xffedb73d : 0xb02d871c, (EA::ResourceMan::Key*)&k))
         cameraID = k.mInstance;
     }
   }
@@ -4564,7 +4572,7 @@ void cSPSwatch_s005f_36d0::UpdateBakingTransform()
     cEditorModelObj_s005f_36d0* const obj = ref.mpObject;
     obj->FUN_004ae260(cSPBoundingBox_AddBoundingBoxHolder()->FUN_006c10e0(), 0, 0, 0);
     uint32_t out[3];
-    int* q = (int*)FUN_0046bfd0(out, ref.mpObject);
+    int* q = (int*)GetEditorModelTranslationOffset((cSPVector3*)out, (SP::cSPEditorModel*)ref.mpObject);
     v[0] = q[0];
     v[1] = q[1];
     v[2] = q[2];
@@ -5086,7 +5094,7 @@ void cSPSwatch_s005f_5f20::SetModel(Key_s005f_5f20* key)
   mModelLoadStarted = false;
   if (mModelWindow.mpObject != 0) {
     bool baked = false;
-    if (!FUN_00401d90(key)) {
+    if (!IsOutsideReservedRange((ResourceKey const*)key)) {
       cSwatchBakeManager* mgr = FUN_00401010();
       if (mgr->QueueBake(key, 1)) {
         baked = true;
@@ -5282,7 +5290,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
 
     uint32_t* cam = (uint32_t*)(s + 0x174);
     *cam = 0;
-    GetPropertyAsKeyInstance(propList, 0xb4a08d14, cam);
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0xb4a08d14, (unsigned int*)cam);
 
     void* ctrl;
     if (*(void**)(s + 0x14) != 0)
@@ -5330,7 +5338,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
         ((ThisCallExterns*)c)->FUN_005a2000(b);
 
         uint32_t box = 0;
-        GetPropertyAsKeyInstance(propList, 0xb00db8c8, &box);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0xb00db8c8, (unsigned int*)&box);
         if (box != 0) {
           void* r = FUN_0067cad0_box();
           ((ThisCallExterns*)r)->FUN_0080dc50((int)box);
@@ -5338,11 +5346,11 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
 
         Key_s005f_5f20 km1;
         Key_s005f_5f20 km2;
-        if (GetPropertyAsKey(propList, 0x149c4d75, &km1)) {
+        if (SP::GetPropertyAsKey((SP::cPropertyList const*)propList, 0x149c4d75, (EA::ResourceMan::Key*)&km1)) {
           km1.mGroup = *(uint32_t*)0x151c630;
           ((ThisCallExterns*)s)->FUN_005f58f0(&km1);
         }
-        if (GetPropertyAsKey(propList, 0x149c4d69, &km2)) {
+        if (SP::GetPropertyAsKey((SP::cPropertyList const*)propList, 0x149c4d69, (EA::ResourceMan::Key*)&km2)) {
           km2.mGroup = *(uint32_t*)0x151c630;
           ((ThisCallExterns*)s)->FUN_005f58f0(&km2);
         }
@@ -5350,7 +5358,7 @@ void SP::cSPSwatch::SetEditorCameraController(bool enable)
         InitAdditionalModels();
 
         uint32_t effect = 0;
-        GetPropertyAsKeyInstance(propList, 0x35383c76, &effect);
+        SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)propList, 0x35383c76, (unsigned int*)&effect);
         if (effect != 0) {
           void** slot = (void**)(s + 0x144);
           void* old = *slot;
@@ -5453,7 +5461,7 @@ void SP::cSPSwatch::OnModelLoad()
                                              *(uint32_t*)(s + 0x54), &list);
   if (ok) {
     float vec[3];
-    if (GetPropertyAsVector3(list, 0x72a87cc2, vec)) {
+    if (SP::GetPropertyAsVector3((SP::cPropertyList const*)list, 0x72a87cc2, (cSPVector3*)vec)) {
       SwatchMatrix3 tmp;
       float mat[9];
       const float d2r = *(float*)0x13f9d60;
@@ -5810,7 +5818,7 @@ void __fastcall FUN_00ed1550(void* self)
     list.p0 = (void*)0x1667bac;
     list.p1 = (void*)0x1667bac;
     list.p2 = (void*)0x1667bae;
-    FUN_00eeea50(&one, &list);
+    FUN_00eeea50((AssetRef*)&one, (ExtCall*)&list);
     ((FV_vi)(*(void***)self)[0x30 / 4])(self, (int)&one);
     ((FV_vii)(*(void***)self)[0x38 / 4])(self, (int)&one, 0);
     one.p1 = (void*)0x2f7d0004;
@@ -5932,7 +5940,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         }
     }
 
-    itemUI = FUN_009512d0(0xa0, 8, "Scenario/AvatarPaletteItemUI", FUN_009512c0());
+    itemUI = AllocAligned(0xa0, 8, "Scenario/AvatarPaletteItemUI", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     if (itemUI != 0)
         itemUI = ((Ed1880Ext*)itemUI)->Ctor_00ed1250();
     else
@@ -5967,7 +5975,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     }
     *(uint16_t*)((char*)catDesc + 0x18) = 0x268a;
 
-    pageWin = FUN_009512d0(0x20c, 4, "Scenario/AvatarPaletteItemUI/page_win", FUN_009512c0());
+    pageWin = AllocAligned(0x20c, 4, "Scenario/AvatarPaletteItemUI/page_win", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
     pageBase = 0;
     if (pageWin != 0) {
         void* created = ((Ed1880Ext*)pageWin)->Ctor_00962a10();

@@ -42,6 +42,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "EA/ResourceMan/Key.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { class cPlanetModel; }
@@ -163,7 +164,6 @@ struct cGameNounManager_s00be_eb70 {
 };
 }
 namespace SP {
-cGameNounManager_s00be_eb70* NounManager_s00be_eb70();                 // 0x00b3d300
 }
 namespace SP {
 class cCivModeStrategy {
@@ -433,7 +433,6 @@ static inline int         Slot2c(void* o) { return ((VFI)((*(void***)o)[0x2c / 4
 typedef unsigned char byte;
 typedef unsigned int  uint;
 struct IntVec { int* begin; int* end; int* cap; };
-void  __cdecl operator_delete(void* p);                     // 0x00f47380
 int   __cdecl WriteUint32(void* stream, const void* data, int count, int a);  // 0x0093aa70
 int   __fastcall cGameNounManager_CreateNoun(void* self, int edx, int typeKey); // 0x00b20c60
 int   __fastcall cGonzagoTimer_Write(void* self, int edx, void* stream); // 0x00b638d0
@@ -536,7 +535,6 @@ void*  FUN_01021260_s00bf_78d0();                         // 0x01021260  GetActi
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
 void*  FUN_00b26930_s00bf_78d0();                         // 0x00b26930
 void*  __stdcall FUN_00b3d2a0(int id);         // 0x00b3d2a0  StarManager (callee pops)
-void*  EASTLAlloc(uint32 n, const char* pName, int a, int b, const char* c, int d);  // 0x00f473a0
 void   FUN_00829110(void* dst, void* first, void* last, void* a, void* b);  // 0x00829110
 void   FUN_00cd7d10();                         // table entries handed to GetGameDataVector
 void   FUN_00d3d420();
@@ -900,11 +898,11 @@ void SP::cCivilization_s00be_eb70::RaiseLevel(int level)
     if (mLevel == next)
         return;
     mLevel = next;
-    if (this == SP::NounManager_s00be_eb70()->GetPlayerCivilization())
+    if (this == ((cGameNounManager_s00be_eb70*)SP::NounManager())->GetPlayerCivilization())
         SP::GetCivModeStrategy()->CheckEvents();
     if (mLevel < 4)
         return;
-    if (this != SP::NounManager_s00be_eb70()->GetPlayerCivilization())
+    if (this != ((cGameNounManager_s00be_eb70*)SP::NounManager())->GetPlayerCivilization())
         return;
     SP::GetCivModeStrategy()->DoNext(0x3120767d, 1);
 }
@@ -1415,7 +1413,7 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
     for (int i = 0; i < 12; ++i)
         mTimers[i].Start();
 
-    void* p = EASTLAlloc(0x18, "Simulator", 0, 0, 0, 0);
+    void* p = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     mp42C = p ? FUN_01062ee0(p) : 0;
 
     m484 = 0;
@@ -1482,7 +1480,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
     if (n == 0) {
         arr = 0;
     } else {
-        arr = (cCommunity**)EASTLAlloc(n * 4, "Simulator", 0, 0,
+        arr = (cCommunity**)operator new[](n * 4, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
@@ -1505,12 +1503,12 @@ void cCivilization_s00bf_78d0::RemoveOwner()
         if (*it) (*it)->Release();
     }
     if (arr != 0 && ((int*)arr)[-1] != 0)
-        operator_delete(arr);
+        operator delete[](arr);
     for (cGameData_s00bf_78d0** it = (cGameData_s00bf_78d0**)tmp1.mpBegin; it != (cGameData_s00bf_78d0**)tmp1.mpEnd; ++it) {
         if (*it) (*it)->Release();
     }
     if (tmp1.mpBegin != 0 && ((int*)tmp1.mpBegin)[-1] != 0)
-        operator_delete(tmp1.mpBegin);
+        operator delete[](tmp1.mpBegin);
 }
 
 // @ 0x00bf8140

@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { void* pd_new(EA::Audio::Eapd::t_class*); } } }  // 0x00a49390
+namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet*, float); } } }  // 0x00a49570
 int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
 
@@ -230,7 +234,6 @@ struct AllocVtableArg {
 typedef void* (*PdClassNewExtFn)(t_symbol*, const char*, void*, int, int, int, int, int, int, void*, int);
 
 void      outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv); // 0xa49e40
-void      outlet_float(void* x, float f);                                       // 0xa49570
 void      outlet_symbol(void* x, uint32_t a, uint32_t b);                       // 0xa49df0
 t_symbol* gensym(t_symbol* out, const char* s);                                 // 0xa675f0
 void*     class_new(uint32_t h, const char* n, void* fn, int a, int b, int c, int d, int e); // 0xa48ea0
@@ -239,7 +242,6 @@ bool      class_addmethod3(void* c, void* fn, uint32_t s1, const char* s2, int a
 bool      class_doaddfloat(void* c, void* fn);                                  // 0xa47f30
 bool      class_addsymbol(void* c, void* fn);                                   // 0xa47f50
 bool      class_addlist(void* c, void* fn);                                     // 0xa47f70
-void*     pd_new(void* cls);                                                    // 0xa49390
 void*     outlet_new(void* x, uint32_t s1, const char* s2);                     // 0xa49d30
 void*     pd_findbyclass(uint32_t a, const char* b, void* c);                   // 0xa671f0
 bool      pd_bind(void* x, uint32_t a, const char* b);                          // 0xa67620
@@ -362,7 +364,7 @@ void Float_(t_coll* x, float f, uint32_t b)
     if (r->LookupKey(1, fb.u, u, &outA, &outB)) {
         if (++gOutletCount < 1000) {
             for (OutletNode* n = r->mOutlets->head; n; n = n->next)
-                outlet_float(n->target, f);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)n->target, f);
         }
         --gOutletCount;
         outlet_list(r->mOutlets2, gListSymbol.mHash, reinterpret_cast<uint32_t>(gListSymbol.mpName),
@@ -898,7 +900,7 @@ NOINLINE void* CollNew(void* arg1, int arg2, int count, Atom* atoms)
     if (maxItems == 0xffffffff)
         maxItems = 1;
 
-    t_coll* o = static_cast<t_coll*>(pd_new(gCollClass));
+    t_coll* o = static_cast<t_coll*>(EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)gCollClass));
     CollRecv* r = o->mRecv.Construct(o);
     o->mName = sym;
 

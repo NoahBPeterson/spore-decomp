@@ -10,6 +10,9 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+namespace SP { class cPropertyList; }
+namespace SP { class cString; }
+namespace SP { bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*); }  // 0x006a1360
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s0104a320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -52,7 +55,6 @@ void*    GetSpaceRelationshipTuning();
 void*    GetMissionManager(int a);
 bool     GetPropertyAsKeyInstance(void* prop, uint32_t id, void** out);
 bool     GetPropertyAsInt(void* localStr, uint32_t id, void** out);
-bool     GetPropertyAsText(void* localStr, uint32_t id, void* out);
 cCivData*        GetPlayerEmpire();
 int      cSPMission_GetNumNonEventMissions(void* mgr);
 int      cSPSpaceToolData_GetUseCost(cSPSpaceToolData* t);
@@ -416,7 +418,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x4b25ed41u: {                       // item requirement text
         cString local;
         if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3068d95du, &local);
+            SP::GetPropertyAsText((SP::cPropertyList const*)(((void**)mItem)[2]), 0x3068d95du, (SP::cString*)&local);
         out->assign(cellText(&local));
         return true;
     }
@@ -468,7 +470,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x38ea8121u: {                       // item description text
         cString local;
         if (mItem)
-            GetPropertyAsText(((void**)mItem)[2], 0x3c72dc4u, &local);
+            SP::GetPropertyAsText((SP::cPropertyList const*)(((void**)mItem)[2]), 0x3c72dc4u, (SP::cString*)&local);
         out->assign(cellText(&local));
         return true;
     }
@@ -770,7 +772,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
             out->assign(local.c_str());
             for (int i = 0; i < list.size(); i++) {
                 cString name;
-                GetPropertyAsText(list.at(i).mpLocalString, 0x3068d95du, &name);
+                SP::GetPropertyAsText((SP::cPropertyList const*)(list.at(i).mpLocalString), 0x3068d95du, (SP::cString*)&name);
                 FormatUnlockLine(out, L"\n %s", cellText(&name));
             }
         }

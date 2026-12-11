@@ -130,7 +130,6 @@ URL_s0094_9cc0& URL_s0094_9cc0::operator=(const URL_s0094_9cc0& o) {
 // ---- items of slice s00949cc0 end
 
 // ---- items of slice s0094abe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_delete__(void* p) throw();
 struct Str {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
@@ -269,7 +268,7 @@ static void EaStrAssign(eastl::string_s0094_bb50& s, const char* p) {
 }
 static void EaStrFree(eastl::string_s0094_bb50& s) {
     if ((int)(s.mpCapacity - s.mpBegin) > 1 && s.mpBegin != 0)
-        operator_delete__(s.mpBegin);
+        operator delete[](s.mpBegin);
 }
 // ---- items of slice s0094bb50 end
 
@@ -794,7 +793,7 @@ bool URL::ConvertPathToEncodedForm(const char* path, Str& out, const char* extra
         out.push_back((char)lo);
     }
     if (local.mpCapacity - local.mpBegin > 1 && local.mpBegin)
-        operator_delete__(local.mpBegin);
+        operator delete[](local.mpBegin);
     return true;
 }
 
@@ -847,7 +846,7 @@ bool URL::Fn94b8e0()
         tmp.CopyFrom(msURL);
         Fn94b760(tmp);
         if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator_delete__(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
     Str* pScheme = &msComponent[kScheme];
     Str* pURL = &msURL;
@@ -885,7 +884,7 @@ bool URL::IsURLRelative(const char* url)
         tmp.CopyFrom(u.msURL);
         u.Fn94b760(tmp);
         if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator_delete__(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
     bool r = (u.mURLType == kURLTypeRelative);
     u.Fn60a100();
@@ -900,7 +899,7 @@ int URL::Fn94baa0()
         tmp.CopyFrom(msURL);
         Fn94b760(tmp);
         if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator_delete__(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
     return mURLType;
 }
@@ -913,7 +912,7 @@ Str* URL::GetPart(int which)
         tmp.CopyFrom(msURL);
         Fn94b760(tmp);
         if (tmp.mpCapacity - tmp.mpBegin > 1 && tmp.mpBegin)
-            operator_delete__(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
     return (Str*)((which + 2) * 0x10 + (char*)this);
 }

@@ -9,6 +9,16 @@ extern "C" char g_156ad88[];
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+#include "SP/Accessor.h"
+#include "SP/GonzagoSystems.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+struct PropertyHolder;
+int GetTutorialToolPrice(PropertyHolder*, int, int);  // 0x004e1c30
+namespace SP { class cPropertyList; }
+namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
+int FUN_00cd4770(char*, void*);  // 0x00cd4770
+void* F8ea70(unsigned int);  // 0x00c8ea70
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; }
@@ -82,7 +92,6 @@ public:
     void Write(void* pSerializer);                       // 0x00b638d0
     void Read(void* pSerializer);                        // 0x00b63930
 };
-void* RBTreeIncrement(void* pNode);                      // 0x00921580
 void  RBTreeErase(void* pNode, void* pAnchor);           // 0x00921880
 struct cTreeNode
 {
@@ -178,7 +187,6 @@ public:
     float x, y, z;
 };
 class cPlanetModel;
-cPlanetModel* PlanetModel();                                  // 0x00b3d350
 class cWorldOwner
 {
 public:
@@ -803,10 +811,8 @@ public:
     void RemoveNoun(void* noun);                        // 0x00b225d0 (ret 4)
     cTerrainSphere* GetCurrentTerrainSphere();          // 0x00f67d90
 };
-cGameNounManager_s00cc_5fe0* NounManager_s00cc_5fe0();                        // 0x00b3d300
 class cPropertyList;
 bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
-float GetPropertyFloat(cPropertyList* l, uint32_t id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern cPropertyList* g_pGameProps;                     // 0x01581288
 struct cSettings { void* GetAvatarProfile(); };         // 0x004df420 (thiscall, no args)
 cSettings* GetSetting9();                               // 0x00401090
@@ -861,12 +867,10 @@ virtual void v21();
     virtual void Release(void* res, int flag);          // +0x58
 };
 cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
-uint32_t* FUN_00c8ea70(uint32_t n);
 struct cG1581208 { uint32_t GetDefault(); };
 extern cG1581208 g_1581208;
 cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
 void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
-void FUN_00cd4770(cNearNoun* n, cTribe* t);             // cdecl
 struct cTribeModeStrategy_s00cc_5fe0
 {
 virtual void v00();
@@ -929,7 +933,6 @@ struct cPlanetModel_s00cc_5fe0
     void FUN_00b83c40(const Vec3* pos, float f, uint32_t flags, int z);   // ret 0x10
     void FUN_00b81020(const Vec3* pos, float f, uint32_t flags);          // ret 0xc
 };
-cPlanetModel_s00cc_5fe0* PlanetModel_s00cc_5fe0();                            // 0x00b3d350
 struct ResKey { uint32_t id; uint16_t a; uint16_t b; };
 template <class T> inline const T& min_ref(const T& a, const T& b) { return (b < a) ? b : a; }
 class cNpcTribeController_s00cc_5fe0
@@ -1116,11 +1119,9 @@ virtual void v10();
 virtual void v11();
     virtual int  GetFlag(uint32_t id);          // +0x30
 };
-cConfigManager* ConfigManager();                        // 0x0067dd30
 bool  TerrainHasKey(uint32_t id);                       // 0x00cd4460 (ret 4), this=strategy
 void* FUN_00cd3440();                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
-int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def);   // 0x004e1c30
 int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
 class cCreature
 {
@@ -1201,7 +1202,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
             pFactory->InitTimer(pTimer, (void*)g_156ad88, L"cGonzagoTime");
-        pNode = (cTimerNode*)RBTreeIncrement(pNode);
+        pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
     }
     return true;
 }
@@ -1257,15 +1258,15 @@ cEventTimerValue::cEventTimerValue(const cEventTimerValue& x)
 // @ 0x00cc5290
 void __declspec(noinline) cWorldMapReset()
 {
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     if (pModel)
     {
-        cWorldOwner* pOwner = PlanetModel()->mpWorldOwner;
+        cWorldOwner* pOwner = ((cPlanetModel*)SP::PlanetModel())->mpWorldOwner;
         if (pOwner)
         {
             for (cWorldNode* pNode = gWorldMap.mpNodeRight;
                  pNode != (cWorldNode*)&gWorldMap.mpNodeLeft;
-                 pNode = (cWorldNode*)RBTreeIncrement(pNode))
+                 pNode = (cWorldNode*)RBTreeIncrement((RBNode*)pNode))
             {
                 if (pNode->mID != 0xffffffff)
                     pOwner->NotifyWorldRemoved(pNode->mID);
@@ -1289,7 +1290,7 @@ void __declspec(noinline) cWorldMapReset()
 void __declspec(noinline) cTimerMap::Erase(cTimerNode** ppNext, cTimerNode* pNode)
 {
     --mnSize;
-    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement(pNode);
+    cTreeNode* pNext = (cTreeNode*)RBTreeIncrement((RBNode*)pNode);
     RBTreeErase(pNode, &mpNodeLeft);
     pNode->mValue.mTimer.Destroy();
     if (pNode->mValue.Event())
@@ -1327,7 +1328,7 @@ void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap*
     EA_IO_WriteUint32(pStream, &nSize, 1, 0);
 
     for (cTimerNode* pNode = pMap->begin(); pNode != pMap->end();
-         pNode = (cTimerNode*)RBTreeIncrement(pNode))
+         pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode))
     {
         uint32_t nID = 0;
         cFeedbackEvent* pEvent = pNode->mValue.Event();
@@ -1356,7 +1357,7 @@ void __declspec(noinline) cNpcTribeController::PurgeTimersAndSerialize(void* pSt
         cFeedbackEvent* pEvent = pNode->mValue.Event();
         if (pEvent && !pEvent->IsDone() && pEvent->mbField135)
         {
-            pNode = (cTimerNode*)RBTreeIncrement(pNode);
+            pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode);
             continue;
         }
         cTimerNode* pNext;
@@ -1374,7 +1375,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
     if (pTribe->mHerdSphere.IsTracking())
         return;
 
-    cPlanetModel* pModel = PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     cWorldOwner* pOwner = pModel->mpWorldOwner;
     if (!pOwner)
         return;
@@ -1601,7 +1602,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
             mVecD0.mpEnd -= src - dst;
         }
 
-        cTribe* tribe = NounManager_s00cc_5fe0()->GetPlayerTribe();
+        cTribe* tribe = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetPlayerTribe();
         (void)tribe;
 
         uint32_t k1;
@@ -1626,7 +1627,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
         }
 
         tribe->FUN_00c8e820(0);
-        cTerrainSphere* sphere = NounManager_s00cc_5fe0()->GetCurrentTerrainSphere();
+        cTerrainSphere* sphere = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetCurrentTerrainSphere();
         if (sphere->mHandle != 0)
             k2 = sphere->mHandle;
 
@@ -1663,7 +1664,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
                 {
                     do
                     {
-                        cGrowthRecord* rec = (cGrowthRecord*)FUN_00c8ea70(data[i * 2]);
+                        cGrowthRecord* rec = (cGrowthRecord*)F8ea70(data[i * 2]);
                         uint32_t h = rec->mField50;
                         void* obj = (void*)FUN_00401090()->GetArchetype((void*)h, 0);
                         if (obj)
@@ -1702,7 +1703,7 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
 void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
 {
     g_fTribeScale = 1.0f;
-    cGameNounManager_s00cc_5fe0* nm0 = NounManager_s00cc_5fe0();
+    cGameNounManager_s00cc_5fe0* nm0 = (cGameNounManager_s00cc_5fe0*)SP::NounManager();
     GameDataVector* tribes = nm0->GetGameDataVector(
         FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
     PtrVector& tv = tribes->mVector;
@@ -1714,7 +1715,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         return;
 
     GetSetting9()->GetAvatarProfile();
-    cTribe* player = NounManager_s00cc_5fe0()->GetPlayerTribe();
+    cTribe* player = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetPlayerTribe();
     const Vec3* playerPos = player->mSpatial.GetPosition();
 
     int last = nTribes - 1;
@@ -1743,12 +1744,12 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     }
 
     uint32_t sel2 = table[nTribes * 2 - 2];
-    FUN_00c8ea70(sel2);
+    F8ea70(sel2);
     uint32_t v0 = 5;
     uint32_t v1 = g_1581208.GetDefault();
     if (sel2 > 0)
     {
-        uint32_t* rec = FUN_00c8ea70(sel2);
+        uint32_t* rec = (uint32_t*)F8ea70(sel2);
         if (rec[0] > 0)
             v0 = rec[0];
         v1 = rec[1];
@@ -1756,7 +1757,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
 
     cHerdNoun* best = 0;
     float bestDist = 3.4028234e38f;
-    cGameNounManager_s00cc_5fe0* nm1 = NounManager_s00cc_5fe0();
+    cGameNounManager_s00cc_5fe0* nm1 = (cGameNounManager_s00cc_5fe0*)SP::NounManager();
     GameDataVector* herds = nm1->GetGameDataVector(
         FUN_00cd7d10, FUN_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
     PtrVector& hv = herds->mVector;
@@ -1809,17 +1810,17 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     TerraformingManager()->Apply(best->mTerraformId);
     const Vec3* tribePos = tribe->mSpatial.GetPosition();
     float radius = tribe->GetRadius();
-    float pa = GetPropertyFloat(g_pGameProps, 0x80e984f, 1.0f);
-    float pb = GetPropertyFloat(g_pGameProps, 0x22748972, 0.0f);
-    float pc = GetPropertyFloat(g_pGameProps, 0xaf5e325, 10.0f);
-    cPlanetModel_s00cc_5fe0* planet = PlanetModel_s00cc_5fe0();
+    float pa = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x80e984f, 1.0f);
+    float pb = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x22748972, 0.0f);
+    float pc = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0xaf5e325, 10.0f);
+    cPlanetModel_s00cc_5fe0* planet = (cPlanetModel_s00cc_5fe0*)SP::PlanetModel();
     planet->FUN_00b83c40(tribePos, pa * radius, 0x4000000, 0);
     planet->FUN_00b81020(tribePos, pb * radius, 0x4000000);
     if (tribe->mpLinked)
         planet->FUN_00b81020(playerPos, tribe->mpLinked->mSpatial.GetFloat74(), 0x4000000);
     planet->FUN_00b83c40(tribe->GetModel()->mSpatial.GetPosition(), pc, 0x10000000, 0);
 
-    cGameNounManager_s00cc_5fe0* nm = NounManager_s00cc_5fe0();
+    cGameNounManager_s00cc_5fe0* nm = (cGameNounManager_s00cc_5fe0*)SP::NounManager();
     nm->RemoveNoun(best);
     float radius2 = radius * radius;
     GameDataVector* nears = nm->GetGameDataVector(
@@ -1840,7 +1841,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
             if (radius2 > d)
                 nm->RemoveNoun(n);
             else
-                FUN_00cd4770(n, tribe);
+                FUN_00cd4770((char*)n, tribe);
         }
     }
 }
@@ -1862,7 +1863,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
             return;
     }
 
-    cTribe* trib = NounManager_s00cc_5fe0()->GetPlayerTribe();
+    cTribe* trib = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetPlayerTribe();
     (void)trib;
 
     float scale = g_fTribeScale;
@@ -1873,7 +1874,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
 goTail:
     if (scale < 0.0f)
     {
-        GameDataVector* tribes = NounManager_s00cc_5fe0()->GetGameDataVector(
+        GameDataVector* tribes = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetGameDataVector(
             FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
         int n = (int)(tribes->mVector.mpEnd - tribes->mVector.mpBegin);
         int idx = n - 1;
@@ -1883,14 +1884,14 @@ goTail:
             {
             case 0:
             {
-                int flag = ConfigManager()->GetFlag(0x4ea96cb);
+                int flag = ((cConfigManager*)SP::ConfigManager())->GetFlag(0x4ea96cb);
                 bool b3 = (flag == 0);
                 bool b1 = TerrainHasKey(0x11ade9ce);
                 if (b1 || b3)
                 {
                     if (!mTimer10.IsRunning())
                         mTimer10.Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x3d346a77, kDefaultFeedbackTimerLimit);
+                    float lim = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x3d346a77, kDefaultFeedbackTimerLimit);
                     uint64_t el = mTimer10.GetElapsedTime();
                     b1 = ((double)(unsigned __int64)el * 0.001 < (double)lim);
                 }
@@ -1899,7 +1900,7 @@ goTail:
                 {
                     if (!mTimer30.IsRunning())
                         mTimer30.Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x1a09d79e, kDefaultFeedbackTimerLimit);
+                    float lim = SP::GetPropertyFloat((SP::cPropertyList const*)g_pGameProps, 0x1a09d79e, kDefaultFeedbackTimerLimit);
                     uint64_t el = mTimer30.GetElapsedTime();
                     b2 = ((double)lim < (double)(unsigned __int64)el * 0.001);
                 }
@@ -1917,7 +1918,7 @@ goTail:
                 cModeStrategyWide* st = (cModeStrategyWide*)TribeModeStrategyInstance();
                 if (st->mField40 == st->mField44)
                 {
-                    int price = GetTutorialToolPrice(g_pGameProps, 0x4c87e711, 100);
+                    int price = GetTutorialToolPrice((PropertyHolder*)g_pGameProps, 0x4c87e711, 100);
                     int have = ((cModeStrategy*)st)->GetToolPrice();
                     if (have <= price)
                         break;
@@ -1944,7 +1945,7 @@ goTail:
     }
 
     {
-        GameDataVector* tribes = NounManager_s00cc_5fe0()->GetGameDataVector(
+        GameDataVector* tribes = ((cGameNounManager_s00cc_5fe0*)SP::NounManager())->GetGameDataVector(
             FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
         char** it = (char**)tribes->mVector.mpBegin;
         char** end = (char**)tribes->mVector.mpEnd;

@@ -19,6 +19,14 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+struct cSPVector4;
+namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
+struct cSPVector3;
+namespace SP { bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*); }  // 0x006a1110
+namespace SP { bool GetPropertyAsVector2(SP::cPropertyList const*, unsigned int, cSPVector2*); }  // 0x006a10c0
+struct cSPVector2;
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsVector2Array(SP::cPropertyList const*, unsigned int, int*, cSPVector2**); }  // 0x006a0920
 float TerraStrengthPick(float, float, float);  // 0x00fc2300
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -315,10 +323,6 @@ float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
 bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
-bool GetPropertyAsVector2(SP::cPropertyList* list, uint32_t id, Vec2* out);                 // 0x006a10c0
-bool GetPropertyAsVector3(SP::cPropertyList* list, uint32_t id, Vec3* out);                 // 0x006a1110
-bool GetPropertyAsVector4(SP::cPropertyList* list, uint32_t id, Vec4* out);                 // 0x006a1160
-bool GetPropertyArrayVector2(SP::cPropertyList* list, uint32_t id, int* count, Vec2** data);// 0x006a0920
 bool GetPropertyArrayVector3(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data);// 0x006a0990
 
 struct TerrainStateMgrLayout;
@@ -1358,30 +1362,30 @@ void TerrainStateMgrLayout::Initialize()
     ReadFloat(mpPlanetProps.mpObject, 0x257039b, mStateParms.mScatterParms.m204);
     ReadFloat(mpPlanetProps.mpObject, 0x25703a4, mStateParms.mScatterParms.m208);
 
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703ad, &mStateParms.mScatterParms.m21c);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703b9, &mStateParms.mScatterParms.m228);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703c1, &mStateParms.mScatterParms.m234);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703cc, &mStateParms.mScatterParms.m240);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703d6, &mStateParms.mScatterParms.m24c);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x25703e1, &mStateParms.mScatterParms.m258);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703ad, (cSPVector3*)&mStateParms.mScatterParms.m21c);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703b9, (cSPVector3*)&mStateParms.mScatterParms.m228);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703c1, (cSPVector3*)&mStateParms.mScatterParms.m234);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703cc, (cSPVector3*)&mStateParms.mScatterParms.m240);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703d6, (cSPVector3*)&mStateParms.mScatterParms.m24c);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x25703e1, (cSPVector3*)&mStateParms.mScatterParms.m258);
 
     ReadFloat(mpPlanetProps.mpObject, 0x23227bd, mStateParms.m1ec);
     ReadFloat(mpPlanetProps.mpObject, 0x60ae1385, mStateParms.m1f0);
     ReadFloat(mpPlanetProps.mpObject, 0x1c387e7, mStateParms.m120);
     ReadFloat(mpPlanetProps.mpObject, 0x1c387f2, mStateParms.m124);
 
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x87c2473f, &mStateParms.mPlanetaryParms.mDayLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x7cb9e01a, &mStateParms.mPlanetaryParms.mDuskLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0xdafa9ed3, &mStateParms.mPlanetaryParms.mNightLightColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x1331b443, &mStateParms.mPlanetaryParms.mDayShadowColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0xe5ac96bc, &mStateParms.mPlanetaryParms.mDuskShadowColor);
-    GetPropertyAsVector3(mpPlanetProps.mpObject, 0x1ce679bf, &mStateParms.mPlanetaryParms.mNightShadowColor);
-    GetPropertyAsVector4(mpPlanetProps.mpObject, 0x54b6d2b6, &mStateParms.mPlanetaryParms.mDuskDawnStartEnd);
-    GetPropertyAsVector4(mpPlanetProps.mpObject, 0x31e1d79, &mStateParms.mPlanetaryParms.mNightLightingTint);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x87c2473f, (cSPVector3*)&mStateParms.mPlanetaryParms.mDayLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x7cb9e01a, (cSPVector3*)&mStateParms.mPlanetaryParms.mDuskLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0xdafa9ed3, (cSPVector3*)&mStateParms.mPlanetaryParms.mNightLightColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x1331b443, (cSPVector3*)&mStateParms.mPlanetaryParms.mDayShadowColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0xe5ac96bc, (cSPVector3*)&mStateParms.mPlanetaryParms.mDuskShadowColor);
+    SP::GetPropertyAsVector3((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x1ce679bf, (cSPVector3*)&mStateParms.mPlanetaryParms.mNightShadowColor);
+    SP::GetPropertyAsVector4((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x54b6d2b6, (cSPVector4*)&mStateParms.mPlanetaryParms.mDuskDawnStartEnd);
+    SP::GetPropertyAsVector4((SP::cPropertyList const*)mpPlanetProps.mpObject, 0x31e1d79, (cSPVector4*)&mStateParms.mPlanetaryParms.mNightLightingTint);
 
     ReadFloat(mpPlanetProps.mpObject, 0xa14ad299, mStateParms.mPlanetaryParms.mNightLightingTint.w);
 
-    if (GetPropertyAsVector2(mpPlanetProps, 0x10ebd9e, &range)) {
+    if (SP::GetPropertyAsVector2((SP::cPropertyList const*)mpPlanetProps, 0x10ebd9e, (cSPVector2*)&range)) {
         mStateParms.mTexturingParms.mRange.x = range.x;
         mStateParms.mTexturingParms.mRange.y = range.y;
     }
@@ -1401,13 +1405,13 @@ void TerrainStateMgrLayout::Initialize()
             mStateParms.mTerrainParms.mFogElev[i].assign(pVec3, pVec3 + count);
     }
 
-    if (GetPropertyArrayVector2(mpPlanetProps, 0xecdf0df2, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0xecdf0df2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogTime.assign(pVec2, pVec2 + count);
     if (GetPropertyArrayVector3(mpPlanetProps, 0x8e35c36e, &count, &pVec3))
         mStateParms.mTerrainParms.mFogAtmo.assign(pVec3, pVec3 + count);
-    if (GetPropertyArrayVector2(mpPlanetProps, 0x57a0c0c2, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0x57a0c0c2, &count, (cSPVector2**)&pVec2))
         mStateParms.mTerrainParms.mFogBias.assign(pVec2, pVec2 + count);
-    if (GetPropertyArrayVector2(mpPlanetProps, 0x7578caba, &count, &pVec2))
+    if (SP::GetPropertyAsVector2Array((SP::cPropertyList const*)mpPlanetProps, 0x7578caba, &count, (cSPVector2**)&pVec2))
         mStateParms.mTexturingParms.mTable.assign(pVec2, pVec2 + count);
 }
 
@@ -1578,12 +1582,12 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     SP::cPropertyList* list = SP::TerrainEditor()->mpLightingProps;
     if (list)
         list->AddRef();
-    GetPropertyAsVector2(list, 0x328a103, &mStateParms.mPlanetaryParms.mLightRange[0]);
-    GetPropertyAsVector2(list, 0x328a10c, &mStateParms.mPlanetaryParms.mLightRange[1]);
-    GetPropertyAsVector2(list, 0x328a115, &mStateParms.mPlanetaryParms.mLightRange[2]);
-    GetPropertyAsVector2(list, 0x328a11d, &mStateParms.mPlanetaryParms.mLightRange[3]);
-    GetPropertyAsVector2(list, 0x328a125, &mStateParms.mPlanetaryParms.mLightRange[4]);
-    GetPropertyAsVector2(list, 0x328a12f, &mStateParms.mPlanetaryParms.mLightRange[5]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a103, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[0]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a10c, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[1]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a115, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[2]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a11d, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[3]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a125, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[4]);
+    SP::GetPropertyAsVector2((SP::cPropertyList const*)list, 0x328a12f, (cSPVector2*)&mStateParms.mPlanetaryParms.mLightRange[5]);
 
     if (list) {
         const EA::Variant* prop;

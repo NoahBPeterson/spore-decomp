@@ -30,6 +30,9 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
+void CreateImageFromKeyIds(unsigned int, unsigned int, unsigned int, void**, char, int, int);  // 0x00807840
 void UpdateMouseFocus(int);  // 0x00804f50
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cSPEditorNaming;
@@ -1021,7 +1024,6 @@ struct cSPUITooltipWinProc_s0063_4490_b : IRefCountU {
     void SetText(const wchar_t* t);                              // 0x00835ed0
 };
 void* FUN_009512c0();
-void* FUN_009512d0(size_t size, int align, const char* name, void* alloc);
 struct RectF {
     float x0, y0, x1, y1;
     bool Intersect(const RectF& a, const RectF& b);
@@ -1247,7 +1249,7 @@ void cSPPlayModeUI_s0063_4490_b::ShowToolTip(uint32_t id, uint32_t a2, uint32_t 
         cSPUITooltipWinProc_s0063_4490_b* tip = existing;
         cSPUITooltipWinProc_s0063_4490_b* result = 0;
         if (!tip) {
-            void* mem = FUN_009512d0(0x68, 4, "UI/Tooltip", FUN_009512c0());
+            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
             if (mem) {
                 tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
                 if (tip) {
@@ -1283,7 +1285,7 @@ void cSPPlayModeUI_s0063_4490_b::ShowEditorUIToolTip(uint32_t id, uint32_t a2, u
         cSPUITooltipWinProc_s0063_4490_b* tip = existing;
         cSPUITooltipWinProc_s0063_4490_b* result = 0;
         if (!tip) {
-            void* mem = FUN_009512d0(0x68, 4, "UI/Tooltip", FUN_009512c0());
+            void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(FUN_009512c0()));
             if (mem) {
                 tip = new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, str.Format(pos, 0, L"", 0));
                 if (tip) {
@@ -2144,7 +2146,6 @@ struct IRelease_s0063_7860 {
 };
 extern "C" void* __cdecl FUN_00607a60();                                      // 0x00607a60 SP::Pollen::AuthManager
 int __cdecl FUN_006b8f00(const char* src, int* dst);                          // 0x006b8f00
-void __cdecl FUN_00807840(int a, int b, int c, IRelease_s0063_7860** out, int d, int e, int f);   // 0x00807840
 char __cdecl FUN_008068d0(void* w, int obj, int flag);                        // 0x008068d0
 void BeginModal(IWindow_s0063_73e0* w, int a, int b);                         // 0x008099a0
 void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
@@ -2197,7 +2198,7 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
     IWindow_s0063_73e0* dlg = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (dlg) {
         IRelease_s0063_7860* result = 0;
-        FUN_00807840(0x2f7d0004, 0x40607300, (int)0xb563455a, &result, 0, -1, -1);
+        CreateImageFromKeyIds(0x2f7d0004, 0x40607300, (int)0xb563455a, (void**)&result, 0, -1, -1);
         FUN_008068d0(dlg, (int)result, 0);
         if (result)
             result->Release();

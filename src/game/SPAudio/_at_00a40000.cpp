@@ -9,6 +9,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void obj_list(EA::Audio::Eapd::t_object*, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a49b40
 namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
 namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
 namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00
@@ -384,7 +388,6 @@ extern t_symbol s_symbol;      // 0x1675894
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  obj_list(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);              // 0x00a49b40
 }
 }
 }
@@ -955,7 +958,7 @@ void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv)
         return;
     }
     if ((*x)->c_gobj)
-        obj_list(x, s, argc, argv);
+        EA::Audio::Eapd::obj_list((EA::Audio::Eapd::t_object*)x, s, argc, (EA::Audio::Eapd::t_atom*)argv);
 }
 }}}  // namespace EA::Audio::Eapd
 
