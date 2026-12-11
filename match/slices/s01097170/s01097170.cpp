@@ -162,7 +162,7 @@ struct hkAabbRef;
 class hkPhantom : public hkWorldObject
 {
 public:
-    hkPhantom(hkFinishLoadedObjectFlag f) : hkWorldObject(f) {}
+    __forceinline hkPhantom(hkFinishLoadedObjectFlag f) : hkWorldObject(f) {}
     virtual ~hkPhantom();                                                         // 0x0108E550 (body)
     virtual void calcStatistics(hkStatisticsCollector* c) const;                  // 1
     virtual int v2_getType();                                                     // 2 (0x0108DC50)
@@ -189,7 +189,7 @@ class hkShapePhantom : public hkPhantom
 {
 public:
     hkShapePhantom(hkShape* shape, const hkMotionState& motionState);             // 0x0108DD40
-    hkShapePhantom(hkFinishLoadedObjectFlag f) : hkPhantom(f) {}
+    __forceinline hkShapePhantom(hkFinishLoadedObjectFlag f) : hkPhantom(f) {}
     virtual void setPositionAndLinearCast(const hkVector4& position, const hkLinearCastInput& input,
                                           hkCdPointCollector& castCollector, hkCdPointCollector* startCollector) = 0;   // 12
     virtual void getClosestPoints(hkCdPointCollector& collector) = 0;             // 13
@@ -203,7 +203,7 @@ class hkCachingShapePhantom : public hkShapePhantom
 {
 public:
     HK_DECLARE_CLASS_ALLOCATOR_B(0x2e)
-    hkCachingShapePhantom(hkFinishLoadedObjectFlag f) : hkShapePhantom(f) { m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000; }
+    __forceinline hkCachingShapePhantom(hkFinishLoadedObjectFlag f) : hkShapePhantom(f) { m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000; }
     hkCachingShapePhantom(hkShape* shape, const hkMotionState& ms) : hkShapePhantom(shape, ms) { m_collisionDetails.m_data = 0; m_collisionDetails.m_size = 0; m_collisionDetails.m_capacityAndFlags = (int)0x80000000; }   // inlined in clone (0x01097B20)
     virtual ~hkCachingShapePhantom();                                             // 0x01097ab0 (body)
     virtual void calcStatistics(hkStatisticsCollector* c) const;                  // 0x010979D0
