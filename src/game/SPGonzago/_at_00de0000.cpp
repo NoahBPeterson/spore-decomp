@@ -5,12 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
-struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
-    void Ctor();  // 0x00b8e180
-};
-struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
-    void Activate(char, void const*, char);  // 0x00e3e350
-};
 void operator delete[](void*);  // 0x00f47380
 struct cKey3;
 namespace eastl { struct rbtree_node_base; }
@@ -218,6 +212,7 @@ struct CSimState {
 struct CPlanetModel {
 };
 struct CBigEditorObject {
+    void Activate(char, const char* tag, char); // 0xe3e350
 };
 CSimState*       __cdecl FUN_00b3d360();        // 0xb3d360
 CPlanetModel*    __cdecl SP_PlanetModel();      // 0xb3d350
@@ -370,6 +365,7 @@ struct CGGEPlanet;
 struct CBannerGroup;
 struct CStarManager;
 struct CPropertyList {
+    void Construct();                           // 0xb8e180
     void AssignCopy(CPropertyList* src);        // 0xb8f030
     void SetId(unsigned int* pId);              // 0xb8da30
 };
@@ -422,7 +418,7 @@ inline bool WorldKeyLess(const CWorldKey* key, const CWorldNode* node) {
         return key->mPartC < node->mPartC;
     return key->mPartB < node->mPartB;
 }
-extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side); // 0x9216a0
+void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int side); // 0x9216a0
 struct CWorldContainer {
     ERBTree tree;       // +0x00
 
@@ -558,7 +554,7 @@ struct Items {
     void SetPair(u64 v);                         // 0x00596d70 ret 8
 };
 u64  FUN_00593980(uint a, uint b);               // cdecl, returns edx:eax
-extern "C" void FUN_00de4f50(Items* it, int n);             // cdecl
+void FUN_00de4f50(Items* it, int n);             // cdecl
 bool FUN_00685520(int n);                        // cdecl
 struct RbNode {                                     // eastl::rbtree_node_base
     RbNode*  mpLeft;                                // +0x00
@@ -610,7 +606,7 @@ virtual void l9();
 virtual void l10();
                    virtual void Set(uint id, int v); };                   // 0x2c
 MsgServer* SP_MessageServer();                    // 0x0067dcc0
-extern "C" LayerMgr*  ShadowWorld();                     // 0x0067cb20
+LayerMgr*  SP_LayerManager();                     // 0x0067cb20
 uint gPanelMessageIds[0x25] = {
     0x04fd2bce, 0x04fd2bd3, 0x04530082, 0x0625d27c, 0x05120263, 0x05b9ba6c, 0x05120264, 0x0574f0a6, 0x064a5044,
     0x064a504a, 0x05bd6378, 0x05dd52c7, 0x030c11c7, 0x05d3c4e1, 0x0625e26a, 0x06579712, 0x0238de9c, 0x99eda4cd,
@@ -679,6 +675,7 @@ struct FeedbackMap {
     void  FindKey(FeedbackNode** ppNode, const Key* pKey);           // 0x00c7f560
     void* FindOrInsertKey(const Key* pKey);                          // 0x00de7590
     void  EraseUintKey(const uint32_t* pKey);                        // 0x00de74c0
+    void  RemoveKeyEntry(void* pValue, const uint32_t* pKey);        // 0x00de6f20
     void  InsertKey(FeedbackNode** ppNode, RbNode* pWhere, const Key* pKey, RbNode* pWhere2);  // 0x00de6900
 };
 struct FeedbackWriter {
@@ -686,7 +683,7 @@ struct FeedbackWriter {
     virtual void End(const wchar_t* pName);         // +0x04
 };
 bool WriteKeyValue(void* pWriter, int nZero, const void* pKey, const wchar_t* pTypeName);
-extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
+bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
 struct WorldNode : RbNode {                         // node of map<Key, cSPUILayoutManager::cWorld>
     Key      mKey;                                  // +0x10
     uint32_t mValueA;                               // +0x1c
@@ -766,7 +763,7 @@ struct EffectNode : RbNode {
 struct GlobalMgr {
 };
 void  FUN_00de4850(void* pThis);                    // 0x00de4850
-extern "C" void* PollenManager();                               // 0x00df5f40
+void* FUN_00df5f40();                               // 0x00df5f40
 void  RemoveHandler(void* pServer, void* pTarget, uint* pTable, uint nCount, uint nZero);   // 0x00571db0
 struct SimTeardown {
     uint8_t    mPad00[0x10];
@@ -816,17 +813,17 @@ void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
 
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cac0();   // 0x67cac0  SP::UIHints
-extern "C" void* __cdecl Canvas_0067cad0();   // 0x67cad0  bounding-box manager
+extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
 extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
 extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
 extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
-extern "C" void* __cdecl Renderer_0067dd50();   // 0x67dd50
+extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
 extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
-extern "C" void* __cdecl GalaxyStarLinks();   // 0xdd9190  CB object
+extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
-extern "C" void* __cdecl CopyPtrs_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
+extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
 extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
 extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
@@ -1168,13 +1165,13 @@ void CGGEUserData::FUN_00de6650(float x, float y)
             mTree58.mCount = 0;
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(0, (const char*)0x1654c05, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
         }
     } else if (DAT_016a0e08 == 0) {
         if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
-                ((cBigEditorObject_s00e3_dca0*)FUN_00b3d410())->Activate(0, (const char*)0x2ccd1d2, 0);
+                FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
     } else {
         DAT_016a140c = 1;
@@ -1292,7 +1289,7 @@ void* CWorldContainer::Insert(void** out, CWorldNode* pos, CWorldKey* key, unsig
     if (WorldKeyLess(pos, key) && WorldKeyLess(key, next)) {
         if (pos->mpParent != 0) {
             void* node = NewNode(key);
-            RBTreeInsert_009216a0(node, next, &tree.mpLeft, 0);
+            RBTreeInsert(node, next, &tree.mpLeft, 0);
             tree.mCount++;
             *out = node;
             return out;
@@ -1477,7 +1474,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     CPropertyList* list = 0;
     void* mem = operator new[](0x1b0, "Simulator/GGE", 0, 0, 0, 0);
     if (mem != 0) {
-        ((cPropertyList*)mem)->Ctor();
+        ((CPropertyList*)mem)->Construct();
         list = (CPropertyList*)mem;
     }
     list->AssignCopy(source);
@@ -1575,7 +1572,7 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
 }
 
 // @ 0x00de7330
-extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
+bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
 {
     if (pMap->mCount == 0)
         return true;
@@ -1613,7 +1610,7 @@ void FeedbackMap::EraseUintKey(const uint32_t* pKey)
     ((RbTree_00a21dc0*)&mKeyTree)->Find((void**)&pNode, (void*)pKey);
     if ((void*)pNode == (void*)&mKeyTree.mAnchor)
         return;
-    ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int*)&pNode->mpValue, (unsigned int*)pKey);
+    RemoveKeyEntry(&pNode->mpValue, pKey);
 }
 
 // @ 0x00de7530
@@ -1802,8 +1799,8 @@ void Ctl::Ctor()
         } while (off < 0x94);
     }
 
-    ShadowWorld()->Set(0x5807346, 0);
-    ShadowWorld()->Set(0x5807345, 0);
+    SP_LayerManager()->Set(0x5807346, 0);
+    SP_LayerManager()->Set(0x5807345, 0);
 }
 
 // @ 0x00de7eb0
@@ -1811,8 +1808,8 @@ void SimTeardown::Teardown()
 {
     FUN_00de4850(this);
     ReleaseSlot(mpC174, 4);
-    if (PollenManager())
-        ((cGalaxyGameEntryScreen_s00df_8730*)PollenManager())->ClearGames();
+    if (FUN_00df5f40())
+        ((cGalaxyGameEntryScreen_s00df_8730*)FUN_00df5f40())->ClearGames();
     if (mpServer) {
         void* pServer = mpServer;
         mpServer = 0;
@@ -1900,11 +1897,11 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
 
     // Scene / effects / movie subsystems.
     {
-        void* scene = PollenManager();
+        void* scene = FUN_00df5f40();
         VCall1(scene, 0x17, 0);                  // vt +0x5c(0)
     }
     {
-        void* obj = Renderer_0067dd50();
+        void* obj = FUN_0067dd50();
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
@@ -1937,7 +1934,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             if (*it)
                 VCall1(*it, 3, 1);               // vt +0x0c(1)
         }
-        void** newEnd = (void**)CopyPtrs_0042f530(last, last, first);
+        void** newEnd = (void**)FUN_0042f530(last, last, first);
         for (void** it = newEnd; it < self->mpEffectVecEnd; ++it) {
             if (*it)
                 VCall0(*it, 1);                  // vt +0x04
@@ -1948,11 +1945,11 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     {
         uint8_t* panels = (uint8_t*)kGUI_PanelIDs_s00de_81b0;
         if (panels[0x104] != 0 || *(int32_t*)(panels + 0x108) != 4) {
-            void* scene = PollenManager();
+            void* scene = FUN_00df5f40();
             VCall1(scene, 0x18, 0);              // vt +0x60(0, 0)
-            scene = PollenManager();
+            scene = FUN_00df5f40();
             VCall1(scene, 0x17, 0);              // vt +0x5c(0)
-            scene = PollenManager();
+            scene = FUN_00df5f40();
             FUN_00df9510(scene, 0);
         }
     }
@@ -1996,7 +1993,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
             VCall1(movie, 0x10, 1);              // vt +0x40(1)
     }
 
-    FUN_0080dc50(Canvas_0067cad0(), 0, self->mpBoundingBox);
+    FUN_0080dc50(FUN_0067cad0(), 0, self->mpBoundingBox);
 
     FUN_00ddc8d0();
 }
@@ -2026,11 +2023,11 @@ void __fastcall ShowDialog(GalaxyEntry* self, int /*edx*/, int value, char flag)
 void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float total)
 {
     if (g_CBEnabled != 0) {
-        FUN_00dda3b0(GalaxyStarLinks(), 0, 0);
-        FUN_00dda3b0(GalaxyStarLinks(), 0, 1);
+        FUN_00dda3b0(FUN_00dd9190(), 0, 0);
+        FUN_00dda3b0(FUN_00dd9190(), 0, 1);
         g_CBEnabled = 0;
     }
-    FUN_00dda3b0(GalaxyStarLinks(), 0, (char)g_CBIndex);
+    FUN_00dda3b0(FUN_00dd9190(), 0, (char)g_CBIndex);
 
     if (self->mb1f6) {
         FUN_00bb7620(FUN_00b3d2a0(), 0);
@@ -2042,7 +2039,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
 
     {
         int ms = (int)(total * kfMsScale);
-        FUN_00ddc6d0(GalaxyStarLinks(), 0, ms);
+        FUN_00ddc6d0(FUN_00dd9190(), 0, ms);
     }
 
     if (self->mb103) {
