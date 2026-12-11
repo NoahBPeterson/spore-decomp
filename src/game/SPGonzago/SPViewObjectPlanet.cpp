@@ -433,7 +433,7 @@ virtual void v18();
 virtual void v19();
     virtual cViewerHolder* GetViewerHolder(); };                       // +0x50
 cApp* __cdecl GetApp();                                               // 0x0067dd10
-extern Matrix33 gIdentityMatrix;                                      // 0x016c6320
+Matrix33 gIdentityMatrix;                                      // 0x016c6320
 class cCreatureCameraEffects_s00e9_7bf0
 {
 public:

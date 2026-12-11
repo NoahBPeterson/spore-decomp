@@ -940,7 +940,7 @@ struct Prop {                   // Pool16 record
 
 // ---- items of slice s0082dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_d3d;            // 0x16f89d0
-extern void* g_counter;        // 0x16f6e78
+void* g_counter = 0;        // 0x16f6e78
 struct ImgHolder { int mDummy; void GetImageResource(void* r); };
 struct LayerWinProc {
   char pad0[0x178];

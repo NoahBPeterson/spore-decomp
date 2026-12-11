@@ -227,8 +227,8 @@ struct cTerraformingManager_s00c4_a850 {
 };
 cTerraformingManager_s00c4_a850*  __stdcall TerraformingManager();                 // 0x00b3d430
 cTerraformingManager_s00c4_a850*  __stdcall TerraformingManager(void* pPlanet);    // 0x00b3d430
-extern ResourceKey kUndefinedTerraformKey;                  // 0x0168f5f4
-extern ResourceKey kDeliveryTargetKey;                      // 0x0168f784
+ResourceKey kUndefinedTerraformKey;                  // 0x0168f5f4
+ResourceKey kDeliveryTargetKey;                      // 0x0168f784
 static bool IsUndefinedKey(const ResourceKey& rKey)
 {
     return rKey.mInstanceID == kUndefinedTerraformKey.mInstanceID &&

@@ -277,11 +277,11 @@ virtual void g0c();
 // ---- items of slice s00acd4a0 end
 
 // ---- items of slice s00acf4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_ViewStamp;        // 0x167a378
+uint32_t g_ViewStamp = 0;        // 0x167a378
 uint32_t g_CurStamp = 0;         // 0x16881e4
 float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
-extern float g_RefreshPeriod;       // 0x1565ce0
+float g_RefreshPeriod = 5.0f;       // 0x1565ce0
 float g_DensityMax = 20.0f;          // 0x1565ce4
 float g_DensityThresh = 30.0f;       // 0x1565ce8
 float g_SpawnTime = 100.0f;           // 0x1565cec
@@ -488,8 +488,8 @@ int g_1565d00 = 100;   // 0x01565d00
 int g_167a37c = 0;   // 0x0167a37c
 int g_167a380 = 0;   // 0x0167a380
 int g_167a384 = 0;   // 0x0167a384
-extern float kf_1565d5c;  // 0x01565d5c
-extern float kf_1565d60;  // 0x01565d60
+float kf_1565d5c = 100.0f;  // 0x01565d5c
+float kf_1565d60 = 250.0f;  // 0x01565d60
 typedef unsigned char uchar;
 typedef void* (__thiscall *TC_p0)(void*);
 typedef void  (__thiscall *TC_v1)(void*, void*);
@@ -1274,8 +1274,8 @@ struct CDirectPropertyList {
     void GetIntProperty(int id);          // 0x6a2660
 };
 extern CDirectPropertyList* g_15fd918;
-extern uint32 DAT_0167a38c;
-extern uint32 DAT_0167a388;
+uint32 DAT_0167a38c;
+uint32 DAT_0167a388;
 // ---- items of slice s00ac7ab0 end
 
 // ---- items of slice s00acc140 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1565,7 +1565,7 @@ void F_b1e500();
 void F_ace070();
 void F_ace0f0();
 void F_accc30();
-extern Vec3 gPoint;        // 0x0167ea30
+Vec3 gPoint;        // 0x0167ea30
 class NounVisibility {
 public:
     char pad00[0x20];
@@ -1656,7 +1656,7 @@ cPollOwner* GetPollinator();                                                // 0
 struct Publication { StimulusTarget* mpObj; };
 void __fastcall FUN_00e1c7f0(void* pVector, void* unused, StimulusTarget** ppRef);   // 0x00e1c7f0 (thiscall ret 4)
 struct RawVec3 { uint32_t x, y, z; };
-extern RawVec3 g_NoPosition;                          // 0x0167a39c
+RawVec3 g_NoPosition;                          // 0x0167a39c
 struct CtorNoArg { void FUN_00b95050(); };             // 0x00b95050
 struct VisCtor   { CityVis* FUN_00d5e730(); AbandonedVisualizer* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
 struct NounManagerSpawn {
@@ -4432,9 +4432,9 @@ void  CopyVec3Range(void* dst, unsigned n, const Vec3* value);          // 0x00c
 // ---- items of slice s00d5b0c0 end
 
 // ---- items of slice s00d5a260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefaultDstX;                                 // 0x0169ec28 (default request position)
-extern float gDefaultDstY;                                 // 0x0169ec2c
-extern float gDefaultDstZ;                                 // 0x0169ec30
+float gDefaultDstX = 0.0f;                                 // 0x0169ec28 (default request position)
+float gDefaultDstY = 0.0f;                                 // 0x0169ec2c
+float gDefaultDstZ = 0.0f;                                 // 0x0169ec30
 extern const float gMaxApproach = 2.0f;                           // 0x01583e68
 extern const float kTrailMoveThreshold;                    // 0x014853e0
 extern const float kTrailNormalizeEpsilon;                 // 0x013ec4b8

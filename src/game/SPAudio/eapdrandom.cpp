@@ -143,7 +143,7 @@ typedef char RandomSeedWordSizeCheck[sizeof(RandomLinearCongruential_s00a5_e0f0)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern RandomLinearCongruential_s00a5_e0f0 sSystemRandom;   // 0x16756fc
+RandomLinearCongruential_s00a5_e0f0 sSystemRandom;   // 0x16756fc
 }
 }
 }

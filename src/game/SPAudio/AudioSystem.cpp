@@ -86,9 +86,9 @@ struct Queryable {
 // ---- items of slice s00432830 end
 
 // ---- items of slice s00a20060 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_166d9fc;
+int g_166d9fc = 0;
 extern int g_166d9f4;
-extern int g_166d9f8;
+int g_166d9f8 = 0;
 typedef unsigned char u8;
 typedef unsigned int  u32;
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
@@ -1949,7 +1949,7 @@ struct SystemProps {
 // ---- items of slice s00a31f20 end
 
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
+float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
 extern const double g_cacheAge; // 0x01452f48
 extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
@@ -2406,12 +2406,12 @@ extern void* g_vtRefBase[];             // 0x013effa8
 extern void* g_vtFactoryA[];            // 0x01452a44
 extern void* g_vtFactoryB[];            // 0x01452a78
 extern void* g_vtFactoryC[];            // 0x01452ac0
-extern const char g_audioName[];        // 0x0140a5a0 "Audio"
-extern int g_FsAllocatorManager;                            // 0x016f4b10
+extern const char g_audioName[] = "Audio";        // 0x0140a5a0 "Audio"
+int g_FsAllocatorManager = 0;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
-extern const char g_systemName[];       // 0x01452d1c "system"
+extern const char g_systemName[] = "system";       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
-extern float kPromptReleaseTime;            // 0x013ef548
+float kPromptReleaseTime = 1e+06f;            // 0x013ef548
 #define V1(n) virtual void n();
 #define V4(n) V1(n##a) V1(n##b) V1(n##c) V1(n##d)
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
@@ -2833,7 +2833,7 @@ void BitVec::EraseAll()
 // ---- items of slice s00a31170 end
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_audioAllocatorFile[];
+extern const char g_audioAllocatorFile[] = "..\\..\\..\\..\\Core\\Audio\\Audio\\source\\AudioAllocator.cpp";
 struct MemPool {
     void* LockedAlloc(int a, int b, int zero, const char* name, int c, int d);                  // 0x9289f0
     void* LockedAligned(int a, int b, int c, int d, int zero, const char* name, int e, int f);  // 0x928a30
@@ -3816,12 +3816,12 @@ struct ResponseCurve {
 
 // ---- items of slice s00a290b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_keyA;    // 0x01552da0
-extern unsigned g_keyB;    // 0x01552da4
-extern unsigned g_keyC;    // 0x01552da8
-extern const wchar_t g_wMono[];    // 0x01452c80
-extern const wchar_t g_wStereo[];  // 0x01452c70
-extern const wchar_t g_wQuad[];    // 0x01452c68
-extern const wchar_t g_wSurround[];// 0x01452c60
+unsigned g_keyB = 0x2b9f662;    // 0x01552da4
+unsigned g_keyC = 0x21407ee;    // 0x01552da8
+extern const wchar_t g_wMono[] = L"mono";    // 0x01452c80
+extern const wchar_t g_wStereo[] = L"stereo";  // 0x01452c70
+extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
+extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
 extern const float   g_fQuadVal;   // 0x01470f1c
 extern const float   g_fSurroundVal; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
@@ -4351,7 +4351,7 @@ struct AudioSys_f660 {
 	u8   SomeCheck(u32 flag);                 // 0x0112c640
 };
 extern AudioSys_f660* gAudioSystem;         // 0x16e61a8  rw::audio::core::System*
-extern void* gEapdDebug;                    // 0x166d9f4
+void* gEapdDebug = 0;                    // 0x166d9f4
 extern void* FUN_008de1a0();                 // EA::Audio::Eapd::Debug::ObjectError
 extern void  FUN_00a248a0();                 // ProfileTimer::ProfileTimer(void*)
 extern void  FUN_00645ed0();                 // eastl::hashtable::find (ICF-merged)

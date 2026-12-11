@@ -549,7 +549,7 @@ struct cSPCreatureCitizen : Crt {
     void    MoveToPointAtSpeed(int a, void* p, float b, float c);// 0x00c1c1d0
     char    AnimationFinished(u32 id);                           // 0x00c12400
 };
-extern const u32   g_a147c220[10];      // 0x0147c220 tool-type table
+extern const u32 g_a147c220[10] = { 1, 2, 3, 9, 8, 7, 4, 5, 6, 10 };      // 0x0147c220 tool-type table
 void  __cdecl FUN_00b81780(void* model);                        // 0x00b81780 MakeRandomWorldPosition
 struct MoveGoal {                                                // FUN_00c41ec0() result (flags word at +0x70)
     char mPad0[0x70];
@@ -761,9 +761,9 @@ struct TribeMemberStateInterface {
 };
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  g_f400;         // 0x013f0e84  400.0
-extern "C" int   g_flag169f3b4;                              // 0x0169f3b4
-extern "C" float g_dist169f3b0;                              // 0x0169f3b0
+float g_f400 = 400.0f;         // 0x013f0e84  400.0
+extern "C" int g_flag169f3b4 = 0;                              // 0x0169f3b4
+extern "C" float g_dist169f3b0 = 0.0f;                              // 0x0169f3b0
 typedef unsigned int   uint;
 typedef long double    float10;
 struct Vec3 { float x, y, z; };
@@ -1143,11 +1143,11 @@ Vec3* normalized_safe(Vec3* out, const Vec3* in);          // 0x00449c20
 // ---- items of slice s00dab1f0 end
 
 // ---- items of slice s00dabdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01572070;
-extern float DAT_0157206c;
-extern float DAT_01581298;
-extern float DAT_015812a0;
-extern float DAT_0158129c;
+float DAT_01572070 = 0.4f;
+float DAT_0157206c = 0.6f;
+float DAT_01581298 = 0.0f;
+float DAT_015812a0 = 0.0f;
+float DAT_0158129c = 0.0f;
 extern float DAT_01687a00;
 extern float DAT_01485720;
 typedef unsigned char  byte;
@@ -1683,7 +1683,7 @@ namespace SP {
 extern float gMaxSpeed;                                      // 0x0157206c (0.6f)
 }
 namespace SP {
-extern float gFloatMax;                                      // 0x0142ef7c (FLT_MAX)
+float gFloatMax = 3.402823466e+38f;                                      // 0x0142ef7c (FLT_MAX)
 }
 // ---- items of slice s00dacd40 end
 
@@ -4269,7 +4269,7 @@ extern const float k1485378;
 extern const float k1473c70;
 extern float       k157206c, k1572070;
 extern void*       g_p1e1c;                            // 0x0158128c
-extern const char  kDomesticate[];                     // 0x0147c260
+extern const char kDomesticate[] = "Domesticate";                     // 0x0147c260
 extern float       k1485720;                           // 0x01485720
 #define PV_s00db_10d0(n) virtual void pv##n();
 struct Vec3_s00db_10d0 { float x, y, z; Vec3_s00db_10d0() {} Vec3_s00db_10d0(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -5336,7 +5336,7 @@ extern const float kF147c21c;   // 0x0147c21c
 extern const float kF1485720;   // 0x01485720
 extern const float kF1471064;   // 0x01471064
 extern const float kF13eedb8;   // 0x013eedb8
-extern char kMoveName[];        // "Move" 0x0147c2d8
+char kMoveName[] = "Move";        // "Move" 0x0147c2d8
 extern char kStrA[];            // 0x01581234
 extern char kStrB[];            // 0x0158123c
 struct Vec3_s00db_e140 {
@@ -5547,9 +5547,9 @@ struct GroupRecord {
     u32     mFlags;                              // +0x00
     Follower mFollower;                          // +0x04
 };
-extern GroupRecord* gGroupBegin;                 // 0x0159d548
-extern GroupRecord* gGroupEnd;                   // 0x0159d54c
-extern u32          gGroupFirst;                 // 0x0159d55c
+GroupRecord* gGroupBegin = 0;                 // 0x0159d548
+GroupRecord* gGroupEnd = 0;                   // 0x0159d54c
+u32 gGroupFirst = 0x3fffffff;                 // 0x0159d55c
 struct Tribe_s00db_86a0__b;
 struct Locomotive_s00db_86a0__b {
     virtual void v00();                          // +0x00

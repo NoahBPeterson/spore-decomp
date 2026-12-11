@@ -327,7 +327,7 @@ float SegmentDistance(const Vec3* p, const Vec3* a, const Vec3* b);
 
 // ---- items of slice s00c436a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-extern float gDefaultDstX;   // 0x0168e7e4
+float gDefaultDstX = 0.0f;   // 0x0168e7e4
 }
 namespace SP {
 float gDefaultDstY = 0.0f;   // 0x0168e7e8

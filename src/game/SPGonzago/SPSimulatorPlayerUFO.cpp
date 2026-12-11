@@ -367,7 +367,7 @@ extern uint32_t kEnergyUpgrade4;   // 0x016dbdcc
 extern uint32_t kEnergyUpgrade3;   // 0x016dbdc0
 extern uint32_t kEnergyUpgrade2;   // 0x016dbdb4
 extern uint32_t kEnergyUpgrade1;   // 0x016dbda8
-extern char g_szReticleGotoScreen[]; // 0x01495114 "UI_common_reticle_goto_screen"
+char g_szReticleGotoScreen[] = "UI_common_reticle_goto_screen"; // 0x01495114 "UI_common_reticle_goto_screen"
 class tHost {
 public:
     void*  __thiscall FUN_00c71e30();                              // 0x00c71e30
@@ -632,9 +632,9 @@ cCivData_s00ff_e130* GetCurrentStar();                    // 0x01021240
 cSmoothCameraController* FUN_00c37360();       // 0x00c37360
 Vector3* FUN_0059aed0_s00ff_e130(Vector3* out, const Vector3* v, const Quaternion* q); // 0x0059aed0
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);          // 0x0059c190
-extern u32 g16dba60;
-extern u32 g16dba64;
-extern u32 g16dba68;
+u32 g16dba60 = 0;
+u32 g16dba64 = 0;
+u32 g16dba68 = 0;
 extern Vector3 g15b626c;
 extern f32 g14950d4;
 // ---- items of slice s00ffe130 end
@@ -676,7 +676,7 @@ struct cCompareFn {
 // ---- items of slice s00fff8e0 end
 
 // ---- items of slice s01000740 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_013ef548;                        // 0x013ef548
+float g_013ef548 = 1e+06f;                        // 0x013ef548
 #pragma warning(disable: 4100 4244 4312 4996)
 class cGameDataUFO {
 public:
@@ -707,11 +707,11 @@ void*  SP_NormalizedSafe(void* out, const void* src, int flags); // 0x449c20
 
 // ---- items of slice s00ffc230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float          g_onef;        // 0x01485720  1.0f
-extern float          g_epsf;        // 0x014950e4  1.5258789e-05f
+float g_epsf = 1.5258789e-05f;        // 0x014950e4  1.5258789e-05f
 extern float          g_vecA[3];     // 0x016dba18  reference point
-extern float          g_vecPrev[3];  // 0x016dc0e8  last camera point
+float g_vecPrev[3];  // 0x016dc0e8  last camera point
 extern unsigned       g_vecInit;     // 0x016dc0f4  camera-point initialised flag
-extern void*          g_player16dba14; // 0x016dba14  current player
+void* g_player16dba14 = 0; // 0x016dba14  current player
 extern int            g_id16dba9c;   // 0x016dba9c
 extern int            g_id16dbaa8;   // 0x016dbaa8
 extern int            g_id16dbab4;   // 0x016dbab4
@@ -980,7 +980,7 @@ extern "C" void operator_delete__(void* p);   // 0x00f47380
 extern "C" int FUN_01021090();
 extern "C" void FUN_01041c50(const char* s, uint32_t id, int z);
 extern "C" void FUN_01017000(void* p);
-extern float DAT_013fec70;                          // 1460.0f
+float DAT_013fec70 = 1500.0f;                          // 1460.0f
 extern float DAT_01477fc0;                          // 300.0f
 extern float DAT_013ef54c;                          // 1.1f
 extern "C" void KillSetiEffects(uint32_t sound, void* at);   // 0x00435ed0

@@ -629,7 +629,7 @@ extern f32   gF_013f9428;                        // 0x013f9428
 extern f32   gF_013f4fd0;                        // 0x013f4fd0
 extern f32   gF_01485720;                        // 0x01485720  (_HK_REAL_ONE)
 extern f32   gF_0150c888;                        // 0x0150c888
-extern f32   gF_0158121c;                        // 0x0158121c
+f32 gF_0158121c;                        // 0x0158121c
 u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
 u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
 u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
@@ -899,9 +899,9 @@ public:
     f32          mf_14;                     // +0x14
 };
 extern const f32 _HK_REAL_ZERO;             // 0x01485378
-extern f32 DAT_0168dbb0;                    // 0x0168dbb0
-extern f32 DAT_0168dbb4;                    // 0x0168dbb4
-extern f32 DAT_0168dbb8;                    // 0x0168dbb8
+f32 DAT_0168dbb0;                    // 0x0168dbb0
+f32 DAT_0168dbb4;                    // 0x0168dbb4
+f32 DAT_0168dbb8;                    // 0x0168dbb8
 extern f32 DAT_0146aa40;                    // 0x0146aa40 (FLT_MAX)
 u32 DAT_0169ef30 = 0;                    // 0x0169ef30
 u32 DAT_0169f028 = 0;                    // 0x0169f028

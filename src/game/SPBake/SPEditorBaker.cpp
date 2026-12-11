@@ -2879,7 +2879,7 @@ struct EditorPartList {
 // ---- items of slice s0040eb70 end
 
 // ---- items of slice s004124b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_ResourceGroup;   // 0x015d1258
+uint32_t g_ResourceGroup = 0;   // 0x015d1258
 struct Tag { Tag() {} };
 struct Entry { uint32_t key; int count; int offset; };
 struct IRefCounted_s0041_24b0;
@@ -3975,7 +3975,7 @@ struct Loader {
 // ---- items of slice s00417d60 end
 
 // ---- items of slice s004186c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_PropListGroup;  // 0x015D13E8
+uint32_t g_PropListGroup = 0;  // 0x015D13E8
 extern const float kDefaultScale = 0.035f;  // 0x013EBA80
 extern const float kDefaultItemScale = 0.01f;  // 0x013EB2B0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)

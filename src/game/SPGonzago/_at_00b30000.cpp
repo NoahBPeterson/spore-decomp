@@ -316,9 +316,9 @@ struct HashHolder {
 // ---- items of slice s00b362c0 end
 
 // ---- items of slice s00b38190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned int* g_setBegin;                            // 0x0167ea68
-extern unsigned int* g_setEnd;                              // 0x0167ea6c
-extern unsigned char g_setFlag;                             // 0x0167ea7c
+unsigned int* g_setBegin = 0;                            // 0x0167ea68
+unsigned int* g_setEnd = 0;                              // 0x0167ea6c
+unsigned char g_setFlag = 0;                             // 0x0167ea7c
 unsigned int* LowerBound(unsigned int* first, unsigned int* last,
                          const unsigned int* key, char cmp);  // 0x00555a20
 struct RefHandle_s00b3_8190;
@@ -702,7 +702,7 @@ namespace SP {
     int __cdecl CreateRaster(int, int, int, int, u32_s00b3_ac20);  // 0x761420
 }
 ViewerSetup2* __cdecl GetViewerSetup();           // 0x67dd50
-extern RefObj* g_Lighting;                        // 0x167ea54
+RefObj* g_Lighting = 0;                        // 0x167ea54
 struct A0 { virtual void a0(); };
 struct C0 : IListener { virtual void c0(); };
 struct B {
@@ -736,10 +736,10 @@ static inline void AssignRef(RefObj*& dst, RefObj* src) {
 // ---- items of slice s00b3ac20 end
 
 // ---- items of slice s00b3cf00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_167ece0;      // 0x0167ece0
+unsigned char g_167ece0 = 0;      // 0x0167ece0
 extern float g_167ec2c, g_167ec30, g_167ec34; // 0x0167ec2c
 extern float g_167eb8c, g_167eb90, g_167eb94; // 0x0167eb8c
-extern float g_15695fc;              // 0x015695fc
+float g_15695fc = 100.0f;              // 0x015695fc
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
 #define G2  G1  virtual void z02();
@@ -841,23 +841,23 @@ struct S16 { unsigned short lo, hi; };
 // ---- items of slice s00b3cf00 end
 
 // ---- items of slice s00b3ef30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*    DAT_0167eb70;
+void* DAT_0167eb70 = 0;
 extern uint8_t  DAT_0167ec08;
 extern float    DAT_0167ec2c;
-extern float    DAT_0167ec30;
-extern float    DAT_0167ec34;
-extern float    DAT_0167ec38;
-extern float    DAT_0167ec3c;
-extern float    DAT_0167ec40;
-extern float    DAT_0167ec44;
-extern float    DAT_0167ec48;
-extern float    DAT_0167ec4c;
+float DAT_0167ec30 = 0.0f;
+float DAT_0167ec34 = 0.0f;
+float DAT_0167ec38 = 0.0f;
+float DAT_0167ec3c = 0.0f;
+float DAT_0167ec40 = 0.0f;
+float DAT_0167ec44 = 0.0f;
+float DAT_0167ec48 = 0.0f;
+float DAT_0167ec4c = 0.0f;
 extern float    DAT_0167eb8c;
-extern float    DAT_0167eb90;
-extern float    DAT_0167eb94;
+float DAT_0167eb90 = 0.0f;
+float DAT_0167eb94 = 0.0f;
 float kEmptyBoundsMin = 3.402823466e+38f;   // FLT_MAX: start value of an empty bounding box
-extern float    DAT_01461154;   // 1.5258789e-05f
-extern float    DAT_013f51ac;   // -FLT_MAX
+float DAT_01461154 = 1.5258789e-05f;   // 1.5258789e-05f
+float DAT_013f51ac = -3.402823466e+38f;   // -FLT_MAX
 extern float    DAT_01485720;   // 1.0f
 struct Matrix33
 {

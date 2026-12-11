@@ -40,7 +40,7 @@ extern void* g_RegVtbl;
 extern char gEmptyString[];                                                   // 0x01667bac
 extern "C" char gA[];                                                         // 0x01667bac
 extern "C" char gB[];                                                         // 0x01667bae
-extern "C" char g_bTextFlag;                                                  // 0x01600c5c
+extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
 
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
@@ -93,7 +93,7 @@ struct VarListSerializer : SP::cVarListSerializer {
 
 // Sort / Blob / RegList helpers
 struct SortRec { unsigned int f[15]; };
-extern cRegNode* g_pRegList;                                                  // 0x01600c58
+cRegNode* g_pRegList = 0;                                                  // 0x01600c58
 
 struct Elem {
   unsigned int m0;

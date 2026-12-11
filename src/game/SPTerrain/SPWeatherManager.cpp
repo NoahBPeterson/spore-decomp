@@ -47,22 +47,22 @@ extern const int      kDefaultInt32Value;                            // 0x015d11
 extern const uint32_t kDefaultUInt32Value;                           // 0x015d1164
 extern const float    kDefaultFloatValue;                            // 0x015d1168
 
-extern float gWeatherFloatA;                                         // 0x015b16fc
-extern float gWeatherFloatB;                                         // 0x015b1700
-extern float gWeatherFloatC;                                         // 0x015b1704
-extern float gWeatherFloatD;                                         // 0x015b1708
-extern float gWeatherFloatE;                                         // 0x015b170c
-extern float gWeatherFloatF;                                         // 0x015b1718
+float gWeatherFloatA = 0.33f;                                         // 0x015b16fc
+float gWeatherFloatB = 0.1f;                                         // 0x015b1700
+float gWeatherFloatC = 5.0f;                                         // 0x015b1704
+float gWeatherFloatD = 0.5f;                                         // 0x015b1708
+float gWeatherFloatE = 0.5f;                                         // 0x015b170c
+float gWeatherFloatF = 1.5f;                                         // 0x015b1718
 
-extern uint32_t gTerraBlendTable[];                                  // 0x0149150c
+uint32_t gTerraBlendTable[8] = { 0x3f800000, 0x599ec0ab, 0x1ae7e49f, 0xeb6ffb19, 0x4b7cabbe, 0x792e992, 0x2243a7ea, 0 };                                  // 0x0149150c
 extern uint32_t gTerraWeatherTable[];                                // 0x0149152c
 
-extern uint32_t gKeyJetA;                                            // 0x015b16e8
-extern uint32_t gKeyJetB;                                            // 0x015b16ec
-extern uint32_t gKeyPresA;                                           // 0x015b16f0
-extern uint32_t gKeyPresB;                                           // 0x015b16f4
-extern uint32_t gKeyMapA;                                            // 0x015b16d8
-extern uint32_t gKeyMapB;                                            // 0x015b16dc
+uint32_t gKeyJetA = 0x3589357;                                            // 0x015b16e8
+uint32_t gKeyJetB = 0;                                            // 0x015b16ec
+uint32_t gKeyPresA = 0x379a0aa;                                           // 0x015b16f0
+uint32_t gKeyPresB = 0;                                           // 0x015b16f4
+uint32_t gKeyMapA = 0x354a47b;                                            // 0x015b16d8
+uint32_t gKeyMapB = 0;                                            // 0x015b16dc
 
 extern "C" const float kWeatherFreezePhase;                          // 0x013eb8c8
 extern "C" const float kHotCloudColorR;                              // 0x0141b034
@@ -237,10 +237,10 @@ typedef int  (__thiscall* WFnI0)(void*);
 typedef bool (__thiscall* WFnRead)(void*, uint32_t, int, void**);
 #define WVT(p) (*reinterpret_cast<void***>(p))
 
-extern cWeatherMapData* gGlobalCloudMap;                             // 0x016d7150
-extern cWeatherMapData* gGlobalWindMap;                              // 0x016d714c
+cWeatherMapData* gGlobalCloudMap = 0;                             // 0x016d7150
+cWeatherMapData* gGlobalWindMap = 0;                              // 0x016d714c
 extern float            gRandomSphereRange[];                        // 0x015b177c
-extern unsigned char    gWeatherCheatRegistered;                     // 0x016d70ec
+unsigned char gWeatherCheatRegistered = 0;                     // 0x016d70ec
 
 // @ 0x00fc2ec0
 void cJetStreamMap::Zero3(float* out, uint32_t tag)

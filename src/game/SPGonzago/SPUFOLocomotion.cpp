@@ -193,12 +193,12 @@ extern Obstacle* __cdecl GetActivePlanet();
 
 // ---- items of slice s0105f2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fSolarZeroX;               // 0x016e2114 (zero-initialised)
-extern float g_fSolarZeroY;               // 0x016e2118
-extern float g_fSolarZeroZ;               // 0x016e211c
-extern uint8_t g_bSolarAvoidEnabled;      // 0x015b8e24
-extern float g_fSolarArrivePlanet;        // 0x015b8e20 = 0.5f
-extern float g_fSolarArriveStar;          // 0x015b8e1c = 0.001f
-extern float g_fSolarBodyRadius;          // 0x015b8e28 = 20.0f
+float g_fSolarZeroY = 0.0f;               // 0x016e2118
+float g_fSolarZeroZ = 0.0f;               // 0x016e211c
+uint8_t g_bSolarAvoidEnabled = 1;      // 0x015b8e24
+float g_fSolarArrivePlanet = 0.5f;        // 0x015b8e20 = 0.5f
+float g_fSolarArriveStar = 0.001f;          // 0x015b8e1c = 0.001f
+float g_fSolarBodyRadius = 20.0f;          // 0x015b8e28 = 20.0f
 extern void* g_ufoBodyFilter;        // 0x018ebadc
 class cSPVector3_s0105_f2d0 {
 public:
