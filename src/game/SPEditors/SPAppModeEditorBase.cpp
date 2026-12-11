@@ -75,6 +75,7 @@ static inline float InlineSqrt(float x) { return (float)sqrt((double)x); }
 #include "SP/cDirectPropertyList.h"
 #include "SP/cModelManager.h"
 #include "EA/Messaging/Server.h"
+#include "SP/EditorAccessors.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPEditorAnimatedCreatureManager.h"
